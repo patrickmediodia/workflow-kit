@@ -1,0 +1,70 @@
+{
+  "actor": "synthesis worker",
+  "revision": "443746c35cf67bde07413e6ec171914d89d3b9c5",
+  "planRevision": 1,
+  "attempt": 1,
+  "maxAttempts": 3,
+  "verdict": "changes requested",
+  "reviews": {
+    "council-a.json": "changes requested",
+    "council-b.json": "changes requested",
+    "council-c.json": "changes requested",
+    "security.json": "changes requested"
+  },
+  "coverage": "All council reports cover AC-001 through AC-008. All four reviewers checked the same revision and passed the required commands, including 89 tests on Linux.",
+  "criteria": {
+    "AC-001": "pass",
+    "AC-002": "pass",
+    "AC-003": "pass",
+    "AC-004": "pass",
+    "AC-005": "unverified pending linked PR",
+    "AC-006": "pass",
+    "AC-007": "fail",
+    "AC-008": "fail"
+  },
+  "reproduction": "In an isolated checkout, save each original fixture as probe.md. Inspect MarkdownIt rendering. For council fixtures run workflow graph examples/workflow.yaml --output probe.md --check before and after generating without --check. For security fixtures compare the original bytes with the generated file.",
+  "findings": [
+    {
+      "sources": [
+        "council-a F1",
+        "council-b b5-1"
+      ],
+      "criteria": [
+        "AC-007",
+        "AC-008"
+      ],
+      "result": "confirmed",
+      "evidence": "Both tilde fences render literal examples. Initial checks returned 1. Generation returned 0 and replaced the example text. Subsequent checks returned 0 even though each outer fence still renders literal text.",
+      "disposition": "Require standalone Markdown context for markers and diagram. Reject nested examples without writes in either mode."
+    },
+    {
+      "sources": [
+        "council-c F1",
+        "security SEC-01"
+      ],
+      "criteria": [
+        "AC-007"
+      ],
+      "result": "confirmed",
+      "evidence": "Both inputs render as separate indented code blocks with a paragraph between them. Generation returned 0 and deleted the paragraph.",
+      "disposition": "Reject indented code samples. Cover spaces and tabs."
+    },
+    {
+      "sources": [
+        "security SEC-02"
+      ],
+      "criteria": [
+        "AC-007"
+      ],
+      "result": "confirmed",
+      "evidence": "Generation returned 0 and removed both existing whitespace lines in the otherwise blank region.",
+      "disposition": "Preserve whitespace bytes when inserting a diagram."
+    }
+  ],
+  "dissent": "Council C passed AC-008 on a stale original. A and B also checked rewritten nested examples. The latter checks reproduced false freshness, so AC-008 fails.",
+  "gaps": [
+    "Visual layout and other operating systems remain unverified. See security.json for specialist scope limits.",
+    "Publication and human merge approval remain pending."
+  ],
+  "next": "Correct TASK-003, add regression tests, repeat self-review and obtain three new council reports and a security verdict on the updated revision."
+}

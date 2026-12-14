@@ -1,0 +1,111 @@
+{
+  "identity": "/root/c5",
+  "attempt": 1,
+  "revision": "443746c35cf67bde07413e6ec171914d89d3b9c5",
+  "base": "cf5e5f6",
+  "planRevision": 1,
+  "verdict": "changes requested",
+  "checks": [
+    {
+      "command": "uv sync --locked --python 3.14",
+      "exit": 0
+    },
+    {
+      "command": "uv run --locked ruff format --check .",
+      "exit": 0
+    },
+    {
+      "command": "uv run --locked ruff check .",
+      "exit": 0
+    },
+    {
+      "command": "uv run --locked mypy src tests",
+      "exit": 0
+    },
+    {
+      "command": "uv run --locked pytest",
+      "exit": 0
+    },
+    {
+      "command": "uv run --locked workflow graph examples/workflow.yaml --output examples/README.md --check",
+      "exit": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0
+    },
+    {
+      "command": "git diff --check cf5e5f6",
+      "exit": 0
+    }
+  ],
+  "criteria": {
+    "AC-001": {
+      "status": "pass",
+      "evidence": "Shared loaders check field types, unique step IDs and completions, version, and forward cross-stage references.",
+      "reproduction": "tests/test_validation.py and tests/test_cli.py::test_next",
+      "gaps": ""
+    },
+    "AC-002": {
+      "status": "pass",
+      "evidence": "Installed CLI reported expected states, direct unmet dependencies, ordered parallel work and completion with repeatable JSON and unchanged input bytes.",
+      "reproduction": "tests/test_cli.py::test_status and ::test_next",
+      "gaps": ""
+    },
+    "AC-003": {
+      "status": "pass",
+      "evidence": "Invalid workflows and state fail before reporting. CLI tests confirm stderr, empty stdout, legacy diagnostic and help, version and usage behavior.",
+      "reproduction": "tests/test_validation.py and tests/test_cli.py",
+      "gaps": ""
+    },
+    "AC-004": {
+      "status": "pass",
+      "evidence": "Fresh clone on Linux CPython 3.14.10. All checks passed including 17 formatted files, 9 typed source files, 89 tests and four-stage example with parallel work and join.",
+      "reproduction": "Run checks below in sequence.",
+      "gaps": ""
+    },
+    "AC-005": {
+      "status": "unverified",
+      "evidence": "docs/workflow.md covers isolation, specialist review, unanimity, synthesis and escalation. The handoff includes the common brief.",
+      "reproduction": "Compare docs/workflow.md review procedure to issue 5 and inspect ticket and linked PR after publication.",
+      "gaps": "Remaining evidence follows review. See pending."
+    },
+    "AC-006": {
+      "status": "pass",
+      "evidence": "Shared validation, UTF-8 hex IDs and ordered edge generation match exact output tests, including cross-stage joins and escaped labels.",
+      "reproduction": "tests/test_graph.py::test_graph_declares_only_explicit_edges and ::test_graph_escapes_labels",
+      "gaps": "No independent visual layout test."
+    },
+    "AC-007": {
+      "status": "fail",
+      "evidence": "Atomicity, aliases, ordinary prose, duplicate markers and idempotence pass the suite. F1 reproduces deletion of Markdown prose.",
+      "reproduction": "Run tests/test_graph.py and F1.",
+      "gaps": ""
+    },
+    "AC-008": {
+      "status": "pass",
+      "evidence": "Current example exits 0. Stale and missing destinations fail without writing, missing --output with --check exits 2. F1 input also returned 1 without writing during --check.",
+      "reproduction": "tests/test_cli.py::test_graph, ::test_missing_arguments and tests/test_graph.py::test_check_and_idempotent_update.",
+      "gaps": ""
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "criterion": "AC-007",
+      "severity": "high",
+      "location": "src/workflow_kit/graph.py _updated_document",
+      "summary": "Stripping all indentation mistakes literal indented code examples for a Mermaid fence and deletes an intervening paragraph.",
+      "document": "<!-- workflow-graph:start -->\n\n    ```mermaid\n\nKeep this paragraph.\n\n    ```\n\n<!-- workflow-graph:end -->\n",
+      "reproduction": "Write document verbatim to scratch.md. Confirm markdown_it.MarkdownIt().render on its contents produces two indented code blocks separated by a paragraph. Run .venv/bin/workflow graph examples/workflow.yaml --output scratch.md and inspect the file.",
+      "observed": "Exit 0, paragraph deleted.",
+      "expected": "Reject the ambiguous section with exit 1 and preserve the file. Validate opening and closing fence indentation before replacement and add a regression test."
+    }
+  ],
+  "pending": [
+    "Remaining council and security reports",
+    "Independent synthesis and resolution of findings",
+    "PR publication with checks, gaps and dissent",
+    "Human merge decision"
+  ]
+}

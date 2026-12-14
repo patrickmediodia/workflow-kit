@@ -49,6 +49,14 @@
       "event": "handoff-recorded",
       "actor": "handoff worker",
       "path": "implement/implementation-summary.json"
+    },
+    {
+      "stage": "review",
+      "event": "changes-requested",
+      "actor": "synthesis worker",
+      "attempt": 1,
+      "revision": "443746c35cf67bde07413e6ec171914d89d3b9c5",
+      "path": "review/attempt-1/synthesis.json"
     }
   ]
 }
