@@ -11,6 +11,11 @@ from workflow_kit import validation
 
 _START = "<!-- workflow-graph:start -->"
 _END = "<!-- workflow-graph:end -->"
+_ACTOR_COLORS = {
+    validation.Actor.HUMAN: ("#fef3c7", "#a16207"),
+    validation.Actor.AGENT: ("#dbeafe", "#2563eb"),
+    validation.Actor.ORCHESTRATOR: ("#dcfce7", "#15803d"),
+}
 
 
 def _label(value: str) -> str:
@@ -19,6 +24,21 @@ def _label(value: str) -> str:
         char if char.isalnum() or char in " ._-" else f"#{ord(char)};"
         for char in value
     )
+
+
+def _node(step: validation.Step) -> str:
+    """Show an explicit actor even when the diagram is read without color."""
+    node_id = f"step_{step.id.encode().hex()}"
+    label = _label(step.id)
+    if step.actor is None:
+        return f'{node_id}["{label}"]'
+    text = f'"{step.actor.capitalize()}<br/>{label}"'
+    shape = (
+        "{" + text + "}"
+        if step.actor is validation.Actor.HUMAN
+        else f"[{text}]"
+    )
+    return f"{node_id}{shape}:::{step.actor}"
 
 
 def _render(workflow: validation.Workflow) -> str:
@@ -34,15 +54,20 @@ def _render(workflow: validation.Workflow) -> str:
             "stroke-width:1.5px"
         ),
     ]
+    actors = {step.actor for step in workflow.steps}
+    for actor, (fill, stroke) in _ACTOR_COLORS.items():
+        if actor in actors:
+            lines.append(
+                f"    classDef {actor} fill:{fill},stroke:{stroke},"
+                "stroke-width:1px,color:#172033"
+            )
     for stage, steps in itertools.groupby(
         workflow.steps, key=lambda step: step.stage
     ):
         stage_id = f"stage_{stage.encode().hex()}"
         lines.append(f'    subgraph {stage_id} ["{_label(stage)}"]')
         for step in steps:
-            lines.append(
-                f'        step_{step.id.encode().hex()}["{_label(step.id)}"]'
-            )
+            lines.append(f"        {_node(step)}")
         lines.append("    end")
         lines.append(
             f"    style {stage_id} fill:transparent,"

@@ -3,38 +3,59 @@ version: 1
 stages:
   plan:
     steps:
-      research: {}
+      research:
+        actor: agent
       research-approval:
+        actor: human
         requires: [research]
       user-stories:
+        actor: agent
         requires: [research-approval]
       technical-exploration:
+        actor: agent
         requires: [research-approval]
       acceptance-criteria:
+        actor: agent
         requires: [user-stories]
       risk-assessment:
+        actor: agent
         requires: [technical-exploration]
       technical-plan:
+        actor: agent
         requires: [acceptance-criteria, risk-assessment]
       plan-approval:
+        actor: human
         requires: [technical-plan]
   implement:
     steps:
       implementation:
+        actor: agent
         requires: [plan-approval]
       self-review:
+        actor: agent
         requires: [implementation]
   review-and-test:
     steps:
+      dispatch-reviews:
+        actor: orchestrator
+        requires: [self-review]
       council-review:
-        requires: [self-review]
+        actor: agent
+        requires: [dispatch-reviews]
       security-review:
-        requires: [self-review]
+        actor: agent
+        requires: [dispatch-reviews]
       synthesis:
+        actor: agent
         requires: [council-review, security-review]
+      prepare-review:
+        actor: agent
+        requires: [synthesis]
   deploy:
     steps:
       merge-approval:
-        requires: [synthesis]
+        actor: human
+        requires: [prepare-review]
       merge:
+        actor: agent
         requires: [merge-approval]

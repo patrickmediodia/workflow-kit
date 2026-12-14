@@ -104,8 +104,11 @@ Keep evidence under `tickets/<id>/review/` so a fresh session can verify it.
    dissent in a synthesis report. A confirmed defect or missing required
    evidence blocks approval regardless of how many reviewers flagged it.
 5. **Check the decision.** Require three current council approvals and every
-   required specialist approval. Include checks, gaps and disagreements in
-   the linked pull request. Obtain human merge approval separately.
+   required specialist approval.
+6. **Prepare the human review.** Assign a worker to write the
+   [review brief](#prepare-the-human-review) from the verified synthesis.
+   Link it from the pull request and include checks, gaps and disagreements
+   there. Obtain human merge approval separately.
 
 Each verdict applies only to its reviewed inputs.
 
@@ -119,6 +122,26 @@ affected checks. Preserve earlier findings and attempts. At the configured
 automatic rework and escalate to the designated human
 with outstanding findings, attempted fixes, disagreements and next options.
 Exhausting the limit never grants approval.
+
+### Prepare the human review
+
+At `prepare-review`, the host assigns a worker agent to write
+`tickets/<id>/review.md` for the person deciding whether to merge. Start with
+the decision requested, the reviewed revision and the user stories it serves.
+Link to the plan, the verified synthesis and the original review reports.
+
+- **How it works.** Explain how the changed components interact. Include a
+  short Mermaid flowchart showing the components and the data they exchange.
+  For each changed interface, describe the inputs, outputs and error behavior.
+- **Typical interaction.** Use a Mermaid sequence diagram to trace one
+  representative request from the caller through those components to the
+  response. Name the actual operations and messages.
+- **Verification.** For every acceptance criterion, report pass, fail or
+  unverified and link the supporting checks or evidence. Explain any risks,
+  unresolved findings, reviewer disagreements and gaps in coverage.
+- **Decision.** Give the recommendation and any remaining conditions. Keep
+  human approval pending until the designated person decides. Refresh the
+  brief if the reviewed revision or evidence changes.
 
 ## Deploy
 

@@ -53,6 +53,36 @@ def test_graph_declares_only_explicit_edges(source: Path) -> None:
     assert graph.run_graph(source, None, False) == expected
 
 
+def test_actor_labels_and_shapes(source: Path) -> None:
+    """Encode only declared responsibilities, keeping IDs and edges stable."""
+    source.write_text(
+        """name: demo
+version: 1
+stages:
+  p:
+    steps:
+      approval: {}
+      a: {actor: human}
+      b: {actor: orchestrator, requires: [a]}
+      c: {actor: agent, requires: [b]}
+""",
+        encoding="utf-8",
+    )
+    result = graph.run_graph(source, None, False)
+    assert result is not None
+    assert result == graph.run_graph(source, None, False)
+    assert 'step_617070726f76616c["approval"]' in result
+    assert 'step_61{"Human<br/>a"}:::human' in result
+    assert 'step_62["Orchestrator<br/>b"]:::orchestrator' in result
+    assert 'step_63["Agent<br/>c"]:::agent' in result
+    assert "classDef human fill:#fef3c7" in result
+    assert "classDef orchestrator fill:#dcfce7" in result
+    assert "classDef agent fill:#dbeafe" in result
+    assert result.count("-->") == 2
+    assert "step_61 --> step_62" in result
+    assert "step_62 --> step_63" in result
+
+
 def test_graph_escapes_labels(source: Path) -> None:
     """Text cannot break out of its node, subgraph or Markdown fence."""
     source.write_text(

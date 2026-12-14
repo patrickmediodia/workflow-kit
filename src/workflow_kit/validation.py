@@ -1,6 +1,7 @@
 """Read and validate workflow definitions and ticket completion state."""
 
 from dataclasses import dataclass
+import enum
 import graphlib
 import json
 from pathlib import Path
@@ -17,6 +18,14 @@ class ValidationError(ValueError):
     """A workflow or ticket could not be read or validated."""
 
 
+class Actor(enum.StrEnum):
+    """Declared responsibility for display in workflow diagrams."""
+
+    HUMAN = "human"
+    AGENT = "agent"
+    ORCHESTRATOR = "orchestrator"
+
+
 @dataclass(frozen=True)
 class Step:
     """An explicitly declared step and its direct prerequisites."""
@@ -24,6 +33,7 @@ class Step:
     id: str
     stage: str
     requires: tuple[str, ...]
+    actor: Actor | None = None
 
 
 @dataclass(frozen=True)
@@ -90,11 +100,19 @@ def _steps(stages: object) -> tuple[Step, ...]:
         for name, item in items.items():
             if name in steps:
                 raise ValueError(f"duplicate step ID {name!r}")
-            fields = _mapping(item, name, ("requires",))
+            fields = _mapping(item, name, ("requires", "actor"))
             requires = _identifiers(
                 fields.get("requires", []), f"{name}.requires"
             )
-            steps[name] = Step(name, stage, requires)
+            actor = None
+            if "actor" in fields:
+                try:
+                    actor = Actor(_identifier(fields["actor"], f"{name}.actor"))
+                except ValueError as exc:
+                    raise ValueError(
+                        f"{name}.actor must be human, agent or orchestrator"
+                    ) from exc
+            steps[name] = Step(name, stage, requires, actor)
     if not steps:
         raise ValueError("stages cannot be empty")
     for step in steps.values():

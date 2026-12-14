@@ -14,36 +14,47 @@ acceptance criteria and risk assessment.
 
 ## Dependencies
 
+| Actor | Symbol | Responsibility |
+| --- | --- | --- |
+| Human | Amber diamond | Approve the research direction, plan and merge. |
+| Agent | Blue rectangle | Research, plan, implement, review, synthesize or merge after approval. |
+| Orchestrator | Green rectangle | Dispatch the council and security reviews after self-review. |
+
 <!-- workflow-graph:start -->
 ```mermaid
 flowchart TD
     classDef default fill:#ffffff,stroke:#64748b,stroke-width:1px,color:#172033
     linkStyle default interpolate linear stroke:#78879b,stroke-width:1.5px
+    classDef human fill:#fef3c7,stroke:#a16207,stroke-width:1px,color:#172033
+    classDef agent fill:#dbeafe,stroke:#2563eb,stroke-width:1px,color:#172033
+    classDef orchestrator fill:#dcfce7,stroke:#15803d,stroke-width:1px,color:#172033
     subgraph stage_706c616e ["plan"]
-        step_7265736561726368["research"]
-        step_72657365617263682d617070726f76616c["research-approval"]
-        step_757365722d73746f72696573["user-stories"]
-        step_746563686e6963616c2d6578706c6f726174696f6e["technical-exploration"]
-        step_616363657074616e63652d6372697465726961["acceptance-criteria"]
-        step_7269736b2d6173736573736d656e74["risk-assessment"]
-        step_746563686e6963616c2d706c616e["technical-plan"]
-        step_706c616e2d617070726f76616c["plan-approval"]
+        step_7265736561726368["Agent<br/>research"]:::agent
+        step_72657365617263682d617070726f76616c{"Human<br/>research-approval"}:::human
+        step_757365722d73746f72696573["Agent<br/>user-stories"]:::agent
+        step_746563686e6963616c2d6578706c6f726174696f6e["Agent<br/>technical-exploration"]:::agent
+        step_616363657074616e63652d6372697465726961["Agent<br/>acceptance-criteria"]:::agent
+        step_7269736b2d6173736573736d656e74["Agent<br/>risk-assessment"]:::agent
+        step_746563686e6963616c2d706c616e["Agent<br/>technical-plan"]:::agent
+        step_706c616e2d617070726f76616c{"Human<br/>plan-approval"}:::human
     end
     style stage_706c616e fill:transparent,stroke:#94a3b8,stroke-width:1px
     subgraph stage_696d706c656d656e74 ["implement"]
-        step_696d706c656d656e746174696f6e["implementation"]
-        step_73656c662d726576696577["self-review"]
+        step_696d706c656d656e746174696f6e["Agent<br/>implementation"]:::agent
+        step_73656c662d726576696577["Agent<br/>self-review"]:::agent
     end
     style stage_696d706c656d656e74 fill:transparent,stroke:#94a3b8,stroke-width:1px
     subgraph stage_7265766965772d616e642d74657374 ["review-and-test"]
-        step_636f756e63696c2d726576696577["council-review"]
-        step_73656375726974792d726576696577["security-review"]
-        step_73796e746865736973["synthesis"]
+        step_64697370617463682d72657669657773["Orchestrator<br/>dispatch-reviews"]:::orchestrator
+        step_636f756e63696c2d726576696577["Agent<br/>council-review"]:::agent
+        step_73656375726974792d726576696577["Agent<br/>security-review"]:::agent
+        step_73796e746865736973["Agent<br/>synthesis"]:::agent
+        step_707265706172652d726576696577["Agent<br/>prepare-review"]:::agent
     end
     style stage_7265766965772d616e642d74657374 fill:transparent,stroke:#94a3b8,stroke-width:1px
     subgraph stage_6465706c6f79 ["deploy"]
-        step_6d657267652d617070726f76616c["merge-approval"]
-        step_6d65726765["merge"]
+        step_6d657267652d617070726f76616c{"Human<br/>merge-approval"}:::human
+        step_6d65726765["Agent<br/>merge"]:::agent
     end
     style stage_6465706c6f79 fill:transparent,stroke:#94a3b8,stroke-width:1px
     step_7265736561726368 --> step_72657365617263682d617070726f76616c
@@ -56,20 +67,23 @@ flowchart TD
     step_746563686e6963616c2d706c616e --> step_706c616e2d617070726f76616c
     step_706c616e2d617070726f76616c --> step_696d706c656d656e746174696f6e
     step_696d706c656d656e746174696f6e --> step_73656c662d726576696577
-    step_73656c662d726576696577 --> step_636f756e63696c2d726576696577
-    step_73656c662d726576696577 --> step_73656375726974792d726576696577
+    step_73656c662d726576696577 --> step_64697370617463682d72657669657773
+    step_64697370617463682d72657669657773 --> step_636f756e63696c2d726576696577
+    step_64697370617463682d72657669657773 --> step_73656375726974792d726576696577
     step_636f756e63696c2d726576696577 --> step_73796e746865736973
     step_73656375726974792d726576696577 --> step_73796e746865736973
-    step_73796e746865736973 --> step_6d657267652d617070726f76616c
+    step_73796e746865736973 --> step_707265706172652d726576696577
+    step_707265706172652d726576696577 --> step_6d657267652d617070726f76616c
     step_6d657267652d617070726f76616c --> step_6d65726765
 ```
 <!-- workflow-graph:end -->
 
-This example requires a security review. The host coordinates the three
-reviewers within `council-review` and records the specialist review separately.
-Both steps must finish before synthesis. An approval step becoming ready
-means the host can request a decision. Only the designated human grants it.
-See [review and test](../docs/workflow.md#review-and-test).
+At `dispatch-reviews`, the orchestrator gives three independent agents the same
+brief for `council-review` and assigns a specialist to `security-review`.
+Both steps must finish before synthesis. At `prepare-review`, a worker uses the
+verified synthesis to write a [brief for the human reviewer](../docs/workflow.md#prepare-the-human-review).
+Only then is `merge-approval` ready for a decision. The designated human
+decides whether to approve the merge.
 
 ## Input rules
 
@@ -81,6 +95,10 @@ See [review and test](../docs/workflow.md#review-and-test).
   or list direct prerequisites once each under `requires`. Stages group steps.
   Only declared dependencies constrain readiness. Unknown steps and cycles fail
   validation.
+- Set an optional step-level `actor` to `human`, `agent` or `orchestrator` to
+  show responsibility in the diagram. Omitting it leaves a neutral white
+  rectangle, even for a step named `approval`. The CLI uses only `requires`
+  and ticket state for readiness. It never dispatches agents or grants approval.
 - Supply a JSON string `id`, matching `workflow` and `workflowVersion`, and a
   `completedSteps` list. Start with `[]` for a fresh ticket. Include every
   prerequisite of a completed step. Duplicate entries and duplicate keys fail
@@ -100,9 +118,9 @@ uv run --locked workflow graph examples/workflow.yaml --output examples/README.m
 uv run --locked workflow graph examples/workflow.yaml --output examples/README.md --check
 ```
 
-The first command prints raw Mermaid. Steps use white rectangles with thin
-slate borders. Stage backgrounds are transparent so labels follow the viewer’s
-theme. Arrows use straight segments where the renderer supports them.
+The first command prints raw Mermaid. Each assigned step names its actor
+so you can read the diagram without relying on color. Stage backgrounds are
+transparent. Arrows use straight segments where the renderer supports them.
 
 To add a graph to another existing
 Markdown file, add `<!-- workflow-graph:start -->` and

@@ -43,6 +43,20 @@ def test_declaration_order(workflow: validation.Workflow) -> None:
 
 
 @pytest.mark.parametrize(
+    "value", ["null", "true", "0", "{}", "[]", "''", "Human", "bot", "'agent '"]
+)
+def test_invalid_actor(tmp_path: Path, value: str) -> None:
+    """Only exact actor values are valid when declared."""
+    source = tmp_path / "workflow.yaml"
+    source.write_text(
+        _WORKFLOW.replace("verify: {}", f"verify: {{actor: {value}}}"),
+        encoding="utf-8",
+    )
+    with pytest.raises(validation.ValidationError, match=r"verify\.actor"):
+        validation.load_workflow(source)
+
+
+@pytest.mark.parametrize(
     ("original", "replacement", "diagnostic"),
     [
         ("name: example", "name: example\nname: other", "duplicate key"),

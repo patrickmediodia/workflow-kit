@@ -81,6 +81,31 @@
       "attempt": 2,
       "revision": "18b357bfaae07b7376e1d00ce89dcf6214721e91",
       "path": "review/attempt-2/synthesis.json"
+    },
+    {
+      "stage": "review",
+      "event": "approval-stale",
+      "attempt": 2,
+      "actor": "handoff worker",
+      "reason": "The product owner requested actor labels and a review document before merge approval. The reviewed inputs changed."
+    },
+    {
+      "stage": "implement",
+      "event": "refinement-completed",
+      "attempt": 3,
+      "actor": "actor and documentation workers",
+      "taskIds": [
+        "TASK-001",
+        "TASK-003",
+        "TASK-004"
+      ]
+    },
+    {
+      "stage": "implement",
+      "event": "handoff-recorded",
+      "attempt": 3,
+      "actor": "handoff worker",
+      "path": "implement/attempt-3.json"
     }
   ]
 }

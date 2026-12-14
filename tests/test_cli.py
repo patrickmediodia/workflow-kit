@@ -162,6 +162,22 @@ def test_next(
     assert (definition / "state.json").read_bytes() == original
 
 
+@pytest.mark.parametrize("command", ["status", "next"])
+def test_actor_independent_readiness(tmp_path: Path, command: str) -> None:
+    """A human assignment has no effect on readiness or approval."""
+    _ticket(tmp_path, ["research"])
+    path = tmp_path / "definition.yaml"
+    path.write_text(_WORKFLOW, encoding="utf-8")
+    baseline = _run(tmp_path, command, *_INPUTS, "--json")
+    path.write_text(
+        _WORKFLOW.replace("design: {", "design: {actor: human, "),
+        encoding="utf-8",
+    )
+    assigned = _run(tmp_path, command, *_INPUTS, "--json")
+    assert assigned.returncode == baseline.returncode == 0
+    assert assigned.stdout == baseline.stdout
+
+
 def test_status(definition: Path) -> None:
     """List only unmet direct prerequisites, including cross-stage joins."""
     original = _ticket(definition, ["research", "design", "build"])
