@@ -109,6 +109,15 @@
       "actor": "implementation worker",
       "attempt": 2,
       "path": "implement/attempt-2.json"
+    },
+    {
+      "stage": "review",
+      "event": "approved",
+      "actor": "synthesis worker",
+      "attempt": 2,
+      "planRevision": 2,
+      "revision": "1f7c2e637cbaa8887645882953bf255269a72df8",
+      "path": "review/attempt-2/synthesis.json"
     }
   ]
 }

@@ -1,0 +1,53 @@
+{
+  "reviewer": "/root/roles2a",
+  "attempt": 2,
+  "revision": "1f7c2e637cbaa8887645882953bf255269a72df8",
+  "base": "95755b25150cb63a3c87572d1183af034d8ec9d6",
+  "branchBase": "7d7adceeb1d597c4b274fc4aa583a656e82b0481",
+  "planRevision": 2,
+  "verdict": "approved",
+  "scope": "Frozen contributor guidance and revision 2 ticket evidence for Workflow Kit issue #9.",
+  "checks": [
+    "Created a new local clone, detached it at the full frozen revision, and confirmed its status was clean before review.",
+    "Read issue #9 using gh. Independently matched the user story, four criterion descriptions, and all six provider and shared effort rows across the live issue, AGENTS.md, the plan, and the criteria artifact. Compared the prior revision's six OpenAI model and effort pairs.",
+    "Parsed current plan, ticket and handoff JSON and checked unique keys, story, criterion, task and handoff traceability, the recorded plan approval and stale review event, the 22 relative links of AGENTS.md, plan.md and the baseline workflow and design docs, and the unchanged trees for attempt 1 evidence and its human brief.",
+    "Ran git diff --check against the original branch base and the prior branch head. Inspected the affected paths and confirmed no changes to src, tests, pyproject.toml, uv.lock, the workflow guide or the design. The change merged cleanly in git merge-tree against base-at-freeze.",
+    "Walked through the documented default OpenAI and explicit Claude paths, single-provider independent reviews, separate synthesis and human approval, and unsupported or unverifiable providers, models and effort.",
+    "Cross-checked the Claude API model IDs and Claude Code controls, model fallback and effort override against Anthropic documentation.",
+    "Ran uv sync --locked --offline and then Ruff formatting and lint, strict mypy, and pytest in the fresh clone with CPython 3.14.10. Ruff passed, mypy found no issues in 9 source files, and pytest passed all 115 tests."
+  ],
+  "result": "All four documentation criteria passed. The prior human brief and attempt 1 reports are preserved and marked stale in the ticket. Live provider dispatch was outside the documented verification method, which requires walkthroughs, and is unverified for both providers by this review.",
+  "findings": [],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": "AGENTS.md lines 29–41 makes the table discoverable, defaults to OpenAI, and requires explicit Claude selection. Both models and the shared effort match the remote issue and revision 2 artifacts for all six roles. The OpenAI model and effort values exactly match the previous branch head.",
+      "reproduction": "Clone cleanly, detach at the frozen commit, read AGENTS.md lines 29–41, compare all rows to gh issue view 9 --repo patrickmediodia/workflow-kit and tickets/009/plan/acceptance-criteria.json, and compare the OpenAI pairs to git show c0cdbd4:AGENTS.md. Walk through an unselected planning session (OpenAI Astra medium) and explicit Claude implementation (Sonnet 5.5 medium).",
+      "gaps": []
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": "AGENTS.md lines 8–13 and 43–47 require separate step sessions, a single provider across a council attempt, separate reviewers and specialists, separate synthesis, and designated humans for approval. The unchanged workflow guide defines three fresh reviewers and a distinct human merge gate.",
+      "reproduction": "Follow a hypothetical explicit Claude council attempt from dispatch to decision. Three fresh Sonnet 5.5 high reviewers work independently on the frozen revision. A separate synthesis worker reviews the completed reports and a designated human retains approval. A cross-provider replacement inside that attempt violates the rule.",
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": "AGENTS.md lines 49–55 require verification of the actual provider, model and effort, reporting of the role and gap, pending status until a verified separate handoff or documented human exception, and reporting only verified settings as used. An exception still cannot mix providers within one council attempt.",
+      "reproduction": "Read the dispatch rules with an unavailable Claude provider, a host model fallback, unsupported low effort, and an effort whose effective value the host cannot confirm. In each case report the affected role and setting, keep the step pending, and use a separate handoff that can verify the assignment or record the designated approver and authorized settings in the ticket. Attempting an OpenAI replacement for one Claude council reviewer still fails the one-provider rule.",
+      "gaps": [
+        "The documented failure paths were exercised by walkthrough. No live provider dispatch or host fallback was observed."
+      ]
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": "AGENTS.md lines 57–59 explicitly limits assignments to Workflow Kit contributor work and defers runtime role assignments and provider profiles to M5. Repository changes are limited to AGENTS.md and issue #9 artifacts. The reusable engine and CLI are unchanged.",
+      "reproduction": "Run git diff --name-status 7d7adce..1f7c2e6 and git diff --exit-code 7d7adce 1f7c2e6 -- src tests pyproject.toml uv.lock docs/design.md docs/workflow.md. Read the M5 worker context entry on base-at-freeze and verify that host execution lies outside the engine.",
+      "gaps": []
+    }
+  ]
+}

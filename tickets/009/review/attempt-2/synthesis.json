@@ -1,0 +1,36 @@
+{
+  "actor": "synthesis worker",
+  "revision": "1f7c2e637cbaa8887645882953bf255269a72df8",
+  "base": "95755b25150cb63a3c87572d1183af034d8ec9d6",
+  "branchBase": "7d7adceeb1d597c4b274fc4aa583a656e82b0481",
+  "previousBranchHead": "c0cdbd450a7ebe3935fdcf2f127b9171dab58573",
+  "planRevision": 2,
+  "attempt": 2,
+  "maxAttempts": 3,
+  "verdict": "approved",
+  "reviews": {
+    "council-a.json": "approved",
+    "council-b.json": "approved",
+    "council-c.json": "approved"
+  },
+  "sha256": {
+    "council-a.json": "0d564841596e1b38f57270f038734e908b4fbe604b001b09c9d0cbcfc95ea1d2",
+    "council-b.json": "8c97b8fab0c24f580e46621511fee484579ab9dba4666c2388d6ff2407605e41",
+    "council-c.json": "be332df3e0bd845f8376d864355c62f2531959aa8dbbf27c1caf417364648c10"
+  },
+  "coverage": "Three independent reviewers passed all four documentation criteria on the frozen revision. Each checked both provider columns, OpenAI parity, dispatch scenarios, links, traceability and diff scope. All reported passing Ruff formatting and lint, strict mypy and 115 pytest tests. No specialist review is required.",
+  "criteria": {
+    "AC-001": "pass",
+    "AC-002": "pass",
+    "AC-003": "pass",
+    "AC-004": "pass"
+  },
+  "reproduction": "Compared issue #9 with the approved plan. Verified reviewer identities, both bases, handoff coverage and criterion evidence. Repeated whitespace checks and matched all six assignments to the plan and all OpenAI defaults to the previous head. Confirmed that attempt 1 evidence and its stale brief remain intact. Even an exception preserves the single-provider rule. The issue changes only contributor instructions and ticket records.",
+  "findings": [],
+  "dissent": "None. Each report supports approval under the walkthroughs specified by issue #9.",
+  "gaps": [
+    "The orchestrator reports that the host accepted OpenAI gpt-6.2-sol at high effort for all three reviewer dispatches. Independent backend telemetry was unavailable to confirm effective runtime settings.",
+    "Reviewers assessed provider selection, overrides and fallback by walkthrough. Live Claude availability and forced host fallback remain untested. The approved documentation checks require no live exercise."
+  ],
+  "next": "Replace the stale human brief with the attempt 2 outcome and dispatch limitations. Update the linked pull request and obtain separate human merge approval."
+}
