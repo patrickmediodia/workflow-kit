@@ -234,6 +234,25 @@
       "planRevision": 1,
       "revision": "db9ca7a5435302d6afad8cd5aa132d7a40fd7aa4",
       "path": "review/attempt-1/synthesis.json"
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "synthesis, attempt 1",
+      "provider": "Claude",
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "evidence": "The product owner selected Claude for this ticket. All 28 response records in the host session log show this model and effort. No exception was needed or granted."
+    },
+    {
+      "stage": "review",
+      "event": "review-prepared",
+      "actor": "review brief worker",
+      "attempt": 1,
+      "planRevision": 1,
+      "revision": "db9ca7a5435302d6afad8cd5aa132d7a40fd7aa4",
+      "path": "review.md"
     }
   ]
 }
