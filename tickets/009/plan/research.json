@@ -1,0 +1,15 @@
+{
+  "sources": [
+    {
+      "name": "Workflow Kit design",
+      "path": "docs/design.md",
+      "finding": "AGENTS.md is the repository entry point. Agent execution stays outside the reusable engine."
+    },
+    {
+      "name": "Development workflow",
+      "path": "docs/workflow.md",
+      "finding": "The existing steps already define separate worker sessions, manual handoff and human approvals."
+    }
+  ],
+  "direction": "Record the approved repository assignments in AGENTS.md and defer runtime support to M5."
+}

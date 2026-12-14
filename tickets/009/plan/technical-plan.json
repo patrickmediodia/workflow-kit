@@ -1,0 +1,32 @@
+{
+  "scope": "Record repository-specific worker role assignments and unsupported-host handling in AGENTS.md. Defer runtime role assignment support to M5.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-004"
+      ],
+      "description": "Add the six repository role assignments to `AGENTS.md`. Describe the repository and runtime scope."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003"
+      ],
+      "description": "Describe how orchestrators apply role assignments, verify worker settings and handle unsupported settings. Retain separate sessions and human approvals."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Check all values in a clean checkout, walk through supported and unsupported dispatch, and inspect the diff for engine and CLI changes. Self-review and freeze the implementation evidence."
+    }
+  ],
+  "followUp": "Use the three-reviewer council and separate synthesis. Prepare the human review brief and linked PR after verified synthesis, then obtain separate human merge approval."
+}

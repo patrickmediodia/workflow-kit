@@ -1,0 +1,30 @@
+[
+  {
+    "id": "AC-001",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "A fresh clone can discover all six authoritative role assignments in `AGENTS.md` — planning (`gpt-6.3-astra`, medium), implementation (`gpt-6.2-sol`, medium), independent and specialist review (`gpt-6.2-sol`, high), synthesis (`gpt-6.3-astra`, medium), review artifact (`gpt-6.2-sol`, medium), and GitHub publication (`gpt-6.2-sol`, low)."
+  },
+  {
+    "id": "AC-002",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "The orchestrator uses the assignments to dispatch workers in separate sessions according to the workflow. Designated humans retain approval authority."
+  },
+  {
+    "id": "AC-003",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "When the host cannot select or verify the assigned model or effort, the orchestrator reports the limitation and arranges a supported manual handoff or asks for an explicit exception. It records any exception and keeps the affected step pending until an authorized path is available. It never silently substitutes an assignment or claims an unverified dispatch."
+  },
+  {
+    "id": "AC-004",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "The assignments apply to work on Workflow Kit itself. The reusable workflow engine and CLI require no provider or model knowledge. Runtime role assignment support is deferred to M5."
+  }
+]

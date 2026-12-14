@@ -1,0 +1,4 @@
+{
+  "problem": "Clones have no repository-owned table of worker role assignments.",
+  "objective": "Make worker dispatch consistent across clones without relying on personal memory."
+}
