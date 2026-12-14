@@ -47,6 +47,13 @@ uv run --locked mypy src tests
 uv run --locked pytest
 ```
 
+CI runs these four checks on every pull request and on every push to `main`,
+as `Ruff format`, `Ruff lint`, `mypy` and `pytest`. Each check first runs
+`uv sync --locked --python 3.14`, then its command above. A failing check does
+not block merging, so look at the results before you merge. A pull request can
+change the workflow in `.github/`, and with it its own checks, so review any
+change there.
+
 ## Explore the workflow
 
 - Follow [the first ticket](tickets/001/plan.md) to see a human-readable plan
