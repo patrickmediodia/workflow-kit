@@ -125,23 +125,11 @@ Exhausting the limit never grants approval.
 
 ### Prepare the human review
 
-At `prepare-review`, the host assigns a worker agent to write
-`tickets/<id>/review.md` for the person deciding whether to merge. Start with
-the decision requested, the reviewed revision and the user stories it serves.
-Link to the plan, the verified synthesis and the original review reports.
-
-- **How it works.** Explain how the changed components interact. Include a
-  short Mermaid flowchart showing the components and the data they exchange.
-  For each changed interface, describe the inputs, outputs and error behavior.
-- **Typical interaction.** Use a Mermaid sequence diagram to trace one
-  representative request from the caller through those components to the
-  response. Name the actual operations and messages.
-- **Verification.** For every acceptance criterion, report pass, fail or
-  unverified and link the supporting checks or evidence. Explain any risks,
-  unresolved findings, reviewer disagreements and gaps in coverage.
-- **Decision.** Give the recommendation and any remaining conditions. Keep
-  human approval pending until the designated person decides. Refresh the
-  brief if the reviewed revision or evidence changes.
+At `prepare-review`, a separate worker follows the
+[review-artifact skill](../skills/review-artifact/SKILL.md) to write
+`tickets/<id>/review.md` for the person deciding whether to merge. The host
+passes the skill to the worker directly. The CLI only evaluates dependencies
+and renders the workflow diagram.
 
 ## Deploy
 
