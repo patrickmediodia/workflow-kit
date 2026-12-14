@@ -36,7 +36,7 @@
     "storyIds": [
       "US-003"
     ],
-    "description": "Reusable guidance in `docs/workflow.md` and this ticket demonstrate the council process below. The product owner requested a user-facing review before human merge approval. In the example, the agent step `prepare-review` depends on `synthesis` and gates `merge-approval`. A host agent writes `tickets/005/review.md` from the approved plan and verified synthesis, with a concise overview, user stories, acceptance criteria and their evidence or gaps. The linked pull request links the review and records checks, gaps and dissent."
+    "description": "Reusable guidance in `docs/workflow.md` and this ticket demonstrate the council process below. The product owner requested a user-facing review before human merge approval. In the example, the agent step `prepare-review` depends on `synthesis` and gates `merge-approval`. A host agent writes `tickets/005/review.md` from the approved plan and verified synthesis, with a concise overview, user stories, acceptance criteria and their evidence or gaps. Explain how the main components interact, identify their interfaces and show the interactions in high-level diagrams. The linked pull request links the review and records checks, gaps and dissent."
   },
   {
     "id": "AC-006",

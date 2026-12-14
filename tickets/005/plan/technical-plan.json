@@ -79,7 +79,7 @@
       "criteriaIds": [
         "AC-005"
       ],
-      "description": "Have a separate agent prepare `review.md` for the ticket after verified synthesis. Confirm the overview and each story and criterion against the approved plan and the reviewed revision. Publish the linked pull request with the review, checks, gaps and evidence. Wait for separate human approval before merging through GitHub."
+      "description": "Have a separate agent prepare `review.md` for the ticket after verified synthesis. Check the overview, component interactions, interfaces, diagrams, stories and acceptance criteria against the approved plan and reviewed revision. Publish the linked pull request with the review, checks, gaps and evidence. Wait for separate human approval before merging through GitHub."
     }
   ],
   "scope": "Read-only status and next commands evaluate explicit dependencies across four example stages. A static diagram uses the same validated workflow. Only an explicit graph output command updates documentation. Defer execution visualization. A host coordinates reviews manually. The CLI does not dispatch agents, write state, grant approvals, apply profiles or migrate tickets.",
