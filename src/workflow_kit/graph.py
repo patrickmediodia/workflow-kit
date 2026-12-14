@@ -5,10 +5,12 @@ from pathlib import Path
 import stat
 import tempfile
 
+from markdown_it import MarkdownIt
+
 from workflow_kit import validation
 
-_START = b"<!-- workflow-graph:start -->"
-_END = b"<!-- workflow-graph:end -->"
+_START = "<!-- workflow-graph:start -->"
+_END = "<!-- workflow-graph:end -->"
 
 
 def _label(value: str) -> str:
@@ -21,18 +23,31 @@ def _label(value: str) -> str:
 
 def _render(workflow: validation.Workflow) -> str:
     """Keep IDs independent of declaration order and display labels."""
-    lines = ["flowchart TD"]
+    lines = [
+        "flowchart TD",
+        (
+            "    classDef default fill:#ffffff,stroke:#64748b,"
+            "stroke-width:1px,color:#172033"
+        ),
+        (
+            "    linkStyle default interpolate linear stroke:#78879b,"
+            "stroke-width:1.5px"
+        ),
+    ]
     for stage, steps in itertools.groupby(
         workflow.steps, key=lambda step: step.stage
     ):
-        lines.append(
-            f'    subgraph stage_{stage.encode().hex()} ["{_label(stage)}"]'
-        )
+        stage_id = f"stage_{stage.encode().hex()}"
+        lines.append(f'    subgraph {stage_id} ["{_label(stage)}"]')
         for step in steps:
             lines.append(
                 f'        step_{step.id.encode().hex()}["{_label(step.id)}"]'
             )
         lines.append("    end")
+        lines.append(
+            f"    style {stage_id} fill:transparent,"
+            "stroke:#94a3b8,stroke-width:1px"
+        )
     for step in workflow.steps:
         for prerequisite in step.requires:
             lines.append(
@@ -44,30 +59,43 @@ def _render(workflow: validation.Workflow) -> str:
 
 def _updated_document(content: bytes, diagram: str) -> bytes:
     """Locate one generated section, preserving bytes outside its fence."""
+    # Parse the whole document for context, but splice original bytes so that
+    # newline normalization and decoding never change surrounding prose.
     lines = content.splitlines(keepends=True)
+    text = content.decode("utf-8-sig", errors="replace")
+    tokens = MarkdownIt().disable("inline").parse(text)
     markers = [
-        (index, line.strip())
-        for index, line in enumerate(lines)
-        if line.strip() in (_START, _END)
+        (token.map[0], token.content.strip())
+        for token in tokens
+        if token.level == 0
+        and token.type == "html_block"
+        and token.map
+        and token.content.strip() in (_START, _END)
     ]
     if [marker for _, marker in markers] != [_START, _END]:
-        raise ValueError("expected one ordered pair of workflow-graph markers")
+        raise ValueError(
+            "expected one ordered pair of top-level workflow-graph markers"
+        )
 
     start, end = markers[0][0], markers[1][0]
-    newline = b"\r\n" if lines[start].endswith(b"\r\n") else b"\n"
-    first, last = start + 1, end
-    if any(line.strip() for line in lines[first:last]):
+    first = last = end
+    if any(line.strip() for line in lines[start + 1 : end]):
         fences = [
-            index
-            for index in range(first, last)
-            if lines[index].strip().startswith(b"```")
+            token.map
+            for token in tokens
+            if token.level == 0
+            and token.type == "fence"
+            and token.info.strip() == "mermaid"
+            and token.map
+            and start < token.map[0] < token.map[1] <= end
         ]
-        if [lines[i].strip() for i in fences] != [b"```mermaid", b"```"]:
+        if len(fences) != 1:
             raise ValueError(
-                "expected one fenced Mermaid block between markers"
+                "expected one top-level fenced Mermaid block between markers"
             )
-        first, last = fences[0], fences[1] + 1
+        first, last = fences[0]
 
+    newline = b"\r\n" if lines[start].endswith(b"\r\n") else b"\n"
     block = f"```mermaid\n{diagram}\n```\n".encode().replace(b"\n", newline)
     return b"".join([*lines[:first], block, *lines[last:]])
 

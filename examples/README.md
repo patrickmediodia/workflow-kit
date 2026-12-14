@@ -17,6 +17,8 @@ acceptance criteria and risk assessment.
 <!-- workflow-graph:start -->
 ```mermaid
 flowchart TD
+    classDef default fill:#ffffff,stroke:#64748b,stroke-width:1px,color:#172033
+    linkStyle default interpolate linear stroke:#78879b,stroke-width:1.5px
     subgraph stage_706c616e ["plan"]
         step_7265736561726368["research"]
         step_72657365617263682d617070726f76616c["research-approval"]
@@ -27,19 +29,23 @@ flowchart TD
         step_746563686e6963616c2d706c616e["technical-plan"]
         step_706c616e2d617070726f76616c["plan-approval"]
     end
+    style stage_706c616e fill:transparent,stroke:#94a3b8,stroke-width:1px
     subgraph stage_696d706c656d656e74 ["implement"]
         step_696d706c656d656e746174696f6e["implementation"]
         step_73656c662d726576696577["self-review"]
     end
+    style stage_696d706c656d656e74 fill:transparent,stroke:#94a3b8,stroke-width:1px
     subgraph stage_7265766965772d616e642d74657374 ["review-and-test"]
         step_636f756e63696c2d726576696577["council-review"]
         step_73656375726974792d726576696577["security-review"]
         step_73796e746865736973["synthesis"]
     end
+    style stage_7265766965772d616e642d74657374 fill:transparent,stroke:#94a3b8,stroke-width:1px
     subgraph stage_6465706c6f79 ["deploy"]
         step_6d657267652d617070726f76616c["merge-approval"]
         step_6d65726765["merge"]
     end
+    style stage_6465706c6f79 fill:transparent,stroke:#94a3b8,stroke-width:1px
     step_7265736561726368 --> step_72657365617263682d617070726f76616c
     step_72657365617263682d617070726f76616c --> step_757365722d73746f72696573
     step_72657365617263682d617070726f76616c --> step_746563686e6963616c2d6578706c6f726174696f6e
@@ -94,7 +100,11 @@ uv run --locked workflow graph examples/workflow.yaml --output examples/README.m
 uv run --locked workflow graph examples/workflow.yaml --output examples/README.md --check
 ```
 
-The first command prints raw Mermaid. To add a graph to another existing
+The first command prints raw Mermaid. Steps use white rectangles with thin
+slate borders. Stage backgrounds are transparent so labels follow the viewer’s
+theme. Arrows use straight segments where the renderer supports them.
+
+To add a graph to another existing
 Markdown file, add `<!-- workflow-graph:start -->` and
 `<!-- workflow-graph:end -->` on adjacent lines. Use exactly one pair. The
 second command inserts or refreshes a single fenced Mermaid diagram between
