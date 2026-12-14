@@ -1,8 +1,8 @@
 {
-  "planRevision": 2,
-  "status": "Approved by the product owner with plan revision 2 on 2026-12-15. Revision 1 research was approved on 2026-12-14 and remains in git at 4afd316. Only its decision to leave out required checks is replaced.",
+  "planRevision": 3,
+  "status": "Approved by the product owner with plan revision 2 on 2026-12-15. Revision 3 adds only the update endpoint, checked on 2026-12-15. Revision 1 research remains in git at 4afd316.",
   "checkedOn": "2026-12-14",
-  "baseline": "`main` has no branch protection or rulesets. The repository is public and user-owned, with one administrator. PR #14 is the only open PR. Its four checks come from the GitHub Actions app, ID 15368.",
+  "baseline": "Before revision 2: `main` has no branch protection or rulesets. The repository is public and user-owned, with one administrator. PR #14 is the only open PR. Its four checks come from the GitHub Actions app, ID 15368.",
   "sources": [
     {
       "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets",
@@ -18,7 +18,7 @@
     },
     {
       "url": "https://docs.github.com/en/rest/repos/rules",
-      "finding": "Rulesets can be created, read and disabled through the API. Only accounts with write access to a ruleset see its bypass list."
+      "finding": "Rulesets can be created, read and disabled through the API. Only accounts with write access to a ruleset see its bypass list. `PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}` updates one and needs administration write access. Listing the rulesets gives each ID. The branch view leaves out disabled rules."
     },
     {
       "url": "https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks",

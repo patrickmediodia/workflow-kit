@@ -1,5 +1,5 @@
 {
-  "planRevision": 2,
+  "planRevision": 3,
   "changeTypes": [
     "continuous integration",
     "repository settings",
@@ -17,7 +17,7 @@
     },
     {
       "risk": "The rule does not behave as documented.",
-      "mitigation": "Prove a copy on a temporary branch before adding it to `main`."
+      "mitigation": "A copy was proven on a temporary branch before the rule was added to `main`."
     },
     {
       "risk": "An outage or a renamed check blocks every merge.",
@@ -36,7 +36,6 @@
     "security"
   ],
   "unverified": [
-    "GitHub has not yet accepted the ruleset file.",
-    "GitHub's documentation implies, but does not state, that a cancelled check blocks. It does not say what happens when only another source reports the required names. G6 and G7 test these."
+    "The README's update command follows GitHub's documentation but is not run, because the live rule must not change."
   ]
 }

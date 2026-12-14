@@ -1,12 +1,24 @@
 {
-  "planRevision": 2,
-  "problem": "Contributors run the README checks by hand, so a pull request does not show whether they pass. Revision 1 shows the results, but GitHub still allows a merge when one fails.",
-  "objective": "Run the four README checks on pull requests and pushes to main. Block merging into main unless all four pass.",
-  "requirementChange": {
-    "actor": "product owner",
-    "date": "2026-12-14",
-    "requirement": "A failing check must block merging."
-  },
+  "planRevision": 3,
+  "problem": "Contributors run the project's checks by hand, so a pull request does not show whether they pass. Revision 1 shows the results, and revision 2 blocks merging when one fails. The README does not yet explain how to update the rule or what it does not stop.",
+  "objective": "Run the project's four checks on pull requests and pushes to main. Block merging into main unless all four pass. Document the rule and its limits.",
+  "requirementChanges": [
+    {
+      "actor": "product owner",
+      "date": "2026-12-14",
+      "requirement": "A failing check must block merging."
+    },
+    {
+      "actor": "product owner",
+      "date": "2026-12-15",
+      "requirement": "Call these the project's checks. The README only documents how to run them."
+    },
+    {
+      "actor": "product owner",
+      "date": "2026-12-15",
+      "requirement": "Say in the README how to update an existing rule, that an administrator can turn it off or change it, that a commit that already passed can be pushed straight to main, and that force pushes are not blocked."
+    }
+  ],
   "intendedUsers": [
     "contributors",
     "reviewers",
@@ -24,7 +36,7 @@
     "Required reviews and other merge rules"
   ],
   "assumptions": [
-    "The README commands remain the source for what CI runs.",
+    "CI and contributors run the same four commands.",
     "The product owner administers the repository and can approve settings changes."
   ]
 }

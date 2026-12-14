@@ -8,7 +8,7 @@
   {
     "id": "US-002",
     "role": "contributor",
-    "goal": "CI to run the README commands in the locked environment",
+    "goal": "CI to run the project's checks in the locked environment",
     "benefit": "I can reproduce a CI failure on my machine"
   },
   {

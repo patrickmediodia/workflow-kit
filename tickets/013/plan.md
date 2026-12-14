@@ -1,43 +1,44 @@
 # Check Workflow Kit pull requests in CI
 
-[Issue #13](https://github.com/patrickmediodia/workflow-kit/issues/13) · Revision 2 approved by the product owner on 2026-12-15.
+[Issue #13](https://github.com/patrickmediodia/workflow-kit/issues/13) · Revision 3 approved by the product owner on 2026-12-15, in advance and within the scope below.
 
 ## Scope and research
 
-[The workflow](../../.github/workflows/checks.yml) from revision 1 runs the four
-[README checks](../../README.md#check-a-change), but GitHub still allows a merge
-when one fails. At the merge gate on 2026-12-14 the product owner required:
-“A failing check must block merging.” The method below is approved.
-
-Add a GitHub ruleset that requires the four checks on `main`. The
+[The workflow](../../.github/workflows/checks.yml) runs the project's four
+checks: formatting, linting, type checking and tests. A
+[GitHub rule](../../.github/rulesets/main.json) on `main` blocks merging unless
+all four pass. Both are in place from revisions 1 and 2, and the
 [research](plan/research.json) compares the alternatives.
 
-- Accept results only from GitHub Actions.
-- Let no one bypass the rule, including the owner. An administrator can still turn it off.
-- Do not require PRs to be up to date with `main`, since updating changes an already reviewed commit.
-- Add no other merge rules.
-- Commit the settings as `.github/rulesets/main.json` so they can be reviewed and recreated.
+Review attempt 2 approved revision 2. Before merge, the product owner asked for
+two changes:
+
+- **Wording:** call these the project's checks. The [README](../../README.md#check-a-change) only documents how to run them.
+- **README:** say how to update an existing rule, and what the rule does not stop.
+
+The workflow, ruleset file and live rule stay unchanged. If the work needs more
+than this, stop and report to the product owner.
 
 ## User stories
 
 - **US-001** As a reviewer, I want to see a separate, named result for each check on a pull request so that I can tell what passed or failed without rerunning the checks.
-- **US-002** As a contributor, I want CI to run the README commands in the locked environment so that I can reproduce a CI failure on my machine.
+- **US-002** As a contributor, I want CI to run the project's checks in the locked environment so that I can reproduce a CI failure on my machine.
 - **US-003** As a maintainer, I want every push to `main` to be checked so that I can find problems that appear only after a merge.
 - **US-004** As a maintainer, I want the checks to run with read-only access and pinned tools so that code in a pull request cannot use CI to change the repository.
 - **US-005** As a maintainer, I want GitHub to refuse a merge into `main` unless all four checks pass so that nobody can merge a failing change by mistake.
 
 ## Acceptance criteria
 
-AC-008 changes in revision 2. AC-009 to AC-012 are new.
+Revision 3 rewords AC-003 and adds the new README content to AC-008.
 
 - [ ] **AC-001 · US-001** Opening, reopening or pushing to a PR starts four separate checks named `Ruff format`, `Ruff lint`, `mypy` and `pytest`. All four pass on this ticket's PR.
 - [ ] **AC-002 · US-001** A defect that only one check detects fails that check by name, and the other three still pass. This is shown for each check.
-- [ ] **AC-003 · US-002** Each check runs `uv sync --locked --python 3.14` and then its README command, unchanged.
+- [ ] **AC-003 · US-002** Each check runs `uv sync --locked --python 3.14` and then the same command contributors run locally.
 - [ ] **AC-004 · US-001, US-002** If `pyproject.toml` no longer matches `uv.lock`, all four checks fail at the sync step and no check command runs.
 - [ ] **AC-005 · US-001** A new commit to a PR cancels that PR's run in progress and gets all four results. Other PRs and `main` use different concurrency groups.
 - [ ] **AC-006 · US-003** Each push to `main` starts its own run, which a later push does not cancel or replace. The first `main` run is confirmed after merge and is not a condition for merging.
 - [ ] **AC-007 · US-004** The workflow has only `contents: read`, no secrets or persisted credentials, and no `pull_request_target` or `workflow_run` trigger. Actions use full commit SHAs with version comments, uv has an exact version and required checksum, and a run log shows a read-only token.
-- [ ] **AC-008 · US-001, US-002, US-005** The README says when the four named checks run, that a failed, cancelled, unfinished or missing check blocks merging into `main`, and that a PR can change its own checks. It shows where the rule is kept and how to view and apply it.
+- [ ] **AC-008 · US-001, US-002, US-005** The README says when the four named checks run, that a failed, cancelled, unfinished or missing check blocks merging into `main`, and that a PR can change its own checks. It shows where the rule is kept and how to view, create and update it. It also says that an administrator can turn the rule off or change it, that a commit that already passed can be pushed straight to `main`, and that force pushes are not blocked.
 - [ ] **AC-009 · US-005** If any one of the four checks fails, GitHub refuses the merge, including for the owner. It also refuses a direct push of a commit with a failing check.
 - [ ] **AC-010 · US-005** GitHub refuses the merge while a required check is unfinished, missing or cancelled. A passing status with the same name from a source other than GitHub Actions does not count.
 - [ ] **AC-011 · US-005** When all four checks pass and there is no merge conflict, GitHub allows the merge.
@@ -45,39 +46,42 @@ AC-008 changes in revision 2. AC-009 to AC-012 are new.
 
 ## Implementation and verification
 
-The [technical plan](plan/technical-plan.json) has the exact ruleset, README note,
-commands and probe steps. The workflow stays unchanged because its job names
-already match and it runs on every PR.
+The [technical plan](plan/technical-plan.json) has the exact README note, file
+digests and commands.
 
-TASK-001 to TASK-006 are complete. Their [evidence](implement/ci-evidence.json),
-with the corrections in the [synthesis](review/attempt-1/synthesis.json), still
-holds for AC-002, AC-004, AC-005, AC-006, AC-007. Repeat AC-001, AC-003, AC-008.
+TASK-001 to TASK-012 are complete. Their evidence still holds for
+AC-002, AC-004, AC-005, AC-006, AC-007, AC-009, AC-010, AC-011
+while the workflow digest, ruleset file and live rule are unchanged. Do not
+repeat the defect probes, merge probes or rule creation. Repeat
+AC-001, AC-003, AC-008, AC-012.
 
-- **TASK-007** Add the ruleset file and replace the README note. Leave the workflow and check commands unchanged. (AC-008, AC-012)
-- **TASK-008** Run the README checks and `git diff --check`, compare names and commands across the three files, confirm the workflow digest and self-review. (AC-003, AC-008, AC-012)
-- **TASK-009** Push, return PR #14 to draft and update its description. Confirm four passes. (AC-001, AC-008)
-- **TASK-010** Run the merge probes, then remove the temporary rule and branches. **Changes repository settings.** (AC-009, AC-010, AC-011)
-- **TASK-011** If every probe gives the expected result, create the rule on `main` from the file and compare them. **Changes repository settings.** (AC-012)
-- **TASK-012** Record evidence in `implement/gate-evidence.json` and the handoff in `implement/attempt-2.json`. (AC-001, AC-003, AC-008, AC-009, AC-010, AC-011, AC-012)
+Evidence: [CI](implement/ci-evidence.json), [merge rule](implement/gate-evidence.json),
+[attempt 1 synthesis](review/attempt-1/synthesis.json) and
+[attempt 2 synthesis](review/attempt-2/synthesis.json). The syntheses correct
+the earlier files.
 
-### Merge probes
+- **TASK-013** Replace the README note with the exact text in the technical plan. (AC-008)
+- **TASK-014** Change the wording in the three evidence and handoff files named in this plan. Change no fact or result. (AC-003)
+- **TASK-015** Run the project's four checks and `git diff --check`. Compare names and commands across the README, workflow and ruleset file. Confirm both file digests, compare the live rule with its file and self-review. (AC-003, AC-008, AC-012)
+- **TASK-016** Push, then update issue #13 and the PR #14 description with the new wording, stories and criteria. Keep the PR in draft. Confirm four passes and read the commands in the run log. (AC-001, AC-003, AC-008)
+- **TASK-017** Record the repeated evidence and the handoff in `implement/attempt-3.json`, including the corrections from the attempt 2 synthesis. (AC-001, AC-003, AC-008, AC-012)
 
-On a temporary base branch with a copy of the rule, try real merges as the
-owner. GitHub must refuse each of the four failing checks, missing checks,
-passing results from another source, a cancelled check, unfinished checks and a
-direct push of a failing commit. It must then merge once all four pass.
+### Files that get the new wording
 
-No defect PR targets `main`. The evidence there is that the live rule matches
-the one tested. A fork PR awaiting approval is not tried, but it also has no
-results. If any probe differs, stop, clean up, do not add the rule to `main` and
-report to the product owner.
+- [implementation-summary.json](implement/implementation-summary.json): the AC-003 result and the check that compares commands.
+- [ci-evidence.json](implement/ci-evidence.json): the AC-003 evidence.
+- [attempt-2.json](implement/attempt-2.json): the AC-003 result.
+
+Reviewer reports, both syntheses and existing `ticket.json` entries stay as
+written, because [the workflow](../../docs/workflow.md#review-and-test) requires
+originals to be preserved. `review.md` is replaced after attempt 3.
 
 ### Order
 
-1. Approve revision 2 and, explicitly, the settings changes in TASK-010 and TASK-011. Then mark attempt 1 stale, update issue #13 and commit the plan.
-2. Complete TASK-007 to TASK-012 in order. The rule can be active before PR #14 merges because that PR already reports all four checks.
-3. Freeze the revision with four passing checks and run review attempt 2. Replace `review.md`, update the PR and mark it ready.
-4. Merge after separate human approval. Keep skip markers such as `[skip ci]` out of the merge message.
+1. Commit this plan and mark attempt 2 stale.
+2. Complete TASK-013 to TASK-017 in order.
+3. Freeze the revision with four passing checks and run review attempt 3. Replace `review.md`, update the PR and mark it ready.
+4. Merge after separate human approval. Keep skip markers such as `[skip ci]` out of the merge message. GitHub needs passes from the last seven days, so rerun the checks if the merge waits longer.
 5. Confirm the first `main` run and the live rule, and record both on issue #13. Report a failure to the product owner.
 
 ## Risk and compatibility
@@ -99,18 +103,16 @@ Recovery:
 - **Renamed check:** once that PR is approved, update the live rule to match its file, then merge. Other open PRs need the new workflow.
 - **Rollback:** delete the rule before reverting the files, or if PR #14 is abandoned.
 
-Not yet verified: GitHub has not accepted the ruleset file. Its documentation
-does not state what happens with a cancelled check or a same-name result from
-another source. G6 and G7 test these.
+Not verified: the README's update command follows GitHub's documentation but is not run, because the live rule must not change.
 
 ## Review
 
-Attempt 1 covers revision 1, and its files stay unchanged. For attempt 2, three
-fresh reviewers and a security specialist get the same frozen commit, criteria,
-evidence from both attempts and these limits. Each reads the live rule, works
-separately and does not change GitHub. Security also rechecks the workflow and
-confirms that the rule matches its file, applies to the owner, accepts only
-GitHub Actions and left no temporary rule behind.
+Attempt 3 is the last allowed attempt. Three fresh reviewers and a security
+specialist get the same frozen commit, criteria, evidence from all attempts and
+these limits. Each reads the live rule, works separately and does not change
+GitHub. Security also confirms that the workflow and rule are unchanged and that
+the README does not overstate the rule.
 
-A separate worker reconciles the reports. All four approvals are required. After
-a third failed attempt, escalate to the product owner.
+A separate worker reconciles the reports. All four approvals are required. If
+attempt 3 does not approve, stop and escalate to the product owner with the open
+findings and options.

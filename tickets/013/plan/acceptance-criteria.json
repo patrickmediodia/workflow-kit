@@ -18,7 +18,7 @@
     "storyIds": [
       "US-002"
     ],
-    "description": "Each check runs `uv sync --locked --python 3.14` and then its README command, unchanged."
+    "description": "Each check runs `uv sync --locked --python 3.14` and then the same command contributors run locally."
   },
   {
     "id": "AC-004",
@@ -56,7 +56,7 @@
       "US-002",
       "US-005"
     ],
-    "description": "The README says when the four named checks run, that a failed, cancelled, unfinished or missing check blocks merging into `main`, and that a PR can change its own checks. It shows where the rule is kept and how to view and apply it."
+    "description": "The README says when the four named checks run, that a failed, cancelled, unfinished or missing check blocks merging into `main`, and that a PR can change its own checks. It shows where the rule is kept and how to view, create and update it. It also says that an administrator can turn the rule off or change it, that a commit that already passed can be pushed straight to `main`, and that force pushes are not blocked."
   },
   {
     "id": "AC-009",

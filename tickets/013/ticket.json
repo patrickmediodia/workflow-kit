@@ -26,6 +26,13 @@
       "decision": "approved",
       "revision": 2,
       "date": "2026-12-15"
+    },
+    {
+      "stage": "plan",
+      "actor": "product owner",
+      "decision": "approved",
+      "revision": 3,
+      "date": "2026-12-15"
     }
   ],
   "history": [
@@ -491,6 +498,56 @@
       "planRevision": 2,
       "revision": "e85dddfa6c9253b62eb1358721cac69d02bd1a9d",
       "path": "review/attempt-2/synthesis.json"
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "synthesis, attempt 2",
+      "provider": "Claude",
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "evidence": "All response records in the host session log show this model and effort."
+    },
+    {
+      "stage": "review",
+      "event": "changes-requested",
+      "actor": "product owner",
+      "date": "2026-12-15",
+      "planRevision": 2,
+      "requirements": [
+        "Call these the project's checks. The README only documents how to run them.",
+        "Add to the README how to update an existing rule, that an administrator can turn it off or change it, that a commit that already passed can be pushed straight to main, and that force pushes are not blocked."
+      ],
+      "reason": "Requested before merge, after review attempt 2 approved revision 2."
+    },
+    {
+      "stage": "plan",
+      "event": "plan-drafted",
+      "actor": "planning worker",
+      "revision": 3,
+      "path": "plan.md"
+    },
+    {
+      "stage": "plan",
+      "event": "plan-approved",
+      "actor": "product owner",
+      "date": "2026-12-15",
+      "revision": 3,
+      "note": "Approved in advance within the scope of the change request, as relayed by the main session. No repository settings change."
+    },
+    {
+      "stage": "review",
+      "event": "stale",
+      "actor": "planning worker",
+      "attempt": 2,
+      "revision": "e85dddfa6c9253b62eb1358721cac69d02bd1a9d",
+      "planRevision": 2,
+      "supersededByPlanRevision": 3,
+      "paths": [
+        "review/attempt-2/synthesis.json"
+      ],
+      "reason": "Plan revision 3 changes AC-003, AC-008 and the README. Attempt 2 covers plan revision 2."
     }
   ]
 }
