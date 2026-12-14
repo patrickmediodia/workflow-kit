@@ -32,7 +32,7 @@
         "AC-004",
         "AC-005"
       ],
-      "description": "Document the host review procedure, self-review and freeze the revision and evidence (AC-004, AC-005)."
+      "description": "Document the host review procedure and add the agent step `prepare-review` to the example without introducing a new CLI command. Perform self-review and freeze the revision and evidence (AC-004, AC-005)."
     },
     {
       "id": "TASK-005",
@@ -79,7 +79,7 @@
       "criteriaIds": [
         "AC-005"
       ],
-      "description": "Publish the linked pull request with checks, gaps and review evidence. Wait for separate human approval before merging through GitHub."
+      "description": "Have a separate agent prepare `review.md` for the ticket after verified synthesis. Confirm the overview and each story and criterion against the approved plan and the reviewed revision. Publish the linked pull request with the review, checks, gaps and evidence. Wait for separate human approval before merging through GitHub."
     }
   ],
   "scope": "Read-only status and next commands evaluate explicit dependencies across four example stages. A static diagram uses the same validated workflow. Only an explicit graph output command updates documentation. Defer execution visualization. A host coordinates reviews manually. The CLI does not dispatch agents, write state, grant approvals, apply profiles or migrate tickets.",
