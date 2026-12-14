@@ -1,0 +1,94 @@
+{
+  "scope": "Inspect explicit dependencies, report readiness and render static Mermaid diagrams for issue #5.",
+  "execution": "Host workers followed plan revision 1 on 5-workflow-readiness.",
+  "assignments": [
+    {
+      "taskId": "TASK-001",
+      "worker": "validation",
+      "outputs": [
+        "pyproject.toml",
+        "uv.lock",
+        "src/workflow_kit/validation.py",
+        "tests/test_validation.py"
+      ]
+    },
+    {
+      "taskId": "TASK-002",
+      "worker": "CLI",
+      "outputs": [
+        "src/workflow_kit/cli.py",
+        "src/workflow_kit/readiness.py",
+        "tests/test_cli.py"
+      ]
+    },
+    {
+      "taskId": "TASK-003",
+      "worker": "diagram generation",
+      "outputs": [
+        "src/workflow_kit/graph.py",
+        "tests/test_graph.py"
+      ]
+    },
+    {
+      "taskId": "TASK-004",
+      "worker": "documentation and examples",
+      "outputs": [
+        "AGENTS.md",
+        "README.md",
+        "docs/design.md",
+        "docs/workflow.md",
+        "examples/README.md",
+        "examples/ticket.json",
+        "examples/workflow.yaml",
+        "tests/test_example.py"
+      ]
+    },
+    {
+      "taskId": "TASK-004",
+      "worker": "handoff",
+      "outputs": [
+        "tickets/005/implement/implementation-summary.json",
+        "tickets/005/ticket.json"
+      ]
+    }
+  ],
+  "decisions": [
+    "Use a literal YAML 1.2 subset with ruamel.yaml safe loading, strict JSON decoding and graphlib cycle checks.",
+    "Derive status, next and graph from the same validated definition. The host retains authority over approvals and execution.",
+    "Use stable UTF-8 hex identifiers, quoted Mermaid labels and atomic file replacement. Require an existing regular output file with one marker pair."
+  ],
+  "deviations": [],
+  "selfReview": "The validation, CLI, graph and documentation workers each self-reviewed their changes.",
+  "results": {
+    "AC-001": "Validation tests cover supported fields, unique IDs, cross-stage references and ticket state.",
+    "AC-002": "Installed CLI tests check ordering, progress, completion, repeatable JSON and unchanged files.",
+    "AC-003": "Tests cover malformed definitions, duplicate keys, cycles, unknown dependencies, incompatible tickets and legacy state diagnostics.",
+    "AC-004": "Linux with Python 3.14.10 passed Ruff formatting, lint, strict mypy and all 89 pytest cases. The frozen commit requires fresh-clone verification.",
+    "AC-005": "docs/workflow.md describes the procedure. Independent reports, security review, synthesis and publication follow this handoff.",
+    "AC-006": "Exact graph tests passed. Mermaid 11.17.2 parsed the generated four-stage example as flowchart-v2 in a temporary Node environment. Visual layout was not tested.",
+    "AC-007": "Tests check idempotence, prose and mode preservation, invalid markers, path collisions and failure during replacement.",
+    "AC-008": "The checked-in example passed the freshness check. Tests cover stale content and missing destinations."
+  },
+  "reviewBrief": {
+    "revision": "Use the implementation commit identified by the orchestrator and plan revision 1.",
+    "criteria": "Evaluate AC-001 through AC-008 in tickets/005/plan.md. AC-005 publication and other reviews follow the independent reports. Record outstanding post-review activities separately.",
+    "inputs": [
+      "tickets/005/plan.md",
+      "tickets/005/implement/implementation-summary.json",
+      "docs/workflow.md",
+      "Implementation diff against main"
+    ],
+    "checks": [
+      "uv sync --locked --python 3.14",
+      "uv run --locked ruff format --check .",
+      "uv run --locked ruff check .",
+      "uv run --locked mypy src tests",
+      "uv run --locked pytest",
+      "uv run --locked workflow graph examples/workflow.yaml --output examples/README.md --check",
+      "git diff --check"
+    ],
+    "council": "Each of three fresh reviewers independently records identity, attempt, commit, verdict and pass, fail or unverified for every criterion with evidence, reproduction steps and gaps. Lock private JSON reports before sharing. Preserve originals unchanged.",
+    "specialist": "Record a separate security verdict on input parsing, Mermaid injection and document updates for the same commit.",
+    "synthesis": "A separate worker reproduces disputes and records dispositions and dissent. Require all four approvals. Escalate after three unsuccessful attempts."
+  }
+}

@@ -4,7 +4,10 @@ version = "0.1.0.dev0"
 description = "Coordinate work between people and coding agents."
 readme = "README.md"
 requires-python = ">=3.14"
-dependencies = ["typer>=0.20"]
+dependencies = [
+    "ruamel-yaml>=0.19",
+    "typer>=0.20",
+]
 
 [project.scripts]
 workflow = "workflow_kit.cli:app"

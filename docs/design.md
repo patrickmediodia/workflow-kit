@@ -1,7 +1,9 @@
 # Workflow Kit design
 
 These decisions guide implementation. The file names and YAML below illustrate
-the intended interface. Ticket 001 is a manual example.
+the intended interface. For the supported fields and a runnable workflow,
+see the [four-stage example](../examples/README.md). Ticket 001 is a manual
+example.
 
 ## Boundaries
 
@@ -34,11 +36,12 @@ Stages group steps. A step can produce multiple artifacts, or only a decision.
 Dependencies form a directed acyclic graph. Independent steps can proceed in
 either order. Reject unknown dependencies and cycles before starting work.
 
-This illustrative fragment shows one stage and a prerequisite. A complete
-workflow supplies the referenced skills, schemas and templates.
+This proposed extension adds skills, instructions and outputs. These fields
+are outside the current CLI format.
 
 ```yaml
 name: software-development
+version: 1
 stages:
   plan:
     skills:

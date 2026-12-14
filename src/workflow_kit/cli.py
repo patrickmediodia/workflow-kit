@@ -1,14 +1,26 @@
 """Command-line interface for Workflow Kit."""
 
 from importlib import metadata
+import json
+from pathlib import Path
 from typing import Annotated
+from typing import Never
 
 import typer
 
+from workflow_kit import graph
+from workflow_kit import readiness
+from workflow_kit import validation
+
 app = typer.Typer(add_completion=False, rich_markup_mode=None)
 
+_WorkflowPath = Annotated[
+    Path, typer.Option("--workflow", metavar="FILE", help="YAML definition.")
+]
+_JsonOutput = Annotated[bool, typer.Option("--json", help="Emit JSON.")]
 
-@app.command()
+
+@app.callback(invoke_without_command=True)
 def main(
     ctx: typer.Context,
     version: Annotated[
@@ -19,5 +31,81 @@ def main(
     """Coordinate work between people and coding agents with Workflow Kit."""
     if version:
         typer.echo(f"workflow {metadata.version('workflow-kit')}")
-    else:
+        raise typer.Exit()
+    if ctx.invoked_subcommand is None:
         typer.echo(ctx.get_help())
+
+
+def _fail(error: Exception) -> Never:
+    typer.echo(f"Error: {error}", err=True)
+    raise typer.Exit(code=1) from error
+
+
+def _inspect(
+    ticket: Path, workflow: Path, *, ready_only: bool, as_json: bool
+) -> None:
+    try:
+        definition = validation.load_workflow(workflow)
+        current = validation.load_ticket(ticket, definition)
+    except validation.ValidationError as error:
+        _fail(error)
+
+    steps = readiness.evaluate(definition, current)
+    complete = all(item["state"] == "completed" for item in steps)
+    if ready_only:
+        steps = [item for item in steps if item["state"] == "ready"]
+
+    if as_json:
+        report: dict[str, object] = {"ticket": current.id, "complete": complete}
+        if ready_only:
+            report["ready"] = [
+                {"stage": item["stage"], "step": item["step"]} for item in steps
+            ]
+        else:
+            report["steps"] = steps
+        typer.echo(json.dumps(report, indent=2))
+        return
+
+    typer.echo(f"Ticket {current.id}" + (" complete" if complete else ""))
+    for item in steps:
+        line = f"{item['stage']} / {item['step']}  {item['state']}"
+        if item["unmet"]:
+            line += f" (requires {', '.join(item['unmet'])})"
+        typer.echo(line)
+
+
+@app.command()
+def status(
+    ticket: Path, workflow: _WorkflowPath, as_json: _JsonOutput = False
+) -> None:
+    """Show every step's state and any unmet prerequisites."""
+    _inspect(ticket, workflow, ready_only=False, as_json=as_json)
+
+
+@app.command("next")
+def next_steps(
+    ticket: Path, workflow: _WorkflowPath, as_json: _JsonOutput = False
+) -> None:
+    """Show all ready steps in declaration order."""
+    _inspect(ticket, workflow, ready_only=True, as_json=as_json)
+
+
+@app.command("graph")
+def workflow_graph(
+    file: Path,
+    output: Annotated[
+        Path | None, typer.Option(metavar="DOC", help="Update marked Markdown.")
+    ] = None,
+    check: Annotated[
+        bool, typer.Option("--check", help="Check --output without writing.")
+    ] = False,
+) -> None:
+    """Render the YAML workflow definition as a Mermaid graph."""
+    if check and output is None:
+        raise typer.BadParameter("--check requires --output DOC")
+    try:
+        diagram = graph.run_graph(file, output, check)
+    except (ValueError, OSError) as error:
+        _fail(error)
+    if diagram is not None:
+        typer.echo(diagram)

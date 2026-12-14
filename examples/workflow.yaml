@@ -1,0 +1,40 @@
+name: software-development
+version: 1
+stages:
+  plan:
+    steps:
+      research: {}
+      research-approval:
+        requires: [research]
+      user-stories:
+        requires: [research-approval]
+      technical-exploration:
+        requires: [research-approval]
+      acceptance-criteria:
+        requires: [user-stories]
+      risk-assessment:
+        requires: [technical-exploration]
+      technical-plan:
+        requires: [acceptance-criteria, risk-assessment]
+      plan-approval:
+        requires: [technical-plan]
+  implement:
+    steps:
+      implementation:
+        requires: [plan-approval]
+      self-review:
+        requires: [implementation]
+  review-and-test:
+    steps:
+      council-review:
+        requires: [self-review]
+      security-review:
+        requires: [self-review]
+      synthesis:
+        requires: [council-review, security-review]
+  deploy:
+    steps:
+      merge-approval:
+        requires: [synthesis]
+      merge:
+        requires: [merge-approval]

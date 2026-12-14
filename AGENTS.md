@@ -1,6 +1,7 @@
 # Working on Workflow Kit
 
-The CLI shows help and version only. Follow the process manually.
+Use the CLI to inspect [explicit ticket state](examples/README.md) and generate
+workflow diagrams. The host coordinates work and records decisions manually.
 
 1. Read the current issue and the matching ticket under `tickets/`. Use
    [ticket 001](tickets/001/plan.md) as a worked example.

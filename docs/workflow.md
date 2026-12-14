@@ -1,7 +1,12 @@
 # Software development workflow
 
-This is the intended default workflow. The CLI shows help and version only,
-so people and agents coordinate these steps manually.
+This is the intended default workflow. The [CLI example](../examples/README.md)
+shows how to inspect readiness and generate diagrams. The host handles risk
+profiles, dispatch, approvals and ticket updates.
+
+Ticket directories use the GitHub issue number padded to at least three digits.
+Pull requests share that sequence. [PR #2](https://github.com/patrickmediodia/workflow-kit/pull/2)
+closed issue #1, so the next issue has directory `tickets/003/`.
 
 **Bootstrap exception.** [Ticket 001](../tickets/001/plan.md) is a manual
 documentation example. Its planning handoff has no recorded formal approval.
@@ -77,13 +82,32 @@ Return a material requirements change to planning for a decision.
 
 ## Review and test
 
-Reviews are ordinary steps. Independent reviewers examine the implementation
-and criteria with fresh context after self-review. Code and specialist reviews
-can run concurrently. Record evidence against each criterion and preserve
-untested cases in the linked pull request.
+When the plan requires a review council, the host coordinates these steps.
+Keep evidence under `tickets/<id>/review/` so a fresh session can verify it.
 
-Each reviewer records a verdict and actionable findings against the reviewed
-revision. An approval applies only to those inputs.
+1. **Freeze the inputs.** After self-review, identify the implementation by
+   commit or file digest. Record the plan revision, acceptance criteria,
+   implementation handoff and required checks in a shared brief.
+2. **Run independent reviews.** Give three fresh reviewers the same brief,
+   revision and checks. Each evaluates every criterion. Keep reports private
+   until all three are final, then preserve each original JSON report unchanged.
+   Record reviewer identity, attempt, revision and verdict. For each criterion
+   record pass, fail or unverified, with evidence, reproduction steps and gaps.
+3. **Obtain specialist verdicts.** For risks identified in planning, dispatch
+   separate specialists against the same revision. They may work concurrently
+   with the council. Record each scope, verdict and evidence separately.
+   [Ticket 005](../tickets/005/plan.md) requires security review of untrusted
+   inputs, Mermaid injection and document updates.
+4. **Reconcile findings.** A separate worker verifies revision and coverage,
+   groups matching findings and reproduces disputed cases. A concern raised
+   once still needs investigation. Record the evidence, disposition and any
+   dissent in a synthesis report. A confirmed defect or missing required
+   evidence blocks approval regardless of how many reviewers flagged it.
+5. **Check the decision.** Require three current council approvals and every
+   required specialist approval. Include checks, gaps and disagreements in
+   the linked pull request. Obtain human merge approval separately.
+
+Each verdict applies only to its reviewed inputs.
 
 - **Approved** satisfies that review. Other required checks still apply.
 - **Changes requested** sends findings to the implementer for revision.
@@ -91,7 +115,8 @@ revision. An approval applies only to those inputs.
 
 When an input changes, mark dependent reviews and approvals stale and repeat
 affected checks. Preserve earlier findings and attempts. At the configured
-`maxAttempts` limit, stop automatic rework and escalate to the designated human
+`maxAttempts` limit (three attempts for the council process here), stop
+automatic rework and escalate to the designated human
 with outstanding findings, attempted fixes, disagreements and next options.
 Exhausting the limit never grants approval.
 

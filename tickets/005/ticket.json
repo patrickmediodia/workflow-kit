@@ -27,6 +27,28 @@
       "stage": "plan",
       "event": "issue-created",
       "actor": "planning agent"
+    },
+    {
+      "stage": "implement",
+      "event": "tasks-delegated",
+      "actor": "main session",
+      "taskIds": [
+        "TASK-001",
+        "TASK-002",
+        "TASK-003",
+        "TASK-004"
+      ]
+    },
+    {
+      "stage": "implement",
+      "event": "self-review-completed",
+      "actor": "implementation and documentation workers"
+    },
+    {
+      "stage": "implement",
+      "event": "handoff-recorded",
+      "actor": "handoff worker",
+      "path": "implement/implementation-summary.json"
     }
   ]
 }
