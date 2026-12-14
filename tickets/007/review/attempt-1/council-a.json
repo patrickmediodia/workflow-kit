@@ -1,0 +1,49 @@
+{
+  "reviewer": "council_a",
+  "attempt": 1,
+  "revision": "3c341758cf53e55a083485e5f0758e635021c356",
+  "commit": "3c341758cf53e55a083485e5f0758e635021c356",
+  "base": "dc1319732640f4a2bc6ae8f89759f01192cbc9e0",
+  "planRevision": 1,
+  "verdict": "approved",
+  "scope": "Issue #7, US-001 and all four criteria for the review-artifact skill and template. The human brief and publication follow verified synthesis.",
+  "checks": [
+    "Compared gh issue view 7 with the approved plan, implementation handoff, workflow and design guidance.",
+    "git diff --check dc13197 HEAD passed. Inspected the changes to the skill and template and the new ticket files. No CLI or historical brief changed.",
+    "Parsed all eight changed JSON files with Python json.loads and resolved both local Markdown links against the frozen Git tree.",
+    "Rendered the template opening with markdown-it-py and asserted the ordered heading and emphasis labels.",
+    "Manually applied the instructions to mixed, unanimous but incomplete, migration, stale and clean examples."
+  ],
+  "result": "All four criteria passed for the reviewed instructions. This verdict leaves the human merge decision open.",
+  "findings": [],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": "skills/review-artifact/assets/review.md lines 3–20 render the requested decision immediately followed by the attention heading, four bullets, outcome, recommendation and overview in that order.",
+      "reproduction": "Render the template up to User stories with MarkdownIt().render and compare strong and h2 labels in document order.",
+      "gaps": []
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": "skills/review-artifact/SKILL.md lines 17–31 require evidence or a named gap per item, owner and next action, a specific question, risk and awareness. Ticket 005 review.md lines 84 and 91–93 and implement/attempt-3.json lines 32–33 support the mixed case.",
+      "reproduction": "Lead with the missing AC-005 PR confirmation and assign the publication worker to verify the brief link and PR details. Ask whether to accept readable crossed titles or revise layout before merging. Flag Linux-only coverage. Cite the ticket evidence and omit empty awareness.",
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": "SKILL.md lines 8–11, 23–38 and 52–56 preserve the prerequisite, surface disagreements and material impacts, and require waiting on blockers despite unanimous verdicts. The template separates outcome from recommendation.",
+      "reproduction": "Give three approvals while AC-005 lacks PR evidence and recommend waiting. For a breaking migration retain irreversible loss, trade-offs and the legacy support objection with its resolution even after approval. Remove synthesis or change the revision and stop preparation for current evidence.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": "SKILL.md lines 19–21 and 40–42 and assets/review.md lines 7–9 require current supporting evidence including publication and no remaining concerns.",
+      "reproduction": "With all checks and criteria evidenced and no concerns, replace all bullets with “Only the merge decision remains.” Withdraw publication evidence or introduce a residual risk and retain the relevant bullet instead.",
+      "gaps": []
+    }
+  ]
+}

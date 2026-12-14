@@ -1,0 +1,11 @@
+{
+  "changeTypes": [
+    "skill",
+    "documentation"
+  ],
+  "compatibility": "Update the review-artifact skill and Markdown template. Preserve historical briefs, human approval rules and CLI behavior.",
+  "riskLevel": "low",
+  "recommendedProfile": "standard",
+  "rationale": "A misleading summary could hide a blocker from an approver.",
+  "mitigation": "Use the standard three-reviewer council for this low-risk edit. Require all three approvals and separate synthesis. No specialist is needed for this scope. Reverting the skill and template restores the old format."
+}

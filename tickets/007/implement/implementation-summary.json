@@ -1,0 +1,35 @@
+{
+  "attempt": 1,
+  "taskIds": [
+    "TASK-001",
+    "TASK-002",
+    "TASK-003"
+  ],
+  "outputs": [
+    "skills/review-artifact/SKILL.md",
+    "skills/review-artifact/assets/review.md"
+  ],
+  "deviations": [],
+  "selfReview": "Compared the skill and rendered template opening to plan revision 1. Verified local links and JSON parsing. The template from User stories onward is unchanged. Walked through the following cases manually. The host interprets these instructions. No CLI code changed.",
+  "results": {
+    "AC-001": "markdown-it-py rendered the decision, attention heading, four ordered bullets, verdict, recommendation and overview in sequence.",
+    "AC-002": "Mixed example based on ticket 005 at preparation time. Lead with AC-005 and the missing PR confirmation assigned to the publication worker. Ask whether to accept the diagram overlap or adjust the layout. Flag Linux-only verification as a risk. Cite tickets/005/review.md and tickets/005/implement/attempt-3.json. Omit the unused awareness bullet.",
+    "AC-003": "Even unanimous reviewers cannot clear the pending publication check. Recommend waiting. In a migration example, retain an irreversible data loss warning and a reviewer’s objection to dropping legacy support even if the reviewer later approves. Absent synthesis or changed inputs pause preparation before templating.",
+    "AC-004": "For a fully evidenced review with no concerns, omit the category list and write “Only the merge decision remains.” Pending publication or unresolved risks exclude that wording."
+  },
+  "reviewBrief": {
+    "revision": "Plan revision 1 at the implementation commit supplied by the orchestrator.",
+    "inputs": [
+      "tickets/007/plan.md",
+      "tickets/007/plan/",
+      "tickets/007/implement/implementation-summary.json",
+      "docs/workflow.md",
+      "skills/review-artifact/"
+    ],
+    "checks": [
+      "Run git diff --check dc13197 HEAD and inspect the scoped diff. Parse ticket JSON and check local links.",
+      "Render the Markdown template opening and verify ordering. Walk through the mixed, incomplete, stale and clean cases in results. Check the guidance against all four criteria."
+    ],
+    "council": "Return a private JSON report with reviewer, attempt, commit, verdict and per-criterion pass, fail or unverified results, evidence, reproduction steps and gaps. A separate worker synthesizes three reports. The finished human brief and PR follow synthesis."
+  }
+}
