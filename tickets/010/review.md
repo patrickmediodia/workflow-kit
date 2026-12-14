@@ -1,16 +1,16 @@
 # Review of 010 — Record the Workflow Kit roadmap for review
 
-**Decision requested** — Decide whether to merge the roadmap for [issue #10](https://github.com/patrickmediodia/workflow-kit/issues/10), reviewed at `d87d5e05ab03555437cb13dc9d45ed7e6a48ca3b` against approved plan revision 1.
+**Decision requested** — Decide whether to merge the roadmap for [issue #10](https://github.com/patrickmediodia/workflow-kit/issues/10), reviewed at `5ccf0636488423cd3aa824f462a04b99a7c4e525` against approved plan revision 2.
 
 ## What needs your attention
 
-- **Blocker** — Publication is pending. The publication worker must open the linked PR against `main`, link this brief and record the checks, council outcome and verification limits. [Plan](plan.md)
-- **Risk** — The council verified the proposed CI gates with documentation walkthroughs. Evaluating a live reviewer, the pilot or deployment requires separate evidence when that work is proposed. [Synthesis](review/attempt-1/synthesis.json)
-- **Awareness** — The first M3 task proposes stable issue numbers with frozen descriptive slugs and continued access through existing ticket links. The proposed documents-generator pilot requires separate agreement. [M3 and M3.5](../../docs/roadmap.md#m3--validate-tickets-and-render-markdown)
+- **Blocker** — The publication worker must update the issue branch and linked PR with this brief and the current checks, council outcome and verification limits. [PR #12](https://github.com/patrickmediodia/workflow-kit/pull/12) · [Plan](plan.md)
+- **Risk** — Moving tickets can break repository links if references are missed. M3 includes updating those references during migration. The council evaluated the migration, rendering, approval freshness and CI gates through documentation walkthroughs. [Synthesis](review/attempt-2/synthesis.json)
+- **Awareness** — The proposed documents-generator pilot requires separate agreement. [M3.5](../../docs/roadmap.md#m35--try-distribution-in-a-consuming-project)
 
-**Review outcome** — All three council reviewers approved all four criteria in attempt 1. The synthesis records no dissent and no required specialist review.
+**Review outcome** — All three council reviewers approved all four criteria in attempt 2. The synthesis records no dissent. This ticket requires no specialist review.
 
-**Recommended action** — Wait for PR publication and confirmation of its review evidence. Then decide whether to merge the roadmap proposal.
+**Recommended action** — Wait for PR #12 to include the refreshed review evidence. Then decide whether to merge the roadmap proposal.
 
 ## Overview
 
@@ -59,15 +59,15 @@ sequenceDiagram
 
 | ID | Expected outcome | Result | Evidence or gap |
 | --- | --- | --- | --- |
-| AC-001 | The README opens the proposal. Current capabilities are identifiable and the proposal grants no authority to implement, pilot, merge or deploy. | Pass | [README](../../README.md), [roadmap introduction](../../docs/roadmap.md) and [approval walkthrough](review/attempt-1/council-a.json). |
-| AC-002 | Ordinary Ruff, mypy and pytest CI precedes M3. M3 starts with stable issue numbers and frozen slugs, preserves older links and covers schemas, deterministic Markdown and traceability. M3.5 covers pinned distribution and the proposed pilot. M4 and M5 cover freshness, shared context, skills and models. | Pass | [Milestone order](../../docs/roadmap.md#before-m3--check-workflow-kit-in-ci), [legacy ticket link](../007/plan.md) and [navigation and milestone checks](review/attempt-1/council-b.json). |
-| AC-003 | M5.5 names all review inputs. One read-only agent uses trusted base-branch instructions and receives no deployment secrets. Trusted CI validates the JSON report and posts a PR summary. Missing, invalid or stale reports fail the check, and merging requires human approval. | Pass | [M5.5](../../docs/roadmap.md#m55--review-a-pull-request-with-one-ci-agent) and [instruction changes and report failure walkthroughs](review/attempt-1/council-c.json). |
-| AC-004 | M6 through M9 cover risk routing, independent council reviews, synthesis and escalation, compatible upgrades, remediation and deployment. A single agent cannot waive required reviews. | Pass | [M6 through M9](../../docs/roadmap.md#m6--route-work-by-risk) and [specialist review and escalation walkthroughs](review/attempt-1/council-a.json). |
+| AC-001 | The README opens the proposal. Current capabilities are identifiable and the proposal grants no authority to implement, pilot, merge or deploy. | Pass | [README](../../README.md), [roadmap introduction](../../docs/roadmap.md) and [approval walkthrough](review/attempt-2/council-a.json). |
+| AC-002 | Ordinary Ruff, mypy and pytest CI precedes M3. M3 moves all tickets to canonical issue-number and fixed-slug paths, updates repository references, numbers retry directories, validates schemas, renders deterministic Markdown from validated JSON and checks traceability. M3.5 covers pinned distribution and the proposed pilot. M4 stops counting stale checks and approvals and identifies required reruns and renewals. M5 covers shared context, skills and models. | Pass | [Milestone order](../../docs/roadmap.md#before-m3--check-workflow-kit-in-ci), [M3 migration and rendering](../../docs/roadmap.md#m3--validate-tickets-and-render-markdown), [M4 freshness](../../docs/roadmap.md#m4--track-state-and-approval-freshness) and [milestone walkthroughs](review/attempt-2/council-b.json). |
+| AC-003 | M5.5 names all review inputs. One read-only agent uses trusted base-branch instructions and receives no deployment secrets. Trusted CI validates the JSON report and posts a PR summary. Missing, invalid or stale reports fail the check, and merging requires human approval. | Pass | [M5.5](../../docs/roadmap.md#m55--review-a-pull-request-with-one-ci-agent) and [instruction changes and report failure walkthroughs](review/attempt-2/council-c.json). |
+| AC-004 | M6 through M9 cover risk routing, independent council reviews, synthesis and escalation, compatible upgrades, remediation and deployment. A single agent cannot waive required reviews. | Pass | [M6 through M9](../../docs/roadmap.md#m6--route-work-by-risk) and [specialist review and escalation walkthroughs](review/attempt-2/council-a.json). |
 
 ## Checks and recommendation
 
-The council checked the frozen diff, rendered headings, local links and anchors, ticket JSON and traceability. Ruff formatting and lint, strict mypy and all 115 pytest tests passed. The reviewers walked through an unapproved pilot, proposed edits to reviewer instructions, missing, invalid or stale reports and outstanding human or specialist approvals. Live operation of the proposed gates remains a future milestone check.
+The council checked the revision 2 and cumulative diffs, rendered headings, local links and anchors, ticket JSON and traceability. Ruff formatting and lint, strict mypy and all 115 pytest tests passed. The walkthroughs covered a ticket move, edited generated Markdown, a changed approval input, an unapproved pilot, proposed edits to reviewer instructions, report failures and outstanding human or specialist approvals. Running the proposed migration, renderer and CI gates is future milestone work.
 
-Once the PR records its linkage and evidence, the designated human can decide whether to merge the roadmap. The council verdict covers the reviewed revision and plan only.
+The designated human can decide whether to merge once the updated PR records the attempt 2 evidence. The ticket history marks attempt 1 stale following plan revision 2.
 
-[Approved plan](plan.md) · [Implementation handoff](implement/implementation-summary.json) · [Synthesis](review/attempt-1/synthesis.json) · [Reviewer A](review/attempt-1/council-a.json) · [Reviewer B](review/attempt-1/council-b.json) · [Reviewer C](review/attempt-1/council-c.json)
+[Approved plan](plan.md) · [Implementation handoff](implement/attempt-2.json) · [Synthesis](review/attempt-2/synthesis.json) · [Reviewer A](review/attempt-2/council-a.json) · [Reviewer B](review/attempt-2/council-b.json) · [Reviewer C](review/attempt-2/council-c.json)
