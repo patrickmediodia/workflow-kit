@@ -1,0 +1,20 @@
+{
+  "sources": [
+    {
+      "name": "OpenSpec",
+      "url": "https://openspec.dev/docs/schemas/schema-yaml",
+      "finding": "Declare dependencies so independent steps can proceed in any order."
+    },
+    {
+      "name": "Agent Skills",
+      "url": "https://agentskills.io/specification",
+      "finding": "Use portable skill descriptions and load instructions on demand."
+    },
+    {
+      "name": "DORA",
+      "url": "https://dora.dev/capabilities/streamlining-change-approval/",
+      "finding": "Scale review effort to the risk of a change."
+    }
+  ],
+  "direction": "Build our own engine for learning and project-specific handoffs."
+}
