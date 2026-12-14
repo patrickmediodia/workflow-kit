@@ -43,7 +43,7 @@
     "storyIds": [
       "US-004"
     ],
-    "description": "`workflow graph FILE` validates YAML through the same loader as status and next. Without a ticket it emits deterministic Mermaid source to stdout. Every stage has a subgraph, every step a stable, unique, syntax-safe ID and readable label. Edges run from prerequisites to dependents exactly as declared. Never infer stage order, conditional branches or reviewer replicas."
+    "description": "`workflow graph FILE` validates YAML through the same loader as status and next. Without a ticket it emits deterministic Mermaid source to stdout. Every stage has a subgraph, every step a stable, unique, syntax-safe ID and readable label. Edges run from prerequisites to dependents exactly as declared. Never infer stage order, conditional branches or reviewer replicas. The product owner requested simple draw.io-like styling. Use white rectangular steps with thin slate outlines, dark step labels, transparent stage backgrounds and straight connector segments. Exact layout depends on the Mermaid renderer."
   },
   {
     "id": "AC-007",
