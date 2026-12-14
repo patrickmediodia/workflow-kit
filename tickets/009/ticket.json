@@ -51,6 +51,14 @@
       "attempt": 1,
       "revision": "2ec763a7234a7a41d234b53ae782cb189fd62f0a",
       "path": "review/attempt-1/synthesis.json"
+    },
+    {
+      "stage": "review",
+      "event": "review-prepared",
+      "actor": "review brief worker",
+      "attempt": 1,
+      "revision": "2ec763a7234a7a41d234b53ae782cb189fd62f0a",
+      "path": "review.md"
     }
   ]
 }
