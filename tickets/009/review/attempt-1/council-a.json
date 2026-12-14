@@ -1,0 +1,49 @@
+{
+  "reviewer": "review_a",
+  "attempt": 1,
+  "revision": "2ec763a7234a7a41d234b53ae782cb189fd62f0a",
+  "commit": "2ec763a7234a7a41d234b53ae782cb189fd62f0a",
+  "base": "7d7adceeb1d597c4b274fc4aa583a656e82b0481",
+  "planRevision": 1,
+  "verdict": "approved",
+  "scope": "Issue #9 revision 1, Workflow Kit contributor instructions, and all four criteria for the six repository worker assignments.",
+  "checks": [
+    "Compared GitHub issue #9 via gh issue view with the plan, structured criteria, and implementation handoff. Read the base contributor guidance, workflow, and design.",
+    "Verified the frozen revision and base. git diff --check passed. Inspected all changed paths and used a tracked-only extraction from git archive for the documentation and executable checks.",
+    "Rendered AGENTS.md with markdown-it-py, asserted all six rows exactly, and verified the table anchor. Resolved eight local links and anchors. Parsed eight ticket JSON records and checked story, criterion, task, and implementation-result coverage.",
+    "Walked through separate sessions, human decisions, missing model and effort settings, unverified settings, manual handoff, and the recorded exception route.",
+    "Ruff formatting and lint passed. Strict mypy passed for 9 source files. pytest passed all 115 tests."
+  ],
+  "result": "All four criteria passed for the repository instructions. Live host dispatch and attestation were outside the documentation verification specified by the issue. Human merge approval remains a separate decision.",
+  "findings": [],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": "AGENTS.md lines 8–13 link readers directly to the authoritative table. All six rendered rows at lines 33–40 match the role, model and reasoning effort in the issue.",
+      "reproduction": "Extract the frozen tracked tree with git archive and render AGENTS.md with MarkdownIt().enable('table'). Compare the role, model, and reasoning effort cells with the issue in order and resolve the contributor guidance anchor.",
+      "gaps": []
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": "AGENTS.md lines 8–13 and 42–45 assign each stage or step to a separate session using its role settings, call for independent reviewers and specialists to be assigned separately, and reserve approval for designated humans. This agrees with the base workflow's worker and approval rules.",
+      "reproduction": "Walk the documented sequence using a different session for planning, implementation, each reviewer, each required specialist, synthesis, review artifact preparation and publication. Keep the plan and merge decisions with the designated humans.",
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": "AGENTS.md lines 47–53 cover both unsupported and unverifiable settings, require reporting the role and setting, and preserve pending status until a verifiable manual handoff or explicit human exception. The exception must record the approver and authorized settings, and dispatch claims require verification.",
+      "reproduction": "Walk through a missing model, a host without the requested effort, and a host that lists the model but cannot attest the effective effort. In each case keep the step pending, report the setting, and test the decision to use either a verifiable separate handoff or a recorded exception. Confirm the instructions disallow silent replacement and unverifiable dispatch claims.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": "AGENTS.md lines 31 and 55–57 scope the policy to Workflow Kit, keep engine and CLI host and model agnostic, and defer runtime support to M5. The diff adds ticket records and changes AGENTS.md. No application source, CLI interface, dependency, or workflow definition changed.",
+      "reproduction": "Compare git diff --name-only 7d7adce 2ec763a with the ticket scope and read the boundaries in AGENTS.md and the base design. Rerun the suite in the frozen tree.",
+      "gaps": []
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "actor": "synthesis worker",
+  "revision": "2ec763a7234a7a41d234b53ae782cb189fd62f0a",
+  "base": "7d7adceeb1d597c4b274fc4aa583a656e82b0481",
+  "planRevision": 1,
+  "attempt": 1,
+  "maxAttempts": 3,
+  "verdict": "approved",
+  "reviews": {
+    "council-a.json": "approved",
+    "council-b.json": "approved",
+    "council-c.json": "approved"
+  },
+  "sha256": {
+    "council-a.json": "f80483b536085633d333afb0f6f4da7651480a2b10ee21a89a0dda6a3bb31813",
+    "council-b.json": "f561267e29f17a788f84e41b0d3c668d64e89459101604ff7a25914444e1dcda",
+    "council-c.json": "71b3f292937ac463308f3f909e22c0272ad4387825c90f3a01087dd44fa9ed73"
+  },
+  "coverage": "Three independent reviewers passed all four criteria on the frozen revision. Each checked the diff, links, JSON, traceability and failure scenarios and reported passing Ruff formatting and lint, strict mypy and 115 pytest tests. No specialist review is required.",
+  "criteria": {
+    "AC-001": "pass",
+    "AC-002": "pass",
+    "AC-003": "pass",
+    "AC-004": "pass"
+  },
+  "reproduction": "Compared issue #9 with the plan, checked reviewer identities, inputs, criterion evidence and reproduction steps, parsed eight JSON records and repeated git diff --check. All six assignments match the plan. Separate sessions preserve human decisions. Unsupported or unverifiable settings keep the step pending until a verified handoff or recorded human exception. No engine or CLI files changed.",
+  "findings": [],
+  "dissent": "None. All three reports agree on every criterion.",
+  "gaps": [
+    "Dispatch and fallback were evaluated by walkthrough. Live host settings and behavior were outside the documentation checks."
+  ],
+  "next": "Prepare tickets/009/review.md and link it in the pull request. Obtain separate human merge approval."
+}

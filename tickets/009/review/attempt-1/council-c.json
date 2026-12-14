@@ -1,0 +1,49 @@
+{
+  "reviewer": "council_c",
+  "attempt": 1,
+  "revision": "2ec763a7234a7a41d234b53ae782cb189fd62f0a",
+  "commit": "2ec763a7234a7a41d234b53ae782cb189fd62f0a",
+  "base": "7d7adceeb1d597c4b274fc4aa583a656e82b0481",
+  "planRevision": 1,
+  "verdict": "approved",
+  "scope": "Issue #9, US-001 and all four criteria on the Workflow Kit repository worker-role documentation.",
+  "checks": [
+    "Read GitHub issue #9 with gh and matched its story and four criteria to the frozen ticket. Read trusted base AGENTS.md, docs/workflow.md and docs/design.md and the ticket plan, artifacts and handoff.",
+    "Verified frozen HEAD and base ancestry, extracted a clean git archive, reviewed all changed paths, and ran git diff --check against the base successfully.",
+    "Parsed all six role rows against the issue and plan, resolved eight local links and anchors, and validated all eight ticket JSON artifacts and story, criterion, task and implementation-result coverage.",
+    "Walked through normal dispatch, an unavailable model, an unsupported effort, an unverifiable setting, and a host with no separate sessions.",
+    "In the frozen archive on CPython 3.14.10, uv run --locked --offline passed Ruff formatting (23 files), Ruff linting, strict mypy (9 source files), and pytest (115 passed)."
+  ],
+  "result": "All four acceptance criteria pass for the repository instructions. The dispatch and fallback checks are documentation walkthroughs.",
+  "findings": [],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": "The contributor entry point links to the authoritative table at AGENTS.md:29–40. The six parsed assignments exactly match issue #9, including high effort for independent and specialist review and low effort for publication.",
+      "reproduction": "Extract the frozen revision, open AGENTS.md from the repository root, resolve the Worker role assignments anchor, and compare the table triples in order with revision 1 of the plan.",
+      "gaps": []
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": "AGENTS.md:42–45 applies each role's assigned settings to separate sessions for each stage or step, explicitly separates independent reviewers and specialists, and reserves approval for designated humans. This matches the base workflow's dispatch and approval boundaries.",
+      "reproduction": "Walk the normal path through planning, implementation, each reviewer and specialist, synthesis, review artifact and publication. Follow the role row and separate-session instruction, then apply the designated-human decision gate.",
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": "AGENTS.md:47–53 requires verifying both settings. Failure to select or verify either sends the affected role and setting down the paused path until a separate verified handoff or explicit designated-human exception. The exception records the approver and authorized settings. Silent substitutions and unverified claims are ruled out.",
+      "reproduction": "Walk the text with an unavailable model, an available model whose required effort is unsupported, an effort the host cannot verify, and a host unable to dispatch separate sessions. Confirm reporting and pending status. Follow both resolution paths and confirm the exception record and verified-reporting requirements.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": "AGENTS.md:55–57 scopes these choices to Workflow Kit work, keeps the reusable engine and CLI host and model agnostic, and defers runtime role assignment to M5. The frozen diff is limited to AGENTS.md and ticket 009 documentation and JSON.",
+      "reproduction": "Read the final paragraph of AGENTS.md and compare the frozen revision to base with git diff --name-only. Verify that src, tests, project metadata and workflow assets have no diff.",
+      "gaps": []
+    }
+  ]
+}
