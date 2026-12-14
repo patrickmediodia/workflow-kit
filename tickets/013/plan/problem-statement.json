@@ -1,0 +1,24 @@
+{
+  "problem": "Contributors run the README checks by hand. A pull request does not show whether formatting, linting, type checks and tests pass, so reviewers must rely on reported results or rerun the checks.",
+  "objective": "Run the four README checks on Workflow Kit pull requests and on pushes to main using the locked environment. Show each result separately, including failures.",
+  "intendedUsers": [
+    "contributors",
+    "reviewers",
+    "designated human approver"
+  ],
+  "scope": [
+    "Ruff formatting, Ruff linting, strict mypy and pytest from the README",
+    "Dependencies installed from uv.lock with Python 3.14"
+  ],
+  "outOfScope": [
+    "Model calls and ticket automation",
+    "CI templates for consuming projects, planned for M3.5",
+    "Making the checks required for merging",
+    "A separate check for the example diagram",
+    "actions.lock"
+  ],
+  "assumptions": [
+    "GitHub-hosted runners are acceptable. Actions is enabled and the repository is public.",
+    "The README commands remain the source for what CI runs."
+  ]
+}

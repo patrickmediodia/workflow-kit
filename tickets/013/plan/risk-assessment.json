@@ -1,0 +1,47 @@
+{
+  "status": "Reassessed against the proposed solution on 2026-12-14.",
+  "changeTypes": [
+    "continuous integration",
+    "repository automation",
+    "documentation"
+  ],
+  "compatibility": "No CLI, package, dependency or ticket format changes. Pull requests gain four visible checks. Merge rules stay unchanged.",
+  "affectedConsumers": "Workflow Kit contributors and reviewers. No consuming project is affected.",
+  "reversibility": "Removing the workflow file stops the checks. If they are later made required, remove that setting first or PRs will wait for checks that never run.",
+  "riskLevel": "low",
+  "recommendedProfile": "standard",
+  "rationale": "CI runs third-party actions and code from pull requests, including forks, in a public repository.",
+  "risks": [
+    {
+      "risk": "PR code gains write access or secrets.",
+      "mitigation": "Use `pull_request`, `contents: read`, no secrets and no persisted credentials."
+    },
+    {
+      "risk": "A third-party action or uv download is replaced.",
+      "mitigation": "Pin actions by commit SHA and require the uv checksum."
+    },
+    {
+      "risk": "A check passes without testing anything, or one failure hides another.",
+      "mitigation": "Turn off matrix fail-fast and prove each failure separately on the defect PR."
+    },
+    {
+      "risk": "People trust a pass too much or merge despite a failure.",
+      "mitigation": "State the limits in the README and review brief. Decide on required checks separately."
+    },
+    {
+      "risk": "The defect PR is merged by mistake.",
+      "mitigation": "Keep it a draft with a “do not merge” title, then close it and delete the branch."
+    },
+    {
+      "risk": "A GitHub, PyPI or runner outage fails the checks.",
+      "mitigation": "Rerun the failed jobs. Failures do not block merging."
+    }
+  ],
+  "requiredSpecialists": [
+    "security"
+  ],
+  "unverified": [
+    "The workflow has not run on GitHub or been checked with a workflow linter. TASK-003 to TASK-005 cover this.",
+    "Python 3.14 setup and run time on the `ubuntu-26.04` runner are unconfirmed. uv chooses the 3.14 patch version, so it can differ from a contributor's."
+  ]
+}

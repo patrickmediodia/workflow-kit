@@ -1,0 +1,60 @@
+[
+  {
+    "id": "AC-001",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "Opening or reopening a pull request, or pushing a commit to it, starts four checks named `Ruff format`, `Ruff lint`, `mypy` and `pytest`. Each shows its own result on the PR. All four pass on this ticket's PR."
+  },
+  {
+    "id": "AC-002",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "Given a PR with a defect that only one check detects, that check fails by name on the PR and the other three still run and pass. This is shown once for each of the four checks."
+  },
+  {
+    "id": "AC-003",
+    "storyIds": [
+      "US-002"
+    ],
+    "description": "Each check runs `uv sync --locked --python 3.14` and then its command from the README, unchanged."
+  },
+  {
+    "id": "AC-004",
+    "storyIds": [
+      "US-001",
+      "US-002"
+    ],
+    "description": "Given a `pyproject.toml` that no longer matches `uv.lock`, all four checks fail at the sync step. No check command runs against an unlocked environment."
+  },
+  {
+    "id": "AC-005",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "Given a PR run in progress, a new commit to the same PR cancels that run and the new commit gets all four results. Runs for other PRs and for `main` are in different concurrency groups."
+  },
+  {
+    "id": "AC-006",
+    "storyIds": [
+      "US-003"
+    ],
+    "description": "Each push to `main` starts its own run of the four checks. A later push does not cancel it or replace it while it is pending. Before merge, this is shown with two quick pushes to the temporary branch. The first run on `main` is confirmed after merge as a follow-up, not a condition for merging."
+  },
+  {
+    "id": "AC-007",
+    "storyIds": [
+      "US-004"
+    ],
+    "description": "The workflow file shows `contents: read` as the only permission, no secrets, no persisted checkout credentials and no `pull_request_target` or `workflow_run` trigger. Both actions are pinned to full commit SHAs with version comments. The uv version is exact and its checksum is required. A run log shows a token limited to reading contents and metadata."
+  },
+  {
+    "id": "AC-008",
+    "storyIds": [
+      "US-001",
+      "US-002"
+    ],
+    "description": "The README says when CI runs the checks, names all four, and states that a failure does not block merging and that a PR can change its own checks."
+  }
+]

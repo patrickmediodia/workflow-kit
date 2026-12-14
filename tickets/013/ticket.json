@@ -1,0 +1,80 @@
+{
+  "id": "013",
+  "title": "Check Workflow Kit pull requests in CI",
+  "issueUrl": "https://github.com/patrickmediodia/workflow-kit/issues/13",
+  "workflow": "software-development",
+  "workflowVersion": null,
+  "approvals": [
+    {
+      "stage": "plan",
+      "subject": "research direction",
+      "actor": "product owner",
+      "decision": "approved",
+      "date": "2026-12-14",
+      "path": "plan/research.json"
+    },
+    {
+      "stage": "plan",
+      "actor": "product owner",
+      "decision": "approved",
+      "revision": 1,
+      "date": "2026-12-14"
+    }
+  ],
+  "history": [
+    {
+      "stage": "plan",
+      "event": "research-completed",
+      "actor": "planning worker",
+      "path": "plan/research.json"
+    },
+    {
+      "stage": "plan",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "research",
+      "provider": "Claude",
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "evidence": "The product owner selected Claude for this ticket. The worker was dispatched as a host subagent under the short model name opus. All 27 response records in the host session log show this model and effort, and the logged request settings show medium. No exception was needed or granted."
+    },
+    {
+      "stage": "plan",
+      "event": "research-approved",
+      "actor": "product owner",
+      "date": "2026-12-14",
+      "path": "plan/research.json"
+    },
+    {
+      "stage": "plan",
+      "event": "plan-drafted",
+      "actor": "planning worker",
+      "revision": 1,
+      "path": "plan.md"
+    },
+    {
+      "stage": "plan",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "plan drafting",
+      "provider": "Claude",
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "evidence": "The product owner selected Claude for this ticket. All 34 response records in the host session log show this model and effort. No exception was needed or granted."
+    },
+    {
+      "stage": "plan",
+      "event": "plan-approved",
+      "actor": "product owner",
+      "date": "2026-12-14",
+      "revision": 1,
+      "path": "plan.md"
+    },
+    {
+      "stage": "plan",
+      "event": "issue-created",
+      "actor": "publication worker",
+      "path": "https://github.com/patrickmediodia/workflow-kit/issues/13"
+    }
+  ]
+}
