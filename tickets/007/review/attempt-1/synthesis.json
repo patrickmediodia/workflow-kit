@@ -1,0 +1,33 @@
+{
+  "actor": "synthesis worker",
+  "revision": "3c341758cf53e55a083485e5f0758e635021c356",
+  "base": "dc1319732640f4a2bc6ae8f89759f01192cbc9e0",
+  "planRevision": 1,
+  "attempt": 1,
+  "maxAttempts": 3,
+  "verdict": "approved",
+  "reviews": {
+    "council-a.json": "approved",
+    "council-b.json": "approved",
+    "council-c.json": "approved"
+  },
+  "sha256": {
+    "council-a.json": "0f444a167674c094095df1b54c1d62cf3eebf0e2d46afec6a7d1d54123b67aa3",
+    "council-b.json": "6ad1339f06ecebc86fa53cc6f1c4e167cd58783c16c9818b8a57bf0f77c420d7",
+    "council-c.json": "e8cb8c66f046e4931afe8163415170d87374afdbcca162a509b282b3bf6693c7"
+  },
+  "coverage": "Three independent reviewers passed all four criteria on the same revision. Each inspected the diff, checked whitespace, parsed eight JSON files, resolved both local links, rendered the template opening and walked through the requested scenarios. Plan revision 1 requires no specialist.",
+  "criteria": {
+    "AC-001": "pass",
+    "AC-002": "pass",
+    "AC-003": "pass",
+    "AC-004": "pass"
+  },
+  "reproduction": "Verified issue #7 against the plan and checked all three reports for identity, inputs, evidence and coverage. Repeated git diff --check, JSON parsing and Markdown label ordering. The skill keeps pending publication visible despite unanimous approval, preserves migration concerns and dissent, and reserves the clean wording for complete evidence.",
+  "findings": [],
+  "dissent": "None. All three reports agree on every criterion.",
+  "gaps": [
+    "Manual walkthroughs verify the instructions. Future host behavior is not enforced by the CLI. No CLI code changed and the CLI suite was not run."
+  ],
+  "next": "Prepare tickets/007/review.md using the updated skill. Link it in the pull request with checks, gaps and the council outcome. Obtain human merge approval separately."
+}

@@ -1,0 +1,48 @@
+{
+  "reviewer": "council_b",
+  "attempt": 1,
+  "revision": "3c341758cf53e55a083485e5f0758e635021c356",
+  "commit": "3c341758cf53e55a083485e5f0758e635021c356",
+  "base": "dc1319732640f4a2bc6ae8f89759f01192cbc9e0",
+  "planRevision": 1,
+  "verdict": "approved",
+  "scope": "Issue #7, US-001, review-artifact guidance and Markdown template, ticket 007 planning and handoff.",
+  "checks": [
+    "Compared gh issue view 7 with plan revision 1 and workflow guidance.",
+    "git diff --check dc13197 HEAD passed. Inspected both skill changes and ticket files. All 11 changed files match the frozen commit. CLI and historical briefs unchanged.",
+    "Parsed all eight ticket JSON files and resolved both local Markdown links.",
+    "Rendered the opening with markdown-it-py, asserted ordering and manually applied the guidance to mixed, incomplete, migration, stale and clean cases."
+  ],
+  "result": "All four criteria pass for the host instructions and template. Ticket 007 brief preparation follows synthesis. Human merge approval remains separate.",
+  "findings": [],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": "The rendered requested decision paragraph is followed immediately by the attention heading. Review outcome and recommended action precede Overview.",
+      "reproduction": "Render skills/review-artifact/assets/review.md through Overview with markdown_it.MarkdownIt().render and inspect the paragraph and heading order.",
+      "gaps": []
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": "SKILL.md requires evidence or a named gap for every item. Template bullets render in Blocker, Decision, Risk, Awareness order.",
+      "reproduction": "Apply the skill to tickets/005/review.md and implement/attempt-3.json at preparation. Lead with missing AC-005 PR evidence and assign the publication worker to verify links and record results. Ask whether to accept arrows crossing readable titles or revise the layout. Flag limited platform coverage and omit empty awareness.",
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": "SKILL.md requires waiting on blockers even with unanimous approval, preserving disagreements and consequences, and reserving approval for the designated person.",
+      "reproduction": "Assume unanimous approval with AC-005 pending and recommend waiting. For a migration retaining only new-format records, flag irreversible loss, the legacy compatibility trade-off and a resolved reviewer objection. Remove synthesis or change inputs and preparation pauses.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": "Both template and skill condition replacement of bullets on supporting evidence including publication and absence of concerns. The skill explicitly excludes empty categories.",
+      "reproduction": "With all checks and criteria evidenced and no concerns, replace bullets with “Only the merge decision remains.” Remove publication evidence or add an unresolved risk and retain applicable bullets instead.",
+      "gaps": []
+    }
+  ]
+}

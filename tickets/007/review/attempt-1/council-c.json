@@ -1,0 +1,49 @@
+{
+  "reviewer": "council_c",
+  "attempt": 1,
+  "revision": "3c341758cf53e55a083485e5f0758e635021c356",
+  "commit": "3c341758cf53e55a083485e5f0758e635021c356",
+  "base": "dc1319732640f4a2bc6ae8f89759f01192cbc9e0",
+  "planRevision": 1,
+  "verdict": "approved",
+  "scope": "Issue #7, US-001, all four criteria for the host skill and template. Synthesis, actual brief preparation, publication and human approval follow this review.",
+  "checks": [
+    "Read issue #7 with gh and matched it to ticket 007, plan and implementation handoff. Reviewed workflow and design boundaries.",
+    "Confirmed clean HEAD at frozen commit. git diff --check dc13197 HEAD passed. Only ticket 007 and the two review-artifact files changed.",
+    "Parsed eight ticket JSON files and resolved both local links in changed Markdown.",
+    "Rendered the opening with markdown-it-py and asserted label order. Compared User stories onward to base byte-for-byte.",
+    "Manually applied the guidance to mixed, unanimous but incomplete, migration, stale, absent synthesis and clean examples."
+  ],
+  "result": "All four criteria pass for these instructions and template. Other workflow gates remain separate.",
+  "findings": [],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": "skills/review-artifact/assets/review.md rendered Decision requested immediately followed by the What needs your attention heading, four bullets, Review outcome and Recommended action before Overview.",
+      "reproduction": "Render the template through the line before User stories with MarkdownIt().render and inspect the strong and h2 elements in order.",
+      "gaps": []
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": "skills/review-artifact/SKILL.md requires per-item evidence or an explicit gap. Blocker, Decision, Risk and Awareness prompts in the template match the prescribed order.",
+      "reproduction": "Use tickets/005/review.md at preparation time. Lead with AC-005 and assign the publication worker to confirm the brief link, checks, gaps and dissent in the PR. Ask whether to accept readable labels crossed by connectors or defer for a layout change. Flag Linux-only coverage using tickets/005/implement/attempt-3.json. Omit empty Awareness.",
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": "The skill preserves disagreements and resolutions, breaking changes, migration effects, material trade-offs and verification limits. It requires waiting on blockers despite unanimity and reserves approval for the designated person.",
+      "reproduction": "Give the ticket 005 example unanimous approvals with publication pending. Recommend waiting. For a migration dropping legacy support, retain the objection and its resolution, compatibility trade-off and irreversible loss risk. Remove synthesis or change the reviewed revision and stop preparation to report the mismatch.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": "Both skill and template condition the clean wording on complete evidence including publication and nothing else to flag. The skill explicitly omits empty categories.",
+      "reproduction": "With all checks and criteria evidenced including publication and no concerns, replace all bullets with “Only the merge decision remains.” Remove publication evidence or introduce an unresolved risk and retain the applicable bullets instead.",
+      "gaps": []
+    }
+  ]
+}
