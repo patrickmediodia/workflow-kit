@@ -1,0 +1,40 @@
+{
+  "ticket": "013",
+  "issue": 13,
+  "planRevision": 2,
+  "task": "TASK-010 and TASK-011",
+  "howToVerify": "Run `gh run view <id> --json conclusion,headSha,jobs` for a run, `gh pr view 16 --json commits,state` for the probe PR, and `gh api repos/{owner}/{repo}/rulesets/29497451` for the live rule. Read on 2026-12-15. Run logs and probe commits may be pruned later.",
+  "baseCommit": "aaaeb87cee26b428e45f4e1ae5dedb575cfd943d",
+  "probePr": {
+    "url": "https://github.com/patrickmediodia/workflow-kit/pull/16",
+    "base": "013-gate-base",
+    "head": "013-gate-probe",
+    "state": "merged only into the temporary base branch (merge commit dbc4e88f6df2f0a1179f85375593dac529ea4661)"
+  },
+  "method": "Each merge was attempted through the API as the owner with the temporary rule 29496537, which required the same four checks as the `main` rule but only for 013-gate-base. Every refusal returned HTTP 405 with GitHub's stated reason, and the merge state was BLOCKED. Only the final merge returned 200.",
+  "probes": [
+    {"case": "G1 Ruff format fails", "commit": "cd6a473", "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49336739461", "checks": "Ruff format failure; Ruff lint, mypy, pytest success", "mergeState": "BLOCKED", "http": 405, "reason": "Required status check \"Ruff format\" is failing.", "expected": true},
+    {"case": "G2 Ruff lint fails", "commit": "049c03e", "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49336985630", "checks": "Ruff lint failure; others success", "mergeState": "BLOCKED", "http": 405, "reason": "Required status check \"Ruff lint\" is failing.", "expected": true},
+    {"case": "G3 mypy fails", "commit": "4248f6c", "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49337172538", "checks": "mypy failure; others success", "mergeState": "BLOCKED", "http": 405, "reason": "Required status check \"mypy\" is failing.", "expected": true},
+    {"case": "G4 pytest fails", "commit": "4e2eca8", "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49337329518", "checks": "pytest failure; others success", "mergeState": "BLOCKED", "http": 405, "reason": "Required status check \"pytest\" is failing.", "expected": true},
+    {"case": "G4 direct push of the same commit to the base branch", "commit": "4e2eca8", "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49337329518", "checks": "as G4", "mergeState": "not applicable", "http": "not applicable (git push)", "reason": "\"GH013: Repository rule violations found for refs/heads/013-gate-base. Required status check \\\"pytest\\\" is failing.\" and \"push declined due to repository rule violations\".", "expected": true, "source": "This refusal is not in the raw probe file. The main session copied GitHub's output from the worker's log. The base branch stayed at aaaeb87."},
+    {"case": "G5 no checks (commit message with a marker that skips CI)", "commit": "0308179", "run": "none, since no run started", "checks": "none", "mergeState": "BLOCKED", "http": 405, "reason": "4 of 4 required status checks are expected.", "expected": true},
+    {"case": "G6 passing commit statuses with the four names, posted by a user, not GitHub Actions", "commit": "0308179", "run": "none", "checks": "four statuses from a source other than GitHub Actions", "mergeState": "BLOCKED", "http": 405, "reason": "Required status checks \"Ruff format\", \"Ruff lint\", \"mypy\", and \"pytest\" were not set by the expected GitHub apps.", "expected": true},
+    {"case": "G7 cancelled", "commit": "fa203d9", "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49337823476", "checks": "Ruff format success; pytest, mypy, Ruff lint cancelled", "mergeState": "BLOCKED", "http": 405, "reason": "3 of 4 required status checks are cancelled.", "expected": true},
+    {"case": "G8 first commit, while checks ran", "commit": "67181c3", "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49337954588", "checks": "pytest and mypy in progress; Ruff format and Ruff lint success", "mergeState": "BLOCKED", "http": 405, "reason": "Required status check \"pytest\" is in progress.", "expected": true},
+    {"case": "G8 first commit, after checks ended", "commit": "67181c3", "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49337954588", "checks": "pytest failure; others success", "mergeState": "BLOCKED", "http": 405, "reason": "Required status check \"pytest\" is failing.", "expected": "refused correctly, but not the planned case; see deviations"},
+    {"case": "G8 repeat, while checks ran", "commit": "fa86f26", "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49338136321", "checks": "three in progress, Ruff lint queued", "mergeState": "BLOCKED", "http": 405, "reason": "Required status check \"pytest\" is in progress.", "expected": true},
+    {"case": "G8 repeat, after all four passed", "commit": "fa86f26", "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49338136321", "checks": "all four success", "mergeState": "CLEAN", "http": 200, "reason": "Pull Request successfully merged", "expected": true}
+  ],
+  "rules": {
+    "temporary": "Rule 29496537, named \"Temporary merge probe for #13\", targeted refs/heads/013-gate-base, active, no bypass. It is deleted and no longer listed.",
+    "main": "Rule 29497451, \"Required checks on main\", is active with no bypass actors and `current_user_can_bypass` never. The four required checks are Ruff format, Ruff lint, mypy and pytest, each from GitHub Actions (integration 15368). The rule equals .github/rulesets/main.json (compared with the plan's `compare` command, no difference). `rules/branches/main` returns it, and GitHub marks all four checks on PR #14 as required."
+  },
+  "cleanup": "Rule 29496537 and the branches 013-gate-base and 013-gate-probe are deleted. `main` is unchanged at 855a28258e19eb4d56a9d9042464ad31caf87c0a.",
+  "deviations": [
+    "G1 was attempted twice with the same result.",
+    "The plan did not say to remove the P4 test file before G8, so the first G8 pair (67181c3) failed pytest and was correctly refused. G8 was repeated on fa86f26 after the file was removed.",
+    "In G7, Ruff format finished before the cancellation and three checks were cancelled; none failed."
+  ],
+  "result": "Every probe gave the expected result. No unexpected outcome."
+}
