@@ -548,6 +548,71 @@
         "review/attempt-2/synthesis.json"
       ],
       "reason": "Plan revision 3 changes AC-003, AC-008 and the README. Attempt 2 covers plan revision 2."
+    },
+    {
+      "stage": "plan",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "plan revision 3 drafting",
+      "provider": "Claude",
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "evidence": "All 15 response records in the host session log show this model and effort."
+    },
+    {
+      "stage": "implement",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "TASK-013 to TASK-015",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium",
+      "evidence": "All 15 response records in the host session log show this model and effort."
+    },
+    {
+      "stage": "implement",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "TASK-016",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "evidence": "All 10 response records in the host session log show this model and effort."
+    },
+    {
+      "stage": "implement",
+      "event": "tasks-delegated",
+      "actor": "main session",
+      "planRevision": 3,
+      "taskIds": [
+        "TASK-013",
+        "TASK-014",
+        "TASK-015",
+        "TASK-016",
+        "TASK-017"
+      ]
+    },
+    {
+      "stage": "implement",
+      "event": "self-review-completed",
+      "actor": "implementation worker",
+      "planRevision": 3,
+      "taskIds": [
+        "TASK-015"
+      ]
+    },
+    {
+      "stage": "implement",
+      "event": "issue-updated",
+      "actor": "publication worker",
+      "planRevision": 3
+    },
+    {
+      "stage": "implement",
+      "event": "handoff-recorded",
+      "actor": "implementation worker",
+      "planRevision": 3,
+      "path": "implement/attempt-3.json"
     }
   ]
 }

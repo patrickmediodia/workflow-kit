@@ -1,0 +1,51 @@
+{
+  "attempt": 3,
+  "planRevision": 3,
+  "taskIds": ["TASK-013", "TASK-014", "TASK-015", "TASK-016", "TASK-017"],
+  "scope": "Product owner's change request: call them the project's checks, and add to the README how to update an existing rule and the ways around it. No repository setting changed.",
+  "outputs": [
+    "README.md",
+    "tickets/013/implement/attempt-2.json",
+    "tickets/013/implement/ci-evidence.json",
+    "tickets/013/implement/implementation-summary.json",
+    "tickets/013/implement/attempt-3.json",
+    "tickets/013/ticket.json"
+  ],
+  "unchanged": "Workflow digest 4ca83eec14e3ffbfb73e50c0d94d9ca144c0415512a157e8ebc3a4a771ead6cd, the ruleset file and live rule 29497451, compared with its file again today with no difference. The probe evidence still holds.",
+  "results": {
+    "AC-001": "pass. Run 49342172923 on 9867408: four passes, each job ran the sync then its check. Reopening a PR was not tried.",
+    "AC-002": "pass. Workflow unchanged; probes P1 to P4 each failed only the named check.",
+    "AC-003": "pass. Digest unchanged; run 49342172923 shows the sync then each check; evidence says the project's checks.",
+    "AC-004": "pass. Workflow unchanged; probe P5 failed all four at the sync step.",
+    "AC-005": "pass. Unchanged. No job was seen interrupted, and two PRs were not run together.",
+    "AC-006": "pass. Unchanged. Tested on a temporary branch; the first main run follows the merge.",
+    "AC-007": "pass. Unchanged. A uv checksum failure was confirmed from source only.",
+    "AC-008": "pass. README has the update, pause and force-push note. Its two read-only commands were run and work. The POST in its exact form created the live rule in TASK-011. The PUT was checked against GitHub's docs and not run.",
+    "AC-009": "pass. Unchanged; GitHub's records show the refusals. A fork PR was not tried.",
+    "AC-010": "pass. Unchanged; same records. A fork PR was not tried.",
+    "AC-011": "pass. Unchanged. Tested on the temporary branch.",
+    "AC-012": "pass. Rule 29497451 is active, equals its file and is the only ruleset."
+  },
+  "checks": [
+    "Ruff format passed (29 files in a clean checkout of 9867408), Ruff lint passed, mypy passed, pytest passed 115 tests.",
+    "git diff --check passed.",
+    "Workflow digest recomputed and equal to the revision 1 value.",
+    "Live rule compared with .github/rulesets/main.json: no difference."
+  ],
+  "corrections": [
+    "29 files in the commit, not 30; the local count included an untracked file.",
+    "Three G1 refusals, all for Ruff format, not two.",
+    "Temporary rule 29496537 is recorded only in gate-evidence.json."
+  ],
+  "deviations": [
+    "The selfReview field of implementation-summary.json was also reworded, which the plan did not name. No fact or result changed."
+  ],
+  "gaps": [
+    "The first main run after merge is not yet seen; it is a follow-up.",
+    "A failing check on main itself, a fork PR, a uv checksum failure and reopening a PR were not run.",
+    "A job skipped by a condition counts as a pass in GitHub's documentation; not run.",
+    "A check must have passed within seven days; rerun if the merge waits longer.",
+    "review.md still covers revision 1 and is replaced after review attempt 3."
+  ],
+  "reviewStatus": "Attempt 2 covers revision 2 and is stale. Attempt 3 is the last allowed and must review revision 3."
+}
