@@ -75,6 +75,37 @@
       "event": "issue-created",
       "actor": "publication worker",
       "path": "https://github.com/patrickmediodia/workflow-kit/issues/13"
+    },
+    {
+      "stage": "plan",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "issue publication",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "evidence": "The product owner selected Claude for this ticket. All 6 response records in the host session log show this model and effort. No exception was needed or granted."
+    },
+    {
+      "stage": "implement",
+      "event": "tasks-delegated",
+      "actor": "main session",
+      "taskIds": [
+        "TASK-001",
+        "TASK-002",
+        "TASK-003"
+      ]
+    },
+    {
+      "stage": "implement",
+      "event": "self-review-completed",
+      "actor": "implementation worker"
+    },
+    {
+      "stage": "implement",
+      "event": "handoff-recorded",
+      "actor": "implementation worker",
+      "path": "implement/implementation-summary.json"
     }
   ]
 }

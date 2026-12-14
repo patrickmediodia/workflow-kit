@@ -1,0 +1,54 @@
+{
+  "attempt": 1,
+  "taskIds": [
+    "TASK-001",
+    "TASK-002",
+    "TASK-003"
+  ],
+  "outputs": [
+    ".github/workflows/checks.yml",
+    "README.md"
+  ],
+  "decisions": [
+    "Created the workflow exactly as in plan revision 1; the file text is identical to the fenced YAML block in plan.md and to workflowFile.lines in plan/technical-plan.json.",
+    "Re-checked both action pins with read-only gh api before writing: actions/checkout v7.0.1 resolves to 3d3c42e5aac5ba805825da76410c181273ba90b1 and astral-sh/setup-uv v10.4.2 resolves to 36300bab3f61b84e19f32b6bd26b7897f3c7e951. Both match the plan.",
+    "Added one paragraph under Check a change in the README covering when CI runs, the four check names, the sync step, that a failure does not block merging and that a PR can change its own checks. The commands and links are unchanged."
+  ],
+  "deviations": [],
+  "workflowSha256": "4ca83eec14e3ffbfb73e50c0d94d9ca144c0415512a157e8ebc3a4a771ead6cd",
+  "selfReview": "Read the diff against AC-003, AC-007 and AC-008. AC-003: every job runs uv sync --locked --python 3.14 and then its matrix command, and each matrix command matches its README line character for character. AC-007: contents: read is the only permission, there are no secrets, checkout sets persist-credentials: false, there is no pull_request_target or workflow_run trigger, both actions use full SHAs with version comments, uv is pinned to 0.13.12 with require-checksums and caching is off. AC-008: the README states when CI runs, names all four checks, and says a failure does not block merging and a PR can change its own checks. No fixes were needed.",
+  "results": {
+    "AC-003": "Compared by grep that each of the five commands appears once as an exact full line in README.md and as the corresponding workflow value. Not yet confirmed in a run log.",
+    "AC-007": "Static inspection of the file passed. The token permissions in a run log and the uv checksum enforcement at run time are not yet observed.",
+    "AC-008": "README text inspected. No new links were added. Rendered README not yet compared with PR results.",
+    "AC-001, AC-002, AC-004, AC-005, AC-006": "Not run. They need the workflow on GitHub (TASK-004 and TASK-005)."
+  },
+  "checks": [
+    "gh api tag check: both SHAs match their release tags",
+    "uv sync --locked --python 3.14: passed (24 packages checked)",
+    "uv run --locked ruff format --check .: passed (28 files already formatted)",
+    "uv run --locked ruff check .: passed",
+    "uv run --locked mypy src tests: passed (no issues in 9 source files)",
+    "uv run --locked pytest: 115 passed on Python 3.14.10",
+    "Workflow commands match the README commands character for character",
+    "git diff --check: clean",
+    "actionlint 1.7.12 (linux amd64, archive verified against the published checksums, run once from the scratchpad and not added to the project): one finding, runs-on: label \"ubuntu-26.04\" is unknown to this actionlint version [runner-label]. No other findings. The workflow was not changed to silence it. Whether GitHub provides this runner is confirmed only by the PR run (TASK-004)."
+  ],
+  "pending": [
+    "TASK-004: push the branch, open the draft PR, confirm four named passes and read one job log for token permissions, uv version and commands. This also settles ubuntu-26.04 and Python 3.14 setup.",
+    "TASK-005: temporary defect PR probes P1 to P6.",
+    "TASK-006: implement/ci-evidence.json and the final handoff update."
+  ],
+  "reviewInputs": {
+    "planRevision": 1,
+    "baseCommit": "31f7d68",
+    "implementationRevision": "The commit that adds .github/workflows/checks.yml and the README note.",
+    "paths": [
+      ".github/workflows/checks.yml",
+      "README.md",
+      "tickets/013/plan.md",
+      "tickets/013/plan/",
+      "tickets/013/implement/implementation-summary.json"
+    ]
+  }
+}
