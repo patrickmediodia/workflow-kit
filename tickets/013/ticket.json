@@ -165,6 +165,75 @@
       "event": "handoff-recorded",
       "actor": "implementation worker",
       "path": "implement/ci-evidence.json"
+    },
+    {
+      "stage": "implement",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "evidence recording TASK-006",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium",
+      "evidence": "The product owner selected Claude for this ticket. All 28 response records in the host session log show this model and effort. No exception was needed or granted."
+    },
+    {
+      "stage": "implement",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "publication of the evidence commits",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "evidence": "The product owner selected Claude for this ticket. All 15 response records in the host session log show this model and effort. No exception was needed or granted."
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "council A review, attempt 1",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "evidence": "The product owner selected Claude for this ticket. All 41 response records in the host session log show this model and effort. No exception was needed or granted. The log shows no recorded command referring to another reviewer's folder."
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "council B review, attempt 1",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "evidence": "The product owner selected Claude for this ticket. All 40 response records in the host session log show this model and effort. No exception was needed or granted. The log shows no recorded command referring to another reviewer's folder."
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "council C review, attempt 1",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "evidence": "The product owner selected Claude for this ticket. All 49 response records in the host session log show this model and effort. No exception was needed or granted. The log shows no recorded command referring to another reviewer's folder."
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "security review, attempt 1",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "evidence": "The product owner selected Claude for this ticket. All 65 response records in the host session log show this model and effort. No exception was needed or granted. The log shows no recorded command referring to another reviewer's folder."
+    },
+    {
+      "stage": "review",
+      "event": "approved",
+      "actor": "synthesis worker",
+      "attempt": 1,
+      "planRevision": 1,
+      "revision": "db9ca7a5435302d6afad8cd5aa132d7a40fd7aa4",
+      "path": "review/attempt-1/synthesis.json"
     }
   ]
 }

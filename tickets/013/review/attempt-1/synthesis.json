@@ -1,0 +1,253 @@
+{
+  "actor": "synthesis worker",
+  "revision": "db9ca7a5435302d6afad8cd5aa132d7a40fd7aa4",
+  "base": "855a28258e19eb4d56a9d9042464ad31caf87c0a",
+  "planRevision": 1,
+  "attempt": 1,
+  "maxAttempts": 3,
+  "verdict": "approved",
+  "reviews": {
+    "council-a.json": "approved",
+    "council-b.json": "approved",
+    "council-c.json": "approved",
+    "security.json": "approved"
+  },
+  "approvals": {
+    "council": "3 of 3",
+    "security": "1 of 1",
+    "humanMerge": "pending, separate gate"
+  },
+  "sha256": {
+    "council-a.json": "f7dd3a3a8d3aeaf51f4cee9c5c149e0bbe48062a2eef3cdf95261d6ad7b40410",
+    "council-b.json": "57b7863b694b3844890088ac36dedff14511d6448cb656a552bda3ce3ab13f03",
+    "council-c.json": "2318a15cb577550f21c32d4f78f16ea9458f9ed2fb497250d60aca00f4dca397",
+    "security.json": "d2c084e1638f9a180aa38317be3bb33039b91b3bc0f2075fffb5244d5809c70b"
+  },
+  "coverage": "All four reports name the frozen revision, the base and plan revision 1. Each council report assesses all eight criteria. The security report covers AC-007 and every scope item in the plan: triggers, token, supply chain, injection, isolation, concurrency and limits.",
+  "criteria": {
+    "AC-001": {
+      "status": "pass",
+      "evidence": "Run 49324015253 on the frozen revision shows the four named checks, all passing. Runs for earlier pushes to PR #14 show the same.",
+      "limit": "Reopening was not run. GitHub documents it as a default pull_request activity type."
+    },
+    "AC-002": {
+      "status": "pass",
+      "evidence": "Runs 49320982772, 49321236812, 49321514572 and 49321702534 each failed only the targeted check, at Run the check. The other three passed."
+    },
+    "AC-003": {
+      "status": "pass",
+      "evidence": "The frozen run log shows the sync command and then each README command. The workflow file equals the YAML in the plan."
+    },
+    "AC-004": {
+      "status": "pass",
+      "evidence": "Run 49321910646 failed all four jobs at Install the locked environment and skipped Run the check in each."
+    },
+    "AC-005": {
+      "status": "pass",
+      "evidence": "PR run 49322177786 had not concluded when run 49322232173 was created for the next commit at 15:29:10Z. It ended cancelled at 15:29:12Z and the new run passed all four checks. This is the P6 result the plan asked for. The group expression separates PRs by number and every other run by run ID.",
+      "limit": "No check was interrupted. The last step finished at 15:29:08Z, before the new run existed. No log line or annotation names the cause of the cancellation. Two PRs were not run at the same time."
+    },
+    "AC-006": {
+      "status": "pass",
+      "evidence": "Push runs 49322171898 and 49322217400 overlapped and both passed all four checks. Each push has its own run ID as its group, so a later push cannot cancel or replace it.",
+      "limit": "Shown on the temporary branch with one changed trigger line, as planned. Replacement of a pending run was ruled out from the group expression. The first main run is a follow-up after merge, not a merge condition."
+    },
+    "AC-007": {
+      "status": "pass",
+      "evidence": "The file has contents: read only, no secrets, no persisted credentials and no forbidden trigger. Both SHAs match their release tags. The frozen run log shows Contents: read and Metadata: read in all four jobs, uv 0.13.12 and require-checksums: true.",
+      "limit": "A missing or mismatched checksum was not run. Council and security reviewers confirmed that failure from the pinned source."
+    },
+    "AC-008": {
+      "status": "pass",
+      "evidence": "The README paragraph contains every required statement and matches the workflow. main has no branch protection or rulesets, so failures do not block merging."
+    }
+  },
+  "reproduction": "Matched the report digests. Re-read all nine PR #15 runs and the three PR #14 runs with gh, including step times for run 49322177786. Checked the token and tool lines in the frozen run log, both action tags, the P6 workflow digest, repository settings and GitHub's concurrency documentation. Compared the workflow with the plan and ran the README sync and four checks locally: 28 files formatted, lint and mypy clean, 115 tests passed. Did not repeat the uv archive download or the source reading of setup-uv and checkout.",
+  "findings": [
+    {
+      "id": "S-01",
+      "title": "AC-005 is recorded as a gap and AC-006 as partial in the handoff",
+      "sources": [
+        "council-a F-004",
+        "council-b F-001",
+        "council-c F-002",
+        "security F-4"
+      ],
+      "disposition": "Both criteria pass with the limits listed above.",
+      "blocking": false,
+      "evidence": "AC-005 asks that a new commit cancels the PR run in progress and gets four results. Both happened. It does not ask for a job to be stopped midway. AC-006 names the first main run as a follow-up.",
+      "owner": "review brief worker",
+      "when": "in review.md, with both limits stated"
+    },
+    {
+      "id": "S-02",
+      "title": "A PR that edits the workflow can cancel runs outside that PR",
+      "sources": [
+        "security F-2"
+      ],
+      "disposition": "Confirmed from GitHub documentation, not run. Accepted as a limit of CI that PR code can edit.",
+      "blocking": false,
+      "evidence": "Concurrency groups apply across the repository. An edited or added workflow could name the group of a main run, or of another PR, and cancel it while it runs. The run ID is public. The committed workflow cannot do this, so AC-005 holds. AC-006 covers later pushes, not edited PR workflows. The plan limits its concurrency check to a normal PR. The README and plan limits mention only a PR's own checks, so this effect is not stated there. It gives no write access, and a cancelled run does not show as a pass and can be rerun.",
+      "owner": "review brief worker, then the human approver. The product owner decides on any README change or stricter approval for outside contributors.",
+      "when": "state it in review.md and the PR before merge approval. Any change is a later ticket."
+    },
+    {
+      "id": "S-03",
+      "title": "The handoff has the wrong timing for the cancelled run",
+      "sources": [
+        "council-a F-003",
+        "council-c F-001"
+      ],
+      "disposition": "Confirmed. Corrected in this synthesis.",
+      "blocking": false,
+      "evidence": "See corrections. Step times also show that the checks had finished, so the correction does not make the evidence for AC-005 stronger.",
+      "owner": "synthesis worker",
+      "when": "done here"
+    },
+    {
+      "id": "S-04",
+      "title": "The handoff has a different base commit and a stale note about later pushes",
+      "sources": [
+        "council-a F-002",
+        "council-b F-001",
+        "council-b F-003"
+      ],
+      "disposition": "Confirmed. Corrected in this synthesis.",
+      "blocking": false,
+      "evidence": "31f7d68 is the plan commit. The reviewed base is 855a282. Runs 49323530400 and 49324015253 did not overlap, so the later pushes added no cancellation evidence.",
+      "owner": "synthesis worker",
+      "when": "done here"
+    },
+    {
+      "id": "S-05",
+      "title": "24 packages locally and 25 in CI",
+      "sources": [
+        "council-a F-002"
+      ],
+      "disposition": "Not an error.",
+      "blocking": false,
+      "evidence": "uv sync prints both numbers: it resolves 25 locked packages and checks 24 installed ones. The lockfile's colorama dependency applies only to Windows.",
+      "owner": "none",
+      "when": "no action"
+    },
+    {
+      "id": "S-06",
+      "title": "No settings record for TASK-006",
+      "sources": [
+        "council-a F-001",
+        "council-b F-002",
+        "council-c F-005"
+      ],
+      "disposition": "Confirmed and resolved.",
+      "blocking": false,
+      "evidence": "The main session verified the settings for the evidence worker and the publication of its commits. Both are now in ticket.json. The earlier delegation event stays out of time order because existing history is not rewritten.",
+      "owner": "synthesis worker",
+      "when": "done with this synthesis"
+    },
+    {
+      "id": "S-07",
+      "title": "The PR description gives the wrong triggers",
+      "sources": [
+        "council-a F-005",
+        "council-b F-003",
+        "council-c F-003",
+        "security F-1"
+      ],
+      "disposition": "Confirmed.",
+      "blocking": false,
+      "evidence": "It says the workflow runs on pull requests to main. It runs on pull requests to any base branch and on pushes to main.",
+      "owner": "publication worker",
+      "when": "before marking PR #14 ready"
+    },
+    {
+      "id": "S-08",
+      "title": "The README does not say that some PRs get no result",
+      "sources": [
+        "council-c F-004"
+      ],
+      "disposition": "Accepted without a change.",
+      "blocking": false,
+      "evidence": "A PR with a merge conflict, a skip marker or a pending fork approval starts no checks. AC-008 does not require this in the README, and the plan lists it. Changing the README now would make the reviews stale.",
+      "owner": "review brief worker. The product owner decides on a later README change.",
+      "when": "state in review.md that no result is not a pass"
+    },
+    {
+      "id": "S-09",
+      "title": "actionlint does not know ubuntu-26.04, and pins need manual updates",
+      "sources": [
+        "council-a F-006",
+        "council-b F-004",
+        "council-c F-006",
+        "security F-3"
+      ],
+      "disposition": "Not a defect.",
+      "blocking": false,
+      "evidence": "Every run read here used the label successfully. The plan already lists manual updates as a limit.",
+      "owner": "product owner",
+      "when": "later, when pins or the runner image need updating"
+    },
+    {
+      "id": "S-10",
+      "title": "Optional hardening",
+      "sources": [
+        "security F-5"
+      ],
+      "disposition": "Deferred.",
+      "blocking": false,
+      "evidence": "The suggestions are to turn off the Astral mirror, require SHA pins in repository settings, print the uv version and schedule pin updates. No criterion needs them.",
+      "owner": "product owner",
+      "when": "later ticket, if wanted"
+    },
+    {
+      "id": "S-11",
+      "title": "Observations that need no action",
+      "sources": [
+        "council-a F-007",
+        "council-b F-005",
+        "council-b F-006",
+        "council-c F-007"
+      ],
+      "disposition": "Confirmed.",
+      "blocking": false,
+      "evidence": "The default token passed to setup-uv is read-only. Each check was shown to fail on its own. The frozen run is absent from ci-evidence.json because a commit cannot record its own run.",
+      "owner": "none",
+      "when": "no action"
+    }
+  ],
+  "corrections": [
+    {
+      "path": "tickets/013/implement/implementation-summary.json",
+      "field": "deviations",
+      "recorded": "All four jobs of run 49322177786 had succeeded before the superseding run was created.",
+      "correct": "All job steps had finished by 15:29:08Z. The superseding run was created at 15:29:10Z. GitHub recorded the Ruff format job as complete at 15:29:10Z and mypy at 15:29:11Z, and the run ended cancelled at 15:29:12Z."
+    },
+    {
+      "path": "tickets/013/implement/implementation-summary.json",
+      "field": "reviewInputs.baseCommit",
+      "recorded": "31f7d68",
+      "correct": "The reviewed base is 855a28258e19eb4d56a9d9042464ad31caf87c0a. 31f7d68 is the plan commit that implementation started from."
+    },
+    {
+      "path": "tickets/013/implement/implementation-summary.json and ci-evidence.json",
+      "field": "AC-005 notes about later pushes to PR #14",
+      "recorded": "Further evidence may come from the next pushes.",
+      "correct": "The pushes of a3f5ed5 and db9ca7a did not overlap and cancelled nothing."
+    },
+    {
+      "path": "tickets/013/implement/implementation-summary.json and ci-evidence.json",
+      "field": "AC-005 and AC-006 status",
+      "recorded": "gap and partial",
+      "correct": "Both pass with the limits listed under criteria."
+    }
+  ],
+  "correctionMethod": "The two handoff files are review inputs and stay unchanged, because editing them would make all four reviews stale. No error in them changes a verdict. This synthesis holds the corrections and takes precedence where they differ.",
+  "dissent": "No reviewer dissented on a verdict or criterion. Council A asked for AC-005 to be weighed explicitly. Council B disagreed with the handoff's gap label, and council C called the criterion met. Security called the missing midway stop an AC-005 evidence gap with no effect on its verdict. Council A and C said the correct timing strengthens AC-005. Step times show that no check was still running, so this synthesis does not rely on that.",
+  "gaps": [
+    "The first run on main has not happened. Confirm its four results after merge.",
+    "No check was seen interrupted by a newer commit, and two PRs were not run at the same time.",
+    "Reopening a PR, a real fork PR and a uv checksum failure were not run.",
+    "Cancelling another run from an edited workflow was not tried.",
+    "Reviewers could not verify their own effort level. The main session verified it from the host log and recorded it in ticket.json."
+  ],
+  "next": "Prepare tickets/013/review.md, correct the PR #14 description and confirm the four checks on its new head. Then obtain separate human merge approval. After merge, a publication worker confirms the first main run and records its URL on issue #13. If it fails, report it to the product owner."
+}
