@@ -22,7 +22,7 @@
   "results": {
     "AC-001": "pass. Run 49336342781 on aaaeb87 shows Ruff format, Ruff lint, mypy and pytest all success (https://github.com/patrickmediodia/workflow-kit/actions/runs/49336342781). Reopening a PR was not tried.",
     "AC-002": "pass. Revision 1 probes P1 to P4 each failed only the named check (implement/ci-evidence.json).",
-    "AC-003": "pass. The workflow digest is unchanged and run 49336342781 repeats the revision 1 result; the README commands are unchanged.",
+    "AC-003": "pass. The workflow digest is unchanged and run 49336342781 repeats the revision 1 result; the project's check commands are unchanged.",
     "AC-004": "pass. Revision 1 probe P5 failed all four checks at the sync step (implement/ci-evidence.json).",
     "AC-005": "pass. Run 49322177786 had not concluded when the next commit's run was created; it ended cancelled and the new run 49322232173 passed all four checks (review/attempt-1/synthesis.json). Limits: no job was seen interrupted, since its last step finished before the new run existed, and two PRs were not run together.",
     "AC-006": "pass. Push runs 49322171898 and 49322217400 overlapped and both passed (review/attempt-1/synthesis.json). Limit: shown on the temporary branch with one changed trigger line. The first `main` run after merge is a follow-up, not a merge condition.",

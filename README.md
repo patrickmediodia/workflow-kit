@@ -64,6 +64,18 @@ gh api "repos/{owner}/{repo}/rules/branches/main"
 gh api "repos/{owner}/{repo}/rulesets" --method POST --input .github/rulesets/main.json
 ```
 
+To update an existing rule, or turn it back on, list the rules to find its ID.
+Then replace `<id>` in the second command:
+
+```sh
+gh api "repos/{owner}/{repo}/rulesets"
+gh api "repos/{owner}/{repo}/rulesets/<id>" --method PUT --input .github/rulesets/main.json
+```
+
+An administrator can turn the rule off or change it. A commit that already
+passed can be pushed straight to `main`. Force pushes are not blocked, but the
+pushed commit must have passed.
+
 ## Explore the workflow
 
 - Follow [the first ticket](tickets/001/plan.md) to see a human-readable plan

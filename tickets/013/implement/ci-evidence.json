@@ -334,7 +334,7 @@
     },
     "AC-003": {
       "status": "pass",
-      "evidence": "Main PR run logs show uv sync --locked --python 3.14 and then the four README commands in each job. The workflow commands matched the README lines in TASK-001 to TASK-003."
+      "evidence": "Main PR run logs show uv sync --locked --python 3.14 and then the four checks in each job. The workflow commands matched the project's check commands in TASK-001 to TASK-003."
     },
     "AC-004": {
       "status": "pass",
