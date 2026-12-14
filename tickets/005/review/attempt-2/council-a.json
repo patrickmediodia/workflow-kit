@@ -1,0 +1,79 @@
+{
+  "reviewer": "Codex /root/a52",
+  "role": "council A",
+  "attempt": 2,
+  "revision": "18b357bfaae07b7376e1d00ce89dcf6214721e91",
+  "base": "cf5e5f6b47e2d8e081e073a8935c7ea05aed4102",
+  "planRevision": 1,
+  "verdict": "approved",
+  "checks": [
+    "uv sync --locked --python 3.14",
+    "uv run --locked ruff format --check .",
+    "uv run --locked ruff check .",
+    "uv run --locked mypy src tests",
+    "uv run --locked pytest",
+    "uv run --locked workflow graph examples/workflow.yaml --output examples/README.md --check",
+    "git diff --check",
+    "git diff --check cf5e5f6"
+  ],
+  "results": "All checks exited 0 in an isolated Linux clone on Python 3.14.10. Ruff checked formatting on 17 files, lint passed, mypy passed for 9 files, pytest passed 101 cases.",
+  "criteria": {
+    "AC-001": {
+      "status": "pass",
+      "evidence": "The shared loader validates literal YAML mappings and global IDs. Explicit cross-stage dependencies and matching JSON state pass.",
+      "reproduction": "Run tests/test_validation.py and tests/test_cli.py.",
+      "gaps": []
+    },
+    "AC-002": {
+      "status": "pass",
+      "evidence": "The evaluator iterates declared steps and reports unmet direct prerequisites. Installed command tests confirmed ordered parallel work, completion, repeatable JSON, text and unchanged bytes.",
+      "reproduction": "Run tests/test_cli.py -k 'status or next'.",
+      "gaps": []
+    },
+    "AC-003": {
+      "status": "pass",
+      "evidence": "Validation rejects malformed and duplicate data, unknown references, cycles and inconsistent tickets. CLI tests cover diagnostics, legacy state, help, version and exit codes.",
+      "reproduction": "Run tests/test_validation.py and tests/test_cli.py.",
+      "gaps": []
+    },
+    "AC-004": {
+      "status": "pass",
+      "evidence": "Fresh-clone checks passed. The example branches after research approval and joins at technical-plan. Installed CLI subprocesses run outside the checkout.",
+      "reproduction": "Repeat checks in order from a fresh clone.",
+      "gaps": []
+    },
+    "AC-005": {
+      "status": "unverified",
+      "evidence": "docs/workflow.md records independence, preservation, reconciliation and approval gates. Ticket 005 preserves the previous findings, dissent and rework.",
+      "reproduction": "Inspect Review and test and ticket 005 history. Check synthesis and PR once available.",
+      "gaps": [
+        "Current synthesis and linked PR evidence pending."
+      ]
+    },
+    "AC-006": {
+      "status": "pass",
+      "evidence": "Exact graph tests and the current example show stable hex IDs, quoted labels, explicit directed edges, white rectangles with thin slate borders and dark text, transparent stage fills and linear links. The implementation handoff records a two-theme render check.",
+      "reproduction": "Run tests/test_graph.py and compare workflow graph examples/workflow.yaml to examples/README.md.",
+      "gaps": [
+        "No independent browser render. The handoff notes possible connector crossings."
+      ]
+    },
+    "AC-007": {
+      "status": "pass",
+      "evidence": "The four literal examples from attempt 1 rejected updates with exit 1 and unchanged bytes. SEC-02 inserted the diagram after all original whitespace. Marker, atomic replacement, collision, prose and idempotence tests passed.",
+      "reproduction": "Save each attempt-1 finding's sample, fixture or document verbatim as probe.md. Run workflow graph examples/workflow.yaml --output probe.md with --check, without it and again with it. Compare bytes each time. Run tests/test_graph.py.",
+      "gaps": []
+    },
+    "AC-008": {
+      "status": "pass",
+      "evidence": "The four literal cases failed both checks without writes. SEC-02 returned 1 before generation and 0 afterward. Exact graph text in a nested example also fails. The example is current and missing --output exits 2.",
+      "reproduction": "Repeat AC-007 and run tests/test_cli.py and the example freshness command.",
+      "gaps": []
+    }
+  },
+  "findings": [],
+  "gaps": [
+    "Linux only. Rendered appearance relies on the Firefox inspection recorded in implement/attempt-2.json. Layout varies by renderer.",
+    "Other independent verdicts, synthesis, linked PR evidence and human merge approval are separate downstream steps."
+  ]
+}

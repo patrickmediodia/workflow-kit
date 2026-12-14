@@ -1,0 +1,75 @@
+{
+  "actor": "synthesis worker",
+  "revision": "18b357bfaae07b7376e1d00ce89dcf6214721e91",
+  "planRevision": 1,
+  "attempt": 2,
+  "maxAttempts": 3,
+  "verdict": "approved",
+  "reviews": {
+    "council-a.json": "approved",
+    "council-b.json": "approved",
+    "council-c.json": "approved",
+    "security.json": "approved"
+  },
+  "sha256": {
+    "council-a.json": "f77c9009e582bf74619d37cc74f7671af952d4953545cf4505c454b9f0a81108",
+    "council-b.json": "8775b51881bc1bbf3a8ff7403c6993a857b7611eaf802bf265d384888c971e6a",
+    "council-c.json": "f64eb410ba516d7b484baa7a9532420c80f8b04e94091b8e6235d4a59cf74033",
+    "security.json": "8a03bec342f293affaa7be2d6cae34c851df4562f049999f776749b7477b3852"
+  },
+  "coverage": "All three council reports cover AC-001 through AC-008. All four reviewers passed the required checks and 101 tests on Linux. Security separately reviewed parsing, dependencies, Mermaid source and document updates.",
+  "criteria": {
+    "AC-001": "pass",
+    "AC-002": "pass",
+    "AC-003": "pass",
+    "AC-004": "pass",
+    "AC-005": "unverified pending linked PR",
+    "AC-006": "pass",
+    "AC-007": "pass",
+    "AC-008": "pass"
+  },
+  "reproduction": "Replay each original sample, fixture or document from attempt 1 in a temporary file. Run workflow graph examples/workflow.yaml --output FILE with --check, without it and again with it. Compare bytes after each command.",
+  "previousFindings": [
+    {
+      "sources": [
+        "council-a F1",
+        "council-b b5-1"
+      ],
+      "criteria": [
+        "AC-007",
+        "AC-008"
+      ],
+      "disposition": "resolved",
+      "evidence": "Both literal examples returned 1 for both checks and generation. Each retained its exact original bytes. The graph tests also reject current diagram text inside a literal example."
+    },
+    {
+      "sources": [
+        "council-c F1",
+        "security SEC-01"
+      ],
+      "criteria": [
+        "AC-007"
+      ],
+      "disposition": "resolved",
+      "evidence": "Each indented example returned 1 for all three commands. Both paragraphs and all surrounding bytes survived."
+    },
+    {
+      "sources": [
+        "security SEC-02"
+      ],
+      "criteria": [
+        "AC-007"
+      ],
+      "disposition": "resolved",
+      "evidence": "The whitespace fixture returned 1, 0, 0. Insertion retained both whitespace lines. Neither check wrote changes."
+    }
+  ],
+  "findings": [],
+  "dissent": "Attempt 1 recorded different AC-008 assessments of nested examples. All three reviewers now agree on the corrected behavior. The synthesis worker independently verified the five original fixtures.",
+  "gaps": [
+    "Linux only. The Firefox light and dark render inspection comes from the implementation handoff. Connectors can cross stage titles.",
+    "Security excluded external dependency advisory checks, resource exhaustion and concurrent filesystem changes.",
+    "The linked PR must record checks, gaps and dissent to finish AC-005. Human merge approval remains pending."
+  ],
+  "next": "Publish a pull request linked to issue #5. Obtain separate human approval before merging."
+}

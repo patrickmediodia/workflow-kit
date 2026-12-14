@@ -73,6 +73,14 @@
       "attempt": 2,
       "actor": "handoff worker",
       "path": "implement/attempt-2.json"
+    },
+    {
+      "stage": "review",
+      "event": "approved",
+      "actor": "synthesis worker",
+      "attempt": 2,
+      "revision": "18b357bfaae07b7376e1d00ce89dcf6214721e91",
+      "path": "review/attempt-2/synthesis.json"
     }
   ]
 }
