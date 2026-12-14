@@ -43,7 +43,7 @@
     "storyIds": [
       "US-004"
     ],
-    "description": "`workflow graph FILE` validates YAML through the same loader as status and next. Without a ticket it emits deterministic Mermaid source to stdout. Every stage has a subgraph, every step a stable, unique, syntax-safe ID and readable label. Edges run from prerequisites to dependents exactly as declared. Never infer stage order, conditional branches or reviewer replicas. The product owner requested simple draw.io-like styling. Use white rectangular steps with thin slate outlines, dark step labels, transparent stage backgrounds and straight connector segments. Exact layout depends on the Mermaid renderer."
+    "description": "`workflow graph FILE` validates YAML through the same loader as status and next. Without a ticket it emits deterministic Mermaid source to stdout. Every stage has a subgraph, every step a stable, unique, syntax-safe ID and readable label. Edges run from prerequisites to dependents exactly as declared. Never infer stage order, conditional branches or reviewer replicas. The product owner requested simple draw.io-like styling. Keep dark labels, thin outlines, transparent stages and straight connector segments. The product owner also requested a visible distinction between human approval, agent work and orchestration. Accept an optional step-level `actor` of `human`, `agent` or `orchestrator`. Reject invalid values. Show declared actors in text with distinct muted colors and use diamonds for human steps. Keep unassigned steps as neutral white rectangles. Never infer actors from names. Actor metadata does not change readiness, grant approval or dispatch work. Exact layout depends on the Mermaid renderer."
   },
   {
     "id": "AC-007",

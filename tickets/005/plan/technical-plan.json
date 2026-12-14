@@ -24,7 +24,7 @@
         "AC-007",
         "AC-008"
       ],
-      "description": "Generate Mermaid from the validated model. Verify the requested styling in the generated source and inspect a rendered example. Test exact node and edge coverage, stable IDs, syntax-safe labels, repeatability, marker handling, preserved prose, failed writes, freshness and stale checks. Add a checked-in diagram and regeneration commands (AC-006 to AC-008)."
+      "description": "Generate Mermaid from the validated model. Test explicit, absent and invalid actors. Show human approvals, agent work and an explicit `dispatch-reviews` orchestration step in the example. Verify the requested styling in the generated source and inspect a rendered example. Test exact node and edge coverage, stable IDs, syntax-safe labels, repeatability, marker handling, preserved prose, failed writes, freshness and stale checks. Add a checked-in diagram and regeneration commands (AC-006 to AC-008)."
     },
     {
       "id": "TASK-004",
