@@ -22,5 +22,11 @@
     "role": "maintainer",
     "goal": "the checks to run with read-only access and pinned tools",
     "benefit": "code in a pull request cannot use CI to change the repository"
+  },
+  {
+    "id": "US-005",
+    "role": "maintainer",
+    "goal": "GitHub to refuse a merge into `main` unless all four checks pass",
+    "benefit": "nobody can merge a failing change by mistake"
   }
 ]

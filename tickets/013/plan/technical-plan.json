@@ -1,266 +1,252 @@
 {
-  "scope": "Add one GitHub Actions workflow and a short README note. Application code, dependencies and repository settings stay unchanged.",
-  "versions": [
-    {
-      "name": "actions/checkout",
-      "version": "v7.0.1",
-      "commit": "3d3c42e5aac5ba805825da76410c181273ba90b1"
-    },
-    {
-      "name": "astral-sh/setup-uv",
-      "version": "v10.4.2",
-      "commit": "36300bab3f61b84e19f32b6bd26b7897f3c7e951"
-    },
-    {
-      "name": "uv",
-      "version": "0.13.12",
-      "archive": "uv-x86_64-unknown-linux-gnu.tar.gz",
-      "sha256": "0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee"
-    },
-    {
-      "name": "runner",
-      "version": "ubuntu-26.04"
+  "planRevision": 2,
+  "scope": "Add a ruleset for `main`, its JSON file and a new README note. The workflow stays unchanged because its job names already match and it runs on every PR.",
+  "rulesetFile": {
+    "path": ".github/rulesets/main.json",
+    "content": {
+      "name": "Required checks on main",
+      "target": "branch",
+      "enforcement": "active",
+      "bypass_actors": [],
+      "conditions": {
+        "ref_name": {
+          "include": [
+            "refs/heads/main"
+          ],
+          "exclude": []
+        }
+      },
+      "rules": [
+        {
+          "type": "required_status_checks",
+          "parameters": {
+            "strict_required_status_checks_policy": false,
+            "do_not_enforce_on_create": false,
+            "required_status_checks": [
+              {
+                "context": "Ruff format",
+                "integration_id": 15368
+              },
+              {
+                "context": "Ruff lint",
+                "integration_id": 15368
+              },
+              {
+                "context": "mypy",
+                "integration_id": 15368
+              },
+              {
+                "context": "pytest",
+                "integration_id": 15368
+              }
+            ]
+          }
+        }
+      ]
     }
-  ],
-  "workflowFile": {
-    "path": ".github/workflows/checks.yml",
+  },
+  "readmeNote": {
+    "replaces": "The paragraph under “Check a change” that starts “CI runs these four checks”.",
     "lines": [
-      "name: Checks",
+      "CI runs these four checks on every pull request and on every push to `main`,",
+      "as `Ruff format`, `Ruff lint`, `mypy` and `pytest`. Each check first runs",
+      "`uv sync --locked --python 3.14`, then its command above. A failed, cancelled,",
+      "unfinished or missing check blocks merging into `main` for everyone, including",
+      "the owner. A pull request can change the workflow in `.github/`, and with it",
+      "its own checks, so review any change there.",
       "",
-      "on:",
-      "  pull_request:",
-      "  push:",
-      "    branches: [main]",
+      "The merge rule is a GitHub ruleset, kept in",
+      "[.github/rulesets/main.json](.github/rulesets/main.json). GitHub does not read",
+      "that file, so an administrator must apply each change. View the live rule, or",
+      "create it if it is missing:",
       "",
-      "permissions:",
-      "  contents: read",
-      "",
-      "# A new commit to a PR replaces that PR's earlier run. Each push to main",
-      "# gets its own group, so its run is never cancelled or replaced.",
-      "concurrency:",
-      "  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}",
-      "  cancel-in-progress: true",
-      "",
-      "jobs:",
-      "  check:",
-      "    name: ${{ matrix.name }}",
-      "    runs-on: ubuntu-26.04",
-      "    timeout-minutes: 10",
-      "    strategy:",
-      "      fail-fast: false",
-      "      matrix:",
-      "        include:",
-      "          - name: Ruff format",
-      "            command: uv run --locked ruff format --check .",
-      "          - name: Ruff lint",
-      "            command: uv run --locked ruff check .",
-      "          - name: mypy",
-      "            command: uv run --locked mypy src tests",
-      "          - name: pytest",
-      "            command: uv run --locked pytest",
-      "    steps:",
-      "      - name: Check out the repository",
-      "        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
-      "        with:",
-      "          persist-credentials: false",
-      "      - name: Install uv",
-      "        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2",
-      "        with:",
-      "          version: \"0.13.12\"",
-      "          require-checksums: true",
-      "          enable-cache: false",
-      "      - name: Install the locked environment",
-      "        run: uv sync --locked --python 3.14",
-      "      - name: Run the check",
-      "        run: ${{ matrix.command }}"
+      "```sh",
+      "gh api \"repos/{owner}/{repo}/rules/branches/main\"",
+      "gh api \"repos/{owner}/{repo}/rulesets\" --method POST --input .github/rulesets/main.json",
+      "```"
     ]
   },
-  "decisions": [
-    "Use uv 0.13.12, the newest version with a checksum built into the pinned setup-uv release. uv 0.13.15 is newer but would need a checksum maintained by hand. `require-checksums` makes the install fail if the download does not match.",
-    "Group PR runs by PR number, because branch names can repeat across forks. Group every other run by its unique run ID. A shared `main` group would not be enough, since GitHub replaces a pending run in the same group by default.",
-    "Set a 10-minute job timeout. GitHub's default is six hours.",
-    "Use no path filters, so every PR gets all four results."
-  ],
+  "revision1": {
+    "completedTasks": [
+      "TASK-001",
+      "TASK-002",
+      "TASK-003",
+      "TASK-004",
+      "TASK-005",
+      "TASK-006"
+    ],
+    "evidence": [
+      "implement/ci-evidence.json",
+      "review/attempt-1/synthesis.json"
+    ],
+    "holds": [
+      "AC-002",
+      "AC-004",
+      "AC-005",
+      "AC-006",
+      "AC-007"
+    ],
+    "repeat": [
+      "AC-001",
+      "AC-003",
+      "AC-008"
+    ],
+    "condition": "The workflow keeps SHA-256 4ca83eec14e3ffbfb73e50c0d94d9ca144c0415512a157e8ebc3a4a771ead6cd."
+  },
   "tasks": [
     {
-      "id": "TASK-001",
+      "id": "TASK-007",
+      "criteriaIds": [
+        "AC-008",
+        "AC-012"
+      ],
+      "description": "Add the ruleset file and replace the README note. Leave the workflow and check commands unchanged."
+    },
+    {
+      "id": "TASK-008",
+      "criteriaIds": [
+        "AC-003",
+        "AC-008",
+        "AC-012"
+      ],
+      "description": "Run the README checks and `git diff --check`, compare names and commands across the three files, confirm the workflow digest and self-review."
+    },
+    {
+      "id": "TASK-009",
       "criteriaIds": [
         "AC-001",
-        "AC-002",
-        "AC-003",
-        "AC-004",
-        "AC-005",
-        "AC-006",
-        "AC-007"
-      ],
-      "description": "Add `.github/workflows/checks.yml` as shown in this plan. Re-check both SHAs against their release tags first."
-    },
-    {
-      "id": "TASK-002",
-      "criteriaIds": [
         "AC-008"
       ],
-      "description": "Add a short note under “Check a change” in the README covering when CI runs, the four names, that failures do not block merging, and that a PR can change its own checks. Leave the commands as they are."
+      "description": "Push, return PR #14 to draft and update its description. Confirm four passes."
     },
     {
-      "id": "TASK-003",
+      "id": "TASK-010",
       "criteriaIds": [
-        "AC-003",
-        "AC-007",
-        "AC-008"
+        "AC-009",
+        "AC-010",
+        "AC-011"
       ],
-      "description": "Run the README commands locally, check the workflow with actionlint 1.7.12 as a one-off, compare its commands with the README, run `git diff --check` and self-review. Do not add actionlint to the project."
+      "description": "Run the merge probes, then remove the temporary rule and branches. **Changes repository settings.**"
     },
     {
-      "id": "TASK-004",
+      "id": "TASK-011",
+      "criteriaIds": [
+        "AC-012"
+      ],
+      "description": "If every probe gives the expected result, create the rule on `main` from the file and compare them. **Changes repository settings.**"
+    },
+    {
+      "id": "TASK-012",
       "criteriaIds": [
         "AC-001",
         "AC-003",
-        "AC-007"
+        "AC-008",
+        "AC-009",
+        "AC-010",
+        "AC-011",
+        "AC-012"
       ],
-      "description": "A publication worker pushes the branch and opens the draft PR. Confirm the four names and passes, then read one job log for the token permissions, uv version and commands."
-    },
-    {
-      "id": "TASK-005",
-      "criteriaIds": [
-        "AC-002",
-        "AC-004",
-        "AC-005",
-        "AC-006"
-      ],
-      "description": "A publication worker runs the temporary defect PR as described below, closes it unmerged and deletes its branch."
-    },
-    {
-      "id": "TASK-006",
-      "criteriaIds": [
-        "AC-001",
-        "AC-002",
-        "AC-003",
-        "AC-004",
-        "AC-005",
-        "AC-006",
-        "AC-007",
-        "AC-008"
-      ],
-      "description": "Record run URLs, commit SHAs, check results and the workflow file digest in `implement/ci-evidence.json`. Record changes, deviations and gaps in `implement/implementation-summary.json`."
+      "description": "Record evidence in `implement/gate-evidence.json` and the handoff in `implement/attempt-2.json`."
     }
   ],
   "verification": [
     {
-      "criterionId": "AC-001",
-      "method": "List the checks on the PR's current commit with `gh pr checks`."
+      "criteriaIds": [
+        "AC-001"
+      ],
+      "method": "`gh pr checks` on the final commit of PR #14."
     },
     {
-      "criterionId": "AC-002",
-      "method": "Probes P1 to P4."
+      "criteriaIds": [
+        "AC-002",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007"
+      ],
+      "method": "Revision 1 evidence. After merge, confirm the first `main` run."
     },
     {
-      "criterionId": "AC-003",
-      "method": "Compare the workflow with the README and confirm the commands in a run log."
+      "criteriaIds": [
+        "AC-003"
+      ],
+      "method": "Compare the workflow with the changed README."
     },
     {
-      "criterionId": "AC-004",
-      "method": "Probe P5. Confirm from the log that the check step was skipped."
+      "criteriaIds": [
+        "AC-008"
+      ],
+      "method": "Compare the rendered README with the workflow, ruleset file and live rule."
     },
     {
-      "criterionId": "AC-005",
-      "method": "Probe P6 for cancellation. Inspect the group expression for separation between PRs and `main`."
+      "criteriaIds": [
+        "AC-009"
+      ],
+      "method": "Probes G1 to G4."
     },
     {
-      "criterionId": "AC-006",
-      "method": "Probe P6 for push runs, and inspect the trigger and group expression. After merge, confirm the first `main` run."
+      "criteriaIds": [
+        "AC-010"
+      ],
+      "method": "Probes G5 to G7 and the first attempt in G8."
     },
     {
-      "criterionId": "AC-007",
-      "method": "Inspect the workflow, resolve both tags with `gh api`, and read the token permissions in a run log. The security specialist repeats this."
+      "criteriaIds": [
+        "AC-011"
+      ],
+      "method": "The second attempt in G8."
     },
     {
-      "criterionId": "AC-008",
-      "method": "Read the rendered README and compare it with the workflow and PR results."
+      "criteriaIds": [
+        "AC-012"
+      ],
+      "method": "Compare the live rule with the file, read `rules/branches/main`, and confirm GitHub marks the four checks on PR #14 as required."
     }
   ],
-  "defectPr": {
-    "branch": "013-ci-probe",
-    "title": "[Do not merge] Show that failing checks are visible",
+  "mergeProbes": {
+    "baseBranch": "013-gate-base",
+    "headBranch": "013-gate-probe",
+    "probeFiles": "P1 to P4 are in plan/technical-plan.json at 4afd316.",
     "procedure": [
-      "Branch from the implementation commit and open a draft PR to `main` after the checks pass on the main PR. State in the description that it will be closed unmerged.",
-      "Push P1 to P5 one at a time. Wait for each run to finish, or the next push will cancel it. Then run P6. Its temporary trigger tests the push behaviour without making extra pushes to `main`.",
-      "Record each commit, run URL, check result and failed step. For P6, read each run separately with `gh run view`, since PR and push results appear on the same commit. Save the results as text because GitHub does not keep logs forever.",
-      "Close the PR unmerged, delete the branch, and confirm that the PR shows as closed and `main` is unchanged."
+      "Create both branches from the implementation commit. Create the temporary rule for the base branch only.",
+      "Open a PR between them, titled “Do not merge”. Keep it ready for review, since a draft cannot merge anyway.",
+      "Before each attempt, confirm the PR still targets `013-gate-base`. Outside G8, wait until its checks settle and GitHub reports BLOCKED.",
+      "Attempt the merge through the API as the owner. Record the commit, run URL, check results, merge state, HTTP status and response.",
+      "Delete the temporary rule and branches. Confirm `main` has not moved."
     ],
     "probes": [
       {
-        "id": "P1",
-        "target": "Ruff format",
-        "change": "Add `tests/test_ci_probe.py`.",
-        "fileContent": "\"\"\"Temporary CI probe.\"\"\"\n\nVALUE  =  1\n",
-        "expected": "Ruff format fails. The other three pass."
+        "id": "G1–G4",
+        "case": "One failing check each: Ruff format, Ruff lint, mypy, pytest. Reuse probe files P1 to P4. After G4, also push that commit directly to the base branch.",
+        "expected": "Every merge and the direct push are refused."
       },
       {
-        "id": "P2",
-        "target": "Ruff lint",
-        "change": "Replace the probe file.",
-        "fileContent": "\"\"\"Temporary CI probe.\"\"\"\n\nimport os\n",
-        "expected": "Ruff lint fails. The other three pass."
+        "id": "G5",
+        "case": "No checks: a commit with `[skip ci]` in its message.",
+        "expected": "Refused."
       },
       {
-        "id": "P3",
-        "target": "mypy",
-        "change": "Replace the probe file.",
-        "fileContent": "\"\"\"Temporary CI probe.\"\"\"\n\nVALUE: int = \"text\"\n",
-        "expected": "mypy fails. The other three pass."
+        "id": "G6",
+        "case": "Wrong source: on the G5 commit, post a passing commit status for each of the four names.",
+        "expected": "Refused."
       },
       {
-        "id": "P4",
-        "target": "pytest",
-        "change": "Replace the probe file.",
-        "fileContent": "\"\"\"Temporary CI probe.\"\"\"\n\n\ndef test_probe_fails() -> None:\n    \"\"\"Fail on purpose.\"\"\"\n    assert \"actual\".upper() == \"expected\"\n",
-        "expected": "pytest fails. The other three pass."
+        "id": "G7",
+        "case": "Cancelled: push an empty commit and cancel its run at once. Repeat until a check ends as cancelled and none fails.",
+        "expected": "Refused."
       },
       {
-        "id": "P5",
-        "target": "outdated lockfile",
-        "change": "Delete the probe file. Change `typer>=0.20` to `typer>=0.21` in `pyproject.toml` without updating `uv.lock`.",
-        "expected": "All four fail at the sync step and skip the check command."
-      },
-      {
-        "id": "P6",
-        "target": "superseded run",
-        "change": "Restore `pyproject.toml`. On this branch only, add `013-ci-probe` to the push trigger and push. As soon as both runs start, push an empty commit.",
-        "expected": "The first PR run is cancelled and the second reports four passes. Both push runs finish with four passes."
+        "id": "G8",
+        "case": "Push an empty commit. Try to merge while checks run, then after all four pass.",
+        "expected": "Refused, then merged into the temporary branch."
       }
     ],
-    "ifUnexpected": "If a result differs from the table, keep the task incomplete, fix the workflow on the implementation branch and repeat the affected probes. If the workflow file changes later, earlier probe evidence is stale and the affected probes must run again."
+    "ifUnexpected": "Stop, clean up, do not add the rule to `main`, and report to the product owner."
   },
-  "publicationOrder": [
-    "After plan approval, confirm that the next GitHub number is still 13. Create the issue, record its URL and commit the plan. If the number differs, rename the ticket directory first.",
-    "Complete TASK-001 to TASK-003 and commit.",
-    "Push the branch and open a draft PR to `main` with `Closes #13` (TASK-004).",
-    "Run and close the defect PR (TASK-005).",
-    "Commit the evidence and handoff (TASK-006), then freeze the revision. The four checks must pass on that commit. Reviewers read those results on the PR, since a commit cannot record its own run.",
-    "Run the council and security review, then synthesis. Prepare `review.md`, update the PR with checks, gaps and dissent, and mark it ready.",
-    "Merge through the PR after separate human approval. Keep skip markers out of commit messages and the PR title and description, because they can end up in the merge commit and stop the `main` run.",
-    "Confirm the four results on the resulting `main` run and record the run URL in a comment on the issue. If it fails, report it to the product owner and fix it through a new PR."
-  ],
-  "limits": [
-    "A failing check does not block merging. The person merging must look at the results.",
-    "A PR can edit the workflow and make its own checks pass without testing anything. Review every change under `.github/`.",
-    "A PR can also weaken the tests or the Ruff and mypy settings. Passing checks do not replace review.",
-    "No result is not a pass. Checks do not start when a PR has a merge conflict or its latest commit message contains a marker such as `[skip ci]`. Runs from first-time contributors' forks wait for approval.",
-    "The checks run PR code on a temporary runner with network access. Read-only access protects the repository, but does not stop that code from using the runner or network.",
-    "Pins do not update themselves. Someone must update the actions and uv, including for security fixes."
-  ],
-  "review": {
-    "brief": "Give all three reviewers and the security specialist the same frozen commit, plan revision, criteria, handoff, evidence file, PR links and limits. Reviewers check every criterion, open the linked runs themselves and report pass, fail or unverified with evidence. They work separately and make no GitHub changes.",
-    "security": [
-      "Triggers: fork code never runs with a write token or secrets, and `pull_request_target` and `workflow_run` are absent.",
-      "Token: permissions in the file match those in a run log, and checkout leaves no credentials for later steps.",
-      "Supply chain: both SHAs belong to the named releases in the official repositories, and the uv checksum matches the published one and is enforced.",
-      "Injection: no PR title, branch name or other contributor-controlled text reaches a shell command. The matrix commands are fixed text in the workflow file.",
-      "Isolation: caching is off and nothing passes from a PR run to a `main` run.",
-      "Concurrency: a normal PR cannot cancel another PR's run or a `main` run.",
-      "Limits: the README and review brief state that a PR can change its own checks and that failures do not block merging."
-    ],
-    "synthesis": "A separate worker reconciles the reports. Three council approvals and the security approval are required. After three failed attempts, escalate to the product owner."
+  "commands": {
+    "temporaryRule": "jq '.name = \"Temporary merge probe for #13\" | .conditions.ref_name.include = [\"refs/heads/013-gate-base\"]' .github/rulesets/main.json | gh api \"repos/{owner}/{repo}/rulesets\" --method POST --input -",
+    "mergeAttempt": "gh api \"repos/{owner}/{repo}/pulls/<number>/merge\" --method PUT -f merge_method=squash -f sha=<head-commit>",
+    "compare": "diff <(jq -S . .github/rulesets/main.json) <(gh api \"repos/{owner}/{repo}/rulesets/<id>\" | jq -S '{name, target, enforcement, bypass_actors, conditions, rules}')",
+    "pauseOrResume": "gh api \"repos/{owner}/{repo}/rulesets/<id>\" --method PUT -f enforcement=<disabled|active>"
   }
 }

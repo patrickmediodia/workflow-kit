@@ -1,47 +1,42 @@
 {
-  "status": "Reassessed against the proposed solution on 2026-12-14.",
+  "planRevision": 2,
   "changeTypes": [
     "continuous integration",
-    "repository automation",
+    "repository settings",
     "documentation"
   ],
-  "compatibility": "No CLI, package, dependency or ticket format changes. Pull requests gain four visible checks. Merge rules stay unchanged.",
-  "affectedConsumers": "Workflow Kit contributors and reviewers. No consuming project is affected.",
-  "reversibility": "Removing the workflow file stops the checks. If they are later made required, remove that setting first or PRs will wait for checks that never run.",
+  "compatibility": "No CLI, package, dependency or ticket format changes. PRs cannot merge into `main` until all four checks pass, including for the owner.",
+  "reversibility": "An administrator can disable or delete the rule at once. Do this before removing the workflow, or PRs will wait for checks that never run.",
   "riskLevel": "low",
   "recommendedProfile": "standard",
-  "rationale": "CI runs third-party actions and code from pull requests, including forks, in a public repository.",
+  "rationale": "CI runs third-party actions and PR code in a public repository, and the rule can stop all merges.",
   "risks": [
     {
-      "risk": "PR code gains write access or secrets.",
-      "mitigation": "Use `pull_request`, `contents: read`, no secrets and no persisted credentials."
+      "risk": "PR code gains write access, or a pinned tool is replaced.",
+      "mitigation": "Keep the read-only token, pinned SHAs and uv checksum from revision 1."
     },
     {
-      "risk": "A third-party action or uv download is replaced.",
-      "mitigation": "Pin actions by commit SHA and require the uv checksum."
+      "risk": "The rule does not behave as documented.",
+      "mitigation": "Prove a copy on a temporary branch before adding it to `main`."
     },
     {
-      "risk": "A check passes without testing anything, or one failure hides another.",
-      "mitigation": "Turn off matrix fail-fast and prove each failure separately on the defect PR."
+      "risk": "An outage or a renamed check blocks every merge.",
+      "mitigation": "Follow the recovery steps."
     },
     {
-      "risk": "People trust a pass too much or merge despite a failure.",
-      "mitigation": "State the limits in the README and review brief. Decide on required checks separately."
+      "risk": "The live rule and its file drift apart.",
+      "mitigation": "Compare them after each change and during review."
     },
     {
-      "risk": "The defect PR is merged by mistake.",
-      "mitigation": "Keep it a draft with a “do not merge” title, then close it and delete the branch."
-    },
-    {
-      "risk": "A GitHub, PyPI or runner outage fails the checks.",
-      "mitigation": "Rerun the failed jobs. Failures do not block merging."
+      "risk": "People trust a pass too much.",
+      "mitigation": "State the limits in the README and review brief, and keep human review."
     }
   ],
   "requiredSpecialists": [
     "security"
   ],
   "unverified": [
-    "The workflow has not run on GitHub or been checked with a workflow linter. TASK-003 to TASK-005 cover this.",
-    "Python 3.14 setup and run time on the `ubuntu-26.04` runner are unconfirmed. uv chooses the 3.14 patch version, so it can differ from a contributor's."
+    "GitHub has not yet accepted the ruleset file.",
+    "GitHub's documentation implies, but does not state, that a cancelled check blocks. It does not say what happens when only another source reports the required names. G6 and G7 test these."
   ]
 }

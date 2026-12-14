@@ -1,24 +1,30 @@
 {
-  "problem": "Contributors run the README checks by hand. A pull request does not show whether formatting, linting, type checks and tests pass, so reviewers must rely on reported results or rerun the checks.",
-  "objective": "Run the four README checks on Workflow Kit pull requests and on pushes to main using the locked environment. Show each result separately, including failures.",
+  "planRevision": 2,
+  "problem": "Contributors run the README checks by hand, so a pull request does not show whether they pass. Revision 1 shows the results, but GitHub still allows a merge when one fails.",
+  "objective": "Run the four README checks on pull requests and pushes to main. Block merging into main unless all four pass.",
+  "requirementChange": {
+    "actor": "product owner",
+    "date": "2026-12-14",
+    "requirement": "A failing check must block merging."
+  },
   "intendedUsers": [
     "contributors",
     "reviewers",
     "designated human approver"
   ],
   "scope": [
-    "Ruff formatting, Ruff linting, strict mypy and pytest from the README",
-    "Dependencies installed from uv.lock with Python 3.14"
+    "Ruff formatting, Ruff linting, strict mypy and pytest in the locked environment",
+    "A GitHub rule that requires these checks on main"
   ],
   "outOfScope": [
     "Model calls and ticket automation",
-    "CI templates for consuming projects, planned for M3.5",
-    "Making the checks required for merging",
-    "A separate check for the example diagram",
-    "actions.lock"
+    "CI templates for other projects",
+    "A separate diagram check",
+    "actions.lock",
+    "Required reviews and other merge rules"
   ],
   "assumptions": [
-    "GitHub-hosted runners are acceptable. Actions is enabled and the repository is public.",
-    "The README commands remain the source for what CI runs."
+    "The README commands remain the source for what CI runs.",
+    "The product owner administers the repository and can approve settings changes."
   ]
 }

@@ -19,6 +19,13 @@
       "decision": "approved",
       "revision": 1,
       "date": "2026-12-14"
+    },
+    {
+      "stage": "plan",
+      "actor": "product owner",
+      "decision": "approved",
+      "revision": 2,
+      "date": "2026-12-15"
     }
   ],
   "history": [
@@ -253,6 +260,80 @@
       "planRevision": 1,
       "revision": "db9ca7a5435302d6afad8cd5aa132d7a40fd7aa4",
       "path": "review.md"
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "review brief preparation, attempt 1",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium",
+      "evidence": "All 12 response records in the host session log show this model and effort."
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "publication of the review brief and PR #14 update",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "evidence": "All 7 response records in the host session log show this model and effort."
+    },
+    {
+      "stage": "review",
+      "event": "changes-requested",
+      "actor": "product owner",
+      "date": "2026-12-14",
+      "planRevision": 1,
+      "requirement": "A failing check must block merging.",
+      "reason": "Merge not approved. Revision 1 left required checks out of scope."
+    },
+    {
+      "stage": "plan",
+      "event": "plan-drafted",
+      "actor": "planning worker",
+      "revision": 2,
+      "path": "plan.md"
+    },
+    {
+      "stage": "plan",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "plan revision 2 drafting",
+      "provider": "Claude",
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "evidence": "All 32 response records in the host session log show this model and effort."
+    },
+    {
+      "stage": "plan",
+      "event": "plan-approved",
+      "actor": "product owner",
+      "date": "2026-12-15",
+      "revision": 2,
+      "note": "Includes the repository settings changes in TASK-010 and TASK-011."
+    },
+    {
+      "stage": "review",
+      "event": "stale",
+      "actor": "publication worker",
+      "attempt": 1,
+      "revision": "db9ca7a5435302d6afad8cd5aa132d7a40fd7aa4",
+      "planRevision": 1,
+      "supersededByPlanRevision": 2,
+      "paths": [
+        "review/attempt-1/synthesis.json",
+        "review.md"
+      ],
+      "reason": "Plan revision 2 changes the requirements and README. Attempt 1 and its merge brief cover plan revision 1."
+    },
+    {
+      "stage": "plan",
+      "event": "issue-updated",
+      "actor": "publication worker",
+      "revision": 2
     }
   ]
 }

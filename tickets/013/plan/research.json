@@ -1,162 +1,63 @@
 {
-  "status": "Direction approved by the product owner on 2026-12-14.",
+  "planRevision": 2,
+  "status": "Approved by the product owner with plan revision 2 on 2026-12-15. Revision 1 research was approved on 2026-12-14 and remains in git at 4afd316. Only its decision to leave out required checks is replaced.",
   "checkedOn": "2026-12-14",
-  "baseline": {
-    "revision": "855a282",
-    "environment": "Linux x86_64, uv 0.13.6, Python 3.14.10",
-    "results": [
-      {
-        "command": "uv sync --locked --python 3.14",
-        "exitCode": 0,
-        "result": "Resolved 25 packages, checked 24"
-      },
-      {
-        "command": "uv run --locked ruff format --check .",
-        "exitCode": 0,
-        "result": "27 files already formatted"
-      },
-      {
-        "command": "uv run --locked ruff check .",
-        "exitCode": 0,
-        "result": "All checks passed"
-      },
-      {
-        "command": "uv run --locked mypy src tests",
-        "exitCode": 0,
-        "result": "No issues found in 9 source files"
-      },
-      {
-        "command": "uv run --locked pytest",
-        "exitCode": 0,
-        "result": "115 passed"
-      }
-    ],
-    "failureProbes": "In disposable copies, a formatting, lint, type or test defect made only the matching check exit 1. An outdated uv.lock made uv sync --locked and uv run --locked exit 1. A malformed example diagram failed pytest.",
-    "uvCompatibility": "uv 0.13.12 synced the lockfile and passed pytest locally. uv 0.13.15 accepted the lockfile. Neither has been tried on a GitHub runner."
-  },
+  "baseline": "`main` has no branch protection or rulesets. The repository is public and user-owned, with one administrator. PR #14 is the only open PR. Its four checks come from the GitHub Actions app, ID 15368.",
   "sources": [
     {
-      "name": "Workflow Kit roadmap",
-      "path": "docs/roadmap.md",
-      "finding": "Requires four checks on pull requests, the locked environment and visible failures. Names no other checks, triggers or merge rules."
+      "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets",
+      "finding": "Anyone with read access can view active rulesets."
     },
     {
-      "name": "Workflow Kit README",
-      "path": "README.md",
-      "finding": "Lists the setup and check commands CI can run unchanged."
+      "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets",
+      "finding": "Required checks must pass before changes reach the branch. Each can be tied to one app."
     },
     {
-      "name": "Example tests",
-      "path": "tests/test_example.py",
-      "finding": "pytest calls run_graph with check=True on the example, so it already detects a stale diagram. A separate CI step would mainly repeat it."
-    },
-    {
-      "name": "GitHub workflow events",
-      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows",
-      "finding": "pull_request runs on open, reopen and new commits against the merge commit, and does not run while the PR has a merge conflict. Fork runs get a read-only token and no other secrets."
-    },
-    {
-      "name": "GitHub workflows",
-      "url": "https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows",
-      "finding": "A run uses the workflow file at the event's commit or ref, so the PR that adds the workflow can exercise it. A PR can also change its own checks, so workflow edits need human review."
-    },
-    {
-      "name": "GitHub workflow syntax",
-      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
-      "finding": "Setting one permission sets the others to none. Matrix fail-fast defaults to true and cancels sibling jobs, so it must be false to report every check. Concurrency groups can cancel superseded runs."
-    },
-    {
-      "name": "GitHub expressions",
-      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/expressions",
-      "finding": "Steps default to success(), so a single job stops at the first failure unless later steps add a condition such as !cancelled()."
-    },
-    {
-      "name": "GitHub secure use reference",
-      "url": "https://docs.github.com/en/actions/reference/security/secure-use",
-      "finding": "Recommends a workflow dependency lockfile, or full commit SHAs where a lockfile cannot be adopted. Tags can move. Dependabot can update SHA pins but raises no vulnerability alerts for them."
-    },
-    {
-      "name": "GitHub workflow dependency lockfiles",
-      "url": "https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles",
-      "finding": "actions.lock pins direct and transitive actions. It is generated with the gh-actions-lock extension, whose latest release is v0.5.1. Both proposed actions run on node24 directly and have no transitive action dependencies."
-    },
-    {
-      "name": "actions/checkout v7.0.1",
-      "url": "https://github.com/actions/checkout/releases/tag/v7.0.1",
-      "finding": "Latest release, at commit 3d3c42e5aac5ba805825da76410c181273ba90b1. Needs contents: read. Stores the token for later git commands unless persist-credentials is false."
-    },
-    {
-      "name": "astral-sh/setup-uv v10.4.2",
-      "url": "https://github.com/astral-sh/setup-uv/releases/tag/v10.4.2",
-      "finding": "Latest release, at commit 36300bab3f61b84e19f32b6bd26b7897f3c7e951. There is no v10 tag. Installs the newest uv by default. latest-known selects the newest version with a bundled checksum, which is 0.13.12 in this release. Caching is on by default for pull_request runs on hosted runners, and jobs sharing a cache key can conflict when saving."
-    },
-    {
-      "name": "uv GitHub Actions guide",
-      "url": "https://github.com/astral-sh/uv/blob/0.13.15/docs/guides/integration/github.md",
-      "finding": "Recommends setup-uv with version latest-known and require-checksums true, then uv sync --locked. uv respects the project's pinned Python version."
-    },
-    {
-      "name": "uv 0.13.15",
-      "url": "https://github.com/astral-sh/uv/releases/tag/0.13.15",
-      "finding": "Latest uv release. setup-uv v10.4.2 has no bundled checksum for it."
-    },
-    {
-      "name": "ubuntu-latest migration",
-      "url": "https://github.com/actions/runner-images/issues/14748",
-      "finding": "ubuntu-latest was due to finish moving from 24.04 to 26.04 by 2026-11-19. The notice is still open and GitHub's runner reference still maps the label to 24.04. An explicit label avoids the ambiguity."
-    },
-    {
-      "name": "GitHub fork run approval",
-      "url": "https://docs.github.com/en/actions/how-tos/manage-workflow-runs/approve-runs-from-forks",
-      "finding": "Fork runs may wait for a maintainer to approve them. This repository's policy is first_time_contributors."
-    },
-    {
-      "name": "GitHub protected branches",
       "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches",
-      "finding": "Failed checks block merging only when configured as required. main has no branch protection or rulesets."
+      "finding": "Classic protection exempts administrators by default."
     },
     {
-      "name": "GitHub workflow concurrency",
-      "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency",
-      "finding": "Describes pending-run replacement and recommends github.run_id as a unique fallback for events without a pull request."
+      "url": "https://docs.github.com/en/rest/repos/rules",
+      "finding": "Rulesets can be created, read and disabled through the API. Only accounts with write access to a ruleset see its bypass list."
     },
     {
-      "name": "GitHub skip instructions",
-      "url": "https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs",
-      "finding": "Lists the commit message markers that stop push and pull_request runs."
+      "url": "https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks",
+      "finding": "Only success, skipped and neutral on the latest commit count as passing. A run skipped by a commit message stays pending and blocks."
+    },
+    {
+      "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/troubleshooting-rules",
+      "finding": "Checks match by job name only, so another workflow could report the same name."
+    },
+    {
+      "url": "https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request",
+      "finding": "The API returns 405 when a merge cannot be performed."
     }
   ],
   "options": [
     {
-      "question": "How should results appear?",
-      "recommended": "One matrix job with four named entries and fail-fast false. The PR lists each check separately, at the cost of repeating setup four times.",
-      "alternative": "One job with four steps that continue after a failure. Setup runs once, but the PR shows one result and readers must open the run to see which check failed."
+      "question": "Which setting?",
+      "recommended": "A ruleset. It has no bypass by default, is publicly readable and can be created from JSON.",
+      "alternative": "Classic branch protection, with administrator enforcement turned on."
     },
     {
-      "question": "How should actions be pinned?",
-      "recommended": "Full commit SHAs with version comments. This covers both actions without a generated file or extra tool.",
-      "alternative": "actions.lock, which GitHub prefers and which also covers transitive actions. Reconsider when more actions are added."
+      "question": "Who can bypass it?",
+      "recommended": "No one. Pausing the rule stays a separate, deliberate step.",
+      "alternative": "The owner. Quicker in an outage, but the only person who merges would not be blocked."
+    },
+    {
+      "question": "Must a PR be up to date with `main`?",
+      "recommended": "No. Updating changes an already reviewed commit. The `main` run shows combined breakage after merge.",
+      "alternative": "Yes. Catches combined breakage before merge, but each merge makes other PRs update and rerun."
+    },
+    {
+      "question": "Also require a PR and block force pushes?",
+      "recommended": "No. This goes beyond the requirement, and unpassed direct pushes are already refused.",
+      "alternative": "Yes. Also stops direct or forced pushes of commits that have passed."
+    },
+    {
+      "question": "How to keep it reviewable?",
+      "recommended": "Commit the JSON sent to GitHub.",
+      "alternative": "Describe it in the README only. No drift, but not exactly reproducible."
     }
-  ],
-  "direction": "Add one GitHub Actions workflow for pull_request and pushes to main. Use ubuntu-26.04, contents: read, no persisted credentials and SHA-pinned checkout and setup-uv. Install the checksum-verified uv known to the pinned action, sync with the README command, and run the four README checks as separately named matrix entries. Cancel superseded PR runs. Leave caching off at first. Do not use pull_request_target. Leave required checks and the separate diagram command out of this ticket.",
-  "failureVerification": "After the workflow passes on its own PR, open a separate draft PR to main from a throwaway branch that adds deliberate defects to the implementation branch. Record the check results, then close it unmerged and delete the branch.",
-  "unverified": [
-    "The workflow has not run on GitHub. Check names, runtime and Python installation on the runner need confirmation during implementation."
-  ],
-  "decisions": [
-    "Report Ruff format, Ruff lint, mypy and pytest as four separate checks. A failure in one must not hide the others.",
-    "Run on pull requests and on pushes to main. The push trigger is an approved addition to the roadmap wording.",
-    "Pin third-party actions by full commit SHA, not actions.lock.",
-    "Add no separate check for the example diagram. pytest covers it.",
-    "Leave required checks on main out of scope, to be decided later. Until then failures are visible but do not block merging.",
-    "Allow a temporary branch and draft PR to main with deliberate defects. Close it unmerged and record the evidence.",
-    "Use the standard profile with a three-reviewer council and a security specialist."
-  ],
-  "planningFindings": [
-    "Pin uv 0.13.12. Its Linux x86_64 checksum in the pinned setup-uv bundle matches the one uv publishes with the release. With require-checksums, the action only accepts a bundled or supplied checksum.",
-    "uv 0.13.12 synced the project from an empty package cache and passed all four checks locally. It built the project with its bundled backend, so uv_build was not downloaded.",
-    "By default a new run replaces a pending run in the same concurrency group, even without cancel-in-progress. Pushes to main therefore need a group of their own. github.head_ref is only a branch name, so two forks could share it. The PR number is unique.",
-    "Each planned defect made only its matching check fail in a disposable copy. Changing a dependency without updating uv.lock made the sync fail.",
-    "A commit message containing [skip ci] or a similar marker stops both pull_request and push runs."
   ]
 }
