@@ -49,10 +49,20 @@ uv run --locked pytest
 
 CI runs these four checks on every pull request and on every push to `main`,
 as `Ruff format`, `Ruff lint`, `mypy` and `pytest`. Each check first runs
-`uv sync --locked --python 3.14`, then its command above. A failing check does
-not block merging, so look at the results before you merge. A pull request can
-change the workflow in `.github/`, and with it its own checks, so review any
-change there.
+`uv sync --locked --python 3.14`, then its command above. A failed, cancelled,
+unfinished or missing check blocks merging into `main` for everyone, including
+the owner. A pull request can change the workflow in `.github/`, and with it
+its own checks, so review any change there.
+
+The merge rule is a GitHub ruleset, kept in
+[.github/rulesets/main.json](.github/rulesets/main.json). GitHub does not read
+that file, so an administrator must apply each change. View the live rule, or
+create it if it is missing:
+
+```sh
+gh api "repos/{owner}/{repo}/rules/branches/main"
+gh api "repos/{owner}/{repo}/rulesets" --method POST --input .github/rulesets/main.json
+```
 
 ## Explore the workflow
 
