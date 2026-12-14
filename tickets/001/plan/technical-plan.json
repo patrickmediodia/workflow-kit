@@ -1,0 +1,40 @@
+{
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002"
+      ],
+      "description": "Write short entry points and a design overview."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Document stage and step orchestration, reviews and risk profiles."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003"
+      ],
+      "description": "Use this documentation ticket to demonstrate manual Plan and Implement handoffs. Preserve separate artifacts and record only actual decisions."
+    },
+    {
+      "id": "TASK-004",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ],
+      "description": "Have an independent reviewer check each criterion and summarize evidence in the linked pull request."
+    }
+  ],
+  "scope": "This change excludes CLI implementation, executable schemas, releases and deployment."
+}

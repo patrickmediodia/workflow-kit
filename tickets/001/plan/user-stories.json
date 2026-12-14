@@ -1,0 +1,20 @@
+[
+  {
+    "id": "US-001",
+    "role": "contributor",
+    "goal": "discover the design from a fresh clone",
+    "benefit": "I can contribute without prior conversations"
+  },
+  {
+    "id": "US-002",
+    "role": "workflow coordinator",
+    "goal": "delegate each stage or step with focused context",
+    "benefit": "workers can resume and review work independently"
+  },
+  {
+    "id": "US-003",
+    "role": "maintainer",
+    "goal": "distinguish agreed decisions from open proposals",
+    "benefit": "I can review implementation choices"
+  }
+]

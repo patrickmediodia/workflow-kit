@@ -1,0 +1,26 @@
+{
+  "id": "001",
+  "title": "Document Workflow Kit’s design and agent handoffs",
+  "issueUrl": "https://github.com/patrickmediodia/workflow-kit/issues/1",
+  "workflow": "software-development",
+  "workflowVersion": null,
+  "approvals": [],
+  "history": [
+    {
+      "stage": "plan",
+      "event": "plan-drafted",
+      "actor": "planning agent"
+    },
+    {
+      "stage": "plan",
+      "event": "issue-created",
+      "actor": "main session"
+    },
+    {
+      "stage": "implement",
+      "event": "tasks-delegated",
+      "actor": "main session",
+      "taskIds": ["TASK-001", "TASK-002", "TASK-003"]
+    }
+  ]
+}

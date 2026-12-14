@@ -1,0 +1,10 @@
+{
+  "changeTypes": [
+    "documentation"
+  ],
+  "compatibility": "none",
+  "riskLevel": "low",
+  "recommendedProfile": "lightweight",
+  "rationale": "Only documentation and illustrative data change.",
+  "mitigation": "Examples could imply that the CLI is available. Label proposed behavior and distinguish it from manual work."
+}

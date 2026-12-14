@@ -1,0 +1,26 @@
+{
+  "scope": "Document the design and agent workflow and illustrate the Plan and Implement handoffs for ticket 001.",
+  "execution": "Manual. The Workflow Kit CLI is planned and was not used.",
+  "assignments": [
+    {
+      "taskId": "TASK-001",
+      "worker": "A",
+      "outputs": ["README.md", "AGENTS.md", "docs/design.md"]
+    },
+    {
+      "taskId": "TASK-002",
+      "worker": "B",
+      "outputs": ["docs/workflow.md"]
+    },
+    {
+      "taskId": "TASK-003",
+      "worker": "handoff writer",
+      "outputs": ["tickets/001/ticket.json", "tickets/001/implement/implementation-summary.json"]
+    }
+  ],
+  "requestedReview": {
+    "taskId": "TASK-004",
+    "reviewer": "independent reviewer",
+    "criteriaIds": ["AC-001", "AC-002", "AC-003", "AC-004", "AC-005"]
+  }
+}
