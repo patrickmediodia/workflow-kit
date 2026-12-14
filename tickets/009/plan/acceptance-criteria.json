@@ -1,0 +1,68 @@
+[
+  {
+    "id": "AC-001",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "A fresh clone exposes all six role assignments in `AGENTS.md`. OpenAI remains the default and retains its current assignments. Claude requires explicit selection.",
+    "assignments": [
+      {
+        "role": "Planning",
+        "openaiModel": "gpt-6.3-astra",
+        "claudeModel": "claude-opus-5-5",
+        "reasoningEffort": "medium"
+      },
+      {
+        "role": "Implementation",
+        "openaiModel": "gpt-6.2-sol",
+        "claudeModel": "claude-sonnet-5-5",
+        "reasoningEffort": "medium"
+      },
+      {
+        "role": "Independent and specialist review",
+        "openaiModel": "gpt-6.2-sol",
+        "claudeModel": "claude-sonnet-5-5",
+        "reasoningEffort": "high"
+      },
+      {
+        "role": "Synthesis",
+        "openaiModel": "gpt-6.3-astra",
+        "claudeModel": "claude-opus-5-5",
+        "reasoningEffort": "medium"
+      },
+      {
+        "role": "Review artifact",
+        "openaiModel": "gpt-6.2-sol",
+        "claudeModel": "claude-sonnet-5-5",
+        "reasoningEffort": "medium"
+      },
+      {
+        "role": "GitHub publication",
+        "openaiModel": "gpt-6.2-sol",
+        "claudeModel": "claude-sonnet-5-5",
+        "reasoningEffort": "low"
+      }
+    ]
+  },
+  {
+    "id": "AC-002",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "The orchestrator uses separate worker sessions, keeps each council attempt on one provider, assigns synthesis to a separate worker, and leaves approval authority with designated humans."
+  },
+  {
+    "id": "AC-003",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "If the host cannot select or verify the chosen provider, model, or effort, the orchestrator reports the gap. The step stays pending until a verified separate handoff or a documented human exception. The orchestrator reports only verified dispatch settings and makes no silent provider or model substitutions."
+  },
+  {
+    "id": "AC-004",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "The assignments apply to Workflow Kit contributor guidance. Runtime provider profiles and role assignment support are deferred to M5. The reusable workflow engine and CLI stay host and provider agnostic."
+  }
+]

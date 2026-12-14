@@ -1,0 +1,8 @@
+[
+  {
+    "id": "US-001",
+    "role": "Workflow Kit maintainer",
+    "goal": "consistent worker assignments across clones for the selected provider",
+    "benefit": "each session can dispatch workers without relying on personal memory"
+  }
+]

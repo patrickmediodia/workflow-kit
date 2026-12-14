@@ -1,0 +1,53 @@
+{
+  "attempt": 2,
+  "planRevision": 2,
+  "taskIds": [
+    "TASK-001",
+    "TASK-002",
+    "TASK-003"
+  ],
+  "previousReview": "tickets/009/review/attempt-1/synthesis.json",
+  "outputs": [
+    "AGENTS.md",
+    "tickets/009/plan.md",
+    "tickets/009/plan/",
+    "tickets/009/ticket.json"
+  ],
+  "deviations": [],
+  "selfReview": "Compared both model columns and all six efforts with issue #9 revision 2, checked that OpenAI rows match revision 1, and read the provider selection, council and verification rules against docs/workflow.md. Checked that attempt 1 reports, synthesis and human brief are preserved.",
+  "results": {
+    "AC-001": "All six OpenAI defaults match revision 1 exactly. The six Claude assignments match the approved issue. The selection walkthrough uses OpenAI without an explicit selection, and Claude only when explicitly selected.",
+    "AC-002": "The walkthrough dispatches separate workers, keeps each three-reviewer council on a single provider, keeps synthesis separate, and leaves human decisions with the designated approver.",
+    "AC-003": "Walked through an unavailable Claude provider, a host model override, unavailable effort and an effort the host cannot attest. Each case surfaces the affected role and setting and keeps the step pending until a verified separate handoff or documented human exception. A cross-provider substitute for one council reviewer would break the single-provider rule. No live Claude dispatch or host fallback was exercised.",
+    "AC-004": "Only contributor instructions and ticket evidence change. Runtime provider profiles and assignment support remain M5 work. No engine or CLI changes are present."
+  },
+  "checks": [
+    "git diff --check",
+    "Both model columns and shared effort, OpenAI default parity, link and JSON traceability validation",
+    "Manual walkthroughs for default OpenAI, explicitly selected Claude, one-provider council review, and unsupported or unverifiable dispatch",
+    "Ruff formatting and lint checks on src and tests",
+    "Strict mypy on src and tests",
+    "pytest on Python 3.14.10: 115 passed"
+  ],
+  "reviewInputs": {
+    "planRevision": 2,
+    "attempt": 2,
+    "previousBranchHead": "c0cdbd450a7ebe3935fdcf2f127b9171dab58573",
+    "baseAtFreeze": "95755b25150cb63a3c87572d1183af034d8ec9d6",
+    "implementationRevision": "The commit containing this handoff and the revision 2 AGENTS.md implementation.",
+    "paths": [
+      "AGENTS.md",
+      "docs/workflow.md",
+      "docs/design.md",
+      "tickets/009/ticket.json",
+      "tickets/009/plan.md",
+      "tickets/009/plan/",
+      "tickets/009/implement/attempt-2.json"
+    ],
+    "checks": [
+      "In a clean checkout, compare both columns and all six effort assignments against issue #9 revision 2. Compare OpenAI values against the previous branch head.",
+      "Validate ticket JSON, local links and traceability. Confirm attempt 1 is stale and its reports, synthesis and brief remain intact.",
+      "Walk through default OpenAI and explicit Claude work, then unsupported or unverifiable provider, model or effort. Check separate workers, single-provider council review, separate synthesis and human approval."
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "scope": "Add the explicitly selected Claude assignments alongside the OpenAI default in AGENTS.md. Document dispatch and handoff rules. Defer runtime profiles and assignment support to M5.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-004"
+      ],
+      "description": "Add the Claude model column and document the provider selection default in `AGENTS.md`."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003"
+      ],
+      "description": "Document separate worker sessions, a single provider per council attempt, separate synthesis, human approval and unsupported settings."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Check both model columns in a clean checkout, walk through supported and unsupported dispatch, inspect the diff, and freeze the revision for council attempt 2."
+    }
+  ],
+  "followUp": "Use three fresh same-provider council reviewers on attempt 2 and separate synthesis. Update the human review brief and pull request after verified synthesis. Obtain separate human merge approval."
+}

@@ -1,0 +1,11 @@
+{
+  "changeTypes": [
+    "documentation",
+    "repository instructions"
+  ],
+  "compatibility": "OpenAI remains the default with its original assignments. No runtime or CLI changes are required.",
+  "riskLevel": "low",
+  "recommendedProfile": "standard",
+  "rationale": "Implicit provider or host model fallback could change assignments or mix providers within a council attempt.",
+  "mitigation": "Verify effective settings, preserve pending work until a verified handoff or explicit exception, and use a fresh three-reviewer council and separate synthesis. No consumer migration or deployment is needed."
+}

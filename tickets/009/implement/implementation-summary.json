@@ -1,0 +1,45 @@
+{
+  "attempt": 1,
+  "taskIds": [
+    "TASK-001",
+    "TASK-002",
+    "TASK-003"
+  ],
+  "outputs": [
+    "AGENTS.md"
+  ],
+  "deviations": [],
+  "selfReview": "Compared the AGENTS.md changes with plan revision 1 and docs/workflow.md. Checked the six table entries, local links, JSON parsing, story-to-criterion-to-task traceability, and the scope of the diff.",
+  "results": {
+    "AC-001": "Parsed the six Markdown rows and compared their model and reasoning effort to the approved plan. Verified the contributor workflow links directly to the table.",
+    "AC-002": "Walked through planning, implementation, individual independent and specialist reviews, synthesis, review artifact preparation, and publication as separate sessions. Human decisions stay with the designated people.",
+    "AC-003": "Walked through an unavailable model, unsupported effort, unverifiable effort and an undispatchable host. Each reports the specific gap and pauses for a separate verified handoff or a recorded human exception. The model inventory lists the assigned models and efforts. No live fallback or dispatch attestation was exercised.",
+    "AC-004": "The implementation diff is AGENTS.md. Provider-specific choices are local contributor instructions. Runtime support is deferred to M5."
+  },
+  "checks": [
+    "git diff --check",
+    "Six role assignment rows, local links, JSON parsing and traceability",
+    "Manual walkthroughs of available and unsupported dispatch settings",
+    "Ruff formatting and lint checks on src and tests",
+    "Strict mypy on src and tests",
+    "pytest on Python 3.14.10: 115 passed"
+  ],
+  "reviewInputs": {
+    "planRevision": 1,
+    "baseCommit": "7d7adce",
+    "implementationRevision": "The commit containing this handoff and the AGENTS.md implementation.",
+    "paths": [
+      "AGENTS.md",
+      "docs/workflow.md",
+      "docs/design.md",
+      "tickets/009/plan.md",
+      "tickets/009/plan/",
+      "tickets/009/implement/implementation-summary.json"
+    ],
+    "checks": [
+      "Check the scoped diff and all six table entries from a clean checkout of the supplied implementation revision.",
+      "Validate ticket JSON, local links, and traceability.",
+      "Walk through successful separate dispatch and cases where a model or effort cannot be selected or verified. Confirm that a manual handoff or a recorded human exception is required and human approval remains a separate gate."
+    ]
+  }
+}

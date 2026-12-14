@@ -1,0 +1,4 @@
+{
+  "problem": "Clones need consistent dispatch for the selected provider without relying on personal memory.",
+  "objective": "Make both provider assignments discoverable, preserve the OpenAI default, and make provider selection and exceptions explicit."
+}

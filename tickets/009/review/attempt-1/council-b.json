@@ -1,0 +1,49 @@
+{
+  "reviewer": "council_b",
+  "attempt": 1,
+  "base": "7d7adceeb1d597c4b274fc4aa583a656e82b0481",
+  "planRevision": 1,
+  "verdict": "approved",
+  "revision": "2ec763a7234a7a41d234b53ae782cb189fd62f0a",
+  "commit": "2ec763a7234a7a41d234b53ae782cb189fd62f0a",
+  "scope": "Issue #9, US-001, Workflow Kit contributor instructions, ticket 009 planning and implementation handoff.",
+  "checks": [
+    "Verified the revision's parent and inspected the scoped diff from 7d7adce. git diff --check passed.",
+    "Exported tracked files at the frozen commit with git archive. Parsed all eight ticket JSON artifacts, checked story-to-criterion and criterion-to-task traceability, and resolved eight local links and anchors.",
+    "Rendered the assignment table with MarkdownIt and compared the exact six role, model and effort tuples with plan revision 1.",
+    "Walked through successful dispatch and unsupported or unverifiable model and effort scenarios against AGENTS.md and the base workflow.",
+    "Ruff format and lint, strict mypy (9 source files) and pytest (115 passed) passed in the independent frozen snapshot."
+  ],
+  "result": "All four acceptance criteria pass for the version-controlled instructions. Dispatch and fallback were assessed through the required document walkthrough. Human approval remains separate.",
+  "findings": [],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": "AGENTS.md:11 links to the authoritative section at line 29. The rendered table at lines 33–40 has the six approved tuples, in order: planning gpt-6.3-astra/medium, implementation gpt-6.2-sol/medium, independent and specialist review gpt-6.2-sol/high, synthesis gpt-6.3-astra/medium, review artifact gpt-6.2-sol/medium, and GitHub publication gpt-6.2-sol/low.",
+      "reproduction": "Export the frozen tree with git archive. Follow the contributor workflow link, parse the six table rows, and compare each tuple with tickets/009/plan/acceptance-criteria.json.",
+      "gaps": []
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": "AGENTS.md:8–13 and 42–45 require orchestrator dispatch using the assigned settings, a separate worker per stage or step, separate reviewers and specialists, and approval by the designated humans.",
+      "reproduction": "With selectable and verifiable settings, map planning, implementation, each independent or specialist review, synthesis, brief preparation and publication to the table; assign separate sessions and present approval to the designated human.",
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": "AGENTS.md:47–53 requires verification of both settings, reporting the affected role and setting, a separate verifiable manual handoff or a recorded explicit exception from the designated human, and pending status until either path is available. The text prohibits silent substitution and restricts reporting to verified settings.",
+      "reproduction": "Simulate an unavailable model, an unsupported effort, an unverifiable model and an unverifiable effort. For each, report the affected setting and pause. Walk through a separate host verifying both settings, then independently walk through a human exception and record the approver and authorized settings before proceeding.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": "AGENTS.md:55–57 limits applicability to this repository, keeps the reusable engine and CLI host and model agnostic, and defers runtime role assignments to M5. The diff affects AGENTS.md and the ticket records.",
+      "reproduction": "Inspect the final scope paragraph and run git diff --name-status 7d7adce..2ec763a.",
+      "gaps": []
+    }
+  ]
+}
