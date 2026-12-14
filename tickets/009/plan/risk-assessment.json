@@ -3,9 +3,9 @@
     "documentation",
     "repository instructions"
   ],
-  "compatibility": "The instructions govern Workflow Kit contributors. The reusable engine and consuming projects require no changes.",
+  "compatibility": "OpenAI remains the default with its original assignments. No runtime or CLI changes are required.",
   "riskLevel": "low",
   "recommendedProfile": "standard",
-  "rationale": "Unclear dispatch instructions could lead to silent substitution or a false claim about which settings a reviewer used.",
-  "mitigation": "Walk through unsupported model and effort cases. Use a three-reviewer council and separate synthesis. Revert the contributor guidance if needed."
+  "rationale": "Implicit provider or host model fallback could change assignments or mix providers within a council attempt.",
+  "mitigation": "Verify effective settings, preserve pending work until a verified handoff or explicit exception, and use a fresh three-reviewer council and separate synthesis. No consumer migration or deployment is needed."
 }

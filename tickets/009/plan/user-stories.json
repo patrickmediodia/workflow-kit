@@ -2,7 +2,7 @@
   {
     "id": "US-001",
     "role": "Workflow Kit maintainer",
-    "goal": "consistent worker dispatch across clones",
-    "benefit": "each session can apply the repository’s role assignments without relying on personal memory"
+    "goal": "consistent worker assignments across clones for the selected provider",
+    "benefit": "each session can dispatch workers without relying on personal memory"
   }
 ]

@@ -28,30 +28,32 @@ toolchain is in place.
 
 ## Worker role assignments
 
-Use this table as the authority for dispatching workers on Workflow Kit.
+Use the OpenAI column by default. Use the Claude column only when Claude is
+explicitly selected for the work. Both columns use the listed reasoning effort.
 
-| Role | Model | Reasoning effort |
-| --- | --- | --- |
-| Planning | `gpt-6.3-astra` | medium |
-| Implementation | `gpt-6.2-sol` | medium |
-| Independent and specialist review | `gpt-6.2-sol` | high |
-| Synthesis | `gpt-6.3-astra` | medium |
-| Review artifact | `gpt-6.2-sol` | medium |
-| GitHub publication | `gpt-6.2-sol` | low |
+| Role | OpenAI model | Claude model | Reasoning effort |
+| --- | --- | --- | --- |
+| Planning | `gpt-6.3-astra` | `claude-opus-5-5` | medium |
+| Implementation | `gpt-6.2-sol` | `claude-sonnet-5-5` | medium |
+| Independent and specialist review | `gpt-6.2-sol` | `claude-sonnet-5-5` | high |
+| Synthesis | `gpt-6.3-astra` | `claude-opus-5-5` | medium |
+| Review artifact | `gpt-6.2-sol` | `claude-sonnet-5-5` | medium |
+| GitHub publication | `gpt-6.2-sol` | `claude-sonnet-5-5` | low |
 
-The orchestrator dispatches each stage or step to a separate worker session
-using the role’s assigned model and reasoning effort. Dispatch each
-independent reviewer and specialist separately. Designated humans retain
-approval authority.
+Dispatch each stage or step to a separate worker session using the selected
+provider, model and effort. Use one provider for all reviewers in a council
+attempt. Dispatch each independent reviewer and specialist separately, and
+assign synthesis to a separate worker. Designated humans retain approval
+authority.
 
-Check that the host can select and verify both settings. If either setting
-is unsupported or unverifiable, report the affected role and setting. Arrange
-a separate manual handoff that can verify both settings, or obtain an explicit
-exception from the designated human. Record the exception, approver and
-authorized settings in the ticket. Keep the affected step pending until one
-of those paths is available. Avoid silent substitutions and only report
-dispatch settings the host or manual handoff can verify.
+Verify the provider, model and effort the worker actually uses. If the host
+cannot select or verify a setting, or uses a different one, report the role
+and the gap. Keep the affected step pending until a separate manual handoff
+can verify the assigned settings or the designated human authorizes an
+exception. Record the exception, approver and authorized settings in the
+ticket. Any authorized exception must preserve the one-provider rule for a
+council attempt. Report only verified settings as used.
 
-These assignments apply to this repository. The reusable workflow engine
-and CLI stay host and model agnostic. Runtime role assignment support is
-deferred to M5.
+These assignments govern work on Workflow Kit. Runtime provider profiles
+and role assignment support are deferred to M5. The reusable workflow engine
+and CLI stay host and provider agnostic.

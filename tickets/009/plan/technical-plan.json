@@ -1,5 +1,5 @@
 {
-  "scope": "Record repository-specific worker role assignments and unsupported-host handling in AGENTS.md. Defer runtime role assignment support to M5.",
+  "scope": "Add the explicitly selected Claude assignments alongside the OpenAI default in AGENTS.md. Document dispatch and handoff rules. Defer runtime profiles and assignment support to M5.",
   "tasks": [
     {
       "id": "TASK-001",
@@ -7,7 +7,7 @@
         "AC-001",
         "AC-004"
       ],
-      "description": "Add the six repository role assignments to `AGENTS.md`. Describe the repository and runtime scope."
+      "description": "Add the Claude model column and document the provider selection default in `AGENTS.md`."
     },
     {
       "id": "TASK-002",
@@ -15,7 +15,7 @@
         "AC-002",
         "AC-003"
       ],
-      "description": "Describe how orchestrators apply role assignments, verify worker settings and handle unsupported settings. Retain separate sessions and human approvals."
+      "description": "Document separate worker sessions, a single provider per council attempt, separate synthesis, human approval and unsupported settings."
     },
     {
       "id": "TASK-003",
@@ -25,8 +25,8 @@
         "AC-003",
         "AC-004"
       ],
-      "description": "Check all values in a clean checkout, walk through supported and unsupported dispatch, and inspect the diff for engine and CLI changes. Self-review and freeze the implementation evidence."
+      "description": "Check both model columns in a clean checkout, walk through supported and unsupported dispatch, inspect the diff, and freeze the revision for council attempt 2."
     }
   ],
-  "followUp": "Use the three-reviewer council and separate synthesis. Prepare the human review brief and linked PR after verified synthesis, then obtain separate human merge approval."
+  "followUp": "Use three fresh same-provider council reviewers on attempt 2 and separate synthesis. Update the human review brief and pull request after verified synthesis. Obtain separate human merge approval."
 }

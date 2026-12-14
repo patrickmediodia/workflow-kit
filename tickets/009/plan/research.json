@@ -8,8 +8,18 @@
     {
       "name": "Development workflow",
       "path": "docs/workflow.md",
-      "finding": "The existing steps already define separate worker sessions, manual handoff and human approvals."
+      "finding": "The existing workflow defines separate worker sessions, manual handoff and human approvals."
+    },
+    {
+      "name": "Claude models overview",
+      "url": "https://platform.claude.com/docs/en/models/overview",
+      "finding": "The Claude API identifies Opus 5.5 as claude-opus-5-5 and Sonnet 5.5 as claude-sonnet-5-5."
+    },
+    {
+      "name": "Claude Code subagents",
+      "url": "https://code.claude.com/docs/en/sub-agents",
+      "finding": "Claude Code documents controls for model and effort and describes overrides and fallback that can change the effective assignment."
     }
   ],
-  "direction": "Record the approved repository assignments in AGENTS.md and defer runtime support to M5."
+  "direction": "Keep provider selection and model assignments in AGENTS.md. Keep OpenAI as the default and defer runtime profiles and assignment support to M5."
 }
