@@ -1,0 +1,40 @@
+[project]
+name = "workflow-kit"
+version = "0.1.0.dev0"
+description = "Coordinate work between people and coding agents."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = ["typer>=0.20"]
+
+[project.scripts]
+workflow = "workflow_kit.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["mypy>=1.19", "pytest>=9", "ruff>=0.14"]
+
+[tool.ruff]
+line-length = 80
+
+[tool.ruff.lint]
+extend-select = ["D", "I", "N", "TID252"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.isort]
+force-single-line = true
+force-sort-within-sections = true
+
+[tool.mypy]
+strict = true
+
+[tool.pytest.ini_options]
+addopts = "--strict-config --strict-markers --import-mode=importlib"
+testpaths = ["tests"]

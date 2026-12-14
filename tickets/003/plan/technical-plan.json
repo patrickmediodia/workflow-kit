@@ -1,0 +1,34 @@
+{
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001"
+      ],
+      "description": "Configure `pyproject.toml`, `src/workflow_kit/`, the `workflow` console entry point, dev dependencies and `uv.lock`. Update README setup and distinguish available features from planned ones. Verify AC-001 in a clean environment and confirm the interpreter version."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003"
+      ],
+      "description": "Implement Typer help and version, then test the executable in a temporary working directory with and without existing ticket data. Check exit codes, output streams, key text and unchanged files. Avoid full help snapshots. (AC-002, AC-003)"
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-004"
+      ],
+      "description": "Set Ruff's formatting target to 80 columns and extend default lint rules with Google docstrings, imports and naming (`D`, `I`, `N`). Enable strict mypy for source and tests. Run `uv run --locked ruff format --check .`, `uv run --locked ruff check .`, `uv run --locked mypy src tests` and `uv run --locked pytest`. Record evidence against each criterion and request independent review. (AC-004)"
+    },
+    {
+      "id": "TASK-004",
+      "criteriaIds": [
+        "AC-005"
+      ],
+      "description": "Review the implementation independently and record the verdict, checked revision and evidence in the ticket and linked pull request. (AC-005)"
+    }
+  ],
+  "scope": "Python 3.14 is the minimum supported version. The owner selected Typer. Use the command `workflow`. The initial development version is `0.1.0.dev0`. This ticket covers help and version only. Defer status and other workflow commands, ticket processing, CI automation, release distribution and deployment."
+}

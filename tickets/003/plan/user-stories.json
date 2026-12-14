@@ -1,0 +1,14 @@
+[
+  {
+    "id": "US-001",
+    "role": "contributor",
+    "goal": "to run Workflow Kit from a fresh clone",
+    "benefit": "I can confirm my setup and see what the CLI supports"
+  },
+  {
+    "id": "US-002",
+    "role": "maintainer",
+    "goal": "repeatable checks for Python changes",
+    "benefit": "I can catch regressions before merging"
+  }
+]

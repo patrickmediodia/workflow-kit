@@ -1,7 +1,7 @@
 # Software development workflow
 
-This is the intended default workflow. Until the CLI exists, people and agents
-coordinate these steps manually.
+This is the intended default workflow. The CLI shows help and version only,
+so people and agents coordinate these steps manually.
 
 **Bootstrap exception.** [Ticket 001](../tickets/001/plan.md) is a manual
 documentation example. Its planning handoff has no recorded formal approval.
