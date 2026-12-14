@@ -11,7 +11,7 @@
     "storyIds": [
       "US-001"
     ],
-    "description": "The sequence covers ordinary Ruff, mypy and pytest CI before M3, M3 ticket validation, rendering and traceability, M3.5 pinned distribution and the proposed documents-generator pilot, M4 freshness and M5 shared context, skills and models. M3 begins with descriptive ticket directory names based on stable issue numbers and frozen slugs, with existing links to older ticket records continuing to resolve."
+    "description": "The sequence covers ordinary Ruff, mypy and pytest CI before M3. M3 begins by moving all existing tickets to one canonical layout with stable issue numbers and descriptive slugs fixed at creation and updating in-repository references. M3 puts retries in numeric `review/attempt/<number>/` directories, validates ticket schemas, renders deterministic Markdown from validated JSON, and checks traceability. M3.5 covers pinned distribution and the proposed documents-generator pilot. M4 invalidates affected checks and approvals when inputs change and identifies what needs to run again. M5 covers shared context, skills and models."
   },
   {
     "id": "AC-003",

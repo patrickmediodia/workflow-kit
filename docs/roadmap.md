@@ -20,13 +20,18 @@ These checks can run without a model or ticket automation.
 
 Make descriptive ticket directory names the first M3 task. Use the stable
 issue number and a descriptive slug fixed when the ticket is created, such as
-`tickets/007-approver-attention/`. Keep existing links to older ticket records
-working.
+`tickets/007-approver-attention/`. Move all existing tickets into this single
+canonical layout and update repository references to point to the new paths.
+Store review retries in numbered directories such as `review/attempt/1/` and
+`review/attempt/2/`.
 
-Validate structured ticket artifacts against schemas. Render the same
-Markdown from the same inputs and template version. Trace stories to
-acceptance criteria, tasks and verification evidence. Report dangling
-references and missing coverage so reviewers can locate the gap.
+Validate structured ticket artifacts against schemas. Render `ticket.md`
+locally from validated ticket and plan JSON using a versioned template. The
+same inputs and template version must produce byte-identical Markdown.
+Provide a read-only check that fails for missing, edited or stale output.
+Trace stories to acceptance criteria, tasks and verification evidence.
+Report dangling references and missing coverage so reviewers can locate
+the gap.
 
 ## M3.5 — Try distribution in a consuming project
 
@@ -42,9 +47,10 @@ or CI setup needs work before expanding adoption.
 
 ## M4 — Track state and approval freshness
 
-Record ticket transitions, revisions, check results and approval history.
-When an input changes, preserve earlier evidence and flag affected checks
-and approvals as stale. Show what must run again before work can proceed.
+Record ticket transitions, revisions, check results and approval state.
+When an input changes, mark affected checks and approvals stale and stop
+counting them toward readiness. Show which checks need to run again and
+which approvals need to be renewed before work can proceed.
 
 ## M5 — Build the same worker context locally and in CI
 

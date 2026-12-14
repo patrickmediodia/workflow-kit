@@ -10,6 +10,12 @@
       "actor": "product owner",
       "decision": "approved",
       "revision": 1
+    },
+    {
+      "stage": "plan",
+      "actor": "product owner",
+      "decision": "approved",
+      "revision": 2
     }
   ],
   "history": [
@@ -64,6 +70,56 @@
       "attempt": 1,
       "revision": "d87d5e05ab03555437cb13dc9d45ed7e6a48ca3b",
       "path": "review.md"
+    },
+    {
+      "stage": "plan",
+      "event": "plan-approved",
+      "actor": "product owner",
+      "revision": 2
+    },
+    {
+      "stage": "plan",
+      "event": "issue-updated",
+      "actor": "implementation worker",
+      "revision": 2
+    },
+    {
+      "stage": "review",
+      "event": "stale",
+      "actor": "implementation worker",
+      "attempt": 1,
+      "revision": "d87d5e05ab03555437cb13dc9d45ed7e6a48ca3b",
+      "planRevision": 1,
+      "supersededByPlanRevision": 2,
+      "paths": [
+        "review/attempt-1/synthesis.json",
+        "review.md"
+      ],
+      "reason": "The product owner approved revised M3 and M4 criteria and roadmap wording. Attempt 1 and its merge brief cover plan revision 1."
+    },
+    {
+      "stage": "implement",
+      "event": "tasks-delegated",
+      "actor": "main session",
+      "revision": 2,
+      "taskIds": [
+        "TASK-001",
+        "TASK-002",
+        "TASK-003"
+      ]
+    },
+    {
+      "stage": "implement",
+      "event": "self-review-completed",
+      "actor": "implementation worker",
+      "revision": 2
+    },
+    {
+      "stage": "implement",
+      "event": "handoff-recorded",
+      "actor": "implementation worker",
+      "revision": 2,
+      "path": "implement/attempt-2.json"
     }
   ]
 }

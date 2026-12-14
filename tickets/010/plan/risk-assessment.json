@@ -2,9 +2,9 @@
   "changeTypes": [
     "documentation"
   ],
-  "compatibility": "The roadmap proposes backward compatibility for ticket links. The ticket changes documentation and its own records.",
+  "compatibility": "The roadmap proposes a future migration to one canonical layout and requires repository references to be updated as part of the move. The ticket changes documentation and its own active records.",
   "riskLevel": "low",
   "recommendedProfile": "lightweight",
   "rationale": "Ambiguous wording could imply pilot consent or authority to merge.",
-  "mitigation": "Label proposals, self-review permissions, and walk through adverse cases. Reverting the roadmap page and README link restores prior documentation."
+  "mitigation": "Label proposals, check local links, self-review permissions and walk through adverse cases. Reverting the roadmap page and README link restores prior documentation."
 }
