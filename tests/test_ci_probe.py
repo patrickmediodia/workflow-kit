@@ -1,3 +1,3 @@
 """Temporary CI probe."""
 
-import os
+VALUE: int = "text"
