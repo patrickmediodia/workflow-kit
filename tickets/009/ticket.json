@@ -118,6 +118,15 @@
       "planRevision": 2,
       "revision": "1f7c2e637cbaa8887645882953bf255269a72df8",
       "path": "review/attempt-2/synthesis.json"
+    },
+    {
+      "stage": "review",
+      "event": "review-prepared",
+      "actor": "review brief worker",
+      "attempt": 2,
+      "planRevision": 2,
+      "revision": "1f7c2e637cbaa8887645882953bf255269a72df8",
+      "path": "review.md"
     }
   ]
 }
