@@ -1,0 +1,50 @@
+{
+  "reviewer": "council A",
+  "attempt": 3,
+  "revision": "d4c7d397cdab9173294b5cdf91533ea78120e588",
+  "planRevision": 3,
+  "model": "claude-sonnet-5-5 as stated by the environment; effort not verifiable by the reviewer",
+  "verdict": "approved",
+  "criteria": {
+    "AC-001": "pass. Run 49342934293: four named checks success. Reopening not tried (disclosed).",
+    "AC-002": "pass. Run 49337329518: only pytest failed. Workflow unchanged.",
+    "AC-003": "pass. Run 49342934293 log: sync, then each job's own command; matches README and matrix.",
+    "AC-004": "pass. Workflow digest unchanged; probe P5 evidence holds.",
+    "AC-005": "pass. Concurrency block unchanged; evidence holds.",
+    "AC-006": "pass. Triggers and group unchanged; first main run follows merge.",
+    "AC-007": "pass. Workflow read; run log shows Contents: read, persist-credentials false.",
+    "AC-008": "pass. README equals the technical-plan text and covers every required item. See F1, F2.",
+    "AC-009": "pass. Gate evidence G1-G4 including direct push; run 49337329518 agrees.",
+    "AC-010": "pass. G5-G8; run 49337823476 cancelled as recorded.",
+    "AC-011": "pass. PR 16 merge; run 49338136321 all success.",
+    "AC-012": "pass. Rule 29497451 active, no bypass, only ruleset, equals the file (gh api); unauthenticated rules/branches/main lists the four checks."
+  },
+  "unchangedClaims": {
+    "workflow": "confirmed. sha256 4ca83eec... equals the plan digest and revision 2; no .github diff since.",
+    "rulesetFile": "confirmed. sha256 686f8795... equals the plan digest and revision 2.",
+    "liveRule": "confirmed. Equals the file; updated_at equals created_at."
+  },
+  "readmeNoteCheck": "Each sentence and command was read against the ruleset file, live rule, workflow and GitHub REST docs. Endpoints, POST and PUT paths are correct. PUT sends the file, whose enforcement is active, so 'turn it back on' holds. PUT not run, by rule.",
+  "rewordingCheck": "Three evidence files changed only 'README commands' to 'the project's check commands' or 'the four checks'. The selfReview field was also reworded and is disclosed as a deviation. No fact, requirement or result changed.",
+  "findings": [
+    {"id": "F1", "severity": "low", "blocking": false, "detail": "README says force pushes are not blocked 'but the pushed commit must have passed'. Force push and passing direct push were never tried, and the docs page I read does not say. The claim understates the protection."},
+    {"id": "F2", "severity": "low", "blocking": false, "detail": "README says CI runs on every pull request. From my own knowledge, not checked here, GitHub skips pull_request workflows on a PR with a merge conflict. The rule still blocks it."},
+    {"id": "F3", "severity": "low", "blocking": false, "detail": "implementation-summary.json selfReview still says the README says 'a failure does not block merging'. That is revision 1 text, unchanged by the rewording, and conflicts with the current README. review.md still says 'README commands' (disclosed)."},
+    {"id": "F4", "severity": "low", "blocking": false, "detail": "ticket.json has no worker-settings entry for TASK-017 or the handoff publication. The revision 3 approval is recorded as relayed by the main session; I could not verify the approver."},
+    {"id": "F5", "severity": "info", "blocking": false, "detail": "The seven-day freshness rule was not found on the docs page I read."}
+  ],
+  "checksRun": [
+    "uv sync --locked --python 3.14; ruff format --check (29 files), ruff check, mypy src tests (9 files), pytest (115 passed): all pass",
+    "git diff --check against base: clean. Diff scope: .github, README.md, tickets/013 only",
+    "JSON under tickets/013 parses; relative links resolve",
+    "Read-only gh: ruleset, rules/branches/main, run 49342934293 and log, PRs 14 to 16, issue 13, spot-checks of runs 49337329518, 49337823476, 49338136321, 49336342781, 49342172923"
+  ],
+  "unverified": [
+    "Reopening a PR (not tried)",
+    "README PUT command (not run, by rule)",
+    "Force push and passing direct push on main",
+    "Fork PR, uv checksum failure, interrupted job",
+    "Seven-day freshness of passing checks",
+    "Approver identity for plan revision 3"
+  ]
+}

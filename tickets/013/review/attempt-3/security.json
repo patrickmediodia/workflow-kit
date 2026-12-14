@@ -1,0 +1,55 @@
+{
+ "reviewer": "security specialist",
+ "attempt": 3,
+ "revision": "d4c7d397cdab9173294b5cdf91533ea78120e588",
+ "planRevision": 3,
+ "model": "claude-sonnet-5-5 (stated by the environment; effort not verifiable from inside the session)",
+ "scope": "Defensive review of the CI workflow, ruleset file, live rule and README text. Read-only: fresh clone and GET calls only.",
+ "verdict": "approved",
+ "results": {
+  "unchanged_since_e85dddf": "pass. Workflow SHA-256 4ca83eec...ead6cd. Workflow and ruleset file have no diff against e85dddf. Live rule 29497451 equals the file, last updated at creation.",
+  "least_privilege": "pass. contents: read only (log confirms), 0 secrets, 0 environments, persist-credentials: false.",
+  "triggers": "pass. Only pull_request and push to main. No pull_request_target or workflow_run.",
+  "injection": "pass. Expressions are fixed matrix values, the PR number and run_id. No PR text reaches a step.",
+  "sha_pins": "pass. Both pins are commits of the latest official releases (checkout v7.0.1, setup-uv v10.4.2). Version comments are correct.",
+  "uv_checksum": "pass. The pinned dist enforces a bundled SHA-256 for uv 0.13.12 and throws if none exists. The log's tool-cache path carries that checksum.",
+  "caching": "pass. enable-cache false, 0 Actions caches, no cache step in the log.",
+  "rule_scope": "pass. Active, refs/heads/main only, no bypass (current_user_can_bypass never), GitHub Actions app (15368) for all four checks.",
+  "no_leftovers": "pass. One ruleset. Temporary rule and probe branches gone. main still at base. Four runs succeeded on the frozen revision.",
+  "readme_accuracy": "pass with caveats (see unverified). Names, commands and sync step match. PUT with this file sets enforcement active, so it re-enables a disabled rule, and clears any added bypass. Docs say rules/branches omits disabled rules, so the view command is empty while off. Safe as written: an unreplaced <id> gives 404.",
+  "ways_around": "pass. README and plan state: PR can edit its own workflow, admin can disable or change the rule, passed commit can be pushed directly, force pushes not blocked. The plan adds same-name checks, cross-PR cancellation, combined PR breakage. Accepted limits, not defects.",
+  "no_secrets": "pass. No tokens, keys, emails, local paths or personal names. Only the public repository owner in URLs."
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "low",
+   "blocking": false,
+   "text": "README says the pushed commit 'must have passed' for direct and force pushes. GitHub's docs do not state this for this rule. A failing direct push was refused (G4); a passing direct push and a force push were never tried. Consistent with the docs but unverified. Consider softer wording or a recorded test."
+  },
+  {
+   "id": "F2",
+   "severity": "info",
+   "blocking": false,
+   "text": "README does not mention that branch deletion has no rule. Recreating main still needs a passed commit. Accepted limit."
+  }
+ ],
+ "hardening_non_blocking": [
+  "Enable sha_pinning_required and Dependabot.",
+  "Consider non_fast_forward and deletion rules.",
+  "Consider CODEOWNERS for .github/."
+ ],
+ "unverified": [
+  "README PUT not run, as instructed. Replace versus merge semantics are undocumented, moot because the file is complete.",
+  "Whether GET rulesets lists disabled rulesets (docs silent).",
+  "A passing direct push and a force push were not tried.",
+  "uv-managed Python 3.14 download integrity not inspected.",
+  "Disclosed limits: fork PR, reopen, checksum failure, interrupted job, first main run."
+ ],
+ "sources": [
+  "Frozen revision files and gate-evidence.json",
+  "GitHub API GET calls: ruleset, rules/branches, branches, PRs, run and job log, Actions settings",
+  "Pinned action tags, releases and dist source",
+  "GitHub docs: REST repos/rules, rulesets available rules, protected branches"
+ ]
+}

@@ -1,0 +1,63 @@
+{
+ "reviewer": "council C (independent)",
+ "attempt": 3,
+ "revision": "d4c7d397cdab9173294b5cdf91533ea78120e588",
+ "planRevision": 3,
+ "verdict": "approved",
+ "settingsNote": "The environment states model claude-sonnet-5-5; the effort level cannot be verified from inside the session and is not claimed.",
+ "criteria": {
+  "AC-001": "pass. Run 49342934293 on the frozen commit: four jobs named Ruff format, Ruff lint, mypy, pytest, all success; gh pr checks 14 --required lists the same four, check-run app id 15368. Reopening not tried (disclosed).",
+  "AC-002": "pass (earlier evidence holds). Workflow digest unchanged; probes P1-P4 in implement/ci-evidence.json. Not repeated, as the plan allows.",
+  "AC-003": "pass. Run log shows 'uv sync --locked --python 3.14' then the matching command in each job; the four matrix commands equal the README block character for character.",
+  "AC-004": "pass (earlier evidence holds). Workflow unchanged; probe P5.",
+  "AC-005": "pass (earlier evidence holds). Concurrency block unchanged since revision 1. No interrupted job was seen (disclosed).",
+  "AC-006": "pass (earlier evidence holds). Group falls back to run_id on push; first main run follows merge, not a merge condition.",
+  "AC-007": "pass (earlier evidence holds). Run log of the frozen run: 'Contents: read, Metadata: read'; workflow has persist-credentials false, SHA-pinned actions, uv 0.13.12 with require-checksums, no pull_request_target or workflow_run.",
+  "AC-008": "pass. README text equals the technical plan text byte for byte; every sentence checked, see findings.",
+  "AC-009": "pass (earlier evidence holds). G4 direct push refused, quoted in implement/gate-evidence.json; probe PR #16 merged on a throwaway branch.",
+  "AC-010": "pass (earlier evidence holds). Gate probes G1-G8; wrong-source check refused.",
+  "AC-011": "pass (earlier evidence holds). PR #16 merged with four passes.",
+  "AC-012": "pass. gh api rulesets/29497451: active, bypass_actors empty, current_user_can_bypass never, exactly four contexts, integration_id 15368. The plan's compare command printed no difference. rules/branches/main shows the same four. Only one ruleset exists; updated_at equals created_at."
+ },
+ "unchangedClaims": {
+  "workflow": "confirmed. git diff e85dddf..HEAD on .github is empty; only revision 1 commits touch it; sha256 4ca83eec...ead6cd matches the plan.",
+  "rulesetFile": "confirmed. Empty diff since revision 2; sha256 686f8795...975ca3 matches the plan.",
+  "liveRule": "confirmed. Live rule equals the file; it has not been updated since creation."
+ },
+ "readmeNoteAccuracy": "Every sentence and command checked against the workflow, ruleset file, live rule and GitHub REST docs (GET rulesets, POST rulesets, PUT rulesets/{id}, GET rules/branches/{branch}): accurate. The GET commands were run read-only; POST and PUT were not run.",
+ "rewordingCheck": "Diffs of the three evidence files since e85dddf change only the 'README commands' wording. No fact or result changed. Reports, syntheses and earlier ticket.json entries are untouched.",
+ "findings": [
+  {
+   "id": "F-1",
+   "severity": "minor",
+   "blocking": false,
+   "text": "README says a commit that already passed can be pushed straight to main and force pushes are not blocked. Both follow from the ruleset having no non-fast-forward or restricted-push rule. The refusal of a failing commit was shown (G4); the acceptance of a passed commit and a force push were not tried. GitHub's rule documentation does not address pushes. The statement is accurate for the configuration but only partly demonstrated."
+  },
+  {
+   "id": "F-2",
+   "severity": "minor",
+   "blocking": false,
+   "text": "implement/attempt-3.json cites run 49342172923 on 9867408 for AC-001 and AC-003. The frozen commit d4c7d39 adds only evidence files and its own run 49342934293 passes, so no gap remains, but the evidence names the earlier run."
+  },
+  {
+   "id": "F-3",
+   "severity": "minor",
+   "blocking": false,
+   "text": "review.md still covers revision 1 and the US-002 text still says 'README commands'. Disclosed; it is replaced after this review."
+  }
+ ],
+ "checksRun": [
+  "Fresh clone at the frozen commit; locked sync, ruff format, ruff lint, mypy, pytest (115 passed) and git diff --check all clean",
+  "sha256 of workflow and ruleset file; git diff e85dddf..HEAD on .github",
+  "Read-only gh on the ruleset, rules/branches/main, run 49342934293 jobs and log, check runs, PR checks, PRs 14-16, issue 13",
+  "Plan compare command against the live rule: no difference",
+  "JSON parse, link existence, README versus plan text"
+ ],
+ "unverified": [
+  "README POST and PUT: not run, per the rules.",
+  "Push of an already-passed commit and force-push behaviour: not tried.",
+  "Fork PR, reopening a PR, uv checksum failure, interrupted job: not tried (disclosed).",
+  "First main run: follows merge.",
+  "Earlier probes G1-G8 and P1-P5 spot-checked against GitHub records only, not re-run."
+ ]
+}
