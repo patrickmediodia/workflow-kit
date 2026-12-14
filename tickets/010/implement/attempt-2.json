@@ -1,0 +1,35 @@
+{
+  "attempt": 2,
+  "planRevision": 2,
+  "taskIds": [
+    "TASK-001",
+    "TASK-002",
+    "TASK-003"
+  ],
+  "outputs": [
+    "docs/roadmap.md",
+    "tickets/010/plan.md",
+    "tickets/010/plan/acceptance-criteria.json",
+    "tickets/010/plan/risk-assessment.json",
+    "tickets/010/plan/technical-plan.json",
+    "tickets/010/ticket.json"
+  ],
+  "deviations": [],
+  "selfReview": "Compared the revision 2 roadmap with the approved plan and updated issue. Inspected the rendered headings, checked the scoped diff and walked through the milestone and review-gate cases. Ticket moves and runtime changes are future milestone work.",
+  "checks": [
+    "markdown-it-py rendered the roadmap and plan. Resolved 13 local links and confirmed the milestone order.",
+    "Parsed ticket JSON, checked story-to-criterion and criterion-to-task coverage, and verified issue-body agreement and the recorded plan approval and stale-review event.",
+    "uv run --locked --offline ruff format --check . passed.",
+    "uv run --locked --offline ruff check . passed.",
+    "uv run --locked --offline mypy src tests passed for 9 source files.",
+    "uv run --locked --offline pytest passed all 115 tests.",
+    "git diff --check passed for the revision 2 change."
+  ],
+  "results": {
+    "AC-001": "Followed the README to the proposal and the current CLI example. Accepting the roadmap does not authorize starting an unapproved pilot, implementation, merge or deployment.",
+    "AC-002": "Verified the sequence from ordinary CI through M5. For a checkout with existing numeric ticket directories, M3 moves each ticket into a canonical issue-number-plus-slug path and updates repository references. The retry path uses a numeric subdirectory, and the local renderer takes validated ticket and plan JSON and a versioned template. Missing, edited or stale Markdown fails the read-only check. A changed M4 input makes the affected checks and approvals stale and surfaces each required rerun or renewal.",
+    "AC-003": "Compared the M5.5 input list to the plan. It trusts base-branch rules and skills and gives the reviewer no deployment secrets or write access. A missing, malformed or stale report cannot pass the gate. A passing check still requires separate human approval.",
+    "AC-004": "Confirmed the risk, council, upgrade and deployment milestones and walked through an outstanding required specialist review. M7 retains original reports for council synthesis. An outstanding specialist approval or the attempt limit cannot grant merge authority."
+  },
+  "reviewStatus": "Attempt 1 and its human brief cover revision 1 only. The ticket records them as stale for plan revision 2. The next council must review the new frozen revision."
+}

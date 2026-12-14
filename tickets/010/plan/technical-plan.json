@@ -1,0 +1,36 @@
+{
+  "scope": "Publish the proposed roadmap and a README entry. Describe the future migration to one canonical ticket layout, numeric retry directories and deterministic Markdown from validated JSON. Document which checks and approvals must be renewed when inputs change. Milestone implementation and changes to consumers require separate scope and approval.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Update the roadmap after revision 2 approval and record the revised acceptance criteria in the issue and plan."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Resolve local links, inspect the rendered heading order and verify M3 migration, retry paths, deterministic rendering and M4 freshness against the revised acceptance criteria."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Walk through a changed M4 input, a PR changing its own instructions, malformed or outdated reports, missing human approval and an unapproved pilot. Self-review the diff and run git diff --check."
+    }
+  ],
+  "followUp": "Run a fresh review council and synthesis for revision 2, update the linked pull request and obtain separate human merge approval."
+}

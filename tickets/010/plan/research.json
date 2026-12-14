@@ -1,0 +1,20 @@
+{
+  "sources": [
+    {
+      "name": "Workflow Kit design",
+      "path": "docs/design.md",
+      "finding": "The design describes structured tickets and managed vendoring."
+    },
+    {
+      "name": "Software development workflow",
+      "path": "docs/workflow.md",
+      "finding": "The workflow assigns review responsibilities and reserves approval for designated humans."
+    },
+    {
+      "name": "Workflow Kit README",
+      "path": "README.md",
+      "finding": "The README exposes check commands and is the discovery point for workflow documents."
+    }
+  ],
+  "direction": "Add a proposed delivery sequence linked from the README. Give separate treatment to current capabilities, proposed milestones and their approval requirements."
+}

@@ -55,4 +55,5 @@ uv run --locked pytest
   approvals and delegation to separate workers.
 - Read [the design](docs/design.md) for the engine, project configuration,
   skills and open decisions.
+- Read the [proposed roadmap](docs/roadmap.md) for the delivery sequence.
 - Start with [AGENTS.md](AGENTS.md) when contributing.

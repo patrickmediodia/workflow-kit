@@ -1,0 +1,49 @@
+{
+  "reviewer": "council_c",
+  "attempt": 1,
+  "revision": "d87d5e05ab03555437cb13dc9d45ed7e6a48ca3b",
+  "commit": "d87d5e05ab03555437cb13dc9d45ed7e6a48ca3b",
+  "base": "7d7adceeb1d597c4b274fc4aa583a656e82b0481",
+  "planRevision": 1,
+  "verdict": "approved",
+  "scope": "Issue #10, both stories and all four criteria on the proposed delivery roadmap and its discoverability.",
+  "checks": [
+    "Read GitHub issue #10 with gh, checked both stories and four criteria against the ticket, and compared the page to the roadmap handoff. Read trusted base AGENTS.md, docs/workflow.md and docs/design.md and the ticket plan, artifacts and handoff.",
+    "Verified frozen HEAD and base ancestry, extracted a clean git archive, reviewed all changed paths, and ran git diff --check against the base successfully.",
+    "Rendered the milestone headings with markdown-it-py, verified their order and the existing ticket 007 plan path, resolved 13 local links and anchors, and validated eight JSON artifacts and their story, criterion, task and implementation-result coverage.",
+    "Walked through an unapproved pilot, a PR changing its own reviewer guidance, absent, malformed and stale JSON, an outstanding blocker, a passing check without human approval, and a passing single-agent check with required reviews outstanding.",
+    "In the frozen archive on CPython 3.14.10, uv run --locked --offline passed Ruff formatting (24 files), Ruff linting, strict mypy (9 source files), and pytest (115 passed)."
+  ],
+  "result": "All four criteria pass for the proposed roadmap. The permission and gate checks are documentation walkthroughs.",
+  "findings": [],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": "README.md:58 links directly to docs/roadmap.md. The roadmap's introduction at lines 1–10 separates the current CLI example from future work and states that accepting the proposed sequence grants no implementation, pilot, merge or deployment authority. Lines 39–41 require separate agreement for the pilot.",
+      "reproduction": "From an extracted archive, render the README and follow the proposed roadmap link. Follow the current CLI example link, then apply the opening approval language and M3.5 to the scenario in which the roadmap was approved but the pilot lacks separate agreement.",
+      "gaps": []
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": "The rendered headings at docs/roadmap.md:12–54 put ordinary locked Ruff, strict mypy and pytest CI first. M3 begins with the issue number and frozen descriptive slug and preserves legacy links, then covers schemas, deterministic Markdown and traceability. M3.5 includes pinned GitHub Releases, init, .workflow/core/ vendoring, CI templates and the proposed documents-generator pilot. M4 and M5 cover state, stale checks and approvals, skills, model choices and shared local/CI context.",
+      "reproduction": "Render the roadmap and extract the milestone headings in order. Check the first M3 paragraph for the fixed-slug rule and compatibility promise, verify tickets/007/plan.md still resolves, then compare the remaining M3 through M5 paragraphs against issue #10.",
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": "docs/roadmap.md:56–70 names all review inputs and limits one read-only reviewer to trusted base rules and skills without deployment secrets. A separate trusted CI step validates the JSON schema, revision and criterion coverage and posts the PR summary. Missing, invalid and stale reports or unresolved blockers cannot pass, and even a passing check requires separate human approval.",
+      "reproduction": "Compare the M5.5 input list with the handoff. Walk through a PR that edits its own review rules, missing JSON, malformed JSON, an older-revision report, an unresolved blocker, and a passing check with no human approval.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": "docs/roadmap.md:72–96 covers risk routing and reassessment, an independent council and separate synthesis, escalation to a designated human at the attempt limit, compatible explicit upgrades, remediation with rechecks and reviewed-revision deployment behind human gates. Lines 68–70 require any applicable council and specialist verdicts alongside the M5.5 check.",
+      "reproduction": "Read M6 through M9 in rendered order. Trace a scope change, a dissenting reviewer, exhausted attempts, and a single-agent pass with an outstanding required review. Verify that the described gates remain in effect.",
+      "gaps": []
+    }
+  ]
+}

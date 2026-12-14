@@ -1,0 +1,4 @@
+{
+  "problem": "The design and workflow docs describe the engine and coordination rules but omit the proposed delivery sequence.",
+  "objective": "Record the delivery sequence for review in the repository and make it discoverable from a fresh clone."
+}

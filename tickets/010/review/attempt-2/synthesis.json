@@ -1,0 +1,33 @@
+{
+  "actor": "synthesis worker",
+  "revision": "5ccf0636488423cd3aa824f462a04b99a7c4e525",
+  "base": "7d7adceeb1d597c4b274fc4aa583a656e82b0481",
+  "planRevision": 2,
+  "attempt": 2,
+  "maxAttempts": 3,
+  "verdict": "approved",
+  "reviews": {
+    "council-a.json": "approved",
+    "council-b.json": "approved",
+    "council-c.json": "approved"
+  },
+  "sha256": {
+    "council-a.json": "79f8a8159dadde364d1a7e7399151563c7f40a86edc8497ae505ec7625853c7a",
+    "council-b.json": "06ec7ce26b0e20e93dd5fa64e00e20b97b9ee84c478b8e72240796bd9839c1bc",
+    "council-c.json": "7b76089fbcdbb06a28abcc30c0de8867c34636dea1debbeafc9e3211a7107681"
+  },
+  "coverage": "Three fresh reviewers passed all four criteria against plan revision 2. Each checked both diff ranges, 13 links, milestone order, ticket traceability and approval scenarios. All reported passing Ruff formatting and lint, strict mypy and 115 pytest tests. No specialist review is required.",
+  "criteria": {
+    "AC-001": "pass",
+    "AC-002": "pass",
+    "AC-003": "pass",
+    "AC-004": "pass"
+  },
+  "reproduction": "Matched issue #10 to the revised plan and verified reviewer identities, frozen inputs, handoff coverage, evidence and reproduction steps. Repeated git diff --check from 1da18b5 and the base and confirmed milestone order. M3 moves all tickets and updates repository references, numbers retry directories and checks deterministic Markdown against validated JSON. M4 stops counting affected checks and approvals until rerun or renewed. Attempt 1 remains stale.",
+  "findings": [],
+  "dissent": "None. All three reviewers agree on every criterion.",
+  "gaps": [
+    "Migration, rendering, approval freshness and CI gates were evaluated by documentation walkthrough. This proposal implements no milestone and grants no pilot approval."
+  ],
+  "next": "Replace the stale human review brief with the attempt 2 outcome, update the linked pull request and obtain separate human merge approval."
+}
