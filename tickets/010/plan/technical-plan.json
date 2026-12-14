@@ -1,0 +1,35 @@
+{
+  "scope": "Publish the proposed roadmap and a README entry. Milestone implementation and changes to consumers require separate scope and approval.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Add the roadmap and README entry after approval and issue creation."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Resolve local links, inspect the rendered heading order and compare milestones and review inputs with the handoff."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-001",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Walk through a PR changing its own instructions, malformed or outdated reports, missing human approval and an unapproved pilot. Self-review the diff and run git diff --check."
+    }
+  ],
+  "followUp": "Open a linked pull request for human review and obtain separate merge approval."
+}

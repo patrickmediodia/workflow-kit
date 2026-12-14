@@ -1,0 +1,14 @@
+[
+  {
+    "id": "US-001",
+    "role": "contributor",
+    "goal": "to find the proposed sequence from a fresh clone",
+    "benefit": "I can plan work without prior conversations"
+  },
+  {
+    "id": "US-002",
+    "role": "maintainer",
+    "goal": "to see the limits of automated review",
+    "benefit": "I can evaluate the proposal and retain human control of merges"
+  }
+]

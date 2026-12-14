@@ -1,0 +1,30 @@
+{
+  "attempt": 1,
+  "taskIds": [
+    "TASK-001",
+    "TASK-002",
+    "TASK-003"
+  ],
+  "outputs": [
+    "README.md",
+    "docs/roadmap.md",
+    "tickets/010/"
+  ],
+  "deviations": [],
+  "selfReview": "Compared the roadmap with plan revision 1, the milestone handoff and the product owner's follow-up on ticket naming. Walked through the permission failure cases below against the text. Reviewed the README link, proposed roadmap and ticket records.",
+  "checks": [
+    "Parsed Markdown with markdown-it-py, resolved 13 local link targets across the README, roadmap and plan, and validated rendered milestone heading order.",
+    "Parsed the ticket JSON and checked story-to-criterion and criterion-to-task coverage plus issue-to-plan agreement.",
+    "uv run --locked --offline ruff format --check . passed for 24 files.",
+    "uv run --locked --offline ruff check . passed.",
+    "uv run --locked --offline mypy src tests passed for 9 source files.",
+    "uv run --locked --offline pytest passed all 115 tests.",
+    "git diff --cached --check passed for the issue changes."
+  ],
+  "results": {
+    "AC-001": "The README opens the roadmap. The introduction points to current CLI behavior and states that accepting the roadmap grants no authority to implement, pilot, merge or deploy. M3.5 requires separate agreement before any documents-generator change.",
+    "AC-002": "The rendered page lists ordinary locked Ruff, strict mypy and pytest CI before M3, then M3 through M5 in order. The first M3 task uses the issue number and a fixed descriptive slug, illustrated by tickets/007-approver-attention/. It explicitly preserves older links, and tickets/007/plan.md still resolves in this checkout. M3 also covers schemas, deterministic Markdown and traceability. M3.5 covers pinned releases, init, vendoring, CI templates and the proposed pilot. M4 covers stale evidence, and M5 covers skill and model resolution and shared context.",
+    "AC-003": "M5.5 names the ticket, stories, criteria, plan, diff, project rules, skills, risk, tests and results, and output schema. A proposed edit to reviewer instructions remains material to inspect because the trusted rules and skills come from the base branch. The read-only agent has no deployment secrets. A separate trusted CI step validates JSON, coverage and revision before posting a PR summary. An absent, malformed or stale report, or an unresolved blocker, prevents a passing review check. A passing check without separate human approval cannot authorize merge.",
+    "AC-004": "M6 through M9 include risk routing, independent council review, synthesis with dissent and escalation, compatibility and explicit upgrades, remediation, and gated deployment. Required council and specialist reviews must pass even if the M5.5 reviewer approves. Escalation at the attempt limit preserves the requirement for approval."
+  }
+}

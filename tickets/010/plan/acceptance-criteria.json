@@ -1,0 +1,31 @@
+[
+  {
+    "id": "AC-001",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "A README link opens the proposed roadmap. The page distinguishes current capabilities from proposals and grants no authority to implement, pilot, merge or deploy."
+  },
+  {
+    "id": "AC-002",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "The sequence covers ordinary Ruff, mypy and pytest CI before M3, M3 ticket validation, rendering and traceability, M3.5 pinned distribution and the proposed documents-generator pilot, M4 freshness and M5 shared context, skills and models. M3 begins with descriptive ticket directory names based on stable issue numbers and frozen slugs, with existing links to older ticket records continuing to resolve."
+  },
+  {
+    "id": "AC-003",
+    "storyIds": [
+      "US-002"
+    ],
+    "description": "M5.5 names all review inputs, limits one read-only agent to trusted base instructions and excludes deployment secrets. Trusted CI validates JSON and posts a PR summary. Missing, invalid and stale reports fail the gate. Human merge approval remains required."
+  },
+  {
+    "id": "AC-004",
+    "storyIds": [
+      "US-001",
+      "US-002"
+    ],
+    "description": "M6 through M9 cover risk routing, council review, synthesis and escalation, compatible upgrades, remediation and deployment. No single agent can waive a required review."
+  }
+]
