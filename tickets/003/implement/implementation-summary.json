@@ -1,0 +1,74 @@
+{
+  "scope": "Package the Python 3.14+ CLI, provide help and version output, and document repeatable development checks.",
+  "execution": "Workers followed the workflow manually on 3-cli-foundation using approved plan revision 1.",
+  "assignments": [
+    {
+      "taskId": "TASK-001",
+      "worker": "implementation agent",
+      "outputs": [
+        ".gitignore",
+        ".python-version",
+        "pyproject.toml",
+        "uv.lock",
+        "src/workflow_kit/__init__.py",
+        "README.md",
+        "AGENTS.md",
+        "docs/workflow.md"
+      ]
+    },
+    {
+      "taskId": "TASK-002",
+      "worker": "implementation agent",
+      "outputs": [
+        "src/workflow_kit/cli.py"
+      ]
+    },
+    {
+      "taskId": "TASK-002",
+      "worker": "test agent",
+      "outputs": [
+        "tests/test_cli.py"
+      ]
+    },
+    {
+      "taskId": "TASK-003",
+      "worker": "implementation agent",
+      "outputs": [
+        "pyproject.toml"
+      ]
+    },
+    {
+      "taskId": "TASK-003",
+      "worker": "handoff writer",
+      "outputs": [
+        "tickets/003/implement/implementation-summary.json",
+        "tickets/003/ticket.json"
+      ]
+    }
+  ],
+  "decisions": [
+    "Use uv_build to package the workflow console script and read the version from installed distribution metadata.",
+    "Use one Typer command with plain help and completion disabled. Keep ticket processing manual.",
+    "Run the installed executable outside the checkout in both an empty directory and a directory containing a ticket."
+  ],
+  "deviations": [],
+  "selfReview": "The implementer reviewed the changes against the approved scope. git diff --check passed.",
+  "results": {
+    "AC-001": "In a temporary copy with a fresh environment, uv sync --locked --python 3.13 rejected Python 3.13.13 with exit 2 because the project requires >=3.14. uv sync --locked --python 3.14 succeeded. uv run --locked python --version reported Python 3.14.10.",
+    "AC-002": "workflow and workflow --help returned identical usage, purpose and options without subcommands. workflow --version printed workflow 0.1.0.dev0. All three exited 0 with output on stdout and empty stderr.",
+    "AC-003": "workflow --unknown and workflow status each exited 2 with a diagnostic on stderr, empty stdout and no traceback. All five invocations preserved existing ticket contents and created no tickets in empty directories.",
+    "AC-004": "On Linux with Python 3.14.10, uv run --locked ruff format --check . and uv run --locked ruff check . passed. uv run --locked mypy src tests passed for 3 files. uv run --locked pytest passed all 10 cases.",
+    "AC-005": "Pending independent review and publication of a linked pull request with checks and gaps."
+  },
+  "requestedReview": {
+    "taskId": "TASK-004",
+    "reviewer": "independent reviewer",
+    "criteriaIds": [
+      "AC-001",
+      "AC-002",
+      "AC-003",
+      "AC-004",
+      "AC-005"
+    ]
+  }
+}

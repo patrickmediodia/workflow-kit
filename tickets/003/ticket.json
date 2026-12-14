@@ -27,6 +27,36 @@
       "stage": "plan",
       "event": "issue-created",
       "actor": "publication agent"
+    },
+    {
+      "stage": "implement",
+      "event": "tasks-delegated",
+      "actor": "main session",
+      "taskIds": [
+        "TASK-001",
+        "TASK-002",
+        "TASK-003"
+      ]
+    },
+    {
+      "stage": "implement",
+      "event": "self-review-completed",
+      "actor": "implementation agent"
+    },
+    {
+      "stage": "implement",
+      "event": "handoff-recorded",
+      "actor": "handoff writer",
+      "path": "implement/implementation-summary.json"
+    },
+    {
+      "stage": "review",
+      "event": "independent-review-approved",
+      "actor": "independent CLI reviewer",
+      "taskIds": [
+        "TASK-004"
+      ],
+      "path": "review/cli-review.json"
     }
   ]
 }

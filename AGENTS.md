@@ -1,6 +1,6 @@
 # Working on Workflow Kit
 
-The CLI is planned. Follow the process manually until it exists.
+The CLI shows help and version only. Follow the process manually.
 
 1. Read the current issue and the matching ticket under `tickets/`. Use
    [ticket 001](tickets/001/plan.md) as a worked example.
