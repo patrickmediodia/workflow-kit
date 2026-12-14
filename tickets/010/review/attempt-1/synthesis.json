@@ -1,0 +1,33 @@
+{
+  "actor": "synthesis worker",
+  "revision": "d87d5e05ab03555437cb13dc9d45ed7e6a48ca3b",
+  "base": "7d7adceeb1d597c4b274fc4aa583a656e82b0481",
+  "planRevision": 1,
+  "attempt": 1,
+  "maxAttempts": 3,
+  "verdict": "approved",
+  "reviews": {
+    "council-a.json": "approved",
+    "council-b.json": "approved",
+    "council-c.json": "approved"
+  },
+  "sha256": {
+    "council-a.json": "0d5c984dce1dce654fb19b5c7dfb4c71b55ea62782f07f576092a15be2bfa6a9",
+    "council-b.json": "7aed52f7c670990bffa50ae06efbe6fc1cc1934543b4639ffe4198d4187e8fe1",
+    "council-c.json": "f080ff2d44295ac96ce303bb26eee471d556aa0360f452f1a152d5e918c90abf"
+  },
+  "coverage": "Three independent reviewers passed all four criteria on the frozen revision. Each checked the diff, links, JSON, traceability and failure scenarios and reported passing Ruff formatting and lint, strict mypy and 115 pytest tests. No specialist review is required.",
+  "criteria": {
+    "AC-001": "pass",
+    "AC-002": "pass",
+    "AC-003": "pass",
+    "AC-004": "pass"
+  },
+  "reproduction": "Compared issue #10 with the plan, checked reviewer identities, inputs, criterion evidence and reproduction steps, parsed eight JSON records and repeated git diff --check. Followed the README link, checked milestone order and confirmed the legacy ticket 007 plan resolves. M5.5 trusts base instructions and blocks missing, invalid or stale reports. A passing report cannot replace required reviews or human approval. The pilot requires separate agreement.",
+  "findings": [],
+  "dissent": "None. All three reports agree on every criterion.",
+  "gaps": [
+    "The roadmap describes proposed behavior. Walkthroughs establish the intended gates. No new CI, pilot or deployment was implemented or exercised."
+  ],
+  "next": "Prepare tickets/010/review.md and link it in the pull request. Obtain separate human merge approval."
+}
