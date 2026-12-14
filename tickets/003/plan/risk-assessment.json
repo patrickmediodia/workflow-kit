@@ -1,0 +1,12 @@
+{
+  "changeTypes": [
+    "CLI",
+    "packaging",
+    "tooling"
+  ],
+  "compatibility": "First executable version. Python 3.14 or later required.",
+  "riskLevel": "standard",
+  "recommendedProfile": "standard",
+  "rationale": "Profile **Standard**. This is the first executable interface and affects contributors and future automation. No released consumers or data migration exist.",
+  "mitigation": "The new Python floor may require contributors to install an interpreter. Document setup with uv and verify on Python 3.14. A revert removes the foundation without changing ticket data. Request independent review after self-review."
+}

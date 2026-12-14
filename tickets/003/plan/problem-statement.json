@@ -1,0 +1,4 @@
+{
+  "problem": "The repository describes a CLI but has no executable entry point.",
+  "objective": "Give contributors a reproducible development environment and a small command they can verify before building workflow features."
+}

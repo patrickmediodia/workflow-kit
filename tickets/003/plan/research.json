@@ -1,0 +1,30 @@
+{
+  "sources": [
+    {
+      "name": "uv packaged application",
+      "url": "https://docs.astral.sh/uv/concepts/projects/init/#applications",
+      "finding": "Use a console script in a packaged application."
+    },
+    {
+      "name": "locked dependencies",
+      "url": "https://docs.astral.sh/uv/concepts/projects/sync/",
+      "finding": "Verify the committed lockfile when running checks."
+    },
+    {
+      "name": "Typer",
+      "url": "https://typer.tiangolo.com/tutorial/commands/one-or-multiple/",
+      "finding": "Use typed handlers and preserve subcommand names when commands arrive."
+    },
+    {
+      "name": "argparse",
+      "url": "https://docs.python.org/3.14/library/argparse.html",
+      "finding": "The standard library supports help and version without runtime dependencies."
+    },
+    {
+      "name": "installed distribution metadata",
+      "url": "https://docs.python.org/3.14/library/importlib.metadata.html#distribution-versions",
+      "finding": "Read the installed distribution version for the CLI."
+    }
+  ],
+  "direction": "Python 3.14 is the minimum supported version. The owner selected Typer. Use the command `workflow`. The initial development version is `0.1.0.dev0`. This ticket covers help and version only. Defer status and other workflow commands, ticket processing, CI automation, release distribution and deployment."
+}

@@ -1,0 +1,32 @@
+{
+  "id": "003",
+  "title": "Run the Workflow Kit CLI from a fresh clone",
+  "issueUrl": "https://github.com/patrickmediodia/workflow-kit/issues/3",
+  "workflow": "software-development",
+  "workflowVersion": null,
+  "approvals": [
+    {
+      "stage": "plan",
+      "actor": "product owner",
+      "decision": "approved",
+      "revision": 1
+    }
+  ],
+  "history": [
+    {
+      "stage": "plan",
+      "event": "plan-drafted",
+      "actor": "planning agent"
+    },
+    {
+      "stage": "plan",
+      "event": "plan-approved",
+      "actor": "product owner"
+    },
+    {
+      "stage": "plan",
+      "event": "issue-created",
+      "actor": "publication agent"
+    }
+  ]
+}
