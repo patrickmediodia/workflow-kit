@@ -1,0 +1,8 @@
+[
+  {
+    "id": "US-001",
+    "role": "human approver",
+    "goal": "to see outstanding decisions, blockers and risks at the top of the review brief",
+    "benefit": "I can focus on what matters before merging"
+  }
+]

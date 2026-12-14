@@ -1,0 +1,58 @@
+{
+  "id": "007",
+  "title": "Highlight what needs the human approver’s attention in review briefs",
+  "issueUrl": "https://github.com/patrickmediodia/workflow-kit/issues/7",
+  "workflow": "software-development",
+  "workflowVersion": null,
+  "approvals": [
+    {
+      "stage": "plan",
+      "actor": "product owner",
+      "decision": "approved",
+      "revision": 1
+    }
+  ],
+  "history": [
+    {
+      "stage": "plan",
+      "event": "research-direction-accepted",
+      "actor": "product owner"
+    },
+    {
+      "stage": "plan",
+      "event": "plan-drafted",
+      "actor": "planning agent"
+    },
+    {
+      "stage": "plan",
+      "event": "plan-approved",
+      "actor": "product owner"
+    },
+    {
+      "stage": "plan",
+      "event": "issue-created",
+      "actor": "implementation worker"
+    },
+    {
+      "stage": "implement",
+      "event": "tasks-delegated",
+      "actor": "main session",
+      "taskIds": [
+        "TASK-001",
+        "TASK-002",
+        "TASK-003"
+      ]
+    },
+    {
+      "stage": "implement",
+      "event": "self-review-completed",
+      "actor": "implementation worker"
+    },
+    {
+      "stage": "implement",
+      "event": "handoff-recorded",
+      "actor": "implementation worker",
+      "path": "implement/implementation-summary.json"
+    }
+  ]
+}

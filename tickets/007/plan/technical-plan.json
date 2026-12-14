@@ -1,0 +1,33 @@
+{
+  "scope": "Update the review-artifact skill and Markdown template. Preserve historical briefs, human approval rules and CLI behavior.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002"
+      ],
+      "description": "Place the attention section between the decision and overview. Include separate prompts for supported concerns."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Define evidence, ordering, dissent, publication timing and clean-case rules in the skill."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Check links and render the opening. Walk through mixed, unanimous but incomplete, stale and clean reviews. Self-review the diff."
+    }
+  ],
+  "followUp": "After verified synthesis, use the updated skill to prepare this ticket’s brief. Publish a linked PR with evidence, gaps and dissent. Wait for separate human merge approval."
+}
