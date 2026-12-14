@@ -1,3 +1,3 @@
 """Temporary CI probe."""
 
-VALUE  =  1
+import os
