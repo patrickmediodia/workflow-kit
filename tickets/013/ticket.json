@@ -106,6 +106,65 @@
       "event": "handoff-recorded",
       "actor": "implementation worker",
       "path": "implement/implementation-summary.json"
+    },
+    {
+      "stage": "implement",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "implementation TASK-001 to TASK-003",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium",
+      "evidence": "The product owner selected Claude for this ticket. All 13 response records in the host session log show this model and effort. No exception was needed or granted."
+    },
+    {
+      "stage": "implement",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "publication TASK-004",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "evidence": "The product owner selected Claude for this ticket. All 7 response records in the host session log show this model and effort. No exception was needed or granted."
+    },
+    {
+      "stage": "implement",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "publication TASK-005",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "evidence": "The product owner selected Claude for this ticket. All 29 response records in the host session log show this model and effort. No exception was needed or granted."
+    },
+    {
+      "stage": "implement",
+      "event": "tasks-delegated",
+      "actor": "main session",
+      "taskIds": [
+        "TASK-004",
+        "TASK-005",
+        "TASK-006"
+      ]
+    },
+    {
+      "stage": "implement",
+      "event": "pull-request-opened",
+      "actor": "publication worker",
+      "path": "https://github.com/patrickmediodia/workflow-kit/pull/14"
+    },
+    {
+      "stage": "implement",
+      "event": "defect-pr-closed",
+      "actor": "publication worker",
+      "path": "https://github.com/patrickmediodia/workflow-kit/pull/15",
+      "evidence": "Closed without merging and the probe branch was deleted."
+    },
+    {
+      "stage": "implement",
+      "event": "handoff-recorded",
+      "actor": "implementation worker",
+      "path": "implement/ci-evidence.json"
     }
   ]
 }
