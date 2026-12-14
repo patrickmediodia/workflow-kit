@@ -1,0 +1,145 @@
+{
+  "reviewer": "council B (independent)",
+  "attempt": 2,
+  "revision": "e85dddfa6c9253b62eb1358721cac69d02bd1a9d",
+  "planRevision": 2,
+  "assignedSettings": "claude-sonnet-5-5, high effort (assigned; the effort level cannot be verified from inside the session, only the model ID can)",
+  "verdict": "approved",
+  "criteria": {
+    "AC-001": {
+      "result": "pass",
+      "evidence": "Run 49339350404 (pull_request, head e85dddf) concluded success with jobs Ruff format, Ruff lint, mypy, pytest all success. PR #14 statusCheckRollup shows the same four on that head. Workflow has no types filter, so reopened applies by GitHub default.",
+      "reproduce": "gh run view 49339350404 --json conclusion,headSha,jobs; gh pr view 14 --json statusCheckRollup",
+      "gap": "Reopening a PR was not exercised (documented default, not observed)."
+    },
+    "AC-002": {
+      "result": "pass",
+      "evidence": "Revision 1 evidence in ci-evidence.json and the synthesis stands. The workflow is byte-identical to revision 1 (sha256 4ca83eec...ead6cd, matches attempt-2.json). The G1 to G4 runs 49336739461, 49336985630, 49337172538, 49337329518 independently show one failing job each with the other three success.",
+      "reproduce": "gh run view <id> --json jobs for each run",
+      "gap": ""
+    },
+    "AC-003": {
+      "result": "pass",
+      "evidence": "Frozen run log shows `uv sync --locked --python 3.14` then each README command in every job; the four commands equal the README block character for character. I ran the sync and the four commands locally: all passed (29 files formatted, lint clean, mypy 9 files clean, 115 tests).",
+      "reproduce": "gh run view 49339350404 --log | grep 'uv sync\\|uv run'; run README sync and four commands",
+      "gap": ""
+    },
+    "AC-004": {
+      "result": "pass",
+      "evidence": "Run 49321910646 (rev 1 probe P5) failed all four jobs; the run took about 10 seconds. Matches synthesis.",
+      "reproduce": "gh run view 49321910646 --json jobs",
+      "gap": "Step-level skip of the check command taken from the synthesis, not re-read here."
+    },
+    "AC-005": {
+      "result": "pass",
+      "evidence": "Run 49322177786 ended cancelled at 15:29:12Z, after run 49322232173 was created at 15:29:10Z; the new run passed all four. Group expression uses PR number for PRs and run_id otherwise.",
+      "reproduce": "gh run view 49322177786 / 49322232173 --json conclusion,createdAt,updatedAt",
+      "gap": "Limits as disclosed: no job seen interrupted (all four jobs of the cancelled run show success), and two PRs not run together. The plan states them."
+    },
+    "AC-006": {
+      "result": "pass",
+      "evidence": "Push runs 49322171898 and 49322217400 overlapped (15:28:53 to 15:29:13 and 15:29:07 to 15:29:29) and both succeeded. No run on main exists yet (gh run list --branch main is empty), which the criterion makes a post-merge follow-up.",
+      "reproduce": "gh run view for both ids; gh run list --branch main",
+      "gap": "First main run unobserved by design."
+    },
+    "AC-007": {
+      "result": "pass",
+      "evidence": "Workflow has permissions contents: read only, no secrets, persist-credentials false, no pull_request_target or workflow_run. Actions pinned to full SHAs with version comments; uv version 0.13.12 and require-checksums true appear in the frozen run log; token shows Contents: read and Metadata: read.",
+      "reproduce": "Read .github/workflows/checks.yml and the run log",
+      "gap": "A missing or mismatched uv checksum was not run, as disclosed."
+    },
+    "AC-008": {
+      "result": "pass",
+      "evidence": "README (Check a change) states when the four named checks run, that failed, cancelled, unfinished or missing checks block merging into main for everyone including the owner, that a PR can change its own checks, where the rule file lives, and view and create commands. It matches the workflow, the ruleset file and the live rule. Links resolve. See findings F-02 and F-03 for what the README leaves out.",
+      "reproduce": " Read README lines 50 to 66; compare with the other three files",
+      "gap": ""
+    },
+    "AC-009": {
+      "result": "pass",
+      "evidence": "Probe PR #16 targets temporary base 013-gate-base; commits cd6a473, 049c03e, 4248f6c, 4e2eca8 exist. The four runs show exactly one failing check each. gate-evidence.json records HTTP 405 for each failing check and for a direct push of the failing commit. Rule is the same type, parameters and bypass settings as the live rule.",
+      "reproduce": "gh pr view 16 --json commits; gh run view for the four runs",
+      "gap": "I did not see the 405 responses or the push refusal; they are from the evidence file (the push text is from a worker's log, as disclosed). Not tested on main itself."
+    },
+    "AC-010": {
+      "result": "pass",
+      "evidence": "Evidence records refusals for no checks (skip marker), four same-name statuses from a user, a cancelled run (run 49337823476 shows Ruff format success, three cancelled) and in-progress checks, each HTTP 405 with a distinct reason. Run conclusions re-read from GitHub match.",
+      "reproduce": "gh run view 49337823476 and 49337954588",
+      "gap": "Refusal messages not independently observed; PR #16 merge state is consistent with them. Fork PR awaiting approval not tried."
+    },
+    "AC-011": {
+      "result": "pass",
+      "evidence": "PR #16 is MERGED into 013-gate-base with merge commit dbc4e88; its last commit fa86f26 run 49338136321 has all four jobs success.",
+      "reproduce": "gh pr view 16 --json state,mergeCommit; gh run view 49338136321",
+      "gap": ""
+    },
+    "AC-012": {
+      "result": "pass",
+      "evidence": "Live ruleset 29497451 is active, bypass_actors empty, current_user_can_bypass never, target refs/heads/main, required_status_checks exactly the four contexts with integration_id 15368, strict false. The fields of the live rule equal .github/rulesets/main.json (compared programmatically). It is the only ruleset. rules/branches/main returned HTTP 200 unauthenticated, so any reader can see the checks. Classic branch protection on main returns 404 (none). main is still 855a282.",
+      "reproduce": "gh api repos/{owner}/{repo}/rulesets/29497451; curl the public rules/branches/main URL; compare with the file",
+      "gap": ""
+    }
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "low",
+      "blocking": false,
+      "title": "Handoff says 30 files formatted; run and local show 29",
+      "detail": "attempt-2.json checks list says Ruff format reported 30 files. The frozen CI log and my local run both say 29. The check passed, so no criterion is affected, but a recorded figure is wrong. Correcting it after review would change the frozen revision."
+    },
+    {
+      "id": "F-02",
+      "severity": "low",
+      "blocking": false,
+      "title": "README does not mention pushing straight to main or other routes around the rule",
+      "detail": "Plan limits say a commit that already passed can be pushed to main directly, force pushes are possible, an administrator can turn the rule off, and an edited workflow can cancel another PR's run. The README says the rule blocks merging for everyone including the owner but does not say an administrator can change it. The ruleset has no deletion or non-fast-forward rule, so main could be deleted and recreated or force-pushed; this is not tested and is the plan's own stated limit. The plan is honest; the README is slightly stronger than the plan."
+    },
+    {
+      "id": "F-03",
+      "severity": "low",
+      "blocking": false,
+      "title": "No result is not stated for PRs that start no checks",
+      "detail": "A PR with a merge conflict never gets checks. With the rule this blocks the merge, so it is safe. Not a README gap that matters now."
+    },
+    {
+      "id": "F-04",
+      "severity": "low",
+      "blocking": false,
+      "title": "review.md still describes attempt 1",
+      "detail": "review.md says a failing check does not block merging and covers plan revision 1. The plan schedules its replacement after this review, and the ticket marks it stale, so this is expected. It must be replaced before the human merge gate."
+    },
+    {
+      "id": "F-05",
+      "severity": "info",
+      "blocking": false,
+      "title": "Residual risks that remain true and are stated",
+      "detail": "A PR can edit its own workflow to pass, or report the same names from another Actions workflow, since the rule accepts any Actions source; two PRs can pass separately and break main together; the first main run follows the merge. The plan lists these; the PR description names only the first."
+    },
+    {
+      "id": "F-06",
+      "severity": "info",
+      "blocking": false,
+      "title": "Ticket history lacks an event for the temporary rule",
+      "detail": "ticket.json records ruleset-created for 29497451 but the temporary rule 29496537 and its deletion appear only in gate-evidence.json. TASK-010 settings were verified as claude-sonnet-5-5 at low effort, the publication row of AGENTS.md; recorded by the main session, not checked by me."
+    }
+  ],
+  "checksRun": [
+    "Fresh clone at the frozen revision; confirmed HEAD e85dddf",
+    "uv sync --locked --python 3.14; ruff format --check (29 files); ruff check; mypy src tests; pytest (115 passed)",
+    "git diff --check against base: clean",
+    "Diff scope against base: only .github, README and tickets/013",
+    "JSON validity of every changed json file: valid",
+    "Workflow sha256 matches the recorded value",
+    "Live ruleset compared with the committed file: equal",
+    "Read-only gh: rulesets list, ruleset 29497451, rules/branches/main (also unauthenticated), repo settings, branches, main ref, runs 49339350404, 49336342781, G1 to G8 runs, rev 1 probe runs, PRs 14, 15, 16, issue 13, protection endpoint",
+    "README, plan and review links resolved; PR #15 is closed and unmerged; probe branches are gone; main unchanged"
+  ],
+  "unverified": [
+    "HTTP 405 refusals and the direct-push refusal (read from the evidence file only; the direct push text from a worker's log)",
+    "A failing check on main itself",
+    "Fork PR awaiting approval, reopening a PR, uv checksum failure",
+    "A job interrupted by a newer commit",
+    "First run on main after merge",
+    "Effort level of this session (only the model ID is visible)"
+  ]
+}

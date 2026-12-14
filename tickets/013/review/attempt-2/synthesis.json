@@ -1,0 +1,139 @@
+{
+  "actor": "synthesis worker",
+  "revision": "e85dddfa6c9253b62eb1358721cac69d02bd1a9d",
+  "base": "855a28258e19eb4d56a9d9042464ad31caf87c0a",
+  "planRevision": 2,
+  "attempt": 2,
+  "maxAttempts": 3,
+  "verdict": "approved",
+  "approvals": {
+    "council": "3 of 3",
+    "security": "1 of 1",
+    "humanMerge": "pending, separate gate"
+  },
+  "sha256": {
+    "council-a.json": "851557849456462e77beb19c55afb040fa911f0c6d05598834a014b33c926c67",
+    "council-b.json": "3ca38ea695851cfbad61bd36e971a780d12f3d0ef8152d82ea32740c1b7b824b",
+    "council-c.json": "c43ef6a0fb77e53fb51fa0f81e0f3d1aed9d063d87e316e12de27d9c88f79ef0",
+    "security.json": "b3bcf5feb805ea9d9aa86603bcc03de884b6b71225e99429d31b83655b685580"
+  },
+  "coverage": "All four reports cover the frozen revision, plan revision 2 and their full scope.",
+  "criteria": {
+    "AC-001": "Pass. Run 49339350404 on the frozen revision. Reopening a PR was not tried.",
+    "AC-002": "Pass.",
+    "AC-003": "Pass. The workflow is unchanged since attempt 1.",
+    "AC-004": "Pass.",
+    "AC-005": "Pass. No job was seen interrupted, and two PRs were not run together.",
+    "AC-006": "Pass. Tested on a temporary branch. The first main run follows the merge.",
+    "AC-007": "Pass. A uv checksum failure was confirmed from source only.",
+    "AC-008": "Pass. The README has no command for updating an existing rule (R-01).",
+    "AC-009": "Pass. GitHub's records show all four failing checks and the direct push refused (R-02).",
+    "AC-010": "Pass. The same records show the missing, wrong-source, cancelled and unfinished cases refused. A fork PR was not tried.",
+    "AC-011": "Pass. Tested on the temporary branch.",
+    "AC-012": "Pass. Rule 29497451 equals its file and is the only ruleset."
+  },
+  "findings": [
+    {
+      "id": "R-01",
+      "title": "The README omits an update command and some ways around the rule",
+      "sources": [
+        "council-a F-2, F-3",
+        "council-b F-02, F-03",
+        "council-c F-001",
+        "security F-1, F-2"
+      ],
+      "disposition": "Confirmed as incomplete, not false. AC-008 asks how to apply the rule, and the README gives the create command. It does not ask for the limits, which the plan lists. The product owner approved this exact text. Updating a live rule needs a PUT to rulesets/<id>.",
+      "blocking": false,
+      "owner": "product owner",
+      "when": "At the merge gate: accept and fix in a later ticket, or fix first, which needs a third and last review attempt."
+    },
+    {
+      "id": "R-02",
+      "title": "Refusals were recorded only by the workers who ran the probes",
+      "sources": [
+        "council-a, council-b and council-c: AC-009, AC-010",
+        "security: probe evidence"
+      ],
+      "disposition": "Resolved. GitHub's rule-suite records show 13 refusals with the recorded reasons, then one pass. Suite 5810791462 is the direct push of 4e2eca8, refused because pytest was failing.",
+      "blocking": false,
+      "owner": "none",
+      "when": "Done here. The API looks back one month at most, and GitHub documents no retention period."
+    },
+    {
+      "id": "R-03",
+      "title": "A skipped job counts as a pass",
+      "sources": [
+        "council-c F-004",
+        "security unverified"
+      ],
+      "disposition": "Confirmed in GitHub's documentation, not run. It applies to a job skipped by a condition. The plan lists this limit.",
+      "blocking": false,
+      "owner": "review brief worker",
+      "when": "State in review.md."
+    },
+    {
+      "id": "R-04",
+      "title": "Wrong or missing handoff details",
+      "sources": [
+        "council-a F-1",
+        "council-b F-01, F-06",
+        "council-c F-002, F-003"
+      ],
+      "disposition": "Confirmed. See corrections. TASK-012 settings are now in ticket.json.",
+      "blocking": false,
+      "owner": "synthesis worker",
+      "when": "Done here."
+    },
+    {
+      "id": "R-05",
+      "title": "review.md and the PR description are out of date",
+      "sources": [
+        "council-a F-4",
+        "council-b F-04, F-05",
+        "council-c F-005"
+      ],
+      "disposition": "Confirmed and expected. review.md still says a failing check does not block merging.",
+      "blocking": false,
+      "owner": "review brief worker, then publication worker",
+      "when": "Before asking for merge approval."
+    },
+    {
+      "id": "R-06",
+      "title": "Merge probes ran at low effort",
+      "sources": [
+        "council-a F-5",
+        "council-b F-06"
+      ],
+      "disposition": "Not a defect. TASK-010 was GitHub publication work, which is assigned low effort.",
+      "blocking": false,
+      "owner": "none",
+      "when": "No action."
+    },
+    {
+      "id": "R-07",
+      "title": "Optional hardening",
+      "sources": [
+        "security F-3, F-4"
+      ],
+      "disposition": "Deferred: block force pushes, require approval for all outside contributors' runs and require pinned action SHAs.",
+      "blocking": false,
+      "owner": "product owner",
+      "when": "Later ticket, if wanted."
+    }
+  ],
+  "corrections": [
+    "attempt-2.json says 30 files were formatted. The commit has 29. The local count included an untracked file.",
+    "attempt-2.json and gate-evidence.json say G1 was attempted twice. GitHub recorded three refusals, all for Ruff format.",
+    "ticket.json has no event for temporary rule 29496537. See gate-evidence.json."
+  ],
+  "correctionMethod": "The frozen files stay unchanged so the reviews stay current. This synthesis takes precedence.",
+  "dissent": "None on a verdict or criterion. Council C says the README overstates the block, and council A says it could mislead. Security calls it incomplete, not false, and this synthesis agrees.",
+  "gaps": [
+    "The rule was not tested with a failing check on main itself. The tested copy differed only in name and branch.",
+    "GitHub requires a check to have passed within the past seven days. Rerun the checks if the merge waits longer."
+  ],
+  "followUps": [
+    "After merge, confirm the first main run and the live rule, and record both on issue #13.",
+    "Product owner's wording: say \"the project's checks\" or name the check. Use this in the review brief, PR and issue now, and in plan text from the next revision or ticket."
+  ]
+}

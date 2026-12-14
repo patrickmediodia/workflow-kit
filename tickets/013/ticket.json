@@ -422,6 +422,75 @@
       "actor": "implementation worker",
       "planRevision": 2,
       "path": "implement/attempt-2.json"
+    },
+    {
+      "stage": "implement",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "evidence recording TASK-012",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "medium",
+      "evidence": "All 30 response records in the host session log show this model and effort."
+    },
+    {
+      "stage": "implement",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "publication of the TASK-012 evidence",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "evidence": "All 6 response records in the host session log show this model and effort."
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "council A review, attempt 2",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "evidence": "All 23 response records in the host session log show this model and effort. The log shows no recorded command referring to another reviewer's folder."
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "council B review, attempt 2",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "evidence": "All 27 response records in the host session log show this model and effort. The log shows no recorded command referring to another reviewer's folder."
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "council C review, attempt 2",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "evidence": "All 35 response records in the host session log show this model and effort. The log shows no recorded command referring to another reviewer's folder."
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "security review, attempt 2",
+      "provider": "Claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "evidence": "All 53 response records in the host session log show this model and effort. The log shows no recorded command referring to another reviewer's folder."
+    },
+    {
+      "stage": "review",
+      "event": "approved",
+      "actor": "synthesis worker",
+      "attempt": 2,
+      "planRevision": 2,
+      "revision": "e85dddfa6c9253b62eb1358721cac69d02bd1a9d",
+      "path": "review/attempt-2/synthesis.json"
     }
   ]
 }
