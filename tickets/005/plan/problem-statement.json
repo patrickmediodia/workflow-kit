@@ -1,0 +1,4 @@
+{
+  "problem": "Contributors and hosts must infer readiness and maintain dependency diagrams manually.",
+  "objective": "Inspect workflow progress, ready steps and dependencies."
+}

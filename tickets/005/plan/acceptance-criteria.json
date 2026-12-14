@@ -1,0 +1,62 @@
+[
+  {
+    "id": "AC-001",
+    "storyIds": [
+      "US-001",
+      "US-002"
+    ],
+    "description": "Both `workflow status TICKET --workflow FILE` and `workflow next TICKET --workflow FILE` take explicit JSON and YAML paths. YAML declares a name, positive integer version, nonempty stages and steps mappings, globally unique step IDs and optional step-level `requires` lists. Only explicit dependencies constrain work, including across stages. JSON supplies a nonempty string id, matching workflow and workflowVersion, and a list of unique completedSteps."
+  },
+  {
+    "id": "AC-002",
+    "storyIds": [
+      "US-001",
+      "US-002"
+    ],
+    "description": "Status shows each step’s stage, completed/ready/blocked state and unmet direct prerequisites. Next shows all and only ready steps. Both offer text and deterministic `--json` in YAML declaration order, report completion when no work remains, exit 0 on success and leave files unchanged."
+  },
+  {
+    "id": "AC-003",
+    "storyIds": [
+      "US-001",
+      "US-002"
+    ],
+    "description": "Missing or malformed files, duplicate keys, unsupported workflow fields, unknown or repeated prerequisites, cycles, mismatched workflow or version, and unknown or inconsistent completions exit 1 with contextual stderr, no partial stdout or traceback. Legacy tickets lacking explicit state get a clear diagnostic. Preserve help, version and usage exit 2."
+  },
+  {
+    "id": "AC-004",
+    "storyIds": [
+      "US-001",
+      "US-002"
+    ],
+    "description": "A four-stage example demonstrates parallel work and a join. Installed CLI tests outside the checkout cover fresh, partial, complete and invalid states, unchanged files and repeatable JSON. Fresh-clone install, Ruff format, lint, strict mypy and pytest pass."
+  },
+  {
+    "id": "AC-005",
+    "storyIds": [
+      "US-003"
+    ],
+    "description": "Reusable guidance in `docs/workflow.md` and this ticket demonstrate the council process below. The linked pull request records checks, gaps and dissent."
+  },
+  {
+    "id": "AC-006",
+    "storyIds": [
+      "US-004"
+    ],
+    "description": "`workflow graph FILE` validates YAML through the same loader as status and next. Without a ticket it emits deterministic Mermaid source to stdout. Every stage has a subgraph, every step a stable, unique, syntax-safe ID and readable label. Edges run from prerequisites to dependents exactly as declared. Never infer stage order, conditional branches or reviewer replicas."
+  },
+  {
+    "id": "AC-007",
+    "storyIds": [
+      "US-004"
+    ],
+    "description": "`workflow graph FILE --output DOC` replaces only the fenced Mermaid section between one ordered pair of standalone `<!-- workflow-graph:start -->` and `<!-- workflow-graph:end -->` lines in an existing Markdown file. Preserve all surrounding bytes. Repeated generation yields identical bytes. Missing, reversed or duplicate markers, missing files, input/output collisions, invalid definitions and I/O errors exit 1 with contextual stderr and leave files intact."
+  },
+  {
+    "id": "AC-008",
+    "storyIds": [
+      "US-004"
+    ],
+    "description": "`workflow graph FILE --output DOC --check` never writes. Exit 0 if current and 1 with a diagnostic if stale or invalid. Without an explicit destination, `--check` exits 2. The checked-in example diagram passes the freshness check."
+  }
+]

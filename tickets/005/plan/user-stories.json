@@ -1,0 +1,26 @@
+[
+  {
+    "id": "US-001",
+    "role": "contributor",
+    "goal": "to see completed and blocked steps",
+    "benefit": "I can resolve unmet prerequisites"
+  },
+  {
+    "id": "US-002",
+    "role": "orchestrator",
+    "goal": "all ready steps in a predictable order",
+    "benefit": "I can delegate independent work in parallel"
+  },
+  {
+    "id": "US-003",
+    "role": "maintainer",
+    "goal": "independent verdicts and a record of disagreements",
+    "benefit": "I can assess risks before merging"
+  },
+  {
+    "id": "US-004",
+    "role": "contributor",
+    "goal": "a workflow diagram generated from the definition",
+    "benefit": "I can understand dependencies and detect outdated documentation"
+  }
+]

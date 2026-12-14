@@ -1,0 +1,16 @@
+{
+  "changeTypes": [
+    "CLI",
+    "workflow validation",
+    "documentation generation",
+    "review process"
+  ],
+  "compatibility": "Additive commands. Preserve manual tickets without migration.",
+  "riskLevel": "standard",
+  "recommendedProfile": "standard",
+  "rationale": "**Standard risk**. Incorrect readiness could prompt premature delegation. Diagram generation could overwrite prose or misrepresent the workflow. Validate before updating and use atomic replacement. Reject invalid inputs and verify cross-stage dependencies. Readiness means prerequisites are met. The host still enforces approvals. Keep older tickets and metadata intact. Reverting leaves ticket data unchanged. A security specialist is required because the CLI processes repository inputs and updates Markdown. Reassess additional specialist needs on scope changes, including breaking contracts or data migration. No migration or released contract changes are planned.",
+  "mitigation": "Validate inputs, use atomic document updates and require independent council and security reviews.",
+  "requiredSpecialists": [
+    "security"
+  ]
+}
