@@ -3,7 +3,7 @@ name: Checks
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 013-ci-probe]
 
 permissions:
   contents: read

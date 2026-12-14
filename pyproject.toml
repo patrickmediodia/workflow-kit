@@ -7,7 +7,7 @@ requires-python = ">=3.14"
 dependencies = [
     "markdown-it-py>=4.3.0",
     "ruamel-yaml>=0.19",
-    "typer>=0.21",
+    "typer>=0.20",
 ]
 
 [project.scripts]
