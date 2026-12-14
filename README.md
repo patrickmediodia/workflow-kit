@@ -5,8 +5,9 @@ planning, implementation, review and deployment through tickets
 stored in the repository. Each ticket records the inputs, pending decisions
 and evidence needed to complete a step.
 
-The CLI currently shows help and the installed version. Follow the workflow
-manually until commands for ticket processing and status are available.
+Use `workflow status` to identify blockers, `workflow next` to find work
+ready for delegation and `workflow graph` to generate a Mermaid diagram.
+The host coordinates workers, records completions and obtains approvals.
 
 ## Run from a fresh clone
 
@@ -24,6 +25,18 @@ uv run --locked workflow --version
 
 The first two CLI invocations show the same help. The last prints
 `workflow 0.1.0.dev0`.
+
+## Try the example
+
+```sh
+uv run --locked workflow status examples/ticket.json --workflow examples/workflow.yaml
+uv run --locked workflow next examples/ticket.json --workflow examples/workflow.yaml --json
+uv run --locked workflow graph examples/workflow.yaml --output examples/README.md --check
+```
+
+The [four-stage example](examples/README.md) shows two steps ready in parallel
+and explains how to regenerate the diagram. The commands above leave the
+workflow, ticket and diagram unchanged.
 
 ## Check a change
 

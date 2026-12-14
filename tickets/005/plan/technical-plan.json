@@ -1,0 +1,87 @@
+{
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-003"
+      ],
+      "description": "Add strict loaders, validate the dependency graph and test invalid inputs (AC-001, AC-003)."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Use a shared evaluator for both Typer commands. Document the example, add CLI tests and run all checks (AC-002 to AC-004)."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-006",
+        "AC-007",
+        "AC-008"
+      ],
+      "description": "Generate Mermaid from the validated model. Test explicit, absent and invalid actors. Show human approvals, agent work and an explicit `dispatch-reviews` orchestration step in the example. Verify the requested styling in the generated source and inspect a rendered example. Test exact node and edge coverage, stable IDs, syntax-safe labels, repeatability, marker handling, preserved prose, failed writes, freshness and stale checks. Add a checked-in diagram and regeneration commands (AC-006 to AC-008)."
+    },
+    {
+      "id": "TASK-004",
+      "criteriaIds": [
+        "AC-004",
+        "AC-005"
+      ],
+      "description": "Document the host review procedure and add the agent step `prepare-review` to the example without introducing a new CLI command. Perform self-review and freeze the revision and evidence (AC-004, AC-005)."
+    },
+    {
+      "id": "TASK-005",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-008"
+      ],
+      "description": "**Council review**. Give three fresh reviewers the identical brief, revision, criteria, inputs and checks. Keep reviews isolated until all three JSON reports are locked. Each records identity, attempt, revision, verdict and pass/fail/unverified evidence for every criterion, including reproduction steps and gaps. Preserve locked reports unchanged."
+    },
+    {
+      "id": "TASK-006",
+      "criteriaIds": [
+        "AC-001",
+        "AC-003",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-008"
+      ],
+      "description": "**Specialist review**. Obtain a separate mandatory security verdict for the same revision covering untrusted input parsing, Mermaid injection and safe document updates. Record any additional risk-triggered specialist verdicts separately. Specialists supplement the council."
+    },
+    {
+      "id": "TASK-007",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-008"
+      ],
+      "description": "**Synthesis**. A separate worker verifies revision and coverage, reproduces disputed findings and records each disposition with evidence. Preserve minority concerns and original reports. Require three current approvals and all required specialist approvals. No majority override. Unresolved failures or missing required evidence block approval. Rework, invalidate stale reviews and repeat affected checks. After three unsuccessful attempts, escalate to the product owner with evidence and options."
+    },
+    {
+      "id": "TASK-008",
+      "criteriaIds": [
+        "AC-005"
+      ],
+      "description": "Have a separate agent prepare `review.md` for the ticket after verified synthesis. Check the overview, component interactions, interfaces, diagrams, stories and acceptance criteria against the approved plan and reviewed revision. Publish the linked pull request with the review, checks, gaps and evidence. Wait for separate human approval before merging through GitHub."
+    }
+  ],
+  "scope": "Read-only status and next commands evaluate explicit dependencies across four example stages. A static diagram uses the same validated workflow. Only an explicit graph output command updates documentation. Defer execution visualization. A host coordinates reviews manually. The CLI does not dispatch agents, write state, grant approvals, apply profiles or migrate tickets.",
+  "maxAttempts": 3
+}

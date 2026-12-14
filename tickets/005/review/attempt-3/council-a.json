@@ -1,0 +1,89 @@
+{
+  "reviewer": "/root/a53",
+  "identity": "Codex council reviewer a53",
+  "attempt": 3,
+  "revision": "5572dd435f7e0fff3ae7ebe18deb30a2482da3e4",
+  "base": "cf5e5f6",
+  "planRevision": 1,
+  "verdict": "approved",
+  "scope": "Implementation review for issue 5. Publication and dependent AC-005 evidence follow synthesis.",
+  "checks": [
+    "uv sync --locked --python 3.14",
+    "uv run --locked ruff format --check .",
+    "uv run --locked ruff check .",
+    "uv run --locked mypy src tests",
+    "uv run --locked pytest",
+    "uv run --locked workflow graph examples/workflow.yaml --output examples/README.md --check",
+    "git diff --check",
+    "git diff --check cf5e5f6 HEAD"
+  ],
+  "result": "All exited 0 in an isolated clone on CPython 3.14.10. Ruff verified 19 files, strict mypy checked 9 source files and pytest passed 115 tests.",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": "Both commands share load_workflow and load_ticket. Validation enforces mapping shape, globally unique names, declared references and compatible ticket state. The evaluator uses only direct requires.",
+      "reproduction": "Run tests/test_validation.py and tests/test_cli.py with pytest, including test_declaration_order and test_ticket_metadata.",
+      "gaps": []
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": "The evaluator walks ordered steps and filters missing direct prerequisites. CLI cases verify status, ready-only filtering, completion, deterministic JSON and unchanged inputs.",
+      "reproduction": "Run pytest tests/test_cli.py -k \"next or status or actor\".",
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": "Invalid inputs produce contextual errors before rendering. Tests exercise malformed data, duplicates, missing files, unsupported keys, cycles, incompatible completions, legacy tickets and usage errors.",
+      "reproduction": "Run pytest tests/test_validation.py tests/test_cli.py and check test_legacy_ticket and test_missing_arguments.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": "Locked fresh install and all required checks passed. Installed-command tests run from temporary workspaces. The four-stage workflow forks after research approval and rejoins at technical-plan.",
+      "reproduction": "Repeat the recorded checks from a fresh checkout. Inspect test_example_parallel_work_and_join.",
+      "gaps": []
+    },
+    {
+      "id": "AC-005",
+      "status": "unverified",
+      "evidence": "Implementation portion passes. docs/workflow.md specifies isolated reviews, specialist approval, separate synthesis, dissent, retry limits and human gates. The example explicitly requires synthesis before agent prepare-review and prepare-review before human merge-approval. The linked review-artifact skill and template require current evidence, stories, interfaces, two interaction diagrams, criterion results and gaps while preserving human decisions.",
+      "reproduction": "Run pytest tests/test_example.py and follow docs/workflow.md through skills/review-artifact/SKILL.md to assets/review.md. Compare issue 5 with tickets/005/plan.md.",
+      "gaps": [
+        "Current council and specialist reports, synthesis, ticket review.md and linked PR are downstream activities."
+      ]
+    },
+    {
+      "id": "AC-006",
+      "status": "pass",
+      "evidence": "Shared validation, hex IDs, escaped labels and explicit edges are covered by graph tests. Actor roles are optional and strictly validated. Readiness is unchanged. The final rendered example shows gold human diamonds, green orchestration, blue agent rectangles, dark lettering, transparent stages, thin outlines, linear connectors and the prepare-review gate. Tests cover neutral unassigned rectangles.",
+      "reproduction": "Run pytest tests/test_graph.py tests/test_validation.py tests/test_cli.py tests/test_example.py. Render workflow graph examples/workflow.yaml in a Mermaid pre element using Mermaid 11.17.2 in headless Firefox at 1400 by 3300.",
+      "gaps": [
+        "Incoming lines cross the implement, review-and-test and deploy titles in Firefox. Titles remain readable. Layout is renderer-dependent."
+      ]
+    },
+    {
+      "id": "AC-007",
+      "status": "pass",
+      "evidence": "Markdown block tokens delimit the top-level section. Byte splicing and atomic replacement preserve prose and prevent partial writes. Nested examples, indented samples, whitespace insertion, path collisions, duplicate markers and failed replacement have regression coverage.",
+      "reproduction": "Run pytest tests/test_graph.py and inspect test_failed_replace, test_reject_nested_markers and test_insertion_preserves_blank_lines.",
+      "gaps": []
+    },
+    {
+      "id": "AC-008",
+      "status": "pass",
+      "evidence": "Freshness check exited 0. Tests verify stale or literal diagrams produce errors without writes, and missing --output produces usage exit 2.",
+      "reproduction": "Repeat the recorded workflow graph check and run pytest tests/test_graph.py tests/test_cli.py.",
+      "gaps": []
+    }
+  ],
+  "findings": [],
+  "postReview": [
+    "Obtain all current verdicts and verified synthesis.",
+    "Prepare and verify tickets/005/review.md.",
+    "Link the review from the issue-closing PR with checks, gaps and dissent. Await designated human approval."
+  ]
+}

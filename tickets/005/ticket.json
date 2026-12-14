@@ -1,0 +1,127 @@
+{
+  "id": "005",
+  "title": "Inspect workflow progress, ready steps and dependencies",
+  "issueUrl": "https://github.com/patrickmediodia/workflow-kit/issues/5",
+  "workflow": "software-development",
+  "workflowVersion": null,
+  "approvals": [
+    {
+      "stage": "plan",
+      "actor": "product owner",
+      "decision": "approved",
+      "revision": 1
+    }
+  ],
+  "history": [
+    {
+      "stage": "plan",
+      "event": "plan-drafted",
+      "actor": "planning agent"
+    },
+    {
+      "stage": "plan",
+      "event": "plan-approved",
+      "actor": "product owner"
+    },
+    {
+      "stage": "plan",
+      "event": "issue-created",
+      "actor": "planning agent"
+    },
+    {
+      "stage": "implement",
+      "event": "tasks-delegated",
+      "actor": "main session",
+      "taskIds": [
+        "TASK-001",
+        "TASK-002",
+        "TASK-003",
+        "TASK-004"
+      ]
+    },
+    {
+      "stage": "implement",
+      "event": "self-review-completed",
+      "actor": "implementation and documentation workers"
+    },
+    {
+      "stage": "implement",
+      "event": "handoff-recorded",
+      "actor": "handoff worker",
+      "path": "implement/implementation-summary.json"
+    },
+    {
+      "stage": "review",
+      "event": "changes-requested",
+      "actor": "synthesis worker",
+      "attempt": 1,
+      "revision": "443746c35cf67bde07413e6ec171914d89d3b9c5",
+      "path": "review/attempt-1/synthesis.json"
+    },
+    {
+      "stage": "implement",
+      "event": "rework-completed",
+      "attempt": 2,
+      "actor": "graph and styling workers",
+      "taskIds": [
+        "TASK-003"
+      ]
+    },
+    {
+      "stage": "implement",
+      "event": "handoff-recorded",
+      "attempt": 2,
+      "actor": "handoff worker",
+      "path": "implement/attempt-2.json"
+    },
+    {
+      "stage": "review",
+      "event": "approved",
+      "actor": "synthesis worker",
+      "attempt": 2,
+      "revision": "18b357bfaae07b7376e1d00ce89dcf6214721e91",
+      "path": "review/attempt-2/synthesis.json"
+    },
+    {
+      "stage": "review",
+      "event": "approval-stale",
+      "attempt": 2,
+      "actor": "handoff worker",
+      "reason": "The product owner requested actor labels and a review document before merge approval. The reviewed inputs changed."
+    },
+    {
+      "stage": "implement",
+      "event": "refinement-completed",
+      "attempt": 3,
+      "actor": "actor and documentation workers",
+      "taskIds": [
+        "TASK-001",
+        "TASK-003",
+        "TASK-004"
+      ]
+    },
+    {
+      "stage": "implement",
+      "event": "handoff-recorded",
+      "attempt": 3,
+      "actor": "handoff worker",
+      "path": "implement/attempt-3.json"
+    },
+    {
+      "stage": "review",
+      "event": "approved",
+      "actor": "synthesis worker",
+      "attempt": 3,
+      "revision": "5572dd435f7e0fff3ae7ebe18deb30a2482da3e4",
+      "path": "review/attempt-3/synthesis.json"
+    },
+    {
+      "stage": "review",
+      "event": "review-prepared",
+      "actor": "review brief worker",
+      "attempt": 3,
+      "revision": "5572dd435f7e0fff3ae7ebe18deb30a2482da3e4",
+      "path": "review.md"
+    }
+  ]
+}

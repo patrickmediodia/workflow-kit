@@ -1,0 +1,30 @@
+{
+  "sources": [
+    {
+      "name": "OpenSpec",
+      "url": "https://openspec.dev/docs/schemas/schema-yaml",
+      "finding": "Declare prerequisites explicitly."
+    },
+    {
+      "name": "safe YAML loading",
+      "url": "https://yaml.dev/doc/ruamel.yaml/api/",
+      "finding": "Use safe loading and reject duplicate keys."
+    },
+    {
+      "name": "Python JSON hooks",
+      "url": "https://docs.python.org/3.14/library/json.html",
+      "finding": "Reject duplicate JSON keys and nonstandard constants."
+    },
+    {
+      "name": "graphlib",
+      "url": "https://docs.python.org/3.14/library/graphlib.html",
+      "finding": "Check references before detecting cycles."
+    },
+    {
+      "name": "Mermaid flowcharts",
+      "url": "https://mermaid.js.org/syntax/flowchart.html",
+      "finding": "Group steps in subgraphs and separate node IDs from labels."
+    }
+  ],
+  "direction": "Read-only status and next commands evaluate explicit dependencies across four example stages. A static diagram uses the same validated workflow. Only an explicit graph output command updates documentation. Defer execution visualization. A host coordinates reviews manually. The CLI does not dispatch agents, write state, grant approvals, apply profiles or migrate tickets."
+}

@@ -1,0 +1,37 @@
+{
+  "attempt": 3,
+  "taskIds": [
+    "TASK-001",
+    "TASK-003",
+    "TASK-004"
+  ],
+  "previousReview": "tickets/005/review/attempt-2/synthesis.json",
+  "scope": "The product owner refined AC-005 and AC-006 after approval of the previous revision. See 5e50c56, fcdec83 and 663961a.",
+  "outputs": [
+    "docs/workflow.md",
+    "examples/README.md",
+    "examples/workflow.yaml",
+    "src/workflow_kit/graph.py",
+    "src/workflow_kit/validation.py",
+    "tests/test_cli.py",
+    "tests/test_example.py",
+    "tests/test_graph.py",
+    "tests/test_validation.py",
+    "tickets/005/implement/attempt-3.json",
+    "tickets/005/ticket.json",
+    "skills/review-artifact/SKILL.md",
+    "skills/review-artifact/assets/review.md"
+  ],
+  "decisions": [
+    "Display optional actor metadata using labels and muted colors. Human steps are diamonds. Unassigned steps retain their original style. Explicit prerequisites alone determine readiness.",
+    "Declare dispatch-reviews before parallel council and security reviews. After synthesis, prepare-review produces a decision brief before human merge approval.",
+    "The host passes the reusable review-artifact skill and Markdown template to a worker at prepare-review. The worker needs verified synthesis for the frozen inputs."
+  ],
+  "deviations": [],
+  "results": [
+    "Linux Python 3.14.10 passed locked sync, Ruff formatting and lint, strict mypy, 115 tests, diagram freshness and git diff --check.",
+    "The actor diagram rendered distinct roles in light and dark Firefox themes with Mermaid 11.17.2. Incoming connectors crossed the implement, review-and-test and deploy stage titles, which remained readable. The prepare-review step was added after that inspection.",
+    "The documentation worker validated the skill and rendered both Mermaid diagrams in its template."
+  ],
+  "reviewBrief": "Repeat the shared reviewBrief in implementation-summary.json with the current plan, both addenda and the new frozen commit. Recheck AC-005 and AC-006. Preserve prior reports and record independent attempt 3 verdicts. A separate agent prepares review.md from verified synthesis before publication and human approval."
+}

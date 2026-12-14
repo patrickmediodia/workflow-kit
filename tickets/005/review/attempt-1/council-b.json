@@ -1,0 +1,91 @@
+{
+  "identity": "b5",
+  "attempt": 1,
+  "revision": "443746c35cf67bde07413e6ec171914d89d3b9c5",
+  "base": "cf5e5f6b47e2d8e081e073a8935c7ea05aed4102",
+  "planRevision": 1,
+  "verdict": "Changes requested",
+  "checks": {
+    "uv sync --locked --python 3.14": "pass Linux CPython 3.14.10 fresh local clone",
+    "uv run --locked ruff format --check .": "pass 17 files",
+    "uv run --locked ruff check .": "pass",
+    "uv run --locked mypy src tests": "pass 9 files",
+    "uv run --locked pytest": "89 passed",
+    "uv run --locked workflow graph examples/workflow.yaml --output examples/README.md --check": "pass",
+    "git diff --check": "pass",
+    "git diff --check cf5e5f6": "pass"
+  },
+  "criteria": {
+    "AC-001": {
+      "status": "pass",
+      "evidence": "Explicit paths and shared schema validation support forward cross-stage references and enforce uniqueness and valid completions.",
+      "reproduction": "Run tests/test_validation.py and tests/test_cli.py.",
+      "gaps": "None identified beyond reported findings."
+    },
+    "AC-002": {
+      "status": "pass",
+      "evidence": "Ordered results, repeated JSON, unchanged inputs and direct unmet requirements passed. Both commands returned 0 and complete in both modes for a fully completed example, with empty next results.",
+      "reproduction": "Run tests/test_cli.py and set completedSteps to every example step before invoking both commands with and without --json.",
+      "gaps": "None identified beyond reported findings."
+    },
+    "AC-003": {
+      "status": "pass",
+      "evidence": "Malformed, duplicate, cyclic, inconsistent, missing and legacy cases passed, including CLI diagnostics and usage codes.",
+      "reproduction": "Run tests/test_validation.py and tests/test_cli.py.",
+      "gaps": "None identified beyond reported findings."
+    },
+    "AC-004": {
+      "status": "pass",
+      "evidence": "All fresh-clone checks passed. Installed subprocess tests run from temporary directories. The example exposes two ready steps and a two-input join.",
+      "reproduction": "Repeat checks above.",
+      "gaps": "None identified beyond reported findings."
+    },
+    "AC-005": {
+      "status": "unverified",
+      "evidence": "docs/workflow.md describes isolation, mandatory specialist review, dissent, rework and escalation. Ticket 005 records the brief.",
+      "reproduction": "Read docs/workflow.md and ticket 005, then inspect synthesis and PR after publication.",
+      "gaps": "Post-review evidence pending separately."
+    },
+    "AC-006": {
+      "status": "pass",
+      "evidence": "Shared loader, hex identifiers, escaped labels and exact graph output match declared stages and prerequisites.",
+      "reproduction": "Run tests/test_graph.py and tests/test_example.py.",
+      "gaps": "Visual layout not tested."
+    },
+    "AC-007": {
+      "status": "fail",
+      "evidence": "Normal byte preservation and failure tests pass. Literal Markdown examples are overwritten in b5-1.",
+      "reproduction": "Repeat b5-1 steps 1 and 2.",
+      "gaps": "None identified beyond reported findings."
+    },
+    "AC-008": {
+      "status": "fail",
+      "evidence": "Example, stale, usage and no-write tests pass. An invalid nested block is accepted as current in b5-1.",
+      "reproduction": "Repeat all b5-1 steps.",
+      "gaps": "None identified beyond reported findings."
+    }
+  },
+  "findings": [
+    {
+      "id": "b5-1",
+      "location": "src/workflow_kit/graph.py:59-72",
+      "criteria": [
+        "AC-007",
+        "AC-008"
+      ],
+      "impact": "A literal example is overwritten and the check then reports success, although Markdown still displays only text.",
+      "fixture": "<!-- workflow-graph:start -->\n~~~text\n```mermaid\nKeep this example.\n```\n~~~\n<!-- workflow-graph:end -->\n",
+      "reproduction": [
+        "Save fixture as nested.md.",
+        "Run .venv/bin/workflow graph examples/workflow.yaml --output nested.md",
+        "Run .venv/bin/workflow graph examples/workflow.yaml --output nested.md --check"
+      ],
+      "observed": "Both exit 0. The first deletes Keep this example. MarkdownIt renders the original as one language-text block containing literal backticks. The outer tilde fence persists. Four-space indented example blocks with a blank line before them also get overwritten.",
+      "expected": "Reject a literal code example with no actual Mermaid block, preserve all bytes and diagnose the invalid destination in both modes.",
+      "recommendation": "Check Markdown block context before interpreting fences. Reject ambiguous literal blocks and regression-test both modes."
+    }
+  ],
+  "pending": [
+    "Other locked council reports, specialist verdict, synthesis and linked PR evidence follow this review."
+  ]
+}

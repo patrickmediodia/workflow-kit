@@ -1,0 +1,101 @@
+{
+  "identity": "/root/c52",
+  "attempt": 2,
+  "revision": "18b357bfaae07b7376e1d00ce89dcf6214721e91",
+  "base": "cf5e5f6b47e2d8e081e073a8935c7ea05aed4102",
+  "planRevision": 1,
+  "verdict": "approved",
+  "checks": [
+    {
+      "command": "uv sync --locked --python 3.14",
+      "exit": 0
+    },
+    {
+      "command": "uv run --locked ruff format --check .",
+      "exit": 0
+    },
+    {
+      "command": "uv run --locked ruff check .",
+      "exit": 0
+    },
+    {
+      "command": "uv run --locked mypy src tests",
+      "exit": 0
+    },
+    {
+      "command": "uv run --locked pytest",
+      "exit": 0
+    },
+    {
+      "command": "uv run --locked workflow graph examples/workflow.yaml --output examples/README.md --check",
+      "exit": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0
+    },
+    {
+      "command": "git diff --check cf5e5f6",
+      "exit": 0
+    }
+  ],
+  "criteria": {
+    "AC-001": {
+      "result": "pass",
+      "evidence": "Both commands require explicit paths. Shared validation checks fields, unique IDs, version agreement, closed completions and a DAG. Design and assets become ready across stages after research.",
+      "reproduction": "Run tests/test_validation.py and tests/test_cli.py::test_next with uv run --locked pytest.",
+      "gaps": []
+    },
+    "AC-002": {
+      "result": "pass",
+      "evidence": "The installed commands returned stable JSON and ordered text. Verify waited only on assets after build, publish waited on verify and the final ready list was empty. The fixtures checked unchanged input bytes.",
+      "reproduction": "Run tests/test_cli.py::test_next and ::test_status.",
+      "gaps": []
+    },
+    "AC-003": {
+      "result": "pass",
+      "evidence": "Invalid state and definitions are rejected before rendering. Tests cover duplicate keys, graph errors, malformed files, version mismatch, legacy diagnostics, clean stderr handling, help, version and usage exits.",
+      "reproduction": "Run tests/test_validation.py and tests/test_cli.py.",
+      "gaps": []
+    },
+    "AC-004": {
+      "result": "pass",
+      "evidence": "Fresh local clone installed from lock. 17 files formatted, lint clean, mypy clean on 9 source files, 101 tests passed including installed commands outside the checkout. The four-stage example has two ready steps and a technical-plan join.",
+      "reproduction": "Repeat the checks above in a new clone. See tests/test_example.py.",
+      "gaps": []
+    },
+    "AC-005": {
+      "result": "unverified",
+      "evidence": "Issue #5, the revised plan, docs/workflow.md and attempt 1 records agree on reviewer isolation, specialist verdicts, synthesis, retained dissent and attempt limits.",
+      "reproduction": "Compare docs/workflow.md Review and test to plan tasks 5 through 8 and inspect the linked PR once published.",
+      "gaps": [
+        "Current synthesis and PR checks, gaps and dissent await publication."
+      ]
+    },
+    "AC-006": {
+      "result": "pass",
+      "evidence": "Graph uses load_workflow. Decoded node and edge IDs matched all 15 steps and 16 dependencies in declaration order. Four transparent subgraphs, rectangular white nodes, 1px slate outlines, dark text and linear interpolation are present. Exact source and escaping tests passed.",
+      "reproduction": "Print workflow graph examples/workflow.yaml. Decode step hex IDs to UTF-8 and compare with steps and requires. Run tests/test_graph.py.",
+      "gaps": [
+        "Relied on attempt-2.json for Firefox rendering in both themes. Connectors may cross titles."
+      ]
+    },
+    "AC-007": {
+      "result": "pass",
+      "evidence": "All four original nested or indented samples returned 1 with file diagnostics and unchanged bytes. The fifth preserved both whitespace lines on insertion. Tests also passed for invalid markers, failed replacement, path collisions, CRLF, permissions, preserved prose and repeat updates.",
+      "reproduction": "Write each attempt-1 report sample, fixture or document to probe.md. Run workflow graph examples/workflow.yaml --output probe.md and compare bytes. Run tests/test_graph.py.",
+      "gaps": []
+    },
+    "AC-008": {
+      "result": "pass",
+      "evidence": "The checked-in example passed. All four invalid samples returned 1 before and after attempted writes. Whitespace-only insertion changed freshness from 1 to 0. Every check left bytes unchanged. The CLI test covers missing output exit 2.",
+      "reproduction": "Repeat AC-007 with --check before and after generation. Run the listed freshness command and tests/test_cli.py.",
+      "gaps": []
+    }
+  },
+  "findings": [],
+  "gaps": [
+    "Linux CPython 3.14.10 only. The visual inspection is from the implementation handoff.",
+    "Other council and specialist verdicts, synthesis, linked PR and separate human merge approval are downstream."
+  ]
+}

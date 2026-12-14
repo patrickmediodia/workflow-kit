@@ -1,0 +1,75 @@
+{
+  "actor": "synthesis worker",
+  "revision": "5572dd435f7e0fff3ae7ebe18deb30a2482da3e4",
+  "planRevision": 1,
+  "attempt": 3,
+  "maxAttempts": 3,
+  "verdict": "approved",
+  "reviews": {
+    "council-a.json": "approved",
+    "council-b.json": "approved",
+    "council-c.json": "approved",
+    "security.json": "approved"
+  },
+  "sha256": {
+    "council-a.json": "31292fa0583764f750a0c8cdff5cdcc3e83eb78d244da71a7985e65df400bd6d",
+    "council-b.json": "772d178470398a6dad9e3233eeeb418b13adf88cd3422b838ae6d81570d76710",
+    "council-c.json": "bc4993b717c79a7d881ad1070b59360eba5980e4c10cf9b1944974452a36595e",
+    "security.json": "ec311fa2a234f8b4f06d3d908c68539b8cdd44a3e045caf1e5e2e211bb39a488"
+  },
+  "coverage": "All three independent reviewers assessed the eight criteria on the same revision and passed the shared checks, including 115 tests. They verified the review skill, example approval gates, actor labels and unchanged readiness. Security reviewed the same inputs separately.",
+  "criteria": {
+    "AC-001": "pass",
+    "AC-002": "pass",
+    "AC-003": "pass",
+    "AC-004": "pass",
+    "AC-005": "unverified",
+    "AC-006": "pass",
+    "AC-007": "pass",
+    "AC-008": "pass"
+  },
+  "reproduction": "Replay each original sample, fixture or document from attempt 1 in a temporary file. Run workflow graph examples/workflow.yaml --output FILE with --check, without it and again with it. Compare bytes after each command.",
+  "previousFindings": [
+    {
+      "sources": [
+        "council-a F1",
+        "council-b b5-1"
+      ],
+      "criteria": [
+        "AC-007",
+        "AC-008"
+      ],
+      "disposition": "resolved",
+      "evidence": "Both literal examples returned 1 for both checks and generation. Each retained its exact original bytes. The graph tests also reject current diagram text inside a literal example."
+    },
+    {
+      "sources": [
+        "council-c F1",
+        "security SEC-01"
+      ],
+      "criteria": [
+        "AC-007"
+      ],
+      "disposition": "resolved",
+      "evidence": "Each indented example returned 1 for all three commands. Both paragraphs and all surrounding bytes survived."
+    },
+    {
+      "sources": [
+        "security SEC-02"
+      ],
+      "criteria": [
+        "AC-007"
+      ],
+      "disposition": "resolved",
+      "evidence": "The whitespace fixture returned 1, 0, 0. Insertion retained both whitespace lines. Neither check wrote changes."
+    }
+  ],
+  "findings": [],
+  "dissent": "No current disagreements. Attempt 1 recorded different AC-008 assessments. The synthesis worker independently replayed all five original fixtures on this revision and confirmed the fixes.",
+  "gaps": [
+    "Linux only. Council A rendered the final diagram in Firefox. Incoming connectors cross the implement, review-and-test and deploy titles, which remain legible. Council B and C verified the source.",
+    "Security passed AC-005 for implementation only. The host supplies verified inputs. Security assumed stable local files and excluded concurrent edits and resource exhaustion.",
+    "AC-005 remains open for the separate review brief and pull request update. Human approval remains a separate gate."
+  ],
+  "next": "Assign a separate agent to prepare and verify tickets/005/review.md from the plan and this synthesis. Link it from PR #6 with checks, gaps and prior dissent. Await human merge approval."
+}

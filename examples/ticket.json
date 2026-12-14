@@ -1,0 +1,6 @@
+{
+  "id": "example",
+  "workflow": "software-development",
+  "workflowVersion": 1,
+  "completedSteps": ["research", "research-approval"]
+}
