@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "publication": "published",
+  "id": "draft-structured-handoff",
+  "slug": "structured-handoff",
+  "title": "Record the reviewed handoff",
+  "planRevision": 2,
+  "workflow": "software-development",
+  "workflowVersion": 3,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "technical-exploration",
+    "acceptance-criteria",
+    "risk-assessment",
+    "technical-plan",
+    "plan-approval"
+  ],
+  "decisions": [
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "Example product owner",
+      "at": "2026-01-01T10:00:00Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "70d91f5de7ff2207657edcc6b534dc6ed78d80bef3955f1f6f7752db838f67ba"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "Example product owner",
+      "at": "2026-01-01T11:00:00Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "9bbdb1f7258b5892e3f3da6795a5fbde188f1f3b0ae4d9308c744b2fb53ce06a"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "Example product owner",
+      "at": "2026-01-01T15:00:00Z",
+      "planRevision": 2,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "ccfd88fb31c9ffcd4facb3df34df289d07f8cc0aa5e41e5787b9b40f754647d0"
+        }
+      ]
+    }
+  ],
+  "issue": {
+    "repository": "example/workflow",
+    "number": 42,
+    "directory": "042-structured-handoff",
+    "draftId": "draft-structured-handoff",
+    "approvedPlanRevision": 1,
+    "approvedPlan": {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "9bbdb1f7258b5892e3f3da6795a5fbde188f1f3b0ae4d9308c744b2fb53ce06a"
+    }
+  }
+}

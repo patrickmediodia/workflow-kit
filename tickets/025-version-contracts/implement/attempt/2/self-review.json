@@ -1,0 +1,63 @@
+{
+  "issue": 25,
+  "attempt": 2,
+  "planRevision": 1,
+  "reviewedBase": "92c49a4c03640ec47254d9f9826389d4ceebd1df",
+  "reviewedHead": "The implementation tree in the same commit as this self-review.",
+  "reviewer": {
+    "role": "Implementation",
+    "threadId": "01a2798e-5ea4-7c60-a136-a9bf0fb7c68b",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "verification": "Verified the provider in live session_meta and model and effort in live turn_context before editing."
+  },
+  "verdict": "approved",
+  "findings": [],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "All 17 schemas meta-validate and resolve references locally. Version negatives still fail. The classification retry identifies a fresh worker and pins its CI evidence."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "The planning-only overlay has all six JSON plan artifacts and the Markdown plan. The fixture matrix retains a positive and a missing-required case for each artifact schema."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "Draft approval pins resolve from the draft and published ticket directories using the same paths, digests and decisions. Publication and rename preserve identity and issue binding."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "The traceability examples retain story, criterion, task, check and result links. The suite checks trailing newlines and the original malformed linkage examples."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "Structural cases remove required implementation and brief references. Overlays preserve attempt 1 through the revision change and attempt 2. Existing mismatch cases identify invalid cross-file bindings."
+    },
+    {
+      "id": "AC-006",
+      "outcome": "pass",
+      "evidence": "Frozen synthesis bytes match across the original, later-events, plan-edit and retry overlays. Pending CI remains visible in the frozen record while the separate CI record shows a pass."
+    },
+    {
+      "id": "AC-007",
+      "outcome": "pass",
+      "evidence": "The published independent overlay leaves approval pending despite CI and classification. The explicit merge decision appends without rewriting earlier decisions. Invalid format examples cover decision time."
+    },
+    {
+      "id": "AC-008",
+      "outcome": "pass",
+      "evidence": "All 159 historical ticket paths match the trusted base. The valid example exits 0 for both commands and next reports only user-stories and technical-exploration. Both invalid inputs exit 1 for both commands. All outputs match the base."
+    }
+  ],
+  "gaps": [
+    "The offline suite covers document structure and targeted cross-file examples. General runtime semantic validation and discovery are outside the approved plan.",
+    "Fresh independent review, final independent classification, GitHub publication and CI, and the human merge decision remain pending."
+  ]
+}

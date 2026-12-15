@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-structured-handoff",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "9bbdb1f7258b5892e3f3da6795a5fbde188f1f3b0ae4d9308c744b2fb53ce06a"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "4b3e092b9ed9e2fbc4a1860c8f15b1ff36882afed2a8e8d1181c47bae1a95a57"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/1/brief.json",
+        "sha256": "51b0a49f68064a0f1d144c4b4fe74a8c7574da3ab05d03a8b32345f60147b6af"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "council-a",
+    "provider": "example-provider",
+    "model": "example-model",
+    "effort": "medium"
+  },
+  "role": "council",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/handoff.md",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reproduction": "Inspect the check and its reviewed inputs."
+    }
+  ],
+  "findings": [],
+  "gaps": [],
+  "metrics": {
+    "elapsedSeconds": 35,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

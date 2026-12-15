@@ -1,0 +1,441 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/patrickmediodia/workflow-kit/schemas/software-development/v1/common.schema.json",
+  "$defs": {
+    "ticketId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])"
+    },
+    "storyId": {
+      "type": "string",
+      "pattern": "^US-[0-9]{3,}(?![\\s\\S])"
+    },
+    "criterionId": {
+      "type": "string",
+      "pattern": "^AC-[0-9]{3,}(?![\\s\\S])"
+    },
+    "taskId": {
+      "type": "string",
+      "pattern": "^TASK-[0-9]{3,}(?![\\s\\S])"
+    },
+    "checkId": {
+      "type": "string",
+      "pattern": "^V-[0-9]{3,}(?![\\s\\S])"
+    },
+    "relativePath": {
+      "type": "string",
+      "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|(?![\\s\\S])))[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*(?![\\s\\S])"
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\S+(?![\\s\\S])"
+    },
+    "uri": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^\\S+(?![\\s\\S])"
+    },
+    "artifactRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "path"
+      ],
+      "properties": {
+        "scope": {
+          "enum": [
+            "repository",
+            "ticket"
+          ]
+        },
+        "path": {
+          "$ref": "common.schema.json#/$defs/relativePath"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?(?![\\s\\S])"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "commit"
+          ]
+        },
+        {
+          "required": [
+            "sha256"
+          ]
+        }
+      ]
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ticketId",
+        "stage",
+        "attempt",
+        "planRevision",
+        "inputs"
+      ],
+      "properties": {
+        "ticketId": {
+          "$ref": "common.schema.json#/$defs/ticketId"
+        },
+        "stage": {
+          "enum": [
+            "implement",
+            "review"
+          ]
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "planRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceCommit",
+            "plan"
+          ],
+          "properties": {
+            "sourceCommit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?(?![\\s\\S])"
+            },
+            "plan": {
+              "$ref": "common.schema.json#/$defs/artifactRef"
+            },
+            "implementation": {
+              "$ref": "common.schema.json#/$defs/artifactRef"
+            },
+            "brief": {
+              "$ref": "common.schema.json#/$defs/artifactRef"
+            }
+          }
+        }
+      }
+    },
+    "reviewBinding": {
+      "$ref": "common.schema.json#/$defs/binding",
+      "properties": {
+        "stage": {
+          "const": "review"
+        },
+        "inputs": {
+          "required": [
+            "implementation"
+          ]
+        }
+      }
+    },
+    "criterionOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "criterionId",
+        "outcome",
+        "reproduction"
+      ],
+      "properties": {
+        "criterionId": {
+          "$ref": "common.schema.json#/$defs/criterionId"
+        },
+        "outcome": {
+          "enum": [
+            "pass",
+            "fail",
+            "unverified"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/artifactRef"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "gap": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reproduction": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "fail"
+                ]
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          "then": {
+            "required": [
+              "evidence"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "unverified"
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          "then": {
+            "required": [
+              "gap"
+            ]
+          }
+        }
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "criteriaIds",
+          "description",
+          "severity",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^F-[0-9]{3,}(?![\\s\\S])"
+          },
+          "criteriaIds": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/criterionId"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "enum": [
+              "blocking",
+              "advisory"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/artifactRef"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "checkResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checkId",
+        "outcome"
+      ],
+      "properties": {
+        "checkId": {
+          "$ref": "common.schema.json#/$defs/checkId"
+        },
+        "outcome": {
+          "enum": [
+            "pass",
+            "fail",
+            "pending"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/artifactRef"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "gap": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "fail"
+                ]
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          "then": {
+            "required": [
+              "evidence"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "pending"
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          "then": {
+            "required": [
+              "gap"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "evidence"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "elapsedSeconds",
+        "tokens",
+        "costUsd"
+      ],
+      "properties": {
+        "elapsedSeconds": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "const": "unavailable"
+            }
+          ]
+        },
+        "tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "const": "unavailable"
+            }
+          ]
+        },
+        "costUsd": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "const": "unavailable"
+            }
+          ]
+        }
+      }
+    },
+    "profile": {
+      "enum": [
+        "lightweight",
+        "standard",
+        "elevated",
+        "critical"
+      ]
+    },
+    "route": {
+      "enum": [
+        "self",
+        "independent",
+        "council"
+      ]
+    },
+    "verdict": {
+      "enum": [
+        "approved",
+        "changes-requested",
+        "blocked"
+      ]
+    },
+    "worker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "provider",
+        "model",
+        "effort"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effort": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

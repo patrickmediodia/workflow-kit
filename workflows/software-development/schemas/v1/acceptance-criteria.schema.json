@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/patrickmediodia/workflow-kit/schemas/software-development/v1/acceptance-criteria.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "ticketId",
+    "planRevision",
+    "criteria"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "ticketId": {
+      "$ref": "common.schema.json#/$defs/ticketId"
+    },
+    "planRevision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "storyIds",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/criterionId"
+          },
+          "storyIds": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/storyId"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

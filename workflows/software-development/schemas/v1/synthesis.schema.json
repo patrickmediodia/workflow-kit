@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/patrickmediodia/workflow-kit/schemas/software-development/v1/synthesis.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "binding",
+    "synthesizer",
+    "reports",
+    "criteria",
+    "checks",
+    "gaps",
+    "dissent",
+    "resolutions",
+    "recommendation",
+    "decisionNeeds",
+    "risks",
+    "awareness",
+    "diagramInputs"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "binding": {
+      "$ref": "common.schema.json#/$defs/reviewBinding",
+      "properties": {
+        "inputs": {
+          "required": [
+            "brief"
+          ]
+        }
+      }
+    },
+    "synthesizer": {
+      "$ref": "common.schema.json#/$defs/worker"
+    },
+    "reports": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/artifactRef"
+      },
+      "minItems": 3,
+      "uniqueItems": true
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/criterionOutcome"
+      },
+      "minItems": 1
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/checkResult"
+      },
+      "minItems": 1
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "dissent": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "report",
+          "concern"
+        ],
+        "properties": {
+          "report": {
+            "$ref": "common.schema.json#/$defs/artifactRef"
+          },
+          "concern": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "resolutions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reports",
+          "disposition",
+          "reason",
+          "evidence"
+        ],
+        "properties": {
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/artifactRef"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "disposition": {
+            "enum": [
+              "resolved",
+              "open"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/artifactRef"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "recommendation": {
+      "enum": [
+        "merge",
+        "revise",
+        "hold"
+      ]
+    },
+    "decisionNeeds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "awareness": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "diagramInputs": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/artifactRef"
+      },
+      "uniqueItems": true
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/patrickmediodia/workflow-kit/schemas/software-development/v1/checks.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "binding",
+    "results"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "binding": {
+      "$ref": "common.schema.json#/$defs/binding"
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/checkResult"
+      },
+      "minItems": 1
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "issue": 25,
+  "attempt": 2,
+  "planRevision": 1,
+  "branch": "25-version-contracts",
+  "baseCommit": "92c49a4c03640ec47254d9f9826389d4ceebd1df",
+  "previousImplementationCommit": "ab0a5ea631dd87ef4eec00404cf0bb7770cb1405",
+  "worker": {
+    "role": "Implementation",
+    "threadId": "01a2798e-5ea4-7c60-a136-a9bf0fb7c68b",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "verification": "Verified the provider in live session_meta and model and effort in live turn_context before editing."
+  },
+  "plan": "tickets/025-version-contracts/plan.md",
+  "approval": "tickets/025-version-contracts/plan-approval.md",
+  "rerunReason": "Independent review attempt 1 requested changes on five blocking findings. The required local checks and affected fixture and compatibility evidence were rerun after remediation.",
+  "priorReview": {
+    "path": "tickets/025-version-contracts/review/attempt/1/independent.json",
+    "sha256": "7fcf13ba7af574c3c0934fbf7a70789699c39a9d827f084a0b2a25454f2bcaf0",
+    "verdict": "changes-requested",
+    "metrics": {
+      "startedAt": "2026-12-15T11:51:24.916000+00:00",
+      "finishedAt": "2026-12-15T11:54:52.111640+00:00",
+      "elapsedSeconds": 207.196,
+      "tokens": "unavailable",
+      "costUsd": "unavailable"
+    }
+  },
+  "remediation": [
+    {
+      "finding": "F-001",
+      "changes": "Use explicitly scoped artifact references. Draft approvals use paths from the ticket root. The issue binding carries the same approved plan pin. A test moves the draft to its published basename and resolves the unchanged pins at both locations."
+    },
+    {
+      "finding": "F-002",
+      "changes": "Require an implementation summary in self-review, the review brief, individual review reports and synthesis. Require the brief in council and specialist reports and synthesis. Missing-reference mutations exercise these schema constraints."
+    },
+    {
+      "finding": "F-003",
+      "changes": "Lock development-only validators for date-time and uri and document that format assertions are required. Tests reject empty or impossible decision timestamps and relative URI values. Shared patterns also reject trailing newlines that the format checkers accept."
+    },
+    {
+      "finding": "F-004",
+      "changes": "The independent retry uses a fresh low-effort classifier and pins the new CI result. A test checks distinct classifier IDs, the unchanged prior assessment, and the CI pin, outcome and binding."
+    },
+    {
+      "finding": "F-005",
+      "changes": "Use an end-of-input assertion that works in Python and ECMAScript. Negative fixtures exercise IDs, directory basenames and artifact paths with trailing newlines. The path check also rejects traversal."
+    }
+  ],
+  "decisions": [
+    "Each v1 artifact reference has explicit ticket or repository scope. The ticket ID and relative path identify its ticket-local location. The stable issue basename and current repository directory convention stay as approved.",
+    "The v1 review binding requires the implementation pin where the artifact reviews implementation. Digest agreement, matching the brief and human authority remain cross-file semantic checks.",
+    "Scope choices are reflected in the opt-in contract and synthetic fixtures. Existing tickets, CLI behavior, migrations and domain-based discovery are outside this attempt."
+  ],
+  "deviations": [],
+  "remediationDiff": {
+    "command": "git diff --no-ext-diff --binary ab0a5ea631dd87ef4eec00404cf0bb7770cb1405 HEAD -- . ':!tickets'",
+    "sha256": "79a7fe98fa506e830656c0b0e2d597f4ecafa06a098cca4146a7cd5c1bb09a53"
+  },
+  "verification": [
+    {
+      "check": "V-01",
+      "result": "pass",
+      "evidence": "Validated all 17 schemas and local reference closure, and exercised the format, reviewed-input and identifier mutations in the locked suite. All 12 distinct regular expressions compiled in Node ECMAScript Unicode mode. Targeted valid, line-terminator and traversal inputs gave the expected outcomes."
+    },
+    {
+      "check": "V-02",
+      "result": "pass",
+      "evidence": "Draft approval pins resolve from the draft and published ticket directories using the same paths, digests and decisions. Publication and rename preserve identity and issue binding."
+    },
+    {
+      "check": "V-03",
+      "result": "pass",
+      "evidence": "The traceability examples retain story, criterion, task, check and result links. The suite checks trailing newlines and the original malformed linkage examples."
+    },
+    {
+      "check": "V-04",
+      "result": "pass",
+      "evidence": "Both review routes validate. Required implementation and brief pin mutations fail. Classifier retry verifies its new CI record while retaining the original assessment, and attempt 1 synthesis and review bytes remain frozen within the history overlays."
+    },
+    {
+      "check": "V-05",
+      "result": "pass",
+      "evidence": "All 159 historical ticket paths match the trusted base. The valid example exits 0 for both commands and next reports only user-stories and technical-exploration. Both invalid inputs exit 1 for both commands. All outputs match the base.",
+      "snapshotSha256BeforeAndAfter": "7d69a636e06453368b55575e9e09edd4ef282c0d635d65c02270faddd368b6ad"
+    }
+  ],
+  "lockedChecks": [
+    {
+      "command": "uv run --offline --locked ruff format --check .",
+      "result": "pass",
+      "detail": "46 files formatted"
+    },
+    {
+      "command": "uv run --offline --locked ruff check .",
+      "result": "pass"
+    },
+    {
+      "command": "uv run --offline --locked mypy src tests",
+      "result": "pass",
+      "detail": "10 source files"
+    },
+    {
+      "command": "uv run --offline --locked pytest",
+      "result": "pass",
+      "testsPassed": 230
+    },
+    {
+      "command": "git diff --check 92c49a4",
+      "result": "pass"
+    }
+  ],
+  "selfReview": "tickets/025-version-contracts/implement/attempt/2/self-review.json",
+  "pending": [
+    "Attempt 2 fresh independent review of the remediation commit.",
+    "Fresh independent final risk classification after independent approval.",
+    "GitHub pull request publication and required CI.",
+    "Separate human merge approval."
+  ]
+}

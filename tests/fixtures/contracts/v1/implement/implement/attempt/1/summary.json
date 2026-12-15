@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-structured-handoff",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "f289628727e1557a995a4c2d66d186c9a731148224bd6244951a1feabb9f1d96"
+      }
+    }
+  },
+  "implementer": {
+    "id": "implementer",
+    "provider": "example-provider",
+    "model": "example-model",
+    "effort": "medium"
+  },
+  "changedPaths": [
+    "docs/handoff.md"
+  ],
+  "completedTaskIds": [
+    "TASK-001"
+  ],
+  "decisions": [
+    "Pin review inputs by commit."
+  ],
+  "deviations": [],
+  "gaps": [
+    "CI remains pending."
+  ]
+}

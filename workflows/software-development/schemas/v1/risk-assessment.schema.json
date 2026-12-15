@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/patrickmediodia/workflow-kit/schemas/software-development/v1/risk-assessment.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "ticketId",
+    "planRevision",
+    "changeTypes",
+    "impact",
+    "affectedConsumers",
+    "compatibility",
+    "reversibility",
+    "profile",
+    "rationale",
+    "mitigation",
+    "reviewRoute",
+    "requiredSpecialists",
+    "humanGates"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "ticketId": {
+      "$ref": "common.schema.json#/$defs/ticketId"
+    },
+    "planRevision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "changeTypes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "impact": {
+      "type": "string",
+      "minLength": 1
+    },
+    "affectedConsumers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "compatibility": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reversibility": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profile": {
+      "$ref": "common.schema.json#/$defs/profile"
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mitigation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewRoute": {
+      "$ref": "common.schema.json#/$defs/route"
+    },
+    "requiredSpecialists": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])"
+      },
+      "uniqueItems": true
+    },
+    "humanGates": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}

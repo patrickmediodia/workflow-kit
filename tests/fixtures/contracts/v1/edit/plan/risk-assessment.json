@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-structured-handoff",
+  "planRevision": 2,
+  "changeTypes": [
+    "workflow documentation"
+  ],
+  "impact": "Reviewers can reproduce a check.",
+  "affectedConsumers": [
+    "ticket authors",
+    "reviewers"
+  ],
+  "compatibility": "additive",
+  "reversibility": "Remove the example handoff.",
+  "profile": "elevated",
+  "rationale": "The revised approach changes a downstream handoff contract.",
+  "mitigation": "Try both review routes.",
+  "reviewRoute": "council",
+  "requiredSpecialists": [
+    "portability"
+  ],
+  "humanGates": [
+    "research-approval",
+    "plan-approval",
+    "merge-approval"
+  ]
+}

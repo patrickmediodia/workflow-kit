@@ -1,0 +1,118 @@
+{
+  "issue": 25,
+  "planRevision": 1,
+  "attempt": 2,
+  "baseRevision": "92c49a4c03640ec47254d9f9826389d4ceebd1df",
+  "revision": "ace2e7318a64136d2d3ec76fdc2da5ecc9035e95",
+  "scope": "Fresh post-fix end-to-end acceptance verification against the approved revision 1 plan, including opt-in schemas, staged fixture histories, and compatibility with the shipped CLI.",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "The stage guide maps schemas to paths, prerequisites, conditional inputs, and later records. The offline registry meta-validated 17 Draft 2020-12 schemas and resolved 80 reference occurrences. The draft's schema version is 1 and its workflow version is 3. Removing schemaVersion or changing it to 2 failed while workflowVersion stayed at 3.",
+      "reproduction": "Read workflows/software-development/schemas/v1/README.md and run tests/test_ticket_contracts.py in the locked environment. Register all schema IDs locally when running the offline tests."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "The planning-only snapshot contains the six planning JSON records and rendered plan without downstream records. All 44 positive JSON documents validated. All 16 artifact schema types had both a positive example and a required-field failure. The full set of 43 structural mutations was rejected. Removing plan/research.json leaves the research approval with a missing input.",
+      "reproduction": "Materialize the planning-only layers listed in tests/fixtures/contracts/v1/cases.json. Resolve the research approval's ticket-relative path before and after removing plan/research.json."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "The draft has no issue. Publishing it as issue 42 retains the draft ID, slug, prior decisions and plan revision 1. Moving the fixture to tickets/042-structured-handoff preserves the exact approval pin. The rename fixture changes only the title. Removing the published issue binding failed structurally. Substituting plan revision 2 or a basename numbered 043 failed the documented identity comparisons.",
+      "reproduction": "Compare the draft, published and renamed ticket.json fixtures. Check issue.directory against the padded number and slug, and issue.approvedPlan against the retained plan approval input and exact plan.md bytes."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "The supplied stories, criteria, tasks and planned checks form a complete ID chain. Local pass evidence links to V-001 and pending CI names V-002. The independent comparisons detected a duplicate story ID, a dangling story reference, an uncovered criterion and an unknown check result. Changing a pending synthesis check to pass without adding evidence failed schema validation.",
+      "reproduction": "Compare the ID sets and reference targets in the planning artifacts, then trace the implementation check results and synthesis checks. Apply the five traceability and completion-evidence mutations in cases.json."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "The offline harness materialized all nine stage snapshots, independently checked path and attempt bindings against the retained inputs and resolved 243 ticket-local digest references across the snapshots. Attempt 1 bytes survive the plan edit and start of attempt 2. The attempt 2 brief cites plan revision 2. Attempt 0 fails structurally. The five wrong-ticket, wrong-attempt and wrong-reviewed-input mutations were detected by binding comparisons.",
+      "reproduction": "Compare ticket ID, stage, path attempt, plan revision, source commit and pinned plan and implementation inputs across the snapshots. Compare every attempt 1 file in council-events-added with its counterpart in plan-edited and review-retried."
+    },
+    {
+      "id": "AC-006",
+      "outcome": "pass",
+      "evidence": "Synthesis retains its unverified criterion and pending CI gap, dissent and open resolution while appended CI reports success and classification and publication remain separate. Its SHA-256 remains 468185c0eb32af724402c23a66ff5a024b0cf72cf4c69a910c6b0402fb29978a after these events, after the plan edit and after starting attempt 2. The schema accepts pass and fail with evidence and unverified with a gap, and rejects each when its required evidence or gap is omitted.",
+      "reproduction": "Hash review/attempt/1/synthesis.json in council-frozen, council-events-added, plan-edited and review-retried. Compare V-002 in the synthesis and later ci.json. Exercise the three criterion outcomes and their required fields with the pinned synthesis schema."
+    },
+    {
+      "id": "AC-007",
+      "outcome": "pass",
+      "evidence": "An approved independent review recommends merge. The later CI, fresh classifier and reported PR still leave the human merge decision pending. The council events also leave merge approval pending. The explicit decision appends to the research and plan approvals and records actor, gate, approval, time, matching plan revision and reviewed source. Its ticket-local report, classification and CI pins resolve to the files used.",
+      "reproduction": "Compare independent, independent-published and explicit-merge-approval and inspect decisions in council-events-added. Verify the explicit merge decision's pinned inputs and source against the reviewed evidence."
+    },
+    {
+      "id": "AC-008",
+      "outcome": "pass",
+      "evidence": "All 159 tracked historical ticket paths have identical Git blob IDs and modes. Across the base and head snapshots, status and next --json returned byte-identical stdout, stderr and exit codes in all six invocations. Both succeeded on the example with only user-stories and technical-exploration ready. Both exited 1 for missing completedSteps and for research-approval alone, with the expected prerequisite diagnostic. Raw Mermaid output also matched the base. The CLI detected a stale marked graph without writing and restored the original document on refresh. Six structured ticket states were readable using the matching workflow version, with readiness determined by explicit completedSteps.",
+      "reproduction": "Run the installed workflow entry point with PYTHONPATH pointing to each revision's archived src tree and use the matching archived examples. Execute status and next --json against the original example and each malformed copy, compare full outputs and exit codes, and compare git ls-tree records under tickets. Use graph with --output and --check to verify an original, stale and refreshed temporary copy. For structured fixtures use a temporary copy of the example workflow with version set to 3."
+    }
+  ],
+  "checks": [
+    {
+      "command": "uv --no-cache run --locked --offline ruff format --check",
+      "outcome": "pass",
+      "result": "46 files already formatted"
+    },
+    {
+      "command": "uv --no-cache run --locked --offline ruff check",
+      "outcome": "pass",
+      "result": "All checks passed"
+    },
+    {
+      "command": "uv --no-cache run --locked --offline mypy src tests",
+      "outcome": "pass",
+      "result": "No issues in 10 source files"
+    },
+    {
+      "command": "uv --no-cache run --locked --offline pytest -q",
+      "outcome": "pass",
+      "result": "230 passed in 11.41 seconds"
+    },
+    {
+      "command": "git diff --check 92c49a4 ace2e73",
+      "outcome": "pass"
+    },
+    {
+      "name": "Independent on-disk fixture and mutation harness",
+      "outcome": "pass",
+      "result": "Nine snapshots, 13 semantic failure examples, 243 verified ticket-local digest references"
+    },
+    {
+      "name": "Installed CLI base/head comparison",
+      "outcome": "pass",
+      "result": "All six paired readiness invocations and raw graph output matched; graph check and refresh also passed"
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "Contract v1 is an offline specification. Runtime artifact validation, rendering and freshness enforcement are deferred by the approved plan. Cross-file results here are observations from the offline acceptance harness.",
+    "The examples' repository-scoped commits and remote links are illustrative. Verification covered the retained ticket-local inputs and read-only Git comparisons against the reviewed real revisions.",
+    "GitHub CI, independent final classification and the separate human merge decision were outside this acceptance attempt."
+  ],
+  "reviewer": {
+    "role": "Specialist acceptance review",
+    "threadId": "01a27997-29dc-7702-b9a6-10b26f51bdaa",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verification": "Verified provider in live session_meta and model and effort in live turn_context."
+  },
+  "metrics": {
+    "startedAt": "2026-12-15T12:04:42.355000+00:00",
+    "finishedAt": "2026-12-15T12:08:57.977527+00:00",
+    "elapsedSeconds": 255.623,
+    "tokens": 668545,
+    "costUsd": "unavailable",
+    "tokenUsageSnapshotAt": "2026-12-15T12:08:11.411Z",
+    "tokenUsageSource": "Latest session-reported total at report capture, including cached input tokens."
+  }
+}

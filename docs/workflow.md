@@ -19,6 +19,9 @@ each stage, including `plan`, `implement`, `review` and `deploy`. Count attempts
 within each stage using positive, unpadded integers starting at 1. Preserve
 earlier attempts. A plan revision alone does not start a new attempt.
 
+New tickets can opt into the [structured ticket contract v1](../workflows/software-development/schemas/v1/README.md)
+for stage inputs and evidence formats.
+
 **Bootstrap exception.** [Ticket 001](../tickets/001-document-workflow/plan.md)
 is a manual documentation example. Its planning handoff has no recorded formal
 approval. Future tickets must follow the approval gates below.

@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "publication": "published",
+  "id": "draft-structured-handoff",
+  "slug": "structured-handoff",
+  "title": "Record the reviewed handoff",
+  "planRevision": 1,
+  "workflow": "software-development",
+  "workflowVersion": 3,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "technical-exploration",
+    "acceptance-criteria",
+    "risk-assessment",
+    "technical-plan",
+    "plan-approval"
+  ],
+  "decisions": [
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "Example product owner",
+      "at": "2026-01-01T10:00:00Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "70d91f5de7ff2207657edcc6b534dc6ed78d80bef3955f1f6f7752db838f67ba"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "Example product owner",
+      "at": "2026-01-01T11:00:00Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "f289628727e1557a995a4c2d66d186c9a731148224bd6244951a1feabb9f1d96"
+        }
+      ]
+    },
+    {
+      "gate": "merge-approval",
+      "decision": "approved",
+      "actor": "Example product owner",
+      "at": "2026-01-01T16:00:00Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/independent.json",
+          "sha256": "cdb6e00125e24ccc1e995e468a645a5b77545d25254ea046bb0498ff0e887ec2"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/classification/2.json",
+          "sha256": "e2ddab93f268ec6614f0a3b37a8424d3d7ab865a4d3b51a672f78fd43ae77ba2"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/ci.json",
+          "sha256": "df130bdc0614d7f98f328d67440219ce29a23e6be8bc546daedb714e5d4fe2fe"
+        }
+      ],
+      "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "issue": {
+    "repository": "example/workflow",
+    "number": 42,
+    "directory": "042-structured-handoff",
+    "draftId": "draft-structured-handoff",
+    "approvedPlanRevision": 1,
+    "approvedPlan": {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "f289628727e1557a995a4c2d66d186c9a731148224bd6244951a1feabb9f1d96"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-structured-handoff",
+  "planRevision": 1,
+  "problem": "Reviewers cannot identify what was checked.",
+  "objective": "Make each check attributable to its reviewed input."
+}

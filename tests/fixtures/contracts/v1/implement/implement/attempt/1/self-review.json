@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-structured-handoff",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "f289628727e1557a995a4c2d66d186c9a731148224bd6244951a1feabb9f1d96"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "b7292e25a48dc3f179a7a34c31f69ef3a10bfa4fedd1d74553bea0a863d762f9"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "implementer",
+    "provider": "example-provider",
+    "model": "example-model",
+    "effort": "medium"
+  },
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/handoff.md",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reproduction": "Inspect the check and its reviewed inputs."
+    }
+  ],
+  "checks": [
+    "V-001"
+  ],
+  "findings": [],
+  "gaps": [
+    "CI is required before merge."
+  ]
+}

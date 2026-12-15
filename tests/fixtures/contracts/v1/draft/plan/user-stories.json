@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-structured-handoff",
+  "planRevision": 1,
+  "stories": [
+    {
+      "id": "US-001",
+      "role": "reviewer",
+      "goal": "locate reviewed inputs",
+      "benefit": "I can reproduce a result"
+    }
+  ]
+}

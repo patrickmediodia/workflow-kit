@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-structured-handoff",
+    "stage": "review",
+    "attempt": 2,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "ccfd88fb31c9ffcd4facb3df34df289d07f8cc0aa5e41e5787b9b40f754647d0"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/2/summary.json",
+        "sha256": "b6716b52e1481fa9fd6fa267112d12b9d823cbb36cb6446f5fa0c2fa3abbaf10"
+      }
+    }
+  },
+  "route": "council",
+  "criteriaIds": [
+    "AC-001"
+  ],
+  "requiredCheckIds": [
+    "V-001",
+    "V-002"
+  ],
+  "requiredSpecialists": [
+    "portability"
+  ],
+  "diagramInputs": [
+    {
+      "scope": "repository",
+      "path": "examples/workflow.yaml",
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ],
+  "gaps": [
+    "Required CI is pending."
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "issue": 25,
+  "planRevision": 1,
+  "attempt": 2,
+  "route": "Standard",
+  "baseRevision": "92c49a4c03640ec47254d9f9826389d4ceebd1df",
+  "revision": "ace2e7318a64136d2d3ec76fdc2da5ecc9035e95",
+  "worker": {
+    "role": "Synthesis",
+    "threadId": "01a2799b-3e61-7f61-8a68-18105a42c7c3",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "verification": "Verified session_meta and turn_context."
+  },
+  "ticketRelativeInputsSha256": {
+    "plan.md": "3071d9424123f5fd334a4a82a9c375704fa5be01376114d7270a5809919fde98",
+    "plan-approval.md": "fddfe1bad1afdba89b76716fae91185dd79828131a672b6c5299e54eeb9fb6cd",
+    "implement/attempt/2/summary.json": "e432e3a78932ab0f5cc385fef71336a1b90e9452bbe9e19d80d60c735ae72705",
+    "implement/attempt/2/self-review.json": "04c509006fbfd27e709d16122e2a06f2de9e0b83e83d95ba552db09c42278a9e",
+    "review/attempt/1/independent.json": "7fcf13ba7af574c3c0934fbf7a70789699c39a9d827f084a0b2a25454f2bcaf0",
+    "review/attempt/2/independent.json": "c8d1b00f827da0fdf4ba020a8c15f19beb886d1a90d360bc06405e0c4077dd0f",
+    "review/attempt/2/acceptance.json": "15cd83b27339712e5c0ff8cd0f7f84999cdbaf911e3e1f1f687e2674842a79ca"
+  },
+  "verdict": "approved",
+  "recommendation": "Proceed to independent final classification. Hold merge until all required checks and human approval are recorded.",
+  "reviewCoverage": "Self-review, fresh independent review and supplemental acceptance review agree on all eight criteria for the remediation commit. Attempt 1 requested changes on ab0a5ea. All five blockers were rechecked after fixes.",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "All 17 schemas passed offline meta-validation and local reference checks. Workflow v3 accepts schema v1 and rejects missing or unsupported schema versions."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Planning alone succeeds with six JSON records and plan.md. All 16 artifact types have passing and missing-field cases. Removing research.json blocks research approval."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "Draft approval pins survive publication as 042-structured-handoff and a title change. Missing issue binding, wrong basename and substituted revision are covered."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "US-001 links through AC-001 and TASK-001 to V-001 and V-002 with separate results. Mutations cover duplicates, broken links, missing coverage and unsupported passes."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "Across nine snapshots the acceptance reviewer verified 243 ticket-relative digest references. Attempt 1 survives revision 2 and retry. Zero and mismatched attempt or input bindings are covered."
+    },
+    {
+      "id": "AC-006",
+      "outcome": "pass",
+      "evidence": "The council fixture retains dissent and pending V-002 despite separate passing CI. Its synthesis digest remains 468185c0eb32af724402c23a66ff5a024b0cf72cf4c69a910c6b0402fb29978a through retry."
+    },
+    {
+      "id": "AC-007",
+      "outcome": "pass",
+      "evidence": "Neither route infers merge approval from later events. Only the explicit decision appends the actor, time, gate, outcome, revision and source while preserving earlier decisions."
+    },
+    {
+      "id": "AC-008",
+      "outcome": "pass",
+      "evidence": "All 159 historical entries match. Both reviewers matched all six CLI comparisons. Only user-stories and technical-exploration are ready. Missing completedSteps or research-approval alone yields exit 1 for both commands."
+    }
+  ],
+  "priorFindings": [
+    {
+      "id": "F-001",
+      "disposition": "resolved",
+      "evidence": "Ticket-relative approval pins resolve on both sides of publication. The issue binding preserves the same approved plan pin."
+    },
+    {
+      "id": "F-002",
+      "disposition": "resolved",
+      "evidence": "Review artifacts enforce the required implementation and applicable council brief pins. Reviewed both missing-reference mutations and matching digest pins."
+    },
+    {
+      "id": "F-003",
+      "disposition": "resolved",
+      "evidence": "The locked checker enforces date-time and URI. Format mutations include missing content, impossible date, relative URI and trailing whitespace."
+    },
+    {
+      "id": "F-004",
+      "disposition": "resolved",
+      "evidence": "The fresh classifier pins the new CI result and leaves the first assessment bytes unchanged."
+    },
+    {
+      "id": "F-005",
+      "disposition": "resolved",
+      "evidence": "The end-of-input assertion rejects trailing line terminators in the locked validator and in Node. All 12 schema regexes compile in ECMAScript Unicode mode."
+    }
+  ],
+  "findings": [],
+  "dissent": [],
+  "checks": [
+    "Both fresh reviewers passed locked Ruff format, Ruff lint, mypy and pytest (230 tests).",
+    "Synthesis verified report revisions, coverage and remediation IDs, ran git diff --check and compared src and historical tickets with the base. The locked offline tests/test_ticket_contracts.py rerun passed all 115 tests."
+  ],
+  "decisions": [
+    "Plan revision 1 authorizes opt-in schemas and offline examples. Retain the current flat ticket layout. Domain grouping, discovery and migration require separate consideration."
+  ],
+  "risks": [
+    "Cross-file consistency and approval authority require semantic checks. The CLI still reads explicit completion state. Fixture commits and remote links are illustrative.",
+    "After adoption, reassess compatibility before withdrawing v1 support."
+  ],
+  "gaps": [
+    "Fresh independent final classification and any additional coverage it requires.",
+    "Human review brief and linked pull request. All four required GitHub CI checks are pending.",
+    "Separate human approval of the reviewed change before merge."
+  ],
+  "metrics": {
+    "startedAt": "2026-12-15T12:09:07.889000+00:00",
+    "finishedAt": "2026-12-15T12:10:01.548059+00:00",
+    "elapsedSeconds": 53.659,
+    "tokens": 90977,
+    "tokenUsageSnapshotAt": "2026-12-15T12:09:32.543Z",
+    "tokenUsageSource": "Latest reported session total at capture, including cached input.",
+    "costUsd": "unavailable"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-structured-handoff",
+  "planRevision": 2,
+  "scope": "Record a local and CI check.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001"
+      ],
+      "checkIds": [
+        "V-001",
+        "V-002"
+      ],
+      "description": "Record the check and its inputs."
+    }
+  ],
+  "plannedChecks": [
+    {
+      "id": "V-001",
+      "criteriaIds": [
+        "AC-001"
+      ],
+      "method": "Inspect the local handoff."
+    },
+    {
+      "id": "V-002",
+      "criteriaIds": [
+        "AC-001"
+      ],
+      "method": "Verify the required CI run."
+    }
+  ]
+}

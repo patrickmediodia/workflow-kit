@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-structured-handoff",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "f289628727e1557a995a4c2d66d186c9a731148224bd6244951a1feabb9f1d96"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "b7292e25a48dc3f179a7a34c31f69ef3a10bfa4fedd1d74553bea0a863d762f9"
+      }
+    }
+  },
+  "classifier": {
+    "id": "independent-classifier-1",
+    "provider": "example-provider",
+    "model": "example-model",
+    "effort": "low"
+  },
+  "baseCommit": "cccccccccccccccccccccccccccccccccccccccc",
+  "headCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "approvedProfile": "standard",
+  "assessedProfile": "standard",
+  "route": "independent",
+  "outcome": "classified",
+  "rationale": "The added handoff is compatible.",
+  "requiredWork": [
+    "Record required CI and obtain human approval."
+  ],
+  "gaps": [
+    "Required CI is pending."
+  ],
+  "policy": [
+    {
+      "scope": "repository",
+      "path": "docs/workflow.md",
+      "commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+  ],
+  "reviewEvidence": [
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/independent.json",
+      "sha256": "cdb6e00125e24ccc1e995e468a645a5b77545d25254ea046bb0498ff0e887ec2"
+    }
+  ],
+  "metrics": {
+    "elapsedSeconds": 35,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

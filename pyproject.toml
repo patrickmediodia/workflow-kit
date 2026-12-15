@@ -18,7 +18,16 @@ requires = ["uv_build>=0.13.6,<0.14"]
 build-backend = "uv_build"
 
 [dependency-groups]
-dev = ["mypy>=1.19", "pytest>=9", "ruff>=0.14"]
+dev = [
+    "jsonschema>=4.23",
+    "mypy>=1.19",
+    "pytest>=9",
+    "referencing>=0.36",
+    "rfc3339-validator",
+    "rfc3986-validator>0.1.0",
+    "ruff>=0.14",
+    "types-jsonschema>=4.23",
+]
 
 [tool.ruff]
 line-length = 80
