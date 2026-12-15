@@ -1,0 +1,59 @@
+{
+ "reviewer": "council-b",
+ "attempt": 3,
+ "revision": "d4c7d397cdab9173294b5cdf91533ea78120e588",
+ "planRevision": 3,
+ "model": "claude-sonnet-5-5 (as stated by the environment; effort level not verifiable from inside the session)",
+ "verdict": "approved",
+ "criteria": {
+  "AC-001": "pass. Run 49342934293 on the frozen head: four jobs named Ruff format, Ruff lint, mypy, pytest, all success; PR #14 head equals the frozen revision. Reopening not tried (disclosed).",
+  "AC-002": "pass. Spot check: probe run 49336739461 (cd6a473) failed; PR #16 runs 49337954588 showed only pytest failing with the other three green. Workflow digest unchanged.",
+  "AC-003": "pass. Run 49342934293 job logs show uv sync --locked --python 3.14 then the same four commands as README. Matrix commands equal README lines.",
+  "AC-004": "pass (earlier evidence; workflow unchanged since 242c0a4). Probe P5 not repeated, per plan.",
+  "AC-005": "pass (earlier evidence, unchanged workflow; disclosed limits stand).",
+  "AC-006": "pass (earlier evidence, unchanged workflow; first main run is a post-merge follow-up).",
+  "AC-007": "pass. Run logs show Contents: read and Metadata: read, require-checksums true; workflow has contents: read only, SHA-pinned actions with version comments, uv 0.13.12, no pull_request_target or workflow_run.",
+  "AC-008": "pass. README covers when checks run, blocking states, PR can change its checks, file location, view/create/update commands, admin can turn off or change, direct push of a passed commit, force pushes not blocked. Text is byte-identical to the technical-plan readmeNote.",
+  "AC-009": "pass (earlier evidence). gate-evidence G1 to G4 and the direct push refusal; run 49336739461 confirmed failed.",
+  "AC-010": "pass (earlier evidence). Run 49337823476 shows three cancelled jobs; G5, G6, G8 recorded.",
+  "AC-011": "pass (earlier evidence). PR #16 merged into the throwaway base after four passes (gate-evidence G8).",
+  "AC-012": "pass. Ruleset 29497451 is active, bypass_actors empty, current_user_can_bypass never, four checks with integration 15368; conditions, rules, bypass and enforcement equal .github/rulesets/main.json (programmatic comparison). It is the only ruleset; rules/branches/main readable."
+ },
+ "unchangedClaims": {
+  "workflow": "confirmed. sha256 4ca83eec14e3ffbfb73e50c0d94d9ca144c0415512a157e8ebc3a4a771ead6cd; file last touched in 242c0a4, not changed since e85dddf.",
+  "rulesetFile": "confirmed. sha256 686f8795cd100d206de366f6127f95d6b5da0817976bc13e4366ee0272975ca3 equals the technical-plan value; last touched in aaaeb87.",
+  "liveRule": "confirmed. Rule matches its file; updated_at is 2026-12-15 00:43, not modified since creation."
+ },
+ "readmeNoteAccuracy": "Each sentence checked. Endpoints (GET rules/branches/{branch}, GET rulesets, POST rulesets, PUT rulesets/{id}) match GitHub REST docs, and PUT accepts every field in the file. Read-only commands and the POST form match the live rule. Docs say rules do not override each other, consistent with force pushes being allowed; a failing-commit direct push was refused (G4). Rewording changed no fact, requirement or result: the diffs only replace README commands with the project's checks.",
+ "findings": [
+  {
+   "id": "B-1",
+   "severity": "low",
+   "blocking": false,
+   "detail": "implementation-summary.json selfReview still says the README states a failure does not block merging, and its AC-008 result says README unchanged since 242c0a4. These are revision 1 statements, superseded by the README and attempt-3.json."
+  },
+  {
+   "id": "B-2",
+   "severity": "low",
+   "blocking": false,
+   "detail": "The README clause that a force-pushed commit must still have passed is supported by the direct push refusal (G4) and docs, not by a force push test."
+  },
+  {
+   "id": "B-3",
+   "severity": "info",
+   "blocking": false,
+   "detail": "Plan revision 3 approval was given in advance and relayed by the main session, as ticket.json records."
+  }
+ ],
+ "checksRun": [
+  "Fresh clone at the frozen revision; git diff --check: clean",
+  "uv sync --locked --python 3.14; ruff format --check (29 files), ruff check, mypy src tests, pytest (115 passed): all pass",
+  "Read-only gh: live rule, rulesets, run 49342934293 jobs and logs, PRs 14 to 16, issue 13, probe runs",
+  "JSON parse, links, README equals plan note, ticket history append-only, diff scope"
+ ],
+ "unverified": [
+  "The README PUT command was not run (forbidden); checked against docs only. The docs page did not state whether PUT replaces omitted fields; the file supplies all fields.",
+  "Three G1 refusals (attempt 3 correction) not independently counted from GitHub records.",
+  "Fork PR, reopening a PR, uv checksum failure, job interrupted by a newer commit, and first main run: not tried (disclosed)."
+ ]
+}

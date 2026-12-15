@@ -1,0 +1,63 @@
+{
+  "planRevision": 3,
+  "status": "Approved by the product owner with plan revision 2 on 2026-12-15. Revision 3 adds only the update endpoint, checked on 2026-12-15. Revision 1 research remains in git at 4afd316.",
+  "checkedOn": "2026-12-14",
+  "baseline": "Before revision 2: `main` has no branch protection or rulesets. The repository is public and user-owned, with one administrator. PR #14 is the only open PR. Its four checks come from the GitHub Actions app, ID 15368.",
+  "sources": [
+    {
+      "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets",
+      "finding": "Anyone with read access can view active rulesets."
+    },
+    {
+      "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets",
+      "finding": "Required checks must pass before changes reach the branch. Each can be tied to one app."
+    },
+    {
+      "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches",
+      "finding": "Classic protection exempts administrators by default."
+    },
+    {
+      "url": "https://docs.github.com/en/rest/repos/rules",
+      "finding": "Rulesets can be created, read and disabled through the API. Only accounts with write access to a ruleset see its bypass list. `PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}` updates one and needs administration write access. Listing the rulesets gives each ID. The branch view leaves out disabled rules."
+    },
+    {
+      "url": "https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks",
+      "finding": "Only success, skipped and neutral on the latest commit count as passing. A run skipped by a commit message stays pending and blocks."
+    },
+    {
+      "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/troubleshooting-rules",
+      "finding": "Checks match by job name only, so another workflow could report the same name."
+    },
+    {
+      "url": "https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request",
+      "finding": "The API returns 405 when a merge cannot be performed."
+    }
+  ],
+  "options": [
+    {
+      "question": "Which setting?",
+      "recommended": "A ruleset. It has no bypass by default, is publicly readable and can be created from JSON.",
+      "alternative": "Classic branch protection, with administrator enforcement turned on."
+    },
+    {
+      "question": "Who can bypass it?",
+      "recommended": "No one. Pausing the rule stays a separate, deliberate step.",
+      "alternative": "The owner. Quicker in an outage, but the only person who merges would not be blocked."
+    },
+    {
+      "question": "Must a PR be up to date with `main`?",
+      "recommended": "No. Updating changes an already reviewed commit. The `main` run shows combined breakage after merge.",
+      "alternative": "Yes. Catches combined breakage before merge, but each merge makes other PRs update and rerun."
+    },
+    {
+      "question": "Also require a PR and block force pushes?",
+      "recommended": "No. This goes beyond the requirement, and unpassed direct pushes are already refused.",
+      "alternative": "Yes. Also stops direct or forced pushes of commits that have passed."
+    },
+    {
+      "question": "How to keep it reviewable?",
+      "recommended": "Commit the JSON sent to GitHub.",
+      "alternative": "Describe it in the README only. No drift, but not exactly reproducible."
+    }
+  ]
+}

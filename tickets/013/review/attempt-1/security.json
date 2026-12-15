@@ -1,0 +1,141 @@
+{
+  "identity": "Claude Sonnet 5.5 (model ID claude-sonnet-5-5, as stated by the environment)",
+  "role": "independent security specialist",
+  "assignedSettings": "claude-sonnet-5-5 at high effort. The model ID is stated by the environment. The reviewer cannot verify the effort level from inside the session and does not claim it.",
+  "attempt": 1,
+  "ticket": "013",
+  "revision": "db9ca7a5435302d6afad8cd5aa132d7a40fd7aa4",
+  "baseRevision": "855a28258e19eb4d56a9d9042464ad31caf87c0a",
+  "planRevision": 1,
+  "verdict": "approved",
+  "scope": "Issue #13, ticket 013 plan revision 1. AC-007 in full, plus triggers and fork token behaviour, token permissions and checkout credentials, supply chain (both action SHAs, the pinned uv checksum, enforcement in the pinned setup-uv source), injection, cache and run isolation, concurrency, stated limits in the README, plan and PR, and secrets in committed evidence. Worked from a fresh clone at the frozen revision. No changes were made to GitHub, no workflows were rerun and no PRs or comments were opened. gh use was read-only.",
+  "checks": [
+    "Fresh clone checked out at the frozen revision. The diff against the base touches only .github/workflows/checks.yml, README.md and tickets/013. SHA-256 of the workflow file is 4ca83eec14e3ffbfb73e50c0d94d9ca144c0415512a157e8ebc3a4a771ead6cd, equal to the digest recorded in implement/ci-evidence.json.",
+    "Read the complete workflow file. Its triggers are pull_request and push to main only. The only permission is workflow-level contents: read. There is no secrets reference, no env block and no expression that uses contributor-controlled text.",
+    "gh api resolved actions/checkout v7.0.1 to 3d3c42e5aac5ba805825da76410c181273ba90b1 and astral-sh/setup-uv v10.4.2 to 36300bab3f61b84e19f32b6bd26b7897f3c7e951. Both repositories are the official non-fork repositories. Each tag is a published, non-draft, non-prerelease release and the latest release. Each commit is GitHub-verified and an ancestor of the default branch. The setup-uv release is flagged immutable. The checkout release is not.",
+    "gh api and gh release download for uv 0.13.12: the release is immutable. The release asset digest for uv-x86_64-unknown-linux-gnu.tar.gz, the published .sha256 file and a sha256sum of the downloaded archive all give 0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee.",
+    "Read src and the compiled dist/setup/index.cjs of setup-uv at the pinned SHA. The compiled code the runner executes has the same getIntrinsicChecksum, setupUv and validateChecksum logic as src.",
+    "Read src/git-auth-helper.ts and src/git-source-provider.ts of checkout at the pinned SHA. With persist-credentials false the finally block runs removeAuth, which removes the extraheader config, the includeIf entries and the credentials file in RUNNER_TEMP.",
+    "Read the full logs of PR run 49324015253 (frozen revision), 49323530400 and 49320606035 with gh run view --log. Saved logs were scanned for token permissions, checkout credential removal, the uv install, cache activity and step environments.",
+    "Compared the evidence file with live data: gh run view for runs 49320982772, 49321236812, 49321514572, 49321702534, 49321910646, 49322171898, 49322177786, 49322217400 and 49322232173. Event, conclusion, head commit and branch match ci-evidence.json. Job timings for 49322177786 match the stated note.",
+    "Read-only gh api on repository settings: public repository, default workflow permissions read, workflow approval of PR reviews disabled, fork PR approval policy first_time_contributors, no self-hosted runners, no secrets, no variables, no environments, no Actions caches, no branch protection and no rulesets.",
+    "Read the current GitHub documentation for the pull_request event, secure use of Actions, workflow concurrency and GitHub-hosted runner labels.",
+    "Pattern scan of the added lines in the diff against the base for token prefixes, private keys, passwords, email addresses and local paths. No credential, email address or local path was found. The only matches are the words token and permissions in prose."
+  ],
+  "criteria": {
+    "AC-007": {
+      "status": "pass",
+      "evidence": "contents: read is the only permission and is set at workflow level. No job overrides it. There is no secrets or env reference. The repository holds zero secrets, variables and environments. The checkout step sets persist-credentials: false and all four jobs in the frozen run log 'Removing auth' and 'Removing credentials config'. There is no pull_request_target or workflow_run trigger. Both actions are pinned to the full SHAs with version comments, and the SHAs resolve to the named releases in the official repositories. uv is the exact string 0.13.12, require-checksums is true and its bundled checksum equals the published one. Runs 49324015253, 49323530400 and 49320606035 each log GITHUB_TOKEN Permissions of Contents: read and Metadata: read in all four jobs.",
+      "reproduction": "sha256sum .github/workflows/checks.yml. gh api repos/actions/checkout/git/ref/tags/v7.0.1 and gh api repos/astral-sh/setup-uv/git/ref/tags/v10.4.2. gh api repos/astral-sh/uv/releases/tags/0.13.12 and compare the asset digest with 0bc2e0af... gh run view <runId> --log and grep for 'GITHUB_TOKEN Permissions', 'Removing auth', 'require-checksums' and 'Successfully installed uv'.",
+      "gaps": "The checksum failure path was not run. See the supply chain item."
+    },
+    "triggers": {
+      "status": "pass",
+      "evidence": "Only pull_request (default types: opened, synchronize, reopened) and push to main are used. GitHub documents that workflows triggered from forks get no secrets other than GITHUB_TOKEN, and that GITHUB_TOKEN is read-only in pull requests from forks. The repository is public, so no private-repository fork setting can raise this. Fork code runs with the workflow's contents: read token at most. The run step environment shows only UV_PYTHON_INSTALL_DIR, and the token is not exported to the shell. Fork approval policy is first_time_contributors. A push run on main uses the same read-only token.",
+      "reproduction": "Read the on: block. gh api repos/<repo> for visibility. gh api repos/<repo>/actions/permissions/workflow and .../fork-pr-contributor-approval. Read the 'Run the check' step header in the run log.",
+      "gaps": "A real fork PR was not exercised. Fork token behaviour rests on GitHub documentation. Approval for earlier contributors is automatic under the current policy, which is not a defect."
+    },
+    "token": {
+      "status": "pass",
+      "evidence": "The file's permissions (contents: read) match the log (Contents: read, Metadata: read, where Metadata is added by GitHub). The repository default is also read. In checkout v7.0.1 with persist-credentials false, the finally block calls removeAuth, which deletes the http extraheader config, the includeIf entries and the git-credentials file. The logs show these removals and 'Removing credentials config'. No later step has git credentials.",
+      "reproduction": "gh run view 49324015253 --log, then grep 'GITHUB_TOKEN Permissions' -A3 and 'Removing'. Read src/git-source-provider.ts (finally block) and src/git-auth-helper.ts (removeToken) in the checkout tarball at the pinned SHA.",
+      "gaps": "The token's absence from process memory and from the runner's own files was not tested."
+    },
+    "supplyChain": {
+      "status": "pass",
+      "evidence": "Both SHAs belong to the named releases in actions/checkout and astral-sh/setup-uv, both are the latest releases and are on the main branch history. The pinned uv checksum equals the value in the uv release (asset digest, .sha256 file and my own download). It also equals the setup-uv known-checksums.json entry x86_64-unknown-linux-gnu-0.13.12. In the pinned source with require-checksums true, getIntrinsicChecksum throws if neither the checksum input nor the bundled table has a 64-hex value, so a missing checksum stops the job before any download. The result is passed to validateChecksum, which uses the provided value first, hashes the file with SHA-256 and throws on a mismatch before extraction. A manifest checksum is used only when the manifest is custom, so a tampered default manifest cannot override it. The version is exact, so resolution makes no network lookup. The tool-cache lookup uses the name uv-<checksum>, so a stock cache entry named uv does not match, and the log shows the tool path /opt/hostedtoolcache/uv-0bc2e0af.../0.13.12 after a fresh download. setup-uv adds its directory to PATH last, which puts it first. The runner is GitHub-hosted with no self-hosted runners, so a persisted tool cache entry cannot carry an unverified binary. The download goes through the Astral mirror with a GitHub fallback, and the checksum covers both.",
+      "reproduction": "gh api repos/astral-sh/setup-uv/tarball/36300bab3f61b84e19f32b6bd26b7897f3c7e951. Read src/setup-uv.ts, src/download/download-version.ts and src/download/checksum/checksum.ts, and compare them with the same functions in dist/setup/index.cjs. gh release download 0.13.12 -R astral-sh/uv -p 'uv-x86_64-unknown-linux-gnu.tar.gz*' then sha256sum.",
+      "gaps": "The mismatch and missing-checksum failures were not executed. They are confirmed by reading source and compiled output, not by a run. Which uv binary ran each command is inferred from PATH order and not printed in the log. Locked PyPI packages were not audited. uv.lock holds 266 sha256 hashes and uv sync --locked uses them."
+    },
+    "injection": {
+      "status": "pass",
+      "evidence": "The only expressions are github.workflow, github.event.pull_request.number (an integer), github.run_id (an integer), matrix.name and matrix.command. The matrix is fixed text in the workflow file. No PR title, body, branch name or head_ref is used anywhere. The only run: lines are fixed uv commands, and the one expression inside run: is matrix.command, which is static. Job names come from the static matrix.",
+      "reproduction": "grep -n '\\${{' .github/workflows/checks.yml.",
+      "gaps": "None for the file as committed. A PR can edit the file itself, which is a documented limit."
+    },
+    "isolation": {
+      "status": "pass",
+      "evidence": "enable-cache is explicitly false (the default auto would enable it on hosted runners). The logs show no cache restore or save step. The repository has zero Actions caches. The workflow uses no upload-artifact, download-artifact, outputs or cache action, so nothing passes from a PR run to a main run. A PR run does not share a concurrency group with a main run, and a PR-scoped cache could not be read by main. Each job runs on a fresh hosted VM.",
+      "reproduction": "gh api repos/<repo>/actions/caches. grep -i cache in the run log. Read the steps list.",
+      "gaps": "The first main run is not yet visible. It can only be seen after merge."
+    },
+    "concurrency": {
+      "status": "pass",
+      "evidence": "The group is Checks-<PR number> for pull_request and Checks-<run_id> otherwise. PR numbers are unique per repository, so a normal PR cannot reach another PR's group. Run IDs are unique and in a different numeric range, so a push to main never shares a group with a PR or another push. Run 49322177786 shows the same-PR cancellation, and the overlapping push runs 49322171898 and 49322217400 both completed. cancel-in-progress is scoped to that group.",
+      "reproduction": "gh run view 49322177786 --json conclusion,jobs and compare with the creation time of 49322232173. Read the concurrency block.",
+      "gaps": "A job stopped midway was not observed, as the brief discloses. That is an AC-005 gap, not a security gap. A PR that edits its own workflow can set any group. See finding F-2."
+    },
+    "limits": {
+      "status": "pass",
+      "evidence": "The README says CI runs on every PR and every push to main, names all four checks, says a failing check does not block merging and says a PR can change the workflow under .github/ and so its own checks, with a request to review any change there. The repository has no branch protection and no rulesets, so the README statement is true today. The plan lists what the checks do not protect against, including that PR code runs on a runner with network access, that results can be missing, and that pins do not update themselves. The PR description repeats that failures do not block merging and that a PR can change its own workflow. None of the documents, evidence or the PR claims that the checks protect main or block unsafe PRs.",
+      "reproduction": "git diff 855a282 HEAD -- README.md. gh pr view 14 --json body. gh api repos/<repo>/branches/main/protection and .../rulesets.",
+      "gaps": "See F-1 for a small inaccuracy in the PR description."
+    },
+    "evidenceHygiene": {
+      "status": "pass",
+      "evidence": "ci-evidence.json, implementation-summary.json, ticket.json and the plan files contain run IDs, commit SHAs, check results, short log excerpts and a file digest. They contain no token, key, email address, local path or other sensitive data. Run logs mask the token as ***.",
+      "reproduction": "git diff 855a282 HEAD | grep '^+' with a pattern for token prefixes, keys, emails and paths.",
+      "gaps": "Log excerpts held outside the repository were not reviewed."
+    }
+  },
+  "findings": [
+    {
+      "id": "F-1",
+      "severity": "low",
+      "blocking": false,
+      "title": "PR description understates the trigger",
+      "detail": "The PR description says the workflow runs on pull requests to main and does not mention the push trigger. The file has no branch filter on pull_request, so it runs on a PR against any base branch, and it also runs on pushes to main. The README states this correctly. This does not weaken any protection.",
+      "recommendation": "Correct the sentence when the PR is marked ready."
+    },
+    {
+      "id": "F-2",
+      "severity": "low",
+      "blocking": false,
+      "title": "A PR that edits the workflow can pick its own concurrency group",
+      "detail": "Concurrency groups are repository-wide. A PR that changes the group line could use the group of an in-progress main run, whose run ID is public, and cancel that run. This needs an edited workflow, so it is within the documented limit that a PR can change its own checks. It cannot write to the repository. A normal PR with the file as committed cannot do this. It was not exercised, as a test would need an extra PR and a main run.",
+      "recommendation": "Optional. Keep review of .github/ changes mandatory and consider requiring approval for all outside contributors. The README may mention that this also affects runs on main."
+    },
+    {
+      "id": "F-3",
+      "severity": "info",
+      "blocking": false,
+      "title": "actionlint 1.7.12 warning on ubuntu-26.04 is a stale label list",
+      "detail": "actionlint 1.7.12 is the latest release and does not know the label. GitHub's runner documentation lists ubuntu-26.04 for public repositories, the logs show the GitHub-hosted image ubuntu-26.04 version 20261129.15.1, and the repository has no self-hosted runners that could answer to the label. This is not a defect.",
+      "recommendation": "None."
+    },
+    {
+      "id": "F-4",
+      "severity": "info",
+      "blocking": false,
+      "title": "Run 49322177786 is cancelled with four successful jobs",
+      "detail": "Its jobs finished between 15:29:03Z and 15:29:11Z and the run that replaced it was created at 15:29:10Z, so the cancellation is consistent with the group working. It proves replacement of a run by a newer commit but not a job stopped midway. The gap is disclosed in the evidence.",
+      "recommendation": "None for security."
+    },
+    {
+      "id": "F-5",
+      "severity": "info",
+      "blocking": false,
+      "title": "Optional hardening",
+      "detail": "Could set download-from-astral-mirror: false to remove a download host, although the checksum is enforced either way. Could turn on the repository setting that requires actions to be pinned by SHA (sha_pinning_required is false). Could print uv --version in the sync step. Could add a scheduled update process for the pins, since pins do not update themselves, as the plan notes. None of these affects the verdict.",
+      "recommendation": "Consider in later tickets."
+    }
+  ],
+  "gaps": [
+    "The uv checksum mismatch and missing-checksum paths were read from the pinned source and compiled output and not run.",
+    "Real fork PR behaviour, reopening a PR and the first main run were not exercised. Fork token behaviour is taken from GitHub documentation.",
+    "No job stopped midway by a newer commit was observed. This is an AC-005 evidence gap that does not affect the security verdict.",
+    "Which uv binary ran is inferred from PATH order, because the log does not print a version in the sync step.",
+    "Whether the runner exposes the token or other credentials to PR code by other means was not tested.",
+    "The reviewer cannot verify its own effort level."
+  ],
+  "sources": [
+    "Repository at the frozen revision: .github/workflows/checks.yml, README.md, AGENTS.md, docs/workflow.md, docs/roadmap.md, tickets/013/plan.md, tickets/013/plan/*.json, tickets/013/ticket.json, tickets/013/implement/*.json",
+    "Pull request 14 description, runs 49324015253, 49323530400 and 49320606035 with full logs, and the defect PR runs listed in the brief, read with gh run view",
+    "actions/checkout v7.0.1 release, tag and source at 3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "astral-sh/setup-uv v10.4.2 release, tag, source and dist at 36300bab3f61b84e19f32b6bd26b7897f3c7e951",
+    "astral-sh/uv release 0.13.12: asset digest, published .sha256 file and downloaded archive",
+    "GitHub documentation: events that trigger workflows (pull_request), secure use reference, workflow syntax (concurrency), GitHub-hosted runners",
+    "Repository settings read with gh api: visibility, Actions permissions, fork approval policy, runners, secrets, variables, environments, caches, branch protection, rulesets",
+    "actions/runner-images repository listing for Ubuntu 26.04"
+  ]
+}

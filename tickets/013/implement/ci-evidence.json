@@ -1,0 +1,369 @@
+{
+  "ticket": "013",
+  "issue": 13,
+  "pullRequests": {
+    "main": "https://github.com/patrickmediodia/workflow-kit/pull/14",
+    "defect": {
+      "url": "https://github.com/patrickmediodia/workflow-kit/pull/15",
+      "title": "Do not merge: temporary CI defect probes for #13",
+      "state": "closed without merging",
+      "branch": "013-ci-probe (deleted)",
+      "note": "Commits f1a03c2, bf12ed0, 71047b8, 4cb60a5, 8dae4af, f7db76c and 3972ee1 sit on top of de69d1f. The net change from de69d1f to 3972ee1 is one line of the workflow trigger. None of it is on PR #14 or main."
+    }
+  },
+  "howToVerify": "Run `gh run view <runId> --json conclusion,event,headSha,jobs` for any run ID below, or open its URL. Run logs and the PR #15 commits may expire or be pruned; this file records what was read on 2026-12-14.",
+  "workflowFile": {
+    "path": ".github/workflows/checks.yml",
+    "sha256": "4ca83eec14e3ffbfb73e50c0d94d9ca144c0415512a157e8ebc3a4a771ead6cd",
+    "recomputedWith": "sha256sum on the file at 242c0a4 and at branch head de69d1f",
+    "workflowContent": {
+      "mainPrRunAndP1ToP5": "The workflow blob at commits de69d1f, f1a03c2, bf12ed0, 71047b8, 4cb60a5 and 8dae4af has the same SHA-256 as the branch file. The tested content is identical to the branch's.",
+      "P6": "Commits f7db76c and 3972ee1 have SHA-256 44058487ca1659f06988fbffde7ca34b06cc49952130851577138573019faeb6. The only difference is the push trigger line: branches: [main, 013-ci-probe] instead of branches: [main]. P6 therefore used a probe-only trigger, not the branch's file."
+    }
+  },
+  "runnerAndTools": {
+    "runnerImage": "ubuntu-26.04 version 20261129.15.1 (Ubuntu 26.04.1 LTS), runner 2.338.2",
+    "tokenPermissions": "Contents: read; Metadata: read",
+    "uv": "0.13.12",
+    "requireChecksums": "true",
+    "python": "CPython 3.14.4 at /usr/bin/python3.14 (the runner's system Python; the local run used 3.14.10)",
+    "pytest": "115 passed"
+  },
+  "uvChecksum": {
+    "action": "astral-sh/setup-uv v10.4.2 at 36300bab3f61b84e19f32b6bd26b7897f3c7e951",
+    "setting": "require-checksums: true",
+    "whatTheSourceDoes": "action.yml describes the input as requiring a SHA-256 checksum bundled with setup-uv or supplied through the checksum input. In src/setup-uv.ts, when the input is true, getIntrinsicChecksum (src/download/download-version.ts) takes the checksum input or the bundled entry for x86_64-unknown-linux-gnu-0.13.12 in src/download/checksum/known-checksums.json and throws if none exists or if it is not 64 hex characters. downloadArtifact then calls validateChecksum (src/download/checksum/checksum.ts) after the download, which hashes the file with SHA-256 and throws 'Checksum for <path> did not match <checksum>.' on a mismatch, before extraction. The tool-cache name also includes the checksum.",
+    "observedInRun": "The log shows require-checksums: true, a download of uv-x86_64-unknown-linux-gnu.tar.gz from version 0.13.12, a tool path containing 0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee and 'Successfully installed uv version 0.13.12'. That hash equals the bundled entry for x86_64-unknown-linux-gnu-0.13.12 in known-checksums.json at the pinned SHA, which is consistent with the bundled checksum being used. There is no separate 'verified' line in the log.",
+    "notObserved": "A missing or mismatched checksum was never triggered in a run, so failure of the install step in that case is established from the source only."
+  },
+  "runs": {
+    "main-pr-run": {
+      "commit": "de69d1f",
+      "commitFull": "de69d1fad8a3e731c6bf5c888bfebc181aa4de35",
+      "event": "pull_request",
+      "runId": "49320606035",
+      "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49320606035",
+      "runConclusion": "success",
+      "createdAt": "2026-12-14T15:21:40Z",
+      "checks": {
+        "Ruff format": "success",
+        "Ruff lint": "success",
+        "mypy": "success",
+        "pytest": "success"
+      },
+      "failingSteps": {},
+      "skippedSteps": {},
+      "excerpt": [
+        "Runner image: ubuntu-26.04, version 20261129.15.1, Ubuntu 26.04.1 LTS",
+        "GITHUB_TOKEN Permissions: Contents: read; Metadata: read",
+        "Install uv: version: 0.13.12; require-checksums: true; Successfully installed uv version 0.13.12",
+        "Install the locked environment: uv sync --locked --python 3.14; Using CPython 3.14.4 interpreter at: /usr/bin/python3.14; Resolved 25 packages",
+        "Commands as run: uv run --locked ruff format --check . (28 files already formatted); uv run --locked ruff check . (All checks passed!); uv run --locked mypy src tests (Success: no issues found in 9 source files); uv run --locked pytest (115 passed in 8.72s, Python 3.14.4)"
+      ],
+      "note": "Pull request #14, draft. Pull request runs with the same workflow content as the branch (this is the branch head)."
+    },
+    "P1": {
+      "commit": "f1a03c2",
+      "commitFull": "f1a03c24922e8c10c5c93e0dae8599ba2bf6041b",
+      "event": "pull_request",
+      "runId": "49320982772",
+      "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49320982772",
+      "runConclusion": "failure",
+      "createdAt": "2026-12-14T15:23:26Z",
+      "checks": {
+        "Ruff format": "failure",
+        "Ruff lint": "success",
+        "mypy": "success",
+        "pytest": "success"
+      },
+      "failingSteps": {
+        "Ruff format": [
+          "Run the check"
+        ]
+      },
+      "skippedSteps": {
+        "Ruff format": [
+          "Post Install uv"
+        ]
+      },
+      "excerpt": [
+        "1 file would be reformatted, 28 files already formatted",
+        "Process completed with exit code 1."
+      ],
+      "note": "Probe adds tests/test_ci_probe.py with a formatting defect only."
+    },
+    "P2": {
+      "commit": "bf12ed0",
+      "commitFull": "bf12ed03bef7e481db3c962196950620c89f978f",
+      "event": "pull_request",
+      "runId": "49321236812",
+      "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49321236812",
+      "runConclusion": "failure",
+      "createdAt": "2026-12-14T15:24:37Z",
+      "checks": {
+        "Ruff format": "success",
+        "Ruff lint": "failure",
+        "mypy": "success",
+        "pytest": "success"
+      },
+      "failingSteps": {
+        "Ruff lint": [
+          "Run the check"
+        ]
+      },
+      "skippedSteps": {
+        "Ruff lint": [
+          "Post Install uv"
+        ]
+      },
+      "excerpt": [
+        "Found 1 error. [*] 1 fixable with `--fix`. (unused import os)",
+        "Process completed with exit code 1."
+      ],
+      "note": "Probe changes tests/test_ci_probe.py to add a lint defect only."
+    },
+    "P3": {
+      "commit": "71047b8",
+      "commitFull": "71047b8293c8a2ea513f6ca236c86b2900a795cc",
+      "event": "pull_request",
+      "runId": "49321514572",
+      "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49321514572",
+      "runConclusion": "failure",
+      "createdAt": "2026-12-14T15:25:52Z",
+      "checks": {
+        "Ruff format": "success",
+        "Ruff lint": "success",
+        "mypy": "failure",
+        "pytest": "success"
+      },
+      "failingSteps": {
+        "mypy": [
+          "Run the check"
+        ]
+      },
+      "skippedSteps": {
+        "mypy": [
+          "Post Install uv"
+        ]
+      },
+      "excerpt": [
+        "tests/test_ci_probe.py:3: error: Incompatible types in assignment (expression has type \"str\", variable has type \"int\")  [assignment]",
+        "Found 1 error in 1 file (checked 10 source files)",
+        "Process completed with exit code 1."
+      ],
+      "note": "Probe changes tests/test_ci_probe.py to add a type defect only."
+    },
+    "P4": {
+      "commit": "4cb60a5",
+      "commitFull": "4cb60a5b5aad9d7f113f63872b9fbd693162ac70",
+      "event": "pull_request",
+      "runId": "49321702534",
+      "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49321702534",
+      "runConclusion": "failure",
+      "createdAt": "2026-12-14T15:26:44Z",
+      "checks": {
+        "Ruff format": "success",
+        "Ruff lint": "success",
+        "mypy": "success",
+        "pytest": "failure"
+      },
+      "failingSteps": {
+        "pytest": [
+          "Run the check"
+        ]
+      },
+      "skippedSteps": {
+        "pytest": [
+          "Post Install uv"
+        ]
+      },
+      "excerpt": [
+        "FAILED tests/test_ci_probe.py::test_probe_fails - AssertionError: assert 'ACTUAL' == 'expected'",
+        "1 failed, 115 passed in 8.67s",
+        "Process completed with exit code 1."
+      ],
+      "note": "Probe adds a failing test only."
+    },
+    "P5": {
+      "commit": "8dae4af",
+      "commitFull": "8dae4af1c2769117dac2d4be38a582327efdef2e",
+      "event": "pull_request",
+      "runId": "49321910646",
+      "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49321910646",
+      "runConclusion": "failure",
+      "createdAt": "2026-12-14T15:27:41Z",
+      "checks": {
+        "Ruff format": "failure",
+        "Ruff lint": "failure",
+        "mypy": "failure",
+        "pytest": "failure"
+      },
+      "failingSteps": {
+        "Ruff format": [
+          "Install the locked environment"
+        ],
+        "Ruff lint": [
+          "Install the locked environment"
+        ],
+        "mypy": [
+          "Install the locked environment"
+        ],
+        "pytest": [
+          "Install the locked environment"
+        ]
+      },
+      "skippedSteps": {
+        "Ruff format": [
+          "Run the check",
+          "Post Install uv"
+        ],
+        "Ruff lint": [
+          "Run the check",
+          "Post Install uv"
+        ],
+        "mypy": [
+          "Run the check",
+          "Post Install uv"
+        ],
+        "pytest": [
+          "Run the check",
+          "Post Install uv"
+        ]
+      },
+      "excerpt": [
+        "error: The lockfile at `uv.lock` needs to be updated, but `--locked` was provided.",
+        "cause: Requirements for `workflow-kit==0.1.0.dev0` changed from `typer>=0.20` to `typer>=0.21`",
+        "hint: To update the lockfile, run `uv lock`.",
+        "Process completed with exit code 1."
+      ],
+      "note": "Probe changes typer>=0.20 to typer>=0.21 in pyproject.toml without updating uv.lock and removes the earlier probe test file. The excerpt is the same in all four jobs."
+    },
+    "P6-commit-A-push": {
+      "commit": "f7db76c",
+      "commitFull": "f7db76c55399da779e358c5cf7f5a95cd0a08288",
+      "event": "push",
+      "runId": "49322171898",
+      "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49322171898",
+      "runConclusion": "success",
+      "createdAt": "2026-12-14T15:28:53Z",
+      "checks": {
+        "Ruff format": "success",
+        "Ruff lint": "success",
+        "mypy": "success",
+        "pytest": "success"
+      },
+      "failingSteps": {},
+      "skippedSteps": {},
+      "excerpt": [
+        "All four jobs concluded success by 15:29:13Z."
+      ],
+      "note": "Trigger difference: this commit adds the probe branch to the push trigger (branches: [main, 013-ci-probe]) so that push runs exist on a non-main branch. It also reverts the P5 pyproject.toml change. The workflow file therefore differs from the branch's (see workflowContent)."
+    },
+    "P6-commit-A-pull-request": {
+      "commit": "f7db76c",
+      "commitFull": "f7db76c55399da779e358c5cf7f5a95cd0a08288",
+      "event": "pull_request",
+      "runId": "49322177786",
+      "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49322177786",
+      "runConclusion": "cancelled",
+      "createdAt": "2026-12-14T15:28:55Z",
+      "checks": {
+        "Ruff format": "success",
+        "Ruff lint": "success",
+        "mypy": "success",
+        "pytest": "success"
+      },
+      "failingSteps": {},
+      "skippedSteps": {},
+      "excerpt": [
+        "Run conclusion cancelled; all four jobs concluded success (Ruff lint 15:29:03Z, Ruff format 15:29:10Z, mypy 15:29:11Z, pytest 15:29:09Z)."
+      ],
+      "note": "The run was superseded by run 49322232173, created at 15:29:10Z, when the second commit reached the same PR. All four jobs had already concluded success by 15:29:11Z, so this shows the run being replaced, not a job stopped midway. It is weak evidence of cancellation of a job in progress. Better evidence may come from later pushes to PR #14."
+    },
+    "P6-commit-B-push": {
+      "commit": "3972ee1",
+      "commitFull": "3972ee13fa27d4ddff8daf1e3ebbd814aeca252a",
+      "event": "push",
+      "runId": "49322217400",
+      "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49322217400",
+      "runConclusion": "success",
+      "createdAt": "2026-12-14T15:29:07Z",
+      "checks": {
+        "Ruff format": "success",
+        "Ruff lint": "success",
+        "mypy": "success",
+        "pytest": "success"
+      },
+      "failingSteps": {},
+      "skippedSteps": {},
+      "excerpt": [
+        "All four jobs concluded success by 15:29:29Z."
+      ],
+      "note": "Created 15:29:07Z while push run 49322171898 (created 15:28:53Z) was still in progress; that earlier push run was not cancelled and also completed with success. Both push runs are in separate concurrency groups (run ID)."
+    },
+    "P6-commit-B-pull-request": {
+      "commit": "3972ee1",
+      "commitFull": "3972ee13fa27d4ddff8daf1e3ebbd814aeca252a",
+      "event": "pull_request",
+      "runId": "49322232173",
+      "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49322232173",
+      "runConclusion": "success",
+      "createdAt": "2026-12-14T15:29:10Z",
+      "checks": {
+        "Ruff format": "success",
+        "Ruff lint": "success",
+        "mypy": "success",
+        "pytest": "success"
+      },
+      "failingSteps": {},
+      "skippedSteps": {},
+      "excerpt": [
+        "All four jobs concluded success by 15:29:30Z."
+      ],
+      "note": "The newest commit on PR #15 got all four results."
+    }
+  },
+  "criteria": {
+    "AC-001": {
+      "status": "pass",
+      "evidence": "Run 49320606035 on de69d1f: four checks named Ruff format, Ruff lint, mypy and pytest, all success, event pull_request. Runs for P1 to P6 also show the four names on each opened or updated PR. Reopening a pull request was not exercised."
+    },
+    "AC-002": {
+      "status": "pass",
+      "evidence": "P1 Ruff format only (49320982772); P2 Ruff lint only (49321236812); P3 mypy only (49321514572); P4 pytest only (49321702534). In each, the named check failed at Run the check and the other three succeeded."
+    },
+    "AC-003": {
+      "status": "pass",
+      "evidence": "Main PR run logs show uv sync --locked --python 3.14 and then the four checks in each job. The workflow commands matched the project's check commands in TASK-001 to TASK-003."
+    },
+    "AC-004": {
+      "status": "pass",
+      "evidence": "P5 (49321910646): all four checks failed at Install the locked environment with the --locked lockfile error, and Run the check was skipped in each."
+    },
+    "AC-005": {
+      "status": "gap",
+      "evidence": "The workflow's concurrency group is keyed on the PR number for pull_request events and on the run ID otherwise. P6 shows a superseded PR run (49322177786, cancelled) and a newest-commit run with four results (49322232173). All four jobs of the superseded run had already succeeded, so a job stopped midway was not observed. Different groups for other PRs and for main were not exercised against a second PR.",
+      "remaining": "Further evidence may come from the next pushes to PR #14, visible on the PR."
+    },
+    "AC-006": {
+      "status": "partial",
+      "evidence": "Two push runs on the probe branch, 49322171898 (15:28:53Z) and 49322217400 (15:29:07Z), overlapped and both completed with success, so the later push did not cancel the earlier one. This used a probe-only trigger.",
+      "remaining": "The first run on main after merge is a follow-up, not a condition for merging."
+    },
+    "AC-007": {
+      "status": "pass",
+      "evidence": "Static file inspection in the implementation summary; token permissions Contents: read and Metadata: read in the run log; uv 0.13.12 and require-checksums: true in the log. Checksum failure behavior is from source only (see uvChecksum)."
+    },
+    "AC-008": {
+      "status": "pass",
+      "evidence": "README note inspected in TASK-003; README.md unchanged since 242c0a4."
+    }
+  },
+  "gaps": [
+    "AC-005: no run showed a job stopped midway by a newer commit. Run 49322177786 was cancelled only after its jobs had succeeded.",
+    "AC-006: the first run on main after merge is not yet seen. The probe pushes used a workflow with an added trigger branch.",
+    "uv checksum: a missing or mismatched checksum was not run; it is established from the pinned source only.",
+    "Reopening a pull request was not exercised.",
+    "Logs and PR #15 content may expire; the run IDs and commit SHAs are recorded so they can be re-checked while available."
+  ]
+}

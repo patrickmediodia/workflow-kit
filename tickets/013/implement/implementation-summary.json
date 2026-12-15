@@ -1,0 +1,78 @@
+{
+  "attempt": 1,
+  "taskIds": [
+    "TASK-001",
+    "TASK-002",
+    "TASK-003",
+    "TASK-004",
+    "TASK-005",
+    "TASK-006"
+  ],
+  "outputs": [
+    ".github/workflows/checks.yml",
+    "README.md",
+    "tickets/013/implement/ci-evidence.json"
+  ],
+  "decisions": [
+    "Created the workflow exactly as in plan revision 1; the file text is identical to the fenced YAML block in plan.md and to workflowFile.lines in plan/technical-plan.json.",
+    "Re-checked both action pins with read-only gh api before writing: actions/checkout v7.0.1 resolves to 3d3c42e5aac5ba805825da76410c181273ba90b1 and astral-sh/setup-uv v10.4.2 resolves to 36300bab3f61b84e19f32b6bd26b7897f3c7e951. Both match the plan.",
+    "Added one paragraph under Check a change in the README covering when CI runs, the four check names, the sync step, that a failure does not block merging and that a PR can change its own checks. The commands and links are unchanged.",
+    "Opened draft PR #14 and read the logs of run 49320606035 (four passes on de69d1f). The runner image is ubuntu-26.04 (version 20261129.15.1), so that label is valid. The token had Contents: read and Metadata: read. uv 0.13.12 installed with require-checksums: true. Python was CPython 3.14.4 from the runner and pytest passed 115 tests.",
+    "Ran the defect probes on temporary PR #15 (P1 to P6), then closed it without merging and deleted its branch. P1 to P5 used the same workflow content as the branch. P6 added the probe branch to the push trigger, so it used a different workflow file. All run IDs, commits, results and excerpts are in implement/ci-evidence.json.",
+    "Read the pinned setup-uv source at 36300bab3f61b84e19f32b6bd26b7897f3c7e951. With require-checksums: true it needs a bundled or supplied SHA-256 checksum and fails the install if none exists or if the downloaded archive does not match. The run log shows the bundled checksum for 0.13.12 in the tool path but no separate verified line. A missing or mismatched checksum was not run."
+  ],
+  "deviations": [
+    "The Python on the runner was 3.14.4, not the 3.14.10 used in the local checks. Both satisfy the 3.14 request.",
+    "P6 needed a probe-only change to the push trigger, so its workflow file differs from the branch's by that one line.",
+    "Run 49322177786 in P6 has conclusion cancelled, but all four of its jobs had succeeded before the superseding run was created. It does not show a job stopped midway."
+  ],
+  "workflowSha256": "4ca83eec14e3ffbfb73e50c0d94d9ca144c0415512a157e8ebc3a4a771ead6cd",
+  "selfReview": "Read the diff against AC-003, AC-007 and AC-008. AC-003: every job runs uv sync --locked --python 3.14 and then its matrix command, and each matrix command matches the project's check command character for character. AC-007: contents: read is the only permission, there are no secrets, checkout sets persist-credentials: false, there is no pull_request_target or workflow_run trigger, both actions use full SHAs with version comments, uv is pinned to 0.13.12 with require-checksums and caching is off. AC-008: the README states when CI runs, names all four checks, and says a failure does not block merging and a PR can change its own checks. No fixes were needed.",
+  "results": {
+    "AC-003": "Pass. Run logs show uv sync --locked --python 3.14 then each of the four checks.",
+    "AC-007": "Pass. Token permissions Contents: read and Metadata: read, uv 0.13.12 and require-checksums: true in the log. Checksum failure behavior is from source only.",
+    "AC-008": "Pass. README text inspected; unchanged since 242c0a4.",
+    "AC-001": "Pass. Run 49320606035: four named checks, all success.",
+    "AC-002": "Pass. P1 to P4 each failed only the named check.",
+    "AC-004": "Pass. P5 failed all four checks at the sync step and skipped the check commands.",
+    "AC-005": "Gap. A superseded PR run and a newest-commit run with four results were seen, but no job was observed stopped midway.",
+    "AC-006": "Partial. Two overlapping push runs on the probe branch both completed. The first run on main after merge is a follow-up."
+  },
+  "checks": [
+    "gh api tag check: both SHAs match their release tags",
+    "uv sync --locked --python 3.14: passed (24 packages checked)",
+    "uv run --locked ruff format --check .: passed (28 files already formatted)",
+    "uv run --locked ruff check .: passed",
+    "uv run --locked mypy src tests: passed (no issues in 9 source files)",
+    "uv run --locked pytest: 115 passed on Python 3.14.10",
+    "Workflow commands match the project's check commands character for character",
+    "git diff --check: clean",
+    "actionlint 1.7.12 (linux amd64, archive verified against the published checksums, run once from the scratchpad and not added to the project): one finding, runs-on: label \"ubuntu-26.04\" is unknown to this actionlint version [runner-label]. No other findings. The workflow was not changed to silence it. Whether GitHub provides this runner is confirmed only by the PR run (TASK-004).",
+    "Main PR run 49320606035 on de69d1f: Ruff format, Ruff lint, mypy and pytest all success",
+    "P1 to P6 runs recorded; each run ID, commit, event and result was re-read with gh",
+    "Workflow SHA-256 4ca83eec... recomputed; matches at de69d1f and P1 to P5 commits"
+  ],
+  "pending": [
+    "Post-merge: confirm the first run on main starts and passes (AC-006 follow-up). Not a condition for merging.",
+    "AC-005 gap: further evidence of a run replaced while in progress may come from the next pushes to PR #14."
+  ],
+  "reviewInputs": {
+    "planRevision": 1,
+    "baseCommit": "31f7d68",
+    "implementationRevision": "The commit that adds .github/workflows/checks.yml and the README note.",
+    "paths": [
+      ".github/workflows/checks.yml",
+      "README.md",
+      "tickets/013/plan.md",
+      "tickets/013/plan/",
+      "tickets/013/implement/implementation-summary.json",
+      "tickets/013/implement/ci-evidence.json"
+    ]
+  },
+  "gaps": [
+    "AC-005: no job was seen stopped midway by a newer commit.",
+    "AC-006: the first run on main after merge is not yet seen.",
+    "uv checksum: a missing or mismatched checksum was not run; the behavior is from the pinned source only.",
+    "Reopening a pull request was not exercised."
+  ]
+}

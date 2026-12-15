@@ -1,0 +1,105 @@
+{
+  "reviewer": "security specialist (attempt 2)",
+  "attempt": 2,
+  "revision": "e85dddfa6c9253b62eb1358721cac69d02bd1a9d",
+  "planRevision": 2,
+  "settingsNote": "Assigned claude-sonnet-5-5 at high effort. The environment states the model ID claude-sonnet-5-5. The effort level could not be verified from inside the session and is not claimed.",
+  "scope": "Merge rule and live state, ways around it, workflow (AC-007), README apply command and committed evidence. Read-only: a fresh clone at the frozen revision, read-only gh api and gh run calls, public source of the pinned actions. Nothing on GitHub was changed.",
+  "verdict": "approved",
+  "verdictReason": "No confirmed defect and no missing required evidence. Four non-blocking findings and the disclosed limits remain.",
+  "results": [
+    {
+      "item": "Merge rule: live equals file, active on main only, no bypass, GitHub Actions only, nothing left over",
+      "result": "pass",
+      "evidence": "Ruleset 29497451 compared field by field with .github/rulesets/main.json: name, target, enforcement, bypass_actors, conditions and rules are identical. enforcement active, include refs/heads/main only, bypass_actors empty, current_user_can_bypass 'never'. The four contexts each carry integration_id 15368, and apps/github-actions returns id 15368. rules/branches/main returns the rule. It is the only ruleset (includes_parents too); no branch protection exists; no 013-gate branches or tags remain; main is still 855a282. The rule has no pull_request, non_fast_forward or deletion rule, as the plan says.",
+      "reproduce": "gh api repos/{owner}/{repo}/rulesets/29497451; gh api repos/{owner}/{repo}/rulesets; gh api apps/github-actions --jq .id; gh api repos/{owner}/{repo}/git/matching-refs/heads/013",
+      "gap": "A live rule can be edited after this read; it is a point-in-time result."
+    },
+    {
+      "item": "Probe evidence against GitHub records",
+      "result": "pass",
+      "evidence": "Runs 49336739461, 49336985630, 49337172538, 49337329518, 49337823476, 49337954588 and 49338136321 match gate-evidence.json for head SHA, event and per-job conclusions. PR #16 lists the eight probe commits and merge commit dbc4e88; it merged into the temporary base only. Commit 0308179 has the [skip ci] marker, zero check runs and four success commit statuses not from GitHub Actions. fa203d9 has Ruff format success and three cancelled. GitHub's rule-suite records for 013-gate-base show the G4 direct push (aaaeb87 to 4e2eca8) failed with 'Required status check \"pytest\" is failing.' and the final merge to dbc4e88 passed. This independently corroborates the direct push refusal that the evidence took from a worker log. Run 49339350404 on the frozen SHA is success; all four check runs are from app 15368; PR #14 is clean and its checks are reported as required. The error text for each refusal comes from the evidence and was not re-triggered.",
+      "reproduce": "gh run view <id> --json conclusion,headSha,event,jobs; gh api repos/{owner}/{repo}/commits/<sha>/status; gh api 'repos/{owner}/{repo}/rulesets/rule-suites?time_period=day'; gh api repos/{owner}/{repo}/rulesets/rule-suites/<id>",
+      "gap": "Rule-suite records are retained for a limited time. The probe used a temporary rule on another branch, not main (disclosed)."
+    },
+    {
+      "item": "Ways around the rule",
+      "result": "pass",
+      "evidence": "Probes show failing, unfinished, missing (skip marker), cancelled and wrong-source results are refused. Remaining routes are accepted limits, not defects: (1) a PR can edit the workflow, add if: false, or add another workflow with a job of the same name, since the rule trusts the Actions app and not a workflow file; (2) a commit that already passed can be pushed straight to main; (3) there is no non_fast_forward rule, so a force push of a passed commit is possible; (4) an administrator can change or delete the rule without changing its file (one collaborator, who is admin); (5) an edited workflow can cancel another PR's run by naming its concurrency group, but a cancelled check is refused, so this blocks and does not permit a merge. The plan's Remaining limits states all five and the recovery steps.",
+      "reproduce": "Read the rules array in rules/branches/main; read the Remaining limits in tickets/013/plan.md.",
+      "gap": "Not run: a skipped (if) job. GitHub's documentation could not be fetched in this session (two pages returned 404), so how a skipped job counts is unverified; the plan lists it as a limit. A fork PR awaiting approval and reopening a PR were not tried (disclosed)."
+    },
+    {
+      "item": "README and plan state the limits honestly",
+      "result": "pass",
+      "evidence": "The plan is honest and complete on all five routes above. The README says merge is blocked 'for everyone, including the owner' for a failed, cancelled, unfinished or missing check, which the probes support, and warns that a PR can change its own checks. It omits the administrator, direct push and force push routes, the same-name check and cross-PR cancellation. This is incomplete, not false, and AC-008 does not require it. See F-1.",
+      "reproduce": "Compare README.md 'Check a change' with the plan's Remaining limits.",
+      "gap": "none"
+    },
+    {
+      "item": "Workflow (AC-007)",
+      "result": "pass",
+      "evidence": "SHA-256 of checks.yml at the frozen revision is 4ca83eec14e3ffbfb73e50c0d94d9ca144c0415512a157e8ebc3a4a771ead6cd. The file has one commit, and its blobs at 242c0a4, de69d1f, a3f5ed5 and e85dddf hash the same, so it is unchanged since revision 1. Triggers are pull_request and push to main only. Permissions are contents: read at workflow level. Checkout uses persist-credentials: false and the run log shows credential removal in all four jobs. The log shows 'GITHUB_TOKEN Permissions: Contents: read, Metadata: read'. No secrets, variables, environments or caches exist in the repository; default workflow permissions are read and Actions cannot approve PRs. actions/checkout 3d3c42e is the commit for tag v7.0.1 and astral-sh/setup-uv 36300ba is the commit for tag v10.4.2 (verified commits, latest releases). In the pinned setup-uv source and its built dist, require-checksums makes getIntrinsicChecksum throw when no 64-hex checksum is found and validateChecksum throw on a SHA-256 mismatch before extraction. The bundled entry for x86_64-unknown-linux-gnu-0.13.12 is 0bc2e0af..., equal to the digest of uv 0.13.12 on its official release and to the tool path in the log. The only expressions in run: or concurrency are matrix.command, which is a literal from the file, github.workflow and the numeric PR number or run id. No title, branch name, body or commit message reaches a shell. enable-cache is false and the log shows no cache restore or save, so PR and main runs share nothing.",
+      "reproduce": "sha256sum .github/workflows/checks.yml; git log -- .github/workflows/checks.yml; gh api repos/actions/checkout/git/ref/tags/v7.0.1; gh api repos/astral-sh/setup-uv/git/ref/tags/v10.4.2; gh api repos/astral-sh/uv/releases/tags/0.13.12; grep 'No bundled checksum' in setup-uv dist/setup/index.cjs at the pinned SHA; gh run view 49339350404 --log",
+      "gap": "A checksum mismatch was never triggered in a run; it is established from source only (disclosed). A real fork PR was not run."
+    },
+    {
+      "item": "README apply command is safe",
+      "result": "pass",
+      "evidence": "The command is a single POST of main.json, which holds only ruleset fields (no tokens, IDs of people or bypass actors). The view command is read-only. It needs administrator rights, so a reader without them gets a refusal. The sequence does not run unattended. The live rule matches this file, which is what the command creates. See F-2 for what the README leaves out.",
+      "reproduce": "Read the README apply block and .github/rulesets/main.json. The command was not run, since it would change GitHub.",
+      "gap": "What GitHub returns when a ruleset of the same name already exists is unverified: the REST page does not say, and a test would change settings."
+    },
+    {
+      "item": "Committed evidence contains no secrets or sensitive data",
+      "result": "pass",
+      "evidence": "Scanned the added lines of the diff from base to the frozen revision for token prefixes, keys, emails, home or temp paths and credentials. Only public repository URLs, commit SHAs, run IDs and the word 'token' in prose appear. Run logs mask the token. No local path or email is present.",
+      "reproduce": "git diff 855a282 e85dddf | grep '^+' | grep -E '<patterns>'",
+      "gap": "Run logs and PR #15 commits may be pruned later (stated in the evidence)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-1",
+      "severity": "low",
+      "blocking": false,
+      "type": "hardening",
+      "summary": "README does not list the routes around the rule (administrator edit, direct push or force push of an already-passed commit, same-name check from another workflow, cross-PR cancellation). The plan does. Add one sentence or link."
+    },
+    {
+      "id": "F-2",
+      "severity": "low",
+      "blocking": false,
+      "type": "hardening",
+      "summary": "The README gives a create command but not an update (PUT to rulesets/{id}), although it says an administrator must apply each change. It also runs create after view with no condition, so a reader could try to create a duplicate. Applying the rule in a repository where the checks never run would block every merge until the rule is deleted."
+    },
+    {
+      "id": "F-3",
+      "severity": "low",
+      "blocking": false,
+      "type": "hardening",
+      "summary": "Optional repository settings: add a non_fast_forward rule to block force pushes on main, set fork PR approval to all outside contributors, and enable sha_pinning_required (currently false). Required status checks cannot tell two workflows apart, so nothing in the rule stops a same-name check from another workflow."
+    },
+    {
+      "id": "F-4",
+      "severity": "info",
+      "blocking": false,
+      "type": "note",
+      "summary": "The actions/checkout v7.0.1 release is not marked immutable; the full-SHA pin covers this. setup-uv v10.4.2 and uv 0.13.12 are immutable."
+    }
+  ],
+  "confirmedDefects": [],
+  "sources": [
+    "Live GitHub API reads: rulesets, rules/branches/main, rule-suites, runs, PRs #14 #15 #16, commits, check runs, Actions settings, releases and tag refs for actions/checkout, astral-sh/setup-uv and astral-sh/uv",
+    "setup-uv source at 36300bab3f61b84e19f32b6bd26b7897f3c7e951 (action.yml, src/setup-uv.ts, src/download/*, dist/setup/index.cjs)",
+    "Run log of 49339350404",
+    "Frozen repository files listed in the brief"
+  ],
+  "unverified": [
+    "How GitHub counts a skipped (if) job, from documentation: both documentation fetches returned 404",
+    "Duplicate-name behaviour of the README create command",
+    "Fork PR awaiting approval, reopening a PR, a uv checksum mismatch in a run, a job interrupted by a newer commit, and the first main run (all disclosed)",
+    "Exact refusal text of each merge probe, taken from the evidence; only the direct push and final pass were corroborated through GitHub's rule-suite records",
+    "The effort level of this review"
+  ]
+}

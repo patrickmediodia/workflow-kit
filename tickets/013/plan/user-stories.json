@@ -1,0 +1,32 @@
+[
+  {
+    "id": "US-001",
+    "role": "reviewer",
+    "goal": "to see a separate, named result for each check on a pull request",
+    "benefit": "I can tell what passed or failed without rerunning the checks"
+  },
+  {
+    "id": "US-002",
+    "role": "contributor",
+    "goal": "CI to run the project's checks in the locked environment",
+    "benefit": "I can reproduce a CI failure on my machine"
+  },
+  {
+    "id": "US-003",
+    "role": "maintainer",
+    "goal": "every push to `main` to be checked",
+    "benefit": "I can find problems that appear only after a merge"
+  },
+  {
+    "id": "US-004",
+    "role": "maintainer",
+    "goal": "the checks to run with read-only access and pinned tools",
+    "benefit": "code in a pull request cannot use CI to change the repository"
+  },
+  {
+    "id": "US-005",
+    "role": "maintainer",
+    "goal": "GitHub to refuse a merge into `main` unless all four checks pass",
+    "benefit": "nobody can merge a failing change by mistake"
+  }
+]

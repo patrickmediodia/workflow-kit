@@ -1,0 +1,42 @@
+{
+  "planRevision": 3,
+  "problem": "Contributors run the project's checks by hand, so a pull request does not show whether they pass. Revision 1 shows the results, and revision 2 blocks merging when one fails. The README does not yet explain how to update the rule or what it does not stop.",
+  "objective": "Run the project's four checks on pull requests and pushes to main. Block merging into main unless all four pass. Document the rule and its limits.",
+  "requirementChanges": [
+    {
+      "actor": "product owner",
+      "date": "2026-12-14",
+      "requirement": "A failing check must block merging."
+    },
+    {
+      "actor": "product owner",
+      "date": "2026-12-15",
+      "requirement": "Call these the project's checks. The README only documents how to run them."
+    },
+    {
+      "actor": "product owner",
+      "date": "2026-12-15",
+      "requirement": "Say in the README how to update an existing rule, that an administrator can turn it off or change it, that a commit that already passed can be pushed straight to main, and that force pushes are not blocked."
+    }
+  ],
+  "intendedUsers": [
+    "contributors",
+    "reviewers",
+    "designated human approver"
+  ],
+  "scope": [
+    "Ruff formatting, Ruff linting, strict mypy and pytest in the locked environment",
+    "A GitHub rule that requires these checks on main"
+  ],
+  "outOfScope": [
+    "Model calls and ticket automation",
+    "CI templates for other projects",
+    "A separate diagram check",
+    "actions.lock",
+    "Required reviews and other merge rules"
+  ],
+  "assumptions": [
+    "CI and contributors run the same four commands.",
+    "The product owner administers the repository and can approve settings changes."
+  ]
+}

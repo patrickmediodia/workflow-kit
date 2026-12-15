@@ -1,0 +1,41 @@
+{
+  "planRevision": 3,
+  "changeTypes": [
+    "continuous integration",
+    "repository settings",
+    "documentation"
+  ],
+  "compatibility": "No CLI, package, dependency or ticket format changes. PRs cannot merge into `main` until all four checks pass, including for the owner.",
+  "reversibility": "An administrator can disable or delete the rule at once. Do this before removing the workflow, or PRs will wait for checks that never run.",
+  "riskLevel": "low",
+  "recommendedProfile": "standard",
+  "rationale": "CI runs third-party actions and PR code in a public repository, and the rule can stop all merges.",
+  "risks": [
+    {
+      "risk": "PR code gains write access, or a pinned tool is replaced.",
+      "mitigation": "Keep the read-only token, pinned SHAs and uv checksum from revision 1."
+    },
+    {
+      "risk": "The rule does not behave as documented.",
+      "mitigation": "A copy was proven on a temporary branch before the rule was added to `main`."
+    },
+    {
+      "risk": "An outage or a renamed check blocks every merge.",
+      "mitigation": "Follow the recovery steps."
+    },
+    {
+      "risk": "The live rule and its file drift apart.",
+      "mitigation": "Compare them after each change and during review."
+    },
+    {
+      "risk": "People trust a pass too much.",
+      "mitigation": "State the limits in the README and review brief, and keep human review."
+    }
+  ],
+  "requiredSpecialists": [
+    "security"
+  ],
+  "unverified": [
+    "The README's update command follows GitHub's documentation but is not run, because the live rule must not change."
+  ]
+}

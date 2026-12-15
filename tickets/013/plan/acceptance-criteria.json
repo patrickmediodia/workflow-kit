@@ -1,0 +1,89 @@
+[
+  {
+    "id": "AC-001",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "Opening, reopening or pushing to a PR starts four separate checks named `Ruff format`, `Ruff lint`, `mypy` and `pytest`. All four pass on this ticket's PR."
+  },
+  {
+    "id": "AC-002",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "A defect that only one check detects fails that check by name, and the other three still pass. This is shown for each check."
+  },
+  {
+    "id": "AC-003",
+    "storyIds": [
+      "US-002"
+    ],
+    "description": "Each check runs `uv sync --locked --python 3.14` and then the same command contributors run locally."
+  },
+  {
+    "id": "AC-004",
+    "storyIds": [
+      "US-001",
+      "US-002"
+    ],
+    "description": "If `pyproject.toml` no longer matches `uv.lock`, all four checks fail at the sync step and no check command runs."
+  },
+  {
+    "id": "AC-005",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "A new commit to a PR cancels that PR's run in progress and gets all four results. Other PRs and `main` use different concurrency groups."
+  },
+  {
+    "id": "AC-006",
+    "storyIds": [
+      "US-003"
+    ],
+    "description": "Each push to `main` starts its own run, which a later push does not cancel or replace. The first `main` run is confirmed after merge and is not a condition for merging."
+  },
+  {
+    "id": "AC-007",
+    "storyIds": [
+      "US-004"
+    ],
+    "description": "The workflow has only `contents: read`, no secrets or persisted credentials, and no `pull_request_target` or `workflow_run` trigger. Actions use full commit SHAs with version comments, uv has an exact version and required checksum, and a run log shows a read-only token."
+  },
+  {
+    "id": "AC-008",
+    "storyIds": [
+      "US-001",
+      "US-002",
+      "US-005"
+    ],
+    "description": "The README says when the four named checks run, that a failed, cancelled, unfinished or missing check blocks merging into `main`, and that a PR can change its own checks. It shows where the rule is kept and how to view, create and update it. It also says that an administrator can turn the rule off or change it, that a commit that already passed can be pushed straight to `main`, and that force pushes are not blocked."
+  },
+  {
+    "id": "AC-009",
+    "storyIds": [
+      "US-005"
+    ],
+    "description": "If any one of the four checks fails, GitHub refuses the merge, including for the owner. It also refuses a direct push of a commit with a failing check."
+  },
+  {
+    "id": "AC-010",
+    "storyIds": [
+      "US-005"
+    ],
+    "description": "GitHub refuses the merge while a required check is unfinished, missing or cancelled. A passing status with the same name from a source other than GitHub Actions does not count."
+  },
+  {
+    "id": "AC-011",
+    "storyIds": [
+      "US-005"
+    ],
+    "description": "When all four checks pass and there is no merge conflict, GitHub allows the merge."
+  },
+  {
+    "id": "AC-012",
+    "storyIds": [
+      "US-005"
+    ],
+    "description": "The active rule on `main` requires exactly the four checks from GitHub Actions, has no bypass and matches `.github/rulesets/main.json`. Anyone who can read the repository can see the required checks."
+  }
+]

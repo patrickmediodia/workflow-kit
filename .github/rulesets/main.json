@@ -1,0 +1,41 @@
+{
+  "name": "Required checks on main",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [],
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "refs/heads/main"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          {
+            "context": "Ruff format",
+            "integration_id": 15368
+          },
+          {
+            "context": "Ruff lint",
+            "integration_id": 15368
+          },
+          {
+            "context": "mypy",
+            "integration_id": 15368
+          },
+          {
+            "context": "pytest",
+            "integration_id": 15368
+          }
+        ]
+      }
+    }
+  ]
+}

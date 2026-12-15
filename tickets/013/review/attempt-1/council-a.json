@@ -1,0 +1,128 @@
+{
+  "reviewer": "council-a (independent reviewer, claude-sonnet-5-5; the assigned effort level is high but I cannot verify it from inside the session)",
+  "attempt": 1,
+  "revision": "db9ca7a5435302d6afad8cd5aa132d7a40fd7aa4",
+  "base": "855a28258e19eb4d56a9d9042464ad31caf87c0a",
+  "planRevision": 1,
+  "verdict": "approved",
+  "scope": "Frozen attempt 1 implementation of ticket 013 (issue #13, draft PR #14) against plan revision 1, including the runs on PR #14 and defect PR #15. Sibling reviews were not read.",
+  "checks": [
+    "Cloned the repository and checked out db9ca7a5435302d6afad8cd5aa132d7a40fd7aa4. Confirmed the diff against 855a28258e19eb4d56a9d9042464ad31caf87c0a has 12 files: the workflow, README.md and ticket 013 files. No application code, dependency or lockfile changes. git diff --check is clean.",
+    "Ran the README sync and commands on the frozen revision: uv sync --locked --python 3.14, workflow --version, status, next --json and graph --check (rc 0), then the four checks: ruff format 28 files formatted, ruff check passed, mypy no issues in 9 files, pytest 115 passed. The working tree stayed clean.",
+    "Parsed all nine ticket 013 JSON files. Compared the plan's workflow YAML (technical-plan.json workflowFile.lines) with .github/workflows/checks.yml: identical. Recomputed the workflow SHA-256 4ca83eec... as recorded. Compared issue #13 stories and criteria with plan/user-stories.json and acceptance-criteria.json: they match, apart from 'a temporary branch' in AC-006 of the issue versus 'the temporary branch' in the plan.",
+    "Traced US-001 to US-004 to AC-001 to AC-008 to TASK-001 to TASK-006 to evidence entries in ci-evidence.json. Every criterion has a story, a task and an evidence entry. Checked relative links and the README anchor.",
+    "Opened with gh runs 49324015253, 49323530400, 49320606035 and defect runs 49320982772, 49321236812, 49321514572, 49321702534, 49321910646, 49322171898, 49322177786, 49322217400, 49322232173. Compared event, head SHA, conclusion, per-job and per-step conclusions and timestamps with ci-evidence.json: all match. Read the frozen run's log for token permissions, checkout credentials, uv install, the sync step and each command output, and the failed logs of P4 and P5.",
+    "Checked with gh api: both action pins against their tags; the uv 0.13.12 archive digest against the setup-uv bundled checksum; setup-uv checksum code and action.yml at the pinned SHA; the workflow blob hash at each probe commit and the probe commit diffs; PR #14 state (draft, head db9ca7a, four SUCCESS checks); PR #15 closed unmerged; probe branch gone; main still at the base commit; no branch protection or rulesets.",
+    "Not run, by design: a checksum mismatch, reopening a PR, a second PR for cross-PR concurrency, a pending push run, and any main-branch run. Not checked: the host session logs behind the worker settings verification records. I could not verify my own effort level."
+  ],
+  "result": "All eight acceptance criteria pass. No confirmed defect and no missing required evidence. Seven low or informational, non-blocking findings concern record accuracy and PR description wording. The first run on main after merge is unverified by design and, per the plan, is a follow-up. Human merge approval remains separate.",
+  "findings": [
+    {
+      "id": "F-001",
+      "severity": "low",
+      "blocking": false,
+      "summary": "Ticket history lacks a worker-settings-verified record for the TASK-006 evidence step.",
+      "detail": "tickets/013/ticket.json records verified settings for research, plan drafting, issue publication, TASK-001 to TASK-003, TASK-004 and TASK-005. The later handoff-recorded event for implement/ci-evidence.json, and the tasks-delegated event for TASK-004 to TASK-006, have no matching settings verification, and the delegation event is written after the verifications it covers. AGENTS.md says to report only verified settings as used, and nothing is claimed for this step. The gap only means the record is incomplete. I did not check the host session logs behind the recorded verifications, so those entries are unverified."
+    },
+    {
+      "id": "F-002",
+      "severity": "low",
+      "blocking": false,
+      "summary": "implementation-summary.json has stale or inconsistent details.",
+      "detail": "reviewInputs.baseCommit is 31f7d68, the plan commit, whereas the frozen base is 855a282; a reviewer diffing from 31f7d68 would not see the plan files. The summary's pending item says more evidence for AC-005 may come from later pushes to PR #14, but those pushes showed no cancellation, as the PR description says. The summary says 24 packages checked locally while the CI log resolves 25. These do not change any result."
+    },
+    {
+      "id": "F-003",
+      "severity": "low",
+      "blocking": false,
+      "summary": "The recorded timeline for the cancelled run is slightly inaccurate.",
+      "detail": "implementation-summary.json says all four jobs of run 49322177786 had succeeded before the superseding run was created. The superseding run 49322232173 was created at 15:29:10Z, while the cancelled run's Ruff format job completed at 15:29:10Z and its mypy job at 15:29:11Z. So the run was still in progress when it was replaced. This slightly strengthens AC-005, and the evidence file's own timestamps are correct. The statement in the summary should be corrected."
+    },
+    {
+      "id": "F-004",
+      "severity": "low",
+      "blocking": false,
+      "summary": "AC-005 and AC-006 are recorded as gap and partial, which are not pass, fail or unverified.",
+      "detail": "docs/workflow.md asks for pass, fail or unverified per criterion. The handoff uses gap and partial for AC-005 and AC-006. The synthesis should map them to a verdict. My mapping: AC-005 pass with a stated limit (no job stopped midway, second PR not exercised); AC-006 pass for the pre-merge part, with the main-branch follow-up unverified by design."
+    },
+    {
+      "id": "F-005",
+      "severity": "low",
+      "blocking": false,
+      "summary": "PR #14 description misstates the trigger scope.",
+      "detail": "The Summary says the workflow runs on pull requests to main and does not mention the push trigger. The workflow has no branch filter on pull_request, so it runs for PRs to any base, and it also runs on pushes to main. The README and plan describe this correctly. Fix the description before marking the PR ready."
+    },
+    {
+      "id": "F-006",
+      "severity": "info",
+      "blocking": false,
+      "summary": "Pinned runner label and pins need upkeep.",
+      "detail": "actionlint 1.7.12 flags ubuntu-26.04 as unknown. GitHub accepted it and the runner image appears in every log, so this is a linter lag. A fixed image label will eventually be retired, and the two action pins and the uv version do not update themselves. The plan already lists the pin upkeep as a limit."
+    },
+    {
+      "id": "F-007",
+      "severity": "info",
+      "blocking": false,
+      "summary": "No way found for a check to pass without testing in the frozen workflow, apart from the disclosed one.",
+      "detail": "I looked for vacuous passes. pytest exits with code 5 when it collects nothing, and the sync step precedes every check with no continue-on-error. The matrix commands are fixed text, and fail-fast is off, so a failure cannot hide another. The disclosed limits remain: a PR can edit the workflow, tests or tool settings to pass without testing, checks do not block merging, and skip markers in a commit message stop runs. The README states the first two. The plan covers skip markers in its publication steps. No commit message in the diff range contains a skip marker."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": "PR #14 at the frozen head db9ca7a (run 49324015253, event pull_request) shows four jobs named Ruff format, Ruff lint, mypy and pytest, all success. Runs 49323530400 (a3f5ed5) and 49320606035 (de69d1f) also show the four names and four passes, so opened and pushed-to are covered. Every defect PR run (49320982772 to 49322232173) also produced the same four names. gh pr view 14 lists the four as SUCCESS. The workflow uses a bare `pull_request:` trigger, whose default activity types include opened, synchronize and reopened.",
+      "reproduction": "gh run view 49324015253 --json jobs,headSha,event; gh pr view 14 --json statusCheckRollup. Read the on: block of .github/workflows/checks.yml.",
+      "gaps": "Reopening a PR was not exercised. It rests on GitHub's documented default activity types, not on a run. Accepted as a low-risk gap."
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": "Defect PR #15 (closed unmerged, branch deleted, main still at the base commit). I read every run's per-job and per-step conclusions with gh. P1 49320982772 (f1a03c2): only Ruff format failed at Run the check. P2 49321236812 (bf12ed0): only Ruff lint. P3 49321514572 (71047b8): only mypy. P4 49321702534 (4cb60a5): only pytest. The other three jobs succeeded in each. I read the commit diffs: each probe changes one file and introduces one defect (double-space assignment, unused import, int assigned a str, a failing assertion). The failed-log excerpts match the recorded text. The workflow blob at all of these commits has SHA-256 4ca83eec..., the same as the frozen branch file.",
+      "reproduction": "gh run view <id> --json jobs for each run and inspect the steps; gh api repos/<repo>/commits/<sha> for each probe diff; compare the blob at each probe commit with the branch file.",
+      "gaps": "None. fail-fast is false, which is what allows the other three to complete."
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": "The frozen run log has one `uv sync --locked --python 3.14` step and one run step per job, with commands uv run --locked ruff format --check ., uv run --locked ruff check ., uv run --locked mypy src tests and uv run --locked pytest. These equal the four README lines under Check a change character for character. The matrix commands are fixed text. The log shows Using CPython 3.14.4 and 25 packages resolved. I ran the sync and all four commands on the frozen revision locally: sync ok; format 28 files already formatted; lint passed; mypy no issues in 9 files; pytest 115 passed. The README workflow commands (version, status, next --json, graph --check) also ran cleanly, graph check rc 0, and the tree stayed clean.",
+      "reproduction": "Diff the matrix command values against the README code block; gh run view 49324015253 --log and grep for the Run lines; run the commands from a fresh clone at db9ca7a.",
+      "gaps": "None. The runner Python is 3.14.4 while the local one was 3.14.10. Both satisfy the 3.14 request and the plan already discloses this."
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": "P5 run 49321910646 (8dae4af changes typer>=0.20 to >=0.21 in pyproject.toml without touching uv.lock). All four jobs failed at Install the locked environment, and both Run the check and Post Install uv were skipped in all four. The log reads: The lockfile at uv.lock needs to be updated, but --locked was provided. The commit diff confirms the one-line change and the removal of the earlier probe file, so the failure comes from the lockfile only. The workflow has no continue-on-error, and the check step comes after the sync step, so no command can run on an unlocked environment.",
+      "reproduction": "gh run view 49321910646 --json jobs and read the step conclusions; gh run view 49321910646 --log-failed; gh api repos/<repo>/commits/8dae4af.",
+      "gaps": "None."
+    },
+    {
+      "id": "AC-005",
+      "status": "pass",
+      "evidence": "Observed: on PR #15, run 49322177786 (f7db76c, created 15:28:55Z) has conclusion cancelled. The superseding run 49322232173 (3972ee1, created 15:29:10Z) shows four successful jobs. The cancelled run was still running when the new run was created: its Ruff format job ended 15:29:10Z and its mypy job ended 15:29:11Z. The run ended at 15:29:12Z. The concurrency block is `group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}` with cancel-in-progress true, so groups differ per PR number and are unique per push run. Seen directly: the push run on the same commit (49322171898) was not cancelled by the PR runs, and the PR run was not cancelled by it. PR #14 pushes did not supersede anything, as its description discloses.",
+      "reproduction": "gh run view 49322177786 --json conclusion,createdAt,updatedAt,jobs and compare the job completion times with the creation time of 49322232173; read the concurrency block.",
+      "gaps": "No job was seen stopped midway. In the one cancelled run every job finished with success, and I found no annotation or log line naming the cancelling group. The cause is inferred from the concurrency setting, not shown by a message. Separation between two different PRs was not exercised with a second PR. It is established from the group expression only. I judge the observed run-level cancellation plus the static expression sufficient for the criterion as written, but the synthesis should weigh this explicitly. The recorded handoff calls this a gap and slightly overstates it. See findings F-003 and F-004."
+    },
+    {
+      "id": "AC-006",
+      "status": "pass",
+      "evidence": "Before-merge part: push runs 49322171898 (f7db76c, created 15:28:53Z, finished 15:29:13Z) and 49322217400 (3972ee1, created 15:29:07Z) overlapped. The second push arrived while the first was still running, and the first was not cancelled and finished with four successes. The group for push events is the unique run ID, and the trigger is push to branches [main]. Not shown: a push run that was still queued (pending) when a later push arrived. That behavior follows from the unique group per run ID.",
+      "reproduction": "gh run view for both push runs and compare timestamps; read the on.push and concurrency blocks; confirm the temporary branch trigger in commit f7db76c (blob 44058487...).",
+      "gaps": "The probe used a workflow with the extra branch 013-ci-probe, so the file under test differed by one trigger line. The plan allows this and the evidence discloses it. The first run on main exists only after merge. The plan makes it a follow-up, not a merge condition, so it is unverified and not a blocker. There is no push run on main yet."
+    },
+    {
+      "id": "AC-007",
+      "status": "pass",
+      "evidence": "Workflow inspection at the frozen revision: contents: read is the only permission; no secrets are referenced; checkout has persist-credentials: false; the triggers are pull_request and push to main only, with no pull_request_target or workflow_run. Both actions are pinned to full SHAs with version comments. With gh api, tag v7.0.1 of actions/checkout resolves to a commit with SHA 3d3c42e5aac5ba805825da76410c181273ba90b1, and tag v10.4.2 of astral-sh/setup-uv to 36300bab3f61b84e19f32b6bd26b7897f3c7e951. uv is pinned to 0.13.12 with require-checksums true and the cache disabled. The published digest of the uv 0.13.12 x86_64 linux archive, 0bc2e0af..., equals the bundled entry in setup-uv's known-checksums.json at the pinned SHA, and the run log's tool path contains it. I read the pinned source: validateChecksum throws `Checksum ... did not match` and getIntrinsicChecksum throws when no checksum is found. The frozen run log shows `GITHUB_TOKEN Permissions: Contents: read, Metadata: read` in every job. The Checks workflow is active and branch protection does not exist, so a failure does not block merging, as the README says.",
+      "reproduction": "Read checks.yml; gh api repos/actions/checkout/git/ref/tags/v7.0.1 and repos/astral-sh/setup-uv/git/ref/tags/v10.4.2; gh api repos/astral-sh/uv/releases/tags/0.13.12 for the asset digest; grep the frozen run log for GITHUB_TOKEN Permissions, require-checksums and persist-credentials.",
+      "gaps": "A missing or mismatched checksum was never run, so the failure path is established from the pinned source only. I read the same source and agree with the recorded description. This is a disclosed limit and a source-level check is reasonable for a negative path that is hard to induce. actionlint 1.7.12 reports ubuntu-26.04 as an unknown label. Every run log shows Image: ubuntu-26.04, so the label is valid on GitHub. The finding is a linter lag only (F-006)."
+    },
+    {
+      "id": "AC-008",
+      "status": "pass",
+      "evidence": "README.md lines 50 to 55 under Check a change: CI runs the four checks on every pull request and every push to main, names Ruff format, Ruff lint, mypy and pytest, states that each check first runs uv sync --locked --python 3.14 and then its command, that a failing check does not block merging, and that a PR can change the workflow in .github/ and with it its own checks. This matches the workflow triggers and job names, and branch protection and rulesets are absent. The README commands themselves are unchanged from the base. All repository-local links in the README and plan.md resolve, including the anchor #check-a-change.",
+      "reproduction": "Render or read README.md and compare it with checks.yml; git diff 855a282..db9ca7a -- README.md; check links.",
+      "gaps": "None."
+    }
+  ]
+}

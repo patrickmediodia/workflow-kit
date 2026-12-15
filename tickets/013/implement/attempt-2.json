@@ -1,0 +1,61 @@
+{
+  "attempt": 2,
+  "planRevision": 2,
+  "taskIds": [
+    "TASK-007",
+    "TASK-008",
+    "TASK-009",
+    "TASK-010",
+    "TASK-011",
+    "TASK-012"
+  ],
+  "outputs": [
+    ".github/rulesets/main.json",
+    "README.md",
+    "tickets/013/implement/gate-evidence.json",
+    "tickets/013/implement/attempt-2.json",
+    "tickets/013/ticket.json"
+  ],
+  "repositorySettings": "Temporary rule 29496537 was created and deleted. Rule 29497451 now protects `main`. Evidence is in implement/gate-evidence.json.",
+  "workflowSha256": "4ca83eec14e3ffbfb73e50c0d94d9ca144c0415512a157e8ebc3a4a771ead6cd",
+  "workflowNote": "Unchanged since revision 1, so the revision 1 evidence listed in the plan still holds. Revision 1 evidence is in implement/ci-evidence.json, and the corrected review in review/attempt-1/synthesis.json takes precedence where they differ.",
+  "results": {
+    "AC-001": "pass. Run 49336342781 on aaaeb87 shows Ruff format, Ruff lint, mypy and pytest all success (https://github.com/patrickmediodia/workflow-kit/actions/runs/49336342781). Reopening a PR was not tried.",
+    "AC-002": "pass. Revision 1 probes P1 to P4 each failed only the named check (implement/ci-evidence.json).",
+    "AC-003": "pass. The workflow digest is unchanged and run 49336342781 repeats the revision 1 result; the project's check commands are unchanged.",
+    "AC-004": "pass. Revision 1 probe P5 failed all four checks at the sync step (implement/ci-evidence.json).",
+    "AC-005": "pass. Run 49322177786 had not concluded when the next commit's run was created; it ended cancelled and the new run 49322232173 passed all four checks (review/attempt-1/synthesis.json). Limits: no job was seen interrupted, since its last step finished before the new run existed, and two PRs were not run together.",
+    "AC-006": "pass. Push runs 49322171898 and 49322217400 overlapped and both passed (review/attempt-1/synthesis.json). Limit: shown on the temporary branch with one changed trigger line. The first `main` run after merge is a follow-up, not a merge condition.",
+    "AC-007": "pass. Revision 1 run log shows Contents: read, uv 0.13.12 and require-checksums true. Checksum failure behavior is from the pinned source only.",
+    "AC-008": "pass. The README names the checks, when they run, the blocking rule, that a PR can change its own checks, and the file, view and apply commands. It matches the workflow, .github/rulesets/main.json and the live rule.",
+    "AC-009": "pass. G1 to G4 were refused with HTTP 405, and the direct push after G4 was refused (implement/gate-evidence.json). The push text comes from the worker's log as copied by the main session, not from the raw probe file.",
+    "AC-010": "pass. G5 (no checks), G6 (statuses from another source), G7 (cancelled) and the first G8 attempts (in progress) were each refused with HTTP 405 (implement/gate-evidence.json).",
+    "AC-011": "pass. G8 on fa86f26 with four passes returned HTTP 200 and merged only into the temporary branch (https://github.com/patrickmediodia/workflow-kit/pull/16).",
+    "AC-012": "pass. Rule 29497451 is active, has no bypass, requires exactly the four checks from integration 15368 and equals .github/rulesets/main.json. GitHub marks all four checks on PR #14 as required."
+  },
+  "checks": [
+    "uv run --locked ruff format --check . passed (30 files already formatted).",
+    "uv run --locked ruff check . passed.",
+    "uv run --locked mypy src tests passed for 9 source files.",
+    "uv run --locked pytest passed all 115 tests.",
+    "git diff --check passed.",
+    "Workflow SHA-256 recomputed; it equals the revision 1 value.",
+    "The live rule was compared with .github/rulesets/main.json using the plan's compare command, with no difference.",
+    "`gh` confirmed the probe commits, run conclusions, PR #16 state, the single remaining ruleset, main at 855a282 and the deleted probe branches."
+  ],
+  "deviations": [
+    "G1 was attempted twice with the same result.",
+    "The plan did not say to remove the P4 test file before G8, so the first G8 pair (67181c3) failed pytest and was correctly refused. G8 was repeated on fa86f26 after the file was removed.",
+    "In G7, Ruff format finished before the cancellation and three checks were cancelled.",
+    "The direct push refusal after G4 is missing from the raw probe file. It is recorded from the worker's log."
+  ],
+  "gaps": [
+    "Follow-up for AC-006: the first run on `main` after merge is not yet seen. It is not a condition for merging.",
+    "The ruleset was not tested with a failing check on `main` itself, only on the temporary base branch.",
+    "A fork PR awaiting approval was not tried.",
+    "AC-005 limits: no job was seen interrupted, and two PRs were not run together.",
+    "uv checksum: a missing or mismatched checksum was not run.",
+    "Reopening a pull request was not exercised."
+  ],
+  "reviewStatus": "Attempt 1 covers plan revision 1 and is stale. The next council must review revision 2."
+}

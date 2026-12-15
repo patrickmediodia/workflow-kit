@@ -1,0 +1,129 @@
+{
+  "actor": "synthesis worker",
+  "revision": "d4c7d397cdab9173294b5cdf91533ea78120e588",
+  "base": "855a28258e19eb4d56a9d9042464ad31caf87c0a",
+  "planRevision": 3,
+  "attempt": 3,
+  "maxAttempts": 3,
+  "verdict": "approved",
+  "approvals": {
+    "council": "3 of 3",
+    "security": "1 of 1",
+    "humanMerge": "pending, separate gate"
+  },
+  "sha256": {
+    "council-a.json": "7c8ead41fb466f1c021f306242cbdb709bd3ae90cbb0f521184ba5da9aacb173",
+    "council-b.json": "7f7e5a0de0fced99174ec955f71c10eae9eb1fce6f459d59862d15545448484c",
+    "council-c.json": "10def31a0ebb921640992eaf52583e7b6dc9b9287f748cc03d3f85e8a6af038e",
+    "security.json": "ceb0d52ed6bdfa034f8ed08aa371be06cccefe463bcc842a1f0fdf68a33faa73"
+  },
+  "coverage": "All four cover the frozen revision, plan revision 3 and full scope.",
+  "criteria": {
+    "AC-001": "Pass. Run 49342934293. Reopening a PR was not tried.",
+    "AC-002": "Pass.",
+    "AC-003": "Pass.",
+    "AC-004": "Pass.",
+    "AC-005": "Pass. No job was seen interrupted.",
+    "AC-006": "Pass. The first main run follows the merge.",
+    "AC-007": "Pass. A uv checksum failure was confirmed from source only.",
+    "AC-008": "Pass. See S-01 to S-03.",
+    "AC-009": "Pass.",
+    "AC-010": "Pass. A fork PR was not tried.",
+    "AC-011": "Pass.",
+    "AC-012": "Pass. Live rule equals its file."
+  },
+  "findings": [
+    {
+      "id": "S-01",
+      "title": "README on direct and force pushes",
+      "sources": [
+        "council-a F1",
+        "council-b B-2",
+        "council-c F-1",
+        "security F1"
+      ],
+      "disposition": "Supported by documentation, not tested. GitHub says commits must first be pushed to another ref where the checks pass [1], passing commits can be pushed directly [2], and allowing force pushes does not override other rules [3]. Rule suite 5810791462 refused a failing direct push. One documented exception: a local merge of an up-to-date, passing PR can be pushed without checks on the merge commit [4].",
+      "blocking": false,
+      "owner": "review brief worker",
+      "when": "State as documented, not tested."
+    },
+    {
+      "id": "S-02",
+      "title": "Finding and updating a rule that is off",
+      "sources": [
+        "security unverified",
+        "council-b unverified"
+      ],
+      "disposition": "Reasonable, not tested. The list returns all rulesets with their state [1]. Only the branch view is documented to omit disabled rules, so creating a rule then could add a duplicate. PUT with this file sets enforcement to active and clears any bypass.",
+      "blocking": false,
+      "owner": "product owner",
+      "when": "Later ticket: tell readers to list rules before creating one."
+    },
+    {
+      "id": "S-03",
+      "title": "CI does not run on every pull request",
+      "sources": [
+        "council-a F2"
+      ],
+      "disposition": "Confirmed: a PR with a merge conflict starts no run [5]. It cannot merge.",
+      "blocking": false,
+      "owner": "review brief worker",
+      "when": "State in review.md."
+    },
+    {
+      "id": "S-04",
+      "title": "Plan revision 3 was approved in advance",
+      "sources": [
+        "council-a F4",
+        "council-b B-3"
+      ],
+      "disposition": "The main session reports that the product owner was told the scope, answered \"Do the plan, changes, and review\", and was later shown the README text. The plan stays within the change request, but the workflow expects approval of the rendered plan.",
+      "blocking": false,
+      "owner": "product owner",
+      "when": "Confirm revision 3 at the merge gate."
+    },
+    {
+      "id": "S-05",
+      "title": "Outdated or missing records",
+      "sources": [
+        "council-a F3, F4",
+        "council-b B-1",
+        "council-c F-2, F-3"
+      ],
+      "disposition": "Confirmed. See corrections. TASK-017 settings are now in ticket.json.",
+      "blocking": false,
+      "owner": "review brief worker",
+      "when": "Replace review.md before asking for merge approval."
+    },
+    {
+      "id": "S-06",
+      "title": "Optional hardening",
+      "sources": [
+        "security F2, hardening"
+      ],
+      "disposition": "Deferred: block force pushes and branch deletion, require pinned actions.",
+      "blocking": false,
+      "owner": "product owner",
+      "when": "Later, if wanted."
+    }
+  ],
+  "corrections": [
+    "implementation-summary.json describes the revision 1 README. A failing check now blocks merging.",
+    "attempt-3.json cites run 49342172923. The frozen revision's run is 49342934293."
+  ],
+  "dissent": "None on a verdict or criterion.",
+  "gaps": [
+    "The README's PUT command, a passing direct push and a force push were not run.",
+    "Checks must have passed within the past seven days [4]."
+  ],
+  "followUps": [
+    "After merge, confirm the first main run and the live rule, and record both on issue #13."
+  ],
+  "references": {
+    "1": "https://docs.github.com/en/rest/repos/rules",
+    "2": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches",
+    "3": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets",
+    "4": "https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks",
+    "5": "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows"
+  }
+}
