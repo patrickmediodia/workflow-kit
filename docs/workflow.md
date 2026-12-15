@@ -65,24 +65,31 @@ what counts as completion.
 
 ### Risk changes which steps are required
 
-Record change type, compatibility, affected consumers, reversibility, impact
-and rationale. A documentation edit can still affect critical operations.
-Investigate unknown compatibility before assuming a change is safe.
+Record the change type, impact, affected consumers, compatibility, reversibility,
+chosen profile, rationale, checks, reviewers and human gates in each plan.
+Investigate unknowns before choosing a profile. A documentation edit can change
+operations or who has authority to act.
 
-The following mappings illustrate the design. Projects define their own
-profile membership and approval rules.
+Apply the highest matching Workflow Kit default.
 
-| Profile | Example change | Example work required |
+| Profile | Change | Minimum beyond universal requirements |
 | --- | --- | --- |
-| Lightweight | Fix a README typo | Check the text and links, then self-review |
-| Standard | Add an optional field | Run compatibility tests and independent review |
-| Elevated | Remove a public field | Assess migration, plan rollback and review affected consumers |
-| Critical | Irreversible data migration | Add specialist review and explicit deployment approval |
+| Lightweight | Reversible, non-operational change that preserves behavior and authority, such as a typo | Targeted checks and self-review |
+| Standard | Bounded, compatible behavior change, such as adding an optional field | Relevant tests and one fresh independent reviewer |
+| Elevated | Breaking change, operational impact or a change in authority, such as removing a public field | Full check suite, three-person review council, applicable specialists and synthesis. Assess migration and rollback |
+| Critical | Irreversible change or severe impact, such as an irreversible data migration | Elevated route with specialist review, explicit human gates before action and independent verification |
+
+Every ticket retains self-review, mandatory checks, role assignments and human
+approvals. Stronger explicit requirements take precedence. Both roadmap edits
+fit Lightweight. Issue #10 required a council under its approved plan, and
+issue #19 used self-review.
+[Issue #10 plan](../tickets/010-roadmap/plan.md) ·
+[Issue #19 plan](../tickets/019-roadmap-priorities/plan.md)
 
 Steps without profile restrictions apply to every ticket. Select the applicable
 steps and check their dependencies before dispatch. Report missing prerequisites
-or cycles instead of silently skipping work. If scope expands, reassess the
-profile and add newly required steps before proceeding.
+or cycles. If scope changes, reassess the profile and add newly required steps
+before proceeding.
 
 ## Implement
 
@@ -92,6 +99,10 @@ self-reviews the actual changes. A failed required check keeps the step incomple
 Return a material requirements change to planning for a decision.
 
 ## Review and test
+
+Record a simpler route in the implementation handoff or a single independent
+review report, as applicable. Wherever `prepare-review` is required, prepare the
+human brief from verified synthesis.
 
 When the plan requires a review council, the host coordinates these steps.
 Keep attempt evidence under `review/attempt/<N>/` within the ticket so a
@@ -128,12 +139,24 @@ Each verdict applies only to its reviewed inputs.
 - **Changes requested** sends findings to the implementer for revision.
 - **Blocked** identifies the missing prerequisite or decision.
 
-When an input changes, mark dependent reviews and approvals stale and repeat
-affected checks. Preserve earlier findings and attempts. At the configured
-`maxAttempts` limit (three attempts for the council process here), stop
-automatic rework and escalate to the designated human
-with outstanding findings, attempted fixes, disagreements and next options.
-Exhausting the limit never grants approval.
+### Evidence and retries
+
+Missing approvals, failed required checks and stale required evidence block
+progress. Tie evidence to the inputs it covers. Reuse passing evidence for
+unchanged inputs where the current route permits it. When an input changes,
+mark dependent evidence and approvals stale. Rerun affected checks and obtain
+renewed approvals. For each rerun, record the reason, such as changed inputs,
+a disputed result or required independent verification. Preserve earlier
+findings and attempts.
+
+In the existing handoff, record each review attempt, its elapsed time and
+reported token usage and cost. Record `unavailable` for each missing value.
+Use only measured time and reported usage and cost.
+
+At the configured `maxAttempts` limit (three attempts for the council process
+here), stop automatic rework and escalate to the designated human with
+outstanding findings, attempted fixes, disagreements and next options.
+Outstanding approvals remain pending.
 
 ### Prepare the human review
 
