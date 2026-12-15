@@ -1,0 +1,56 @@
+{
+  "planRevision": 2,
+  "migration": "Apply the directory map in plan.md first, then the paths within each renamed ticket. The historical column refers to the pinned tree.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-004"
+      ],
+      "description": "After approval, publish the issue and branch from refreshed main. Recheck the baseline inventory, record hashes and preflight every destination for collisions. Resolve unexpected paths before moving files. Apply both maps together."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "Update live references and publish the maps and recovery instructions. Inspect each residual legacy path and every content edit. Compare inventories and evidence hashes, including the reports referenced by 005’s second synthesis. Parse JSON and resolve live links and metadata paths from their proper bases."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "description": "In temporary copies test a four-digit ID, duplicate ID, destination collision, attempt 0 or 01, missing file, stale live path and modified evidence. Confirm historical quotations remain intact. Run locked Ruff formatting and lint checks, strict mypy, pytest and `git diff --check`. Record results and self-review. Obtain independent migration review before requesting human merge approval."
+    }
+  ],
+  "verification": [
+    {
+      "criteriaIds": [
+        "AC-001",
+        "AC-002"
+      ],
+      "method": "Compare IDs and destinations with both maps. Exercise a four-digit ID, duplicate number, collision and attempts 0 and 01 in temporary copies."
+    },
+    {
+      "criteriaIds": [
+        "AC-003"
+      ],
+      "method": "Parse JSON, resolve current links and metadata and test missing targets and stale paths."
+    },
+    {
+      "criteriaIds": [
+        "AC-004"
+      ],
+      "method": "Account for each original file exactly once. Compare hashes and historical quotations and verify that changed evidence fails the check."
+    }
+  ],
+  "review": "Independent migration review before separate human merge approval."
+}

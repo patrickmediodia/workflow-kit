@@ -1,0 +1,15 @@
+{
+  "sources": [
+    {
+      "name": "GitHub review guidance",
+      "url": "https://docs.github.com/en/pull-requests/concepts/helping-others-review-your-changes",
+      "finding": "Identify where the reviewer should focus and what feedback is needed. Apply this guidance at the top of the existing review brief."
+    },
+    {
+      "name": "Ticket 005",
+      "path": "tickets/005-workflow-readiness/review.md",
+      "finding": "Publication can still be pending when the worker writes the brief."
+    }
+  ],
+  "direction": "Identify where the reviewer should focus and what feedback is needed. Apply this guidance at the top of the existing review brief."
+}

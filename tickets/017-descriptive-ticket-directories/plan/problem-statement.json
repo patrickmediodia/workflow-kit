@@ -1,0 +1,21 @@
+{
+  "planRevision": 2,
+  "problem": "Numeric ticket directories hide their subjects. Implementation and review retries use different layouts.",
+  "objective": "Make tickets recognizable and group attempts by stage while preserving access to prior evidence.",
+  "intendedUsers": [
+    "contributors",
+    "reviewers",
+    "maintainers"
+  ],
+  "scope": [
+    "Rename the seven existing tickets and move numbered work together.",
+    "Update live references and publish both maps with recovery instructions."
+  ],
+  "outOfScope": [
+    "Ticket tooling",
+    "Schema validation",
+    "Rendering",
+    "TUI work",
+    "CLI behavior changes"
+  ]
+}

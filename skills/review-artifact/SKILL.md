@@ -11,8 +11,10 @@ or the reviewed inputs have changed, report the mismatch to the orchestrator
 and wait for current evidence.
 
 Adapt the [Markdown template](assets/review.md) to write
-`tickets/<id>/review.md`. Preserve any existing human decisions and their
-revision history. Keep links relative to the ticket directory where possible.
+`tickets/<number>-<slug>/review.md` at the root of the ticket. Preserve any
+existing human decisions and their revision history. Keep links relative to
+the ticket directory where possible. Link attempt-specific evidence under
+`<stage>/attempt/<N>/` using the actual attempt number.
 
 ## What needs your attention
 

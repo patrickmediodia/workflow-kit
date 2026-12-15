@@ -1,0 +1,231 @@
+{
+  "planRevision": 3,
+  "scope": "Extend the README note and change the wording. The workflow, ruleset file and live rule stay unchanged.",
+  "unchanged": {
+    "workflow": {
+      "path": ".github/workflows/checks.yml",
+      "sha256": "4ca83eec14e3ffbfb73e50c0d94d9ca144c0415512a157e8ebc3a4a771ead6cd"
+    },
+    "rulesetFile": {
+      "path": ".github/rulesets/main.json",
+      "sha256": "686f8795cd100d206de366f6127f95d6b5da0817976bc13e4366ee0272975ca3"
+    },
+    "liveRule": {
+      "id": 29497451,
+      "check": "The `compare` command shows no difference."
+    }
+  },
+  "readmeNote": {
+    "replaces": "Everything under “Check a change” from “CI runs these four checks” to the end of that section. Only the text after the first command block is new.",
+    "lines": [
+      "CI runs these four checks on every pull request and on every push to `main`,",
+      "as `Ruff format`, `Ruff lint`, `mypy` and `pytest`. Each check first runs",
+      "`uv sync --locked --python 3.14`, then its command above. A failed, cancelled,",
+      "unfinished or missing check blocks merging into `main` for everyone, including",
+      "the owner. A pull request can change the workflow in `.github/`, and with it",
+      "its own checks, so review any change there.",
+      "",
+      "The merge rule is a GitHub ruleset, kept in",
+      "[.github/rulesets/main.json](.github/rulesets/main.json). GitHub does not read",
+      "that file, so an administrator must apply each change. View the live rule, or",
+      "create it if it is missing:",
+      "",
+      "```sh",
+      "gh api \"repos/{owner}/{repo}/rules/branches/main\"",
+      "gh api \"repos/{owner}/{repo}/rulesets\" --method POST --input .github/rulesets/main.json",
+      "```",
+      "",
+      "To update an existing rule, or turn it back on, list the rules to find its ID.",
+      "Then replace `<id>` in the second command:",
+      "",
+      "```sh",
+      "gh api \"repos/{owner}/{repo}/rulesets\"",
+      "gh api \"repos/{owner}/{repo}/rulesets/<id>\" --method PUT --input .github/rulesets/main.json",
+      "```",
+      "",
+      "An administrator can turn the rule off or change it. A commit that already",
+      "passed can be pushed straight to `main`. Force pushes are not blocked, but the",
+      "pushed commit must have passed."
+    ]
+  },
+  "wordingChanges": {
+    "rule": "Change wording only, not a fact or result. Say “the project's checks” or name the check.",
+    "files": [
+      {
+        "path": "implement/attempt/1/summary.json",
+        "fields": [
+          "results.AC-003",
+          "checks: the entry that compares workflow commands"
+        ]
+      },
+      {
+        "path": "implement/ci-evidence.json",
+        "fields": [
+          "criteria.AC-003.evidence"
+        ]
+      },
+      {
+        "path": "implement/attempt/2/summary.json",
+        "fields": [
+          "results.AC-003"
+        ]
+      }
+    ],
+    "noChangeNeeded": [
+      "implement/gate-evidence.json"
+    ],
+    "keepAsWritten": [
+      "review/attempt/1/",
+      "review/attempt/2/",
+      "existing ticket.json entries"
+    ],
+    "replacedLater": [
+      "review.md"
+    ]
+  },
+  "earlierRevisions": {
+    "completedTasks": [
+      "TASK-001",
+      "TASK-002",
+      "TASK-003",
+      "TASK-004",
+      "TASK-005",
+      "TASK-006",
+      "TASK-007",
+      "TASK-008",
+      "TASK-009",
+      "TASK-010",
+      "TASK-011",
+      "TASK-012"
+    ],
+    "planCommits": {
+      "revision1": "4afd316",
+      "revision2": "a61a556"
+    },
+    "evidence": [
+      "implement/ci-evidence.json",
+      "implement/gate-evidence.json",
+      "implement/attempt/2/summary.json",
+      "review/attempt/1/synthesis.json",
+      "review/attempt/2/synthesis.json"
+    ],
+    "holds": [
+      "AC-002",
+      "AC-004",
+      "AC-005",
+      "AC-006",
+      "AC-007",
+      "AC-009",
+      "AC-010",
+      "AC-011"
+    ],
+    "repeat": [
+      "AC-001",
+      "AC-003",
+      "AC-008",
+      "AC-012"
+    ],
+    "condition": "The workflow, ruleset file and live rule match `unchanged`. The defect probes, merge probes and rule creation are then not repeated."
+  },
+  "tasks": [
+    {
+      "id": "TASK-013",
+      "criteriaIds": [
+        "AC-008"
+      ],
+      "description": "Replace the README note with the exact text in the technical plan."
+    },
+    {
+      "id": "TASK-014",
+      "criteriaIds": [
+        "AC-003"
+      ],
+      "description": "Change the wording in the three evidence and handoff files named in this plan. Change no fact or result."
+    },
+    {
+      "id": "TASK-015",
+      "criteriaIds": [
+        "AC-003",
+        "AC-008",
+        "AC-012"
+      ],
+      "description": "Run the project's four checks and `git diff --check`. Compare names and commands across the README, workflow and ruleset file. Confirm both file digests, compare the live rule with its file and self-review."
+    },
+    {
+      "id": "TASK-016",
+      "criteriaIds": [
+        "AC-001",
+        "AC-003",
+        "AC-008"
+      ],
+      "description": "Push, then update issue #13 and the PR #14 description with the new wording, stories and criteria. Keep the PR in draft. Confirm four passes and read the commands in the run log."
+    },
+    {
+      "id": "TASK-017",
+      "criteriaIds": [
+        "AC-001",
+        "AC-003",
+        "AC-008",
+        "AC-012"
+      ],
+      "description": "Record the repeated evidence and the handoff in `implement/attempt/3/summary.json`, including the corrections from the attempt 2 synthesis."
+    }
+  ],
+  "verification": [
+    {
+      "criteriaIds": [
+        "AC-001"
+      ],
+      "method": "`gh pr checks` on the final commit of PR #14."
+    },
+    {
+      "criteriaIds": [
+        "AC-002",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007"
+      ],
+      "method": "Revision 1 evidence. After merge, confirm the first `main` run."
+    },
+    {
+      "criteriaIds": [
+        "AC-003"
+      ],
+      "method": "Compare the workflow with the commands in the changed README and the run log."
+    },
+    {
+      "criteriaIds": [
+        "AC-008"
+      ],
+      "method": "Compare the rendered README with the workflow, ruleset file, live rule and GitHub's API documentation. Do not run the create or update command."
+    },
+    {
+      "criteriaIds": [
+        "AC-009",
+        "AC-010",
+        "AC-011"
+      ],
+      "method": "Revision 2 merge probes G1 to G8 in implement/gate-evidence.json, confirmed by GitHub's records in the attempt 2 synthesis."
+    },
+    {
+      "criteriaIds": [
+        "AC-012"
+      ],
+      "method": "Compare the live rule with the file, read `rules/branches/main`, and confirm GitHub marks the four checks on PR #14 as required."
+    }
+  ],
+  "review": {
+    "attempt": 3,
+    "maxAttempts": 3,
+    "council": 3,
+    "specialists": [
+      "security"
+    ],
+    "ifNotApproved": "Stop and escalate to the product owner."
+  },
+  "commands": {
+    "compare": "diff <(jq -S . .github/rulesets/main.json) <(gh api \"repos/{owner}/{repo}/rulesets/29497451\" | jq -S '{name, target, enforcement, bypass_actors, conditions, rules}')",
+    "pauseOrResume": "gh api \"repos/{owner}/{repo}/rulesets/29497451\" --method PUT -f enforcement=<disabled|active>"
+  }
+}

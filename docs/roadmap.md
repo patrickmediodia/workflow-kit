@@ -18,12 +18,9 @@ These checks can run without a model or ticket automation.
 
 ## M3 — Validate tickets and render Markdown
 
-Make descriptive ticket directory names the first M3 task. Use the stable
-issue number and a descriptive slug fixed when the ticket is created, such as
-`tickets/007-approver-attention/`. Move all existing tickets into this single
-canonical layout and update repository references to point to the new paths.
-Store review retries in numbered directories such as `review/attempt/1/` and
-`review/attempt/2/`.
+The first M3 task defines [descriptive ticket directories and stage attempts](workflow.md#ticket-files).
+The [migration maps](workflow.md#find-files-from-before-the-directory-move)
+record how existing tickets moved into this layout.
 
 Validate structured ticket artifacts against schemas. Render `ticket.md`
 locally from validated ticket and plan JSON using a versioned template. The

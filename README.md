@@ -78,8 +78,8 @@ pushed commit must have passed.
 
 ## Explore the workflow
 
-- Follow [the first ticket](tickets/001/plan.md) to see a human-readable plan
-  alongside its [structured inputs](tickets/001/plan/).
+- Follow [the first ticket](tickets/001-document-workflow/plan.md) to see a
+  human-readable plan alongside its [structured inputs](tickets/001-document-workflow/plan/).
 - Read [the workflow](docs/workflow.md) for stage responsibilities, risk,
   approvals and delegation to separate workers.
 - Read [the design](docs/design.md) for the engine, project configuration,

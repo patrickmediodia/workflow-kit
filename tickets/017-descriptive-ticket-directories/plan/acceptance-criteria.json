@@ -1,0 +1,32 @@
+[
+  {
+    "id": "AC-001",
+    "storyIds": [
+      "US-001"
+    ],
+    "description": "Each issue has one directory named `tickets/<number>-<slug>/` and no aliases. Pad to at least three digits (7 → 007, 1000 → 1000). Choose a short lowercase hyphenated slug once and keep it through title changes. Preserve ticket IDs. Use `017-descriptive-ticket-directories` for this issue."
+  },
+  {
+    "id": "AC-002",
+    "storyIds": [
+      "US-002"
+    ],
+    "description": "Apply the migration tables in plan.md. For new attempt-specific work in any stage, including plan, implement, review and deploy, use `<stage>/attempt/<N>/` from the first attempt. Use positive, unpadded integers starting at 1 within each stage. Preserve previous attempts. A plan revision alone does not create an attempt. Keep shared artifacts directly under their stage and ticket-level documents at the root."
+  },
+  {
+    "id": "AC-003",
+    "storyIds": [
+      "US-001",
+      "US-002",
+      "US-003"
+    ],
+    "description": "Update contributor guidance, skill instructions, examples, live Markdown links and metadata paths. Every live reference resolves to its intended target. Verification rejects duplicate IDs, path collisions, malformed attempt numbers, missing targets and stale live references."
+  },
+  {
+    "id": "AC-004",
+    "storyIds": [
+      "US-003"
+    ],
+    "description": "Account for every original file exactly once. Preserve frozen reports, recorded evidence, historical commands and quoted paths byte-for-byte. Publish both maps in the workflow guide with a commit-pinned link to the pre-move tree. Explain how to apply both maps to locate a file today and how to use the recorded revision to inspect it as reviewed."
+  }
+]

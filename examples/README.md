@@ -10,7 +10,8 @@ uv run --locked workflow next examples/ticket.json --workflow examples/workflow.
 The [ticket](ticket.json) records research approval. The [workflow](workflow.yaml)
 allows two workers to start in parallel. One can draft user stories while the
 other explores the technical approach. The technical plan waits for both
-acceptance criteria and risk assessment.
+acceptance criteria and risk assessment. For work tracked by an issue, follow
+the [ticket file conventions](../docs/workflow.md#ticket-files).
 
 ## Dependencies
 
