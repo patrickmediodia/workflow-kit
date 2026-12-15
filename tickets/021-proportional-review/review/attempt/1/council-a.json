@@ -1,0 +1,71 @@
+{
+  "issue": 21,
+  "reviewer": {
+    "id": "council-a",
+    "session": "/root/riska",
+    "provider": "OpenAI",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsVerifiedBy": "Host at dispatch"
+  },
+  "attempt": 1,
+  "planRevision": 1,
+  "revision": "7a4d750bfd1e2f60d01806a1218c074a536e73cc",
+  "briefRevision": "8fd782262868997e1766b0010d4506f5906a9043",
+  "verdict": "approved",
+  "criteria": {
+    "AC-001": {
+      "status": "pass",
+      "evidence": "AGENTS.md:9–10 leads to docs/workflow.md:66–92. The workflow specifies change type, impact, consumers, compatibility, reversibility, profile, rationale, checks, reviewers and human gates. The issue plan applies Elevated to changes in host and contributor authority, identifies CLI and configuration compatibility, and records reversibility, checks, reviewers and approvals.",
+      "reproduction": "Compare the risk table and the plan’s review section. Walk a reversible roadmap edit through Lightweight, a compatible optional field through Standard, a breaking field removal through Elevated, and an irreversible migration through Critical. An unknown compatibility case calls for investigation. Expanding the optional field to a breaking removal calls for reassessment and the newly required steps before proceeding.",
+      "gaps": []
+    },
+    "AC-002": {
+      "status": "pass",
+      "evidence": "docs/workflow.md:82–105 preserves universal and stronger explicit requirements and gives simpler routes a handoff or a single independent report. Required prepare-review uses verified synthesis. The #10 revision 2 plan and synthesis record the council while the #19 revision 2 plan records self-review and full CI. The GitHub checks and ruleset and the worker role assignments match the base.",
+      "reproduction": "Read both historical plans and tickets/010-roadmap/review/attempt/2/synthesis.json. Select the route for each before applying the approved plan’s explicit escalation. Remove a required approval, fail a mandatory check, and make required evidence stale in separate walkthroughs. docs/workflow.md:144–149 blocks progress in each case. Council, specialist and human merge approvals remain distinct at lines 129–134.",
+      "gaps": []
+    },
+    "AC-003": {
+      "status": "pass",
+      "evidence": "docs/workflow.md:142–159 requires evidence to identify covered inputs, limits reuse to passing evidence on unchanged inputs where permitted, invalidates dependent evidence and approvals after input changes, and preserves earlier attempts. The separate worker in lines 124–128 reproduces disputes.",
+      "reproduction": "Reuse the four passing locked check results after confirming the suite inputs and CI definitions match. For a changed input, renew affected evidence and approvals and record the reason. For a disputed result or required independent verification, record the reason for rerunning. At maxAttempts, preserve prior attempts, halt automatic rework and escalate with approvals pending.",
+      "gaps": []
+    },
+    "AC-004": {
+      "status": "pass",
+      "evidence": "docs/workflow.md:152–154 requires the existing handoff to record each attempt, measured elapsed time, reported token usage and reported cost, with unavailable values marked individually. The implementation handoff demonstrates an attempt number and three individual unavailable fields while council dispatch is pending.",
+      "reproduction": "Walk a handoff with measured elapsed time, reported usage and missing cost. Keep the first two values and mark only cost unavailable. Walk a retry lacking all three values. Record the new attempt number and mark each value unavailable.",
+      "gaps": []
+    }
+  },
+  "checks": {
+    "independent": [
+      "Manually walked the required risk, gate, evidence reuse, retry and partial reporting scenarios against the pinned review inputs.",
+      "Verified 22 repository-local links and 7 fragments and confirmed that existing heading and HTML anchors resolve.",
+      "Compared the base, implementation and brief revisions. The implementation contains the four scoped Markdown files. The brief revision adds only the allowed handoff and brief.",
+      "Ran git diff --check over the base to brief range. It passed. Confirmed unchanged CI, ruleset, source, tests, lockfile, examples, skills and historical ticket evidence."
+    ],
+    "reused": {
+      "source": "tickets/021-proportional-review/implement/attempt/1/summary.json at 8fd782262868997e1766b0010d4506f5906a9043",
+      "basis": "The handoff identifies the pinned revision. Suite inputs and CI definitions match. No disputed suite result or independent suite rerun requirement applies.",
+      "results": [
+        "uv run --locked ruff format --check . passed for 33 files.",
+        "uv run --locked ruff check . passed.",
+        "uv run --locked mypy src tests passed under strict project settings for 9 source files.",
+        "uv run --locked pytest passed with 115 tests on CPython 3.14.10."
+      ]
+    }
+  },
+  "findings": [],
+  "gaps": [
+    "Host review behavior was verified by documentation walkthroughs.",
+    "The inherited external URLs were not fetched.",
+    "GitHub CI and subsequent governance, council synthesis and human merge gates are outside this verdict."
+  ],
+  "reviewMetrics": {
+    "elapsedTime": "unavailable",
+    "tokenUsage": "unavailable",
+    "cost": "unavailable"
+  }
+}

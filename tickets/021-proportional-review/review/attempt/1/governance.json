@@ -1,0 +1,43 @@
+{
+  "identity": "Codex /root/riskgov",
+  "role": "independent governance specialist",
+  "verifiedReviewerSettings": {
+    "provider": "OpenAI",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "source": "Host dispatch verification"
+  },
+  "issue": 21,
+  "attempt": 1,
+  "planRevision": 1,
+  "revision": "7a4d750bfd1e2f60d01806a1218c074a536e73cc",
+  "briefCommit": "8fd782262868997e1766b0010d4506f5906a9043",
+  "scope": "Authority, higher-risk routing, universal and stronger explicit gates, scope changes, evidence freshness, retries and escalation.",
+  "verdict": "approved",
+  "coverage": {
+    "routingAndScopeChanges": {
+      "status": "pass",
+      "evidence": "docs/workflow.md:68–99 records the required risk inputs, applies the highest match, reassesses scope changes before proceeding and returns material changes to planning. The Critical route adds specialist review, explicit pre-action human gates and independent verification.",
+      "reproduction": "Walk a bounded compatible optional field through Standard, then expand it to a breaking field removal and require Elevated controls and a planning decision before proceeding. Walk an irreversible migration through Critical, and hold an unknown-compatibility change for investigation."
+    },
+    "authorityAndMandatoryGates": {
+      "status": "pass",
+      "evidence": "docs/workflow.md:45–64, 82–105 and 111–134 preserve designated-human approvals, plan approval, mandatory checks, verified synthesis where required and separate merge approval. AGENTS.md:45–57 retains separate verified worker roles and narrowly limits documented settings exceptions to designated-human authorization while preserving the one-provider rule.",
+      "reproduction": "Read the approved #10 and #19 plans and #10 attempt 2 synthesis. Both roadmap changes fit Lightweight, while #10 still requires a council and #19 uses self-review plus required CI. Withhold a council, specialist or human approval, or fail a required check. The corresponding gate remains pending."
+    },
+    "freshnessAndEscalation": {
+      "status": "pass",
+      "evidence": "docs/workflow.md:124–134, 136–159 requires current evidence, preserves prior attempts, records reasons for reruns and escalates at maxAttempts with outstanding approvals pending. Ticket #21's plan confines authorization to repository merge.",
+      "reproduction": "Reuse passing evidence for unchanged covered inputs when permitted. Change a reviewed input and require affected checks and renewed approvals. Apply a disputed result or mandatory independent verification as a rerun reason. Exhaust the third council attempt with an unresolved finding and verify that automatic rework stops and the designated human receives the case with approval still pending."
+    }
+  },
+  "checks": [
+    "Independently reproduced the policy scenarios from pinned source and historical ticket records. git diff --check passed for both the implementation and brief ranges.",
+    "Confirmed CI workflow, main ruleset, lockfile, engine, tests, examples and skills match the base. Reused the pinned handoff's passing locked Ruff format, Ruff lint, strict mypy and 115 pytest results."
+  ],
+  "findings": [],
+  "gaps": [
+    "Host policy was verified through manual walkthroughs. Runtime enforcement is outside the approved plan.",
+    "GitHub CI results, council verdicts, independent synthesis and separate human merge approval are outside this specialist verdict."
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "issue": 21,
+  "planRevision": 1,
+  "attempt": 1,
+  "briefCommit": "8fd782262868997e1766b0010d4506f5906a9043",
+  "implementationCommit": "7a4d750bfd1e2f60d01806a1218c074a536e73cc",
+  "verifiedSettings": {
+    "source": "Host dispatch verification",
+    "reviewers": "Four separate OpenAI gpt-6.2-sol sessions at high effort",
+    "synthesis": "/root/risksynth, OpenAI gpt-6.3-astra at medium effort"
+  },
+  "verdicts": {
+    "council-a.json": "approved",
+    "council-b.json": "approved",
+    "council-c.json": "approved",
+    "governance.json": "approved"
+  },
+  "reconciliation": "All four original reports match the frozen brief, implementation, plan and attempt. Each council reviewer supplied evidence, reproduction steps and gaps for all four passes. Governance confirmed authority, escalation and higher-risk gates. No disputed cases required reproduction.",
+  "councilConsensus": {
+    "AC-001": "Pass. docs/workflow.md lines 66–92 cover all four routes, highest match, investigation of unknowns and reassessment before scope expansion.",
+    "AC-002": "Pass. Lines 82–105 and 124–149 preserve mandatory checks and human gates. The #10 plan requires a council despite Lightweight eligibility. #19 records self-review. Missing approvals, failed checks and stale evidence block progress.",
+    "AC-003": "Pass. Lines 124–128 and 142–159 limit reuse to eligible unchanged inputs, require rerun reasons and renewed affected approvals, and preserve attempts through escalation.",
+    "AC-004": "Pass. Lines 152–154 and the handoff support partial reporting. Each missing measurement is marked individually."
+  },
+  "checks": "The four scoped Markdown changes and two freeze records leave suite inputs and CI unchanged. Reused the pinned implementation handoff's passing locked Ruff format and lint, strict mypy and 115 pytest results. Council checks confirmed 22 local links, 7 fragments, preserved anchors and clean diff whitespace.",
+  "findings": [],
+  "dissent": [],
+  "reviewHandoff": {
+    "attempt": 1,
+    "scope": "Host session metadata for four reviewers only, including waits. Excludes synthesis and brief preparation.",
+    "firstStartUTC": "2026-12-15T06:49:22.450Z",
+    "lastFinalUTC": "2026-12-15T06:53:06.519Z",
+    "elapsedSeconds": 224.069,
+    "tokenUsage": {
+      "source": "Final host token_count total_token_usage per reviewer. Cached tokens are included in input.",
+      "council-a": {"input": 332772, "cached": 306819, "output": 5046},
+      "council-b": {"input": 304429, "cached": 282585, "output": 3564},
+      "council-c": {"input": 333638, "cached": 308635, "output": 3913},
+      "governance": {"input": 288826, "cached": 263035, "output": 2946}
+    },
+    "cost": "unavailable"
+  },
+  "gaps": [
+    "Manual walkthroughs cover host policy. Runtime enforcement is outside scope.",
+    "Inherited external URLs were not fetched. Hosted CI is pending."
+  ],
+  "recommendation": "Proceed to the separate human review brief. Merge only after required CI passes and a designated human approves. Renew affected evidence and approvals if reviewed inputs change. No deployment."
+}

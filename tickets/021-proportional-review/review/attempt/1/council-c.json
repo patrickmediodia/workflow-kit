@@ -1,0 +1,96 @@
+{
+  "issue": 21,
+  "reviewer": {
+    "identity": "/root/riskc",
+    "role": "council-c",
+    "provider": "OpenAI",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verification": "Host verified at dispatch"
+  },
+  "attempt": 1,
+  "planRevision": 1,
+  "briefCommit": "8fd782262868997e1766b0010d4506f5906a9043",
+  "implementationCommit": "7a4d750bfd1e2f60d01806a1218c074a536e73cc",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:66–92 lists the planning inputs and all four minimum routes, directs the host to the highest match, and requires investigation and reassessment before proceeding.",
+        "AGENTS.md links to the risk defaults. The issue #21 plan applies Elevated for an authority change, identifies consumers, documents compatibility and reversal, and names the required checks and gates."
+      ],
+      "reproductionSteps": [
+        "Read the risk guidance and compare it with revision 1. Classify a reversible typo as Lightweight, a bounded compatible optional field as Standard, a breaking removal as Elevated, and an irreversible migration as Critical even when Elevated also matches.",
+        "Leave compatibility unknown and verify the guidance calls for investigation before routing. Expand the optional field change into a breaking removal and verify that reassessment adds the Elevated requirements before proceeding."
+      ],
+      "gaps": [
+        "Manual policy walkthrough."
+      ]
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:82–105, 124–134, and 144–145 preserve universal checks and approvals, honor stronger requirements, define records for simpler routes, and require verified synthesis for prepare-review.",
+        "Ticket #10 revision 2 explicitly requires a council and synthesis. Ticket #19 revision 2 records targeted self-review and full required CI. AGENTS.md retains the verified worker settings and designated-human approvals."
+      ],
+      "reproductionSteps": [
+        "Read the two historical plans from the implementation commit and compare their Lightweight classification and recorded review paths.",
+        "Trace a Lightweight route to its implementation handoff, a Standard route to its independent review report, and a route requiring prepare-review to verified synthesis and human merge approval.",
+        "Omit a required approval, fail a required check, or stale a required input in separate walkthroughs. In each case the evidence rule blocks progress."
+      ],
+      "gaps": [
+        "Manual policy walkthrough. Hosted GitHub CI and subsequent review and approval gates were outside this verdict."
+      ]
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:124–128 and 142–159 ties reuse to matching inputs and route permission, makes dependent results stale after a change, records reasons for reruns, preserves attempts, and escalates at the configured limit."
+      ],
+      "reproductionSteps": [
+        "Use the passing locked suite as evidence after comparing the frozen commits and CI definitions. Change a covered input and trace the affected recheck and approval renewal.",
+        "Mark a result disputed or a check subject to independent verification and trace the required verification and recorded rerun reason. Advance to the retry limit and check that previous records are preserved and pending approvals are escalated."
+      ],
+      "gaps": [
+        "Manual policy walkthrough."
+      ]
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:152–154 calls for the attempt number, measured time, reported tokens and reported cost in the existing handoff. The frozen implementation summary identifies each unavailable field for the pending review attempt."
+      ],
+      "reproductionSteps": [
+        "Walk through an attempt with measured time and reported tokens but no reported cost. Record the first two values and mark cost unavailable.",
+        "Walk through a subsequent attempt with no metric values. Record the attempt and mark elapsed time, token usage and cost individually unavailable."
+      ],
+      "gaps": [
+        "Manual policy walkthrough. Review usage and cost were unavailable to this reviewer."
+      ]
+    }
+  ],
+  "checks": {
+    "independent": [
+      "git diff --check 0a7a9ab 7a4d750 passed. The implementation diff contains exactly the four scoped Markdown files and limits the roadmap changes to M2.5 and its next-milestone wording. The freeze adds only the handoff and brief.",
+      "Resolved 22 relative links and 7 fragments against the implementation tree. The commit-pinned historical GitHub URL resolves in the local object database.",
+      "Verified the CI workflow and ruleset, source, tests, project settings and lockfile match between base, implementation and freeze. CI retains the four mandatory checks."
+    ],
+    "reused": [
+      "The frozen implementation handoff reports passing locked Ruff formatting and lint, strict mypy, and all 115 pytest tests on CPython 3.14.10. Their inputs and CI definitions matched."
+    ]
+  },
+  "gaps": [
+    "Inherited external URLs and the hosted GitHub CI run were outside the local review evidence. Manual policy walkthroughs exercise host behavior."
+  ],
+  "findings": [],
+  "metrics": {
+    "elapsedTime": "unavailable",
+    "tokenUsage": "unavailable",
+    "cost": "unavailable"
+  }
+}
