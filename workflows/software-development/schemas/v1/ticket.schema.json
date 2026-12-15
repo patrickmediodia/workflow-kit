@@ -24,7 +24,7 @@
     },
     "slug": {
       "type": "string",
-      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])"
     },
     "title": {
       "type": "string",
@@ -51,7 +51,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])"
       },
       "uniqueItems": true
     },
@@ -89,8 +89,7 @@
             ]
           },
           "at": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "common.schema.json#/$defs/dateTime"
           },
           "planRevision": {
             "type": "integer",
@@ -106,7 +105,7 @@
           },
           "sourceCommit": {
             "type": "string",
-            "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+            "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?(?![\\s\\S])"
           }
         },
         "allOf": [
@@ -147,7 +146,7 @@
       "properties": {
         "repository": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?![\\s\\S])"
         },
         "number": {
           "type": "integer",
@@ -155,7 +154,7 @@
         },
         "directory": {
           "type": "string",
-          "pattern": "^[0-9]{3,}-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          "pattern": "^[0-9]{3,}-[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])"
         },
         "draftId": {
           "$ref": "common.schema.json#/$defs/ticketId"
@@ -165,7 +164,15 @@
           "minimum": 1
         },
         "approvedPlan": {
-          "$ref": "common.schema.json#/$defs/artifactRef"
+          "$ref": "common.schema.json#/$defs/artifactRef",
+          "properties": {
+            "scope": {
+              "const": "ticket"
+            },
+            "path": {
+              "const": "plan.md"
+            }
+          }
         }
       }
     }

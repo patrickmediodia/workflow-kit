@@ -22,8 +22,7 @@
       "minLength": 1
     },
     "run": {
-      "type": "string",
-      "format": "uri"
+      "$ref": "common.schema.json#/$defs/uri"
     },
     "results": {
       "type": "array",

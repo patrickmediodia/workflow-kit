@@ -18,7 +18,7 @@
       "const": 1
     },
     "binding": {
-      "$ref": "common.schema.json#/$defs/binding"
+      "$ref": "common.schema.json#/$defs/reviewBinding"
     },
     "route": {
       "const": "council"
@@ -43,7 +43,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])"
       },
       "uniqueItems": true
     },
@@ -61,18 +61,5 @@
         "minLength": 1
       }
     }
-  },
-  "allOf": [
-    {
-      "properties": {
-        "binding": {
-          "properties": {
-            "stage": {
-              "const": "review"
-            }
-          }
-        }
-      }
-    }
-  ]
+  }
 }

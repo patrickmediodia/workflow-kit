@@ -24,7 +24,14 @@
       "const": 1
     },
     "binding": {
-      "$ref": "common.schema.json#/$defs/binding"
+      "$ref": "common.schema.json#/$defs/reviewBinding",
+      "properties": {
+        "inputs": {
+          "required": [
+            "brief"
+          ]
+        }
+      }
     },
     "synthesizer": {
       "$ref": "common.schema.json#/$defs/worker"
@@ -153,18 +160,5 @@
       },
       "uniqueItems": true
     }
-  },
-  "allOf": [
-    {
-      "properties": {
-        "binding": {
-          "properties": {
-            "stage": {
-              "const": "review"
-            }
-          }
-        }
-      }
-    }
-  ]
+  }
 }

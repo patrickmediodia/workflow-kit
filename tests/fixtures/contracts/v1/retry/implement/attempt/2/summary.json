@@ -8,7 +8,8 @@
     "inputs": {
       "sourceCommit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "plan": {
-        "path": "tickets/042-structured-handoff/plan.md",
+        "scope": "ticket",
+        "path": "plan.md",
         "sha256": "ccfd88fb31c9ffcd4facb3df34df289d07f8cc0aa5e41e5787b9b40f754647d0"
       }
     }

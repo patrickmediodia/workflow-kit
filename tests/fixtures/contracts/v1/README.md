@@ -2,16 +2,17 @@
 
 Each named stage in [cases.json](cases.json) lists directories to overlay in
 file order. A later file at the same path replaces that path in the snapshot.
-Paths inside the overlays match artifact locations within a ticket. Example
-repository references using a commit illustrate immutable external inputs.
-The local SHA-256 references pin the supplied fixture bytes.
+Paths inside the overlays match artifact locations within a ticket. References
+with `repository` scope and a commit illustrate external pinned inputs.
+References with `ticket` scope and a SHA-256 digest pin supplied fixture
+bytes independently of the ticket directory's location.
 
 | Stage | Expected result |
 | --- | --- |
 | `planning-only` | An approved draft with all six planning artifacts and no issue number or downstream results. `schemaVersion` is 1 and `workflowVersion` is 3. |
 | `published-and-renamed` | Publication binds issue 42 to the approved draft and plan revision 1. The title edit preserves identity, decisions and the `tickets/042-structured-handoff/` directory. |
 | `independent` | The implementation and self-review link back to the planned tasks and checks. An independent approval applies to the reviewed revision. CI and human merge approval remain pending. |
-| `independent-published` | Passing CI and a published pull request join the favorable review and classification. The human merge decision remains pending. |
+| `independent-published` | A fresh classification pins the new passing CI result and leaves the first assessment intact. A pull request is published and the human merge decision remains pending. |
 | `explicit-merge-approval` | A later explicit merge decision applies to the current source and adds a history entry. The research and plan approvals remain intact. |
 | `council-frozen` | An alternate approved draft and publication take the council route. Three council reports and a required portability report cite the frozen brief. Synthesis preserves missing CI, an unverified criterion, dissent and an open resolution. |
 | `council-events-added` | The same synthesis bytes retain pending CI while a later CI record reports success. The classification records an outstanding council approval. The reported pull request and review brief leave human approval pending. |

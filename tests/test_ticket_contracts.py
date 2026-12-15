@@ -5,6 +5,7 @@ from collections.abc import Mapping
 import hashlib
 import json
 from pathlib import Path
+from shutil import copytree
 from typing import Any
 
 from jsonschema import Draft202012Validator
@@ -16,7 +17,6 @@ _ROOT = Path(__file__).resolve().parents[1]
 _SCHEMAS = _ROOT / "workflows/software-development/schemas/v1"
 _FIXTURES = _ROOT / "tests/fixtures/contracts/v1"
 _ISSUE_DIRECTORY = "042-structured-handoff"
-_TICKET_PATH = f"tickets/{_ISSUE_DIRECTORY}/"
 _DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
 
@@ -195,27 +195,33 @@ def test_fixture_digest_references(stage: str) -> None:
         folder = _FIXTURES / layer
         for path in folder.rglob("*"):
             if path.is_file():
-                name = _TICKET_PATH + path.relative_to(folder).as_posix()
+                name = path.relative_to(folder).as_posix()
                 digest = hashlib.sha256(path.read_bytes()).hexdigest()
                 historical.setdefault(name, set()).add(digest)
 
     for path in _snapshot(stage).values():
         if path.suffix == ".json":
             for node in _objects(_document(path)):
-                if "sha256" in node:
+                if node.get("scope") == "ticket" and "sha256" in node:
                     assert node["sha256"] in historical[node["path"]], path
 
 
 def test_publication_identity_and_human_approval() -> None:
     """The issue binds the approved draft. Merge requires a new decision."""
     draft = _document(_snapshot("planning-only")["ticket.json"])
-    published = _document(_snapshot("published-and-renamed")["ticket.json"])
+    published = _document(_FIXTURES / "published/ticket.json")
+    renamed = _document(_snapshot("published-and-renamed")["ticket.json"])
     before = _document(_snapshot("independent-published")["ticket.json"])
     approved = _document(_snapshot("explicit-merge-approval")["ticket.json"])
 
     assert draft["schemaVersion"] != draft["workflowVersion"]
     assert "issue" not in draft
-    assert published["title"] != draft["title"]
+    assert renamed["title"] != published["title"]
+    assert renamed["issue"] == published["issue"]
+    assert (
+        renamed["id"] == published["id"]
+        and renamed["slug"] == published["slug"]
+    )
     assert published["id"] == published["issue"]["draftId"] == draft["id"]
     assert published["slug"] == draft["slug"]
     assert published["issue"]["directory"] == _ISSUE_DIRECTORY
@@ -223,10 +229,74 @@ def test_publication_identity_and_human_approval() -> None:
     assert (
         published["issue"]["approvedPlan"] in draft["decisions"][-1]["inputs"]
     )
-    assert before["decisions"] == published["decisions"] == draft["decisions"]
+    assert (
+        before["decisions"]
+        == renamed["decisions"]
+        == published["decisions"]
+        == draft["decisions"]
+    )
     assert approved["decisions"][:-1] == before["decisions"]
     assert approved["decisions"][-1]["gate"] == "merge-approval"
     assert approved["decisions"][-1]["decision"] == "approved"
+
+
+def test_draft_pins_follow_ticket_root_through_publication(
+    tmp_path: Path,
+) -> None:
+    """Resolve the same approval pins before and after assigning issue 42."""
+    draft_root = tmp_path / "drafts" / "draft-structured-handoff"
+    copytree(_FIXTURES / "draft", draft_root)
+    draft = _document(draft_root / "ticket.json")
+    assert "issue" not in draft
+
+    refs = [
+        ref for decision in draft["decisions"] for ref in decision["inputs"]
+    ]
+    assert {ref["path"] for ref in refs} == {"plan.md", "plan/research.json"}
+    for ref in refs:
+        assert ref["scope"] == "ticket"
+        assert (
+            hashlib.sha256((draft_root / ref["path"]).read_bytes()).hexdigest()
+            == (ref["sha256"])
+        )
+
+    published = _document(_FIXTURES / "published/ticket.json")
+    published_root = tmp_path / "tickets" / published["issue"]["directory"]
+    published_root.parent.mkdir()
+    draft_root.rename(published_root)
+    assert published["decisions"] == draft["decisions"]
+    assert published["issue"]["approvedPlan"] in refs
+    for ref in refs:
+        assert (
+            hashlib.sha256(
+                (published_root / ref["path"]).read_bytes()
+            ).hexdigest()
+            == ref["sha256"]
+        )
+
+
+def test_independent_classification_retry_pins_changed_ci() -> None:
+    """Use a fresh classifier for new CI evidence and preserve its predecessor."""
+    original = _snapshot("independent")
+    later = _snapshot("independent-published")
+    first = "review/attempt/1/classification/1.json"
+    ci = "review/attempt/1/ci.json"
+    assert ci not in original
+    assert original[first].read_bytes() == later[first].read_bytes()
+
+    initial = _document(original[first])
+    retry = _document(later["review/attempt/1/classification/2.json"])
+    assert initial["classifier"]["id"] != retry["classifier"]["id"]
+    assert initial["binding"] == retry["binding"]
+    assert retry["retryReason"]
+    result = _document(later[ci])
+    assert retry["binding"] == result["binding"]
+    assert result["results"][0]["outcome"] == "pass"
+    assert {
+        "scope": "ticket",
+        "path": ci,
+        "sha256": hashlib.sha256(later[ci].read_bytes()).hexdigest(),
+    } in retry["reviewEvidence"]
 
 
 def test_synthesis_and_earlier_attempts_remain_frozen() -> None:

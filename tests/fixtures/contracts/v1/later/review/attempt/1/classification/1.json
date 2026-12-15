@@ -8,24 +8,27 @@
     "inputs": {
       "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "plan": {
-        "path": "tickets/042-structured-handoff/plan.md",
+        "scope": "ticket",
+        "path": "plan.md",
         "sha256": "9bbdb1f7258b5892e3f3da6795a5fbde188f1f3b0ae4d9308c744b2fb53ce06a"
       },
       "implementation": {
-        "path": "tickets/042-structured-handoff/implement/attempt/1/summary.json",
-        "sha256": "da3c7d07c33c72e10a4ef9f6f0926303a852ad4452a6ebd10d19f3dd5a68c04e"
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "4b3e092b9ed9e2fbc4a1860c8f15b1ff36882afed2a8e8d1181c47bae1a95a57"
       },
       "brief": {
-        "path": "tickets/042-structured-handoff/review/attempt/1/brief.json",
-        "sha256": "b737741c12ce91d2db0dd8c0ee1c28cb13a8606601abe3b3e83e9bd4a9ba1a64"
+        "scope": "ticket",
+        "path": "review/attempt/1/brief.json",
+        "sha256": "51b0a49f68064a0f1d144c4b4fe74a8c7574da3ab05d03a8b32345f60147b6af"
       }
     }
   },
   "classifier": {
-    "id": "classifier",
+    "id": "council-classifier-1",
     "provider": "example-provider",
     "model": "example-model",
-    "effort": "medium"
+    "effort": "low"
   },
   "baseCommit": "cccccccccccccccccccccccccccccccccccccccc",
   "headCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -42,14 +45,16 @@
   ],
   "policy": [
     {
+      "scope": "repository",
       "path": "docs/workflow.md",
       "commit": "cccccccccccccccccccccccccccccccccccccccc"
     }
   ],
   "reviewEvidence": [
     {
-      "path": "tickets/042-structured-handoff/review/attempt/1/synthesis.json",
-      "sha256": "3f738c375f72ad5c36a879d6a178537a9e0131a863d073d4e416c0c59aa74fb1"
+      "scope": "ticket",
+      "path": "review/attempt/1/synthesis.json",
+      "sha256": "468185c0eb32af724402c23a66ff5a024b0cf72cf4c69a910c6b0402fb29978a"
     }
   ],
   "metrics": {

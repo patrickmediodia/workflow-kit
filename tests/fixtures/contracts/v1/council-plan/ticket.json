@@ -26,7 +26,8 @@
       "planRevision": 1,
       "inputs": [
         {
-          "path": "tickets/042-structured-handoff/plan/research.json",
+          "scope": "ticket",
+          "path": "plan/research.json",
           "sha256": "70d91f5de7ff2207657edcc6b534dc6ed78d80bef3955f1f6f7752db838f67ba"
         }
       ]
@@ -39,7 +40,8 @@
       "planRevision": 1,
       "inputs": [
         {
-          "path": "tickets/042-structured-handoff/plan.md",
+          "scope": "ticket",
+          "path": "plan.md",
           "sha256": "9bbdb1f7258b5892e3f3da6795a5fbde188f1f3b0ae4d9308c744b2fb53ce06a"
         }
       ]

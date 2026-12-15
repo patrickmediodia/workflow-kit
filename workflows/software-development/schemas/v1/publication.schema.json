@@ -19,12 +19,11 @@
       "$ref": "common.schema.json#/$defs/binding"
     },
     "pullRequest": {
-      "type": "string",
-      "format": "uri"
+      "$ref": "common.schema.json#/$defs/uri"
     },
     "headCommit": {
       "type": "string",
-      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?(?![\\s\\S])"
     },
     "outcome": {
       "enum": [
@@ -34,8 +33,7 @@
       ]
     },
     "at": {
-      "type": "string",
-      "format": "date-time"
+      "$ref": "common.schema.json#/$defs/dateTime"
     },
     "gaps": {
       "type": "array",

@@ -18,7 +18,17 @@
       "const": 1
     },
     "binding": {
-      "$ref": "common.schema.json#/$defs/binding"
+      "$ref": "common.schema.json#/$defs/binding",
+      "properties": {
+        "stage": {
+          "const": "implement"
+        },
+        "inputs": {
+          "required": [
+            "implementation"
+          ]
+        }
+      }
     },
     "reviewer": {
       "$ref": "common.schema.json#/$defs/worker"
@@ -50,18 +60,5 @@
         "minLength": 1
       }
     }
-  },
-  "allOf": [
-    {
-      "properties": {
-        "binding": {
-          "properties": {
-            "stage": {
-              "const": "implement"
-            }
-          }
-        }
-      }
-    }
-  ]
+  }
 }

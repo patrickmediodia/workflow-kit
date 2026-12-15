@@ -1,0 +1,159 @@
+{
+  "issue": 25,
+  "reviewer": {
+    "id": "independent-reviewer-1",
+    "session": "/root/review",
+    "threadId": "01a2798b-0271-79b0-b2ce-0a6751e6360c",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsVerification": "The live session record reports OpenAI in session_meta and gpt-6.2-sol with high effort in turn_context."
+  },
+  "attempt": 1,
+  "planRevision": 1,
+  "baseRevision": "92c49a4c03640ec47254d9f9826389d4ceebd1df",
+  "revision": "ab0a5ea631dd87ef4eec00404cf0bb7770cb1405",
+  "verdict": "changes-requested",
+  "criteria": {
+    "AC-001": {
+      "status": "fail",
+      "evidence": "The stage guide maps the structured files, roles and later inputs. All 17 schemas meta-validate, resolve locally and independently check schema and workflow versions. The classification retry marked positive reuses the recorded classifier identity and fails to pin the changed CI input under the stage guide's classification rules.",
+      "reproduction": "Overlay independent and independent-ci. Compare classifier.id and reviewEvidence in classification/1.json and classification/2.json, and compare with the second assessment's rationale and retry reason.",
+      "gaps": [
+        "F-004"
+      ]
+    },
+    "AC-002": {
+      "status": "pass",
+      "evidence": "The planning-only overlay has ticket.json, all six planning JSON artifacts and plan.md without implementation or review. Valid artifacts and required-field negatives cover all 16 artifact schemas. The stage guide calls for recording absent paths, IDs or decisions, and the failure matrix identifies removed plan/research.json as the missing handoff and approval input.",
+      "reproduction": "Run the full offline harness, inspect stages.planning-only and the remove-file case in cases.json, and count valid and missing-required examples by schema.",
+      "gaps": []
+    },
+    "AC-003": {
+      "status": "fail",
+      "evidence": "The publish and rename records preserve draft ID, slug, issue binding and approved plan. Missing issue is a structural error and the failure matrix marks an unapproved revision as invalid. The draft approvals already refer to paths with the issue number that will be assigned by publication.",
+      "reproduction": "Read the first two decisions of tests/fixtures/contracts/v1/draft/ticket.json. Compare their path prefix with issue.number in tests/fixtures/contracts/v1/published/ticket.json. Observe that test_fixture_digest_references builds the same final ticket path in the planning-only overlay.",
+      "gaps": [
+        "F-001"
+      ]
+    },
+    "AC-004": {
+      "status": "fail",
+      "evidence": "The guide defines ID scopes and targets. The examples link US-001 to AC-001, TASK-001 and V-001/V-002, and link the planned checks to local and CI results. The negatives cover duplicate IDs, dangling references, uncovered criteria and completion without evidence. The locked validator accepts IDs outside the documented format.",
+      "reproduction": "Append a literal line feed to the final character of stories[0].id in draft/plan/user-stories.json, reusing the locked validator and registry. The user-stories schema still accepts the document.",
+      "gaps": [
+        "F-005"
+      ]
+    },
+    "AC-005": {
+      "status": "fail",
+      "evidence": "The edit and retry overlays preserve attempt 1, and the failure matrix covers zero and other ticket, attempt, plan revision and source values. Individual reports and synthesis can omit required reviewed inputs entirely while remaining schema-valid.",
+      "reproduction": "From the sample independent report remove binding.inputs.implementation. From the council report and synthesis remove binding.inputs.brief and binding.inputs.implementation. Revalidate using the locked local schemas and registry. All remain valid.",
+      "gaps": [
+        "F-002"
+      ]
+    },
+    "AC-006": {
+      "status": "pass",
+      "evidence": "The synthesis schema supports pass, fail and unverified, with evidence or a gap. Council synthesis keeps the unverified criterion, passing local check, pending CI, dissent and open resolution. Later overlays add passing CI, classification and publication while retaining identical synthesis bytes throughout.",
+      "reproduction": "Compare synthesis SHA-256 across council-frozen, council-events-added, plan-edited and review-retried, then inspect V-002 in the original synthesis and later ci.json.",
+      "gaps": []
+    },
+    "AC-007": {
+      "status": "fail",
+      "evidence": "The positive history preserves the research and plan decisions and appends a distinct merge approval. The published example lacks that decision despite its favorable recommendation, classification and CI result. The locked validator accepts a decision with an empty time.",
+      "reproduction": "In draft/ticket.json set decisions[0].at to an empty string and validate using the same format_checker as tests/test_ticket_contracts.py. The document remains schema-valid and the checker does not register date-time.",
+      "gaps": [
+        "F-003"
+      ]
+    },
+    "AC-008": {
+      "status": "pass",
+      "evidence": "Compared isolated copies of base and head from git archive using the same installed Python toolchain. Both stdout and stderr and all six exit codes match. Valid commands exit 0 and next reports only user-stories and technical-exploration. Both invalid inputs exit 1 for both commands. The base contains 159 historical ticket paths and git diff shows no modification to any of them.",
+      "reproduction": "Archive src and examples at both reviewed revisions. Run status and next --json with the same workflow for examples/ticket.json, then with copies omitting completedSteps and setting it to [research-approval]. Compare raw streams and exit statuses. Diff the ticket tree excluding tickets/025-version-contracts.",
+      "gaps": []
+    }
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "criteria": [
+        "AC-003"
+      ],
+      "severity": "blocking",
+      "evidence": "tests/fixtures/contracts/v1/draft/ticket.json:29 and :42, tests/test_ticket_contracts.py:18, workflows/software-development/schemas/v1/README.md under Identity, revisions and evidence",
+      "description": "Both decisions a user makes before GitHub assigns a number already pin paths under tickets/042-structured-handoff. The positive case can only pass by knowing its eventual issue number in advance. Use prepublication references based on known draft identity or ticket-relative paths with explicit scope. Demonstrate pinning before publication and preservation of the original approval when a number is assigned."
+    },
+    {
+      "id": "F-002",
+      "criteria": [
+        "AC-005"
+      ],
+      "severity": "blocking",
+      "evidence": "workflows/software-development/schemas/v1/common.schema.json:86 and the role conditions in review-report.schema.json and synthesis.schema.json",
+      "description": "Reports can omit the reviewed implementation summary, and council reports and synthesis can omit the frozen brief. Missing required references are single-document failures. Require their presence on the applicable schemas and leave matching across reports and digest resolution to semantic validation. Add missing-reference cases."
+    },
+    {
+      "id": "F-003",
+      "criteria": [
+        "AC-007"
+      ],
+      "severity": "blocking",
+      "evidence": "workflows/software-development/schemas/v1/ticket.schema.json:91 and tests/test_ticket_contracts.py:75",
+      "description": "The locked checker does not implement date-time or uri and treats the declarations as annotations. A required at field containing an empty string still supplies no decision time. Enable and document format assertions where the contract uses these formats and exercise a malformed decision time in the failing fixtures."
+    },
+    {
+      "id": "F-004",
+      "criteria": [
+        "AC-001"
+      ],
+      "severity": "blocking",
+      "evidence": "tests/fixtures/contracts/v1/independent/review/attempt/1/classification/1.json:21 and tests/fixtures/contracts/v1/independent-ci/review/attempt/1/classification/2.json:21, :43 and :54",
+      "description": "The retry uses the same classifier ID, contrary to the fresh classifier rule. Its rationale uses the new CI result while only the original independent report appears in reviewEvidence. Give each assessment its own worker identity and pin the CI record the later assessment relies on."
+    },
+    {
+      "id": "F-005",
+      "criteria": [
+        "AC-004"
+      ],
+      "severity": "blocking",
+      "evidence": "workflows/software-development/schemas/v1/common.schema.json:9 and tests/fixtures/contracts/v1/draft/plan/user-stories.json",
+      "description": "The locked Python validator interprets the current pattern terminator as accepting a final line feed. US-001 followed by a line feed passes the stated ID format, and other identifiers and artifact paths share the same terminator. Use an end-of-input check that works across supported validators and cover a trailing line feed in a negative fixture."
+    }
+  ],
+  "checks": [
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk25-uv uv run --offline --locked ruff format --check .",
+      "result": "pass",
+      "detail": "46 files already formatted"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk25-uv uv run --offline --locked ruff check .",
+      "result": "pass"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk25-uv uv run --offline --locked mypy src tests",
+      "result": "pass",
+      "detail": "10 source files"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk25-uv uv run --offline --locked pytest",
+      "result": "pass",
+      "detail": "209 passed"
+    },
+    {
+      "command": "git diff --check 92c49a4 ab0a5ea",
+      "result": "pass"
+    }
+  ],
+  "gaps": [
+    "GitHub CI and the separate classification, publication and human merge gates are outside this independent review."
+  ],
+  "metrics": {
+    "startedAt": "2026-12-15T11:51:24.916000+00:00",
+    "finishedAt": "2026-12-15T11:54:52.111640+00:00",
+    "elapsedSeconds": 207.196,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

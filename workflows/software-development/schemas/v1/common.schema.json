@@ -4,42 +4,62 @@
   "$defs": {
     "ticketId": {
       "type": "string",
-      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?![\\s\\S])"
     },
     "storyId": {
       "type": "string",
-      "pattern": "^US-[0-9]{3,}$"
+      "pattern": "^US-[0-9]{3,}(?![\\s\\S])"
     },
     "criterionId": {
       "type": "string",
-      "pattern": "^AC-[0-9]{3,}$"
+      "pattern": "^AC-[0-9]{3,}(?![\\s\\S])"
     },
     "taskId": {
       "type": "string",
-      "pattern": "^TASK-[0-9]{3,}$"
+      "pattern": "^TASK-[0-9]{3,}(?![\\s\\S])"
     },
     "checkId": {
       "type": "string",
-      "pattern": "^V-[0-9]{3,}$"
+      "pattern": "^V-[0-9]{3,}(?![\\s\\S])"
+    },
+    "relativePath": {
+      "type": "string",
+      "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|(?![\\s\\S])))[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*(?![\\s\\S])"
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\S+(?![\\s\\S])"
+    },
+    "uri": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^\\S+(?![\\s\\S])"
     },
     "artifactRef": {
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "scope",
         "path"
       ],
       "properties": {
+        "scope": {
+          "enum": [
+            "repository",
+            "ticket"
+          ]
+        },
         "path": {
-          "type": "string",
-          "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$"
+          "$ref": "common.schema.json#/$defs/relativePath"
         },
         "commit": {
           "type": "string",
-          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?(?![\\s\\S])"
         },
         "sha256": {
           "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
         }
       },
       "oneOf": [
@@ -93,7 +113,7 @@
           "properties": {
             "sourceCommit": {
               "type": "string",
-              "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+              "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?(?![\\s\\S])"
             },
             "plan": {
               "$ref": "common.schema.json#/$defs/artifactRef"
@@ -105,6 +125,19 @@
               "$ref": "common.schema.json#/$defs/artifactRef"
             }
           }
+        }
+      }
+    },
+    "reviewBinding": {
+      "$ref": "common.schema.json#/$defs/binding",
+      "properties": {
+        "stage": {
+          "const": "review"
+        },
+        "inputs": {
+          "required": [
+            "implementation"
+          ]
         }
       }
     },
@@ -199,7 +232,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^F-[0-9]{3,}$"
+            "pattern": "^F-[0-9]{3,}(?![\\s\\S])"
           },
           "criteriaIds": {
             "type": "array",

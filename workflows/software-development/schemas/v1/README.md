@@ -11,7 +11,10 @@ workflow definition. It does not consume this contract or infer completion.
 Schemas use stable URI identifiers. Register the local files by their
 `$id` before validation. Resolve the relative references from that registry
 without fetching the identifiers. The shared `common.schema.json` contains
-reusable definitions.
+reusable definitions. Enable format assertions for `date-time` (RFC 3339)
+and `uri` (RFC 3986). The offline Python suite uses jsonschema's
+Draft 2020-12 format checker with the two validators locked as development
+dependencies.
 
 ## Stage inputs and file locations
 
@@ -58,13 +61,16 @@ review, classification, CI or pull request artifacts.
   padding the assigned issue number to at least three digits. The current
   repository convention places that directory inside `tickets/`. A title
   change preserves ID, slug and basename. The publication binding preserves
-  the repository, original draft
-  ID, plan approval revision and exact plan reference authorized before issue
-  creation, even if the active plan changes.
+  the repository, original draft ID, plan approval revision and the exact
+  ticket-relative reference to `plan.md` authorized before issue creation,
+  even if the active plan changes.
 - Append human decisions to `ticket.json` in recorded order. Each gives the
   actor, gate, outcome, time, plan revision and pinned input references.
-  Pre-action and merge decisions also name the covered source commit. A
-  revision references the applicable human decision and exact input bytes.
+  Pin the approved research and plan using ticket-relative paths and the
+  reviewed bytes. Retain those original references and decisions on
+  publication. Pre-action and merge decisions also name the covered source
+  commit. A revision references the applicable human decision and exact
+  input bytes.
   A rejection, withdrawal or approval changes the effective decision only
   for the applicable gate and inputs. Review verdicts, recommendations,
   publication and classification do not grant human approval.
@@ -83,16 +89,22 @@ review, classification, CI or pull request artifacts.
   revision leaves prior attempts intact. Each attempt artifact identifies the
   ticket, stage, attempt, plan revision and reviewed source commit and plan
   artifact. The path and binding agree. Reports on a council attempt cite
-  the same brief as synthesis. Review evidence pins the implementation
-  summary it covers. Classification names its base and head explicitly,
-  and records the trusted policy and review evidence used to assess the
-  final diff. If the head and reviewed source differ, reconcile the inputs
-  before carrying evidence forward.
-- Artifact references are repository-relative paths paired with a commit or
-  SHA-256 of the file bytes. Use a commit to retrieve the file at that
-  revision, or retain the exact bytes for digest references. Compare a
-  report's bindings and the referenced contents before accepting its
-  coverage. Record evidence for pass and fail and a gap for pending checks
+  the same brief as synthesis. The self-review, review brief, independent
+  report, council reports, specialist reports and synthesis each require
+  the reviewed implementation summary. Council and specialist reports and
+  synthesis also require the frozen brief. Classification names its base and
+  head explicitly and pins the policy and evidence it uses, including any CI
+  result relied on. If the head and reviewed source differ, reconcile the
+  inputs before carrying evidence forward.
+- Artifact references give a `scope`, a relative `path` and a `commit` or
+  `sha256`. For `repository` scope, resolve the path from the repository
+  root. For `ticket` scope, resolve it from the root for the enclosing
+  document's ticket ID. For example, `plan/research.json` names the same
+  ticket artifact before and after issue publication. A commit selects the
+  file and its root at that revision. SHA-256 pins exact retained file bytes,
+  so older plan revisions stay verifiable after editing. Compare a report's
+  bindings and the referenced contents before accepting its coverage. Record
+  evidence for pass and fail and a gap for pending checks
   or unverified criteria. A planned check alone never counts as a result.
 - Freeze the original brief, reports and synthesis. Keep later CI,
   classification and publication separate. Later success can satisfy a
