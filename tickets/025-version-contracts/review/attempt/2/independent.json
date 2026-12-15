@@ -1,0 +1,147 @@
+{
+  "issue": 25,
+  "attempt": 2,
+  "planRevision": 1,
+  "baseRevision": "92c49a4c03640ec47254d9f9826389d4ceebd1df",
+  "revision": "ace2e7318a64136d2d3ec76fdc2da5ecc9035e95",
+  "reviewer": {
+    "role": "Independent review",
+    "threadId": "01a27994-04ed-7760-ae7c-cc85da943ec1",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verification": "Verified provider in live session_meta and model and effort in live turn_context."
+  },
+  "verdict": "approved",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "The v1 guide maps files to schemas, dependencies and conditional routes. The offline suite meta-validated all 17 Draft 2020-12 schemas, resolved all references through a registry with no network retrieval, and rejected missing or unsupported schemaVersion while workflowVersion remained valid. The approved draft uses schemaVersion 1 and workflowVersion 3. Classification retry records distinct classifiers and pins the passing CI result.",
+      "reproduction": "Read workflows/software-development/schemas/v1/README.md and run tests/test_ticket_contracts.py under the locked environment."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "The planning-only overlay has its six plan JSON artifacts and plan.md with no implementation or review files. All 16 artifact schemas have a valid fixture and required-field failure. The stage guide and missing plan/research.json example identify the resulting research handoff and approval gap.",
+      "reproduction": "Inspect the planning-only overlay and its remove-file case in tests/fixtures/contracts/v1/cases.json. Run test_examples_cover_each_artifact_schema."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "The draft has no issue binding. Its approval pins resolve before publication and from tickets/042-structured-handoff after the move. Publication binds that draft, issue 42 and its original approved revision and plan digest. A rename preserves the identity, decisions and binding. Missing issue fails structurally. Substituting an unapproved revision or another issue-number basename fails the documented cross-file rule.",
+      "reproduction": "Run test_draft_pins_follow_ticket_root_through_publication and test_publication_identity_and_human_approval. Inspect the issue and approval mutations in cases.json."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "The guide defines ID formats, uniqueness and reference scopes. Traced US-001 through AC-001 and TASK-001 to V-001 and V-002, then found corresponding passing local and CI evidence. The case manifest identifies duplicate IDs, absent stories and checks, uncovered criteria, and a claimed pass without evidence. Both locked Python and Node ECMAScript checks reject line endings in scoped IDs and paths.",
+      "reproduction": "Trace draft/plan artifacts, implement/implement/attempt/1/checks.json, and independent-ci/review/attempt/1/ci.json under tests/fixtures/contracts/v1. Run the structural and semantic case tests and the ECMAScript pattern probe."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "Attempt artifacts identify ticket, stage, attempt, plan revision and pinned source and plan. Missing implementation and applicable brief pins fail structurally. Independently resolved exact implementation summary and brief hashes for all four council/specialist reports and synthesis, and compared their source identities. The attempt 1 bytes survive plan revision 2 and attempt 2. Attempt zero is rejected, and the mismatch examples identify wrong ticket, attempt, plan revision and source commit.",
+      "reproduction": "Inspect the council-frozen, plan-edited and review-retried overlays and run the missing-input, attempt mismatch and synthesis preservation tests."
+    },
+    {
+      "id": "AC-006",
+      "outcome": "pass",
+      "evidence": "The synthesis schema defines pass, fail and unverified criterion outcomes and requires evidence or a gap as applicable. The council snapshot records unverified coverage, dissent and an open resolution. Its synthesis is byte-identical after later CI, classification, publication, plan edit and retry. V-002 stays pending in that original record while separate CI reports success.",
+      "reproduction": "Run test_synthesis_and_earlier_attempts_remain_frozen and inspect synthesis.schema.json and the council-frozen and council-events-added overlays."
+    },
+    {
+      "id": "AC-007",
+      "outcome": "pass",
+      "evidence": "Decision entries specify actor, gate, outcome, RFC 3339 time, plan revision and pinned inputs. The locked schema rejects empty and impossible dates, and rejects a missing source commit on a merge decision. The independent-published stage includes a favorable recommendation, classification, CI and publication with no merge approval. The explicit merge example appends a source-bound human decision and preserves the original sequence.",
+      "reproduction": "Run the format and human approval cases and compare independent-published to explicit-merge-approval in fixtures."
+    },
+    {
+      "id": "AC-008",
+      "outcome": "pass",
+      "evidence": "Compared all 159 historical tree entries against 92c49a4 with identical blob IDs and modes. Independently ran the six status and next --json invocations using archived base and reviewed source. Both output streams and exit codes match. The valid example exits 0 with user-stories and technical-exploration ready. Each invalid variant exits 1 for both commands.",
+      "reproduction": "Compare git ls-tree -r output for the existing tickets. Execute status and next --json on the example, then on copies missing completedSteps and containing only research-approval with the example workflow."
+    }
+  ],
+  "findings": [],
+  "priorFindings": [
+    {
+      "id": "F-001",
+      "disposition": "resolved",
+      "evidence": "Ticket-relative approval pins resolve on both sides of publication. The issue binding preserves the same approved plan pin."
+    },
+    {
+      "id": "F-002",
+      "disposition": "resolved",
+      "evidence": "Review artifacts enforce the required implementation and applicable council brief pins. Reviewed both missing-reference mutations and matching digest pins."
+    },
+    {
+      "id": "F-003",
+      "disposition": "resolved",
+      "evidence": "The locked checker enforces date-time and URI. Format mutations include missing content, impossible date, relative URI and trailing whitespace."
+    },
+    {
+      "id": "F-004",
+      "disposition": "resolved",
+      "evidence": "The fresh classifier pins the new CI result and leaves the first assessment bytes unchanged."
+    },
+    {
+      "id": "F-005",
+      "disposition": "resolved",
+      "evidence": "The end-of-input assertion rejects trailing line terminators in the locked validator and in Node. All 12 schema regexes compile in ECMAScript Unicode mode."
+    }
+  ],
+  "checks": [
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk25-uv uv run --offline --locked ruff format --check .",
+      "result": "pass",
+      "detail": "46 files already formatted"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk25-uv uv run --offline --locked ruff check .",
+      "result": "pass"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk25-uv uv run --offline --locked mypy src tests",
+      "result": "pass",
+      "detail": "10 source files"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk25-uv uv run --offline --locked pytest -q",
+      "result": "pass",
+      "detail": "230 passed"
+    },
+    {
+      "command": "git diff --check 92c49a4 ace2e73",
+      "result": "pass"
+    },
+    {
+      "command": "Node ECMAScript pattern probe",
+      "result": "pass",
+      "detail": "12 distinct patterns compiled. The tested IDs and paths reject LF, CR, CRLF, U+2028 and U+2029. Relative paths reject traversal and malformed separators."
+    },
+    {
+      "command": "Readiness baseline comparison and historical tree comparison",
+      "result": "pass",
+      "detail": "Six commands matched the archived trusted base, including output streams and exit codes. All 159 existing ticket entries matched."
+    },
+    {
+      "command": "Independent staged relationship inspection",
+      "result": "pass",
+      "detail": "Verified plan links, passing checks, council and specialist bindings, and the append-only merge decision."
+    }
+  ],
+  "gaps": [
+    "The examples use illustrative repository commits and remote links. Ticket-local pins were verified against retained fixture bytes.",
+    "Independent classification, GitHub CI and the separate human merge decision remain pending."
+  ],
+  "metrics": {
+    "startedAt": "2026-12-15T12:01:14.112000+00:00",
+    "finishedAt": "2026-12-15T12:04:26.335398+00:00",
+    "elapsedSeconds": 192.223,
+    "tokens": 526577,
+    "costUsd": "unavailable",
+    "tokenUsageSnapshotAt": "2026-12-15T12:03:30.189Z",
+    "tokenUsageSource": "Latest session-reported total at report capture, including cached input tokens."
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "issue": 25,
+  "planRevision": 1,
+  "attempt": 2,
+  "classificationAttempt": 1,
+  "baseRevision": "92c49a4c03640ec47254d9f9826389d4ceebd1df",
+  "revision": "ace2e7318a64136d2d3ec76fdc2da5ecc9035e95",
+  "reviewedDiffSha256": "9e1ab698776221acecaa51d1a1853200fc4d2a324fc6088e97ccf5c922d9062b",
+  "policy": {
+    "revision": "92c49a4c03640ec47254d9f9826389d4ceebd1df",
+    "filesSha256": {
+      "AGENTS.md": "0a2e8a614ea15824de56c1ca9f2cfbf96ebb989403a48886c9585961d5b5dd49",
+      "docs/workflow.md": "39452ad147d54ce61e7b9c5cedc3b90cbed0b3a7a797960cc25316ca673642ba"
+    }
+  },
+  "ticketRelativeInputsSha256": {
+    "plan.md": "3071d9424123f5fd334a4a82a9c375704fa5be01376114d7270a5809919fde98",
+    "plan-approval.md": "fddfe1bad1afdba89b76716fae91185dd79828131a672b6c5299e54eeb9fb6cd",
+    "implement/attempt/1/summary.json": "aec779a01b8ebef6e17a5703a10111307f56781cdb0ffb3d5667e62caf7dfdd4",
+    "implement/attempt/1/self-review.json": "6f793afad2332c08f8f90bafff6c43e3ba061776268d229d455f8f9ca758f304",
+    "review/attempt/1/independent.json": "7fcf13ba7af574c3c0934fbf7a70789699c39a9d827f084a0b2a25454f2bcaf0",
+    "implement/attempt/2/summary.json": "e432e3a78932ab0f5cc385fef71336a1b90e9452bbe9e19d80d60c735ae72705",
+    "implement/attempt/2/self-review.json": "04c509006fbfd27e709d16122e2a06f2de9e0b83e83d95ba552db09c42278a9e",
+    "review/attempt/2/independent.json": "c8d1b00f827da0fdf4ba020a8c15f19beb886d1a90d360bc06405e0c4077dd0f",
+    "review/attempt/2/acceptance.json": "15cd83b27339712e5c0ff8cd0f7f84999cdbaf911e3e1f1f687e2674842a79ca",
+    "review/attempt/2/synthesis.json": "1c2f884d3820d07d7261e49833afde6d2d5fa43e5fd6f30b81bac18a0b11e0db"
+  },
+  "classifier": {
+    "role": "Final review classification",
+    "threadId": "01a2799c-3c02-7cc0-bbd0-e67f19718658",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "verification": "Verified model_provider in live session_meta and model and effort in live turn_context."
+  },
+  "status": "complete",
+  "approvedProfile": "Standard",
+  "assessedProfile": "Standard",
+  "requiredProfile": "Standard",
+  "rationale": [
+    "The final diff adds a bounded, opt-in offline evidence interface for ticket authors, reviewers, approvers and eventual validators, with staged fixtures, tests and development-only tooling. Its workflow documentation addition links to the optional contract. The shared contract goes beyond a non-operational wording edit.",
+    "The diff changes no readiness implementation, shipped examples, GitHub workflow settings, role assignments, approval authority or historical ticket entries. Required pins and decision fields describe claims and preserve explicit human decision authority. The approved plan and research authorization are recorded, and no newly required prior human gate was identified.",
+    "Existing tickets and callers need no migration, and v1 additions can be reverted together before adoption. After adoption, preserve consumer records and reassess compatibility before withdrawing v1. The ticket-root references and stable publication basename implement the approved flat directory convention. The separate domain-layout proposal is outside the reviewed diff and approval."
+  ],
+  "requiredCoverage": [
+    {
+      "work": "Implementer self-review",
+      "status": "satisfied",
+      "evidence": "implement/attempt/2/self-review.json on the final revision."
+    },
+    {
+      "work": "One fresh independent reviewer",
+      "status": "satisfied",
+      "evidence": "review/attempt/2/independent.json approves all eight criteria on the final revision."
+    },
+    {
+      "work": "Acceptance verification and all four locked local checks",
+      "status": "satisfied",
+      "evidence": "AC-001 through AC-008 pass across current independent and supplemental acceptance reports. Ruff format, Ruff lint, mypy and pytest (230 tests) passed. All 159 historical paths and six CLI comparisons match the trusted base."
+    },
+    {
+      "work": "Reconcile earlier blockers",
+      "status": "satisfied",
+      "evidence": "Remediation, fresh independent review and synthesis resolve F-001 through F-005. Synthesis records no dissent and the supplemental acceptance review reports no new finding."
+    },
+    {
+      "work": "Fresh final classification",
+      "status": "satisfied",
+      "evidence": "This assessment used the approved plan and trusted policy. Standard requires no council or additional specialist route."
+    },
+    {
+      "work": "Human review brief and linked pull request",
+      "status": "pending"
+    },
+    {
+      "work": "All four required locked GitHub CI checks against current PR inputs",
+      "status": "pending"
+    },
+    {
+      "work": "Separate designated human merge approval after current coverage is complete",
+      "status": "pending"
+    }
+  ],
+  "gaps": [
+    "GitHub CI, human review brief, linked PR and explicit human merge approval remain pending.",
+    "Runtime validation, rendering and freshness enforcement are deferred by plan. The fixture repository commits and remote links are illustrative, with ticket-local pins independently checked."
+  ],
+  "uncertainty": "none",
+  "escalationRequired": false,
+  "metrics": {
+    "startedAt": "2026-12-15T12:10:12.760Z",
+    "finishedAt": "2026-12-15T12:11:09.546216+00:00",
+    "elapsedSeconds": 56.786,
+    "tokens": 145979,
+    "tokenUsageSnapshotAt": "2026-12-15T12:10:39.661Z",
+    "tokenUsageSource": "Latest session-reported total at report capture, including cached input tokens.",
+    "costUsd": "unavailable"
+  }
+}
