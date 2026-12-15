@@ -52,7 +52,7 @@
     "rule": "Change wording only, not a fact or result. Say “the project's checks” or name the check.",
     "files": [
       {
-        "path": "implement/implementation-summary.json",
+        "path": "implement/attempt/1/summary.json",
         "fields": [
           "results.AC-003",
           "checks: the entry that compares workflow commands"
@@ -65,7 +65,7 @@
         ]
       },
       {
-        "path": "implement/attempt-2.json",
+        "path": "implement/attempt/2/summary.json",
         "fields": [
           "results.AC-003"
         ]
@@ -75,8 +75,8 @@
       "implement/gate-evidence.json"
     ],
     "keepAsWritten": [
-      "review/attempt-1/",
-      "review/attempt-2/",
+      "review/attempt/1/",
+      "review/attempt/2/",
       "existing ticket.json entries"
     ],
     "replacedLater": [
@@ -105,9 +105,9 @@
     "evidence": [
       "implement/ci-evidence.json",
       "implement/gate-evidence.json",
-      "implement/attempt-2.json",
-      "review/attempt-1/synthesis.json",
-      "review/attempt-2/synthesis.json"
+      "implement/attempt/2/summary.json",
+      "review/attempt/1/synthesis.json",
+      "review/attempt/2/synthesis.json"
     ],
     "holds": [
       "AC-002",
@@ -168,7 +168,7 @@
         "AC-008",
         "AC-012"
       ],
-      "description": "Record the repeated evidence and the handoff in `implement/attempt-3.json`, including the corrections from the attempt 2 synthesis."
+      "description": "Record the repeated evidence and the handoff in `implement/attempt/3/summary.json`, including the corrections from the attempt 2 synthesis."
     }
   ],
   "verification": [

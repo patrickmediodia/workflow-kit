@@ -50,7 +50,7 @@ three-reviewer council and separate synthesis. No specialist review is needed.
 - **TASK-002** Document separate worker sessions, a single provider per council attempt, separate synthesis, human approval and unsupported settings. (AC-002, AC-003)
 - **TASK-003** Check both model columns in a clean checkout, walk through supported and unsupported dispatch, inspect the diff, and freeze the revision for council attempt 2. (AC-001, AC-002, AC-003, AC-004)
 
-Revision 2 supersedes the inputs reviewed in attempt 1. Its [synthesis](review/attempt-1/synthesis.json)
+Revision 2 supersedes the inputs reviewed in attempt 1. Its [synthesis](review/attempt/1/synthesis.json)
 and [human brief](review.md) record the earlier revision. Attempt 2 must
 review the new frozen revision before a current brief, publication update
 and separate human merge approval.

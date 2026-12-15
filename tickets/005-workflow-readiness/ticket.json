@@ -48,7 +48,7 @@
       "stage": "implement",
       "event": "handoff-recorded",
       "actor": "handoff worker",
-      "path": "implement/implementation-summary.json"
+      "path": "implement/attempt/1/summary.json"
     },
     {
       "stage": "review",
@@ -56,7 +56,7 @@
       "actor": "synthesis worker",
       "attempt": 1,
       "revision": "443746c35cf67bde07413e6ec171914d89d3b9c5",
-      "path": "review/attempt-1/synthesis.json"
+      "path": "review/attempt/1/synthesis.json"
     },
     {
       "stage": "implement",
@@ -72,7 +72,7 @@
       "event": "handoff-recorded",
       "attempt": 2,
       "actor": "handoff worker",
-      "path": "implement/attempt-2.json"
+      "path": "implement/attempt/2/summary.json"
     },
     {
       "stage": "review",
@@ -80,7 +80,7 @@
       "actor": "synthesis worker",
       "attempt": 2,
       "revision": "18b357bfaae07b7376e1d00ce89dcf6214721e91",
-      "path": "review/attempt-2/synthesis.json"
+      "path": "review/attempt/2/synthesis.json"
     },
     {
       "stage": "review",
@@ -105,7 +105,7 @@
       "event": "handoff-recorded",
       "attempt": 3,
       "actor": "handoff worker",
-      "path": "implement/attempt-3.json"
+      "path": "implement/attempt/3/summary.json"
     },
     {
       "stage": "review",
@@ -113,7 +113,7 @@
       "actor": "synthesis worker",
       "attempt": 3,
       "revision": "5572dd435f7e0fff3ae7ebe18deb30a2482da3e4",
-      "path": "review/attempt-3/synthesis.json"
+      "path": "review/attempt/3/synthesis.json"
     },
     {
       "stage": "review",

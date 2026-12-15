@@ -4,8 +4,8 @@
 
 ## What needs your attention
 
-- **Blocker** — The publication worker must update the existing pull request to cite the current brief and revision, summarize the attempt 2 checks and gaps, and confirm that it still includes `Closes #9`. [Approved plan](plan.md) · [Synthesis](review/attempt-2/synthesis.json)
-- **Risk** — Reviewers walked through provider selection, overrides and fallback. Live Claude availability and forced host fallback remain untested. The host reported accepting OpenAI `gpt-6.2-sol` at high effort for all three council dispatches. Independent backend telemetry was unavailable to confirm the effective settings. The approved documentation checks require a walkthrough. [Synthesis](review/attempt-2/synthesis.json)
+- **Blocker** — The publication worker must update the existing pull request to cite the current brief and revision, summarize the attempt 2 checks and gaps, and confirm that it still includes `Closes #9`. [Approved plan](plan.md) · [Synthesis](review/attempt/2/synthesis.json)
+- **Risk** — Reviewers walked through provider selection, overrides and fallback. Live Claude availability and forced host fallback remain untested. The host reported accepting OpenAI `gpt-6.2-sol` at high effort for all three council dispatches. Independent backend telemetry was unavailable to confirm the effective settings. The approved documentation checks require a walkthrough. [Synthesis](review/attempt/2/synthesis.json)
 
 **Review outcome** — All three council reviewers approved all four criteria on attempt 2. The plan required no specialist review. The synthesis recorded no dissent.
 
@@ -80,13 +80,13 @@ sequenceDiagram
 
 | ID | Expected outcome | Result | Evidence or gap |
 | --- | --- | --- | --- |
-| AC-001 | A fresh clone exposes all six assignments. OpenAI stays the default with the same settings. Claude requires explicit selection. | Pass | [Provider columns, shared effort and OpenAI parity](review/attempt-2/council-a.json) · [Role table](../../AGENTS.md#worker-role-assignments) |
-| AC-002 | Dispatch separate workers, use one provider per council attempt, assign synthesis separately and reserve approval for designated humans. | Pass | [Separate-session, single-provider and approval walkthrough](review/attempt-2/council-b.json) |
-| AC-003 | Report unavailable, unverifiable or different settings. Keep the step pending until a verified separate handoff or documented human exception and report only verified settings as used. | Pass | [Settings and exception walkthroughs](review/attempt-2/council-c.json) · [Live verification limits](review/attempt-2/synthesis.json) |
-| AC-004 | Apply the policy to Workflow Kit contributor guidance, keep the engine and CLI host and provider agnostic, and defer runtime profiles and assignments to M5. | Pass | [Scope and frozen diff inspection](review/attempt-2/synthesis.json) |
+| AC-001 | A fresh clone exposes all six assignments. OpenAI stays the default with the same settings. Claude requires explicit selection. | Pass | [Provider columns, shared effort and OpenAI parity](review/attempt/2/council-a.json) · [Role table](../../AGENTS.md#worker-role-assignments) |
+| AC-002 | Dispatch separate workers, use one provider per council attempt, assign synthesis separately and reserve approval for designated humans. | Pass | [Separate-session, single-provider and approval walkthrough](review/attempt/2/council-b.json) |
+| AC-003 | Report unavailable, unverifiable or different settings. Keep the step pending until a verified separate handoff or documented human exception and report only verified settings as used. | Pass | [Settings and exception walkthroughs](review/attempt/2/council-c.json) · [Live verification limits](review/attempt/2/synthesis.json) |
+| AC-004 | Apply the policy to Workflow Kit contributor guidance, keep the engine and CLI host and provider agnostic, and defer runtime profiles and assignments to M5. | Pass | [Scope and frozen diff inspection](review/attempt/2/synthesis.json) |
 
 ## Risks and recommendation
 
-The council checked both model columns, OpenAI parity, dispatch scenarios, links, traceability and diff scope. Ruff formatting and lint, strict mypy and all 115 pytest tests passed. The plan requires no consumer migration or deployment. Update the pull request with the current evidence and the live verification limits before the designated human decides whether to merge. [Approved plan](plan.md) · [Implementation handoff](implement/attempt-2.json) · [Synthesis](review/attempt-2/synthesis.json) · [Reviewer A](review/attempt-2/council-a.json) · [Reviewer B](review/attempt-2/council-b.json) · [Reviewer C](review/attempt-2/council-c.json)
+The council checked both model columns, OpenAI parity, dispatch scenarios, links, traceability and diff scope. Ruff formatting and lint, strict mypy and all 115 pytest tests passed. The plan requires no consumer migration or deployment. Update the pull request with the current evidence and the live verification limits before the designated human decides whether to merge. [Approved plan](plan.md) · [Implementation handoff](implement/attempt/2/summary.json) · [Synthesis](review/attempt/2/synthesis.json) · [Reviewer A](review/attempt/2/council-a.json) · [Reviewer B](review/attempt/2/council-b.json) · [Reviewer C](review/attempt/2/council-c.json)
 
-Plan revision 2 superseded the first review. The original brief remains in its preparation commit, and the attempt 1 reports and synthesis remain in the ticket. [Attempt 1 brief](https://github.com/patrickmediodia/workflow-kit/blob/c0cdbd450a7ebe3935fdcf2f127b9171dab58573/tickets/009/review.md) · [Attempt 1 synthesis](review/attempt-1/synthesis.json)
+Plan revision 2 superseded the first review. The original brief remains in its preparation commit, and the attempt 1 reports and synthesis remain in the ticket. [Attempt 1 brief](https://github.com/patrickmediodia/workflow-kit/blob/c0cdbd450a7ebe3935fdcf2f127b9171dab58573/tickets/009/review.md) · [Attempt 1 synthesis](review/attempt/1/synthesis.json)

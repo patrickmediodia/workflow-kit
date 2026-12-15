@@ -4,9 +4,9 @@
 
 ## What needs your attention
 
-- **Decision** — Confirm plan revision 3. The product owner approved it in advance, before the rendered plan existed ([S-04](review/attempt-3/synthesis.json)). Merging also accepts the rule's remaining limits: a PR can change its own checks, a skipped job counts as a pass, and an administrator can turn the rule off. [Plan](plan.md)
+- **Decision** — Confirm plan revision 3. The product owner approved it in advance, before the rendered plan existed ([S-04](review/attempt/3/synthesis.json)). Merging also accepts the rule's remaining limits: a PR can change its own checks, a skipped job counts as a pass, and an administrator can turn the rule off. [Plan](plan.md)
 - **Blocker** — The commits made after the reviewed revision must be pushed, and PR #14 must show four passing checks on its latest commit. The publication worker owns this. Confirm it on [PR #14](https://github.com/patrickmediodia/workflow-kit/pull/14).
-- **Awareness** — After merge, confirm the first `main` run and the live rule, and record both on issue #13. [Synthesis](review/attempt-3/synthesis.json)
+- **Awareness** — After merge, confirm the first `main` run and the live rule, and record both on issue #13. [Synthesis](review/attempt/3/synthesis.json)
 
 **Review outcome** — Attempt 3 was approved by all three council reviewers and the security specialist, with no dissent. Attempts 1 and 2 covered earlier revisions. Human merge approval is a separate, pending gate.
 
@@ -66,11 +66,11 @@ sequenceDiagram
 
 ## Acceptance criteria
 
-All twelve pass. Evidence is the [attempt 3 synthesis](review/attempt-3/synthesis.json) plus the file named.
+All twelve pass. Evidence is the [attempt 3 synthesis](review/attempt/3/synthesis.json) plus the file named.
 
 | ID | Expected outcome | Result | Evidence |
 | --- | --- | --- | --- |
-| AC-001 | Four named checks start on a PR and pass on this one | Pass | [Run 49342934293](review/attempt-3/synthesis.json) |
+| AC-001 | Four named checks start on a PR and pass on this one | Pass | [Run 49342934293](review/attempt/3/synthesis.json) |
 | AC-002 | A defect fails only its own check | Pass | [CI probes P1 to P4](implement/ci-evidence.json) |
 | AC-003 | Each check syncs the locked environment, then runs the contributor command | Pass | [CI run logs](implement/ci-evidence.json) |
 | AC-004 | A lockfile mismatch fails all four at sync | Pass | [Probe P5](implement/ci-evidence.json) |
@@ -81,13 +81,13 @@ All twelve pass. Evidence is the [attempt 3 synthesis](review/attempt-3/synthesi
 | AC-009 | A failing check refuses the merge and a direct push, including for the owner | Pass | [Merge probes G1 to G4](implement/gate-evidence.json) |
 | AC-010 | An unfinished, missing or cancelled check, or a same-named status from elsewhere, refuses the merge | Pass | [Probes G5 and G6](implement/gate-evidence.json) |
 | AC-011 | Four passes and no conflict allow the merge | Pass | [Gate evidence](implement/gate-evidence.json) |
-| AC-012 | The live rule requires exactly the four checks, has no bypass and equals its file | Pass | [Synthesis](review/attempt-3/synthesis.json) |
+| AC-012 | The live rule requires exactly the four checks, has no bypass and equals its file | Pass | [Synthesis](review/attempt/3/synthesis.json) |
 
 ## Risks and recommendation
 
 Documented but not tested:
 
-- A push of an already-passed commit, and a force push. GitHub's documentation supports the README's wording. One exception is documented: a local merge of an up-to-date, passing PR can be pushed without checks on the merge commit ([S-01](review/attempt-3/synthesis.json)).
+- A push of an already-passed commit, and a force push. GitHub's documentation supports the README's wording. One exception is documented: a local merge of an up-to-date, passing PR can be pushed without checks on the merge commit ([S-01](review/attempt/3/synthesis.json)).
 - The README's update command was not run, so the live rule stayed unchanged.
 
 Not tried:
@@ -101,6 +101,6 @@ Other limits:
 - A PR with a merge conflict gets no run. It cannot merge.
 - Checks must have passed within seven days. Rerun them if the merge waits longer.
 
-Deferred hardening, such as blocking force pushes and requiring pinned actions, is for a later ticket ([S-06](review/attempt-3/synthesis.json)). The synthesis corrects two earlier records, which stay as written: the implementation summary describes the revision 1 README, and the implementation handoff cites an earlier run.
+Deferred hardening, such as blocking force pushes and requiring pinned actions, is for a later ticket ([S-06](review/attempt/3/synthesis.json)). The synthesis corrects two earlier records, which stay as written: the implementation summary describes the revision 1 README, and the implementation handoff cites an earlier run.
 
-[Approved plan](plan.md) · [Implementation handoff](implement/attempt-3.json) · [Synthesis](review/attempt-3/synthesis.json) · [Reviewer A](review/attempt-3/council-a.json) · [Reviewer B](review/attempt-3/council-b.json) · [Reviewer C](review/attempt-3/council-c.json) · [Security](review/attempt-3/security.json)
+[Approved plan](plan.md) · [Implementation handoff](implement/attempt/3/summary.json) · [Synthesis](review/attempt/3/synthesis.json) · [Reviewer A](review/attempt/3/council-a.json) · [Reviewer B](review/attempt/3/council-b.json) · [Reviewer C](review/attempt/3/council-c.json) · [Security](review/attempt/3/security.json)

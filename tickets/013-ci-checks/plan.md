@@ -56,21 +56,21 @@ repeat the defect probes, merge probes or rule creation. Repeat
 AC-001, AC-003, AC-008, AC-012.
 
 Evidence: [CI](implement/ci-evidence.json), [merge rule](implement/gate-evidence.json),
-[attempt 1 synthesis](review/attempt-1/synthesis.json) and
-[attempt 2 synthesis](review/attempt-2/synthesis.json). The syntheses correct
+[attempt 1 synthesis](review/attempt/1/synthesis.json) and
+[attempt 2 synthesis](review/attempt/2/synthesis.json). The syntheses correct
 the earlier files.
 
 - **TASK-013** Replace the README note with the exact text in the technical plan. (AC-008)
 - **TASK-014** Change the wording in the three evidence and handoff files named in this plan. Change no fact or result. (AC-003)
 - **TASK-015** Run the project's four checks and `git diff --check`. Compare names and commands across the README, workflow and ruleset file. Confirm both file digests, compare the live rule with its file and self-review. (AC-003, AC-008, AC-012)
 - **TASK-016** Push, then update issue #13 and the PR #14 description with the new wording, stories and criteria. Keep the PR in draft. Confirm four passes and read the commands in the run log. (AC-001, AC-003, AC-008)
-- **TASK-017** Record the repeated evidence and the handoff in `implement/attempt-3.json`, including the corrections from the attempt 2 synthesis. (AC-001, AC-003, AC-008, AC-012)
+- **TASK-017** Record the repeated evidence and the handoff in `implement/attempt/3/summary.json`, including the corrections from the attempt 2 synthesis. (AC-001, AC-003, AC-008, AC-012)
 
 ### Files that get the new wording
 
-- [implementation-summary.json](implement/implementation-summary.json): the AC-003 result and the check that compares commands.
+- [Attempt 1 implementation summary](implement/attempt/1/summary.json): the AC-003 result and the check that compares commands.
 - [ci-evidence.json](implement/ci-evidence.json): the AC-003 evidence.
-- [attempt-2.json](implement/attempt-2.json): the AC-003 result.
+- [Attempt 2 implementation summary](implement/attempt/2/summary.json): the AC-003 result.
 
 Reviewer reports, both syntheses and existing `ticket.json` entries stay as
 written, because [the workflow](../../docs/workflow.md#review-and-test) requires

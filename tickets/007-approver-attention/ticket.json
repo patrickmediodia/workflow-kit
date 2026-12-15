@@ -52,7 +52,7 @@
       "stage": "implement",
       "event": "handoff-recorded",
       "actor": "implementation worker",
-      "path": "implement/implementation-summary.json"
+      "path": "implement/attempt/1/summary.json"
     },
     {
       "stage": "review",
@@ -60,7 +60,7 @@
       "actor": "synthesis worker",
       "attempt": 1,
       "revision": "3c341758cf53e55a083485e5f0758e635021c356",
-      "path": "review/attempt-1/synthesis.json"
+      "path": "review/attempt/1/synthesis.json"
     },
     {
       "stage": "review",

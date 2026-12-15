@@ -7,7 +7,7 @@
     },
     {
       "name": "Ticket 005",
-      "path": "tickets/005/review.md",
+      "path": "tickets/005-workflow-readiness/review.md",
       "finding": "Publication can still be pending when the worker writes the brief."
     }
   ],

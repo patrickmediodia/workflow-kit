@@ -119,7 +119,7 @@
       "stage": "implement",
       "event": "handoff-recorded",
       "actor": "implementation worker",
-      "path": "implement/implementation-summary.json"
+      "path": "implement/attempt/1/summary.json"
     },
     {
       "stage": "implement",
@@ -247,7 +247,7 @@
       "attempt": 1,
       "planRevision": 1,
       "revision": "db9ca7a5435302d6afad8cd5aa132d7a40fd7aa4",
-      "path": "review/attempt-1/synthesis.json"
+      "path": "review/attempt/1/synthesis.json"
     },
     {
       "stage": "review",
@@ -331,7 +331,7 @@
       "planRevision": 1,
       "supersededByPlanRevision": 2,
       "paths": [
-        "review/attempt-1/synthesis.json",
+        "review/attempt/1/synthesis.json",
         "review.md"
       ],
       "reason": "Plan revision 2 changes the requirements and README. Attempt 1 and its merge brief cover plan revision 1."
@@ -428,7 +428,7 @@
       "event": "handoff-recorded",
       "actor": "implementation worker",
       "planRevision": 2,
-      "path": "implement/attempt-2.json"
+      "path": "implement/attempt/2/summary.json"
     },
     {
       "stage": "implement",
@@ -497,7 +497,7 @@
       "attempt": 2,
       "planRevision": 2,
       "revision": "e85dddfa6c9253b62eb1358721cac69d02bd1a9d",
-      "path": "review/attempt-2/synthesis.json"
+      "path": "review/attempt/2/synthesis.json"
     },
     {
       "stage": "review",
@@ -545,7 +545,7 @@
       "planRevision": 2,
       "supersededByPlanRevision": 3,
       "paths": [
-        "review/attempt-2/synthesis.json"
+        "review/attempt/2/synthesis.json"
       ],
       "reason": "Plan revision 3 changes AC-003, AC-008 and the README. Attempt 2 covers plan revision 2."
     },
@@ -612,7 +612,7 @@
       "event": "handoff-recorded",
       "actor": "implementation worker",
       "planRevision": 3,
-      "path": "implement/attempt-3.json"
+      "path": "implement/attempt/3/summary.json"
     },
     {
       "stage": "implement",
@@ -681,7 +681,7 @@
       "attempt": 3,
       "planRevision": 3,
       "revision": "d4c7d397cdab9173294b5cdf91533ea78120e588",
-      "path": "review/attempt-3/synthesis.json"
+      "path": "review/attempt/3/synthesis.json"
     },
     {
       "stage": "review",

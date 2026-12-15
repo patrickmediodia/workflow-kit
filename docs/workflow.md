@@ -4,13 +4,24 @@ This is the intended default workflow. The [CLI example](../examples/README.md)
 shows how to inspect readiness and generate diagrams. The host handles risk
 profiles, dispatch, approvals and ticket updates.
 
-Ticket directories use the GitHub issue number padded to at least three digits.
-Pull requests share that sequence. [PR #2](https://github.com/patrickmediodia/workflow-kit/pull/2)
-closed issue #1, so the next issue has directory `tickets/003/`.
+## Ticket files
 
-**Bootstrap exception.** [Ticket 001](../tickets/001/plan.md) is a manual
-documentation example. Its planning handoff has no recorded formal approval.
-Future tickets must follow the approval gates below.
+Use one directory per issue, `tickets/<number>-<slug>/`. Pad the GitHub issue
+number to at least three digits, such as `007` or `1000`. Choose a short, lowercase,
+hyphenated slug when creating the ticket and keep it and the ticket ID through
+title changes. Pull requests share the GitHub number sequence, so issue numbers
+can have gaps. See [ticket 003](../tickets/003-cli-foundation/plan.md).
+
+Keep ticket-level documents such as `ticket.json`, `plan.md` and `review.md`
+at the ticket root. Keep shared artifacts directly under their stage. Use
+`<stage>/attempt/<N>/` for attempt-specific work from the first attempt in
+each stage, including `plan`, `implement`, `review` and `deploy`. Count attempts
+within each stage using positive, unpadded integers starting at 1. Preserve
+earlier attempts. A plan revision alone does not start a new attempt.
+
+**Bootstrap exception.** [Ticket 001](../tickets/001-document-workflow/plan.md)
+is a manual documentation example. Its planning handoff has no recorded formal
+approval. Future tickets must follow the approval gates below.
 
 ## Who does the work?
 
@@ -83,7 +94,8 @@ Return a material requirements change to planning for a decision.
 ## Review and test
 
 When the plan requires a review council, the host coordinates these steps.
-Keep evidence under `tickets/<id>/review/` so a fresh session can verify it.
+Keep attempt evidence under `review/attempt/<N>/` within the ticket so a
+fresh session can verify it.
 
 1. **Freeze the inputs.** After self-review, identify the implementation by
    commit or file digest. Record the plan revision, acceptance criteria,
@@ -96,8 +108,8 @@ Keep evidence under `tickets/<id>/review/` so a fresh session can verify it.
 3. **Obtain specialist verdicts.** For risks identified in planning, dispatch
    separate specialists against the same revision. They may work concurrently
    with the council. Record each scope, verdict and evidence separately.
-   [Ticket 005](../tickets/005/plan.md) requires security review of untrusted
-   inputs, Mermaid injection and document updates.
+   [Ticket 005](../tickets/005-workflow-readiness/plan.md) requires security
+   review of untrusted inputs, Mermaid injection and document updates.
 4. **Reconcile findings.** A separate worker verifies revision and coverage,
    groups matching findings and reproduces disputed cases. A concern raised
    once still needs investigation. Record the evidence, disposition and any
@@ -127,9 +139,9 @@ Exhausting the limit never grants approval.
 
 At `prepare-review`, a separate worker follows the
 [review-artifact skill](../skills/review-artifact/SKILL.md) to write
-`tickets/<id>/review.md` for the person deciding whether to merge. The host
-passes the skill to the worker directly. The CLI only evaluates dependencies
-and renders the workflow diagram.
+`tickets/<number>-<slug>/review.md` for the person deciding whether to merge.
+The host passes the skill to the worker directly. The CLI only evaluates
+dependencies and renders the workflow diagram.
 
 ## Deploy
 
@@ -137,3 +149,49 @@ When deployment applies, confirm the required reviews, checks and human gates
 for the revision being released. Record the version, target environment,
 deployment result and verification evidence. If verification fails, keep the
 step incomplete and follow the agreed recovery or escalation plan.
+
+## Find files from before the directory move
+
+The [pre-move ticket tree](https://github.com/patrickmediodia/workflow-kit/tree/af816a411c105b5e65a72038564fd1181a8defe6/tickets)
+contains the original paths and contents for all 128 migrated files. Frozen
+evidence can still cite those paths.
+
+### Ticket directory map
+
+| Historical directory under `tickets/` | Current directory |
+| --- | --- |
+| 001 | 001-document-workflow |
+| 003 | 003-cli-foundation |
+| 005 | 005-workflow-readiness |
+| 007 | 007-approver-attention |
+| 009 | 009-worker-role-assignments |
+| 010 | 010-roadmap |
+| 013 | 013-ci-checks |
+
+### Paths within each renamed ticket
+
+| Tickets | Historical path | Current path |
+| --- | --- | --- |
+| 005, 007, 009, 010, 013 | `implement/implementation-summary.json` | `implement/attempt/1/summary.json` |
+| 005 and 013 (2–3), 009 and 010 (2) | `implement/attempt-N.json` | `implement/attempt/N/summary.json` |
+| 005 and 013 (1–3), 007 (1), 009 and 010 (1–2) | `review/attempt-N/` | `review/attempt/N/`, with every original filename |
+| 001 and 003 | `implement/implementation-summary.json` and standalone `review/documentation-review.json` (001) or `review/cli-review.json` (003) | Keep the same paths |
+| 013 | `implement/ci-evidence.json`, `implement/gate-evidence.json` | Keep the same paths |
+| All where present | `ticket.json`, `plan.md`, `review.md`, `plan/*.json` | Keep the same paths |
+
+To locate a historical file today, replace the directory under `tickets/`
+using the first map. Then apply the second map to the rest of the path if a
+rule matches, using the original attempt number for `N`. For example, `tickets/005/review/attempt-2/synthesis.json` now
+opens [ticket 005's second synthesis](../tickets/005-workflow-readiness/review/attempt/2/synthesis.json).
+
+To inspect an input as reviewed, take the reviewed commit from the report or
+synthesis and use the path at that commit. For a review that predates the move,
+use the historical path from the maps. For example, ticket 005's second
+synthesis records the commit containing its implementation handoff.
+
+```sh
+git show 18b357bfaae07b7376e1d00ce89dcf6214721e91:tickets/005/implement/attempt-2.json
+```
+
+Use the pre-move tree to browse the resulting reports at their original paths.
+Those reports may have been added after the commit they reviewed.

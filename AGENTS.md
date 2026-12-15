@@ -3,8 +3,9 @@
 Use the CLI to inspect [explicit ticket state](examples/README.md) and generate
 workflow diagrams. The host coordinates work and records decisions manually.
 
-1. Read the current issue and the matching ticket under `tickets/`. Use
-   [ticket 001](tickets/001/plan.md) as a worked example.
+1. Read the current issue and its matching `tickets/<number>-<slug>/` directory.
+   Follow the [ticket file conventions](docs/workflow.md#ticket-files). Use
+   [ticket 001](tickets/001-document-workflow/plan.md) as a worked example.
 2. Consult [the workflow](docs/workflow.md) for the current stage. The main
    session only orchestrates. Delegate all execution to separate workers,
    including each stage or step, ticket updates, verification and GitHub

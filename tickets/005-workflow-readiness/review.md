@@ -72,7 +72,7 @@ sequenceDiagram
 
 The [plan](plan.md) and [task map](plan/technical-plan.json) link each user
 goal to the work. The tests below are representative checks selected for
-this brief. The [synthesis](review/attempt-3/synthesis.json) records the
+this brief. The [synthesis](review/attempt/3/synthesis.json) records the
 overall verdicts, including manual checks.
 
 | Story | Criterion | Task | Result | Evidence or gap |
@@ -80,9 +80,9 @@ overall verdicts, including manual checks.
 | US-001, US-002 | AC-001 · Validate workflow and ticket | TASK-001 | Pass | [Declaration order](../../tests/test_validation.py#L32) and [ticket metadata](../../tests/test_validation.py#L107) |
 | US-001, US-002 | AC-002 · Show progress and all ready work without writes | TASK-002 | Pass | [Ready steps](../../tests/test_cli.py#L141) and [step states](../../tests/test_cli.py#L181) |
 | US-001, US-002 | AC-003 · Reject invalid inputs clearly | TASK-001, TASK-002 | Pass | [Invalid workflows](../../tests/test_validation.py#L85) and [legacy tickets](../../tests/test_cli.py#L222) |
-| US-001, US-002 | AC-004 · Verify the four-stage example and installed CLI | TASK-002, TASK-004 | Pass | [Parallel work and join](../../tests/test_example.py#L18), [fresh-clone checks](review/attempt-3/council-a.json) |
+| US-001, US-002 | AC-004 · Verify the four-stage example and installed CLI | TASK-002, TASK-004 | Pass | [Parallel work and join](../../tests/test_example.py#L18), [fresh-clone checks](review/attempt/3/council-a.json) |
 | US-003 | AC-005 · Record independent verdicts and publish the brief | TASK-004–008 | Unverified | [Approval gate](../../tests/test_example.py#L56) and synthesis verified. Confirm the PR links this brief and records checks, gaps and dissent |
-| US-004 | AC-006 · Render declared dependencies and actors | TASK-003 | Pass | [Exact edges](../../tests/test_graph.py#L36), [labels and shapes](../../tests/test_graph.py#L56) and [Firefox inspection](review/attempt-3/council-a.json) |
+| US-004 | AC-006 · Render declared dependencies and actors | TASK-003 | Pass | [Exact edges](../../tests/test_graph.py#L36), [labels and shapes](../../tests/test_graph.py#L56) and [Firefox inspection](review/attempt/3/council-a.json) |
 | US-004 | AC-007 · Preserve prose and avoid partial writes | TASK-003 | Pass | [Byte preservation](../../tests/test_graph.py#L111) and [failed replacement](../../tests/test_graph.py#L193) |
 | US-004 | AC-008 · Detect stale diagrams without writing | TASK-003 | Pass | [Freshness checks](../../tests/test_graph.py#L126) and [checked-in diagram](../../tests/test_example.py#L13) |
 
@@ -93,15 +93,15 @@ approves.** The locked installation, Ruff, strict mypy and 115 tests passed
 on Linux. Other platforms, concurrent edits and resource exhaustion remain
 untested. Firefox showed arrows crossing three readable stage titles.
 
-The [first review](review/attempt-1/synthesis.json) found that Markdown
+The [first review](review/attempt/1/synthesis.json) found that Markdown
 examples could be overwritten. Reviewers disagreed over whether a check could
 also mistake a literal example for a current diagram. Reproduction confirmed
 both failures. The synthesis worker replayed all five original cases after
 the fixes. No unresolved findings or disagreements remain.
 
-[Implementation handoff](implement/implementation-summary.json) ·
-[Latest refinement](implement/attempt-3.json) ·
-[Council A](review/attempt-3/council-a.json) ·
-[Council B](review/attempt-3/council-b.json) ·
-[Council C](review/attempt-3/council-c.json) ·
-[Security](review/attempt-3/security.json)
+[Implementation handoff](implement/attempt/1/summary.json) ·
+[Latest refinement](implement/attempt/3/summary.json) ·
+[Council A](review/attempt/3/council-a.json) ·
+[Council B](review/attempt/3/council-b.json) ·
+[Council C](review/attempt/3/council-c.json) ·
+[Security](review/attempt/3/security.json)

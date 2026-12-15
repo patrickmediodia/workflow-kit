@@ -6,7 +6,7 @@
 
 Update the review-artifact skill and Markdown template. Preserve historical briefs, human approval rules and CLI behavior.
 
-[GitHub review guidance](https://docs.github.com/en/pull-requests/concepts/helping-others-review-your-changes) informed the plan. Identify where the reviewer should focus and what feedback is needed. Apply this guidance at the top of the existing review brief. [Ticket 005](../005/review.md) illustrates how publication can still be pending when the worker writes the brief.
+[GitHub review guidance](https://docs.github.com/en/pull-requests/concepts/helping-others-review-your-changes) informed the plan. Identify where the reviewer should focus and what feedback is needed. Apply this guidance at the top of the existing review brief. [Ticket 005](../005-workflow-readiness/review.md) illustrates how publication can still be pending when the worker writes the brief.
 
 ## User stories
 
