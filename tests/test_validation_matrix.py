@@ -229,6 +229,82 @@ def test_staged_runtime_validation(tmp_path: Path, stage: str) -> None:
     assert _file_bytes(tmp_path) == before
 
 
+@pytest.mark.parametrize(
+    ("gate", "revision", "relative"),
+    [
+        ("research-approval", 1, "plan.md"),
+        ("plan-approval", 1, "plan/technical-plan.json"),
+        ("merge-approval", 1, "plan.md"),
+        ("merge-approval", 1, "plan/technical-plan.json"),
+        ("pre-action-approval", 1, "plan.md"),
+        ("pre-action-approval", 1, "plan/technical-plan.json"),
+        ("pre-action-approval", 2, "plan.md"),
+        ("pre-action-approval", 2, "plan/technical-plan.json"),
+    ],
+)
+def test_decision_planning_pins_match_declared_revision(
+    tmp_path: Path, gate: str, revision: int, relative: str
+) -> None:
+    """Check the exact bytes for every gate, including extra plan inputs."""
+    pre_action = gate == "pre-action-approval"
+    stage = "review-retried" if pre_action else "explicit-merge-approval"
+    ticket = materialize_stage(tmp_path, stage)
+    path = ticket / relative
+    active = path.read_bytes()
+    ticket_file = ticket / "ticket.json"
+    document = json.loads(ticket_file.read_bytes())
+    revision_root = ticket
+    if revision != document["planRevision"]:
+        revision_root = ticket / "history" / str(revision)
+    if pre_action:
+        risk = revision_root / "plan/risk-assessment.json"
+        record = json.loads(risk.read_bytes())
+        record["humanGates"].append(gate)
+        risk.write_bytes(_json_bytes(record))
+        alternate = (ticket / "history/1" / relative).read_bytes()
+    else:
+        alternate = active + b"\n"
+    expected = (revision_root / relative).read_bytes()
+    assert active != alternate
+
+    active_commit = _commit(tmp_path, "Save active planning inputs")
+    path.write_bytes(alternate)
+    alternate_commit = _commit(tmp_path, "Save alternate planning bytes")
+    path.write_bytes(active)
+    exact_commit, wrong_commit = (
+        (active_commit, alternate_commit)
+        if revision_root == ticket
+        else (alternate_commit, active_commit)
+    )
+
+    decisions = document["decisions"]
+    if pre_action:
+        decisions.append(
+            {
+                **decisions[0],
+                "gate": gate,
+                "sourceCommit": active_commit,
+                "planRevision": revision,
+                "inputs": [],
+            }
+        )
+    index = next(i for i, item in enumerate(decisions) if item["gate"] == gate)
+    inputs = decisions[index]["inputs"]
+    location = f"ticket.json#/decisions/{index}/inputs/{len(inputs)}"
+    reference = {"scope": "ticket", "path": relative}
+    inputs.append({**reference, "commit": wrong_commit})
+    ticket_file.write_bytes(_json_bytes(document))
+    lines = _negative(tmp_path, ticket)
+    assert f"{location}: pin differs from retained {relative}" in lines
+
+    for pin in ({"commit": exact_commit}, {"sha256": _digest(expected)}):
+        inputs[-1] = {**reference, **pin}
+        ticket_file.write_bytes(_json_bytes(document))
+        result = _RUNNER.invoke(app, ["validate", str(ticket)])
+        assert result.exit_code == 0, (result.stderr, result.exception)
+        assert result.stderr == ""
+
+
 def _stage_for_overlay(overlay: str) -> str:
     return next(
         stage for stage, overlays in _STAGES.items() if overlay in overlays

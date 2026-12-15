@@ -1,0 +1,90 @@
+{
+  "issue": 27,
+  "role": "Independent Standard review",
+  "attempt": 3,
+  "planRevision": 1,
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedHead": "5933e2cf63a264e7a4061a54e803478d0ff289ef",
+  "reviewedTree": "9797ad840be9750cd7fec63a017f06bc354097cf",
+  "retryReason": "Verify the amended implementation after F-004, including the fixes from the prior attempt.",
+  "approvedPlanSha256": "e0aaaebf865d22b72d668b29a11c94b68ff9348958726be6b5f55233f8799911",
+  "reviewer": {
+    "id": "01a27abb-2b2c-77f2-9d93-7209c7dba73b",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsEvidence": "Verified session ID and provider in session_meta, and model and effort in turn_context of this worker's own session log."
+  },
+  "verdict": "changes-requested",
+  "checks": [
+    {"command": "git diff --check 04e01e0..5933e2c", "outcome": "pass"},
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff format --check .", "outcome": "pass", "evidence": "60 files already formatted."},
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff check .", "outcome": "pass"},
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked mypy src tests", "outcome": "pass", "evidence": "21 source files passed."},
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked pytest -q tests/test_attempts.py tests/test_validation_matrix.py tests/test_ticket_validation.py", "outcome": "pass", "evidence": "132 passed in 22.32 seconds."},
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked pytest -q", "outcome": "pass", "evidence": "362 passed in 36.80 seconds, including the matrix and a fresh locked offline installed-wheel exercise."},
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked python -", "outcome": "fail", "evidence": "Two independent CLI-entry-point checks with real temporary Git repositories accepted action decisions whose explicitly cited historical plan.md bytes disagreed with the retained plan for the decision revision. See F-005."}
+  ],
+  "criteria": [
+    {"id": "AC-001", "outcome": "pass", "evidence": "Reviewed CLI argument handling and sorted diagnostics. The pre-render planning check works without plan.md, the planning-only handoff passes with no later evidence, and the matrix and installed CLI exercise repeatable stderr, exit codes 0/1/2 and unchanged files."},
+    {"id": "AC-002", "outcome": "pass", "evidence": "The registry uses packaged Draft 2020-12 schemas, explicit format validation and default offline reference retrieval. Tests exercise malformed UTF-8 and JSON, duplicate keys, nonfinite values, invalid versions and formats, unresolved references, escaping symlinks and inert recorded commands. Local Git object access disables lazy fetching and all Git transports."},
+    {"id": "AC-003", "outcome": "pass", "evidence": "Planning indexes are revision-local. Runtime tests reject duplicate, dangling and uncovered IDs, allow collectively sufficient split check coverage and detect the missing edge after a covered check is removed."},
+    {"id": "AC-004", "outcome": "pass", "evidence": "Tests check effective approvals, implementation without an issue, issue numbers 7 and 1000, a moved ticket root and a title edit with original issue plan pin. F-001 is fixed by capturing research approval and target-reuse state at the time of the applicable plan decision."},
+    {"id": "AC-005", "outcome": "pass", "evidence": "Tests exercise exact historical Git and SHA-256 reads, explicit revision reuse, rejected reordered research after rehash, retention of the original attempt files, and a missing then restored retained file. Ordered research and plan decisions pass the F-001 regression, including the fresh approval recovery. F-005 concerns the applicability of later human decisions to the input bytes they cite."},
+    {"id": "AC-006", "outcome": "pass", "evidence": "Tests reject skipped attempt numbers, stale plan pins, ticket, revision and source mismatches, unplanned or duplicate results and incomplete self-review coverage. Documented failed checks remain valid without a successful decision depending on them."},
+    {"id": "AC-007", "outcome": "pass", "evidence": "The suite verifies self-only, independent and partial council shapes, distinct council reviewers, exact brief and implementation pins, required specialists, synthesis independence and unchanged frozen reports after later events. F-003 is fixed by checking the synthesizer against both the implementer and reviewers."},
+    {"id": "AC-008", "outcome": "fail", "evidence": "F-002 and F-004 regressions pass. Cited required CI failures cannot be masked by the implementation pass, and the selected reports' failed and unverified criteria, blocked verdicts and unresolved findings block explicit approval. Other tests cover classification source, identity, retry, CI and publication head, mismatched gates and explicit readiness. F-005 shows that an action decision can cite a mismatched committed plan artifact despite the correct plan binding on the classification or active revision."},
+    {"id": "AC-009", "outcome": "pass", "evidence": "The exact checked-out head passed all nine staged positives, 43 structural negatives and 13 semantic negatives. The installed wheel ran offline outside the checkout against temporary Git history. Publication, plan edit, review retry, missing and restored retained history, unchanged bytes and unchanged legacy status, next, graph and explicit completedSteps behavior passed."}
+  ],
+  "priorFindings": [
+    {"id": "F-001", "outcome": "resolved", "evidence": "test_plan_approval_requires_research_effective_at_decision and test_later_research_withdrawal_keeps_the_order_of_earlier_decisions passed."},
+    {"id": "F-002", "outcome": "resolved", "evidence": "test_cited_ci_outcome_overrides_implementation_pass and test_review_checks_and_ci_must_agree_when_both_are_cited passed, including failed CI when an earlier outcome passed."},
+    {"id": "F-003", "outcome": "resolved", "evidence": "test_synthesis_requires_separate_worker passed for the implementer and reviewer identity collisions."},
+    {"id": "F-004", "outcome": "resolved", "evidence": "The independent, self-only and council merge-evidence tests and the evidenced report-resolution test passed. The tests refresh affected pins and preserve readable adverse records without an approval relying on them."}
+  ],
+  "findings": [
+    {
+      "id": "F-005",
+      "severity": "high",
+      "criteriaIds": ["AC-008"],
+      "path": "src/workflow_kit/attempts.py",
+      "line": 1034,
+      "title": "An approved action decision can cite a plan that differs from its bound revision",
+      "evidence": "_decision_input returns before comparing a ticket-scoped planning reference to the inputs of the declared revision. _replay calls the generic pin resolver for action decisions. A commit pin returns the named historical blob, and this path never compares those bytes with the retained plan for the decision revision. The same check compares attempt inputs to their bound records.",
+      "reproduction": [
+        "Materialize explicit-merge-approval with tests.test_validation_matrix.materialize_stage; invoke workflow validate TICKET_DIR with the production Typer entry point and confirm exit 0 and empty stderr.",
+        "Commit the intact published ticket in the temporary Git repository. Save the exact working-tree plan.md bytes, replace the file with a different plan, commit, and restore the approved working-tree bytes.",
+        "Append an input to the existing approved decision at /decisions/2/inputs/3 with scope ticket, path plan.md and commit set to the second commit. Leave classification, CI, review and their pins intact.",
+        "Observed exit 0 with empty stderr. Changing only the new reference to the first commit, which contains the correct plan, also returns exit 0. The differing bytes in the second commit should produce an input-specific diagnostic."
+      ],
+      "variant": [
+        "Materialize review-retried (active plan revision 2) and declare pre-action-approval in the active risk assessment humanGates. Commit that intact published ticket as the source. Replace plan.md with the bytes from history/1/plan.md, commit, and restore current plan.md.",
+        "Append an approved pre-action decision declaring planRevision 2 and the intact source commit. Use a single ticket-scoped plan.md input pinned to the later commit containing revision 1 plan bytes.",
+        "Observed exit 0 with empty stderr. Replacing solely the input commit with the intact source that contains the revision 2 plan also returns 0."
+      ],
+      "correction": "For an action decision that cites a ticket-scoped planning artifact, compare the resolved bytes against that artifact's retained bytes at the decision's declared revision. Keep both exact commit and digest references usable as applicable, and report stale planning bytes at the decision input."
+    }
+  ],
+  "gaps": [
+    "The v1 bundle can only verify original identity and retained history for evidence it can resolve. An unreferenced omitted revision or a replaced original issue binding without an independent record cannot be established from the current bundle alone.",
+    "The v1 synthesis format resolves findings by pinned report. It does not carry individual finding identifiers in a resolution.",
+    "Trusted base workflow requires applying a configured maxAttempts and names three for the council process. This approved Standard plan and the checked configuration contain no Standard maxAttempts.",
+    "The installed distribution was exercised on Linux with CPython 3.14.10. Final classification, GitHub publication, required CI and a separate human merge decision are pending."
+  ],
+  "metrics": {
+    "startedAt": "2026-12-15T17:23:36.388Z",
+    "measuredAt": "2026-12-15T17:26:55.095843+00:00",
+    "elapsedSeconds": 198.708,
+    "tokens": 825232,
+    "costUsd": "unavailable",
+    "tokenUsageReportedAt": "2026-12-15T17:25:58.549Z",
+    "tokenUsageDetail": {
+      "input_tokens": 819799,
+      "cached_input_tokens": 760992,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 5433,
+      "reasoning_output_tokens": 1490,
+      "total_tokens": 825232
+    }
+  }
+}

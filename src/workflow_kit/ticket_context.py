@@ -168,23 +168,31 @@ class TicketContext:
         *,
         revision: int | None = None,
     ) -> bytes | None:
-        """Resolve a checked artifact reference to the exact bytes it pins."""
+        """Resolve exact bytes and bind planning inputs to the cited revision."""
         relative = reference["path"]
+        retained = None
+        if (
+            revision is not None
+            and reference["scope"] == "ticket"
+            and (relative == "plan.md" or relative.startswith("plan/"))
+        ):
+            retained = self.plan_file(revision, relative)
         try:
             if "commit" in reference:
-                return self.git.read_pin(reference, self.ticket_id)
+                data = self.git.read_pin(reference, self.ticket_id)
+                if retained is not None and data != self._read_ticket(retained):
+                    self.add(
+                        path, pointer, f"pin differs from retained {relative}"
+                    )
+                    return None
+                return data
             if reference["scope"] == "repository":
                 root = self.git.root
                 if root is None:
                     raise ValueError("repository root is unavailable")
                 data = self._read(root, relative)
             else:
-                retained = relative
-                if revision is not None and (
-                    relative == "plan.md" or relative.startswith("plan/")
-                ):
-                    retained = self.plan_file(revision, relative)
-                data = self._read_ticket(retained)
+                data = self._read_ticket(retained or relative)
             if sha256(data).hexdigest() != reference["sha256"]:
                 raise ValueError("SHA-256 does not match retained bytes")
             return data

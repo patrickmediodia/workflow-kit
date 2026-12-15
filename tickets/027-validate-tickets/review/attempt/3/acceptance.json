@@ -1,0 +1,157 @@
+{
+  "issue": 27,
+  "role": "Independent installed CLI acceptance verification",
+  "attempt": 3,
+  "planRevision": 1,
+  "approvedPlanSha256": "e0aaaebf865d22b72d668b29a11c94b68ff9348958726be6b5f55233f8799911",
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedHead": "5933e2cf63a264e7a4061a54e803478d0ff289ef",
+  "previousReviewedHead": "5fae2af204de57e50ea70a584e1c621b42682e1d",
+  "retryReason": "Verify the final remediation for F-004, which allowed contradictory review evidence to support an explicit merge approval.",
+  "reviewer": {
+    "id": "01a27abb-4805-79a3-a362-448e0954baae",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsEvidence": "The independent session's session_meta recorded the provider and ID. Its turn_context recorded the model and reasoning effort."
+  },
+  "verdict": "approved",
+  "checks": [
+    {
+      "command": "git diff --check 04e01e0..5933e2c",
+      "outcome": "pass"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff format --check .",
+      "outcome": "pass",
+      "evidence": "60 files already formatted."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff check .",
+      "outcome": "pass"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked mypy src tests",
+      "outcome": "pass",
+      "evidence": "21 source files passed."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked pytest",
+      "outcome": "pass",
+      "evidence": "362 passed in 37.80 seconds, including all 65 runtime matrix cases and the installed-wheel test."
+    },
+    {
+      "command": "git archive 5933e2cf63a264e7a4061a54e803478d0ff289ef | tar -x -C SOURCE",
+      "outcome": "pass",
+      "evidence": "Built from the exact frozen head. Archived the exact base separately for legacy output comparison."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv UV_PROJECT_ENVIRONMENT=VENV UV_NO_ENV_FILE=1 uv build --wheel --offline --out-dir WHEELS",
+      "outcome": "pass",
+      "evidence": "Wheel SHA-256 e092f6ba958d3f2fe373115841a164cc0f7cb46b7138e20740132627f27b1134."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv UV_PROJECT_ENVIRONMENT=VENV UV_NO_ENV_FILE=1 uv sync --python /tmp/wk27/.venv/bin/python --offline --locked --no-dev --no-install-project",
+      "outcome": "pass",
+      "evidence": "Created a fresh CPython 3.14.10 environment with the locked runtime dependencies."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv pip install --offline --no-deps --python VENV/bin/python WHEELS/workflow_kit-0.1.0.dev0-py3-none-any.whl",
+      "outcome": "pass",
+      "evidence": "Imported from the fresh environment and verified all 17 packaged v1 schemas."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked python /tmp/wk27-acceptance3.1WDGtdHE/check-wheel.py",
+      "outcome": "pass",
+      "evidence": "Exercised the installed workflow executable for real Git history and compared legacy command output to the exact base."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked python /tmp/wk27-acceptance3.1WDGtdHE/check-ac008.py",
+      "outcome": "pass",
+      "evidence": "Ran ten installed CLI validations spanning the original F-004 contradiction, selected self-review, and specialist and synthesis resolution cases."
+    }
+  ],
+  "installedExercise": {
+    "executable": "/tmp/wk27-acceptance3.1WDGtdHE/venv/bin/workflow",
+    "cwd": "/tmp/wk27-acceptance3.1WDGtdHE/outside",
+    "setup": "Built a real temporary repository, replaced illustrative commits and refreshed their dependent digests. Used a Python socket audit hook, an empty Git transport allowlist and GIT_NO_LAZY_FETCH=1. Snapshotted repository bytes and modes, including .git, for every invocation.",
+    "outcomes": [
+      "workflow validate TICKET_DIR exited 0 for the published ticket, edited plan with explicit research reuse and review retry. Original attempt files remained byte-identical.",
+      "Deleting history/1/plan.md produced exit 1 with history/1/plan.md#: required file is missing. A repeat matched stderr and emitted no stdout. Restoring the original bytes returned exit 0.",
+      "Removing the pinned local Git commit object produced exit 1 at implement/attempt/1/checks.json#/binding/inputs/sourceCommit. Restoring the loose object returned exit 0.",
+      "workflow validate without TICKET_DIR exited 2.",
+      "Structured status and next ran successfully at publication, plan edit and retry. Status reported exactly the explicit completedSteps each time.",
+      "Legacy status, next and graph --check matched the exact base output byte-for-byte."
+    ]
+  },
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Draft and pre-render handoffs, exit codes 0/1/2, repeatable sorted path and pointer diagnostics, and CLI read-only snapshots passed."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Strict decoding, versions and formats, local schema resolution, root containment and inert commands passed. The wheel used 17 packaged schemas and diagnosed an unavailable local Git object with network access blocked in the driver."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "Coverage and ID checks passed for duplicate and dangling IDs, revision-local evidence, and a task covered by several linked checks together."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "Approval chronology and withdrawal, padded 007 and 1000 basenames, title edits, exact plan pins and implementation prerequisites passed. The installed transition retained the issue binding."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "Historical roots, exact digests, local commit pins, and explicit research reuse passed. Unavailable history and reordered research with refreshed digests were rejected. Restoring retained bytes and Git objects returned the installed CLI to success."
+    },
+    {
+      "id": "AC-006",
+      "outcome": "pass",
+      "evidence": "Attempt path and binding, skipped and stale attempts, duplicate or unplanned results, coverage and evidence checks passed. Documented failures and unverified criteria remained readable without a merge approval relying on them."
+    },
+    {
+      "id": "AC-007",
+      "outcome": "pass",
+      "evidence": "Self, independent and council routes, partial dispatch, frozen brief and source, reviewer and synthesizer independence, and specialist coverage passed. Later events and an evidenced resolution preserved original report bytes."
+    },
+    {
+      "id": "AC-008",
+      "outcome": "pass",
+      "evidence": "Classification retry, identity, evidence, CI, publication and gate checks passed. The installed CLI rejected the original F-004 failed criterion and blocking finding together, an unverified selected self-review, an open or absent specialist resolution, and a nonmerge synthesis recommendation. Pinned resolution evidence cleared the specialist blocker. Removing the explicit decision preserved validity of failed or unverified evidence."
+    },
+    {
+      "id": "AC-009",
+      "outcome": "pass",
+      "evidence": "All nine staged positives, 43 structural negatives and 13 semantic negatives passed their assertions. A fresh wheel built from the exact committed tree passed the separate outside-checkout exercise, including retained history, unchanged bytes and legacy parity with the base."
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "A self-consistent v1 bundle cannot establish a missing, unreferenced historical revision or reconstruct the initial issue binding without a prior copy or pinned evidence.",
+    "V1 synthesis resolutions pin whole reports, so the verified reconciliation unit is the report.",
+    "The installed distribution was verified on Linux with CPython 3.14.10.",
+    "Final classification, GitHub publication, required CI and the separate human merge decision are outside this acceptance verdict."
+  ],
+  "metrics": {
+    "startedAt": "2026-12-15T17:23:44.260Z",
+    "measuredAt": "2026-12-15T17:26:31.618533+00:00",
+    "elapsedSeconds": 167.359,
+    "tokens": 720116,
+    "tokenUsageReportedAt": "2026-12-15T17:25:37.196Z",
+    "tokenUsageDetail": {
+      "input_tokens": 716202,
+      "cached_input_tokens": 682573,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3914,
+      "reasoning_output_tokens": 334,
+      "total_tokens": 720116
+    },
+    "costUsd": "unavailable"
+  }
+}

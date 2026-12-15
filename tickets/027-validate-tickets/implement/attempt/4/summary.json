@@ -1,0 +1,80 @@
+{
+  "issue": 27,
+  "attempt": 4,
+  "planRevision": 1,
+  "baseCommit": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "previousImplementation": "5933e2cf63a264e7a4061a54e803478d0ff289ef",
+  "branch": "27-validate-tickets",
+  "worker": {
+    "role": "Implementation",
+    "id": "01a27abe-08ed-7273-b22f-a072e638e3e3",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "verification": "The session_meta recorded the provider and ID. The active turn_context recorded the model and effort."
+  },
+  "retryReason": "The third independent review found that action decisions could accept an available Git blob for a ticket planning artifact whose bytes differed from the declared revision.",
+  "reviews": [
+    {
+      "path": "tickets/027-validate-tickets/review/attempt/3/independent.json",
+      "sha256": "230eb3df1e3fb5c14146742c25596cc033507701e9adea1f7000100650b01db6"
+    },
+    {
+      "path": "tickets/027-validate-tickets/review/attempt/3/acceptance.json",
+      "sha256": "30b5457601305623aeb7e39130624dcfcc8003ffbab8c31722f169f7bcc5afc6"
+    }
+  ],
+  "changes": [
+    {
+      "finding": "F-005",
+      "files": [
+        "src/workflow_kit/ticket_context.py",
+        "src/workflow_kit/ticket_approvals.py",
+        "tests/test_validation_matrix.py"
+      ],
+      "resolution": "Use the planning path at the cited revision for both pin kinds. Resolve a commit pin at its historical root and compare the resulting bytes to the active or retained planning file. Reject differing bytes at the input pointer. Research and plan approval replay reuse the same comparison for primary and supplemental planning inputs."
+    }
+  ],
+  "decisions": [
+    "Apply the revision check centrally to ticket-scoped plan.md and plan/ pins wherever a revision is supplied. This includes action decisions, planning approvals, issue binding and attempt records.",
+    "Accept equal bytes pinned by either a local commit or a SHA-256 digest. Commit-backed planning inputs can come from a different commit than the action source when the bytes match.",
+    "The eight new CLI cases use real Git history and cover every decision gate. The revised ticket cases exercise both its active and retained revision with rendered Markdown and planning JSON."
+  ],
+  "lockedChecks": [
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff format --check .",
+      "result": "pass",
+      "files": 60
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff check .",
+      "result": "pass"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked mypy src tests",
+      "result": "pass",
+      "sourceFiles": 21
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked pytest",
+      "result": "pass",
+      "testsPassed": 370,
+      "elapsedSeconds": 39.96
+    }
+  ],
+  "verification": "Running the eight new cases against an archive of the previous implementation confirmed exit 0 for all stale inputs. The final suite rejects all stale variants at the relevant input and accepts the matching commit and digest variants. It also runs all nine staged examples, 43 structural negatives, 13 semantic negatives and the offline installed-wheel exercise with unchanged bytes and legacy CLI parity.",
+  "metrics": {
+    "startedAt": "2026-12-15T17:26:44.230000+00:00",
+    "measuredAt": "2026-12-15T17:30:47.811672+00:00",
+    "elapsedSeconds": 243.582,
+    "tokens": 1524641,
+    "tokenUsageReportedAt": "2026-12-15T17:30:19.895Z",
+    "costUsd": "unavailable"
+  },
+  "selfReview": "tickets/027-validate-tickets/implement/attempt/4/self-review.json",
+  "pending": [
+    "Fresh independent review of the amended implementation and installed distribution.",
+    "Fresh final classification against trusted base policy.",
+    "GitHub publication, required CI and separate human merge decision."
+  ]
+}

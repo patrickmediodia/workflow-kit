@@ -74,9 +74,6 @@ def _replay(
                 f"{pointer}/sourceCommit",
                 decision["sourceCommit"],
             )
-        expected = ctx.bytes_at(
-            ctx.plan_file(revision, expected_path), required=False
-        )
         primary = []
         inputs = []
         for j, reference in enumerate(decision["inputs"]):
@@ -97,14 +94,7 @@ def _replay(
                 reference["scope"] == "ticket"
                 and reference["path"] == expected_path
             ):
-                if content == expected:
-                    primary.append(reference)
-                else:
-                    ctx.add(
-                        "ticket.json",
-                        location,
-                        f"pin differs from retained {expected_path}",
-                    )
+                primary.append(reference)
         if len(primary) != 1:
             ctx.add(
                 "ticket.json",
