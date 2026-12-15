@@ -1,0 +1,26 @@
+{
+  "issue": 27,
+  "attempt": 3,
+  "planRevision": 1,
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedImplementationTreeBeforeAddingHandoff": "7b29d74842604688306540afa6f22a4d612e160d",
+  "reviewer": "Implementation worker 01a27ab7-27a0-7e53-be67-ff48eb3e9e2a, openai gpt-6.2-sol medium",
+  "verdict": "approved",
+  "reviewFindingsAddressed": ["F-004"],
+  "criteria": [
+    {"id": "AC-001", "outcome": "pass", "evidence": "The CLI and planning tests verify partial handoffs, location-specific diagnostics, stable output, exit codes and read-only validation."},
+    {"id": "AC-002", "outcome": "pass", "evidence": "The full suite covers strict decoding, packaged schemas, format checking, containment, inert commands and offline Git."},
+    {"id": "AC-003", "outcome": "pass", "evidence": "Revision-local coverage, duplicate and dangling IDs, and split-check coverage cases pass."},
+    {"id": "AC-004", "outcome": "pass", "evidence": "The suite reruns planning approval chronology, issue binding, basename, title and pinned plan cases."},
+    {"id": "AC-005", "outcome": "pass", "evidence": "Tests rerun explicit research reuse, withdrawals, retained inputs and local history pins through plan edit and retry."},
+    {"id": "AC-006", "outcome": "pass", "evidence": "The attempt tests verify pinned records, implementation and self-review coverage, and documented nonpassing evidence. The new merge contradictions remain valid data after approval is removed."},
+    {"id": "AC-007", "outcome": "pass", "evidence": "All three review routes, partial dispatch, required specialists, frozen brief, reviewer independence and original bytes are verified. The council tests preserve the source report while a pinned resolution clears a finding."},
+    {"id": "AC-008", "outcome": "pass", "evidence": "An explicit merge approval now requires approved verdicts, passing required criterion outcomes, merge recommendations where recorded, and no unresolved blocking findings. The tests verify selected self-review, independent review, council reports, specialist reports and synthesis, with pins refreshed after every mutation. Later passing CI can still cover a pending check on compatible frozen evidence."},
+    {"id": "AC-009", "outcome": "pass", "evidence": "The full suite covers the nine staged examples, 56 manifest failures and the offline installed wheel outside the checkout. The wheel test uses real Git history, exercises missing and restored input, compares bytes and checks legacy CLI behavior."}
+  ],
+  "gaps": [
+    "v1 resolutions pin whole reports. They do not identify individual findings within a report. For merge coverage, a resolved disposition that cites the report needs pinned evidence; an open disposition still blocks approval.",
+    "The installed-wheel test used Linux and CPython 3.14.10. Retained-history and issue-binding verification depend on the available pinned inputs.",
+    "The fresh independent review, final classification, publication, CI and separate human merge decision remain pending."
+  ]
+}

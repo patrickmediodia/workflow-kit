@@ -750,6 +750,117 @@ def _classifier_identities(
             classifiers.add(identifier)
 
 
+def _merge_report(
+    ctx: TicketContext,
+    pointer: str,
+    report: _Record,
+    *,
+    blockers_resolved: bool = False,
+) -> None:
+    data = report.data
+    path = report.path
+    verdict = data.get("verdict")
+    if verdict is not None and verdict != "approved":
+        ctx.add(
+            "ticket.json", pointer, f"merge approval cites {verdict} in {path}"
+        )
+    recommendation = data.get("recommendation")
+    if recommendation is not None and recommendation != "merge":
+        ctx.add(
+            "ticket.json",
+            pointer,
+            f"merge approval cites {recommendation} recommendation in {path}",
+        )
+    for criterion in data["criteria"]:
+        outcome = criterion["outcome"]
+        if outcome != "pass":
+            identifier = criterion["criterionId"]
+            ctx.add(
+                "ticket.json",
+                pointer,
+                f"merge approval cites {outcome} for {identifier} in {path}",
+            )
+    for finding in data.get("findings", []):
+        if finding["severity"] == "blocking" and not blockers_resolved:
+            identifier = finding["id"]
+            ctx.add(
+                "ticket.json",
+                pointer,
+                f"merge approval cites unresolved blocking finding "
+                f"{identifier} in {path}",
+            )
+
+
+def _merge_reviews(
+    ctx: TicketContext,
+    pointer: str,
+    folder: str,
+    route: str,
+    candidates: dict[str, _Record],
+    linked: dict[str, _Record],
+    plan: PlanningIndex,
+    implementation: _Implementation | None,
+) -> None:
+    self_review = implementation.self_review if implementation else None
+    if self_review is None:
+        ctx.add("ticket.json", pointer, "merge approval requires self-review")
+    else:
+        _merge_report(ctx, pointer, self_review)
+
+    if route == "independent":
+        independent = linked.get(f"{folder}/independent.json")
+        if independent is None:
+            ctx.add(
+                "ticket.json",
+                pointer,
+                "merge approval requires independent review",
+            )
+        else:
+            _merge_report(ctx, pointer, independent)
+    if route != "council":
+        return
+
+    synthesis = linked.get(f"{folder}/synthesis.json")
+    resolved: set[str] = set()
+    if synthesis is None:
+        ctx.add("ticket.json", pointer, "merge approval requires synthesis")
+    else:
+        _merge_report(ctx, pointer, synthesis)
+        resolutions = synthesis.data["resolutions"]
+        if any(
+            resolution["disposition"] == "open" for resolution in resolutions
+        ):
+            ctx.add(
+                "ticket.json",
+                pointer,
+                "merge approval cites unresolved synthesis",
+            )
+        # v1 dispositions reference pinned reports. For approvals, a report
+        # with blocking findings needs an explicit resolution with evidence.
+        resolved = {
+            ref["path"]
+            for resolution in resolutions
+            if resolution["disposition"] == "resolved"
+            and resolution["evidence"]
+            for ref in resolution["reports"]
+            if ref["scope"] == "ticket"
+        }
+
+    brief = candidates.get(f"{folder}/brief.json")
+    roles = set(plan.risk["requiredSpecialists"])
+    if brief is not None:
+        roles.update(brief.data["requiredSpecialists"])
+    required = _COUNCIL | {f"specialist-{role}.json" for role in roles}
+    for name in sorted(required):
+        report = candidates.get(f"{folder}/{name}")
+        if report is None:
+            ctx.add("ticket.json", pointer, f"merge approval requires {name}")
+        else:
+            _merge_report(
+                ctx, pointer, report, blockers_resolved=report.path in resolved
+            )
+
+
 def _merge_coverage(
     ctx: TicketContext,
     pointer: str,
@@ -765,49 +876,16 @@ def _merge_coverage(
         for ref in [*refs, *classification.data["reviewEvidence"]]
         if ref["scope"] == "ticket" and ref["path"] in candidates
     }
-    route = classification.data["route"]
-    if route == "council":
-        brief = candidates.get(f"{folder}/brief.json")
-        roles = set(plan.risk["requiredSpecialists"])
-        if brief is not None:
-            roles.update(brief.data["requiredSpecialists"])
-        required = _COUNCIL | {f"specialist-{role}.json" for role in roles}
-        for name in sorted(required):
-            report = candidates.get(f"{folder}/{name}")
-            if report is None or report.data["verdict"] != "approved":
-                ctx.add(
-                    "ticket.json",
-                    pointer,
-                    f"merge approval requires approval from {name}",
-                )
-        synthesis = linked.get(f"{folder}/synthesis.json")
-        if synthesis is not None and any(
-            resolution["disposition"] == "open"
-            for resolution in synthesis.data["resolutions"]
-        ):
-            ctx.add(
-                "ticket.json",
-                pointer,
-                "merge approval cites unresolved synthesis",
-            )
-    else:
-        reports = [
-            record
-            for path, record in linked.items()
-            if (
-                path == f"{folder}/independent.json"
-                if route == "independent"
-                else path.endswith("/self-review.json")
-            )
-        ]
-        if not reports or any(
-            report.data["verdict"] != "approved" for report in reports
-        ):
-            ctx.add(
-                "ticket.json",
-                pointer,
-                f"merge approval requires approved {route} review",
-            )
+    _merge_reviews(
+        ctx,
+        pointer,
+        folder,
+        classification.data["route"],
+        candidates,
+        linked,
+        plan,
+        implementation,
+    )
 
     # Review results can update an implementation result or a frozen
     # synthesis. The contract supplies no ordering between review checks

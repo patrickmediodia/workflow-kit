@@ -1,0 +1,160 @@
+{
+  "issue": 27,
+  "role": "Standard independent review",
+  "attempt": 2,
+  "planRevision": 1,
+  "approvedPlanSha256": "e0aaaebf865d22b72d668b29a11c94b68ff9348958726be6b5f55233f8799911",
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedHead": "5fae2af204de57e50ea70a584e1c621b42682e1d",
+  "reviewer": {
+    "id": "01a27ab4-da69-7df3-8505-7fd65d3575d9",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsEvidence": "The independent session's session_meta and current turn_context report these settings."
+  },
+  "retryReason": "The implementation changed in response to F-001, F-002 and F-003 in the first independent review.",
+  "metrics": {
+    "startedAt": "2026-12-15T17:16:43.024000+00:00",
+    "measuredAt": "2026-12-15T17:20:27.305395+00:00",
+    "elapsedSeconds": 224.281,
+    "tokens": 1061936,
+    "tokenUsageReportedAt": "2026-12-15T17:19:35.238Z",
+    "tokenUsageDetail": {
+      "input_tokens": 1055062,
+      "cached_input_tokens": 995624,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 6874,
+      "reasoning_output_tokens": 1694,
+      "total_tokens": 1061936
+    },
+    "costUsd": "unavailable"
+  },
+  "verdict": "changes-requested",
+  "checks": [
+    {
+      "command": "git diff --check 04e01e0..5fae2af",
+      "outcome": "pass"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff format --check .",
+      "outcome": "pass",
+      "evidence": "60 files already formatted."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff check .",
+      "outcome": "pass"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked mypy src tests",
+      "outcome": "pass",
+      "evidence": "21 source files passed."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked pytest -q tests/test_attempts.py tests/test_ticket_validation.py tests/test_validation_matrix.py",
+      "outcome": "pass",
+      "evidence": "115 passed in 19.63 seconds, including the installed-wheel test."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked python -",
+      "outcome": "fail",
+      "evidence": "Additional in-memory fixture mutations confirmed F-004 through the production CLI. Existing inputs and updated SHA-256 pins were valid."
+    }
+  ],
+  "previousFindings": [
+    {
+      "id": "F-001",
+      "disposition": "fixed",
+      "evidence": "Ordered snapshots retain direct research approvals and reuse declines at each plan decision. The three withdrawal or rejection cases reject the earlier decision and pass after fresh, correctly gated approval. A later withdrawal leaves the chronology of earlier decisions intact."
+    },
+    {
+      "id": "F-002",
+      "disposition": "fixed",
+      "evidence": "Cited failed and pending CI override the earlier passing check. A cited applicable pass can supersede an earlier failed or pending check. Contradictory cited review and CI results block approval. Frozen synthesis bytes are preserved."
+    },
+    {
+      "id": "F-003",
+      "disposition": "fixed",
+      "evidence": "The synthesis worker differs from the selected implementer and from distinct council and specialist reviewers. All three negative identity regressions pass."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "The explicit CLI and pre-render entry point exercise a complete draft, usage and input errors, sorted and repeatable diagnostics, and unchanged file snapshots."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Focused tests cover strict UTF-8 and JSON, offline schema resolution and formats, workflow version 3, symlink containment and inert recorded commands. Local Git only accepts verified full commit IDs, disables lazy fetching and transports and ignores replacement objects."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "Planning and runtime tests cover duplicate and dangling IDs, revision-specific checks and collective criterion coverage across linked checks."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "F-001 regression confirms the earlier decision stays ineffective. Tests exercise padded basenames 007 and 1000, title edits, exact plan pins and the implementation prerequisite."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "F-001 regression covers source and target withdrawals and later approvals. Tests exercise retained historical ticket roots, missing inputs, SHA-256 and commit pins, and research arrays reordered with updated digests."
+    },
+    {
+      "id": "AC-006",
+      "outcome": "pass",
+      "evidence": "Attempt tests cover path and binding identity, skipped numbers, stale inputs, absent check results, duplicate or unplanned results and full self-review criterion coverage. Evidence-backed failed checks remain readable."
+    },
+    {
+      "id": "AC-007",
+      "outcome": "pass",
+      "evidence": "Route, frozen inputs, criterion presence, distinct reporters, specialist links, preserved bytes and synthesizer separation regressions pass. F-004 concerns relying on those readable review records for a later merge approval."
+    },
+    {
+      "id": "AC-008",
+      "outcome": "fail",
+      "evidence": "F-002 now rejects nonpassing current required checks. F-004 reproduces explicit merge approval with cited, current review evidence that documents failure, missing required criterion verification or a blocking finding without reconciliation."
+    },
+    {
+      "id": "AC-009",
+      "outcome": "pass",
+      "evidence": "The focused run exercised all nine staged examples and 56 negative fixture cases with the production CLI. The installed wheel runs outside the checkout against local Git history through plan edit, retry, missing and restored inputs, unchanged byte snapshots and legacy readiness and graph checks."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-004",
+      "severity": "high",
+      "criteriaIds": [
+        "AC-008"
+      ],
+      "path": "src/workflow_kit/attempts.py",
+      "line": 803,
+      "title": "Cited review blockers can coexist with an explicit merge approval",
+      "policyEvidence": "docs/workflow.md:169–170 and :211–212 make confirmed defects, missing required evidence and open blocking findings blockers. The approved plan requires checking classification evidence and gate inputs.",
+      "evidence": "The independent merge route checks the report’s aggregate verdict but skips its criterion outcomes and blocking findings. It also skips blockers from the selected implementation self-review. The council route checks member verdicts and explicit open synthesis resolutions but skips current synthesis outcomes and blocking findings without a resolution.",
+      "reproduction": [
+        "Materialize the explicit-merge-approval fixture and verify exit 0.",
+        "In review/attempt/1/independent.json retain verdict approved, set AC-001 outcome to fail, and add a severity blocking finding linked to AC-001 with the existing evidence.",
+        "Refresh the report pin in both classification attempts and in the merge decision, and refresh the final classification pin in that decision.",
+        "Run workflow validate TICKET_DIR. The confirmed result is exit 0 with empty stderr despite the unresolved current review blocker. Removing the explicit approval also returns 0, which demonstrates that the failed evidence itself is readable."
+      ],
+      "variants": [
+        "The Standard fixture also returns 0 with only a failed independent criterion, only an unverified independent criterion with a gap, or only a blocking finding in the independent report.",
+        "The Standard fixture returns 0 when its selected self-review says changes-requested, has an unverified criterion with a recorded gap, or has a blocking finding.",
+        "For the council-events-added fixture, give council-b an approval, pin route-correct synthesis and applicable CI in a classified retry, and append a merge approval pinned to that retry. Independently setting a synthesis criterion to fail or unverified or setting synthesis recommendation to revise returns 0.",
+        "On that council route a blocking finding in council-b returns 0 with no synthesis resolution. A resolution citing that report with disposition open returns 1. A pinned resolved disposition with evidence returns 0."
+      ],
+      "correction": "Validate the required review evidence applicable to the dated, explicit merge approval. Catch current failed and unverified required criteria and unresolved blocking findings. Cover the selected self-review, routed independent evidence and council reports plus synthesis. Preserve readable failed or pending evidence without an approved gate relying on it, and preserve frozen council evidence when the synthesis records a verifiable resolution. The v1 resolution points to a report, so it does not provide finding-level identifiers."
+    }
+  ],
+  "gaps": [
+    "The bundle cannot establish an omitted, unreferenced historical revision existed or recover an initial issue binding in the absence of an independent pin or preserved binding.",
+    "Installed-wheel verification used Linux and Python 3.14.10. The independent run targeted validator-related tests; the implementation handoff records the full suite.",
+    "This report covers the pinned source revision. Final classification, GitHub publication, required CI and the human merge decision remain pending."
+  ]
+}

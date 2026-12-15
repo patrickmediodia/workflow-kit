@@ -1,0 +1,60 @@
+{
+  "issue": 27,
+  "attempt": 3,
+  "planRevision": 1,
+  "baseCommit": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "previousImplementation": "5fae2af204de57e50ea70a584e1c621b42682e1d",
+  "branch": "27-validate-tickets",
+  "worker": {
+    "role": "Implementation",
+    "id": "01a27ab7-27a0-7e53-be67-ff48eb3e9e2a",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "verification": "Provider and session ID are recorded in session_meta. Model and effort are recorded in turn_context."
+  },
+  "retryReason": "The second independent review found that contradictory review evidence could support an explicit merge approval.",
+  "reviews": [
+    {
+      "path": "tickets/027-validate-tickets/review/attempt/2/independent.json",
+      "sha256": "b067bdcc2c8ae180a0429dd3a40c1119ffbc5fcf2d6b85ef0ac1db2fe09a43e2"
+    },
+    {
+      "path": "tickets/027-validate-tickets/review/attempt/2/acceptance.json",
+      "sha256": "f1614ab1a62677e9bd30c79ed0dd755fb386a66742ed304b70dd0ffda824464d"
+    }
+  ],
+  "changes": [
+    {
+      "finding": "F-004",
+      "files": ["src/workflow_kit/attempts.py", "tests/test_attempts.py"],
+      "resolution": "Check the selected self-review and routed evidence when an explicit approved merge decision relies on them. Reject nonapproved required reports, failed or unverified criteria, nonmerge recommendations and unresolved blocking findings. Council approvals require an evidenced resolved disposition pinned to a report with a blocking finding. An open synthesis disposition blocks approval. Failed and unverified records remain valid data without approval relying on them."
+    }
+  ],
+  "decisions": [
+    "The selected self-review is required on every route, even if the final classification cites only the separate routed review.",
+    "Use the report as the unit of reconciliation because v1 synthesis resolutions pin reports. Require verifiable evidence for a disposition used to clear blocking findings.",
+    "The existing required-check precedence still permits applicable CI to cover a frozen pending check. A failed or unverified criterion, a nonmerge recommendation or an open resolution remains a merge blocker."
+  ],
+  "lockedChecks": [
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff format --check .", "result": "pass", "files": 60},
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff check .", "result": "pass"},
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked mypy src tests", "result": "pass", "sourceFiles": 21},
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked pytest", "result": "pass", "testsPassed": 362, "elapsedSeconds": 36.76}
+  ],
+  "verification": "The 51 attempt tests include 17 new regression cases. The full suite includes the offline installed-wheel exercise, all nine staged examples, 43 structural negatives and 13 semantic negatives. The exercise covers real local Git history, unchanged bytes, publication, plan edit, retry, missing and restored history and retained legacy CLI behavior.",
+  "metrics": {
+    "startedAt": "2026-12-15T17:19:13.335Z",
+    "measuredAt": "2026-12-15T17:22:57.923582Z",
+    "elapsedSeconds": 224.589,
+    "tokens": 1019027,
+    "tokenUsageReportedAt": "2026-12-15T17:22:54.016Z",
+    "costUsd": "unavailable"
+  },
+  "selfReview": "tickets/027-validate-tickets/implement/attempt/3/self-review.json",
+  "pending": [
+    "Fresh independent review of the amended implementation and installed distribution.",
+    "Fresh final classification against trusted base policy.",
+    "GitHub publication, required CI and separate human merge decision."
+  ]
+}

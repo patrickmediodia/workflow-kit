@@ -1,0 +1,208 @@
+{
+  "issue": 27,
+  "role": "Independent installed CLI acceptance verification",
+  "attempt": 2,
+  "planRevision": 1,
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedHead": "5fae2af204de57e50ea70a584e1c621b42682e1d",
+  "retryReason": "Reverify the approved plan after fixes for decision chronology, the required check outcomes cited by merge decisions, and synthesizer independence.",
+  "reviewer": {
+    "id": "01a27ab4-f8d2-7ec3-b21d-fe80119293c1",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsEvidence": "Provider and session ID verified in session_meta. Model and effort verified in the current turn_context."
+  },
+  "verdict": "changes-requested",
+  "checks": [
+    {
+      "command": "git diff --check 04e01e0..5fae2af",
+      "outcome": "pass"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff format --check .",
+      "outcome": "pass",
+      "evidence": "60 files already formatted."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff check .",
+      "outcome": "pass",
+      "evidence": "All checks passed."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked mypy src tests",
+      "outcome": "pass",
+      "evidence": "21 source files passed."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked pytest",
+      "outcome": "pass",
+      "evidence": "345 passed in 33.48s. The runtime matrix ran all nine staged positives, 43 structural negatives and 13 semantic negatives, plus a fresh offline wheel test."
+    },
+    {
+      "command": "git archive 5fae2af204de57e50ea70a584e1c621b42682e1d | tar -x -C /tmp/wk27-acceptance.g0eU4Xl4/source",
+      "outcome": "pass",
+      "evidence": "Built from the exact committed tree independently of worktree contents."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv UV_PROJECT_ENVIRONMENT=/tmp/wk27-acceptance.g0eU4Xl4/venv UV_NO_ENV_FILE=1 uv build --wheel --offline --out-dir /tmp/wk27-acceptance.g0eU4Xl4/wheel",
+      "outcome": "pass",
+      "evidence": "Wheel SHA-256 6bd50aa56346259b2a809902fe641a04012166e6e571d1a623a865ed18e8db9d."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv UV_PROJECT_ENVIRONMENT=/tmp/wk27-acceptance.g0eU4Xl4/venv UV_NO_ENV_FILE=1 uv sync --python /tmp/wk27/.venv/bin/python --offline --locked --no-dev --no-install-project",
+      "outcome": "pass",
+      "evidence": "Created a clean Python 3.14.10 environment with locked runtime dependencies."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv pip install --offline --no-deps --python /tmp/wk27-acceptance.g0eU4Xl4/venv/bin/python /tmp/wk27-acceptance.g0eU4Xl4/wheel/workflow_kit-0.1.0.dev0-py3-none-any.whl",
+      "outcome": "pass",
+      "evidence": "The wheel module resolved inside the fresh environment, which contained all 17 v1 schemas."
+    },
+    {
+      "command": "/tmp/wk27/.venv/bin/python /tmp/wk27-acceptance.g0eU4Xl4/check-wheel.py",
+      "outcome": "pass",
+      "evidence": "Separate acceptance driver invoked the wheel executable from outside both archives and the checkout. See the installed exercise for the invoked commands and outcomes."
+    }
+  ],
+  "installedExercise": {
+    "executable": "/tmp/wk27-acceptance.g0eU4Xl4/venv/bin/workflow",
+    "cwd": "/tmp/wk27-acceptance.g0eU4Xl4/outside",
+    "repository": "/tmp/wk27-acceptance.g0eU4Xl4/ticket-repo",
+    "ticketArgument": "/tmp/wk27-acceptance.g0eU4Xl4/ticket-repo/project/records/042-structured-handoff",
+    "setup": "Use materialize_stage from tests/test_validation_matrix.py at the reviewed commit to create three real commits and rebind illustrative pins and dependent digests. Apply council-events-added, then plan-edited and review-retried to the same ticket. The plan edit retained all six revision 1 planning records and plan.md and added the explicit research reuse entry. Use a socket audit hook, an empty Git transport allowlist, and GIT_NO_LAZY_FETCH=1. Compare repository file bytes and modes, including .git, before and after each invocation. Compare original attempt file bytes through edits and retry.",
+    "outcomes": [
+      {
+        "command": "workflow validate TICKET_DIR",
+        "input": "Published ticket with council and later events, then revised plan, then review retry",
+        "exitCodes": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "command": "workflow validate TICKET_DIR",
+        "input": "Remove history/1/plan.md, repeat, then restore the same bytes",
+        "exitCodes": [
+          1,
+          1,
+          0
+        ],
+        "diagnostic": "history/1/plan.md#: required file is missing",
+        "evidence": "Identical ordered stderr on repeated failures; empty stdout."
+      },
+      {
+        "command": "workflow validate TICKET_DIR",
+        "input": "Remove the original source commit's loose Git object, then restore it",
+        "exitCodes": [
+          1,
+          0
+        ],
+        "diagnostic": "implement/attempt/1/checks.json#/binding/inputs/sourceCommit: local commit 6a9c75e5e50bdb53dab5978b4819b38d3b2a9669 is unavailable"
+      },
+      {
+        "command": "workflow validate",
+        "input": "No directory argument",
+        "exitCodes": [
+          2
+        ]
+      },
+      {
+        "command": "workflow status TICKET_DIR/ticket.json --workflow REPO/examples/workflow-v3.yaml --json; workflow next TICKET_DIR/ticket.json --workflow REPO/examples/workflow-v3.yaml --json",
+        "input": "At publication, plan edit, and review retry",
+        "exitCodes": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "evidence": "Status marked exactly the steps listed in the explicit completedSteps field at each stage."
+      },
+      {
+        "command": "workflow status REPO/examples/ticket.json --workflow REPO/examples/workflow.yaml --json; workflow next REPO/examples/ticket.json --workflow REPO/examples/workflow.yaml --json; workflow graph REPO/examples/workflow.yaml --output REPO/examples/README.md --check",
+        "input": "Run with CLI code from the exact trusted base archive, then with the exact head wheel, against the same legacy inputs",
+        "exitCodes": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "evidence": "The output for each command matched the corresponding base output byte-for-byte."
+      }
+    ]
+  },
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "The pre-render check removed both rendered plan and plan approval and passed, while CLI validation required the plan. Draft and installed success, repeatable ordered path and pointer diagnostics, separate exits 0, 1 and 2, and unchanged file snapshots passed."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "The registry packages Draft 2020-12 schemas and local references. Runtime tests exercise strict UTF-8 and JSON, duplicate keys, nonfinite numbers, invalid versions and formats, escaping paths, unresolved schemas with a disabled socket, and inert command text. The installed dependency set resolved offline and the Git object failure was reported locally."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "The planning checker tests collectively sufficient split coverage and rejection after removing one check. Runtime tests assert targeted diagnostics for duplicate IDs, dangling IDs, and criteria missing coverage. Planning indexes are constructed from each attempt's cited plan revision."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "Tests exercise ordered approval and withdrawal, required issue and plan binding, padded basenames 007 and 1000, and an exact committed plan pin that survives a title edit and moved directory. The wheel passed the approved published ticket through edit and retry with its original issue binding retained. Independent proof of the original binding requires an earlier copy or a pin."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "The local Git and installed tests resolve exact revision inputs, fail without the historical bytes or Git object, and resume after restoration. Research reuse checks both digests and compares ordered research content, and regression tests cover target withdrawal at the time of plan approval and fresh approval after withdrawal. Original attempt bytes were compared through edit and retry."
+    },
+    {
+      "id": "AC-006",
+      "outcome": "pass",
+      "evidence": "Attempt and fixture tests exercise skipped and retried attempts, stale binding pins, ticket, revision and source mismatches, unplanned and duplicate results, revised self-review criterion coverage, and documented failed results. Installed retry passed with original attempt files intact."
+    },
+    {
+      "id": "AC-007",
+      "outcome": "pass",
+      "evidence": "The suite exercises self-only, independent and partial council shapes, brief and implementation pin checks, duplicate council reviewers, missing specialists and synthesizer independence. The wheel run preserved first-attempt documents through the added plan and review records."
+    },
+    {
+      "id": "AC-008",
+      "outcome": "fail",
+      "evidence": "Tests passed for classification worker and retry, source and evidence pin alignment, merge gate mismatch, check outcome selection, and explicit readiness. The second independent reviewer reproduced acceptance of an explicit merge approval linked to an independent review with verdict approved while AC-001 is failed and has an open blocking finding, after recomputing the affected pins.",
+      "relatedReport": "tickets/027-validate-tickets/review/attempt/2/independent.json"
+    },
+    {
+      "id": "AC-009",
+      "outcome": "pass",
+      "evidence": "All 65 runtime matrix cases used real temporary Git history. Negative cases checked targeted diagnostics, repeatability and unchanged file bytes. Both the built-in wheel test and a separate fresh install and executable exercise passed on the reviewed source, including edit and retry, missing and restored history, and legacy parity with the trusted base."
+    }
+  ],
+  "gaps": [
+    "AC-008 has the outstanding blocker recorded in the second independent review. Passing this wheel exercise covers its scenarios only; it does not close the blocker.",
+    "A current v1 bundle without an earlier pinned copy of the initial issue binding does not establish that an alternate internally consistent binding replaced a previous one. An unreferenced historical revision absent from the bundle likewise has no independent existence proof. These limits were also recorded in the first independent review.",
+    "The installed distribution was verified on Linux with CPython 3.14.10."
+  ],
+  "metrics": {
+    "startedAt": "2026-12-15T17:16:51.105000+00:00",
+    "measuredAt": "2026-12-15T17:19:56.638725+00:00",
+    "elapsedSeconds": 185.534,
+    "tokens": 567167,
+    "tokenUsageReportedAt": "2026-12-15T17:19:45.027Z",
+    "tokenUsageDetail": {
+      "input_tokens": 559975,
+      "cached_input_tokens": 525209,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 7192,
+      "reasoning_output_tokens": 725,
+      "total_tokens": 567167
+    },
+    "costUsd": "unavailable"
+  }
+}

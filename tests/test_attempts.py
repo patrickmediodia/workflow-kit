@@ -351,6 +351,127 @@ def test_merge_approval_stays_explicit(tmp_path: Path) -> None:
     )
 
 
+def _change_review_outcome(document: dict[str, Any], outcome: str) -> None:
+    if outcome in {"fail", "unverified"}:
+        criterion = document["criteria"][0]
+        criterion["outcome"] = outcome
+        if outcome == "unverified":
+            criterion["gap"] = "Criterion still needs verification."
+    elif outcome == "changes-requested":
+        document["verdict"] = outcome
+    elif outcome in {"revise", "hold"}:
+        document["recommendation"] = outcome
+    else:
+        document["findings"].append(
+            {
+                "id": "F-001",
+                "criteriaIds": ["AC-001"],
+                "description": "The criterion has an outstanding finding.",
+                "severity": outcome,
+                "evidence": document["criteria"][0]["evidence"],
+            }
+        )
+
+
+def _refresh_evidence_pins(ticket: Path, path: str) -> None:
+    pin = _pin(ticket, path)
+    for file in sorted((ticket / _REVIEW / "classification").glob("*.json")):
+        document = _json(file)
+        evidence = document["reviewEvidence"]
+        if any(ref["path"] == path for ref in evidence):
+            document["reviewEvidence"] = [
+                pin if ref["path"] == path else ref for ref in evidence
+            ]
+            _write(file, document)
+    record = _json(ticket / "ticket.json")
+    decision = record["decisions"][-1]
+    decision["inputs"] = [
+        _pin(ticket, ref["path"])
+        if ref["path"] == path or "/classification/" in ref["path"]
+        else ref
+        for ref in decision["inputs"]
+    ]
+    _write(ticket / "ticket.json", record)
+
+
+@pytest.mark.parametrize(
+    ("path", "outcome", "message"),
+    [
+        (f"{_REVIEW}/independent.json", "fail", "fail for AC-001"),
+        (f"{_REVIEW}/independent.json", "unverified", "unverified for AC-001"),
+        (f"{_REVIEW}/independent.json", "blocking", "blocking finding F-001"),
+        (f"{_REVIEW}/independent.json", "hold", "hold recommendation"),
+        (
+            f"{_IMPLEMENT}/self-review.json",
+            "changes-requested",
+            "changes-requested",
+        ),
+        (
+            f"{_IMPLEMENT}/self-review.json",
+            "unverified",
+            "unverified for AC-001",
+        ),
+        (
+            f"{_IMPLEMENT}/self-review.json",
+            "blocking",
+            "blocking finding F-001",
+        ),
+    ],
+)
+def test_independent_merge_checks_required_review_evidence(
+    tmp_path: Path, path: str, outcome: str, message: str
+) -> None:
+    """A current review blocker prevents approval but remains valid evidence."""
+    ticket = materialize_stage(tmp_path, "explicit-merge-approval")
+    _change(ticket, path, lambda doc: _change_review_outcome(doc, outcome))
+    _refresh_evidence_pins(ticket, path)
+    _diagnostic(
+        ticket, "ticket.json", "/decisions/2/inputs", f"{message} in {path}"
+    )
+
+    _change(ticket, "ticket.json", lambda doc: doc["decisions"].pop())
+    assert not validate_ticket(ticket)
+
+
+def test_self_route_merge_checks_required_review_evidence(
+    tmp_path: Path,
+) -> None:
+    """A self-only route needs verified criterion coverage before approval."""
+    ticket = materialize_stage(tmp_path, "explicit-merge-approval")
+    (ticket / f"{_REVIEW}/independent.json").unlink()
+    _change(
+        ticket,
+        "plan/risk-assessment.json",
+        lambda doc: doc.update(profile="lightweight", reviewRoute="self"),
+    )
+    path = f"{_IMPLEMENT}/self-review.json"
+    first = f"{_REVIEW}/classification/1.json"
+    second = f"{_REVIEW}/classification/2.json"
+    for classification in (first, second):
+        document = _json(ticket / classification)
+        document.update(
+            approvedProfile="lightweight",
+            assessedProfile="lightweight",
+            route="self",
+        )
+        document["reviewEvidence"][0] = _pin(ticket, path)
+        _write(ticket / classification, document)
+    decision_doc = _json(ticket / "ticket.json")
+    decision_doc["decisions"][-1]["inputs"][0] = _pin(ticket, path)
+    _write(ticket / "ticket.json", decision_doc)
+    _refresh_evidence_pins(ticket, path)
+    assert not validate_ticket(ticket)
+
+    _change(ticket, path, lambda doc: _change_review_outcome(doc, "unverified"))
+    _refresh_evidence_pins(ticket, path)
+    _diagnostic(
+        ticket,
+        "ticket.json",
+        "/decisions/2/inputs",
+        f"unverified for AC-001 in {path}",
+    )
+
+
 @pytest.mark.parametrize("outcome", ["fail", "pending"])
 def test_cited_ci_outcome_overrides_implementation_pass(
     tmp_path: Path, outcome: str
@@ -440,9 +561,7 @@ def test_review_checks_and_ci_must_agree_when_both_are_cited(
     )
 
 
-def test_cited_ci_can_satisfy_a_frozen_pending_check(tmp_path: Path) -> None:
-    """CI can cover the outstanding check without rewriting council evidence."""
-    ticket = materialize_stage(tmp_path, "council-events-added")
+def _council_merge(ticket: Path, *, include_ci: bool) -> None:
     report = f"{_REVIEW}/council-b.json"
     approved = _json(ticket / f"{_REVIEW}/council-a.json")
     _change(
@@ -455,11 +574,13 @@ def test_cited_ci_can_satisfy_a_frozen_pending_check(tmp_path: Path) -> None:
     path = f"{_REVIEW}/synthesis.json"
     synthesis = _json(ticket / path)
     synthesis["reports"][1] = _pin(ticket, report)
-    synthesis["resolutions"] = []
-    synthesis["dissent"] = []
+    synthesis.update(
+        criteria=approved["criteria"],
+        recommendation="merge",
+        resolutions=[],
+        dissent=[],
+    )
     _write(ticket / path, synthesis)
-    frozen = (ticket / path).read_bytes()
-    ci = _pin(ticket, f"{_REVIEW}/ci.json")
     first = f"{_REVIEW}/classification/1.json"
     _change(
         ticket,
@@ -469,6 +590,8 @@ def test_cited_ci_can_satisfy_a_frozen_pending_check(tmp_path: Path) -> None:
     final = _json(ticket / first)
     final["classifier"]["id"] = "council-classifier-2"
     final.update(outcome="classified", retryReason="CI finished.", gaps=[])
+    if include_ci:
+        final["reviewEvidence"].append(_pin(ticket, f"{_REVIEW}/ci.json"))
     second = f"{_REVIEW}/classification/2.json"
     _write(ticket / second, final)
     decision = {
@@ -483,18 +606,128 @@ def test_cited_ci_can_satisfy_a_frozen_pending_check(tmp_path: Path) -> None:
     _change(
         ticket, "ticket.json", lambda doc: doc["decisions"].append(decision)
     )
+
+
+def test_cited_ci_can_satisfy_a_frozen_pending_check(tmp_path: Path) -> None:
+    """CI can cover the outstanding check without rewriting council evidence."""
+    ticket = materialize_stage(tmp_path, "council-events-added")
+    _council_merge(ticket, include_ci=False)
+    path = f"{_REVIEW}/synthesis.json"
+    frozen = (ticket / path).read_bytes()
     _diagnostic(
         ticket, "ticket.json", "/decisions/2/inputs", "pending for V-002"
     )
 
-    final["reviewEvidence"].append(ci)
-    _write(ticket / second, final)
-    decision["inputs"] = [_pin(ticket, second)]
-    document = _json(ticket / "ticket.json")
-    document["decisions"][-1] = decision
-    _write(ticket / "ticket.json", document)
+    second = f"{_REVIEW}/classification/2.json"
+    ci = _pin(ticket, f"{_REVIEW}/ci.json")
+    _change(ticket, second, lambda doc: doc["reviewEvidence"].append(ci))
+    _refresh_evidence_pins(ticket, second)
     assert not validate_ticket(ticket)
     assert (ticket / path).read_bytes() == frozen
+
+
+@pytest.mark.parametrize(
+    ("name", "outcome", "message"),
+    [
+        ("synthesis.json", "fail", "fail for AC-001"),
+        ("synthesis.json", "unverified", "unverified for AC-001"),
+        ("synthesis.json", "revise", "revise recommendation"),
+        ("synthesis.json", "hold", "hold recommendation"),
+        ("council-b.json", "unverified", "unverified for AC-001"),
+        ("specialist-portability.json", "fail", "fail for AC-001"),
+        (
+            "specialist-portability.json",
+            "changes-requested",
+            "changes-requested",
+        ),
+    ],
+)
+def test_council_merge_checks_required_review_evidence(
+    tmp_path: Path, name: str, outcome: str, message: str
+) -> None:
+    """Each required council input can prevent explicit merge approval."""
+    ticket = materialize_stage(tmp_path, "council-events-added")
+    _council_merge(ticket, include_ci=True)
+    path = f"{_REVIEW}/{name}"
+    synthesis = f"{_REVIEW}/synthesis.json"
+    _change(ticket, path, lambda doc: _change_review_outcome(doc, outcome))
+    if path != synthesis:
+        _change(
+            ticket,
+            synthesis,
+            lambda doc: doc.update(
+                reports=[
+                    _pin(ticket, path) if ref["path"] == path else ref
+                    for ref in doc["reports"]
+                ]
+            ),
+        )
+    _refresh_evidence_pins(ticket, synthesis)
+    _diagnostic(
+        ticket, "ticket.json", "/decisions/2/inputs", f"{message} in {path}"
+    )
+
+    _change(ticket, "ticket.json", lambda doc: doc["decisions"].pop())
+    assert not validate_ticket(ticket)
+
+
+@pytest.mark.parametrize(
+    "name", ["council-b.json", "specialist-portability.json"]
+)
+def test_council_merge_requires_evidenced_report_resolution(
+    tmp_path: Path, name: str
+) -> None:
+    """Only a verified, explicitly resolved blocker permits approval."""
+    ticket = materialize_stage(tmp_path, "council-events-added")
+    _council_merge(ticket, include_ci=True)
+    path = f"{_REVIEW}/{name}"
+    _change(ticket, path, lambda doc: _change_review_outcome(doc, "blocking"))
+    original = (ticket / path).read_bytes()
+    report = _pin(ticket, path)
+    synthesis = f"{_REVIEW}/synthesis.json"
+    document = _json(ticket / synthesis)
+    document["reports"] = [
+        report if ref["path"] == path else ref for ref in document["reports"]
+    ]
+    resolution = {
+        "reports": [report],
+        "disposition": "open",
+        "reason": "The specialist or council member's issue was reproduced.",
+        "evidence": document["criteria"][0]["evidence"],
+    }
+    for resolutions in (
+        [],
+        [resolution],
+        [{**resolution, "disposition": "resolved", "evidence": []}],
+        [
+            {
+                **resolution,
+                "disposition": "resolved",
+                "reports": [_pin(ticket, f"{_REVIEW}/council-c.json")],
+            }
+        ],
+    ):
+        document["resolutions"] = resolutions
+        _write(ticket / synthesis, document)
+        _refresh_evidence_pins(ticket, synthesis)
+        _diagnostic(
+            ticket,
+            "ticket.json",
+            "/decisions/2/inputs",
+            f"blocking finding F-001 in {path}",
+        )
+
+    document["resolutions"] = [
+        {
+            **resolution,
+            "disposition": "resolved",
+            "reason": "Evidence clears the issue.",
+        }
+    ]
+    _write(ticket / synthesis, document)
+    _refresh_evidence_pins(ticket, synthesis)
+    assert not validate_ticket(ticket)
+    assert (ticket / path).read_bytes() == original
 
 
 def test_decision_cannot_be_reassigned_to_another_gate(tmp_path: Path) -> None:
