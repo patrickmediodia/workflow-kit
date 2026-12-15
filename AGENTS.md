@@ -39,6 +39,7 @@ explicitly selected for the work. Both columns use the listed reasoning effort.
 | Implementation | `gpt-6.2-sol` | `claude-sonnet-5-5` | medium |
 | Independent and specialist review | `gpt-6.2-sol` | `claude-sonnet-5-5` | high |
 | Synthesis | `gpt-6.3-astra` | `claude-opus-5-5` | medium |
+| Final review classification | `gpt-6.2-sol` | `claude-sonnet-5-5` | low, then medium if uncertain |
 | Review artifact | `gpt-6.2-sol` | `claude-sonnet-5-5` | medium |
 | GitHub publication | `gpt-6.2-sol` | `claude-sonnet-5-5` | low |
 
@@ -47,6 +48,14 @@ provider, model and effort. Use one provider for all reviewers in a council
 attempt. Dispatch each independent reviewer and specialist separately, and
 assign synthesis to a separate worker. Designated humans retain approval
 authority.
+
+Dispatch [final review classification](docs/workflow.md#classify-the-reviewed-change)
+to a fresh worker independent of planning, implementation, review and
+synthesis for the ticket. Verify the settings for each dispatch. If the
+low-effort assessment is uncertain, record the uncertainty and repeat at
+medium with a fresh worker. Keep the step pending if uncertainty remains, a
+required input is missing or the assigned settings cannot be verified. Use
+the handoff and escalation rules below.
 
 Verify the provider, model and effort the worker actually uses. If the host
 cannot select or verify a setting, or uses a different one, report the role

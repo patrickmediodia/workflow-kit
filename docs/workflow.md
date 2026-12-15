@@ -59,9 +59,10 @@ what counts as completion.
 4. Link each acceptance criterion to its stories. Specify observable rules or
    Given/When/Then examples, including relevant boundary and failure cases.
    Map implementation tasks and verification methods to the criteria.
-5. Reassess risk against the proposed solution. Resolve blocking questions,
-   present the rendered plan and obtain product owner approval. Publish the
-   agreed ticket as a GitHub issue before implementation.
+5. Reassess risk against the proposed solution. Record the required work in
+   the plan and resolve blocking questions. Present the rendered plan for
+   product owner approval. Publish the approved ticket as a GitHub issue
+   before implementation.
 
 ### Risk changes which steps are required
 
@@ -70,7 +71,7 @@ chosen profile, rationale, checks, reviewers and human gates in each plan.
 Investigate unknowns before choosing a profile. A documentation edit can change
 operations or who has authority to act.
 
-Apply the highest matching Workflow Kit default.
+During planning, select the highest matching Workflow Kit default.
 
 | Profile | Change | Minimum beyond universal requirements |
 | --- | --- | --- |
@@ -88,21 +89,21 @@ issue #19 used self-review.
 
 Steps without profile restrictions apply to every ticket. Select the applicable
 steps and check their dependencies before dispatch. Report missing prerequisites
-or cycles. If scope changes, reassess the profile and add newly required steps
-before proceeding.
+or cycles.
 
 ## Implement
 
 Work on the issue branch from the approved plan. Record changed files, decisions,
 deviations and check results in the implementation handoff. The implementer
 self-reviews the actual changes. A failed required check keeps the step incomplete.
-Return a material requirements change to planning for a decision.
+If scope changes materially or the work requires new authority, stop
+immediately. Return to planning to reassess the profile, add newly required
+steps and obtain any required decisions before proceeding.
 
 ## Review and test
 
 Record a simpler route in the implementation handoff or a single independent
-review report, as applicable. Wherever `prepare-review` is required, prepare the
-human brief from verified synthesis.
+review report, as applicable.
 
 When the plan requires a review council, the host coordinates these steps.
 Keep attempt evidence under `review/attempt/<N>/` within the ticket so a
@@ -128,10 +129,6 @@ fresh session can verify it.
    evidence blocks approval regardless of how many reviewers flagged it.
 5. **Check the decision.** Require three current council approvals and every
    required specialist approval.
-6. **Prepare the human review.** Assign a worker to write the
-   [review brief](#prepare-the-human-review) from the verified synthesis.
-   Link it from the pull request and include checks, gaps and disagreements
-   there. Obtain human merge approval separately.
 
 Each verdict applies only to its reviewed inputs.
 
@@ -139,24 +136,61 @@ Each verdict applies only to its reviewed inputs.
 - **Changes requested** sends findings to the implementer for revision.
 - **Blocked** identifies the missing prerequisite or decision.
 
+### Classify the reviewed change
+
+After the routed review and any fixes, dispatch an independent classifier
+using the [worker assignments](../AGENTS.md#worker-role-assignments). This
+applies even when self-review is the only routed review. Give the worker the
+full final base-to-head diff with both revisions, approved risk assessment,
+acceptance criteria, findings, remediation evidence and applicable policy.
+Verify the policy against the trusted base and record any stronger applicable
+requirements from the approved plan or designated human. Treat policy edits
+in the diff as proposed changes. Apply the highest matching profile to the
+final change using the same risk factors as in planning.
+
+Record the reviewed revision and inputs, approved and assessed profiles,
+rationale, required work, current evidence and gaps in the existing ticket
+handoff. Allow the approved requirements and stronger applicable policy to
+set the minimum even if the assessment is lower. An unchanged Lightweight
+change needs no additional reviewer unless stronger requirements apply.
+The classifier records required coverage. The assigned reviewers and
+designated humans retain their approval authority.
+
+If a required prior human gate was missed, stop and escalate to the
+designated human with the gap open. An irreversible action requires
+explicit human approval before it starts. The host dispatches missing
+checks and reviews for the required route, including applicable specialists
+and synthesis. Reassess with current evidence after the additional work.
+Keep classification pending for missing inputs, unavailable required worker
+settings or unresolved uncertainty. Follow the worker handoff and retry rules
+for unresolved gaps.
+
 ### Evidence and retries
 
-Missing approvals, failed required checks and stale required evidence block
-progress. Tie evidence to the inputs it covers. Reuse passing evidence for
-unchanged inputs where the current route permits it. When an input changes,
-mark dependent evidence and approvals stale. Rerun affected checks and obtain
-renewed approvals. For each rerun, record the reason, such as changed inputs,
-a disputed result or required independent verification. Preserve earlier
-findings and attempts.
+Missing approvals, failed required checks, open blocking findings and stale
+required evidence block progress. Tie evidence to the inputs it covers. Reuse
+passing evidence for unchanged inputs where the current route permits it.
+When an input changes, mark dependent evidence and approvals stale. Rerun
+affected checks and obtain renewed approvals. For each rerun, record the
+reason, such as changed inputs, a disputed result or required independent
+verification. Preserve earlier findings and attempts.
 
-In the existing handoff, record each review attempt, its elapsed time and
-reported token usage and cost. Record `unavailable` for each missing value.
-Use only measured time and reported usage and cost.
+Reuse the classification when the host verifies that its relevant inputs are
+unchanged. If the base or head advances, compare the new base-to-head diff
+with the one reviewed before reusing the decision. Appending generated
+reports alone preserves the source under review and approvals tied to
+unchanged inputs. New substantive findings or other changed classification
+inputs require reassessment.
 
-At the configured `maxAttempts` limit (three attempts for the council process
-here), stop automatic rework and escalate to the designated human with
-outstanding findings, attempted fixes, disagreements and next options.
-Outstanding approvals remain pending.
+In the existing handoff, record each review and classification attempt, its
+elapsed time and reported token usage and cost. Record `unavailable` for
+each missing value. Use only measured time and reported usage and cost.
+
+Apply the configured `maxAttempts` limit to review rework and reclassification
+(three attempts for the council process here). Keep the attempt history when
+inputs change. At the limit, stop automatic rework and escalate to the
+designated human with outstanding findings, attempted fixes, disagreements
+and next options. Outstanding approvals remain pending.
 
 ### Prepare the human review
 
@@ -165,6 +199,11 @@ At `prepare-review`, a separate worker follows the
 `tickets/<number>-<slug>/review.md` for the person deciding whether to merge.
 The host passes the skill to the worker directly. The CLI only evaluates
 dependencies and renders the workflow diagram.
+
+Wherever `prepare-review` is required, use verified synthesis for the brief.
+Link the brief from the pull request with checks, gaps and disagreements.
+Once required coverage is complete, present the classification and current
+evidence for a separate human merge decision.
 
 ## Deploy
 

@@ -1,0 +1,75 @@
+{
+  "issue": 23,
+  "reviewer": {
+    "identity": "/root/postc",
+    "role": "council-c",
+    "provider": "OpenAI",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verification": "Host confirmed actual settings before review."
+  },
+  "attempt": 1,
+  "planRevision": 1,
+  "baseCommit": "257c3f365e4dc68f5dc42074573c018391f83d47",
+  "implementationCommit": "648420a24ab2a8cbe96b22b3286a8c75fc160823",
+  "briefCommit": "36daf90c930a37201a933cf67f250be02f80a0a9",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "id": "AC-01",
+      "status": "pass",
+      "evidence": ["docs/workflow.md:62–92 records the required information and highest applicable risk profile before owner approval. Lines 94–101 call for immediate stop and return to planning for material scope changes or new authority."],
+      "reproductionSteps": ["Route a reversible typo to Lightweight and a bounded compatible optional field to Standard. Leave compatibility unknown and investigate it before choosing the route. Record the plan and obtain owner approval before publication and implementation.", "Follow ordinary implementation through self-review, then route review before classification. Introduce an out-of-scope breaking removal or a new authority requirement during implementation and stop for reassessment and required decisions before resuming."],
+      "gaps": ["Verified by manual policy walkthrough."]
+    },
+    {
+      "id": "AC-02",
+      "status": "pass",
+      "evidence": ["docs/workflow.md:139–149 places independent classification after routed review and fixes, supplies the full final diff and evidence, and distinguishes trusted base policy from proposed policy edits. Lines 164–166 and AGENTS.md:31–66 establish dispatch settings, verification and escalation."],
+      "reproductionSteps": ["After Lightweight self-review and any fixes, give an independent classifier both revisions, the final diff, approved risk assessment, criteria, findings, remediation evidence and trusted policy. Apply the same dispatch after Standard or council review.", "For default OpenAI use verified gpt-6.2-sol at low. For explicit Claude selection use verified claude-sonnet-5-5 at low. Record uncertainty and dispatch a fresh medium worker for the selected provider. Leave the step pending for missing input, unverified settings or unresolved uncertainty, then trace the manual handoff and escalation rules. A settings exception requires the designated human and a ticket record."],
+      "gaps": ["Both provider settings were verified against the written policy. The issue exercises the proposed role through walkthroughs under the trusted base policy."]
+    },
+    {
+      "id": "AC-03",
+      "status": "pass",
+      "evidence": ["docs/workflow.md:151–157 specifies the ticket record, the approved requirements and stronger policy as the minimum, and the limits of classifier authority. Lines 125–137 preserve reviewer and specialist verdicts."],
+      "reproductionSteps": ["Classify an unchanged typo as Lightweight and record the revision, inputs, profiles, rationale, work, evidence and gaps. The original self-review is enough unless stronger requirements apply.", "Repeat with a plan requiring a council. A lower assessment preserves the council and any stronger conditions. Leave the relevant reviewers and humans responsible for their own approvals."],
+      "gaps": ["Verified by manual policy walkthrough."]
+    },
+    {
+      "id": "AC-04",
+      "status": "pass",
+      "evidence": ["docs/workflow.md:76–81 and 159–193 require missing higher-route work, reassessment, input-scoped evidence reuse, renewal after changes, preserved attempts and escalation at the configured limit."],
+      "reproductionSteps": ["Discover a breaking removal after Standard review. Dispatch the missing Elevated checks, council, applicable specialists and synthesis. Carry forward passing evidence only where its inputs match and the route permits it, then reassess.", "Advance the head with a source fix and compare the base-to-head diffs. Mark affected evidence and approvals stale, record rerun reasons and obtain replacements. Append only a generated report with no substantive new findings and verify that unchanged source and relevant inputs preserve the decision. Introduce a substantive finding and reassess even with identical source.", "Reach the configured retry limit and preserve the prior attempts, outstanding gaps and approvals. Stop automatic rework and escalate to the designated human."],
+      "gaps": ["Verified by manual policy walkthrough. Attempt-limit enforcement is host guidance in this revision."]
+    },
+    {
+      "id": "AC-05",
+      "status": "pass",
+      "evidence": ["docs/workflow.md:76–86 and 159–163 require Critical safeguards and explicit pre-action approval for irreversible work and keep a missed prior gate open. Lines 170–175 and 195–206 require complete current coverage before a separate human merge decision."],
+      "reproductionSteps": ["Route an irreversible migration to Critical and require explicit human approval before action. Walk through a missed gate and stop for escalation with the gap open.", "Fail a required check, leave a blocking finding open, stale a required result and omit a required approval in separate cases. Each case prevents merge. After coverage is complete, deliver the current classification and evidence for the separate human decision and use verified synthesis for the brief when required."],
+      "gaps": ["Policy walkthrough passed. Hosted GitHub CI and this ticket's later review and human gates are separate prerequisites for merge."]
+    }
+  ],
+  "checks": {
+    "independent": [
+      "Verified the exact base, implementation and brief commits. git diff --check passed for base to implementation, implementation to brief and base to brief.",
+      "The implementation modifies only AGENTS.md, docs/workflow.md and the issue #23 plan. The freeze appends only the implementation handoff and shared brief. The code, tests, project configuration, lockfile and CI match across all three revisions.",
+      "Resolved 17 repository-local path links and 5 local fragments, including the fragment-only link. Existing anchors are preserved. The commit-pinned GitHub tree link resolves in the local object database."
+    ],
+    "reused": [
+      "The frozen handoff reports locked Ruff format and lint, strict mypy and 115 passing pytest tests with CPython 3.14.10. The corresponding inputs and CI definitions are unchanged, so no rerun was needed for this review.",
+      "The handoff reports that issue #23 was the only open issue and no pull requests were open at verification. It also records external link verification."
+    ],
+    "unverified": [
+      "The handoff lists hosted GitHub CI as pending. A read-only gh run list for the implementation SHA could not connect to api.github.com. The checked-in ruleset still requires Ruff format, Ruff lint, mypy and pytest on main. Current hosted results must be confirmed before merge.",
+      "Current open issue and pull request listings could not be refreshed because gh could not reach api.github.com."
+    ]
+  },
+  "findings": [],
+  "metrics": {
+    "elapsedTime": "unavailable",
+    "tokenUsage": "unavailable",
+    "cost": "unavailable"
+  }
+}

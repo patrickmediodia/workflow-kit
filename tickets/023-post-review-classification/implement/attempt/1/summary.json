@@ -1,0 +1,115 @@
+{
+  "issue": 23,
+  "attempt": 1,
+  "planRevision": 1,
+  "baseCommit": "257c3f365e4dc68f5dc42074573c018391f83d47",
+  "implementationCommit": "648420a24ab2a8cbe96b22b3286a8c75fc160823",
+  "taskIds": [
+    "TASK-01",
+    "TASK-02",
+    "TASK-03"
+  ],
+  "changedFiles": [
+    "AGENTS.md",
+    "docs/workflow.md",
+    "tickets/023-post-review-classification/plan.md"
+  ],
+  "decisions": [
+    "Use the approved plan for initial routing. Stop for planning when implementation scope changes materially or the work requires new authority.",
+    "Classify the final change with a fresh worker after routed review and fixes. Read applicable policy from the trusted base and carry forward approved and stronger requirements.",
+    "Apply the policy in force on merged main to issue #23. Exercise the proposed classifier through the walkthroughs."
+  ],
+  "selfReview": "The implementation worker self-reviewed the frozen diff. A separate verification worker checked the acceptance criteria and the locked suite.",
+  "verification": [
+    {
+      "criterion": "AC-01",
+      "status": "pass",
+      "method": "Follow Plan, Risk changes which steps are required, and Implement in docs/workflow.md.",
+      "scenarios": [
+        "Enter a reversible typo as Lightweight with targeted checks and self-review. Enter a bounded compatible optional field as Standard with relevant tests and one fresh reviewer. In either plan record impact, compatibility, consumers, reversibility, the highest matching profile, rationale, checks, reviewers and human gates before seeking product owner approval.",
+        "If compatibility is unknown, investigate it before choosing a profile. Wait for owner approval before issue publication and implementation.",
+        "For ordinary implementation, record and self-review the changes without dispatching the classifier. If scope changes materially or work requires new authority, stop immediately and return to planning for reassessment, newly required steps and any required decision before continuing."
+      ]
+    },
+    {
+      "criterion": "AC-02",
+      "status": "pass",
+      "method": "Follow Classify the reviewed change to Worker role assignments in AGENTS.md. Walk through Lightweight, both providers and each pending condition.",
+      "scenarios": [
+        "After the routed review, even if it is self-review alone, and any fixes, dispatch a worker independent of planning, implementation, review and synthesis. Supply the full final base-to-head diff and both revisions, approved risk assessment, acceptance criteria, findings, remediation evidence and applicable policy. Use policy from the trusted base plus stronger approved requirements. Treat policy edits in the diff as proposals.",
+        "Verify OpenAI gpt-6.2-sol at low effort by default. For explicit Claude selection verify claude-sonnet-5-5 at low. Record any uncertainty and repeat with a fresh worker at medium using the same selected provider and model, verifying settings again.",
+        "Keep classification pending for missing inputs, unavailable or unverifiable required settings, or uncertainty after the medium attempt. Apply the worker handoff and retry rules. A settings exception requires the designated human and a recorded approver and authorized settings."
+      ]
+    },
+    {
+      "criterion": "AC-03",
+      "status": "pass",
+      "method": "Apply Classify the reviewed change to an unchanged typo and to an approved plan with a mandatory council.",
+      "scenarios": [
+        "Record the reviewed revision and inputs, approved and assessed profiles, rationale, required work, current evidence and gaps in the existing ticket handoff. A typo that stays Lightweight needs no additional reviewer after classification unless stronger requirements apply.",
+        "If the classifier returns Lightweight for a change with an approved mandatory council, retain the council and any stronger policy. Stop before presenting the work for human merge approval while required verdicts, checks or synthesis remain pending. Approval authority stays with each assigned gate."
+      ]
+    },
+    {
+      "criterion": "AC-04",
+      "status": "pass",
+      "method": "Walk through Classify the reviewed change and Evidence and retries with a breaking removal missed by Standard review, a fix, a report-only append, a new finding and exhaustion of attempts.",
+      "scenarios": [
+        "A breaking removal found in the final diff raises Standard to Elevated. The host dispatches missing full-suite checks, council reviews, applicable specialists and synthesis, preserving only current evidence the Elevated route permits. Reassess after the added work and hold the merge decision for missing coverage.",
+        "A later fix at a new head changes the reviewed source. Mark dependent evidence and approvals stale, rerun affected checks, obtain renewed approvals and reassess. Keep earlier attempts and record why the reruns were necessary.",
+        "Compare the two base-to-head diffs if either revision advances before reusing the decision. A generated report appended without substantive changes preserves the reviewed source and approvals tied to unchanged inputs. A new substantive finding requires reassessment even if the source files are identical.",
+        "At the configured attempt limit, including three attempts for the council process, stop automatic rework and escalate to the designated human with outstanding findings, attempted fixes, disagreements and next options. Keep outstanding approvals pending."
+      ]
+    },
+    {
+      "criterion": "AC-05",
+      "status": "pass",
+      "method": "Walk through the Critical route, missed prior gate, merge blockers and Prepare the human review.",
+      "scenarios": [
+        "An irreversible migration takes Critical, which adds specialist review, explicit pre-action human gates and independent verification to Elevated coverage. Stop and escalate to the designated human if a required prior gate was missed. Keep the gap open.",
+        "A failed check, open blocking finding, stale required result or missing required approval blocks merge. Once coverage is complete, present the classification and current evidence for separate human merge approval. Use verified synthesis where prepare-review is required."
+      ]
+    }
+  ],
+  "checks": {
+    "linksAndAnchors": "18 repository-local links, 5 local link fragments and 1 commit-pinned external target resolved. All existing anchors were preserved. Issue #23, merged PR #22 and the Google Python Style Guide were verified.",
+    "scope": "The implementation changes two host instruction files and the approved issue #23 plan. CLI, engine, schemas, CI, roadmap, lockfile and earlier evidence match merged main.",
+    "activeTickets": "GitHub listed only issue #23 open and no open pull requests. No separate active ticket requires new coverage.",
+    "git diff --check main...HEAD": "Passed on the pinned implementation commit.",
+    "uv sync --locked --offline --python 3.14": "Passed with a local uv cache copy and CPython 3.14.10.",
+    "uv run --locked ruff format --check .": "Passed. 35 files already formatted.",
+    "uv run --locked ruff check .": "Passed.",
+    "uv run --locked mypy src tests": "Passed under strict project settings. 9 source files.",
+    "uv run --locked pytest": "Passed. 115 tests on CPython 3.14.10."
+  },
+  "verifiedWorkerSettings": {
+    "source": "Host dispatch verification",
+    "planning": {
+      "provider": "OpenAI",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    },
+    "implementation": {
+      "provider": "OpenAI",
+      "model": "gpt-6.2-sol",
+      "effort": "medium"
+    },
+    "verification": {
+      "provider": "OpenAI",
+      "model": "gpt-6.2-sol",
+      "effort": "medium"
+    }
+  },
+  "reviewHandoff": {
+    "sharedBrief": "tickets/023-post-review-classification/review/attempt/1/brief.json",
+    "nextGate": "Three fresh council reviewers and a separate governance specialist review the pinned inputs. Independent synthesis and the human review artifact follow. Human merge approval remains separate.",
+    "status": "pending dispatch at handoff",
+    "elapsedTime": "unavailable",
+    "tokenUsage": "unavailable",
+    "cost": "unavailable"
+  },
+  "gaps": [
+    "The proposed classifier was exercised by manual policy walkthroughs. Runtime enforcement is outside the plan.",
+    "Required GitHub CI, independent verdicts, synthesis and human merge approval are pending."
+  ]
+}

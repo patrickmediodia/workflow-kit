@@ -1,0 +1,45 @@
+{
+  "issue": 23,
+  "attempt": 1,
+  "planRevision": 1,
+  "baseCommit": "257c3f365e4dc68f5dc42074573c018391f83d47",
+  "implementationCommit": "648420a24ab2a8cbe96b22b3286a8c75fc160823",
+  "profile": "Elevated",
+  "plan": "tickets/023-post-review-classification/plan.md",
+  "implementationHandoff": "tickets/023-post-review-classification/implement/attempt/1/summary.json",
+  "scope": [
+    "AGENTS.md",
+    "docs/workflow.md",
+    "tickets/023-post-review-classification/plan.md"
+  ],
+  "acceptanceCriteria": {
+    "source": "Acceptance criteria in the pinned revision 1 plan",
+    "AC-01": "Record risk and the highest applicable route before owner approval. Investigate unknown compatibility and stop for material scope or authority changes.",
+    "AC-02": "Dispatch a fresh independent classifier with final inputs after review and fixes. Verify provider, model and effort. Record and escalate unresolved prerequisites or uncertainty.",
+    "AC-03": "Record the decision and evidence in the ticket. Retain approved and stronger requirements, including a mandated council. Leave approvals with their designated gates.",
+    "AC-04": "Dispatch newly required work for a higher route and reassess. Reuse current evidence when permitted, preserve attempts, and escalate unresolved gaps at the limit.",
+    "AC-05": "Honor Critical pre-action approval and escalate missed prior gates. Block merge for incomplete coverage and present current evidence for separate human merge approval."
+  },
+  "requiredChecks": [
+    "Walk through all cases in the plan and implementation handoff, including a changed revision, a lower assessment with a mandatory council, both provider settings and a missed prior human gate.",
+    "Verify links, anchors, scope, active tickets and git diff --check.",
+    "Verify locked Ruff format, Ruff lint, strict mypy, pytest, and required GitHub CI."
+  ],
+  "evidenceReuse": "Use the implementation handoff for checks where the covered inputs and policy allow reuse. Reproduce disputed results or required independent verification and record why.",
+  "dispatch": {
+    "council": "Three fresh OpenAI reviewers independently record pass, fail or unverified for every criterion, with evidence, reproduction steps and gaps. Keep reports private until all three are final and preserve the originals.",
+    "specialist": "A separate governance reviewer checks authority, review routing, evidence validity and approval boundaries against the same pinned inputs.",
+    "requiredReviewerSettings": {
+      "provider": "OpenAI",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    "roleVerification": "Host verifies each reviewer's actual settings. Planning, implementation and verification settings are in the implementation handoff.",
+    "synthesis": "A separate verified OpenAI gpt-6.3-astra worker at medium effort verifies revision and coverage, reconciles disputes and records dispositions and dissent.",
+    "humanReview": "After three current council approvals and governance approval, a separate worker prepares review.md from verified synthesis. Human merge approval is separate."
+  },
+  "gapsAtFreeze": [
+    "The proposed classifier was exercised by manual policy walkthroughs. Runtime enforcement is outside the plan.",
+    "Required GitHub CI, independent verdicts, synthesis and human merge approval are pending."
+  ]
+}
