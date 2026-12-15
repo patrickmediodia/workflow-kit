@@ -1,0 +1,77 @@
+{
+  "issue": 23,
+  "reviewer": {
+    "id": "council-a",
+    "session": "/root/posta",
+    "provider": "OpenAI",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsVerifiedBy": "Host at dispatch"
+  },
+  "attempt": 1,
+  "planRevision": 1,
+  "baseRevision": "257c3f365e4dc68f5dc42074573c018391f83d47",
+  "revision": "648420a24ab2a8cbe96b22b3286a8c75fc160823",
+  "briefRevision": "36daf90c930a37201a933cf67f250be02f80a0a9",
+  "verdict": "approved",
+  "criteria": {
+    "AC-01": {
+      "status": "pass",
+      "evidence": "docs/workflow.md:62–101 records the risk inputs, highest matching profile and required work before owner approval. It requires investigation of unknowns and an immediate stop to return to planning when implementation scope changes materially or work requires new authority.",
+      "reproduction": "Route a reversible typo to Lightweight and a compatible optional field to Standard. Withhold the compatibility fact and require investigation before routing. Run the ordinary implementation steps and stop before classifier dispatch. Change scope materially, then repeat with a new authority requirement. In both cases stop before proceeding and return to planning for the required decisions.",
+      "gaps": []
+    },
+    "AC-02": {
+      "status": "pass",
+      "evidence": "docs/workflow.md:139–149,164–166 delays dispatch until after review and fixes and lists the required inputs, including both revisions and trusted policy. AGENTS.md:31–66 requires a fresh independent worker, verifies settings for each dispatch and records the uncertainty retry, pending status and authorized exception path.",
+      "reproduction": "Complete self-review of a Lightweight change and dispatch with its final diff, plan, criteria, findings, remediation and trusted policy. Walk verified OpenAI gpt-6.2-sol low to medium and explicit Claude claude-sonnet-5-5 low to medium with the uncertainty recorded and a fresh worker. In separate cases omit an input, make the settings unverifiable or leave the medium review uncertain. Each case stays pending under the handoff and retry rules.",
+      "gaps": []
+    },
+    "AC-03": {
+      "status": "pass",
+      "evidence": "docs/workflow.md:146–157 records the reviewed inputs, profiles, rationale, required work, evidence and gaps in the existing handoff. Approved and stronger requirements set the floor. Assigned reviewers and designated humans keep approval authority.",
+      "reproduction": "Record an unchanged typo as Lightweight with no additional reviewer after classification. Then give a Lightweight assessment to a change with an approved mandatory council, as illustrated by the Issue #10 plan. Retain the council and its required approvals and record the lower assessment and coverage in the handoff.",
+      "gaps": []
+    },
+    "AC-04": {
+      "status": "pass",
+      "evidence": "docs/workflow.md:76–81,148–149,161–193 requires the highest matching route, dispatches missing checks and reviews, triggers reassessment, and defines evidence reuse, invalidation, attempt preservation and escalation at the applicable limit.",
+      "reproduction": "Reveal a removed public field after Standard review. Use Elevated to dispatch missing full-suite checks, council work, applicable specialists and synthesis, then reassess. Compare the final diff to a later source fix and invalidate dependent results, preserving attempts and rerun reasons. Compare a report-only append and reuse decisions and approvals tied to unchanged inputs. Add a substantive finding with identical source and reassess. At maxAttempts stop automatic rework and escalate with unresolved gaps.",
+      "gaps": []
+    },
+    "AC-05": {
+      "status": "pass",
+      "evidence": "docs/workflow.md:81,159–166,170–176,197–206 makes Critical include specialist review, explicit pre-action gates and independent verification. A missed gate stops and escalates with the gap open. Missing approvals, failed required checks, blocking findings and stale evidence block progress. Completed coverage precedes the separate human merge decision.",
+      "reproduction": "Walk an irreversible migration through Critical and require explicit human approval before action. Assume the gate was missed and stop for the designated human. Independently remove a required approval, fail a required check, open a blocking finding and stale required evidence. Each blocks progress. Present the classification and current evidence only after coverage is complete, using verified synthesis where required.",
+      "gaps": []
+    }
+  },
+  "checks": {
+    "independent": [
+      "Walked every plan criterion against the frozen implementation, including both providers, lower classification with a mandatory council, revised source, report-only append and a missed prior gate.",
+      "Resolved 18 repository-relative links and 5 fragments and confirmed all inherited AGENTS.md and workflow anchors resolve.",
+      "Verified the three scoped implementation files, handoff and brief as the only follow-up files, and unchanged source, tests, lockfile, project config, CI, examples and skills. git diff --check passed through implementation and brief.",
+      "Verified Issue #23 and the PR #22 merge commit. GitHub showed only #23 open and no open pull requests. The main ruleset still requires Ruff format, Ruff lint, mypy and pytest."
+    ],
+    "reused": {
+      "source": "tickets/023-post-review-classification/implement/attempt/1/summary.json at 36daf90c930a37201a933cf67f250be02f80a0a9",
+      "basis": "Handoff base and implementation commits match the brief. The check inputs were unchanged and no disputed local result or independent rerun requirement applied.",
+      "results": [
+        "Locked Ruff format and lint passed. Ruff format checked 35 files.",
+        "Locked strict mypy passed for 9 source files.",
+        "Locked pytest passed 115 tests on CPython 3.14.10."
+      ]
+    }
+  },
+  "findings": [],
+  "gaps": [
+    "Classifier behavior was verified by documentation walkthroughs under the approved host-policy scope.",
+    "Required GitHub CI remains pending as a merge prerequisite. The pinned implementation commit is unavailable on GitHub and no pull request was open at review time.",
+    "Other council verdicts, governance, synthesis and human merge approval remain separate gates."
+  ],
+  "reviewMetrics": {
+    "elapsedTime": "unavailable",
+    "tokenUsage": "unavailable",
+    "cost": "unavailable"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "issue": 23,
+  "attempt": 1,
+  "reviewer": "/root/postgov",
+  "role": "Independent governance specialist",
+  "settings": {
+    "provider": "OpenAI",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verification": "Host confirmed before review dispatch proceeded."
+  },
+  "revision": {
+    "base": "257c3f365e4dc68f5dc42074573c018391f83d47",
+    "implementation": "648420a24ab2a8cbe96b22b3286a8c75fc160823",
+    "brief": "36daf90c930a37201a933cf67f250be02f80a0a9",
+    "plan": 1
+  },
+  "scope": "Authority, review routing, mandatory approvals and gates, evidence validity, reassessment and escalation under the approved Elevated plan.",
+  "verdict": "approved",
+  "evidence": [
+    {
+      "criteria": ["AC-01", "AC-05"],
+      "references": ["docs/workflow.md:62", "docs/workflow.md:69", "docs/workflow.md:81", "docs/workflow.md:99", "docs/workflow.md:159", "docs/workflow.md:205"],
+      "reproduction": "Walk a typo, an optional field with unknown compatibility, and an irreversible migration from planning through merge. Select and document the highest applicable route before owner approval, investigate compatibility, stop material scope or authority changes, obtain explicit Critical approval before action, and escalate any missed prior gate with the gap open. Required coverage precedes the separate human merge decision."
+    },
+    {
+      "criteria": ["AC-02", "AC-03"],
+      "references": ["AGENTS.md:33", "AGENTS.md:42", "AGENTS.md:52", "AGENTS.md:60", "docs/workflow.md:130", "docs/workflow.md:141", "docs/workflow.md:151"],
+      "reproduction": "Run the classifier scenario after self-review and after a mandatory council. Verify the selected OpenAI or explicitly selected Claude model at low effort, retry uncertainty with a fresh medium-effort worker, and leave unresolved settings, evidence, or uncertainty pending. Submit a lower assessment for an approved council plan and a diff proposing weaker policy. The trusted base and stronger approved requirements retain the council, its three current approvals, applicable specialist approvals and human decision authority."
+    },
+    {
+      "criteria": ["AC-04", "AC-05"],
+      "references": ["docs/workflow.md:161", "docs/workflow.md:170", "docs/workflow.md:178", "docs/workflow.md:189", "docs/workflow.md:203"],
+      "reproduction": "Introduce a breaking removal into a Standard review, then a fix at a new head, then a report-only append, then a substantive finding. Require missing Elevated coverage and reassessment, renew affected approvals after the fix, compare the diffs before reuse, preserve only evidence tied to unchanged inputs and reassess for the substantive finding. At the configured limit keep gaps and approvals pending and escalate to the designated human."
+    },
+    {
+      "criteria": ["AC-01", "AC-02", "AC-03", "AC-04", "AC-05"],
+      "references": ["tickets/023-post-review-classification/implement/attempt/1/summary.json", "tickets/023-post-review-classification/review/attempt/1/brief.json"],
+      "reproduction": "Compared the pinned base-to-implementation diff and the two freeze-only artifacts. Reproduced git diff --check against the pinned implementation; it passed. Verified unchanged CI, source, tests, dependency inputs and lockfile. Reused recorded locked Ruff format and lint, strict mypy, pytest (115 passed), and link and active-ticket check evidence from the matching handoff."
+    }
+  ],
+  "gaps": [
+    "Required GitHub CI was pending at freeze and was not independently verified in this specialist review.",
+    "Current council verdicts, synthesis, review artifact and separate human merge approval remain downstream gates under the trusted base and approved plan.",
+    "Walkthroughs exercise host policy. Runtime enforcement is outside the approved scope."
+  ],
+  "findings": [],
+  "elapsedTime": "unavailable",
+  "tokenUsage": "unavailable",
+  "cost": "unavailable"
+}

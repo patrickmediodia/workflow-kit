@@ -1,0 +1,55 @@
+{
+  "issue": 23,
+  "planRevision": 1,
+  "attempt": 1,
+  "baseCommit": "257c3f365e4dc68f5dc42074573c018391f83d47",
+  "implementationCommit": "648420a24ab2a8cbe96b22b3286a8c75fc160823",
+  "briefCommit": "36daf90c930a37201a933cf67f250be02f80a0a9",
+  "verifiedSettings": {
+    "source": "Host dispatch verification",
+    "reviewers": "Four separate OpenAI gpt-6.2-sol sessions at high effort",
+    "synthesis": "/root/postsynth, OpenAI gpt-6.3-astra at medium effort"
+  },
+  "verdict": "approved",
+  "verdicts": {
+    "council-a.json": "approved",
+    "council-b.json": "approved",
+    "council-c.json": "approved",
+    "governance.json": "approved"
+  },
+  "reconciliation": "All four reports match the frozen inputs. The three council reviewers supplied evidence, reproduction steps and gaps for all 15 passes. Governance confirmed the routing, authority, evidence and escalation rules. No disputed findings remain.",
+  "councilConsensus": {
+    "AC-01": "Pass. docs/workflow.md lines 62–101 require investigation and the highest matching route before approval. Material scope changes or new authority stop implementation.",
+    "AC-02": "Pass. docs/workflow.md lines 139–149 and 164–166 and AGENTS.md lines 31–66 require independent classification after review and fixes. Both providers require verified settings, a fresh medium retry for uncertainty and a pending decision for unresolved gaps.",
+    "AC-03": "Pass. docs/workflow.md lines 145–157 require the handoff record and preserve trusted policy, mandatory councils and approval authority even after a lower assessment.",
+    "AC-04": "Pass. Lines 161–193 require missing Elevated work and reassessment. Source fixes invalidate affected results. Report-only additions preserve unchanged inputs. New findings trigger reassessment and unresolved gaps escalate at the attempt limit.",
+    "AC-05": "Pass. Lines 81, 159–175 and 203–206 require Critical pre-action approval, escalation of missed gates, current coverage and separate human merge approval."
+  },
+  "dispositions": [
+    "Recounted 17 path links plus one same-page link. All 18 local links and five fragments resolve.",
+    "Council C could not refresh GitHub listings. The handoff and council A and B independently identified only issue #23 and no open pull requests. Hosted CI remains pending."
+  ],
+  "checks": "Verified issue #23 against the plan, the three scoped changes, the two freeze records and git diff --check. Unchanged code, tests, configuration, dependencies and CI support reuse of the handoff's passing locked Ruff format and lint, strict mypy and 115 pytest tests.",
+  "findings": [],
+  "dissent": [],
+  "reviewHandoff": {
+    "attempt": 1,
+    "scope": "Host session metadata for four reviewers including waits. Excludes synthesis and brief preparation.",
+    "firstStartUTC": "2026-12-15T07:35:16.684Z",
+    "lastFinalUTC": "2026-12-15T07:38:59.260Z",
+    "elapsedSeconds": 222.576,
+    "tokenUsage": {
+      "source": "Final host token_count total_token_usage per reviewer. Input includes cached tokens.",
+      "council-a": {"input": 338826, "cached": 310838, "output": 5244},
+      "council-b": {"input": 283082, "cached": 253730, "output": 4651},
+      "council-c": {"input": 313633, "cached": 283898, "output": 4550},
+      "governance": {"input": 200389, "cached": 182326, "output": 2935}
+    },
+    "cost": "unavailable"
+  },
+  "gaps": [
+    "Under merged main policy and the approved plan, manual walkthroughs exercised the proposed classifier. Runtime enforcement is outside scope.",
+    "Required GitHub CI and separate human merge approval remain pending."
+  ],
+  "recommendation": "Prepare the human review brief. Confirm required CI and current evidence before requesting human merge approval. Renew affected evidence and approvals if inputs change."
+}

@@ -1,0 +1,95 @@
+{
+  "issue": 23,
+  "reviewer": {
+    "id": "council-b",
+    "session": "/root/postb",
+    "provider": "OpenAI",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsVerifiedBy": "Host at dispatch"
+  },
+  "attempt": 1,
+  "planRevision": 1,
+  "baseCommit": "257c3f365e4dc68f5dc42074573c018391f83d47",
+  "briefCommit": "36daf90c930a37201a933cf67f250be02f80a0a9",
+  "implementationCommit": "648420a24ab2a8cbe96b22b3286a8c75fc160823",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "id": "AC-01",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:62–86 requires the risk record and highest matching route before owner approval and investigation of unknowns before routing. Lines 94–101 require an immediate stop for material scope or new authority. Lines 139–149 place classifier dispatch after review and fixes."
+      ],
+      "reproductionSteps": [
+        "Route an ordinary reversible typo to Lightweight and a compatible optional field to Standard. Record impact, consumers, compatibility, reversibility, rationale and required work before requesting owner approval. Withhold the optional field compatibility evidence and investigate before selecting a route.",
+        "Follow the approved plan through ordinary implementation and self-review without classifier dispatch. Introduce a material scope change or a need for new authority and return to planning before proceeding."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC-02",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:139–149 and 164–166 specifies the final inputs, trusted base policy, self-review case and pending conditions. AGENTS.md:31–42 and 52–66 specifies the provider choices, fresh reviewer, verification of actual settings, recorded retry and authorized exception."
+      ],
+      "reproductionSteps": [
+        "Finish routed review and fixes, including the Lightweight self-review case. Give a fresh worker independent of planning, implementation, review and synthesis the full final diff and both revisions, approved risk assessment, criteria, findings, remediation and applicable trusted policy.",
+        "Use OpenAI gpt-6.2-sol by default and claude-sonnet-5-5 only for explicit Claude selection. Verify low effort for either provider. Record uncertainty and repeat with a fresh worker at verified medium effort. Withhold an input or verified setting, or retain uncertainty after the second assessment, and follow the pending and escalation rules."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC-03",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:83–88 and 151–157 preserves stronger requirements, specifies the ticket record and leaves approval authority with assigned reviewers and humans. Lines 125–131 retain separate synthesis and council decision requirements."
+      ],
+      "reproductionSteps": [
+        "Record the revision, inputs, approved and assessed profiles, rationale, required work, evidence and gaps for an unchanged typo. Confirm there is no additional reviewer requirement after classification unless a stronger requirement applies.",
+        "Use a plan with a mandatory council such as issue #10 revision 2 and assess the change at a lower profile. Retain the council, synthesis and any other stronger requirements. Keep pending approvals with their designated gates."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC-04",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:74–81 and 148–166 requires the highest match and dispatch of missing route work followed by reassessment. Lines 170–193 cover evidence reuse and staleness, report-only changes, substantive findings, attempt history, reasons and escalation."
+      ],
+      "reproductionSteps": [
+        "Start with Standard review of an optional field. Discover a breaking public field removal in the final diff and apply Elevated. Dispatch missing full-suite checks, council, applicable specialists and synthesis. Reuse permitted current evidence and reassess after the added work.",
+        "Advance the head with a source fix, compare the old and new base-to-head diffs, mark affected evidence and approvals stale, and record the rerun reasons. Contrast the frozen implementation and brief commits, where the source diff matches and only evidence was appended. Reuse the decision only when relevant inputs match. Treat a new substantive finding as an input change even if the reviewed source is identical.",
+        "Reach the configured attempt limit with a gap open. Preserve earlier attempts, stop automatic rework, and escalate the findings, attempted fixes, disagreements and next options to the designated human."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC-05",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:80–81 and 159–166 requires Critical coverage and explicit human approval before irreversible action, plus stop and escalation for a missed prior gate. Lines 170–176 and 195–206 block progress on missing or invalid coverage and require a separate human merge decision."
+      ],
+      "reproductionSteps": [
+        "Walk through an irreversible migration using Elevated coverage plus specialist review, explicit pre-action approval and independent verification. If a required prior gate was missed, stop and escalate with the gap open.",
+        "Withhold a required approval, fail a required check, leave a blocking finding open and stale required evidence in turn. In each case withhold merge. Once coverage is complete, use verified synthesis where prepare-review applies and present the classification and current evidence for the separate human decision."
+      ],
+      "gaps": [
+        "Hosted CI has no run for the issue branch yet. Passing required CI remains a merge prerequisite."
+      ]
+    }
+  ],
+  "checks": {
+    "manualWalkthroughs": "Independently completed all five cases against the pinned plan and amended host instructions.",
+    "localLinks": "Independently resolved 18 local Markdown targets, including five fragments, in the pinned tree and verified that existing headings are preserved. Reused the handoff's matching external-link verification.",
+    "scopeAndWhitespace": "The pinned implementation changes only the three scoped files. The freeze commit appends only the implementation handoff and shared brief. Both the base-to-implementation and base-to-freeze git diff --check passed. The CI, package, lockfile, source, test, example and skill inputs match the base.",
+    "lockedSuite": "Reused the revision-matched handoff's passing locked Ruff format, Ruff lint, strict mypy and 115 pytest tests on CPython 3.14.10.",
+    "activeTickets": "GitHub listed only issue #23 open and no open pull requests.",
+    "hostedCI": "GitHub confirms that main requires Ruff format, Ruff lint, mypy and pytest. No run exists for the issue branch. Hosted results for the merge candidate are pending."
+  },
+  "findings": [],
+  "gaps": [
+    "The ticket uses merged-main policy. The proposed classifier was exercised by manual policy walkthroughs and runtime enforcement is outside scope.",
+    "Hosted CI, the other review and synthesis gates, and separate human merge approval remain pending at the time of this review."
+  ]
+}
