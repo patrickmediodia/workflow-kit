@@ -7,15 +7,11 @@ The [CLI example](../examples/README.md) shows what runs today. The
 [design](design.md) defines engine and project boundaries, and the
 [workflow](workflow.md) defines the steps that hosts and people coordinate.
 
-## Foundations on main
+## M1 — Establish the design and workflow
 
 - [x] Document the design and show how to resume work from versioned ticket
   artifacts and handoffs.
   [PR #2](https://github.com/patrickmediodia/workflow-kit/pull/2)
-- [x] Run the CLI from a fresh clone using the locked environment.
-  [PR #4](https://github.com/patrickmediodia/workflow-kit/pull/4)
-- [x] Inspect ticket readiness and render Mermaid dependency diagrams.
-  [PR #6](https://github.com/patrickmediodia/workflow-kit/pull/6)
 - [x] Bring blockers and decisions to the top of human review briefs.
   [PR #8](https://github.com/patrickmediodia/workflow-kit/pull/8)
 - [x] Record the project's worker roles and model assignments in version
@@ -24,17 +20,19 @@ The [CLI example](../examples/README.md) shows what runs today. The
 - [x] Publish the initial roadmap.
   [PR #12](https://github.com/patrickmediodia/workflow-kit/pull/12)
 
-## Before M3 — Check Workflow Kit in CI
+## M2 — Run the CLI, render dependency graphs and check changes in CI
 
+- [x] Run the CLI from a fresh clone using the locked environment.
+  [PR #4](https://github.com/patrickmediodia/workflow-kit/pull/4)
+- [x] Inspect ticket readiness and render Mermaid dependency diagrams.
+  [PR #6](https://github.com/patrickmediodia/workflow-kit/pull/6)
 - [x] Run the [locked Ruff, strict mypy and pytest checks](../README.md#check-a-change)
   on pull requests and require passing checks to merge.
   [PR #14](https://github.com/patrickmediodia/workflow-kit/pull/14)
 
-## Next — Make reviews proportional to risk
+## M2.5 — Classify change risk and make reviews proportional
 
-The sections below follow delivery order and retain the original milestone
-IDs. Deliver M4 and M4.5 before the M3.5 pilot so the consuming project can
-try the state machine and orchestration together.
+This is the next planned milestone.
 
 - [ ] Define when to use each [risk profile](workflow.md#risk-changes-which-steps-are-required)
   and record the required checks, reviewers and human gates in each plan.
@@ -71,29 +69,14 @@ try the state machine and orchestration together.
 - [ ] Render a per-ticket dependency graph that highlights current state and
   identifies ready, running, blocked, stale and completed work.
 
-## M4.5 — Coordinate multiple workflows from a TUI
+## M4.5 — Inspect workflows in a read-only terminal UI
 
-- [ ] Show all tickets in a terminal UI with their current stage, dispatch
-  readiness, running work, blockers and pending human decisions. Let the
-  operator open a ticket's state graph and inspect the reason a step is blocked.
-- [ ] Coordinate dispatch across workflows. Run independent ready work within
-  concurrency limits and hold work with unmet dependencies or pending human
-  gates. Keep workers under host coordination and approval with designated
-  humans.
-- [ ] Show token usage by ticket and stage, including retries. Identify
-  missing usage data and show cost when available.
-
-## M3.5 — Try distribution in a consuming project
-
-- [ ] Publish versioned GitHub Releases. Use `init` to vendor a pinned
-  snapshot under `.workflow/core/` and record the release, source commit and
-  checksum. Keep project configuration, custom skills and tickets outside
-  the managed snapshot.
-- [ ] Include CI templates so a fresh clone can run the same ticket checks
-  locally and in CI.
-- [ ] Seek separate agreement before changing `documents-generator`, the
-  proposed first pilot. Use the pilot to identify installation and CI setup
-  gaps before expanding adoption.
+- [ ] Browse milestones and tickets by stage and dispatch readiness. Open a
+  ticket's dependency graph and inspect worker activity, progress, blocker
+  reasons and pending approvals.
+- [ ] Open review findings and ticket artifacts. Show token usage by ticket
+  and stage, including retries. Identify missing usage data and show cost
+  when available.
 
 ## M5 — Build the same worker context locally and in CI
 
@@ -111,9 +94,9 @@ try the state machine and orchestration together.
   to instructions as part of the diff. Give the reviewer zero write access
   and keep deployment secrets out of its context.
 - [ ] Use a separate trusted CI step to validate the JSON report against the
-  schema, verify the reviewed revision and criterion coverage, and post a PR summary of
-  findings and evidence gaps. Fail the check for missing, invalid or stale
-  reports and unresolved blockers.
+  schema, verify the reviewed revision and criterion coverage, and post a
+  PR summary of findings and evidence gaps. Fail the check for missing,
+  invalid or stale reports and unresolved blockers.
 - [ ] Require the passing check and separate human merge approval. Require
   any applicable council and specialist reviews to pass as well.
 
@@ -131,12 +114,36 @@ try the state machine and orchestration together.
   record unresolved gaps. Escalate to a designated human at the attempt
   limit. Keep outstanding approvals pending.
 
-## M8 — Upgrade projects safely
+## M7.5 — Dispatch and manage concurrent workflows in the terminal UI
+
+- [ ] Start independent workflows from the terminal UI and pause, resume,
+  cancel or retry them.
+- [ ] Run ready work within concurrency and resource budgets. Hold work
+  with unmet dependencies or pending human gates and keep workers under
+  host coordination.
+- [ ] Route approval requests to designated humans and record their
+  decisions before proceeding.
+
+## M8 — Distribute Workflow Kit and try it in a consuming project
+
+- [ ] Publish versioned GitHub Releases. Use `init` to vendor a pinned
+  snapshot under `.workflow/core/` and record the release, source commit and
+  checksum. Keep project configuration, custom skills and tickets outside
+  the managed snapshot.
+- [ ] Include CI templates so a fresh clone can run the same ticket checks
+  locally and in CI.
+- [ ] Exercise orchestration in Workflow Kit before seeking separate
+  approval to pilot it in `documents-generator`, the proposed first
+  consuming project. Use the pilot to identify installation and CI setup
+  gaps before expanding adoption.
+
+## M8.5 — Upgrade projects and migrate tickets safely
 
 - [ ] Check compatibility across kit versions, project configuration and
   existing tickets. Show a reviewable diff for explicit upgrades, preserve
   project-owned files and flag required migrations before replacing managed
   files.
+- [ ] Apply required ticket migrations explicitly and retain ticket history.
 
 ## M9 — Coordinate remediation and deployment
 
