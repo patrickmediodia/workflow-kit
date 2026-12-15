@@ -20,6 +20,8 @@ The [CLI example](../examples/README.md) shows what runs today. The
 - [x] Publish the initial roadmap.
   [PR #12](https://github.com/patrickmediodia/workflow-kit/pull/12)
 
+<a name="before-m3--check-workflow-kit-in-ci"></a>
+
 ## M2 — Run the CLI, render dependency graphs and check changes in CI
 
 - [x] Run the CLI from a fresh clone using the locked environment.
@@ -56,6 +58,8 @@ This is the next planned milestone.
   versioned template so identical inputs and template produce byte-identical
   output. Provide a read-only check that fails on missing, edited or stale
   output.
+
+<a name="m4--track-state-and-approval-freshness"></a>
 
 ## M4 — Track ticket state and approval freshness
 
@@ -100,6 +104,8 @@ This is the next planned milestone.
 - [ ] Require the passing check and separate human merge approval. Require
   any applicable council and specialist reviews to pass as well.
 
+<a name="m6--route-work-by-risk"></a>
+
 ## M6 — Enforce project risk profiles in the engine
 
 - [ ] Use project risk profiles to select required checks, reviews and
@@ -123,6 +129,8 @@ This is the next planned milestone.
   host coordination.
 - [ ] Route approval requests to designated humans and record their
   decisions before proceeding.
+
+<a name="m35--try-distribution-in-a-consuming-project"></a>
 
 ## M8 — Distribute Workflow Kit and try it in a consuming project
 
