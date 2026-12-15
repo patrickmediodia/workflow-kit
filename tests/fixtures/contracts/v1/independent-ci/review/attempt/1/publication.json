@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-structured-handoff",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "plan": {
+        "path": "tickets/042-structured-handoff/plan.md",
+        "sha256": "f289628727e1557a995a4c2d66d186c9a731148224bd6244951a1feabb9f1d96"
+      },
+      "implementation": {
+        "path": "tickets/042-structured-handoff/implement/attempt/1/summary.json",
+        "sha256": "ee10060b493975c799428a56638505cab3c3c707f827df1cb83d719c17a1d94f"
+      }
+    }
+  },
+  "pullRequest": "https://example.org/workflow/pull/43",
+  "headCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "outcome": "published",
+  "at": "2026-01-01T14:50:00Z",
+  "artifact": {
+    "path": "tickets/042-structured-handoff/review.md",
+    "sha256": "7b16ec36f0652e8821ed430ea74e22d7cff161478ce749766d217664cf5b1adf"
+  },
+  "gaps": []
+}

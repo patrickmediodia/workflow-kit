@@ -1,0 +1,24 @@
+{
+  "issue": 25,
+  "attempt": 1,
+  "planRevision": 1,
+  "reviewedBase": "92c49a4c03640ec47254d9f9826389d4ceebd1df",
+  "reviewedHead": "The implementation tree in the same commit as this self-review.",
+  "reviewer": "Implementation worker, openai gpt-6.2-sol medium",
+  "verdict": "approved",
+  "findings": [],
+  "criteria": [
+    {"id": "AC-001", "outcome": "pass", "evidence": "The stage guide maps paths and conditions. The offline suite meta-validates the pinned set, resolves every reference and rejects unsupported and missing versions."},
+    {"id": "AC-002", "outcome": "pass", "evidence": "The planning-only snapshot contains the six plan inputs and rendered plan. Every artifact schema has a valid example and required-field failure."},
+    {"id": "AC-003", "outcome": "pass", "evidence": "Draft, publication and rename preserve ID and slug. The issue binding contains the approved revision and stable basename. The matrix covers missing binding, wrong revision and an unexpected parent prefix."},
+    {"id": "AC-004", "outcome": "pass", "evidence": "The guide specifies scopes and targets. The fixtures trace stories, criteria, tasks, plans and results. Failure examples identify broken and incomplete links and unsupported completion."},
+    {"id": "AC-005", "outcome": "pass", "evidence": "Review artifacts identify ticket, stage, attempt, revision and reviewed inputs. The edit and retry preserve attempt 1, and the failure fixtures flag zero and mismatched bindings."},
+    {"id": "AC-006", "outcome": "pass", "evidence": "The council synthesis includes outcomes, gaps, dissent and resolutions. The test compares its bytes across later events and checks the pending result remains in the frozen record."},
+    {"id": "AC-007", "outcome": "pass", "evidence": "The favorable independent recommendation, classification, CI and publication leave merge approval pending. The next example appends an explicit decision and preserves its predecessors."},
+    {"id": "AC-008", "outcome": "pass", "evidence": "Both CLI commands match their captured baselines for the valid and two invalid inputs. All historical ticket files match the base."}
+  ],
+  "gaps": [
+    "The failure matrix documents cross-file and historical expectations for the later runtime validator.",
+    "GitHub CI and the independent, classification and human gates remain pending."
+  ]
+}

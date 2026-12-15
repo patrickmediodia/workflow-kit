@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "publication": "draft",
+  "id": "draft-structured-handoff",
+  "slug": "structured-handoff",
+  "title": "Structured handoff",
+  "planRevision": 1,
+  "workflow": "software-development",
+  "workflowVersion": 3,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "technical-exploration",
+    "acceptance-criteria",
+    "risk-assessment",
+    "technical-plan",
+    "plan-approval"
+  ],
+  "decisions": [
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "Example product owner",
+      "at": "2026-01-01T10:00:00Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "path": "tickets/042-structured-handoff/plan/research.json",
+          "sha256": "70d91f5de7ff2207657edcc6b534dc6ed78d80bef3955f1f6f7752db838f67ba"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "Example product owner",
+      "at": "2026-01-01T11:00:00Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "path": "tickets/042-structured-handoff/plan.md",
+          "sha256": "f289628727e1557a995a4c2d66d186c9a731148224bd6244951a1feabb9f1d96"
+        }
+      ]
+    }
+  ]
+}

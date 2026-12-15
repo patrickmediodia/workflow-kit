@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-structured-handoff",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "plan": {
+        "path": "tickets/042-structured-handoff/plan.md",
+        "sha256": "9bbdb1f7258b5892e3f3da6795a5fbde188f1f3b0ae4d9308c744b2fb53ce06a"
+      },
+      "implementation": {
+        "path": "tickets/042-structured-handoff/implement/attempt/1/summary.json",
+        "sha256": "da3c7d07c33c72e10a4ef9f6f0926303a852ad4452a6ebd10d19f3dd5a68c04e"
+      },
+      "brief": {
+        "path": "tickets/042-structured-handoff/review/attempt/1/brief.json",
+        "sha256": "b737741c12ce91d2db0dd8c0ee1c28cb13a8606601abe3b3e83e9bd4a9ba1a64"
+      }
+    }
+  },
+  "synthesizer": {
+    "id": "synthesizer",
+    "provider": "example-provider",
+    "model": "example-model",
+    "effort": "medium"
+  },
+  "reports": [
+    {
+      "path": "tickets/042-structured-handoff/review/attempt/1/council-a.json",
+      "sha256": "2cf3fa8f2a74a357337ac3604959e4d0a2ba42e6bb609c5e333eeb2e90fd5d0b"
+    },
+    {
+      "path": "tickets/042-structured-handoff/review/attempt/1/council-b.json",
+      "sha256": "74ffba7b8ba7ec27cf524f549aa496fed2039fc620f4ae9806f6d320aaed8b80"
+    },
+    {
+      "path": "tickets/042-structured-handoff/review/attempt/1/council-c.json",
+      "sha256": "7b999c0b1c6a33601d3a53bab05d288d8fc709b59d32c39657f9022d29e8045a"
+    },
+    {
+      "path": "tickets/042-structured-handoff/review/attempt/1/specialist-portability.json",
+      "sha256": "473145c16ed3c3a36fd0a2e4a29bae40365e59310eeb8ca06aa0a59ae7c5d71e"
+    }
+  ],
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "unverified",
+      "evidence": [
+        {
+          "path": "docs/handoff.md",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reproduction": "Inspect the check and its reviewed inputs.",
+      "gap": "Required CI has no result yet."
+    }
+  ],
+  "checks": [
+    {
+      "checkId": "V-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "path": "docs/handoff.md",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "checkId": "V-002",
+      "outcome": "pending",
+      "gap": "The required CI run is still in progress."
+    }
+  ],
+  "gaps": [
+    "Required CI is pending."
+  ],
+  "dissent": [
+    {
+      "report": {
+        "path": "tickets/042-structured-handoff/review/attempt/1/council-b.json",
+        "sha256": "74ffba7b8ba7ec27cf524f549aa496fed2039fc620f4ae9806f6d320aaed8b80"
+      },
+      "concern": "CI is not reproducible yet."
+    }
+  ],
+  "resolutions": [
+    {
+      "reports": [
+        {
+          "path": "tickets/042-structured-handoff/review/attempt/1/council-a.json",
+          "sha256": "2cf3fa8f2a74a357337ac3604959e4d0a2ba42e6bb609c5e333eeb2e90fd5d0b"
+        },
+        {
+          "path": "tickets/042-structured-handoff/review/attempt/1/council-b.json",
+          "sha256": "74ffba7b8ba7ec27cf524f549aa496fed2039fc620f4ae9806f6d320aaed8b80"
+        },
+        {
+          "path": "tickets/042-structured-handoff/review/attempt/1/council-c.json",
+          "sha256": "7b999c0b1c6a33601d3a53bab05d288d8fc709b59d32c39657f9022d29e8045a"
+        },
+        {
+          "path": "tickets/042-structured-handoff/review/attempt/1/specialist-portability.json",
+          "sha256": "473145c16ed3c3a36fd0a2e4a29bae40365e59310eeb8ca06aa0a59ae7c5d71e"
+        }
+      ],
+      "disposition": "open",
+      "reason": "The run is pending at freeze.",
+      "evidence": [
+        {
+          "path": "docs/handoff.md",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    }
+  ],
+  "recommendation": "hold",
+  "decisionNeeds": [
+    "Reconcile the open CI finding before merge."
+  ],
+  "risks": [
+    "Checks for another revision may appear current."
+  ],
+  "awareness": [
+    "The published plan retains its original approval."
+  ],
+  "diagramInputs": [
+    {
+      "path": "examples/workflow.yaml",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}

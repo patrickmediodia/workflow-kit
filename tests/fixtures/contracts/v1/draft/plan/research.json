@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-structured-handoff",
+  "planRevision": 1,
+  "sources": [
+    {
+      "name": "Workflow guidance",
+      "url": "https://example.org/workflow",
+      "finding": "Preserve the evidence reviewed at each gate."
+    }
+  ],
+  "direction": "Keep the first handoff focused on local verification."
+}

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-structured-handoff",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "plan": {
+        "path": "tickets/042-structured-handoff/plan.md",
+        "sha256": "9bbdb1f7258b5892e3f3da6795a5fbde188f1f3b0ae4d9308c744b2fb53ce06a"
+      },
+      "implementation": {
+        "path": "tickets/042-structured-handoff/implement/attempt/1/summary.json",
+        "sha256": "da3c7d07c33c72e10a4ef9f6f0926303a852ad4452a6ebd10d19f3dd5a68c04e"
+      }
+    }
+  },
+  "results": [
+    {
+      "checkId": "V-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "path": "docs/handoff.md",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "checkId": "V-002",
+      "outcome": "pending",
+      "gap": "The required CI run is still in progress."
+    }
+  ]
+}

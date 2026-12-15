@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/patrickmediodia/workflow-kit/schemas/software-development/v1/problem-statement.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "ticketId",
+    "planRevision",
+    "problem",
+    "objective"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "ticketId": {
+      "$ref": "common.schema.json#/$defs/ticketId"
+    },
+    "planRevision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "problem": {
+      "type": "string",
+      "minLength": 1
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

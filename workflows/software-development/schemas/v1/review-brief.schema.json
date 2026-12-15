@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/patrickmediodia/workflow-kit/schemas/software-development/v1/review-brief.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "binding",
+    "route",
+    "criteriaIds",
+    "requiredCheckIds",
+    "requiredSpecialists",
+    "diagramInputs",
+    "gaps"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "binding": {
+      "$ref": "common.schema.json#/$defs/binding"
+    },
+    "route": {
+      "const": "council"
+    },
+    "criteriaIds": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/criterionId"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "requiredCheckIds": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/checkId"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "requiredSpecialists": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "uniqueItems": true
+    },
+    "diagramInputs": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/artifactRef"
+      },
+      "uniqueItems": true
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "allOf": [
+    {
+      "properties": {
+        "binding": {
+          "properties": {
+            "stage": {
+              "const": "review"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

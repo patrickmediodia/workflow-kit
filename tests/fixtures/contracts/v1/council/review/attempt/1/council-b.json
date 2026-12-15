@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-structured-handoff",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "plan": {
+        "path": "tickets/042-structured-handoff/plan.md",
+        "sha256": "9bbdb1f7258b5892e3f3da6795a5fbde188f1f3b0ae4d9308c744b2fb53ce06a"
+      },
+      "implementation": {
+        "path": "tickets/042-structured-handoff/implement/attempt/1/summary.json",
+        "sha256": "da3c7d07c33c72e10a4ef9f6f0926303a852ad4452a6ebd10d19f3dd5a68c04e"
+      },
+      "brief": {
+        "path": "tickets/042-structured-handoff/review/attempt/1/brief.json",
+        "sha256": "b737741c12ce91d2db0dd8c0ee1c28cb13a8606601abe3b3e83e9bd4a9ba1a64"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "council-b",
+    "provider": "example-provider",
+    "model": "example-model",
+    "effort": "medium"
+  },
+  "role": "council",
+  "verdict": "blocked",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "unverified",
+      "evidence": [
+        {
+          "path": "docs/handoff.md",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reproduction": "Inspect the check and its reviewed inputs.",
+      "gap": "Required CI has no result yet."
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "Could not reproduce the CI result yet."
+  ],
+  "metrics": {
+    "elapsedSeconds": 35,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

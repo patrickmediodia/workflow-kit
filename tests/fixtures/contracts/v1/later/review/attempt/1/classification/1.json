@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-structured-handoff",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "plan": {
+        "path": "tickets/042-structured-handoff/plan.md",
+        "sha256": "9bbdb1f7258b5892e3f3da6795a5fbde188f1f3b0ae4d9308c744b2fb53ce06a"
+      },
+      "implementation": {
+        "path": "tickets/042-structured-handoff/implement/attempt/1/summary.json",
+        "sha256": "da3c7d07c33c72e10a4ef9f6f0926303a852ad4452a6ebd10d19f3dd5a68c04e"
+      },
+      "brief": {
+        "path": "tickets/042-structured-handoff/review/attempt/1/brief.json",
+        "sha256": "b737741c12ce91d2db0dd8c0ee1c28cb13a8606601abe3b3e83e9bd4a9ba1a64"
+      }
+    }
+  },
+  "classifier": {
+    "id": "classifier",
+    "provider": "example-provider",
+    "model": "example-model",
+    "effort": "medium"
+  },
+  "baseCommit": "cccccccccccccccccccccccccccccccccccccccc",
+  "headCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "approvedProfile": "elevated",
+  "assessedProfile": "elevated",
+  "route": "council",
+  "outcome": "pending",
+  "rationale": "The change alters a downstream handoff contract.",
+  "requiredWork": [
+    "Refresh council evidence for the previously blocked review."
+  ],
+  "gaps": [
+    "One council approval is still pending."
+  ],
+  "policy": [
+    {
+      "path": "docs/workflow.md",
+      "commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+  ],
+  "reviewEvidence": [
+    {
+      "path": "tickets/042-structured-handoff/review/attempt/1/synthesis.json",
+      "sha256": "3f738c375f72ad5c36a879d6a178537a9e0131a863d073d4e416c0c59aa74fb1"
+    }
+  ],
+  "metrics": {
+    "elapsedSeconds": 35,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/patrickmediodia/workflow-kit/schemas/software-development/v1/technical-plan.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "ticketId",
+    "planRevision",
+    "scope",
+    "tasks",
+    "plannedChecks"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "ticketId": {
+      "$ref": "common.schema.json#/$defs/ticketId"
+    },
+    "planRevision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "criteriaIds",
+          "checkIds",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/taskId"
+          },
+          "criteriaIds": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/criterionId"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "checkIds": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/checkId"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "plannedChecks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "criteriaIds",
+          "method"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/checkId"
+          },
+          "criteriaIds": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/criterionId"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "method": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

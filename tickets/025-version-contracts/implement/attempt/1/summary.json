@@ -1,0 +1,69 @@
+{
+  "issue": 25,
+  "attempt": 1,
+  "planRevision": 1,
+  "baseCommit": "92c49a4c03640ec47254d9f9826389d4ceebd1df",
+  "branch": "25-version-contracts",
+  "worker": {
+    "role": "Implementation",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "verification": "Verified the provider in session_meta and model and effort in turn_context before implementation."
+  },
+  "plan": "tickets/025-version-contracts/plan.md",
+  "approval": "tickets/025-version-contracts/plan-approval.md",
+  "changes": [
+    "Added version 1 Draft 2020-12 schemas and a stage guide under workflows/software-development/schemas/v1/.",
+    "Linked the opt-in contract from docs/workflow.md.",
+    "Added layered offline examples and a failure manifest under tests/fixtures/contracts/v1/ plus tests/test_ticket_contracts.py.",
+    "Locked jsonschema, referencing and jsonschema type stubs in the development group."
+  ],
+  "decisions": [
+    "issue.directory stores the stable padded basename. The documented physical tickets/ parent convention stays in the stage guide, and the schema rejects a parent prefix in the basename.",
+    "The examples are layered snapshots of separate independent and council scenarios. Older snapshot bytes provide the revisions referred to by digest.",
+    "This ticket records its actual decisions in the existing manual handoff format. The new contract's fixtures exercise opt-in."
+  ],
+  "deviations": [],
+  "verification": [
+    {
+      "check": "V-01",
+      "result": "pass",
+      "evidence": "Meta-validated all 17 schemas, resolved all references from the local registry and verified all positive and structural fixtures with the offline pytest harness."
+    },
+    {
+      "check": "V-02",
+      "result": "pass",
+      "evidence": "Compared draft, published and renamed identities and the original plan digest, then verified only the explicit merge-approved example appends a human merge decision."
+    },
+    {
+      "check": "V-03",
+      "result": "pass",
+      "evidence": "Traced US-001 through AC-001 and TASK-001 to V-001 and V-002, and followed their implementation and CI evidence. Inspected the duplicate, dangling, uncovered and unsupported completion mutations."
+    },
+    {
+      "check": "V-04",
+      "result": "pass",
+      "evidence": "Exercised both review routes. Compared attempt 1 bytes across the plan edit and retry, compared frozen synthesis across later CI, classification and publication, and checked that pending CI and human decisions stayed visible in the original records."
+    },
+    {
+      "check": "V-05",
+      "result": "pass",
+      "evidence": "Captured status and next --json before edits and reran both afterward for the original ticket, missing completedSteps and research-approval without research. Both output streams and exit codes matched for all six invocations. The valid case returned only user-stories and technical-exploration, with exit 0. Both invalid cases exited 1. All 159 historical files matched main.",
+      "snapshotSha256BeforeAndAfter": "7d69a636e06453368b55575e9e09edd4ef282c0d635d65c02270faddd368b6ad"
+    }
+  ],
+  "lockedChecks": [
+    {"command": "uv run --locked ruff format --check .", "result": "pass"},
+    {"command": "uv run --locked ruff check .", "result": "pass"},
+    {"command": "uv run --locked mypy src tests", "result": "pass"},
+    {"command": "uv run --locked pytest", "result": "pass", "testsPassed": 209}
+  ],
+  "selfReview": "tickets/025-version-contracts/implement/attempt/1/self-review.json",
+  "pending": [
+    "Fresh independent review.",
+    "Final independent classification against the trusted base.",
+    "GitHub publication and required CI.",
+    "Separate human merge approval."
+  ]
+}

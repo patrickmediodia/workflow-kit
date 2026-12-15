@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/patrickmediodia/workflow-kit/schemas/software-development/v1/review-report.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "binding",
+    "reviewer",
+    "role",
+    "verdict",
+    "criteria",
+    "findings",
+    "gaps",
+    "metrics"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "binding": {
+      "$ref": "common.schema.json#/$defs/binding"
+    },
+    "reviewer": {
+      "$ref": "common.schema.json#/$defs/worker"
+    },
+    "role": {
+      "enum": [
+        "independent",
+        "council",
+        "specialist"
+      ]
+    },
+    "verdict": {
+      "$ref": "common.schema.json#/$defs/verdict"
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/criterionOutcome"
+      },
+      "minItems": 1
+    },
+    "findings": {
+      "$ref": "common.schema.json#/$defs/findings"
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "metrics": {
+      "$ref": "common.schema.json#/$defs/metrics"
+    },
+    "specialty": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "recommendation": {
+      "enum": [
+        "merge",
+        "revise",
+        "hold"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "properties": {
+        "binding": {
+          "properties": {
+            "stage": {
+              "const": "review"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "specialist"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "then": {
+        "required": [
+          "specialty"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "enum": [
+              "independent",
+              "council"
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "specialty"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "const": "independent"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "then": {
+        "required": [
+          "recommendation"
+        ]
+      }
+    }
+  ]
+}
