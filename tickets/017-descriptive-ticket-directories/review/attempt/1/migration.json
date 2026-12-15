@@ -1,0 +1,55 @@
+{
+  "reviewer": "migration17",
+  "role": "Independent migration reviewer",
+  "provider": "OpenAI",
+  "model": "gpt-6.2-sol",
+  "effort": "high",
+  "attempt": 1,
+  "revision": "4439fb1d6b3b76e95baa9b87cfc2689a3e2232f9",
+  "base": "af816a411c105b5e65a72038564fd1181a8defe6",
+  "planRevision": 2,
+  "plan": "tickets/017-descriptive-ticket-directories/plan.md",
+  "handoff": "tickets/017-descriptive-ticket-directories/implement/attempt/1/summary.json",
+  "verdict": "approved",
+  "scope": "Workflow Kit issue #17 migration, references, recovery instructions and frozen evidence.",
+  "checks": [
+    "Compared the four published criteria from gh issue view 17 --repo patrickmediodia/workflow-kit with the approved revision 2 plan. The plan fills in the assigned issue number in AC-001.",
+    "Inspected the move-only and reference-update diffs in a fresh detached checkout. The changes are limited to documentation and ticket artifacts.",
+    "Re-ran the temporary migration verifier against the exact review commit and independently inspected the rename inventory, residual legacy references and recovery command.",
+    "Ran uv sync --locked --offline followed by locked offline Ruff formatting and lint, strict mypy and pytest in the detached checkout with CPython 3.14.10. Ruff passed with 30 formatted files, mypy passed for 9 source files, and all 115 tests passed.",
+    "Ran git diff --check af816a411c105b5e65a72038564fd1181a8defe6 4439fb1d6b3b76e95baa9b87cfc2689a3e2232f9. It passed."
+  ],
+  "findings": [],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": "The seven pre-move tickets each have one directory with their original ID and the approved slug. The new issue uses 017-descriptive-ticket-directories. The padded number agrees with ticket.json and its GitHub issue URL. No alias directories or symlinks remain. A synthetic ticket numbered 1000 used the same directory after its title changed. A second directory claiming 005 was rejected.",
+      "reproduction": "List the tickets tree at the base and the review commit with git ls-tree. Compare the paths with the directory map in the plan. Read each ticket.json and compare the ID and issue URL with the directory prefix. In a temporary copy, add a ticket with ID 1000 and change its title without renaming its directory. Add a second validly named directory for ID 005 and check that ID uniqueness fails.",
+      "gaps": []
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": "The move-only commit has 128 R100 moves. The plan-derived map has one distinct destination per original, including 11 relocated implementation summaries and 50 review files in 11 attempt directories. The other 67 paths remain the same relative to their tickets. The guide defines first attempts and independent stage counters and keeps shared outputs and ticket-level documents at their documented locations. Temporary first attempts in plan, implement, review and deploy were accepted. Attempts 0 and 01, an occupied destination and two sources targeting the same path were rejected.",
+      "reproduction": "Apply the two plan tables to git ls-tree -r --name-only af816a4 -- tickets and compare the result with git diff -M100% --name-status af816a4 521c4fe. Check that the attempt subdirectories are consecutive positive integers without leading zeros. In a temporary copy, add attempt/1 under each stage of a test ticket, then try attempt/0 and attempt/01. Preflight the same map with an occupied destination and with a duplicate destination.",
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": "Contributor guidance, the review-artifact skill and examples point to the current convention. The check parsed 126 JSON files, resolved 54 ticket metadata paths and the live planning path values, and verified 173 repository-local Markdown references and six commit-pinned GitHub targets. It compared 150 original Markdown targets with their mapped targets. Missing migrated evidence, a missing live metadata target, a stale Markdown path and a stale metadata path all failed verification. Residual old paths in live documents were historical map examples or commit-pinned historical references.",
+      "reproduction": "Inspect the reference diff at 6d3d3a4..7339f77 and the handoff diff at 7339f77..4439fb1. Parse tracked JSON and resolve metadata from its ticket or repository root as appropriate. Resolve Markdown links from their containing files and use git cat-file -e for same-repository pinned paths. Remove a migrated report and remove the issue 17 research artifact in separate temporary copies. Add a README link to tickets/001/plan.md and substitute review/attempt-1/synthesis.json into a ticket 005 metadata path in separate copies. Check that each mutation is rejected.",
+      "gaps": [
+        "General external URL availability and external bookmarks or scripts were outside this migration review. Commit-pinned repository paths were verified through Git objects."
+      ]
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": "All 128 originals were accounted for once. At the review revision, 111 files remain byte-identical, including all 67 frozen artifacts. The other 17 have live reference updates in nine Markdown files, five ticket metadata files and three planning JSON files. All four SHA-256 values in ticket 005's second synthesis match the migrated reports. Appending one byte to a copied report was rejected. The two published maps use a pinned pre-move tree that matches the approved inspection tree. The documented git show recovered the exact bytes of the mapped ticket 005 implementation handoff.",
+      "reproduction": "Compare the source and destination blobs under the two maps and review every content change with git diff 521c4fe 4439fb1. Compute SHA-256 for the reports listed by tickets/005-workflow-readiness/review/attempt/2/synthesis.json and compare them with its sha256 object. Append a byte to a copied report and repeat the check. Compare git rev-parse af816a4:tickets de3f63e:tickets, follow the workflow guide's historical-to-current example, and hash the guide's git show output alongside the mapped handoff.",
+      "gaps": []
+    }
+  ]
+}
