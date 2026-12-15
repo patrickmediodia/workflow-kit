@@ -118,6 +118,61 @@
       "actor": "implementation worker",
       "attempt": 1,
       "path": "implement/attempt/1/summary.json"
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "Independent migration review, attempt 1",
+      "provider": "OpenAI",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "Synthesis, attempt 1",
+      "provider": "OpenAI",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    },
+    {
+      "stage": "review",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "Review brief preparation, attempt 1",
+      "provider": "OpenAI",
+      "model": "gpt-6.2-sol",
+      "effort": "medium"
+    },
+    {
+      "stage": "review",
+      "event": "independent-review-completed",
+      "actor": "migration reviewer",
+      "attempt": 1,
+      "planRevision": 2,
+      "revision": "4439fb1d6b3b76e95baa9b87cfc2689a3e2232f9",
+      "verdict": "approved",
+      "path": "review/attempt/1/migration.json"
+    },
+    {
+      "stage": "review",
+      "event": "approved",
+      "actor": "synthesis worker",
+      "attempt": 1,
+      "planRevision": 2,
+      "revision": "4439fb1d6b3b76e95baa9b87cfc2689a3e2232f9",
+      "path": "review/attempt/1/synthesis.json"
+    },
+    {
+      "stage": "review",
+      "event": "review-prepared",
+      "actor": "review brief worker",
+      "attempt": 1,
+      "planRevision": 2,
+      "revision": "4439fb1d6b3b76e95baa9b87cfc2689a3e2232f9",
+      "path": "review.md"
     }
   ]
 }
