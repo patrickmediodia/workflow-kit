@@ -1,0 +1,74 @@
+{
+  "attempt": 1,
+  "planRevision": 2,
+  "taskIds": [
+    "TASK-001",
+    "TASK-002",
+    "TASK-003"
+  ],
+  "revisions": {
+    "base": "af816a411c105b5e65a72038564fd1181a8defe6",
+    "moveOnly": "521c4fe1dd82aa6391fd1bebe727e5c31e79de2d",
+    "plan": "6d3d3a447d5a2ce4c8af97e8507b6264328cb979",
+    "implementation": "7339f776aaeb4270a870184ad49d6593da940cd8"
+  },
+  "changedFiles": {
+    "migration": "git diff -M100% --name-status af816a4 521c4fe",
+    "plan": "git diff --name-status 521c4fe 6d3d3a4",
+    "referencesAndGuide": "git diff --name-status 6d3d3a4 7339f77",
+    "handoff": [
+      "tickets/017-descriptive-ticket-directories/implement/attempt/1/summary.json",
+      "tickets/017-descriptive-ticket-directories/ticket.json"
+    ]
+  },
+  "decisions": [
+    "Kept original IDs and assigned the approved slugs. Classified ticket 005’s original implementation handoff as attempt 1 using the first review and later attempt numbering. Preserved the standalone 001 and 003 implementation and review artifacts, 013’s shared CI and gate evidence, and existing root and shared planning documents at their original paths within each renamed ticket.",
+    "Updated live links and metadata. Preserved legacy strings in frozen implementation and review evidence, commit-pinned historical links (including the 009 attempt 1 brief and the 017 research citation), and the historical examples in the migration guide. The new guide pins the pre-move tree at the branch base. Its ticket tree matches the approved research pin.",
+    "Used temporary verification copies and scripts for the one-time migration. The verification methods below use the tracked plan, Git objects and candidate checkout as inputs."
+  ],
+  "selfReview": "Read the actual reference-edit diff after checking the move-only commit. Reconciled the migrated inventory and checked 67 frozen artifacts byte-for-byte, 63 live metadata path references, 173 local Markdown references and the four recorded ticket 005 report hashes. Reviewed remaining legacy paths against their historical context. The host checked the move, links and check results.",
+  "verification": [
+    {
+      "criterion": "AC-001",
+      "status": "pass",
+      "method": "List the seven original issue directories with git ls-tree at the base and compare them with the approved map and the current tickets directory. For each directory, confirm the numeric prefix equals ticket.json id and its issue URL names the same numeric issue. Check uniqueness and absence of alias directories or symlinks.",
+      "result": "All seven originals have one canonical directory with the original ID. Issue 017 has the approved directory. A temporary ticket with ID 1000 passed and kept its slug through a title change. A second directory claiming ID 005 was rejected."
+    },
+    {
+      "criterion": "AC-002",
+      "status": "pass",
+      "method": "Derive destinations independently from the base git archive and the two tables in the approved plan. Require one destination per original and an unused destination before moving. Compare the mapped inventory and source SHA-256 values with the move-only commit. Walk every stage’s attempt directories and require positive, unpadded sequential integers from 1 within each stage.",
+      "result": "All 128 destinations and hashes matched. The move-only commit records 128 R100 renames. Eleven implementation summaries and 50 review files across 11 review attempts changed paths within their tickets. The other 67 kept their paths within their tickets. A first attempt in each of plan, implement, review and deploy passed. Attempt numbers 0 and 01, an occupied destination and two sources mapped to one destination were rejected."
+    },
+    {
+      "criterion": "AC-003",
+      "status": "pass",
+      "method": "Parse tracked JSON. Resolve live Markdown links relative to their source files, including heading and source-line anchors. Resolve metadata paths from the ticket root or repository root as appropriate. Check commit-pinned GitHub targets with git cat-file -e <commit>:<path>. For edits to existing Markdown, normalize original link targets, apply the approved mapping and compare the resulting targets and fragments with the candidate.",
+      "result": "TASK-003 parsed 125 JSON files, checked 53 ticket metadata path values, resolved 173 repository-local Markdown links and six commit-pinned GitHub targets, and compared 150 references in edited original Markdown against their intended destinations. Self-review also checked live planning JSON path references. A missing migrated report, missing live metadata target, stale Markdown link and stale metadata path were rejected."
+    },
+    {
+      "criterion": "AC-004",
+      "status": "pass",
+      "method": "Hash the original blobs and the corresponding mapped files after reference edits. Inspect each changed file against the move-only content. Compare each SHA-256 in the preserved ticket 005 attempt 2 synthesis sha256 object with its sibling report. Run the recovery command in the workflow guide and compare the result with the mapped historical handoff.",
+      "result": "All 128 originals were accounted for once. Of those, 111 remained byte-identical, nine Markdown files had live reference edits, five ticket metadata files had path-only edits and three planning JSON files had live path edits. All four recorded report hashes matched and the historical handoff was recovered at the reviewed commit. Appending one byte to a copied frozen report was rejected."
+    }
+  ],
+  "checks": {
+    "uv run --locked ruff format --check .": "Passed, 30 files already formatted.",
+    "uv run --locked ruff check .": "Passed.",
+    "uv run --locked mypy src tests": "Passed under strict project settings, 9 source files.",
+    "uv run --locked pytest": "Passed, 115 tests on CPython 3.14.10.",
+    "git diff --check af816a4": "Passed."
+  },
+  "limitations": [
+    "The initial PyPI request hit a sandbox DNS failure. The locked environment used packages copied from the local uv cache.",
+    "Commit-pinned repository paths were checked against Git objects. General external URL availability and external bookmarks or scripts were outside local verification."
+  ],
+  "reviewInputs": {
+    "plan": "tickets/017-descriptive-ticket-directories/plan.md",
+    "acceptanceCriteria": "tickets/017-descriptive-ticket-directories/plan/acceptance-criteria.json",
+    "migrationGuide": "docs/workflow.md",
+    "handoff": "tickets/017-descriptive-ticket-directories/implement/attempt/1/summary.json",
+    "nextGate": "Independent migration review of all four criteria and the recorded checks, followed by separate human merge approval."
+  }
+}

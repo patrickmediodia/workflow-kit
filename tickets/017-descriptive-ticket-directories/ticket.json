@@ -77,6 +77,47 @@
       "provider": "OpenAI",
       "model": "gpt-6.3-astra",
       "effort": "medium"
+    },
+    {
+      "stage": "implement",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "TASK-001 migration and TASK-002 reference updates",
+      "provider": "OpenAI",
+      "model": "gpt-6.2-sol",
+      "effort": "medium"
+    },
+    {
+      "stage": "implement",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "TASK-003 verification",
+      "provider": "OpenAI",
+      "model": "gpt-6.2-sol",
+      "effort": "medium"
+    },
+    {
+      "stage": "implement",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "Implementation handoff",
+      "provider": "OpenAI",
+      "model": "gpt-6.2-sol",
+      "effort": "medium"
+    },
+    {
+      "stage": "implement",
+      "event": "self-review-completed",
+      "actor": "implementation worker",
+      "attempt": 1,
+      "implementationRevision": "7339f776aaeb4270a870184ad49d6593da940cd8"
+    },
+    {
+      "stage": "implement",
+      "event": "handoff-recorded",
+      "actor": "implementation worker",
+      "attempt": 1,
+      "path": "implement/attempt/1/summary.json"
     }
   ]
 }
