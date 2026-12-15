@@ -1,0 +1,87 @@
+{
+  "issue": 21,
+  "reviewer": {
+    "id": "council-b",
+    "session": "/root/riskb",
+    "provider": "OpenAI",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsVerifiedBy": "Host at dispatch"
+  },
+  "attempt": 1,
+  "planRevision": 1,
+  "briefCommit": "8fd782262868997e1766b0010d4506f5906a9043",
+  "implementationCommit": "7a4d750bfd1e2f60d01806a1218c074a536e73cc",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:66–92 specifies the risk record, highest matching default, unknowns before routing, and reassessment when scope changes. AGENTS.md links to that section.",
+        "The pinned plan identifies the authority and consumer impact, CLI/configuration compatibility, rollback by reverting guidance, Elevated rationale, checks, review roles and human merge approval.",
+        "The two reversible roadmap edits fit Lightweight. The bounded compatible optional field fits Standard. Public field removal fits Elevated with migration and rollback assessment. An irreversible migration fits Critical with the Elevated review route, specialist, pre-action human gates and independent verification."
+      ],
+      "reproductionSteps": [
+        "Read the Risk changes which steps are required section at the implementation commit and compare it to AC-001 in the plan.",
+        "Apply the table to the two historical roadmap plans, an optional field, a breaking removal and an irreversible migration.",
+        "Leave compatibility unresolved and follow the investigation rule. Then change the approved optional-field scope to a breaking removal and follow the reassessment rule before dispatch."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC-002",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:82–105 and 124–147 preserve universal requirements and stronger explicit gates, direct simpler routes to a handoff or single independent report, require verified synthesis for prepare-review, and block missing approvals, failed required checks and stale evidence.",
+        "Ticket 010's revision 2 plan requires council and synthesis, and its human brief records three approvals. Ticket 019's plan records self-review, targeted checks and full CI.",
+        "The AGENTS.md worker role assignments and repository CI definitions match the base. Council, applicable specialist and human merge approvals remain distinct."
+      ],
+      "reproductionSteps": [
+        "Compare the two historical plans and ticket 010's human review brief to the default and override rules.",
+        "Follow the Lightweight, Standard and council routes through Review and test. Locate the handoff, single report and synthesis requirements.",
+        "Remove an approval, substitute a failed required check, then change an input supporting required approval evidence. In each case trace the block through Evidence and retries."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:124–128 and 142–159 tie reuse to unchanged inputs and route permissions, require reproduction of disputed council cases, mark affected results and approvals stale on changes, record every rerun reason, and retain prior attempts.",
+        "The configured limit stops automatic rework and escalates to a human with outstanding approvals pending."
+      ],
+      "reproductionSteps": [
+        "Trace a passing unchanged suite result and check that the route permits reuse.",
+        "Change a covered input, dispute a result, and require an independent Critical verification. Trace the affected reruns and reason records.",
+        "Reach the configured retry limit with an outstanding approval and check the escalation and history requirements."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "status": "pass",
+      "evidence": [
+        "docs/workflow.md:152–154 requires each attempt, measured elapsed time, reported token usage and cost, and a separate unavailable marker for each missing value.",
+        "The pinned implementation handoff records attempt 1 and individually marks each metric unavailable before dispatch."
+      ],
+      "reproductionSteps": [
+        "Walk through an attempt with measured time and reported token usage while cost is missing. Record the attempt and the two observed values, and mark only cost unavailable.",
+        "Walk through a second attempt with no measured or reported metrics. Retain the first record and mark each metric unavailable for the second."
+      ],
+      "gaps": []
+    }
+  ],
+  "checks": {
+    "manualWalkthroughs": "Independently completed against the pinned documentation.",
+    "localLinks": "Independently resolved 22 repository-local Markdown links and 7 fragments in the changed files.",
+    "scopeAndWhitespace": "Independently confirmed the four implementation files, the restricted roadmap edits, matching scoped files between the implementation and brief commits, and a passing git diff --check for the base-to-implementation diff.",
+    "lockedSuite": "Reused the frozen implementation handoff's passing Ruff format, Ruff lint, strict mypy and all 115 pytest tests on CPython 3.14.10. The handoff names the same implementation commit, and the package, lockfile, engine, test, CI and ruleset inputs match the base."
+  },
+  "findings": [],
+  "gaps": [
+    "Host routing and reporting checks are manual policy walkthroughs. Engine enforcement is outside the approved scope.",
+    "Inherited external links were not fetched.",
+    "GitHub CI and the remaining review and human gates are separate from this verdict."
+  ]
+}

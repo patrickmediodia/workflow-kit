@@ -6,10 +6,11 @@ workflow diagrams. The host coordinates work and records decisions manually.
 1. Read the current issue and its matching `tickets/<number>-<slug>/` directory.
    Follow the [ticket file conventions](docs/workflow.md#ticket-files). Use
    [ticket 001](tickets/001-document-workflow/plan.md) as a worked example.
-2. Consult [the workflow](docs/workflow.md) for the current stage. The main
-   session only orchestrates. Delegate all execution to separate workers,
-   including each stage or step, ticket updates, verification and GitHub
-   publication. Use the [worker role assignments](#worker-role-assignments)
+2. Consult [the workflow](docs/workflow.md) for the current stage and
+   [Workflow Kit risk defaults](docs/workflow.md#risk-changes-which-steps-are-required).
+   The main session only orchestrates. Delegate all execution to separate
+   workers, including each stage or step, ticket updates, verification and
+   GitHub publication. Use the [worker role assignments](#worker-role-assignments)
    and give workers the relevant inputs, scope and completion criteria.
    Reserve human approvals for designated people.
 3. For engine, configuration, packaging or skill changes, check

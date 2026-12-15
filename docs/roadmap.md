@@ -34,15 +34,15 @@ The [CLI example](../examples/README.md) shows what runs today. The
 
 ## M2.5 — Classify change risk and make reviews proportional
 
-This is the next planned milestone.
+The remaining work in M3 is next.
 
-- [ ] Define when to use each [risk profile](workflow.md#risk-changes-which-steps-are-required)
+- [x] Define when to use each [risk profile](workflow.md#risk-changes-which-steps-are-required)
   and record the required checks, reviewers and human gates in each plan.
   A typo can use a link check and self-review. An optional field can need
   compatibility tests and independent review. A breaking public change
   can need migration and rollback review. An irreversible data migration
   can need specialist review and explicit deployment approval.
-- [ ] Track review attempts, elapsed time, and token usage and cost when
+- [x] Track review attempts, elapsed time, and token usage and cost when
   reported. Use the evidence to tune review effort. Honor any required
   council, specialist and human gates. Plan for engine enforcement in M6.
 
