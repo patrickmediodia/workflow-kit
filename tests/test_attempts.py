@@ -76,6 +76,71 @@ def test_retry_cannot_reuse_a_stale_plan_pin(tmp_path: Path) -> None:
     _diagnostic(ticket, path, "/binding/inputs/plan", "SHA-256")
 
 
+@pytest.mark.parametrize(
+    ("revision", "declined"),
+    [(1, "withdrawn"), (2, "withdrawn"), (2, "rejected")],
+)
+def test_plan_approval_requires_research_effective_at_decision(
+    tmp_path: Path, revision: int, declined: str
+) -> None:
+    """A later research approval cannot authorize the earlier plan decision."""
+    ticket = materialize_stage(tmp_path, "review-retried")
+    path = ticket / "ticket.json"
+    document = _json(path)
+    origin, original_plan, revised_plan = document["decisions"]
+    research = (
+        origin
+        if revision == 1
+        else {
+            **origin,
+            "planRevision": 2,
+            "inputs": [_pin(ticket, "plan/research.json")],
+        }
+    )
+    document["decisions"] = [
+        origin,
+        original_plan,
+        {**research, "decision": declined},
+        revised_plan,
+        research,
+    ]
+    _write(path, document)
+    _diagnostic(
+        ticket, "ticket.json", "/decisions/3", "must precede plan approval"
+    )
+    _diagnostic(
+        ticket,
+        "implement/attempt/2/summary.json",
+        "/binding/planRevision",
+        "effective plan approval",
+    )
+
+    document["decisions"].append(revised_plan)
+    _write(path, document)
+    assert not validate_ticket(ticket)
+
+
+def test_later_research_withdrawal_keeps_the_order_of_earlier_decisions(
+    tmp_path: Path,
+) -> None:
+    """A later withdrawal blocks current reuse after a valid plan approval."""
+    ticket = materialize_stage(tmp_path, "review-retried")
+    path = ticket / "ticket.json"
+    document = _json(path)
+    origin = document["decisions"][0]
+    document["decisions"].append({**origin, "decision": "withdrawn"})
+    _write(path, document)
+    found = validate_ticket(ticket)
+    assert any(
+        item.path == "history/reuse.json"
+        and "lacks effective original research approval" in item.message
+        for item in found
+    )
+    assert not any(
+        "must precede plan approval" in item.message for item in found
+    )
+
+
 def test_check_results_are_required_for_cited_ids(tmp_path: Path) -> None:
     """A planned check ID cannot stand in for a result in self-review."""
     ticket = materialize_stage(tmp_path, "independent")
@@ -176,6 +241,33 @@ def test_synthesis_requires_specialist_report(tmp_path: Path) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("worker_path", "role", "message"),
+    [
+        (
+            f"{_IMPLEMENT}/summary.json",
+            "implementer",
+            "synthesizer is the implementer",
+        ),
+        (f"{_REVIEW}/council-a.json", "reviewer", "synthesizer is a reviewer"),
+        (
+            f"{_REVIEW}/specialist-portability.json",
+            "reviewer",
+            "synthesizer is a reviewer",
+        ),
+    ],
+)
+def test_synthesis_requires_separate_worker(
+    tmp_path: Path, worker_path: str, role: str, message: str
+) -> None:
+    """The implementation and the reports use workers separate from synthesis."""
+    ticket = materialize_stage(tmp_path, "council-frozen")
+    worker = _json(ticket / worker_path)[role]
+    path = f"{_REVIEW}/synthesis.json"
+    _change(ticket, path, lambda doc: doc.update(synthesizer=worker))
+    _diagnostic(ticket, path, "/synthesizer/id", message)
+
+
 def test_later_ci_preserves_frozen_review(tmp_path: Path) -> None:
     """Later CI leaves review bytes and existing gaps intact."""
     ticket = materialize_stage(tmp_path, "council-frozen")
@@ -257,6 +349,152 @@ def test_merge_approval_stays_explicit(tmp_path: Path) -> None:
         decision["gate"] != "merge-approval"
         for decision in json.loads(original)["decisions"]
     )
+
+
+@pytest.mark.parametrize("outcome", ["fail", "pending"])
+def test_cited_ci_outcome_overrides_implementation_pass(
+    tmp_path: Path, outcome: str
+) -> None:
+    """An approved merge requires its cited CI to cover the check successfully."""
+    ticket = materialize_stage(tmp_path, "explicit-merge-approval")
+    ci = f"{_REVIEW}/ci.json"
+    classification = f"{_REVIEW}/classification/2.json"
+
+    def update_ci(document: dict[str, Any]) -> None:
+        result = {
+            "checkId": "V-001",
+            "outcome": outcome,
+            **(
+                {"evidence": document["results"][0]["evidence"]}
+                if outcome == "fail"
+                else {"gap": "Current run is still in progress."}
+            ),
+        }
+        document["results"].append(result)
+
+    _change(ticket, ci, update_ci)
+    ci_pin = _pin(ticket, ci)
+    classification_doc = _json(ticket / classification)
+    classification_doc["reviewEvidence"][1] = ci_pin
+    _write(ticket / classification, classification_doc)
+    path = ticket / "ticket.json"
+    document = _json(path)
+    merge = document["decisions"][-1]
+    merge["inputs"][1:] = [_pin(ticket, classification), ci_pin]
+    _write(path, document)
+    _diagnostic(
+        ticket,
+        "ticket.json",
+        "/decisions/2/inputs",
+        f"{outcome} for V-001 in {ci}",
+    )
+
+    merge["decision"] = "rejected"
+    _write(path, document)
+    assert not validate_ticket(ticket)
+    document["decisions"].pop()
+    _write(path, document)
+    assert not validate_ticket(ticket)
+
+
+def test_later_cited_pass_can_supersede_implementation_failure(
+    tmp_path: Path,
+) -> None:
+    """The approved merge can rely on a passing applicable rerun."""
+    ticket = materialize_stage(tmp_path, "explicit-merge-approval")
+    checks = f"{_IMPLEMENT}/checks.json"
+    result = _json(ticket / f"{_REVIEW}/ci.json")["results"][0]
+    document = _json(ticket / checks)
+    document["results"][1] = {**result, "outcome": "fail"}
+    _write(ticket / checks, document)
+    assert not validate_ticket(ticket)
+
+
+def test_review_checks_and_ci_must_agree_when_both_are_cited(
+    tmp_path: Path,
+) -> None:
+    """A current CI pass cannot hide a contradictory review check."""
+    ticket = materialize_stage(tmp_path, "explicit-merge-approval")
+    ci = _json(ticket / f"{_REVIEW}/ci.json")
+    checks = f"{_REVIEW}/checks.json"
+    _write(
+        ticket / checks,
+        {
+            "schemaVersion": 1,
+            "binding": ci["binding"],
+            "results": [{**ci["results"][0], "outcome": "fail"}],
+        },
+    )
+    assert not validate_ticket(ticket)
+
+    _change(
+        ticket,
+        "ticket.json",
+        lambda doc: doc["decisions"][-1]["inputs"].append(_pin(ticket, checks)),
+    )
+    _diagnostic(
+        ticket,
+        "ticket.json",
+        "/decisions/2/inputs",
+        f"fail for V-002 in {checks}",
+    )
+
+
+def test_cited_ci_can_satisfy_a_frozen_pending_check(tmp_path: Path) -> None:
+    """CI can cover the outstanding check without rewriting council evidence."""
+    ticket = materialize_stage(tmp_path, "council-events-added")
+    report = f"{_REVIEW}/council-b.json"
+    approved = _json(ticket / f"{_REVIEW}/council-a.json")
+    _change(
+        ticket,
+        report,
+        lambda doc: doc.update(
+            verdict="approved", criteria=approved["criteria"], gaps=[]
+        ),
+    )
+    path = f"{_REVIEW}/synthesis.json"
+    synthesis = _json(ticket / path)
+    synthesis["reports"][1] = _pin(ticket, report)
+    synthesis["resolutions"] = []
+    synthesis["dissent"] = []
+    _write(ticket / path, synthesis)
+    frozen = (ticket / path).read_bytes()
+    ci = _pin(ticket, f"{_REVIEW}/ci.json")
+    first = f"{_REVIEW}/classification/1.json"
+    _change(
+        ticket,
+        first,
+        lambda doc: doc.update(reviewEvidence=[_pin(ticket, path)]),
+    )
+    final = _json(ticket / first)
+    final["classifier"]["id"] = "council-classifier-2"
+    final.update(outcome="classified", retryReason="CI finished.", gaps=[])
+    second = f"{_REVIEW}/classification/2.json"
+    _write(ticket / second, final)
+    decision = {
+        "gate": "merge-approval",
+        "decision": "approved",
+        "actor": "Example product owner",
+        "at": "2026-01-01T17:00:00Z",
+        "planRevision": 1,
+        "inputs": [_pin(ticket, second)],
+        "sourceCommit": final["headCommit"],
+    }
+    _change(
+        ticket, "ticket.json", lambda doc: doc["decisions"].append(decision)
+    )
+    _diagnostic(
+        ticket, "ticket.json", "/decisions/2/inputs", "pending for V-002"
+    )
+
+    final["reviewEvidence"].append(ci)
+    _write(ticket / second, final)
+    decision["inputs"] = [_pin(ticket, second)]
+    document = _json(ticket / "ticket.json")
+    document["decisions"][-1] = decision
+    _write(ticket / "ticket.json", document)
+    assert not validate_ticket(ticket)
+    assert (ticket / path).read_bytes() == frozen
 
 
 def test_decision_cannot_be_reassigned_to_another_gate(tmp_path: Path) -> None:

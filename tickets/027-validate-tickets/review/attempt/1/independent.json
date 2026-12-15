@@ -1,0 +1,166 @@
+{
+  "issue": 27,
+  "role": "Standard independent review",
+  "attempt": 1,
+  "planRevision": 1,
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedHead": "a3e3884916c22c98044f3094e665d93bc69e4deb",
+  "reviewer": {
+    "id": "01a27aab-e136-7b91-8640-604e37214fc7",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsEvidence": "The independent session's session_meta and current turn_context report these actual settings."
+  },
+  "metrics": {
+    "startedAt": "2026-12-15T17:06:54.828000+00:00",
+    "measuredAt": "2026-12-15T17:10:49.929591+00:00",
+    "elapsedSeconds": 235.102,
+    "tokens": 1044717,
+    "tokenUsageReportedAt": "2026-12-15T17:09:52.224Z",
+    "tokenUsageDetail": {
+      "input_tokens": 1037553,
+      "cached_input_tokens": 966088,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 7164,
+      "reasoning_output_tokens": 3536,
+      "total_tokens": 1044717
+    },
+    "costUsd": "unavailable"
+  },
+  "verdict": "changes-requested",
+  "checks": [
+    {
+      "command": "git diff --check 04e01e0..a3e3884916c22c98044f3094e665d93bc69e4deb",
+      "outcome": "pass"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff format --check .",
+      "outcome": "pass",
+      "evidence": "60 files already formatted."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff check .",
+      "outcome": "pass"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked mypy src tests",
+      "outcome": "pass",
+      "evidence": "21 source files passed."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked pytest -q",
+      "outcome": "pass",
+      "evidence": "333 passed in 31.45s, including the installed-wheel test."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Draft and pre-render tests pass, with stable diagnostic order and usage, success and input-error exit codes. CLI snapshots assert unchanged bytes."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "The packaged Draft 2020-12 registry supplies RFC 3339 and URI formats and has no external retriever. Strict-decoding, isolated-reference, symlink and command-inert tests pass. Local Git reads name verified objects, disable replace objects, lazy fetching and all transports, and reject historical symlink blobs. Workflow version 3 is accepted independently of schema version 1."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "The planning index and runtime matrix reject duplicate and dangling IDs, cross-revision coverage errors, and insufficient aggregate check coverage."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "fail",
+      "evidence": "F-001 reproduces implementation against a plan approved while its revision's research approval was withdrawn. Original pinned bytes, title edits and padded published basenames pass the existing tests."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "fail",
+      "evidence": "F-001 reproduces a plan approval using temporarily withdrawn research reuse. Historical lookup, SHA-256 retention, missing referenced history and reordered research with updated digests pass the existing tests."
+    },
+    {
+      "id": "AC-006",
+      "outcome": "pass",
+      "evidence": "The attempts suite exercises path and binding identity, source and plan pins, numbering, stale input, unknown and duplicate results, self-review coverage, and failed results with available evidence."
+    },
+    {
+      "id": "AC-007",
+      "outcome": "fail",
+      "evidence": "F-003 reproduces synthesis by the recorded implementer. The existing suite exercises all route shapes, mismatched or missing brief and report references, repeated council reviewers, omitted specialists and byte preservation."
+    },
+    {
+      "id": "AC-008",
+      "outcome": "fail",
+      "evidence": "F-001 reproduces past approval validated against final decision state. F-002 reproduces an explicit merge approval whose pinned CI documents a required failure. Passing CI and publication alone leave completedSteps and human decisions unchanged."
+    },
+    {
+      "id": "AC-009",
+      "outcome": "pass",
+      "evidence": "All nine example stages and all 56 manifest failures run through the production CLI. The suite separately installs a wheel offline into a clean environment outside the source checkout, exercises plan edits and retry in real Git, checks missing and restored history and confirms unchanged files and legacy behavior."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "severity": "high",
+      "criteriaIds": [
+        "AC-004",
+        "AC-005",
+        "AC-008"
+      ],
+      "path": "src/workflow_kit/ticket_approvals.py",
+      "line": 118,
+      "title": "Plan approval uses the final state of a reused research decision",
+      "evidence": "The replay saves the then-current ordinary research approvals, but saves only the final declined_reuse set. A target withdrawal at the time of plan approval is lost when a later target research approval clears that set.",
+      "reproduction": [
+        "Use tests.test_validation_matrix.materialize_stage with review-retried and validate the ticket successfully.",
+        "Copy the revision-1 research-approval decision, set planRevision to 2 and decision to withdrawn, pin the SHA-256 of active plan/research.json, and insert it immediately before the revision-2 plan approval. Leave history/reuse.json intact.",
+        "Append an approved decision for the same revision-2 research pin after the plan approval. Run workflow validate TICKET_DIR.",
+        "Observed exit 0 with empty stderr. The existing approval should fail to support implementation because the target research decision was withdrawn when the plan was approved."
+      ],
+      "correction": "Evaluate the target decision state and source approval at the ordered plan decision. A later research approval requires a fresh plan approval before implementation when the earlier plan decision lacked its prerequisite."
+    },
+    {
+      "id": "F-002",
+      "severity": "high",
+      "criteriaIds": [
+        "AC-008"
+      ],
+      "path": "src/workflow_kit/attempts.py",
+      "line": 802,
+      "title": "An earlier pass masks a required failure in approved merge evidence",
+      "evidence": "The approval check builds a union of passing check IDs and drops every nonpassing outcome. V-001 passes in implementation and fails in the explicitly cited CI record. The existing passing outcome still satisfies the merge decision.",
+      "reproduction": [
+        "Use tests.test_validation_matrix.materialize_stage with explicit-merge-approval. Keep the V-001 pass in implement/attempt/1/checks.json.",
+        "In review/attempt/1/ci.json add a V-001 result with outcome fail and a verified repository evidence reference. The existing V-002 result provides a locally pinned example. Keep the V-002 pass.",
+        "Recompute the CI pin in review/attempt/1/classification/2.json, then update the CI and classification digests in the existing merge decision. Run workflow validate TICKET_DIR.",
+        "Observed exit 0 with empty stderr. The existing approved merge decision should be rejected for a required failure in its cited current evidence. With the approved decision absent, the same failed result should remain valid evidence."
+      ],
+      "correction": "Evaluate required check coverage and contradictions in the evidence applicable to the merge decision. Preserve failed records and allow a later, applicable success to satisfy a pending gate where the recorded inputs support it."
+    },
+    {
+      "id": "F-003",
+      "severity": "medium",
+      "criteriaIds": [
+        "AC-007"
+      ],
+      "path": "src/workflow_kit/attempts.py",
+      "line": 467,
+      "title": "The recorded implementer can synthesize the council attempt",
+      "evidence": "AGENTS.md requires a separate worker for each stage or step and assigns synthesis separately. The validator compares only the synthesizer and linked reviewers. It already verifies other role identity relationships using the recorded worker IDs.",
+      "reproduction": [
+        "Use tests.test_validation_matrix.materialize_stage with council-frozen.",
+        "Set review/attempt/1/synthesis.json synthesizer.id to the implementer.id from implement/attempt/1/summary.json. Leave all linked council and specialist report pins untouched.",
+        "Observed exit 0 with empty stderr. The record names the same worker for implementation and reconciliation."
+      ],
+      "correction": "Check the synthesizer's recorded identity against the selected implementation's implementer as well as the linked reviewers."
+    }
+  ],
+  "gaps": [
+    "The validator requires retained revisions that are referenced or present. A declared revision 3 with valid revision-1 and revision-3 records and no reference to revision 2 passes. The local bundle does not establish whether revision 2 previously existed under this contract.",
+    "Replacing the issue's initial approvedPlanRevision and approvedPlan with a later existing approved revision passes if the bundle has no preserved initial binding. The v1 issue record supplies no independent initial-binding snapshot or pin for this comparison. The existing comparison verifies the cited approval and bytes.",
+    "CLI installation and execution were exercised on Linux and Python 3.14 through the test suite. No approval of the implementation or merge is implied by this review."
+  ]
+}

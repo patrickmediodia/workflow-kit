@@ -425,7 +425,11 @@ def _specialists(review: _Review, plan: PlanningIndex) -> set[str]:
 
 
 def _synthesis(
-    ctx: TicketContext, synthesis: _Record, review: _Review, plan: PlanningIndex
+    ctx: TicketContext,
+    synthesis: _Record,
+    review: _Review,
+    plan: PlanningIndex,
+    implementation: _Implementation | None,
 ) -> None:
     _criterion_outcomes(ctx, synthesis, plan)
     rows = _id_rows(ctx, synthesis, "checks", "checkId", set(plan.checks))
@@ -465,8 +469,16 @@ def _synthesis(
                 linked,
             )
     reviewer_ids = {record.data["reviewer"]["id"] for record in linked.values()}
-    if synthesis.data["synthesizer"]["id"] in reviewer_ids:
+    identifier = synthesis.data["synthesizer"]["id"]
+    if identifier in reviewer_ids:
         ctx.add(synthesis.path, "/synthesizer/id", "synthesizer is a reviewer")
+    if (
+        implementation is not None
+        and identifier == implementation.summary.data["implementer"]["id"]
+    ):
+        ctx.add(
+            synthesis.path, "/synthesizer/id", "synthesizer is the implementer"
+        )
 
 
 def _classification(
@@ -682,7 +694,7 @@ def _council_record(
         )
         return
     if name == "synthesis.json":
-        _synthesis(ctx, record, review, plan)
+        _synthesis(ctx, record, review, plan, implementation)
         return
     role = "council" if name in _COUNCIL else "specialist"
     _report(ctx, record, role, implementation, plan)
@@ -797,24 +809,45 @@ def _merge_coverage(
                 f"merge approval requires approved {route} review",
             )
 
-    if implementation is not None and implementation.checks is not None:
-        linked[implementation.checks.path] = implementation.checks
-    passed = {
-        result["checkId"]
-        for record in linked.values()
-        for result in (
-            record.data["checks"]
-            if record.path.endswith("/synthesis.json")
-            else record.data.get("results", [])
-        )
-        if result["outcome"] == "pass"
-    }
-    for identifier in sorted(set(plan.checks) - passed):
-        ctx.add(
-            "ticket.json",
-            pointer,
-            f"merge approval lacks a passing result for {identifier}",
-        )
+    # Review results can update an implementation result or a frozen
+    # synthesis. The contract supplies no ordering between review checks
+    # and CI, so a pass cannot mask a conflicting outcome in either record.
+    check_groups = (
+        (implementation.checks if implementation is not None else None,),
+        (linked.get(f"{folder}/synthesis.json"),),
+        (linked.get(f"{folder}/checks.json"), linked.get(f"{folder}/ci.json")),
+    )
+    current: dict[str, list[tuple[str, str]]] = {}
+    for group in check_groups:
+        outcomes: dict[str, list[tuple[str, str]]] = {}
+        for record in group:
+            if record is None:
+                continue
+            field = (
+                "checks"
+                if record.path.endswith("/synthesis.json")
+                else "results"
+            )
+            for result in record.data[field]:
+                outcomes.setdefault(result["checkId"], []).append(
+                    (result["outcome"], record.path)
+                )
+        current.update(outcomes)
+    for identifier in sorted(plan.checks):
+        results = current.get(identifier, [])
+        if not results:
+            ctx.add(
+                "ticket.json",
+                pointer,
+                f"merge approval lacks a passing result for {identifier}",
+            )
+        for outcome, path in results:
+            if outcome != "pass":
+                ctx.add(
+                    "ticket.json",
+                    pointer,
+                    f"merge approval cites {outcome} for {identifier} in {path}",
+                )
 
 
 def _action_decisions(

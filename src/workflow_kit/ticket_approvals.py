@@ -22,7 +22,7 @@ _REUSE_FIELDS = {
 }
 
 type _DecisionKey = tuple[str, int, tuple[tuple[str, str, str], ...]]
-type _Approvals = dict[tuple[str, int], list[tuple[int, dict[str, Any]]]]
+type _Approvals = dict[_DecisionKey, list[tuple[int, dict[str, Any]]]]
 
 
 def _retained_revisions(ctx: TicketContext) -> set[int]:
@@ -48,9 +48,9 @@ def _retained_revisions(ctx: TicketContext) -> set[int]:
 
 def _replay(
     ctx: TicketContext, revisions: set[int]
-) -> tuple[_Approvals, dict[int, set[int]], set[int]]:
-    effective: dict[_DecisionKey, list[tuple[int, dict[str, Any]]]] = {}
-    research_at_plan: dict[int, set[int]] = {}
+) -> tuple[_Approvals, dict[int, tuple[set[int], bool]], set[int]]:
+    effective: _Approvals = {}
+    research_at_plan: dict[int, tuple[set[int], bool]] = {}
     declined_reuse: set[int] = set()
     for i, decision in enumerate(ctx.ticket["decisions"]):
         pointer = f"/decisions/{i}"
@@ -124,23 +124,23 @@ def _replay(
                 declined_reuse.add(revision)
         if approved:
             if gate == "plan-approval":
-                research_at_plan[i] = {
-                    rev
-                    for current_gate, rev, _ in effective
-                    if current_gate == "research-approval"
-                }
+                research_at_plan[i] = (
+                    {
+                        rev
+                        for current_gate, rev, _ in effective
+                        if current_gate == "research-approval"
+                    },
+                    revision in declined_reuse,
+                )
             effective.setdefault(key, []).append((i, primary[0]))
         else:
             effective.pop(key, None)
 
-    approvals: _Approvals = {}
-    for (gate, revision, _), values in effective.items():
-        approvals.setdefault((gate, revision), []).extend(values)
-    return approvals, research_at_plan, declined_reuse
+    return effective, research_at_plan, declined_reuse
 
 
 def _reuse_entry(
-    ctx: TicketContext, pointer: str, entry: object, approvals: _Approvals
+    ctx: TicketContext, pointer: str, entry: object, approved_research: set[int]
 ) -> tuple[int, int] | None:
     if not isinstance(entry, dict) or entry.keys() != _REUSE_FIELDS:
         ctx.add(
@@ -214,19 +214,17 @@ def _reuse_entry(
             _REUSE, pointer, "research differs beyond top-level planRevision"
         )
         return None
-    origin = approvals.get(("research-approval", source))
-    if not origin:
+    if source not in approved_research:
         ctx.add(
             _REUSE,
             f"{pointer}/sourceRevision",
             f"revision {source} lacks effective original research approval",
         )
-        return None
     return (target, source) if matching_bytes else None
 
 
 def _research_reuse(
-    ctx: TicketContext, approvals: _Approvals
+    ctx: TicketContext, approved_research: set[int]
 ) -> dict[int, int]:
     data = ctx.bytes_at(_REUSE, required=False)
     if data is None:
@@ -250,7 +248,7 @@ def _research_reuse(
     seen: set[int] = set()
     for i, entry in enumerate(record["entries"]):
         pointer = f"/entries/{i}"
-        valid = _reuse_entry(ctx, pointer, entry, approvals)
+        valid = _reuse_entry(ctx, pointer, entry, approved_research)
         if valid is None:
             continue
         target, origin = valid
@@ -271,7 +269,12 @@ def check_planning(ctx: TicketContext) -> None:
     """Check active and retained planning provenance and issue identity."""
     revisions = _retained_revisions(ctx)
     approvals, research_at_plan, declined_reuse = _replay(ctx, revisions)
-    reuse = _research_reuse(ctx, approvals)
+    approved_research = {
+        revision
+        for gate, revision, _ in approvals
+        if gate == "research-approval"
+    }
+    reuse = _research_reuse(ctx, approved_research)
     issue = ctx.ticket.get("issue")
     if (
         issue is not None
@@ -280,28 +283,33 @@ def check_planning(ctx: TicketContext) -> None:
         revisions.add(issue["approvedPlanRevision"])
     for revision in sorted(revisions):
         ctx.plan(revision)
-        approved_research = approvals.get(("research-approval", revision))
-        reused_from = (
-            None if revision in declined_reuse else reuse.get(revision)
-        )
-        if not approved_research and reused_from is None:
+        if revision not in approved_research and (
+            reuse.get(revision) not in approved_research
+            or revision in declined_reuse
+        ):
             ctx.add(
                 ctx.plan_file(revision, _RESEARCH),
                 "",
                 f"plan revision {revision} lacks effective research approval",
             )
-        for decision_index, approved_plan in approvals.get(
-            ("plan-approval", revision), []
-        ):
-            available_research = research_at_plan[decision_index]
-            if (
-                revision in available_research
-                or reused_from in available_research
+    for (gate, revision, _), decisions in approvals.items():
+        if gate != "plan-approval":
+            continue
+        valid_pins = []
+        for decision_index, approved_plan in decisions:
+            available_research, reuse_declined = research_at_plan[
+                decision_index
+            ]
+            if revision in available_research or (
+                not reuse_declined and reuse.get(revision) in available_research
             ):
-                ctx.approved_plans.setdefault(revision, []).append(
-                    approved_plan
-                )
-            else:
+                valid_pins.append(approved_plan)
+        if valid_pins:
+            # A fresh approval can authorize the same inputs while the
+            # earlier decision remains in the record.
+            ctx.approved_plans.setdefault(revision, []).extend(valid_pins)
+        else:
+            for decision_index, _ in decisions:
                 ctx.add(
                     "ticket.json",
                     f"/decisions/{decision_index}",

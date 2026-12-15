@@ -1,0 +1,26 @@
+{
+  "issue": 27,
+  "attempt": 2,
+  "planRevision": 1,
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedImplementationTreeBeforeAddingHandoff": "f41a0b57d36655313547d6f368179629f9b070f8",
+  "reviewer": "Implementation worker 01a27aaf-c849-70d1-b3d9-51628235a198, openai gpt-6.2-sol medium",
+  "verdict": "approved",
+  "reviewFindingsAddressed": ["F-001", "F-002", "F-003"],
+  "criteria": [
+    {"id": "AC-001", "outcome": "pass", "evidence": "Draft, pre-render and runtime CLI tests pass, including stable diagnostics, exit codes and read-only snapshots."},
+    {"id": "AC-002", "outcome": "pass", "evidence": "Strict parsing, local schema references and formats, path containment and offline Git tests pass."},
+    {"id": "AC-003", "outcome": "pass", "evidence": "Same-revision coverage, duplicate and dangling IDs and split-check tests pass."},
+    {"id": "AC-004", "outcome": "pass", "evidence": "A later research approval leaves the earlier plan approval ineffective. A new correctly ordered plan approval fixes the gate. The basename, title edit, original pin and publication regressions pass."},
+    {"id": "AC-005", "outcome": "pass", "evidence": "Source and target research withdrawals are evaluated in recorded order. Tests cover a later withdrawal that blocks current research reuse, unavailable history and revised research with recomputed digests."},
+    {"id": "AC-006", "outcome": "pass", "evidence": "Attempt, pin and self-review checks pass. Well-formed failed and pending check results remain valid when no merge approval relies on them."},
+    {"id": "AC-007", "outcome": "pass", "evidence": "Synthesis rejects the implementer, a council reviewer and a required specialist as synthesizer. Route, brief, report, distinct reviewer and preservation tests pass."},
+    {"id": "AC-008", "outcome": "pass", "evidence": "Cited failures and pending checks block approval even with earlier passing evidence. Applicable later CI can satisfy an earlier failed or pending check. A frozen synthesis remains byte-identical and merge approval stays explicit."},
+    {"id": "AC-009", "outcome": "pass", "evidence": "All four locked checks passed including 345 tests, the nine staged examples, 56 negative fixtures and the clean installed-wheel exercise with real local Git history."}
+  ],
+  "gaps": [
+    "The installed-wheel exercise used Linux and Python 3.14.10.",
+    "The v1 bundle can verify history and original issue-binding evidence when it is supplied. It cannot prove a missing unreferenced revision existed or distinguish a replaced initial issue binding without independent evidence.",
+    "Independent review, classification, publication, required CI and the human merge gate remain pending."
+  ]
+}

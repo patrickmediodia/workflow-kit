@@ -1,0 +1,49 @@
+{
+  "issue": 27,
+  "attempt": 2,
+  "planRevision": 1,
+  "baseCommit": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "previousImplementation": "a3e3884916c22c98044f3094e665d93bc69e4deb",
+  "branch": "27-validate-tickets",
+  "worker": {
+    "role": "Implementation",
+    "id": "01a27aaf-c849-70d1-b3d9-51628235a198",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "verification": "The session metadata reports openai and the current turn context reports gpt-6.2-sol and medium."
+  },
+  "retryReason": "The first independent review requested changes for approval chronology, required merge evidence and synthesizer independence.",
+  "review": "tickets/027-validate-tickets/review/attempt/1/independent.json",
+  "reviewSha256": "535626f0b823d20481f9845362133f869f9bead05181c046b1e4fafbbc85121f",
+  "changes": [
+    {
+      "finding": "F-001",
+      "files": ["src/workflow_kit/ticket_approvals.py", "tests/test_attempts.py"],
+      "resolution": "Evaluate approval using the research decisions that were effective when it was recorded, including a withdrawal on the reuse target. Check current research eligibility separately. A fresh properly gated plan decision can authorize the same pinned input while preserving the earlier record."
+    },
+    {
+      "finding": "F-002",
+      "files": ["src/workflow_kit/attempts.py", "tests/test_attempts.py"],
+      "resolution": "Use the current applicable result for each required check. Cited review checks and CI can update earlier implementation results or frozen synthesis. Conflicting outcomes in the two current records block approval because v1 supplies no ordering between them. Failed and pending results remain valid evidence without an approval relying on them."
+    },
+    {
+      "finding": "F-003",
+      "files": ["src/workflow_kit/attempts.py", "tests/test_attempts.py"],
+      "resolution": "Reject a synthesis worker ID shared with the selected implementer. The existing separation from linked council and specialist reviewers also has regression coverage."
+    }
+  ],
+  "lockedChecks": [
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff format --check .", "result": "pass", "files": 60},
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff check .", "result": "pass"},
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked mypy src tests", "result": "pass", "sourceFiles": 21},
+    {"command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked pytest", "result": "pass", "testsPassed": 345, "elapsedSeconds": 33.53}
+  ],
+  "verification": "The full suite reran the nine runtime fixtures, all 56 negative fixture cases and the clean offline wheel install outside the checkout in local Git history. It exercised publication, plan edit and retry, missing and restored history, unchanged file snapshots and legacy CLI behavior.",
+  "selfReview": "tickets/027-validate-tickets/implement/attempt/2/self-review.json",
+  "pending": [
+    "Fresh independent review against the updated implementation and installed distribution.",
+    "Fresh final classification against trusted base policy.",
+    "GitHub publication, required CI and separate human merge decision."
+  ]
+}
