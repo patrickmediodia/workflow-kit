@@ -1,0 +1,127 @@
+{
+  "issue": 27,
+  "attempt": 4,
+  "planRevision": 1,
+  "profile": "Standard",
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedHead": "773b94cbff86bf797bb2fd5f07278f17f1698e08",
+  "reviewedTree": "2fb7a456f8a2ff06566b16594243bc12c1efcda5",
+  "approvedPlanSha256": "e0aaaebf865d22b72d668b29a11c94b68ff9348958726be6b5f55233f8799911",
+  "inputsSha256": {
+    "review/attempt/4/independent.json": "bd3a55b90f69412b1ea2f63a0dfbc3576d8cf618767a2d047a78ad2a54747f22",
+    "review/attempt/4/acceptance.json": "fb753aa167a7919eefa6fddbed51db0f778aa77805c69ad04a478efe628764af",
+    "implement/attempt/4/self-review.json": "1ea2d1c200350bcc3765e27caca72a4e291ba2fe6e980708c2ec335274fbddd8"
+  },
+  "worker": {
+    "role": "Synthesis",
+    "id": "01a27ac4-e80a-7672-8085-2e85bc7300d1",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "verification": "Checked session_meta and turn_context for synthesis and both distinct OpenAI gpt-6.2-sol high reviewers."
+  },
+  "retryReason": "Reconcile the renewed reviews after the F-005 fix and verify F-001 through F-005 on the amended head.",
+  "verdict": "approved",
+  "dissent": [],
+  "openFindings": [],
+  "verification": [
+    "Both reports match the frozen base, head, tree and approved plan. Both and the implementation self-review cover all nine criteria. Both reviewers report passing locked Ruff formatting and lint, strict mypy and 370 tests.",
+    "Synthesis checked git diff --check, inspected the revision-aware pin comparison and reran the focused pytest command in independent.json. All 33 regressions passed in 9.23 seconds."
+  ],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "V-001 covered pre-render planning, draft handoff, repeatable sorted diagnostics, unchanged snapshots and exits 0, 1 and 2."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "V-001 and V-007 exercised 17 packaged schemas, strict parsing and formats, blocked external resolution, symlink escapes and inert recorded commands."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "V-002 rejected duplicate, dangling and uncovered revision-local links and accepted coverage split across checks."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "V-003 covered ordered approvals, issue prerequisites, padding for 7 and 1000, title edits and retained publication pins within the available history."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "V-003 checked historical Git roots, byte digests, explicit research reuse, array order, missing objects and renewed approval after edits."
+    },
+    {
+      "id": "AC-006",
+      "outcome": "pass",
+      "evidence": "V-004 checked attempt sequence, source and task bindings, result evidence, gaps and self-review coverage while allowing documented failures."
+    },
+    {
+      "id": "AC-007",
+      "outcome": "pass",
+      "evidence": "V-005 exercised partial and completed review routes, separate identities, shared brief pins, specialist coverage and preserved reports."
+    },
+    {
+      "id": "AC-008",
+      "outcome": "pass",
+      "evidence": "V-006 checked classifier freshness and retries, base policy, source and publication pins, CI and ordered decisions. Passing checks leave human authority unchanged."
+    },
+    {
+      "id": "AC-009",
+      "outcome": "pass",
+      "evidence": "V-007 passed 9 stages and 43 structural and 13 semantic negatives. The offline wheel outside the checkout passed publication, edit and retry, rejected removed history and recovered on restoration. Files, legacy CLI output and explicit readiness were preserved."
+    }
+  ],
+  "priorFindings": [
+    {
+      "id": "F-001",
+      "outcome": "resolved",
+      "evidence": "Research approval must be effective when the plan is approved."
+    },
+    {
+      "id": "F-002",
+      "outcome": "resolved",
+      "evidence": "Cited required CI failure overrides the earlier pass for merge approval."
+    },
+    {
+      "id": "F-003",
+      "outcome": "resolved",
+      "evidence": "Implementers and reviewers cannot synthesize their council attempt."
+    },
+    {
+      "id": "F-004",
+      "outcome": "resolved",
+      "evidence": "Unresolved cited review blockers prevent merge approval across routes. Evidenced report resolutions pass."
+    },
+    {
+      "id": "F-005",
+      "outcome": "resolved",
+      "evidence": "All eight decision cases reject stale planning blobs at the input pointer and accept matching commit or digest pins. Six wheel comparisons reproduced the earlier false pass on 5933e2c."
+    }
+  ],
+  "decisions": [
+    "Validate one explicit directory and check its basename. Existing v1 schemas, examples, ticket layout and readiness stay intact. Discovery, domain grouping and migration remain deferred.",
+    "Compare planning bytes at the declared revision regardless of commit or digest pin. Retain failed evidence while enforcing gates that depend on it."
+  ],
+  "risks": [
+    "A consistently replaced issue binding and approval pin can pass if another effective approval exists. Proving the original binding or detecting entirely omitted unreferenced history requires independent evidence beyond v1.",
+    "V1 resolutions pin whole reports. Installed verification covered Linux CPython 3.14.10."
+  ],
+  "recommendation": "Proceed to fresh independent final classification against trusted base policy. The Standard review requirement is satisfied.",
+  "pending": [
+    "Complete classification and any stronger requirements.",
+    "Publish a linked pull request and verify required hosted CI on its current head.",
+    "Obtain a separate designated human merge decision."
+  ],
+  "metrics": {
+    "startedAt": "2026-12-15T17:34:15.080Z",
+    "measuredAt": "2026-12-15T17:35:25.151753+00:00",
+    "elapsedSeconds": 70.072,
+    "tokens": 183946,
+    "tokenUsageReportedAt": "2026-12-15T17:34:55.436Z",
+    "costUsd": "unavailable"
+  }
+}

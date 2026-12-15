@@ -1,0 +1,91 @@
+{
+  "issue": 27,
+  "attempt": 4,
+  "classificationAttempt": 1,
+  "planRevision": 1,
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedHead": "773b94cbff86bf797bb2fd5f07278f17f1698e08",
+  "reviewedTree": "2fb7a456f8a2ff06566b16594243bc12c1efcda5",
+  "diffSha256": "58e3a8cdc56b937a19d6e00a99ff7f9d1087866922acdc37abbba932ea19258d",
+  "trustedPolicyBlobs": {
+    "AGENTS.md": "b99b846578a1bd163d34973812ad490038f84416",
+    "docs/workflow.md": "d12859d8e1baa8ebc71b4791e22f5de23dc34a11"
+  },
+  "approvedPlanSha256": "e0aaaebf865d22b72d668b29a11c94b68ff9348958726be6b5f55233f8799911",
+  "inputsSha256": {
+    "implement/attempt/4/summary.json": "05bbd8997364b539aafd4f95efbe71679fce6c5c1d0a6d91e90627f358d8811b",
+    "implement/attempt/4/self-review.json": "1ea2d1c200350bcc3765e27caca72a4e291ba2fe6e980708c2ec335274fbddd8",
+    "review/attempt/4/independent.json": "bd3a55b90f69412b1ea2f63a0dfbc3576d8cf618767a2d047a78ad2a54747f22",
+    "review/attempt/4/acceptance.json": "fb753aa167a7919eefa6fddbed51db0f778aa77805c69ad04a478efe628764af",
+    "review/attempt/4/synthesis.json": "99edabddf99824ba23eea46d0f3a5493b575812dba718aa0e3ed73ed35f06267"
+  },
+  "worker": {
+    "role": "Final review classification",
+    "id": "01a27ac6-2670-71e1-ab3d-2698a225aead",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "verification": "Verified provider in session_meta and model and reasoning effort in turn_context for this fresh session."
+  },
+  "approvedProfile": "Standard",
+  "assessedProfile": "Standard",
+  "requiredProfile": "Standard",
+  "decision": "classified",
+  "uncertainty": [],
+  "rationale": [
+    "Ticket authors, reviewers and future rendering callers gain a bounded, optional read-only validator for a caller-selected structured ticket. Incorrect diagnostics can block a handoff or miss an inconsistent record.",
+    "Runtime dependencies and bundled schemas support the optional command. The bundled schema copies match the existing v1 contract byte for byte. Historical commit lookup and revision-aware approval checks validate cited evidence locally. The change leaves readiness on explicit completedSteps, grants no authority and adds no operational gate.",
+    "The documentation added in the reviewed change describes command use and input retention. The trusted base supplies the governing policy. Existing ticket paths need no migration, and rollback can revert the validator, package data, documentation and runtime dependency changes.",
+    "This behavior change exceeds Lightweight. There is no breaking contract change, change in authority, introduced required operation or irreversible action to trigger Elevated or Critical."
+  ],
+  "requiredCoverage": [
+    {
+      "requirement": "Product owner plan approval before publication and implementation",
+      "status": "satisfied",
+      "evidence": "plan-approval.md and the verified approved plan digest."
+    },
+    {
+      "requirement": "Implementer self-review, V-001 through V-007, final locked suite and installed wheel test",
+      "status": "satisfied",
+      "evidence": "Attempt 4 handoff and self-review cover AC-001 through AC-009. Independent and acceptance reports passed Ruff format and lint, strict mypy and 370 tests. V-007 covered nine stages, 43 structural and 13 semantic negatives, an offline installed executable on real Git history, unchanged file snapshots and legacy CLI parity."
+    },
+    {
+      "requirement": "One fresh independent review on the final implementation covering every criterion",
+      "status": "satisfied",
+      "evidence": "The attempt 4 independent reviewer and separate acceptance reviewer approved all nine criteria on this base, head and tree. Synthesis confirmed provenance, fresh coverage and no dissent or open findings."
+    },
+    {
+      "requirement": "Fresh final classification after fixes against trusted base policy",
+      "status": "satisfied",
+      "evidence": "This classification covers the same final revision and verified OpenAI gpt-6.2-sol low settings."
+    },
+    {
+      "requirement": "Linked pull request, required hosted CI on the current head and separate designated human merge decision",
+      "status": "pending",
+      "evidence": "Publication and merge remain behind these gates."
+    }
+  ],
+  "retryApplicability": "Review attempts 1–3 and fixes are preserved. Attempt 4 renewed Standard review after F-005. Trusted policy names a three-attempt limit for the configured council process. No configured Standard cap or stronger applicable requirement was found. This is the first final classification.",
+  "previousFindings": {
+    "F-001": "Resolved. Ordered replay checks research approval effective at plan approval.",
+    "F-002": "Resolved. Cited current CI failure blocks merge approval despite an earlier pass.",
+    "F-003": "Resolved. The implementer and linked reviewers cannot synthesize their council attempt.",
+    "F-004": "Resolved. Cited unresolved review blockers prevent merge approval, with verifiable resolutions supported.",
+    "F-005": "Resolved. Historical commit and digest pins are compared with exact bytes retained for the decision's declared planning revision. Differential tests rejected stale pins and restored success with matching bytes."
+  },
+  "gaps": [
+    "The v1 record can establish consistency of cited and retained inputs. An independently anchored publication record is needed to detect a coherent replacement of the original issue binding using a different effective approval or to detect entirely omitted, unreferenced history.",
+    "The v1 synthesis format anchors resolutions at report granularity.",
+    "Installed-wheel verification covered Linux on CPython 3.14.10.",
+    "Publish the linked pull request, verify required hosted CI on its current head and obtain a separate designated human merge decision."
+  ],
+  "additionalReviewCoverageRequired": [],
+  "metrics": {
+    "startedAt": "2026-12-15T17:35:36.518000+00:00",
+    "measuredAt": "2026-12-15T17:36:55.277245+00:00",
+    "elapsedSeconds": 78.759,
+    "tokens": 236041,
+    "tokenUsageReportedAt": "2026-12-15T17:36:15.255Z",
+    "costUsd": "unavailable"
+  }
+}
