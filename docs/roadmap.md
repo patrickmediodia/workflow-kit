@@ -1,99 +1,161 @@
 # Workflow Kit roadmap
 
-This proposal records the order of future work. Each change needs its own
-scope and approval. Accepting this roadmap authorizes no implementation,
-pilot, merge or deployment.
+Each proposed change needs its own scope and approval. Accepting this roadmap
+authorizes no implementation, pilot, merge or deployment.
 
-For what works today, see the [CLI example](../examples/README.md). The
-[design](design.md) describes the engine and project boundaries. The
-[workflow](workflow.md) describes work that hosts and people coordinate,
-including reviews and human decisions.
+The [CLI example](../examples/README.md) shows what runs today. The
+[design](design.md) defines engine and project boundaries, and the
+[workflow](workflow.md) defines the steps that hosts and people coordinate.
 
-## Before M3 — Check Workflow Kit in CI
+## M1 — Establish the design and workflow
 
-Run the [local checks](../README.md#check-a-change) on Workflow Kit pull
-requests using the locked environment. Report Ruff formatting and linting,
-strict mypy and pytest results. A failing check must be visible on the PR.
-These checks can run without a model or ticket automation.
+- [x] Document the design and show how to resume work from versioned ticket
+  artifacts and handoffs.
+  [PR #2](https://github.com/patrickmediodia/workflow-kit/pull/2)
+- [x] Bring blockers and decisions to the top of human review briefs.
+  [PR #8](https://github.com/patrickmediodia/workflow-kit/pull/8)
+- [x] Record the project's worker roles and model assignments in version
+  control.
+  [PR #11](https://github.com/patrickmediodia/workflow-kit/pull/11)
+- [x] Publish the initial roadmap.
+  [PR #12](https://github.com/patrickmediodia/workflow-kit/pull/12)
+
+<a name="before-m3--check-workflow-kit-in-ci"></a>
+
+## M2 — Run the CLI, render dependency graphs and check changes in CI
+
+- [x] Run the CLI from a fresh clone using the locked environment.
+  [PR #4](https://github.com/patrickmediodia/workflow-kit/pull/4)
+- [x] Inspect ticket readiness and render Mermaid dependency diagrams.
+  [PR #6](https://github.com/patrickmediodia/workflow-kit/pull/6)
+- [x] Run the [locked Ruff, strict mypy and pytest checks](../README.md#check-a-change)
+  on pull requests and require passing checks to merge.
+  [PR #14](https://github.com/patrickmediodia/workflow-kit/pull/14)
+
+## M2.5 — Classify change risk and make reviews proportional
+
+This is the next planned milestone.
+
+- [ ] Define when to use each [risk profile](workflow.md#risk-changes-which-steps-are-required)
+  and record the required checks, reviewers and human gates in each plan.
+  A typo can use a link check and self-review. An optional field can need
+  compatibility tests and independent review. A breaking public change
+  can need migration and rollback review. An irreversible data migration
+  can need specialist review and explicit deployment approval.
+- [ ] Track review attempts, elapsed time, and token usage and cost when
+  reported. Use the evidence to tune review effort. Honor any required
+  council, specialist and human gates. Plan for engine enforcement in M6.
 
 ## M3 — Validate tickets and render Markdown
 
-The first M3 task defines [descriptive ticket directories and stage attempts](workflow.md#ticket-files).
-The [migration maps](workflow.md#find-files-from-before-the-directory-move)
-record how existing tickets moved into this layout.
+- [x] Give tickets stable issue-number-and-slug directories and group numbered
+  attempts by stage. Publish [maps for historical paths](workflow.md#find-files-from-before-the-directory-move).
+  [PR #18](https://github.com/patrickmediodia/workflow-kit/pull/18)
+- [ ] Validate structured ticket artifacts against schemas. Identify invalid
+  artifacts and report dangling references and missing traceability from
+  stories to acceptance criteria, tasks and verification evidence.
+- [ ] Render local `ticket.md` from validated ticket and plan JSON. Use a
+  versioned template so identical inputs and template produce byte-identical
+  output. Provide a read-only check that fails on missing, edited or stale
+  output.
 
-Validate structured ticket artifacts against schemas. Render `ticket.md`
-locally from validated ticket and plan JSON using a versioned template. The
-same inputs and template version must produce byte-identical Markdown.
-Provide a read-only check that fails for missing, edited or stale output.
-Trace stories to acceptance criteria, tasks and verification evidence.
-Report dangling references and missing coverage so reviewers can locate
-the gap.
+<a name="m4--track-state-and-approval-freshness"></a>
 
-## M3.5 — Try distribution in a consuming project
+## M4 — Track ticket state and approval freshness
 
-Publish versioned GitHub Releases. Let projects use `init` to vendor a
-pinned snapshot under `.workflow/core/`, recording the release, source
-commit and checksum. Include CI templates so a fresh clone can run the
-same ticket checks locally and in CI. Keep project configuration, custom
-skills and tickets outside the managed snapshot.
+- [ ] Define and record legal transitions, revisions, attempts, check results
+  and approvals. Persist enough state to resume after an interruption and
+  explain the next valid action.
+- [ ] Retry failed work within its attempt limit, preserve previous attempts
+  and escalate at the limit. When inputs change, invalidate affected checks
+  and approvals. Exclude stale evidence from readiness and show which checks
+  to rerun and which approvals to renew.
+- [ ] Render a per-ticket dependency graph that highlights current state and
+  identifies ready, running, blocked, stale and completed work.
 
-Propose `documents-generator` as the first pilot. Seek separate agreement
-before changing that repository. Use the pilot to learn where installation
-or CI setup needs work before expanding adoption.
+## M4.5 — Inspect workflows in a read-only terminal UI
 
-## M4 — Track state and approval freshness
-
-Record ticket transitions, revisions, check results and approval state.
-When an input changes, mark affected checks and approvals stale and stop
-counting them toward readiness. Show which checks need to run again and
-which approvals need to be renewed before work can proceed.
+- [ ] Browse milestones and tickets by stage and dispatch readiness. Open a
+  ticket's dependency graph and inspect worker activity, progress, blocker
+  reasons and pending approvals.
+- [ ] Open review findings and ticket artifacts. Show token usage by ticket
+  and stage, including retries. Identify missing usage data and show cost
+  when available.
 
 ## M5 — Build the same worker context locally and in CI
 
-Resolve skills and model choices for each step. Use a shared context builder
-to assemble the same inputs for a given revision and configuration locally
-and in CI. Identify missing required skills or inputs before dispatch.
-The host runs the model. The engine can build the context without one.
+- [ ] Resolve skills and model choices for each step. Build the same worker
+  context from a given revision and configuration locally and in CI. Report
+  missing required skills or inputs before dispatch. Keep model execution
+  with the host and context building independent of model availability.
 
 ## M5.5 — Review a pull request with one CI agent
 
-Give one read-only reviewer the ticket, user stories, acceptance criteria,
-plan, diff, project rules, relevant skills, risk assessment, tests and their
-results, and the expected output schema. Load trusted instructions, including
-project rules and skills, from the base branch. Treat proposed changes,
-including edits to instructions, as material to inspect. Give the reviewer no
-deployment secrets or write access.
+- [ ] Give one read-only reviewer the ticket, user stories, acceptance
+  criteria, plan, diff, project rules, relevant skills, risk assessment,
+  tests and results, and the expected output schema. Load trusted
+  instructions and skills from the base branch. Inspect proposed changes
+  to instructions as part of the diff. Give the reviewer zero write access
+  and keep deployment secrets out of its context.
+- [ ] Use a separate trusted CI step to validate the JSON report against the
+  schema, verify the reviewed revision and criterion coverage, and post a
+  PR summary of findings and evidence gaps. Fail the check for missing,
+  invalid or stale reports and unresolved blockers.
+- [ ] Require the passing check and separate human merge approval. Require
+  any applicable council and specialist reviews to pass as well.
 
-Have a separate trusted CI step validate the JSON report against the schema,
-check the reviewed revision and criterion coverage, then post a PR summary
-with findings and evidence gaps. Missing, invalid or stale reports and
-unresolved blockers must prevent a passing review check. Require a passing
-check and separate human approval to merge. Any required council or
-specialist review must also pass.
+<a name="m6--route-work-by-risk"></a>
 
-## M6 — Route work by risk
+## M6 — Enforce project risk profiles in the engine
 
-Use project risk profiles to select required checks, reviews and approvals.
-Explain why each applies. Reassess when scope changes and surface missing
-dependencies before dispatch.
+- [ ] Use project risk profiles to select required checks, reviews and
+  approvals and explain why each applies. Reassess when scope changes and
+  surface missing dependencies before dispatch.
 
 ## M7 — Coordinate independent reviews and escalation
 
-Give independent council members the same frozen inputs. Preserve original
-reports and request specialist reviews where required. Have a separate worker
-synthesize findings, investigate dissent and record unresolved gaps. Escalate
-to a designated human at the attempt limit. A retry limit cannot grant approval.
+- [ ] Give independent council members the same frozen inputs. Preserve
+  original reports and obtain required specialist verdicts.
+- [ ] Have a separate worker synthesize findings, investigate dissent and
+  record unresolved gaps. Escalate to a designated human at the attempt
+  limit. Keep outstanding approvals pending.
 
-## M8 — Upgrade projects safely
+## M7.5 — Dispatch and manage concurrent workflows in the terminal UI
 
-Check compatibility across kit versions, project configuration and existing
-tickets. Show a reviewable diff for explicit upgrades, preserve project-owned
-files and flag required migrations before replacing managed files.
+- [ ] Start independent workflows from the terminal UI and pause, resume,
+  cancel or retry them.
+- [ ] Run ready work within concurrency and resource budgets. Hold work
+  with unmet dependencies or pending human gates and keep workers under
+  host coordination.
+- [ ] Route approval requests to designated humans and record their
+  decisions before proceeding.
+
+<a name="m35--try-distribution-in-a-consuming-project"></a>
+
+## M8 — Distribute Workflow Kit and try it in a consuming project
+
+- [ ] Publish versioned GitHub Releases. Use `init` to vendor a pinned
+  snapshot under `.workflow/core/` and record the release, source commit and
+  checksum. Keep project configuration, custom skills and tickets outside
+  the managed snapshot.
+- [ ] Include CI templates so a fresh clone can run the same ticket checks
+  locally and in CI.
+- [ ] Exercise orchestration in Workflow Kit before seeking separate
+  approval to pilot it in `documents-generator`, the proposed first
+  consuming project. Use the pilot to identify installation and CI setup
+  gaps before expanding adoption.
+
+## M8.5 — Upgrade projects and migrate tickets safely
+
+- [ ] Check compatibility across kit versions, project configuration and
+  existing tickets. Show a reviewable diff for explicit upgrades, preserve
+  project-owned files and flag required migrations before replacing managed
+  files.
+- [ ] Apply required ticket migrations explicitly and retain ticket history.
 
 ## M9 — Coordinate remediation and deployment
 
-Route confirmed findings to remediation and rerun affected checks. Deploy
-only the reviewed revision after required human gates. Record the target,
-result and verification evidence. On failure, keep the step incomplete and
-follow the agreed recovery or escalation plan.
+- [ ] Route confirmed findings to remediation and rerun affected checks.
+- [ ] Deploy only the reviewed revision after required human gates. Record
+  the target, result and verification evidence. On failure, keep the step
+  incomplete and follow the agreed recovery or escalation plan.
