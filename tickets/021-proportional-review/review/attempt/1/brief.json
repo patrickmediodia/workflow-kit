@@ -1,0 +1,43 @@
+{
+  "issue": 21,
+  "attempt": 1,
+  "profile": "Elevated",
+  "planRevision": 1,
+  "baseCommit": "0a7a9ab9586b7c36c6cdb1c09ffbccf6433682ff",
+  "implementationCommit": "7a4d750bfd1e2f60d01806a1218c074a536e73cc",
+  "plan": "tickets/021-proportional-review/plan.md",
+  "implementationHandoff": "tickets/021-proportional-review/implement/attempt/1/summary.json",
+  "scope": [
+    "AGENTS.md",
+    "docs/workflow.md",
+    "docs/roadmap.md",
+    "tickets/021-proportional-review/plan.md"
+  ],
+  "acceptanceCriteria": {
+    "source": "Acceptance criteria in the pinned revision 1 plan",
+    "AC-001": "Plan records all required risk inputs, applies the highest matching default, investigates unknowns and reassesses changed scope.",
+    "AC-002": "Preserve universal and stronger explicit requirements, apply the appropriate handoff and synthesis requirements, and block progress for missing approvals, failed required checks or stale required evidence.",
+    "AC-003": "Reuse passing evidence tied to unchanged inputs where permitted. Record rerun reasons and retain earlier attempts.",
+    "AC-004": "Record attempts and measured elapsed time, reported token usage and reported cost in existing handoffs, with unavailable values identified individually."
+  },
+  "requiredChecks": [
+    "Walk through historical tickets #10 and #19, optional field, breaking removal, irreversible migration, unknown compatibility, scope escalation, missing approval and failed checks.",
+    "Walk through evidence reuse, changed inputs, disputes, independent verification, retry handling and partial reporting.",
+    "Check links, anchors, scoped changes and git diff --check.",
+    "Run locked Ruff format check, Ruff lint, strict mypy and pytest. Preserve required CI."
+  ],
+  "evidenceReuse": "The implementation handoff contains results for the frozen revision. Use them where the covered inputs and CI definitions match. Reproduce a disputed result or perform required independent verification and record why.",
+  "dispatch": {
+    "council": "Three fresh OpenAI reviewers. Assess every criterion independently with a pass, fail or unverified result and supporting evidence, reproduction steps and gaps. Keep reports private until all three are final and retain original reports.",
+    "specialist": "A separate governance reviewer examines authority, higher-risk routing and approval boundaries against the same pinned inputs.",
+    "requiredReviewerSettings": {"provider": "OpenAI", "model": "gpt-6.2-sol", "effort": "high"},
+    "roleVerification": "Host verifies each reviewer's actual settings at dispatch. Planning, implementation and verification settings are in the implementation handoff.",
+    "synthesis": "A separate verified synthesis worker checks revision and coverage, addresses disputes, and records dispositions and any dissent.",
+    "humanReview": "After three current council approvals and governance approval, a separate worker prepares review.md from verified synthesis. Human merge approval is separate."
+  },
+  "gapsAtFreeze": [
+    "The host-directed scenarios are manual policy checks.",
+    "Inherited external URLs were not fetched.",
+    "GitHub CI, independent verdicts, synthesis and human merge approval are pending."
+  ]
+}

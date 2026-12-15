@@ -1,0 +1,77 @@
+{
+  "issue": 21,
+  "attempt": 1,
+  "planRevision": 1,
+  "baseCommit": "0a7a9ab9586b7c36c6cdb1c09ffbccf6433682ff",
+  "implementationCommit": "7a4d750bfd1e2f60d01806a1218c074a536e73cc",
+  "taskIds": ["TASK-001", "TASK-002", "TASK-003"],
+  "changedFiles": [
+    "AGENTS.md",
+    "docs/workflow.md",
+    "docs/roadmap.md",
+    "tickets/021-proportional-review/plan.md"
+  ],
+  "decisions": [
+    "Use the highest matching host review profile while retaining universal requirements and stronger explicit requirements.",
+    "Record passing evidence against covered inputs and document the reason for each rerun. Record measured time and reported token usage and cost in existing handoffs.",
+    "Classify this change as Elevated because it changes review authority for hosts and contributors. Reverting the guidance restores the prior practice."
+  ],
+  "selfReview": "The implementation worker self-reviewed the frozen diff before handoff, as confirmed by the host. A separate verification worker checked the criteria and the locked suite.",
+  "verification": [
+    {
+      "criterion": "AC-001",
+      "status": "pass",
+      "method": "Walk through docs/workflow.md under Risk changes which steps are required. Compare the inputs and route for each case with the revision 1 plan. Follow the risk link from AGENTS.md.",
+      "result": "The planning record covers all required inputs. The two roadmap edits fit Lightweight. A bounded compatible optional field takes Standard with relevant tests and a fresh reviewer. Breaking removal takes Elevated with the full suite, a council, applicable specialists, synthesis, and migration and rollback assessment. An irreversible migration takes the higher Critical route with specialist review, explicit pre-action human gates, and independent verification. Unknown compatibility calls for investigation before routing. When scope expands from an optional field to a breaking removal, reassess before proceeding and add the Elevated requirements."
+    },
+    {
+      "criterion": "AC-002",
+      "status": "pass",
+      "method": "Read the Review and test, Evidence and retries, and Prepare the human review sections. Compare ticket 010 revision 2 plan and reports and ticket 019 revision 2 plan and handoff. Compare worker role assignments and CI definitions with the base.",
+      "result": "Ticket 010 required and received council review and synthesis under its approved plan. Ticket 019 recorded targeted checks and self-review with required CI. Simpler routes use the handoff or single report, and required prepare-review uses verified synthesis. Missing human approval, a failed required check, and stale required evidence each block progress. Separate human merge approval remains required."
+    },
+    {
+      "criterion": "AC-003",
+      "status": "pass",
+      "method": "Walk through reuse after an unchanged input, changed input, disputed result, independent verification requirement, and retry limit using Evidence and retries.",
+      "result": "A passing check can be reused if its inputs are unchanged and the route permits it. A changed input makes dependent evidence and approvals stale and triggers affected checks and renewed approvals. A disputed result or an independent verification requirement is a recorded rerun reason. Earlier attempts are preserved and reaching the limit escalates while outstanding approvals remain pending."
+    },
+    {
+      "criterion": "AC-004",
+      "status": "pass",
+      "method": "Walk through a review attempt with measured elapsed time and reported token usage but no reported cost, and a second attempt lacking all three values.",
+      "result": "The first record retains the measured time and reported token usage, and marks cost unavailable. The second records the attempt and marks elapsed time, token usage and cost individually unavailable. No values are estimated."
+    }
+  ],
+  "checks": {
+    "linksAndAnchors": "22 repository-local links and 7 fragments in the four changed Markdown files resolved. The commit-pinned historical GitHub path resolved in the local Git object database. Existing heading and HTML anchors in the edited files were retained. The issue link matches #21, whose publication the host confirmed.",
+    "scope": "Four implementation files changed. Roadmap edits were confined to the two M2.5 status markers and next milestone wording. CI, ruleset, engine, tests, lockfile, examples, skills and historical ticket artifacts match the base.",
+    "git diff --check main...HEAD": "Passed on the implementation commit.",
+    "uv sync --locked --python 3.14": "Passed with a local uv cache copy in offline mode after sandbox DNS blocked the initial download.",
+    "uv run --locked ruff format --check .": "Passed. 33 files already formatted.",
+    "uv run --locked ruff check .": "Passed.",
+    "uv run --locked mypy src tests": "Passed under strict project settings. 9 source files.",
+    "uv run --locked pytest": "Passed. 115 tests on CPython 3.14.10."
+  },
+  "verifiedWorkerSettings": {
+    "source": "Host dispatch verification",
+    "planning": {"provider": "OpenAI", "model": "gpt-6.3-astra", "effort": "medium"},
+    "implementation": {"provider": "OpenAI", "model": "gpt-6.2-sol", "effort": "medium"},
+    "verification": {"provider": "OpenAI", "model": "gpt-6.2-sol", "effort": "medium"}
+  },
+  "reviewHandoff": {
+    "sharedBrief": "tickets/021-proportional-review/review/attempt/1/brief.json",
+    "nextGate": "Three fresh council reviewers and a separate governance specialist review the pinned inputs. Independent synthesis and the human review artifact follow. Human merge approval remains a separate gate.",
+    "attempt": 1,
+    "status": "pending dispatch at handoff",
+    "elapsedTime": "unavailable",
+    "tokenUsage": "unavailable",
+    "cost": "unavailable",
+    "completionRecord": "Record reported attempt metrics in the synthesis handoff when available."
+  },
+  "gaps": [
+    "Host guidance was checked by manual walkthroughs. Runtime enforcement is outside this plan.",
+    "Inherited external URLs were not fetched.",
+    "GitHub CI and independent review were pending at handoff."
+  ]
+}
