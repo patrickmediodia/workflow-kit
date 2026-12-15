@@ -12,9 +12,8 @@ Schemas use stable URI identifiers. Register the local files by their
 `$id` before validation. Resolve the relative references from that registry
 without fetching the identifiers. The shared `common.schema.json` contains
 reusable definitions. Enable format assertions for `date-time` (RFC 3339)
-and `uri` (RFC 3986). The offline Python suite uses jsonschema's
-Draft 2020-12 format checker with the two validators locked as development
-dependencies.
+and `uri` (RFC 3986). Workflow Kit packages these schemas with its
+Draft 2020-12 validator and both format checkers for offline use.
 
 ## Stage inputs and file locations
 

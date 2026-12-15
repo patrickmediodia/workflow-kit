@@ -1,0 +1,346 @@
+"""Replay planning decisions and verify the original issue binding."""
+
+from hashlib import sha256
+import re
+from typing import Any
+
+from workflow_kit.ticket_context import TicketContext
+from workflow_kit.ticket_schemas import JsonError
+from workflow_kit.ticket_schemas import strict_json
+
+_RESEARCH = "plan/research.json"
+_PLAN = "plan.md"
+_APPROVAL_INPUTS = {"research-approval": _RESEARCH, "plan-approval": _PLAN}
+_REUSE = "history/reuse.json"
+_REUSE_FIELDS = {
+    "ticketId",
+    "path",
+    "sourceRevision",
+    "targetRevision",
+    "sourceSha256",
+    "targetSha256",
+}
+
+type _DecisionKey = tuple[str, int, tuple[tuple[str, str, str], ...]]
+type _Approvals = dict[tuple[str, int], list[tuple[int, dict[str, Any]]]]
+
+
+def _retained_revisions(ctx: TicketContext) -> set[int]:
+    revisions = {ctx.active_revision}
+    for name in ctx.children("history"):
+        if name == "reuse.json":
+            continue
+        path = f"history/{name}"
+        if re.fullmatch(r"[1-9][0-9]{0,4299}", name) is None:
+            ctx.add(
+                path,
+                "",
+                "retained revision must use a positive unpadded number",
+            )
+            continue
+        revision = int(name)
+        if revision >= ctx.active_revision:
+            ctx.add(path, "", "retained revision must precede the active plan")
+        else:
+            revisions.add(revision)
+    return revisions
+
+
+def _replay(
+    ctx: TicketContext, revisions: set[int]
+) -> tuple[_Approvals, dict[int, set[int]], set[int]]:
+    effective: dict[_DecisionKey, list[tuple[int, dict[str, Any]]]] = {}
+    research_at_plan: dict[int, set[int]] = {}
+    declined_reuse: set[int] = set()
+    for i, decision in enumerate(ctx.ticket["decisions"]):
+        pointer = f"/decisions/{i}"
+        gate = decision["gate"]
+        revision = decision["planRevision"]
+        if revision > ctx.active_revision:
+            ctx.add(
+                "ticket.json",
+                f"{pointer}/planRevision",
+                f"unknown plan revision {revision}",
+            )
+        else:
+            revisions.add(revision)
+        expected_path = _APPROVAL_INPUTS.get(gate)
+        if expected_path is None:
+            ctx.check_pins("ticket.json", pointer, decision, revision)
+            continue
+        if "sourceCommit" in decision:
+            ctx.require_commit(
+                "ticket.json",
+                f"{pointer}/sourceCommit",
+                decision["sourceCommit"],
+            )
+        expected = ctx.bytes_at(
+            ctx.plan_file(revision, expected_path), required=False
+        )
+        primary = []
+        inputs = []
+        for j, reference in enumerate(decision["inputs"]):
+            location = f"{pointer}/inputs/{j}"
+            content = ctx.pin(
+                "ticket.json", location, reference, revision=revision
+            )
+            if content is None:
+                continue
+            inputs.append(
+                (
+                    reference["scope"],
+                    reference["path"],
+                    sha256(content).hexdigest(),
+                )
+            )
+            if (
+                reference["scope"] == "ticket"
+                and reference["path"] == expected_path
+            ):
+                if content == expected:
+                    primary.append(reference)
+                else:
+                    ctx.add(
+                        "ticket.json",
+                        location,
+                        f"pin differs from retained {expected_path}",
+                    )
+        if len(primary) != 1:
+            ctx.add(
+                "ticket.json",
+                f"{pointer}/inputs",
+                f"{gate} must name one exact {expected_path} input for plan revision {revision}",
+            )
+        if len(primary) != 1 or len(inputs) != len(decision["inputs"]):
+            continue
+        key = (gate, revision, tuple(sorted(inputs)))
+        approved = decision["decision"] == "approved"
+        if gate == "research-approval" and len(inputs) == 1:
+            # A decision against the exact reused research applies to this
+            # target revision even when the source decision stays approved.
+            if approved:
+                declined_reuse.discard(revision)
+            else:
+                declined_reuse.add(revision)
+        if approved:
+            if gate == "plan-approval":
+                research_at_plan[i] = {
+                    rev
+                    for current_gate, rev, _ in effective
+                    if current_gate == "research-approval"
+                }
+            effective.setdefault(key, []).append((i, primary[0]))
+        else:
+            effective.pop(key, None)
+
+    approvals: _Approvals = {}
+    for (gate, revision, _), values in effective.items():
+        approvals.setdefault((gate, revision), []).extend(values)
+    return approvals, research_at_plan, declined_reuse
+
+
+def _reuse_entry(
+    ctx: TicketContext, pointer: str, entry: object, approvals: _Approvals
+) -> tuple[int, int] | None:
+    if not isinstance(entry, dict) or entry.keys() != _REUSE_FIELDS:
+        ctx.add(
+            _REUSE,
+            pointer,
+            "expected ticket, path, revisions and both SHA-256 digests",
+        )
+        return None
+    if entry["ticketId"] != ctx.ticket_id:
+        ctx.add(
+            _REUSE,
+            f"{pointer}/ticketId",
+            f"expected ticket ID {ctx.ticket_id!r}",
+        )
+        return None
+    if entry["path"] != _RESEARCH:
+        ctx.add(
+            _REUSE,
+            f"{pointer}/path",
+            f"research reuse requires path {_RESEARCH}",
+        )
+        return None
+    source, target = entry["sourceRevision"], entry["targetRevision"]
+    if (
+        type(source) is not int
+        or type(target) is not int
+        or not 1 <= source < target <= ctx.active_revision
+    ):
+        ctx.add(
+            _REUSE,
+            pointer,
+            "expected source revision before target without a future revision",
+        )
+        return None
+
+    source_path = ctx.plan_file(source, _RESEARCH)
+    target_path = ctx.plan_file(target, _RESEARCH)
+    old = ctx.record(source_path, "research", required=True)
+    new = ctx.record(target_path, "research", required=True)
+    if old is None or new is None:
+        ctx.add(
+            _REUSE,
+            pointer,
+            "research reuse requires both retained research records",
+        )
+        return None
+
+    matching_bytes = True
+    for path, field in (
+        (source_path, "sourceSha256"),
+        (target_path, "targetSha256"),
+    ):
+        content = ctx.bytes_at(path)
+        if content is None or sha256(content).hexdigest() != entry[field]:
+            ctx.add(
+                _REUSE, f"{pointer}/{field}", f"SHA-256 does not match {path}"
+            )
+            matching_bytes = False
+    if (old["ticketId"], old["planRevision"]) != (ctx.ticket_id, source) or (
+        new["ticketId"],
+        new["planRevision"],
+    ) != (ctx.ticket_id, target):
+        ctx.add(
+            _REUSE,
+            pointer,
+            "research records do not identify the cited ticket and revisions",
+        )
+        return None
+    if {**old, "planRevision": target} != new:
+        ctx.add(
+            _REUSE, pointer, "research differs beyond top-level planRevision"
+        )
+        return None
+    origin = approvals.get(("research-approval", source))
+    if not origin:
+        ctx.add(
+            _REUSE,
+            f"{pointer}/sourceRevision",
+            f"revision {source} lacks effective original research approval",
+        )
+        return None
+    return (target, source) if matching_bytes else None
+
+
+def _research_reuse(
+    ctx: TicketContext, approvals: _Approvals
+) -> dict[int, int]:
+    data = ctx.bytes_at(_REUSE, required=False)
+    if data is None:
+        return {}
+    try:
+        record = strict_json(data)
+    except JsonError as error:
+        ctx.add(_REUSE, error.pointer, str(error))
+        return {}
+    if (
+        not isinstance(record, dict)
+        or record.keys() != {"schemaVersion", "entries"}
+        or type(record["schemaVersion"]) is not int
+        or record["schemaVersion"] != 1
+        or not isinstance(record["entries"], list)
+    ):
+        ctx.add(_REUSE, "", "expected schemaVersion 1 and an entries array")
+        return {}
+
+    reused: dict[int, int] = {}
+    seen: set[int] = set()
+    for i, entry in enumerate(record["entries"]):
+        pointer = f"/entries/{i}"
+        valid = _reuse_entry(ctx, pointer, entry, approvals)
+        if valid is None:
+            continue
+        target, origin = valid
+        if target in seen:
+            ctx.add(
+                _REUSE,
+                pointer,
+                f"ambiguous research reuse for revision {target}",
+            )
+            reused.pop(target, None)
+        else:
+            reused[target] = origin
+            seen.add(target)
+    return reused
+
+
+def check_planning(ctx: TicketContext) -> None:
+    """Check active and retained planning provenance and issue identity."""
+    revisions = _retained_revisions(ctx)
+    approvals, research_at_plan, declined_reuse = _replay(ctx, revisions)
+    reuse = _research_reuse(ctx, approvals)
+    issue = ctx.ticket.get("issue")
+    if (
+        issue is not None
+        and issue["approvedPlanRevision"] <= ctx.active_revision
+    ):
+        revisions.add(issue["approvedPlanRevision"])
+    for revision in sorted(revisions):
+        ctx.plan(revision)
+        approved_research = approvals.get(("research-approval", revision))
+        reused_from = (
+            None if revision in declined_reuse else reuse.get(revision)
+        )
+        if not approved_research and reused_from is None:
+            ctx.add(
+                ctx.plan_file(revision, _RESEARCH),
+                "",
+                f"plan revision {revision} lacks effective research approval",
+            )
+        for decision_index, approved_plan in approvals.get(
+            ("plan-approval", revision), []
+        ):
+            available_research = research_at_plan[decision_index]
+            if (
+                revision in available_research
+                or reused_from in available_research
+            ):
+                ctx.approved_plans.setdefault(revision, []).append(
+                    approved_plan
+                )
+            else:
+                ctx.add(
+                    "ticket.json",
+                    f"/decisions/{decision_index}",
+                    "effective research approval must precede plan approval",
+                )
+    if issue is not None:
+        _check_issue(ctx, issue)
+
+
+def _check_issue(ctx: TicketContext, issue: dict[str, Any]) -> None:
+    expected = f"{issue['number']:03d}-{ctx.ticket['slug']}"
+    if issue["directory"] != expected or ctx.directory.name != expected:
+        ctx.add(
+            "ticket.json",
+            "/issue/directory",
+            f"published directory basename must be {expected!r}",
+        )
+    if issue["draftId"] != ctx.ticket_id:
+        ctx.add(
+            "ticket.json",
+            "/issue/draftId",
+            f"expected original draft ID {ctx.ticket_id!r}",
+        )
+    revision = issue["approvedPlanRevision"]
+    ctx.pin(
+        "ticket.json",
+        "/issue/approvedPlan",
+        issue["approvedPlan"],
+        revision=revision,
+    )
+    if revision not in ctx.approved_plans:
+        ctx.add(
+            "ticket.json",
+            "/issue/approvedPlanRevision",
+            f"publication revision {revision} lacks effective plan approval",
+        )
+    elif issue["approvedPlan"] not in ctx.approved_plans[revision]:
+        ctx.add(
+            "ticket.json",
+            "/issue/approvedPlan",
+            "issue must retain the original approved plan.md pin",
+        )

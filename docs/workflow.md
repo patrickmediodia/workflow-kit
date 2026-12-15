@@ -22,6 +22,44 @@ earlier attempts. A plan revision alone does not start a new attempt.
 New tickets can opt into the [structured ticket contract v1](../workflows/software-development/schemas/v1/README.md)
 for stage inputs and evidence formats.
 
+### Validate one structured ticket
+
+Pass the directory containing a v1 `ticket.json` to the offline validator.
+
+```sh
+workflow validate TICKET_DIR
+```
+
+A planning handoff supplies all six JSON planning files, effective research
+approval and `plan.md`. Later records are checked when present. The command
+exits 0 for valid inputs, 1 for invalid or unverifiable inputs, and 2 for a
+command usage error. Failures appear on stderr as
+`relative/path.json#/json/pointer: reason`, ordered by path and JSON Pointer.
+The command reads the selected directory directly and checks a published
+ticket's padded issue number and slug in its basename.
+
+Retain the original planning files and rendered plan for each earlier
+revision at `history/<revision>/`, using their original relative paths.
+Keep stage attempts at their original paths and leave each existing decision
+in order. Use ticket-scoped SHA-256 pins for the exact retained file bytes.
+Commit-backed pins require the relevant objects in local Git. A historical
+ticket-scoped reference finds the ticket by its stable ID in that commit.
+Repository-scoped references start at the repository root. A missing blob
+fails validation where it was cited.
+
+To carry an effective research approval into a new plan revision, add an
+entry to `history/reuse.json` with `ticketId`, `path` set to
+`plan/research.json`, `sourceRevision`, `targetRevision`, `sourceSha256`
+and `targetSha256`. The file contains `schemaVersion: 1` and one
+`entries` array. The records must be equal after ignoring their top-level
+`planRevision` fields. This preserves the significance of array order even
+when both digests are updated. Implementation of the revised plan requires
+its own effective plan approval.
+
+Validation reads data and checks local evidence. A passing validation can
+include failed checks or pending decisions. Readiness continues to use
+explicit `completedSteps`.
+
 **Bootstrap exception.** [Ticket 001](../tickets/001-document-workflow/plan.md)
 is a manual documentation example. Its planning handoff has no recorded formal
 approval. Future tickets must follow the approval gates below.
