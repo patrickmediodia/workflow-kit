@@ -1,0 +1,20 @@
+[
+  {
+    "id": "US-001",
+    "role": "contributor",
+    "goal": "to find a ticket by number and subject",
+    "benefit": "I can resume work from a checkout"
+  },
+  {
+    "id": "US-002",
+    "role": "reviewer",
+    "goal": "to find each stage’s attempts in order",
+    "benefit": "I can trace changes across retries"
+  },
+  {
+    "id": "US-003",
+    "role": "maintainer",
+    "goal": "to follow current links and recover historical evidence",
+    "benefit": "I can verify earlier decisions"
+  }
+]

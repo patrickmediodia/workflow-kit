@@ -1,0 +1,19 @@
+{
+  "planRevision": 2,
+  "changeTypes": [
+    "Ticket migration",
+    "Documentation"
+  ],
+  "compatibility": "Existing bookmarks and scripts that depend on old paths may break.",
+  "affectedConsumers": [
+    "Contributors",
+    "Reviewers",
+    "Maintainers",
+    "External scripts"
+  ],
+  "riskLevel": "elevated",
+  "recommendedProfile": "elevated",
+  "rationale": "A stale link can hide evidence and editing a frozen report invalidates its digest.",
+  "mitigation": "Publish both maps and the pinned tree. Compare inventories and evidence hashes and independently review the migration.",
+  "reversibility": "Revert moves and reference edits together."
+}

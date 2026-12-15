@@ -1,0 +1,26 @@
+{
+  "planRevision": 2,
+  "status": "The product owner chose option A and approved the combined migration in revision 2.",
+  "sources": [
+    {
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/de3f63e5310e15964b0a4f17b80501ff142dd623/docs/roadmap.md",
+      "finding": "M3 starts with stable issue numbers and descriptive ticket directories."
+    },
+    {
+      "url": "https://github.com/patrickmediodia/workflow-kit/tree/de3f63e5310e15964b0a4f17b80501ff142dd623/tickets",
+      "finding": "Seven tickets contain 128 files. Eleven implementation summaries and 50 files in 11 review directories change paths inside their tickets. The other 67 keep their relative paths."
+    },
+    {
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/de3f63e5310e15964b0a4f17b80501ff142dd623/tickets/005/review/attempt-2/synthesis.json",
+      "finding": "The synthesis records report digests. Historical evidence must survive the move byte-for-byte."
+    }
+  ],
+  "options": [
+    {
+      "question": "When should attempts move?",
+      "recommended": "Move them with the directories so live references change once.",
+      "alternative": "Separate changes would narrow each diff but revisit the same references."
+    }
+  ],
+  "decision": "Revision 2 extends the review migration to implementation summaries and sets the stage-first convention for future attempts in every stage. The tables in plan.md identify historical exceptions."
+}

@@ -1,0 +1,82 @@
+{
+  "id": "017",
+  "title": "Give tickets descriptive names and group attempts by stage",
+  "issueUrl": "https://github.com/patrickmediodia/workflow-kit/issues/17",
+  "workflow": "software-development",
+  "workflowVersion": null,
+  "approvals": [
+    {
+      "stage": "plan",
+      "actor": "product owner",
+      "subject": "research direction",
+      "decision": "approved",
+      "path": "plan/research.json"
+    },
+    {
+      "stage": "plan",
+      "actor": "product owner",
+      "revision": 2,
+      "decision": "approved",
+      "date": "2026-12-15"
+    }
+  ],
+  "history": [
+    {
+      "stage": "plan",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "Directory research and planning",
+      "provider": "OpenAI",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    },
+    {
+      "stage": "plan",
+      "event": "research-approved",
+      "actor": "product owner",
+      "path": "plan/research.json",
+      "note": "Combine descriptive ticket names and attempt moves in one migration."
+    },
+    {
+      "stage": "plan",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "Plan revision 2",
+      "provider": "OpenAI",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    },
+    {
+      "stage": "plan",
+      "event": "plan-approved",
+      "actor": "product owner",
+      "revision": 2,
+      "path": "plan.md",
+      "note": "Issue creation and implementation only. Merge requires separate approval."
+    },
+    {
+      "stage": "plan",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "Issue publication",
+      "provider": "OpenAI",
+      "model": "gpt-6.2-sol",
+      "effort": "low"
+    },
+    {
+      "stage": "plan",
+      "event": "issue-created",
+      "actor": "publication worker",
+      "path": "https://github.com/patrickmediodia/workflow-kit/issues/17"
+    },
+    {
+      "stage": "plan",
+      "event": "worker-settings-verified",
+      "actor": "main session",
+      "step": "Planning ticket handoff",
+      "provider": "OpenAI",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
+  ]
+}
