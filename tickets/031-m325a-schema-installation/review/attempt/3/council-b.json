@@ -1,0 +1,135 @@
+{
+  "issue": 31,
+  "attempt": 3,
+  "role": "Independent council reviewer 2",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousImplementation": "466c6f5a5b2db1882aeffa051869acd06fd0b214",
+  "reviewedHead": "733d451fbf9d6a369f4066ab9c96c83eadc07eb4",
+  "verdict": "changes requested",
+  "reviewer": {
+    "identity": "Lovelace",
+    "session": "01a2800f-b8e4-7af0-a4ad-b99177b7e344",
+    "turn": "01a2800f-ba96-7f50-91bd-bc9919b72cb8",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verifiedFrom": "Live rollout session_meta and active turn_context for /root/a3_council2.",
+    "sessionStartUtc": "2026-12-16T18:14:04.167Z",
+    "turnContextUtc": "2026-12-16T18:14:04.659Z",
+    "checkpointUtc": "2026-12-16T18:21:32.242920+00:00",
+    "elapsedSecondsAtCheckpoint": 448.076,
+    "tokenCheckpointUtc": "2026-12-16T18:21:25.022Z",
+    "reportedSessionTokenUsageAtCheckpoint": {
+      "input_tokens": 1718138,
+      "cached_input_tokens": 1617994,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 19199,
+      "reasoning_output_tokens": 5236,
+      "total_tokens": 1737337
+    },
+    "cost": "unavailable"
+  },
+  "binding": "Checked the merge base and commit introducing the attempt 3 brief. Read trusted AGENTS.md, docs/workflow.md and docs/design.md, the approved plan and approval, both attempt 3 handoff records, and the attempt 2 synthesis. The five retained attempt 2 report hashes match the independently bound synthesis. Reviewed the base-to-head and previous-to-head diffs. Used private disposable clones and separate installs.",
+  "inputSha256": {
+    "plan.md": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "review/attempt/3/brief.md": "44b73d0352b48f613315aacf40324ec6bd9a11b8696c18f7094d6bc9c39c1baa",
+    "implement/attempt/3/summary.json": "92076245fff29343b68b000b9a4746691d47af79fa945ccdbe491a07a0ff6252",
+    "implement/attempt/3/self-review.json": "0a1434437d28266df04aedb32efd5eff3f414741cbb8f77fd3cc4109efa92ee5",
+    "review/attempt/2/synthesis.json": "dadda8116b14e3377b751cc264133faa66d4586d966490c45b95db78da3be2ec"
+  },
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "A checkout configured with core.symlinks=false before checkout supplied an editable install, a clean direct wheel and a clean sdist. Rebuilt a second wheel solely from the unpacked sdist with the original build checkout moved away. The editable resources and all three archives have the same 17 filenames, file bytes and distinct IDs, and the same 80 relative references as the canonical trusted Git blobs. No symlinks under src or workflows, former src schema files or duplicate archive members. Distribution name, version, Python floor, script entry point and uv.lock are unchanged.",
+      "reproduction": "Run uv sync --offline --locked --python 3.14 and uv build --offline --python 3.14 --wheel and --sdist from fresh source, rebuild from the unpacked sdist and compare each archive member and editable resource directly to git show BASE:workflows/software-development/schemas/v1/<filename>. Run installed workflow --version outside the checkout and print both module __file__ values.",
+      "gaps": []
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "In separate processes outside the checkout, both wheels and the editable script initially validated the same draft silently. Adding a title const to canonical ticket.schema.json yielded one exact stderr pointer and exit 1 from editable, while both wheels remained silent exit 0. Restoring the original bytes returned editable to silent exit 0 without reinstalling. Both wheel module origins resolve inside their respective independent environments, and both wheels validated from elsewhere while the source checkout was moved out of its build path.",
+      "reproduction": "For direct and rebuilt wheels separately, provision runtime-only locked dependencies with uv sync --offline --locked --no-dev --no-install-project. Install each wheel with uv pip install --offline --no-deps in its own environment. Add properties.title.const='Independent editable probe' to the canonical file temporarily and compare each workflow validate draft before, during and after the edit.",
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "outcome": "fail",
+      "evidence": "The committed suite covers generic import isolation, lexical scopes in contains and two unevaluated annotations, two dynamic caller overrides, static resolution of dynamic anchors, normal HTTPS/CoAP/S3 references, URI/date-time formats, used and unused bad fragments, escaped pointers and exact numeric behavior. All passed. F-001 then selected the wrong local schema with a valid relative path under guarded offline validation. Absolute dot-segment and rootless controls exposed two more URI resolution errors in the same helper.",
+      "reproduction": "See F-001. Both reference keywords report a clean preflight and apply the string schema instead of the integer schema with the double-slash relative reference. A direct double-slash absolute URI selects the expected schema.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "outcome": "fail",
+      "evidence": "Focused tests pass for isolated inventory and parsing faults, the prior five bad member reads, lone-surrogate static-anchor encoding, format loss, invalid draft precedence and recovery. F-002 throws from actual resource discovery before the registry's read handlers can run.",
+      "reproduction": "See F-002. Both APIs raise FileNotFoundError with an absolute archive path when the workflow's ZIP becomes unavailable after importing contracts and before first preflight. With the valid ZIP present, the same malformed ticket produces an ordinary ticket-relative error.",
+      "gaps": []
+    },
+    {
+      "id": "AC-005",
+      "outcome": "fail",
+      "evidence": "A guarded cross-version capture of 158 invocations matched byte-for-byte for ordered Python diagnostics and CLI exits, stdout and stderr. It reused the trusted matrix and comparisons covered nine stages, 43 structural faults, 13 semantic faults, eight planning-pin combinations, absent unpinned plan.md, status, next, graph and a usage error. File snapshots were unchanged during validation. Installed smoke checks also passed across editable, direct wheel and rebuilt wheel for missing synthesis, recovery, unchanged readiness and usage. F-002 still causes the real installed CLI to emit a traceback and an absolute machine path, despite exit 1.",
+      "reproduction": "Use trusted tests/test_validation_matrix.py materialization and intercept its CliRunner calls to capture ordered output and invoke both Python APIs on the same pinned input. See F-002 for the failing installation case in the installed CLI.",
+      "gaps": [
+        "The planned independent V-005 worker must repeat its full distribution and historical verification against the approved candidate."
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "criteria": [
+        "AC-003"
+      ],
+      "disposition": "confirmed, blocking",
+      "location": "src/workflow_kit/schema_registry.py:346",
+      "problem": "The lexical join uses urllib.parse.urljoin with an HTTPS placeholder. Relative path merging drops an empty path segment and can route both reference keywords to a different registered schema while preflight succeeds. The absolute-reference shortcut also leaves dot segments unresolved.",
+      "reproduction": [
+        "Register Draft 2020-12 roots with matching filenames and IDs under https://example.invalid/. Give root.schema.json ID https://example.invalid/root.json and the only applicator $ref: base//value.json#slot. In two other registered roots, use IDs https://example.invalid/base//value.json (type integer) and https://example.invalid/base/value.json (type string). Give each root $dynamicAnchor: slot. Repeat with $dynamicRef replacing $ref.",
+        "Guard socket.socket. SchemaRegistry.load returns no diagnostics for either keyword. check('root', 'record.json', 1) yields record.json#: type: 1 is not of type 'string' and the string 'one' passes. The direct absolute reference https://example.invalid/base//value.json#slot passes 1 and rejects 'one' for both keywords.",
+        "Both keywords also fail preflight with https://example.invalid/other/../base//value.json#slot even when the normalized target is registered. As a separate control, a sibling value.json#slot under widget:schemas/root.json fails to target a registered widget:schemas/value.json; a widget:/schemas/ pair passes."
+      ],
+      "expected": "URI reference resolution preserves the empty segment, removes dot segments according to RFC 3986 and uses the matching local resource. The relative and equivalent absolute forms must accept the integer and reject the string, for each keyword.",
+      "standards": [
+        "https://json-schema.org/draft/2020-12/json-schema-core#section-8.2.3",
+        "https://json-schema.org/draft/2020-12/json-schema-core#section-9.2",
+        "https://www.rfc-editor.org/rfc/rfc3986.html#section-5.2.2",
+        "https://www.rfc-editor.org/rfc/rfc3986.html#section-5.2.4"
+      ]
+    },
+    {
+      "id": "F-002",
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "disposition": "confirmed, blocking",
+      "location": "workflows/software-development/contracts.py:44",
+      "problem": "The first importlib.resources.files call opens the workflow's ZIP before SchemaRegistry.load receives a Traversable. If that file becomes unavailable between importing the workflow module and first validation, FileNotFoundError escapes both Python entry points and the CLI.",
+      "reproduction": [
+        "In a private checkout, install the direct wheel. Copy the workflow package members byte-for-byte from the wheel to a separate ZIP. Put that ZIP first on PYTHONPATH while using the separately installed engine and console script. Import workflow_kit_software_development.contracts and confirm its __file__ points into the ZIP. Before the first registry call, temporarily rename the ZIP aside.",
+        "Call validate_planning and validate_ticket on a directory containing malformed ticket.json. Both throw FileNotFoundError with the absolute archive name. Without the rename, each returns the same ordinary invalid ticket JSON diagnostic.",
+        "Use a sitecustomize bootstrap to do exactly the same import and rename before calling the real workflow executable. workflow validate exits 1 with empty stdout and a 129-line Rich traceback on stderr, including the absolute archive path. Restore the ZIP and run the installed CLI against the healthy draft. It returns 0 with empty stdout and stderr."
+      ],
+      "expected": "A package-relative installation diagnostic from both APIs and the CLI before either reads ticket data. A restored archive can be used successfully. The narrower bad-member controls should continue to report the exact schema basename and malformed JSON should retain its distinct diagnostic."
+    }
+  ],
+  "checks": [
+    "Fedora Linux x86_64 with CPython 3.14.10 and uv 0.13.12, using locked offline runtime, dev dependencies and the primed cache for setuptools 84.2.1.",
+    "git diff --check passed for the frozen revisions. uv run --offline --locked ruff format --check . passed (74 files). uv run --offline --locked ruff check . passed. uv run --offline --locked python scripts/check_types.py passed (27 files).",
+    "A disposable unimported workflow module with should_be_text: str = 17 made the strict wrapper return 1 and report the intended assignment error.",
+    "uv run --offline --locked pytest passed all 435 tests in 59.24 seconds. The explicit schema registry, installation and ticket validation subset passed 80 tests in 18.66 seconds.",
+    "An independent raw baseline comparison of 158 invocations used identical serialized captures (SHA-256 02ff699d7e76a86237757cef796a78ec3035a964750255c98e9e9a06de9b64cd). This harness has its own serialization and did not use the brief's retained raw capture.",
+    "package-src/.venv guarded CLI missing synthesis, readiness, usage and recovery pass",
+    "direct-env guarded CLI missing synthesis, readiness, usage and recovery pass",
+    "rebuilt-env guarded CLI missing synthesis, readiness, usage and recovery pass"
+  ],
+  "gaps": [
+    "Independent V-005, hosted Ubuntu 26.04 cold-cache jobs, specialist verdicts, synthesis, final classification, the human review artifact and the human merge decision are separate requirements. Local evidence here covers Fedora x86_64. Windows and macOS were untested."
+  ],
+  "decision": "Changes requested. The frozen third attempt has two confirmed blockers. Apply the trusted council attempt cap and escalate the remaining issues to the designated human."
+}

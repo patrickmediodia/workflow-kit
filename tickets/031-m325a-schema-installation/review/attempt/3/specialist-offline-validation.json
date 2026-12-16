@@ -1,0 +1,210 @@
+{
+  "issue": 31,
+  "attempt": 3,
+  "role": "Offline validation specialist",
+  "scope": "AC-003 through AC-005, generic offline schema resolution, eager v1 installation checks, failure recovery, and representative #27 compatibility.",
+  "baseCommit": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "reviewedCommit": "733d451fbf9d6a369f4066ab9c96c83eadc07eb4",
+  "previousImplementation": "466c6f5a5b2db1882aeffa051869acd06fd0b214",
+  "planRevision": 1,
+  "planPath": "tickets/031-m325a-schema-installation/plan.md",
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "verdict": "changes requested",
+  "settings": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "session": "01a28016-19b0-72b0-a02c-39970e2e3356",
+    "turn": "01a28016-1b89-7491-9fab-779c6067b156",
+    "verification": "Read this worker's live session_meta and active turn_context, matched the record to CODEX_THREAD_ID and confirmed the parent and specialist dispatch identity."
+  },
+  "checkpointUtc": "2026-12-16T18:25:29.106069+00:00",
+  "elapsedSecondsAtReport": 266.341,
+  "elapsedMeasurement": "Wall clock from the live active turn_context to report generation.",
+  "tokenCheckpointUtc": "2026-12-16T18:24:19.335Z",
+  "reportedTokenUsageAtCheckpoint": {
+    "input_tokens": 986203,
+    "cached_input_tokens": 932235,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 7676,
+    "reasoning_output_tokens": 2134,
+    "total_tokens": 993879
+  },
+  "tokenUsageMeasurement": "Latest reported cumulative token checkpoint of this fresh session.",
+  "cost": "unavailable",
+  "binding": {
+    "trustedPolicy": [
+      "AGENTS.md",
+      "docs/workflow.md"
+    ],
+    "verified": "The supplied base is the merge base. The frozen head is the commit introducing the attempt-3 brief. Verified the approved plan digest, the attempt-2 offline report digest and the attempt-2 synthesis digest, and read the attempt-3 implementation and self-review handoffs.",
+    "boundary": "Canonical schema tree, example inputs and trusted workflow policy match the base. Scope review used only the frozen sources, original earlier evidence and private execution."
+  },
+  "environment": {
+    "python": "CPython 3.14.10",
+    "platform": "Fedora Linux 42 x86_64",
+    "uv": "0.13.12",
+    "jsonschema": "4.26.0",
+    "referencing": "0.37.0",
+    "setup": "Private detached frozen checkout with core.symlinks=false and a separate trusted baseline with functional symlinks. Prepared environments from the primed locked offline cache. Built a direct wheel and ran the preflight finding with that wheel's directly unpacked modules first on PYTHONPATH ahead of the editable installation. All probes and data are private.",
+    "guards": "Independent generic, ZIP, wheel-resource and compatibility probes deny Python socket audit events. Runtime verification disables Git transports with GIT_ALLOW_PROTOCOL set to an empty string. The prior ZIP probe also denies access to the invalid ticket.json until installation validation finishes."
+  },
+  "criteria": [
+    {
+      "id": "AC-003",
+      "outcome": "fail",
+      "evidence": [
+        "The prior independent generic probe passed format checks with escaped pointers, nested IDs, precise native floats and extreme decimals, static references to dynamic anchors, eager missing and non-schema target checks and isolation from ticket code.",
+        "The same probe showed the prior simple relative CoAP and S3 cases now pass. The committed suite passed the contains and allOf lexical-scope cases, caller override fragment and sibling-reference cases, and escaped valid astral-anchor control.",
+        "OV3-001. Across HTTPS, CoAP and S3, relative paths with an empty interior path segment resolve to a different local resource for both reference keywords, silently reversing accepted and rejected values. With that different resource absent, the same valid reference is rejected even though the correct target is available.",
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/prior-registry.log",
+          "sha256": "cbc77aa08b2e7ad2e82c268512b689d72161cab4c0bbc79722b2fffa0ce9b7ef"
+        },
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/uri-probe.py",
+          "sha256": "3a38a44acadc7f25138e77c19c7fb69cc6f97ff3e85e4790ac42b1e103962fd7"
+        },
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/uri-probe.log",
+          "sha256": "f3c8b1f3ef78698120f7a198c38057797145b39b044b81818bd8344d61c6619c"
+        }
+      ],
+      "reproduction": "From the report directory run checkout/.venv/bin/python prior-registry.py and checkout/.venv/bin/python uri-probe.py.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "outcome": "fail",
+      "evidence": [
+        "The committed installation suite passed missing, extra, duplicate, unreadable, decode, invalid schema and dialect, ID, missing-format and normal reference fault tests. It covers unused synthesis, malformed JSON, duplicate ZIP files, password-required ZIP entries, surrogate diagnostics and precedence over invalid ticket reads.",
+        "The independent actual ZIP imports produced exactly one relative unreadable-resource diagnostic from both APIs and the real executable for corrupt DEFLATE, LZMA and Zstandard and an unsupported compression method. There were no tracebacks or private paths. During damage status, next and graph matched their healthy controls. Restoration validated successfully without changing ticket bytes.",
+        "OV3-001. A complete copy of the direct wheel with a broken reference in the unused synthesis schema returned empty results from both Python APIs. The control with an absolute reference to the same missing resource correctly returned the relative location, as did the control with the unrelated single-slash resource removed.",
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/prior-archive.log",
+          "sha256": "fa3a0226a30ad67e44289dfae4ff0c7f16b1f9d0e5ea9d99183cc00e1627eb1c"
+        },
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/uri-preflight-probe.py",
+          "sha256": "3b77804baa8f023264e97ee6b511381f9fa0026ad28547a0986b94c435cb1a6d"
+        },
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/uri-preflight-probe.log",
+          "sha256": "127c1855896c164d9e39f64a045295e8a045d16b5a9529458ec5be835d954c02"
+        }
+      ],
+      "reproduction": "From the report directory run checkout/.venv/bin/python prior-archive.py . and checkout/.venv/bin/python uri-preflight-probe.py. The wheel probe creates a fresh uri-preflight directory. Use a fresh private working directory with the same checkout, dist and script for another run.",
+      "gaps": []
+    },
+    {
+      "id": "AC-005",
+      "outcome": "fail",
+      "evidence": [
+        "Trusted base and frozen head matched byte for byte across the nine lifecycle overlays with real local Git pins, removing and restoring a retained plan, absent unpinned rendered plan, independent workflowVersion and schemaVersion changes, status, next, graph and usage. Each capture compared both API results and real CLI exit, stdout and stderr and checked input bytes.",
+        "The full committed test suite passed, including the 43 structural and 13 semantic cases and the direct-wheel lifecycle test.",
+        "OV3-001. The real CLI ran with the malformed wheel schema set and a valid draft, and returned silent exit 0 instead of the installation diagnostic on stderr and exit 1. The control with the missing correct target spelled absolutely returned exit 1 with exact stderr. Restoring the wheel resource restored the healthy run.",
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/base-compat.json",
+          "sha256": "afaf1f9ed51206844edfc3d90b041c8381a2b0584dec21b6eacc6b8a8d596aef"
+        },
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/candidate-compat.json",
+          "sha256": "afaf1f9ed51206844edfc3d90b041c8381a2b0584dec21b6eacc6b8a8d596aef"
+        },
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/uri-preflight-probe.py",
+          "sha256": "3b77804baa8f023264e97ee6b511381f9fa0026ad28547a0986b94c435cb1a6d"
+        },
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/uri-preflight-probe.log",
+          "sha256": "127c1855896c164d9e39f64a045295e8a045d16b5a9529458ec5be835d954c02"
+        }
+      ],
+      "reproduction": "After the ZIP probe prepares the CLI socket guard, run base/.venv/bin/python prior-compat.py base checkout > base-compat.json and checkout/.venv/bin/python prior-compat.py base checkout > candidate-compat.json. Run cmp base-compat.json candidate-compat.json. Use the wheel probe for the failure.",
+      "gaps": [
+        "This representative previous specialist capture is smaller than the final V-005 raw comparison and has its own expected checksum."
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "OV3-001",
+      "severity": "medium",
+      "blocking": true,
+      "criteria": [
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ],
+      "title": "Relative URI references can select a different local schema by collapsing an empty path segment",
+      "location": "src/workflow_kit/schema_registry.py:354",
+      "observed": "For base https://example.invalid/schema/entry, nested//field#value resolves to the resource registered at https://example.invalid/schema/nested/field. The test's double-slash resource requires an integer and the single-slash resource requires a string. An integer is rejected and a string passes. With only the correct double-slash resource loaded, preflight wrongly fails as unresolved. The absolute reference to the double-slash resource is a passing control. The same observations reproduce for $ref and $dynamicRef, and for CoAP and S3.",
+      "installedImpact": "Keeping the v1 filenames, root IDs and dialect intact, add an unused relative reference to nested//field#value in synthesis.schema.json and register only the unrelated nested/field resource. Both public APIs report no errors and workflow validate exits 0 for a valid draft, despite the unresolvable reference in the complete set. Spelling the missing target absolutely or removing the unrelated resource produces the expected relative diagnostic.",
+      "cause": "The hierarchical branch delegates to urllib.parse.urljoin with an HTTPS placeholder. Its relative-path merge drops empty interior segments, changing nested//field into nested/field. The resulting URI is installed as the schema's reference and used for both eager checks and runtime validation.",
+      "expected": "Preserve empty path segments during URI reference resolution. A reference to nested//field resolves to that resource when loaded. If it is absent, eagerly report an unresolved reference at the referring keyword even when nested/field is loaded.",
+      "references": [
+        "RFC 3986 sections 3.3, 5.2.3 and 5.2.4",
+        "Draft 2020-12 Core sections 8.2.3.1 and 8.2.3.2"
+      ],
+      "reproduction": "Run checkout/.venv/bin/python uri-probe.py and checkout/.venv/bin/python uri-preflight-probe.py from the private report directory. The first is a two-resource minimum with an optional third resource, and the second modifies only one schema in a private unpacked wheel.",
+      "evidence": [
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/uri-probe.py",
+          "sha256": "3a38a44acadc7f25138e77c19c7fb69cc6f97ff3e85e4790ac42b1e103962fd7"
+        },
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/uri-probe.log",
+          "sha256": "f3c8b1f3ef78698120f7a198c38057797145b39b044b81818bd8344d61c6619c"
+        },
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/uri-preflight-probe.py",
+          "sha256": "3b77804baa8f023264e97ee6b511381f9fa0026ad28547a0986b94c435cb1a6d"
+        },
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/uri-preflight-probe.log",
+          "sha256": "127c1855896c164d9e39f64a045295e8a045d16b5a9529458ec5be835d954c02"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "git diff --check 908d87d721f754d09f78ff7a9e10ff742b0a77f3 733d451fbf9d6a369f4066ab9c96c83eadc07eb4",
+      "result": "Passed."
+    },
+    {
+      "command": "uv run --offline --locked ruff format --check . && uv run --offline --locked ruff check . && uv run --offline --locked python scripts/check_types.py",
+      "result": "Passed. 74 files formatted, no lint violations, strict mypy passed for 27 source files.",
+      "evidence": {
+        "path": "/tmp/wk31-a3-offline-review.B2IwI8/static.log",
+        "sha256": "b9a1a6e3fefd6b984ae2b46008874c4b17522a16c131c1e5eb63ceeada2d9f06"
+      }
+    },
+    {
+      "command": "GIT_ALLOW_PROTOCOL= uv run --offline --locked pytest --basetemp ../pytest-all",
+      "result": "435 passed in 59.68 seconds.",
+      "evidence": {
+        "path": "/tmp/wk31-a3-offline-review.B2IwI8/pytest-all.log",
+        "sha256": "833799c0b2e2ef89085b7b4f349744b9867e3c6ec6a963502b65f15ef8ffdec7"
+      }
+    },
+    {
+      "command": "uv build --offline --wheel --python 3.14 --out-dir ../dist followed by checkout/.venv/bin/python inventory-check.py from the private report directory",
+      "result": "Direct wheel built successfully. All 17 filenames, byte streams and IDs and all 80 relative references matched the trusted base and the canonical checkout.",
+      "evidence": [
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/build-wheel.log",
+          "sha256": "f760da9fd41970328019dd2134ec9041c608d9cc1e05923fc40a16823da75954"
+        },
+        {
+          "path": "/tmp/wk31-a3-offline-review.B2IwI8/inventory-check.log",
+          "sha256": "63ced3731b5ae78aca75f119f6046087327512e34dba0b4918cff418c1533648"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "AC-001 and AC-002 belong to the packaging specialist. Renewed full installed V-005 including the full raw compatibility capture and hosted Ubuntu 26.04 cold-cache checks are separate from this report.",
+    "Independent synthesis and human escalation remain pending. The trusted policy and approved plan cap automatic review rework at three attempts."
+  ]
+}

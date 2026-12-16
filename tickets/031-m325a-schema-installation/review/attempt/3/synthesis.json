@@ -1,0 +1,205 @@
+{
+  "issue": 31,
+  "attempt": 3,
+  "role": "Independent synthesis",
+  "synthesizer": {
+    "session": "01a28016-d115-7373-a6d9-195f1c29d9d0",
+    "turn": "01a28016-d2bc-7dd0-802d-23b470a54924",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "verifiedFrom": "Live rollout session_meta and turn_context",
+    "checkpointUtc": "2026-12-16T18:26:05.811092+00:00",
+    "elapsedSecondsAtCheckpoint": 256.71,
+    "tokenCheckpointUtc": "2026-12-16T18:26:01.451Z",
+    "tokenUsageAtCheckpoint": {
+      "input_tokens": 1019420,
+      "cached_input_tokens": 978660,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 7125,
+      "reasoning_output_tokens": 136,
+      "total_tokens": 1026545
+    },
+    "cost": "unavailable"
+  },
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "reviewedHead": "733d451fbf9d6a369f4066ab9c96c83eadc07eb4",
+  "previousImplementation": "466c6f5a5b2db1882aeffa051869acd06fd0b214",
+  "inputSha256": {
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "review/attempt/2/synthesis.json": "dadda8116b14e3377b751cc264133faa66d4586d966490c45b95db78da3be2ec",
+    "review/attempt/3/brief.md": "44b73d0352b48f613315aacf40324ec6bd9a11b8696c18f7094d6bc9c39c1baa",
+    "implement/attempt/3/summary.json": "92076245fff29343b68b000b9a4746691d47af79fa945ccdbe491a07a0ff6252",
+    "implement/attempt/3/self-review.json": "0a1434437d28266df04aedb32efd5eff3f414741cbb8f77fd3cc4109efa92ee5"
+  },
+  "reports": [
+    {
+      "file": "council-a.json",
+      "session": "01a2800f-970c-7440-a3fb-e2cd233e3326",
+      "role": "Independent council reviewer 1",
+      "verdict": "changes requested",
+      "sha256": "d0023815f665c617c048f62cf96028ea3fc22dbe318e4f550221b91457ef07d7",
+      "criteria": {
+        "AC-001": "pass",
+        "AC-002": "pass",
+        "AC-003": "fail",
+        "AC-004": "fail",
+        "AC-005": "fail"
+      }
+    },
+    {
+      "file": "council-b.json",
+      "session": "01a2800f-b8e4-7af0-a4ad-b99177b7e344",
+      "role": "Independent council reviewer 2",
+      "verdict": "changes requested",
+      "sha256": "8e46476ad28fcb61a8937d96ca4ee98739205d72c592596f4f3733adc8a7e1f1",
+      "criteria": {
+        "AC-001": "pass",
+        "AC-002": "pass",
+        "AC-003": "fail",
+        "AC-004": "fail",
+        "AC-005": "fail"
+      }
+    },
+    {
+      "file": "council-c.json",
+      "session": "01a2800f-da56-7da0-83b0-8132e222fad5",
+      "role": "Independent council reviewer 3",
+      "verdict": "changes requested",
+      "sha256": "bd8264f230b35e423a3657c4fb2182f2c916293b17974825a31ef652873d3728",
+      "criteria": {
+        "AC-001": "pass",
+        "AC-002": "pass",
+        "AC-003": "fail",
+        "AC-004": "fail",
+        "AC-005": "fail"
+      }
+    },
+    {
+      "file": "specialist-packaging.json",
+      "session": "01a28015-7333-7f01-803f-9d2d403ffb64",
+      "role": "Packaging specialist",
+      "verdict": "approved",
+      "sha256": "957180c17044c3c11cc9d1b38913c3a57789e90bc1c1201e0cf602fc786a1f0a",
+      "criteria": {
+        "AC-001": "pass",
+        "AC-002": "pass",
+        "AC-003": "unverified",
+        "AC-004": "pass",
+        "AC-005": "pass"
+      }
+    },
+    {
+      "file": "specialist-offline-validation.json",
+      "session": "01a28016-19b0-72b0-a02c-39970e2e3356",
+      "role": "Offline validation specialist",
+      "verdict": "changes requested",
+      "sha256": "bfe6a4c047cfa0398a273b01e464b3046b30bd74964197d70e98b45da520fddc",
+      "criteria": {
+        "AC-003": "fail",
+        "AC-004": "fail",
+        "AC-005": "fail"
+      }
+    }
+  ],
+  "verdict": "changes requested",
+  "binding": "Verified the approved plan bytes, approval record, attempt 3 brief, handoff and self-review, previous synthesis and all six attempt 2 hashes from the handoff. Checked every supplied report against the freeze and each declared input digest. Matched distinct live rollout sessions and turns to OpenAI gpt-6.2-sol high for each reviewer. Report hashes identify original bytes.",
+  "decision": "Changes requested at attempt 3 of 3. Escalate to the designated human. Stop automatic rework and reclassification. The required three council approvals are absent. No change to scope, exception, extra attempt or merge is authorized by this synthesis.",
+  "checks": [
+    "git diff --check passed from trusted base and attempt 2 to the freeze. The tracked schema directory is unchanged from the trusted base. Ran checks in a private git archive of the frozen candidate, excluding untracked files and build output.",
+    "Linux x86_64, CPython 3.14.10, uv 0.13.12, UV_OFFLINE=1 with a prepared cache. uv sync --locked --python 3.14 and uv build --wheel --python 3.14 passed.",
+    "uv run --locked ruff format --check . passed for 74 files. uv run --locked ruff check . passed. uv run --locked python scripts/check_types.py passed for 27 files.",
+    "uv run --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py tests/test_ticket_validation.py passed 80 tests in 18.25 seconds. uv run --locked pytest passed 435 tests in 58.30 seconds.",
+    "Council A reports a guarded 166-observation capture matching the brief SHA-256 720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5. Separate 158-observation harnesses compare identical outputs within each harness. Their hashes use different serialization. Distribution, fault matrix, negative type probe and lifecycle evidence are attributed to the original reports. Synthesis did not independently repeat the full V-005 matrix.",
+    "Verified every packaging specialist evidence digest against the private logs, inventory and built artifacts. The original packaging report identifies the files and checks.",
+    "Verified all 21 packaging evidence files and 12 distinct offline specialist evidence files by SHA-256."
+  ],
+  "criteria": {
+    "AC-001": {
+      "outcome": "pass",
+      "evidence": "Council verified symlink-disabled editable, direct and sdist-rebuilt wheel installs with the canonical 17 schemas and 80 relative references intact."
+    },
+    "AC-002": {
+      "outcome": "pass",
+      "evidence": "Canonical edits and restoration were visible to new editable processes. Prior wheels stayed independent of the source."
+    },
+    "AC-003": {
+      "outcome": "fail",
+      "evidence": "An unrelated resource set silently validates against a different schema when a relative path contains an empty segment."
+    },
+    "AC-004": {
+      "outcome": "fail",
+      "evidence": "A broken unused reference can pass preflight. Archive acquisition and interrupted member reads can raise exceptions in both Python APIs."
+    },
+    "AC-005": {
+      "outcome": "fail",
+      "evidence": "Healthy compatibility and unrelated commands pass. The CLI can accept a broken installation, blame ticket data, print a traceback or report only an abort."
+    }
+  },
+  "coverage": [
+    "Attempt 2 lexical contains and allOf annotation cases now pass, including unevaluatedProperties and unevaluatedItems. Caller-selected dynamic anchors with internal and sibling references and exact static pointer controls also pass.",
+    "HTTPS, CoAP and S3 simple hierarchical cases pass. The placeholder scheme still permits path aliasing. The attempt 2 surrogate pointer diagnostic and astral control pass.",
+    "Malformed JSON stays distinct from DEFLATE, LZMA, Zstandard, unsupported method and password-required ZIP errors. These fixes cover the prior examples. Acquisition and EOF remain exposed."
+  ],
+  "findings": [
+    {
+      "sources": [
+        "C1-A3-001",
+        "Council 2 F-001",
+        "C3-A3-001",
+        "OV3-001"
+      ],
+      "criteria": [
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:346-356",
+      "disposition": "confirmed, blocking",
+      "reproduction": "With sockets blocked, register https://example.invalid/r and sibling IDs b//v (integer) and b/v (string), each with dynamic anchor slot. Both $ref and $dynamicRef to b//v#slot reject 1 and accept '1'. The absolute control accepts 1 and rejects '1'. The absolute other/../b//v variant fails preflight. Council C also demonstrates the empty segment in the base. In a private workflow package, add unused synthesis definitions for a single-slash values/item ID and a values//item reference. Both APIs and the real CLI pass a draft and blame ticket.json for malformed data. Using the equivalent absolute reference produces synthesis.schema.json#/$defs/probe/$ref: unresolved schema reference for both tickets. Both keywords also fail to resolve b/sibling under widget:schemas/r while the absolute target and widget:/schemas/r controls pass.",
+      "requiredOutcome": "Resolve both keywords and embedded IDs consistently, retaining empty segments and handling dot segments. Confirm equivalent forms, distinct neighbors and missing resources, including unused definitions, through preflight and validation."
+    },
+    {
+      "sources": [
+        "Council 2 F-002"
+      ],
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "location": "workflows/software-development/contracts.py:44",
+      "disposition": "confirmed, blocking",
+      "reproduction": "Import the workflow package from a private ZIP, then move the ZIP before the first registry call. Both APIs on a malformed ticket raise FileNotFoundError. The real editable executable with the same import and move in sitecustomize exits 1, stdout empty, stderr a traceback containing the absolute ZIP path. Restoring the ZIP permits silent draft success.",
+      "requiredOutcome": "Cover resource acquisition before directory enumeration. Return a deterministic relative installation diagnostic without exposing machine paths. Allow retry after restoration."
+    },
+    {
+      "sources": [
+        "C3-A3-002"
+      ],
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:272-285",
+      "disposition": "confirmed, blocking",
+      "reproduction": "Back a valid ZIP with BytesIO returning empty bytes only at the synthesis member data offset. Both APIs raise EOFError. The editable CLI using the same ZipPath exits 1 with empty stdout and only Aborted! on stderr. Re-enabling the stream restores the expected ticket JSON diagnostic.",
+      "requiredOutcome": "Report synthesis.schema.json#: cannot read schema file before reading ticket data, consistently through both APIs and stderr. Retain recovery and malformed JSON controls."
+    }
+  ],
+  "dissent": [
+    "All three council reviewers pass AC-001 and AC-002 and fail AC-003 through AC-005. The implementation self-review reports successful narrower controls. Passing those controls does not address the new examples.",
+    "These ZIP states are uncommon in unpacked installations. The plan requires diagnostics for unreadable resources and the brief expressly includes ZIP checks. Acquisition failure and member interruption occur at separate boundaries. Neither requires any ticket changes.",
+    "The unchanged 17 schemas pass normal validation. AC-003 also covers unrelated local schemas and AC-004 includes broken unused references. A valid sibling with a similar ID cannot substitute for an absent resource.",
+    "Packaging approved its defined scope and left AC-003 unverified. Its passing AC-004 and AC-005 evidence covers the committed archive cases and normal installed commands. The separate acquisition, EOF and unused-reference probes extend that sample and establish failures for the overall criteria. Preserve the original scoped verdict.",
+    "Offline validation requests changes on AC-003 through AC-005. OV3-001 independently reproduces the first group across HTTPS, CoAP and S3 and in an unpacked wheel. AC-001 and AC-002 were outside that review. Neither specialist claims the full independent V-005 replay. Confirm that separately before any future approval."
+  ],
+  "nextSteps": [
+    "Pause for a designated human decision. Keep all three attempts. The outstanding blockers, approval gaps and cap survive a change of revision.",
+    "Recommended option: return to planning for a deliberate revision with approved acceptance boundaries, a URI resolution conformance matrix and failure tests from resource acquisition through member decoding. This adds planning work but directly addresses recurring failures across attempts.",
+    "Alternative: approve a constrained architecture with explicit supported URI forms and resource providers. Reject unsupported cases deterministically. Such restrictions could weaken the approved generic local resolution and resource requirements and need explicit plan approval.",
+    "Alternative: explicitly authorize an additional bounded attempt under the existing criteria. It retains the current scope but targeted patches have repeatedly left adjacent cases uncovered. Specify the limit before resuming. No automatic fourth attempt.",
+    "Any substantive revision requires fresh independent verification and current council, specialist and synthesis evidence. Hosted Ubuntu 26.04 cold-cache checks, final independent classification, the review artifact, linked PR and separate human merge decision remain outstanding."
+  ]
+}

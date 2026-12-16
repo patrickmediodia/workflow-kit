@@ -1,0 +1,173 @@
+{
+  "issue": 31,
+  "reviewAttempt": 3,
+  "role": "Packaging specialist",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousReviewedHead": "466c6f5a5b2db1882aeffa051869acd06fd0b214",
+  "reviewedHead": "733d451fbf9d6a369f4066ab9c96c83eadc07eb4",
+  "verdict": "approved",
+  "scope": "AC-001, AC-002 and packaging portions of AC-004 and AC-005. The archive diagnostic recheck used the committed pytest regressions. The complete generic registry review, final independent V-005 replay and hosted CI are separate.",
+  "reviewer": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "session": "01a28015-7333-7f01-803f-9d2d403ffb64",
+    "turn": "01a28017-7cba-77a2-9f0d-0d648785c50c",
+    "verification": "Read the active rollout session metadata and turn context. Both the initial and resumed review turns used the verified model and effort.",
+    "checkpointUtc": "2026-12-16T18:25:18.323533+00:00",
+    "elapsedSecondsAtReport": 298.764,
+    "reportedTokenUsageAtCheckpoint": {
+      "input_tokens": 1052100,
+      "cached_input_tokens": 1001388,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 7744,
+      "reasoning_output_tokens": 657,
+      "total_tokens": 1059844
+    },
+    "usageCheckpointUtc": "2026-12-16T18:24:16.268Z",
+    "tokenBaseline": "Cumulative reported usage in this fresh review worker, including the resumed turn.",
+    "cost": "unavailable"
+  },
+  "environment": "Fedora Linux 42 x86_64, CPython 3.14.10, uv 0.13.12, setuptools 84.2.1. Used a private copy of the supplied populated uv cache, UV_OFFLINE=1, UV_LINK_MODE=copy, separate local installs, socket guards and GIT_ALLOW_PROTOCOL=file for the installed validation probe.",
+  "inputs": {
+    "brief": "tickets/031-m325a-schema-installation/review/attempt/3/brief.md",
+    "briefSha256": "44b73d0352b48f613315aacf40324ec6bd9a11b8696c18f7094d6bc9c39c1baa",
+    "implementation": "tickets/031-m325a-schema-installation/implement/attempt/3/summary.json",
+    "approval": "tickets/031-m325a-schema-installation/plan-approval.md",
+    "sourceReview": "Read the trusted base AGENTS.md and workflow, inspected the attempt-3 code diff and base-to-head packaging and CI changes, verified the approved plan digest and all six retained attempt-2 report hashes, and ran git diff --check. The lockfile, examples, workflow policy, validation matrix, and contract fixtures have identical base and head trees."
+  },
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "From a clean private clone with core.symlinks=false, built an editable environment, a direct wheel, an sdist, and a wheel rebuilt solely from the unpacked sdist while the original clone was moved aside. The canonical tree, all three archives, and all three installs each matched the trusted base's 17 schema names, raw file bytes, IDs, and 80 relative references. Both wheels contain 37 unique entries, the sdist contains 52 regular files, and the reviewed Git tree has no tracked symlinks or mirrored schema files. Import origins point to the canonical directories in the editable install and to each wheel's own site-packages directory."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Added a benign required field to the documented canonical ticket schema in the private clone. Fresh editable calls to both Python APIs and the installed workflow executable detected the new requirement without reinstalling. The two wheel environments retained all original schema digests and silently validated, including when the original sources were moved aside. Restoring the original schema bytes restored silent editable validation and preserved every copied draft input byte."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "unverified",
+      "evidence": "The locked focused suite and full suite passed, including registry tests. The complete generic Draft 2020-12 evaluation is assigned to the offline validation specialist."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "scope": "Packaging and installation diagnostics",
+      "evidence": "The committed installation suite passed all 29 cases. It exercises both public Python APIs and repeated CLI entry-point invocations, rejects any ticket read during installation preflight, checks stable relative diagnostics, and covers inventory faults, malformed JSON, missing package and contract modules, permission errors, and all five archive conditions. Every unreadable archive condition returns the same synthesis.schema.json-relative reason and recovers with the original archive. Malformed JSON retains its own diagnostic."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "scope": "Packaging and CLI behavior",
+      "evidence": "Editable, direct and rebuilt installations agree byte-for-byte on successful status, next and graph outputs and on explicit readiness. Both Python validation APIs passed a copied draft, the real CLI succeeded silently and missing its validation argument returned 2. Committed tests confirmed stderr-only failure, planning validation before an unpinned render exists, and identical readiness through unavailable-resource preflight and recovery. Full retained-history V-005 comparison is separately assigned."
+    }
+  ],
+  "findings": [],
+  "previousAttemptDisposition": [
+    {
+      "id": "PKG2-001",
+      "outcome": "pass in the committed regression suite",
+      "reproduction": "Use uv run --locked pytest -vv tests/test_schema_installation.py -k unreadable_compressed_schema_precedes_ticket_reads from a clean editable installation.",
+      "evidence": "The encrypted ZIP regression passed alongside the DEFLATE, LZMA, Zstandard and unsupported-method cases. The test uses the public APIs and CLI application, guards ticket reads, demands identical relative-only output plus exit 1, and confirms that restoring clean bytes recovers. Attempt 2 used a separate ZIP on PYTHONPATH. This review used the committed archive regression."
+    },
+    {
+      "id": "PKG-001",
+      "outcome": "pass in the committed regression suite",
+      "evidence": "The two missing-package and missing-contract-module preflight regressions pass."
+    },
+    {
+      "id": "PKG-002",
+      "outcome": "advisory documented",
+      "evidence": "Design guidance records the use of clean release builds because setuptools can retain stale build files. The independent build used clean inputs."
+    }
+  ],
+  "verification": [
+    {
+      "id": "V-001",
+      "outcome": "pass",
+      "commands": [
+        "git clone --no-local --no-checkout SOURCE PRIVATE_CLONE",
+        "git config core.symlinks false",
+        "git checkout --detach 733d451fbf9d6a369f4066ab9c96c83eadc07eb4",
+        "uv sync --locked --python 3.14 with UV_OFFLINE=1",
+        "uv build --wheel --python 3.14 --out-dir DIRECT with UV_OFFLINE=1",
+        "uv build --sdist --python 3.14 --out-dir SDIST with UV_OFFLINE=1",
+        "tar -xzf SDIST/workflow_kit-*.tar.gz -C EXTRACTED",
+        "Move original clone off its path and run uv build --wheel --python 3.14 --out-dir REBUILT from the unpacked sdist with UV_OFFLINE=1",
+        "In each wheel environment use UV_PROJECT_ENVIRONMENT=MODE_ENV uv sync --locked --python 3.14 --no-dev --no-install-project and uv pip install --offline --no-deps --python MODE_ENV/bin/python MODE_WHEEL",
+        "python3 review_installation.py from the private review directory"
+      ],
+      "evidence": [
+        "inventory.json",
+        "inventory-and-edit.log",
+        "review_installation.py",
+        "guard/sitecustomize.py"
+      ]
+    },
+    {
+      "id": "V-003",
+      "outcome": "pass for committed installation and CLI tests",
+      "commands": [
+        "uv run --locked pytest -vv tests/test_schema_installation.py",
+        "uv run --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py tests/test_ticket_validation.py"
+      ],
+      "evidence": [
+        "installation-pytest.log",
+        "targeted-pytest.log",
+        "inventory-and-edit.log"
+      ]
+    },
+    {
+      "id": "V-004",
+      "outcome": "local pass",
+      "results": {
+        "uv lock --check --offline": "Resolved 34 packages.",
+        "uv run --locked ruff format --check .": "74 files already formatted in the freshly built QA checkout.",
+        "uv run --locked ruff check .": "All checks passed.",
+        "uv run --locked python scripts/check_types.py": "Success in 27 source files.",
+        "uv run --locked pytest": "435 passed in 60.91s.",
+        "negativeStrictTypeProbe": "Added an unimported scratch module under the mapped workflow source with should_be_text: str = 17. The same mypy command returned 1 with an incompatible assignment error and 28 checked source files. Removed the scratch module."
+      },
+      "ciInspection": "The matrix retains Ruff format, Ruff lint, mypy, and pytest on ubuntu-26.04 with a ten-minute timeout, uv 0.13.12, disabled persisted uv cache, and Python 3.14. Only pytest primes the isolated wheel build cache."
+    },
+    {
+      "id": "V-005",
+      "outcome": "separately assigned",
+      "evidence": "The packaging subset was rerun here. No fresh cross-revision byte-for-byte comparison or full retained-history run is claimed."
+    }
+  ],
+  "gaps": [
+    "Full independent V-005 replay, the complete generic registry assessment, and hosted Ubuntu 26.04 cold-cache timing are separate and remain outside this verdict.",
+    "Ad hoc ZIP damage through a separate installed console process was not executed. Archive diagnostic evidence is from the committed pytest suite through both APIs and the in-process CLI. The fresh installed console process was verified against ordinary and edited-source inputs.",
+    "This run verified core.symlinks=false on a Fedora Linux x86_64 host. Other platforms were not tested."
+  ],
+  "evidenceRoot": "/tmp/workflow-kit31-packaging-a3.Rq6zHd",
+  "evidenceSha256": {
+    "inventory.json": "7eb2d6a5fe007fb188cc892df2c3fda3cd2308bbf40606fbd5cb9191586c3842",
+    "inventory-and-edit.log": "81c9e53a9844c50c2d31951ca445dcc393d9b5a5c53865017feaef2382a3b049",
+    "review_installation.py": "6c501103159b917bb7af87dacda6225a7adc98ca08b4d4b8c3875de9ccf6ed98",
+    "guard/sitecustomize.py": "5f3abf60e3162fdf2f5d06e661648137babb230b62d2b637003cbb8a33ef305d",
+    "editable-sync.log": "91aad485938144e7ad693e9fdd669577e268b2d954d6bb867102ce83aaaa1155",
+    "direct.log": "36c0bb30421dd2e9d903739fdec0bb95b13b8ac7859c8f1a254087f687862e00",
+    "sdist.log": "0948307fda42c57aec1e81294614c02a140b5cedf9b6b922697fa4468f6e0ff4",
+    "rebuilt.log": "e77bec0ce32d269015c5c2e35e310d9dd2053213b9b30ab219021a602dcaeb1c",
+    "direct-env.log": "2df526119f8e4f4ab0cbc2b7872abe50dd21d03b7cb773cddec8bb5638540f38",
+    "rebuilt-env.log": "6c96c27c4c3f40563a9867c98b45dc9b813324442037ccf5d81ce48ee288e320",
+    "uv-lock.log": "cfdf0abfaae818b5fbdafaaa0d28d7080a37a42838c80a648b877dda54fc92ac",
+    "ruff-format.log": "7586f3a0d458f21b4bd49fa3262806c13262c3000e0b29a6e9ec969c0419b2ab",
+    "ruff-lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "mypy.log": "843649a0230c7553c8b57e66c604afb1635f102a7f73c9dd914713d9f01fff0f",
+    "negative-mypy.log": "a11b5f034306868f26ab9ed126acc45ec885eca44d7dbe9e43d19443cae0ae78",
+    "targeted-pytest.log": "36796f75d11e46a68462db0016a39bc81c4214e79b05da9b4fee8eab0dbb77fd",
+    "full-pytest.log": "d528044d79111ed2a8c4b54726c54ebb6c73b1fad7581b22d659d4509246b55b",
+    "installation-pytest.log": "5a0e53f38e7c21fedfa4edf236b8d2360865f9c9cd34817c32a50d200ef78dd5",
+    "direct/workflow_kit-0.1.0.dev0-py3-none-any.whl": "fdb0fa53888c0387d22d28250c45d44be38c659eab8421d783596db9a90e80ff",
+    "rebuilt/workflow_kit-0.1.0.dev0-py3-none-any.whl": "2e03c79aadea46d4a1061b2fd476630b3ae13d407b420545c2f20ba2d2bbc34d",
+    "sdist/workflow_kit-0.1.0.dev0.tar.gz": "9cde9296519627ba718afe7bed10aad656fd9747ca46968c96d21f7b5941ac65"
+  }
+}
