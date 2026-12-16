@@ -53,26 +53,88 @@ require stronger coverage.
 | Elevated | Breaking change, operational impact or change in authority | Full check suite, three-person council, applicable specialists, synthesis, and migration and rollback assessment |
 | Critical | Irreversible change or severe impact | Elevated requirements plus specialist review, explicit human approval before action, and independent verification |
 
-For a council, the host freezes the review inputs and sends the same brief to
-all three reviewers and required specialists. Specialists can work in parallel
-with the council. A separate worker checks coverage, investigates findings and
-reconciles the evidence. Preserve the original reports and obtain every required
-approval. [Council policy](../../docs/workflow.md#review-and-test)
+### Review routes
 
-Fix blocking findings and rerun affected checks and reviews. Keep earlier
-attempts and record why you ran each check or review again. If the plan calls
-for a final end-to-end check, run it after fixes on the updated candidate.
-For #27, that means installing a rebuilt wheel in a clean environment and using
-its CLI offline against temporary Git history outside the checkout.
-[Evidence and retries](../../docs/workflow.md#evidence-and-retries) ·
+Use the review route, checks and human decisions in the approved plan.
+
+#### Lightweight
+
+```mermaid
+flowchart TD
+    checks["Targeted checks"] --> selfReview["Self-review"]
+```
+
+#### Standard
+
+```mermaid
+flowchart TD
+    checks["Relevant tests"] --> selfReview["Self-review"]
+    selfReview --> independent["One fresh independent review"]
+```
+
+#### Elevated
+
+```mermaid
+flowchart TD
+    checks["Full suite and self-review"] --> brief["Freeze the review inputs"]
+    brief --> council["Three council reviews"] --> synthesis["Synthesis"]
+    brief --> specialists["Specialists if required"] --> synthesis
+```
+
+#### Critical
+
+```mermaid
+flowchart TD
+    action{"Human approval before action"} --> checks["Full suite and self-review"]
+    checks --> brief["Freeze the review inputs"]
+    brief --> council["Three council reviews"] --> synthesis["Synthesis and independent verification"]
+    brief --> specialists["Required specialist review"] --> synthesis
+```
+
+### How the review council works
+
+Elevated and Critical use a council by default. An approved plan can also
+require one for a lower risk profile. Keep evidence under
+`review/attempt/<N>/` in the ticket directory.
+
+1. The host freezes the plan revision, criteria, implementation and required
+   checks in a shared brief after self-review.
+2. Three fresh reviewers independently evaluate every criterion against the
+   same frozen inputs. Keep the reports private until all three are final,
+   then preserve the originals.
+3. Required specialists review the same revision and record separate
+   verdicts. They can work in parallel with the council.
+4. A separate synthesis worker checks coverage, reconciles the evidence and
+   investigates concerns raised by even one reviewer. A confirmed defect or
+   missing required evidence blocks approval.
+5. Require three current council approvals and every required specialist
+   approval for the reviewed revision.
+6. Fix confirmed defects, rerun affected checks and reviews, and renew affected
+   approvals. Preserve earlier attempts and record why you reran the work. In
+   the council process, `maxAttempts` caps review rework and reclassification
+   at three attempts, including the first. If issues remain at the limit,
+   stop automatic rework and bring the open findings, attempted fixes,
+   disagreements and options to the designated human. Outstanding approvals
+   stay pending.
+
+[Council policy](../../docs/workflow.md#review-and-test) ·
+[Evidence and retries](../../docs/workflow.md#evidence-and-retries)
+
+### After review and fixes
+
+On every route, resolve blocking findings and renew affected checks and
+approvals when inputs change. If the plan calls for a final end-to-end check,
+run it after fixes on the updated candidate. For #27, that means installing a
+rebuilt wheel in a clean environment and using its CLI offline against
+temporary Git history outside the checkout.
 [Issue #27 final checks](../../tickets/027-validate-tickets/plan.md#final-checks)
 
-After any fixes, a fresh worker classifies the final change. They assess its
-risk from the final diff and check whether the completed reviews and tests cover
-what the approved plan and applicable policy require. If coverage is missing,
-the host assigns the remaining work and requests a fresh assessment. If a
-required human gate was missed, stop and escalate to the designated human.
-Keep classification pending while required inputs, worker settings or the
+A fresh worker classifies the final change on every route. They assess risk
+from the final diff and check that completed reviews and tests cover what the
+approved plan and applicable policy require. If coverage is missing, the host
+assigns the remaining work and requests a fresh assessment. If a required
+human gate was missed, stop and escalate to the designated human. Keep
+classification pending while required inputs, worker settings or the
 assessment remain unresolved. Escalate open gaps at the applicable attempt
 limit.
 [Final classification](../../docs/workflow.md#classify-the-reviewed-change)
