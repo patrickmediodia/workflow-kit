@@ -1,0 +1,243 @@
+{
+  "issue": 31,
+  "attempt": 1,
+  "role": "Independent synthesis",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "reviewedHead": "b56d5158d815dcc09a6b1e8e0fd153217702c651",
+  "verdict": "changes requested",
+  "synthesizer": {
+    "session": "01a27ef1-28fe-7fc1-b6ca-663062ed1dab",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "verifiedFrom": "Live rollout session_meta and turn_context",
+    "checkpointUtc": "2026-12-16T13:05:51.584342+00:00",
+    "elapsedSecondsAtCheckpoint": 286.814,
+    "tokenCheckpointUtc": "2026-12-16T13:05:38.649Z",
+    "tokenUsageAtCheckpoint": {
+      "input_tokens": 1256797,
+      "cached_input_tokens": 1203804,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 6757,
+      "reasoning_output_tokens": 182,
+      "total_tokens": 1263554
+    },
+    "cost": "unavailable"
+  },
+  "binding": "Verified merge base, head introducing brief, exact approved plan digest, handoff, self-review and trusted base AGENTS.md and docs/workflow.md. This ticket follows the manual evidence convention recorded in the handoff.",
+  "inputSha256": {
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "review/attempt/1/brief.md": "c0d3fd7372ccf8f096d959daaa41f9690958efe98a40d536e7d5b6937bb168fd",
+    "implement/attempt/1/summary.json": "cf29ae7e9ebf4f8f0a0c24cba992474626590bf6f694cd87c2d28d116c676d55",
+    "implement/attempt/1/self-review.json": "8ea624e7d6dca7f71a1b4feda2a3daf927d733ee1359a42e97bd4fca75797ca8"
+  },
+  "reports": [
+    {
+      "role": "Independent council reviewer 1",
+      "session": "01a27e37-55ce-7571-b5e8-e4b754159ae5",
+      "sha256": "a14a80e92a216e80a4464135a28540d82707a30a84d484ad7c5eacbd65399290",
+      "verdict": "changes requested",
+      "criteria": {
+        "AC-001": "pass",
+        "AC-002": "pass",
+        "AC-003": "fail",
+        "AC-004": "fail",
+        "AC-005": "pass"
+      }
+    },
+    {
+      "role": "Independent council reviewer 2",
+      "session": "01a27e37-7e2b-7b62-987b-49244ccb35c5",
+      "sha256": "192c4d43988fa5a61dcbf04ecf4092585fe0771962cb94210816748c503410a2",
+      "verdict": "changes requested",
+      "criteria": {
+        "AC-001": "pass",
+        "AC-002": "pass",
+        "AC-003": "fail",
+        "AC-004": "fail",
+        "AC-005": "pass"
+      }
+    },
+    {
+      "role": "independent council reviewer 3",
+      "session": "01a27e3a-ffc0-7e30-b7b3-80fd40d0fe4e",
+      "sha256": "bc99a442a0e620f3a5deb42304d5de282e88f4d425adbc5d49a092dbfe987c24",
+      "verdict": "changes requested",
+      "criteria": {
+        "AC-001": "pass",
+        "AC-002": "pass",
+        "AC-003": "fail",
+        "AC-004": "fail",
+        "AC-005": "fail"
+      }
+    },
+    {
+      "role": "Packaging specialist",
+      "session": "01a27eed-2b99-7fb2-8d99-806e9f5da9fa",
+      "sha256": "86e69c125492664d28eacb318b7b285a6e6fb6fc87a9278722d9c19888366269",
+      "verdict": "changes requested",
+      "criteria": {
+        "AC-001": "pass",
+        "AC-002": "pass",
+        "AC-003": "pass",
+        "AC-004": "fail",
+        "AC-005": "unverified"
+      }
+    },
+    {
+      "role": "Offline validation specialist",
+      "session": "01a27eef-9a95-7682-93f4-974cdc1c50c5",
+      "sha256": "08c040ec155fb1d3a1a2dc3d5fd260b5ea2c68b5abb967979ce6e33c6cd5b56b",
+      "verdict": "changes requested",
+      "criteria": {
+        "AC-003": "fail",
+        "AC-004": "fail",
+        "AC-005": "pass"
+      }
+    }
+  ],
+  "criteria": {
+    "AC-001": {
+      "outcome": "pass",
+      "evidence": "All council members verified the mapped distribution and canonical inventory from symlink-disabled checkout through sdist rebuild. The 17 files and 80 references match the trusted inputs."
+    },
+    "AC-002": {
+      "outcome": "pass",
+      "evidence": "All three report the canonical edit and restore reach new editable processes while installed wheels remain independent."
+    },
+    "AC-003": {
+      "outcome": "fail",
+      "evidence": "All three reproduced failure of strict numeric validation. Static reference evaluation also fails in the presence of a matching dynamic anchor."
+    },
+    "AC-004": {
+      "outcome": "fail",
+      "evidence": "Invalid schema placement evades preflight. Missing workflow code and unreadable ZIP resources escape as exceptions."
+    },
+    "AC-005": {
+      "outcome": "fail",
+      "evidence": "Healthy #27 parity, usage, explicit readiness and unrelated commands have positive evidence. An incomplete installation can produce a traceback instead of the required installation diagnostic."
+    }
+  },
+  "reproduction": "Independent clean clone at reviewedHead. Fedora Linux, uv 0.13.12, CPython 3.14.10, primed cache, uv sync --offline --locked --python 3.14 and uv build --offline --wheel --python 3.14. Generic probes use Draft 2020-12 roots with absolute IDs, matching filenames and SchemaRegistry.load with matching inventory. Installation probes use invalid ticket bytes to test priority.",
+  "findings": [
+    {
+      "sources": [
+        "C3-001",
+        "PKG-001"
+      ],
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "location": "src/workflow_kit/ticket_schemas.py:7",
+      "disposition": "confirmed, blocking",
+      "reproduction": "Move the mapped workflow directory aside after editable installation. In fresh processes both validate_planning and validate_ticket raise ModuleNotFoundError. The CLI exits 1 with a traceback. Council 3 independently tested installed wheel damage. Removing only contracts.py also caused an ImportError with a local path in the CLI. The packaging specialist verified both wheel installations.",
+      "requiredOutcome": "Handle unavailable workflow package and contract imports at the lazy boundary. Return stable relative installation diagnostics before ticket access. Keep status, next and graph usable, and retry after restoration."
+    },
+    {
+      "sources": [
+        "Council 2 F-002",
+        "Offline F-002"
+      ],
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:189",
+      "disposition": "confirmed, blocking",
+      "reproduction": "Reproduced with a copy of the new wheel on PYTHONPATH. Replace the first DEFLATE byte of synthesis.schema.json with 0x07 leaving the ZIP directory intact. Both APIs raise zlib.error and the CLI prints a traceback. Setting the synthesis entry compression method to unsupported 97 also raised NotImplementedError in both APIs with a CLI traceback.",
+      "requiredOutcome": "Report the unreadable schema by relative filename and reason for decompression failures. Verify both APIs and CLI without exposing machine paths. Cover unsupported compression as well as invalid DEFLATE data."
+    },
+    {
+      "sources": [
+        "R1-3"
+      ],
+      "criteria": [
+        "AC-004"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:314",
+      "disposition": "confirmed, blocking",
+      "reproduction": "Place the root $schema URI under properties.a without an intervening $id. Load returns no diagnostic. An embedded $defs.a with its own $id and matching $schema correctly succeeds. Also reproduced a misplaced $vocabulary at properties.a passing silently. In editable synthesis.schema.json, adding either keyword under properties.recommendation let the CLI silently validate a draft and blame ticket.json on malformed input.",
+      "requiredOutcome": "Enforce Draft 2020-12 Core sections 8.1.1 and 8.1.2 on keyword placement at schema positions. Retain valid resource declarations and report the keyword pointer."
+    },
+    {
+      "sources": [
+        "R1-2",
+        "Council 2 F-001",
+        "C3-002",
+        "Offline F-001"
+      ],
+      "criteria": [
+        "AC-003"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:438",
+      "disposition": "confirmed, blocking",
+      "reproduction": "With multipleOf 0.1, check strict_json inputs 12345678901234567890123456789.1 and 12345678901234567890123456789.15. Both raise decimal.InvalidOperation (DivisionImpossible). With 1e-29 even integer 1 raises. Native float 0.9 raises TypeError with a Decimal divisor.",
+      "requiredOutcome": "Evaluate exact divisibility independently of ambient decimal precision. Distinguish valid and invalid values without arithmetic exceptions. Include a native number regression and guard against excessive exponent expansion."
+    },
+    {
+      "sources": [
+        "R1-1"
+      ],
+      "criteria": [
+        "AC-003"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:423",
+      "disposition": "confirmed, blocking",
+      "reproduction": "Give outer and target the same $dynamicAnchor item. Set outer $ref to target.schema.json#item, and target type to integer. Load succeeds but 1 and a string both yield a false nesting diagnostic.",
+      "requiredOutcome": "Resolve static $ref to the addressed target. Accept 1 and report a type failure for the string. Preserve legitimate $dynamicRef overrides per Draft 2020-12 Core sections 7.4 and 8.2.3.1."
+    }
+  ],
+  "standard": "https://json-schema.org/draft/2020-12/json-schema-core",
+  "dissent": [
+    "Council 1 and 2 marked AC-005 pass. Council 3 marked it fail. Healthy parity is consistent across all three. AC-005 also requires reporting installation failures. The observed CLI traceback is insufficient even though exit 1 and stderr are correct. This synthesis adopts fail.",
+    "All three council reviewers requested changes. Individual omissions do not refute independently reproduced defects. The implementation self-review predates these probes.",
+    "Packaging marked AC-003 pass based on the existing tests and AC-005 unverified pending V-005. The new direct probes establish failures beyond that test sample. PKG-002 concerns a reused build directory outside the clean checkout requirement.",
+    "Offline passed AC-005 for healthy behavior and readiness during damage, placing ZIP tracebacks under AC-004. The same installation reporting requirement identified by council 3 applies to ZIP failures."
+  ],
+  "planningEvidence": {
+    "session": "01a27ddc-14fc-74a3-bc55-bbac5c85651a",
+    "turn": "01a27ddc-1708-7353-a491-46b79dfde511",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "resolution": "Council 3 correctly observed missing settings in frozen plan/attempt/1/summary.md. Verified the /root/plan325a rollout session_meta, turn_context and matching plan digest in tool output and final answer. No settings exception needed. Record the recovered telemetry separately without editing the approved plan.",
+    "elapsedSeconds": 105.227,
+    "tokenUsage": {
+      "input": 324749,
+      "cachedInput": 303366,
+      "output": 3024,
+      "reasoningOutput": 54,
+      "total": 327773
+    },
+    "cost": "unavailable"
+  },
+  "nextSteps": [
+    "Preserve all five original reports byte for byte and the frozen attempt. Correct installation diagnostics and preflight first, then numeric and reference evaluation. Add focused tests for every confirmed case.",
+    "Refresh implementation handoff, self-review and locked checks. Freeze a new brief and revision for attempt 2. Require three fresh council approvals, both specialist approvals and independent synthesis. Automatic rework stops at three attempts.",
+    "Complete independent V-005 on the corrected revision including all three install modes, guarded offline history and damage/recovery. Complete hosted Ubuntu 26.04 cold-cache checks and current PR CI. Windows and macOS remain untested.",
+    "Obtain fresh final classification, a separate human review artifact and the designated product owner’s separate merge decision. No approval transfers to changed inputs."
+  ],
+  "advisories": [
+    {
+      "sources": [
+        "PKG-002"
+      ],
+      "criteria": [
+        "AC-001",
+        "V-001"
+      ],
+      "disposition": "confirmed, nonblocking for clean checkout",
+      "evidence": "Built with an extra schema, removed its source and rebuilt in place. The wheel still held 18 schemas. Moving build/ aside restored 17. AC-001 specifies fresh inputs. Document clean builds and retain isolated V-001 verification."
+    }
+  ],
+  "checks": [
+    "Synthesis git diff --check passed. uv run --offline --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py passed 32 tests in 9.75 seconds. The new probes exercise behavior these tests missed.",
+    "Council and packaging reports record successful locked local format, lint, strict type and full pytest checks (401 tests), including detection of an unimported mapped module type error.",
+    "Council 1 and 2 each compared 158-row captures within their own baseline and install runs. Each reported matching outcomes across nine stages, 43 structural and 13 semantic faults, eight pin cases, missing unpinned plan and four CLI checks. These passing comparisons preserve healthy evidence for this head only."
+  ],
+  "coverage": "Three distinct council sessions evaluated all five criteria. Packaging covered distribution, installation and build checks. Offline validation covered AC-003 through AC-005. Verified all five sessions against actual openai gpt-6.2-sol high rollout metadata. Report hashes identify the unchanged originals. Council approvals 0/3, specialist approvals 0/2.",
+  "decision": "Return the five blocking groups to implementation. Preserve the clean distribution results and the single nonblocking build advisory. No migration or scope change is indicated."
+}

@@ -40,6 +40,10 @@ Editable installs use those files in place. Wheels and source distributions
 carry the same schema bytes. List any future Python subpackage explicitly in
 `pyproject.toml` and declare any new package data there.
 
+Build release artifacts from a clean checkout. Setuptools can reuse staged
+files in an existing `build/` directory, including schema files removed from
+the source between builds.
+
 The workflow package owns the expected v1 schema inventory. On first ticket
 validation, the engine checks the whole inventory, including schema references
 and required formats, before reading the ticket. Validation resolves

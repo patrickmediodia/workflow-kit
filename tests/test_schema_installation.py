@@ -1,16 +1,25 @@
 """Verify installation preflight through the public ticket and CLI APIs."""
 
+import builtins
 from collections.abc import Iterator
+from collections.abc import Sequence
 from importlib import reload
+from importlib.abc import MetaPathFinder
+from importlib.machinery import ModuleSpec
 from importlib.resources import files
 import json
 from pathlib import Path
 import re
 import shutil
 import socket
+from struct import pack_into
+from struct import unpack
+import sys
+from types import ModuleType
 from typing import IO
 from typing import Any
 from typing import cast
+from zipfile import ZIP_DEFLATED
 from zipfile import Path as ZipPath
 from zipfile import ZipFile
 
@@ -119,6 +128,18 @@ def _broken_results(
         ("repeated ID", _SYNTHESIS, "/$id", "duplicate schema ID"),
         ("unexpected ID", _SYNTHESIS, "/$id", "unexpected schema ID"),
         (
+            "nested dialect",
+            _SYNTHESIS,
+            "/properties/recommendation/$schema",
+            "schema resource root",
+        ),
+        (
+            "nested vocabulary",
+            _SYNTHESIS,
+            "/properties/recommendation/$vocabulary",
+            "schema document root",
+        ),
+        (
             "unused reference",
             _SYNTHESIS,
             "/$defs/unused/$ref",
@@ -138,6 +159,8 @@ def _broken_results(
         "missing-id",
         "repeated-id",
         "unexpected-id",
+        "nested-dialect",
+        "nested-vocabulary",
         "unused-reference",
     ],
 )
@@ -169,6 +192,12 @@ def test_each_schema_fault_precedes_ticket_reads(
         document = json.loads(original)
         if fault == "missing ID":
             document.pop("$id")
+        elif fault == "nested dialect":
+            document["properties"]["recommendation"]["$schema"] = document[
+                "$schema"
+            ]
+        elif fault == "nested vocabulary":
+            document["properties"]["recommendation"]["$vocabulary"] = {}
         else:
             changes = {
                 "dialect": {
@@ -209,6 +238,109 @@ def test_duplicate_schema_resources_in_zip(
             assert Diagnostic(_SYNTHESIS, "", "duplicate schema file") in (
                 _broken_results(draft, monkeypatch)
             )
+
+
+@pytest.mark.parametrize("unsupported_method", [False, True])
+def test_unreadable_compressed_schema_precedes_ticket_reads(
+    package: Path,
+    draft: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    unsupported_method: bool,
+) -> None:
+    """Report an unreadable compressed member at its resource path."""
+    (draft / "ticket.json").write_bytes(b"invalid ticket")
+    archive_path = package.parent / "corrupt.zip"
+    member = f"schemas/v1/{_SYNTHESIS}"
+    with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
+        for schema in package.iterdir():
+            archive.write(schema, f"schemas/v1/{schema.name}")
+        header = archive.getinfo(member).header_offset
+
+    if unsupported_method:
+        data = bytearray(archive_path.read_bytes())
+        central_header = data.rindex(member.encode()) - 46
+        assert data[central_header : central_header + 4] == b"PK\x01\x02"
+        pack_into("<H", data, central_header + 10, 97)
+        pack_into("<H", data, header + 8, 97)
+        archive_path.write_bytes(data)
+    else:
+        with archive_path.open("rb+") as stream:
+            stream.seek(header + 26)
+            name_size, extra_size = unpack("<HH", stream.read(4))
+            stream.seek(header + 30 + name_size + extra_size)
+            # BTYPE=3 is reserved and makes the payload fail decompression.
+            stream.write(b"\x07")
+    with ZipFile(archive_path) as archive:
+        monkeypatch.setattr(contracts, "files", lambda _name: ZipPath(archive))
+        assert _broken_results(draft, monkeypatch) == (
+            Diagnostic(_SYNTHESIS, "", "cannot read schema file"),
+        )
+
+
+@pytest.mark.parametrize("missing_contracts_only", [False, True])
+def test_absent_workflow_modules_precede_ticket_reads(
+    draft: Path, monkeypatch: pytest.MonkeyPatch, missing_contracts_only: bool
+) -> None:
+    """Normalize missing workflow package or module and allow a later repair."""
+    prefix = "workflow_kit_software_development"
+    ticket = draft / "ticket.json"
+    original = ticket.read_bytes()
+    ticket.write_bytes(b"invalid ticket")
+
+    class HideWorkflowModule(MetaPathFinder):
+        def find_spec(
+            self,
+            fullname: str,
+            path: Sequence[str] | None,
+            target: ModuleType | None = None,
+        ) -> ModuleSpec | None:
+            if fullname == missing_module:
+                raise ModuleNotFoundError(name=fullname)
+            return None
+
+    if missing_contracts_only:
+        missing_module = f"{prefix}.contracts"
+        path = f"{prefix}/contracts.py"
+        reason = "installed workflow contract module is missing"
+    else:
+        missing_module = prefix
+        path = prefix
+        reason = "installed workflow package is missing"
+    with monkeypatch.context() as patch:
+        patch.delitem(sys.modules, f"{prefix}.contracts")
+        if missing_contracts_only:
+            assert prefix in sys.modules
+        else:
+            patch.delitem(sys.modules, prefix)
+        patch.setattr(sys, "meta_path", [HideWorkflowModule(), *sys.meta_path])
+        assert _broken_results(draft, monkeypatch) == (
+            Diagnostic(path, "", reason),
+        )
+        result = CliRunner().invoke(
+            app, ["graph", str(_ROOT / "examples/workflow.yaml")]
+        )
+        assert result.exit_code == 0 and result.stderr == ""
+
+    assert ticket.read_bytes() == b"invalid ticket"
+    ticket.write_bytes(original)
+    assert validate_planning(draft) == validate_ticket(draft) == ()
+
+
+def test_unrelated_missing_import_is_not_an_installation_diagnostic(
+    draft: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep a missing dependency distinct from absent workflow modules."""
+    original_import = builtins.__import__
+
+    def missing_dependency(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name == "workflow_kit_software_development.contracts":
+            raise ModuleNotFoundError(name="another_dependency")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", missing_dependency)
+    with pytest.raises(ModuleNotFoundError) as error:
+        validate_planning(draft)
+    assert error.value.name == "another_dependency"
 
 
 def test_unreadable_file_precedes_ticket_reads(

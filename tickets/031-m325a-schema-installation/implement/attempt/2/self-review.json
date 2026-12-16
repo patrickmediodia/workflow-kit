@@ -1,0 +1,43 @@
+{
+  "issue": 31,
+  "attempt": 2,
+  "planRevision": 1,
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousImplementation": "b56d5158d815dcc09a6b1e8e0fd153217702c651",
+  "reviewedHead": "The commit introducing this rework and review brief.",
+  "reviewer": "Implementation integration worker, OpenAI gpt-6.2-sol medium",
+  "verdict": "ready for independent review",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "verified in implementation",
+      "evidence": "A clean direct wheel has 17 frozen schemas with the expected record digests. Canonical sources and package configuration have the same bytes. Consult attempt 1 clean sdist and editable evidence."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "attempt 1 evidence retained",
+      "evidence": "The rework affects registry interpretation and import error handling. The canonical source path, mapping and version remain bound to the approved plan."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "verified in implementation",
+      "evidence": "Static and dynamic reference tests and exact divisibility pass against a standalone schema set. The original council probe now passes its static-anchor and numeric controls."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "verified in implementation",
+      "evidence": "Nested dialect and vocabulary, corrupt compression, and absent module regressions assert relative diagnostics before any ticket reads."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "verified in implementation",
+      "evidence": "Guarded raw baseline comparison matched. A real direct-wheel installation preserved readiness during both import failures and recovered after restoration. Full locked pytest passed."
+    }
+  ],
+  "gaps": [
+    "Renewed independent V-005 verification from clean editable, wheel and sdist-rebuilt wheel inputs.",
+    "Fresh council and packaging and offline validation specialist verdicts against attempt 2.",
+    "Hosted Ubuntu 26.04 cold-cache checks.",
+    "Independent synthesis, final classification, human review brief, linked pull request and separate human merge approval."
+  ]
+}

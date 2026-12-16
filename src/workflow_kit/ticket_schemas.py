@@ -3,12 +3,27 @@
 from workflow_kit.schema_registry import Diagnostic
 from workflow_kit.schema_registry import SchemaRegistry
 
+_WORKFLOW_PACKAGE = "workflow_kit_software_development"
+
 
 def v1_registry() -> SchemaRegistry:
     """Load the workflow's full schema set on first validation."""
-    from workflow_kit_software_development import contracts
+    try:
+        from workflow_kit_software_development.contracts import (
+            v1_registry as load_registry,
+        )
+    except ModuleNotFoundError as error:
+        if error.name == _WORKFLOW_PACKAGE:
+            path = _WORKFLOW_PACKAGE
+            reason = "installed workflow package is missing"
+        elif error.name == f"{_WORKFLOW_PACKAGE}.contracts":
+            path = f"{_WORKFLOW_PACKAGE}/contracts.py"
+            reason = "installed workflow contract module is missing"
+        else:
+            raise
+        return SchemaRegistry.unavailable((Diagnostic(path, "", reason),))
 
-    return contracts.v1_registry()
+    return load_registry()
 
 
 def schema_diagnostics(

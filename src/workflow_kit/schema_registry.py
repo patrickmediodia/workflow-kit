@@ -9,15 +9,22 @@ from decimal import Decimal
 from decimal import DecimalException
 from importlib.resources.abc import Traversable
 import json
+from math import gcd
 from types import MappingProxyType
+from typing import cast
+from urllib.parse import quote
 from urllib.parse import unquote
 from urllib.parse import urldefrag
 from urllib.parse import urljoin
 from urllib.parse import urlsplit
 from zipfile import BadZipFile
+import zlib
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
+from jsonschema.exceptions import ValidationError
+from jsonschema.protocols import Validator
+from jsonschema.validators import extend
 from referencing import Registry
 from referencing import exceptions as reference_errors
 from referencing.jsonschema import DRAFT202012
@@ -98,6 +105,59 @@ def strict_json(data: bytes) -> object:
         raise JsonError(f"invalid UTF-8 at byte {error.start}") from error
     except (DecimalException, ValueError, RecursionError) as error:
         raise JsonError(f"invalid JSON: {error}") from error
+
+
+def _decimal_parts(value: Decimal) -> tuple[int, int]:
+    """Return the magnitude as a coefficient without trailing zeros and a power."""
+    _, digits, exponent = value.as_tuple()
+    assert isinstance(exponent, int)
+    end = len(digits)
+    while end and digits[end - 1] == 0:
+        end -= 1
+    return int(Decimal((0, digits[:end], 0))), exponent + len(digits) - end
+
+
+def _is_multiple(value: Decimal, divisor: Decimal) -> bool:
+    if not value.is_finite():
+        return False
+    if value.is_zero():
+        return True
+    numerator, exponent = _decimal_parts(value)
+    denominator, divisor_exponent = _decimal_parts(divisor)
+    difference = exponent - divisor_exponent
+    if difference < 0:
+        # The numerator has no factor of ten left to cancel.
+        return False
+    denominator //= gcd(numerator, denominator)
+    return pow(10, difference, denominator) == 0
+
+
+def _multiple_of(
+    _validator: Validator,
+    divisor: int | Decimal,
+    instance: object,
+    _schema: Schema,
+) -> Iterator[ValidationError]:
+    if isinstance(instance, bool) or not isinstance(
+        instance, (int, Decimal, float)
+    ):
+        return
+    # A native float represents the decimal spelling JSON would use for it.
+    value = (
+        Decimal(str(instance))
+        if isinstance(instance, float)
+        else Decimal(instance)
+    )
+    if not _is_multiple(value, Decimal(divisor)):
+        yield ValidationError(f"{instance!r} is not a multiple of {divisor}")
+
+
+_ExactValidator = cast(
+    type[Draft202012Validator],
+    extend(  # type: ignore[no-untyped-call]
+        Draft202012Validator, {"multipleOf": _multiple_of}
+    ),
+)
 
 
 _DIALECT = "https://json-schema.org/draft/2020-12/schema"
@@ -193,7 +253,7 @@ def _read_schema(
         if not entry.is_file():
             raise OSError
         document = strict_json(entry.read_bytes())
-    except OSError, BadZipFile:
+    except OSError, BadZipFile, zlib.error, NotImplementedError:
         diagnostics.add(Diagnostic(path, "", "cannot read schema file"))
         return None
     except JsonError as error:
@@ -291,6 +351,31 @@ def _normalize_reference(reference: str) -> str:
     return f"{uri}#{unquote(fragment, errors='strict')}"
 
 
+def _reference_target(base: str, reference: str) -> tuple[str, str]:
+    if reference.startswith("#"):
+        return base, reference[1:]
+    return urldefrag(urljoin(base, reference))
+
+
+def _static_reference(
+    base: str,
+    reference: str,
+    ids: Mapping[str, _Location],
+    anchors: Mapping[tuple[str, str], _Location],
+) -> str:
+    """Address a dynamic anchor by its static JSON Pointer for $ref."""
+    try:
+        uri, fragment = _reference_target(base, reference)
+    except ValueError:
+        return reference
+    anchor = anchors.get((uri, fragment))
+    if anchor is None or not anchor.pointer.endswith("/$dynamicAnchor"):
+        return reference
+    target = anchor.pointer.removesuffix("/$dynamicAnchor")
+    pointer = target.removeprefix(ids[uri].pointer)
+    return f"{uri}#{quote(pointer, safe='/~')}"
+
+
 def _schema_locations(
     documents: Iterable[tuple[str, Schema]], diagnostics: set[Diagnostic]
 ) -> tuple[
@@ -299,7 +384,7 @@ def _schema_locations(
     ids: dict[str, _Location] = {}
     anchors: dict[tuple[str, str], _Location] = {}
     positions: set[_Location] = set()
-    references: list[tuple[_Location, str, str]] = []
+    reference_sites: list[tuple[_Location, str, str, dict[str, object]]] = []
     pending = [(_Location(path, ""), "", schema) for path, schema in documents]
     while pending:
         position, parent, schema = pending.pop()
@@ -311,13 +396,27 @@ def _schema_locations(
             # Use absolute IDs so entering dynamic anchors cannot reapply a
             # relative ID to its own already-resolved base.
             schema["$id"] = base
-        if "$schema" in schema and schema["$schema"] not in (
-            _DIALECT,
-            f"{_DIALECT}#",
-        ):
+        if "$schema" in schema:
+            # The registry uses one verified dialect. Removing the declaration
+            # from the working schema keeps jsonschema on the exact validator
+            # when it evolves into a referenced or embedded resource.
+            dialect = schema.pop("$schema")
+            if position.pointer and "$id" not in schema:
+                diagnostics.add(
+                    position.child("$schema").diagnostic(
+                        "$schema must appear at a schema resource root"
+                    )
+                )
+            if dialect not in (_DIALECT, f"{_DIALECT}#"):
+                diagnostics.add(
+                    position.child("$schema").diagnostic(
+                        "expected Draft 2020-12 schema"
+                    )
+                )
+        if "$vocabulary" in schema and position.pointer:
             diagnostics.add(
-                position.child("$schema").diagnostic(
-                    "expected Draft 2020-12 schema"
+                position.child("$vocabulary").diagnostic(
+                    "$vocabulary must appear at a schema document root"
                 )
             )
         for keyword in ("$anchor", "$dynamicAnchor"):
@@ -333,20 +432,28 @@ def _schema_locations(
                     anchors[anchor] = location
         for keyword in ("$ref", "$dynamicRef"):
             if keyword in schema:
-                location = position.child(keyword)
-                try:
-                    reference = _normalize_reference(schema[keyword])
-                except UnicodeDecodeError:
-                    diagnostics.add(
-                        location.diagnostic("invalid schema reference fragment")
-                    )
-                else:
-                    schema[keyword] = reference
-                    references.append((location, base, reference))
+                reference_sites.append(
+                    (position.child(keyword), base, keyword, schema)
+                )
         pending.extend(
             (_Location(position.path, position.pointer + pointer), base, child)
             for pointer, child in _subschemas(schema)
         )
+    references = []
+    for location, base, keyword, schema in reference_sites:
+        raw = schema[keyword]
+        assert isinstance(raw, str)
+        try:
+            reference = _normalize_reference(raw)
+        except UnicodeDecodeError:
+            diagnostics.add(
+                location.diagnostic("invalid schema reference fragment")
+            )
+            continue
+        if keyword == "$ref" and not diagnostics:
+            reference = _static_reference(base, reference, ids, anchors)
+        schema[keyword] = reference
+        references.append((location, base, reference))
     return ids, positions, references
 
 
@@ -358,10 +465,7 @@ def _reference_problem(
     positions: set[_Location],
 ) -> str | None:
     try:
-        if reference.startswith("#"):
-            uri, fragment = base, reference[1:]
-        else:
-            uri, fragment = urldefrag(urljoin(base, reference))
+        uri, fragment = _reference_target(base, reference)
         root = ids.get(uri)
         if root is None:
             return "unresolved schema reference"
@@ -381,6 +485,11 @@ class SchemaRegistry:
 
     diagnostics: tuple[Diagnostic, ...]
     _validators: Mapping[str, Draft202012Validator]
+
+    @classmethod
+    def unavailable(cls, diagnostics: Iterable[Diagnostic]) -> SchemaRegistry:
+        """Return installation errors with no active validators."""
+        return cls(tuple(sorted(set(diagnostics))), MappingProxyType({}))
 
     @classmethod
     def load(
@@ -404,7 +513,7 @@ class SchemaRegistry:
             by_path.items(), diagnostics
         )
         if diagnostics:
-            return cls(tuple(sorted(diagnostics)), MappingProxyType({}))
+            return cls.unavailable(diagnostics)
 
         registry: Registry[Schema] = Registry()
         registry = registry.with_resources(
@@ -418,10 +527,10 @@ class SchemaRegistry:
             if problem is not None:
                 diagnostics.add(position.diagnostic(problem))
         if diagnostics:
-            return cls(tuple(sorted(diagnostics)), MappingProxyType({}))
+            return cls.unavailable(diagnostics)
 
         validators = {
-            name: Draft202012Validator(
+            name: _ExactValidator(
                 schema, registry=registry, format_checker=checker
             )
             for name, schema in documents.items()

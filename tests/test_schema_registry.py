@@ -1,6 +1,7 @@
 """Exercise the offline schema loader independently of ticket contracts."""
 
 from collections.abc import Iterator
+from decimal import localcontext
 import json
 from pathlib import Path
 import socket
@@ -159,6 +160,79 @@ def test_dynamic_reference_uses_local_scope(tmp_path: Path) -> None:
     )
     assert [item.pointer for item in errors] == ["/child"]
     assert "required" in errors[0].message
+
+
+def test_static_reference_to_dynamic_anchor(tmp_path: Path) -> None:
+    """Use the exact target even if the caller has the same dynamic anchor."""
+    registry = _load(
+        tmp_path,
+        sample={
+            "$dynamicAnchor": "item",
+            "$ref": "target.schema.json#item",
+            "unevaluatedProperties": False,
+        },
+        target={
+            "$defs": {
+                "nested%#~/": {
+                    "$dynamicAnchor": "item",
+                    "type": "object",
+                    "properties": {"label": {"type": "string"}},
+                },
+            },
+        },
+    )
+    assert registry.diagnostics == ()
+    assert registry.check("sample", "record.json", {"label": "hello"}) == ()
+    errors = registry.check("sample", "record.json", {"label": 12})
+    assert errors == (
+        Diagnostic("record.json", "/label", "type: 12 is not of type 'string'"),
+    )
+
+
+@pytest.mark.parametrize(
+    ("divisor", "instance", "valid"),
+    [
+        (b"0.1", b"100000000000000000000000000000", True),
+        (b"0.1", b"10000000000000000000000000000.1", True),
+        (b"0.1", b"-10000000000000000000000000000.15", False),
+        (b"1e-29", b"1", True),
+        (b"1e-29", 0.9, True),
+        (b"0.1", 0.9, True),
+        (b"0.1", 0.91, False),
+        (b"0.03", b"2e-1000000000", False),
+        (b"0.03e-1000000000", b"1", False),
+        (b"0.03e-1000000000", b"3", True),
+        (b"1e-1000000000", b"0.3", True),
+        (b"0.25", b"0.5", True),
+        (b"3", b"9", True),
+        (b"3", b"10", False),
+    ],
+)
+def test_exact_multiple_of(
+    tmp_path: Path, divisor: bytes, instance: bytes | float, valid: bool
+) -> None:
+    """Check exact divisibility at any Decimal precision and exponent."""
+    filename = "sample.schema.json"
+    identifier = f"{_BASE}{filename}"
+    content = (
+        f'{{"$schema":"{_DIALECT}","$id":"{identifier}",'
+        '"$ref":"embedded","$defs":{"object":'
+        f'{{"$id":"embedded","$schema":"{_DIALECT}","multipleOf":'
+    )
+    (tmp_path / filename).write_bytes(content.encode() + divisor + b"}}}")
+    registry = SchemaRegistry.load(
+        tmp_path, {"sample": (filename, identifier)}, ()
+    )
+
+    assert registry.diagnostics == ()
+    record = strict_json(instance) if isinstance(instance, bytes) else instance
+    with localcontext(prec=2, Emin=-10, Emax=10):
+        errors = registry.check("sample", "record.json", record)
+    if valid:
+        assert errors == ()
+    else:
+        assert len(errors) == 1
+        assert errors[0].message.startswith("multipleOf:")
 
 
 @pytest.mark.parametrize(
