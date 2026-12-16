@@ -60,6 +60,16 @@ The remaining work in M3 is next.
   and package workflow-owned schemas without tracked symlinks. Ownership,
   packaging, resource failure behavior and delivery remain pending technical
   decisions. [Research brief](../tickets/029-m325-research/research.md)
+- [ ] M3-2.75 · Group tickets by domain as a separate change after M3-2.5.
+  Assign each ticket one project-defined primary domain and store it at
+  `tickets/<primary-domain>/<padded-number>-<stable-slug>/`. Keep paths
+  stable through title and label changes. Record ticket type and secondary
+  domains in metadata or labels.
+  Keep issue numbers unique across domains. Let the CLI find tickets by
+  issue number across flat and grouped layouts, including legacy tickets
+  without metadata, and report missing or ambiguous matches explicitly.
+  Migrate every existing ticket, including legacy tickets, and preserve
+  links, frozen evidence and references to old commits.
 - [ ] M3-3 · Generate byte-identical `ticket.md` from identical validated
   ticket and plan JSON using a versioned template. Resolve v1 `plan.md` and
   approval pins before cutover.
