@@ -72,10 +72,11 @@ review route. [Example YAML](../../examples/workflow.yaml) ·
 
 - `dispatch-reviews` freezes the input for the council route and assigns the
   review work. Lightweight uses self-review. Standard adds one fresh independent
-  reviewer. Elevated uses a council, applicable specialists and synthesis.
-  Critical requires the council route with specialist review, explicit human
-  gates and independent verification. The approved plan can require stronger
-  coverage.
+  reviewer. Elevated and Critical both require the full check suite and an
+  assessment of migration and rollback. Elevated uses a council, applicable
+  specialists and synthesis. Critical requires the council route with
+  specialist review, explicit human gates before action and independent
+  verification. The approved plan can require stronger coverage.
 - `council-review` collects three independent reports on the same frozen inputs.
   `security-review` is the example's specialist step and can run in parallel.
   `synthesis` reconciles the reports, evidence, findings and dissent.
@@ -86,8 +87,9 @@ review route. [Example YAML](../../examples/workflow.yaml) ·
   the installed CLI offline against temporary Git history outside the checkout.
   [Issue #27 final checks](../../tickets/027-validate-tickets/plan.md#final-checks)
 - A fresh classifier assesses the final diff after routed review and fixes.
-  Complete any missing required work and reassess with current evidence. Escalate
-  missed human gates and unresolved gaps at the attempt limit.
+  Complete any missing required work and reassess with current evidence. If a
+  required human gate was missed, stop and escalate to the designated human.
+  Escalate unresolved gaps when the applicable attempt limit is reached.
   [Classification and retries](../../docs/workflow.md#classify-the-reviewed-change)
 - Where required, `prepare-review` turns verified synthesis into `review.md`
   for the human merge decision. Link the brief from the pull request with current
