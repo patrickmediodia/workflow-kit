@@ -20,6 +20,8 @@ from typing import IO
 from typing import Any
 from typing import cast
 from zipfile import ZIP_DEFLATED
+from zipfile import ZIP_LZMA
+from zipfile import ZIP_ZSTANDARD
 from zipfile import Path as ZipPath
 from zipfile import ZipFile
 
@@ -224,6 +226,27 @@ def test_each_schema_fault_precedes_ticket_reads(
     assert ticket.read_bytes() == invalid_ticket
 
 
+def test_unencodable_static_anchor_precedes_ticket_reads(
+    package: Path, draft: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Report an unencodable anchor pointer at the referring keyword."""
+    schema = package / _SYNTHESIS
+    original = schema.read_bytes()
+    document = json.loads(original)
+    document.setdefault("$defs", {}).update(
+        {"use": {"$ref": "#slot"}, "\ud800": {"$dynamicAnchor": "slot"}}
+    )
+    schema.write_text(json.dumps(document), encoding="utf-8")
+
+    assert _broken_results(draft, monkeypatch) == (
+        Diagnostic(
+            _SYNTHESIS, "/$defs/use/$ref", "invalid schema reference fragment"
+        ),
+    )
+    schema.write_bytes(original)
+    assert validate_planning(draft) == validate_ticket(draft) == ()
+
+
 def test_duplicate_schema_resources_in_zip(
     package: Path, draft: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -240,41 +263,63 @@ def test_duplicate_schema_resources_in_zip(
             )
 
 
-@pytest.mark.parametrize("unsupported_method", [False, True])
+@pytest.mark.parametrize(
+    ("compression", "fault"),
+    [
+        (ZIP_DEFLATED, "deflate"),
+        (ZIP_DEFLATED, "unsupported"),
+        (ZIP_LZMA, "lzma"),
+        (ZIP_ZSTANDARD, "zstandard"),
+        (ZIP_DEFLATED, "encrypted"),
+    ],
+)
 def test_unreadable_compressed_schema_precedes_ticket_reads(
     package: Path,
     draft: Path,
     monkeypatch: pytest.MonkeyPatch,
-    unsupported_method: bool,
+    compression: int,
+    fault: str,
 ) -> None:
     """Report an unreadable compressed member at its resource path."""
-    (draft / "ticket.json").write_bytes(b"invalid ticket")
-    archive_path = package.parent / "corrupt.zip"
+    archive_path = package.parent / "resources.zip"
     member = f"schemas/v1/{_SYNTHESIS}"
-    with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
+    with ZipFile(archive_path, "w", compression=compression) as archive:
         for schema in package.iterdir():
             archive.write(schema, f"schemas/v1/{schema.name}")
         header = archive.getinfo(member).header_offset
 
-    if unsupported_method:
-        data = bytearray(archive_path.read_bytes())
-        central_header = data.rindex(member.encode()) - 46
-        assert data[central_header : central_header + 4] == b"PK\x01\x02"
+    original = archive_path.read_bytes()
+    data = bytearray(original)
+    central_header = data.rindex(member.encode()) - 46
+    assert data[central_header : central_header + 4] == b"PK\x01\x02"
+    name_size, extra_size = unpack("<HH", data[header + 26 : header + 30])
+    payload = header + 30 + name_size + extra_size
+    if fault == "unsupported":
         pack_into("<H", data, central_header + 10, 97)
         pack_into("<H", data, header + 8, 97)
-        archive_path.write_bytes(data)
+    elif fault == "encrypted":
+        # Flag this schema as password-required in both member headers.
+        for offset in (central_header + 8, header + 6):
+            data[offset] |= 1
+    elif fault == "deflate":
+        # BTYPE=3 is reserved.
+        data[payload] = 7
+    elif fault == "lzma":
+        data[payload + 4] = 0xFF
     else:
-        with archive_path.open("rb+") as stream:
-            stream.seek(header + 26)
-            name_size, extra_size = unpack("<HH", stream.read(4))
-            stream.seek(header + 30 + name_size + extra_size)
-            # BTYPE=3 is reserved and makes the payload fail decompression.
-            stream.write(b"\x07")
-    with ZipFile(archive_path) as archive:
-        monkeypatch.setattr(contracts, "files", lambda _name: ZipPath(archive))
+        data[payload] ^= 0xFF
+    archive_path.write_bytes(data)
+
+    with ZipFile(archive_path) as archive, monkeypatch.context() as patch:
+        patch.setattr(contracts, "files", lambda _name: ZipPath(archive))
         assert _broken_results(draft, monkeypatch) == (
             Diagnostic(_SYNTHESIS, "", "cannot read schema file"),
         )
+
+    archive_path.write_bytes(original)
+    with ZipFile(archive_path) as archive, monkeypatch.context() as patch:
+        patch.setattr(contracts, "files", lambda _name: ZipPath(archive))
+        assert validate_planning(draft) == validate_ticket(draft) == ()
 
 
 @pytest.mark.parametrize("missing_contracts_only", [False, True])

@@ -1,0 +1,228 @@
+{
+  "issue": 31,
+  "attempt": 2,
+  "role": "Independent synthesis",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousImplementation": "b56d5158d815dcc09a6b1e8e0fd153217702c651",
+  "reviewedHead": "466c6f5a5b2db1882aeffa051869acd06fd0b214",
+  "verdict": "changes requested",
+  "synthesizer": {
+    "session": "01a27f06-1dfb-7443-8bf8-acde6b8b2170",
+    "turns": [
+      "01a27f06-2031-7530-8b6e-5576b245d98c",
+      "01a28003-d7c6-7100-aea9-1b0728b6f542"
+    ],
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "verifiedFrom": "Live rollout session_meta and turn_context",
+    "checkpointUtc": "2026-12-16T18:04:52.219929+00:00",
+    "elapsedSecondsAtCheckpoint": 16855.145,
+    "tokenCheckpointUtc": "2026-12-16T18:04:45.960Z",
+    "tokenUsageAtCheckpoint": {
+      "input_tokens": 1808141,
+      "cached_input_tokens": 1715172,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 7883,
+      "reasoning_output_tokens": 212,
+      "total_tokens": 1816024
+    },
+    "cost": "unavailable",
+    "timingNote": "Session elapsed time includes the pause between first task completion at 13:28:12.217Z and resumption at 18:01:05.228Z on 2026-12-16.",
+    "activeSecondsAtCheckpoint": 481.587
+  },
+  "binding": "Verified merge base, commit introducing the second brief, approved plan bytes, handoff and self-review. Trusted AGENTS.md and docs/workflow.md at reviewedBase govern the Elevated route.",
+  "inputSha256": {
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "review/attempt/2/brief.md": "5dc4c30ca89b9fc14df0e4bb3b3dfe253064619562441cbc86552e435980689e",
+    "implement/attempt/2/summary.json": "dbd3a98be9c823f1a7c21b6718ca60a9b31e48f564fde2ee20c09c9285187f7b",
+    "implement/attempt/2/self-review.json": "c2888f0b922c50a76b00c57d9feb2964f8d9ab1ec6f4504f25738fde805042b9",
+    "review/attempt/1/synthesis.json": "33c57e379d8b893fbb6eb1c5f2a719ea86f7aa63862b815fb725aa127fbeb16d"
+  },
+  "reports": [
+    {
+      "file": "council-a.json",
+      "role": "Independent council reviewer 1",
+      "session": "01a27efc-d792-71a3-b552-d2903d9af49f",
+      "sha256": "d78cc743fc0eb93c3723453a74b1b68fbe127094f5ff6fea4d8b2b0ccb005039",
+      "verdict": "changes requested",
+      "criteria": {
+        "AC-001": "pass",
+        "AC-002": "pass",
+        "AC-003": "fail",
+        "AC-004": "pass",
+        "AC-005": "pass"
+      }
+    },
+    {
+      "file": "council-b.json",
+      "role": "Independent council reviewer 2",
+      "session": "01a27efc-fc6a-7c52-a688-de6984a830e9",
+      "sha256": "bb20049038982a25efd3a52b44abc684fdf9c508731b37abc513ca2243c46f85",
+      "verdict": "changes requested",
+      "criteria": {
+        "AC-001": "pass",
+        "AC-002": "pass",
+        "AC-003": "fail",
+        "AC-004": "fail",
+        "AC-005": "fail"
+      }
+    },
+    {
+      "file": "council-c.json",
+      "role": "Independent council reviewer 3",
+      "session": "01a27efd-2116-7a30-8e2a-daaffa0ecac8",
+      "sha256": "bac937ba97061f24daafd90a63a962f3d660e9c728239ab799e0999541c78967",
+      "verdict": "changes requested",
+      "criteria": {
+        "AC-001": "pass",
+        "AC-002": "pass",
+        "AC-003": "pass",
+        "AC-004": "fail",
+        "AC-005": "fail"
+      }
+    },
+    {
+      "file": "specialist-offline-validation.json",
+      "role": "Offline validation specialist",
+      "session": "01a27f03-cced-7461-8585-4e58036a7d70",
+      "sha256": "a1edb6deb19502281cca17540e05f04831cab94704f16ccbefb7b161078bb345",
+      "verdict": "changes requested",
+      "criteria": {
+        "AC-003": "fail",
+        "AC-004": "fail",
+        "AC-005": "fail"
+      }
+    },
+    {
+      "file": "specialist-packaging.json",
+      "role": "Packaging specialist",
+      "session": "01a27f03-aac1-7452-a9f4-4078d3ed4b1e",
+      "sha256": "0f7af35573fd2d1853b77d3fc1ef88048e257d9c4c35ce2fd97a67de9a8c07c3",
+      "verdict": "changes requested",
+      "criteria": {
+        "AC-001": "pass",
+        "AC-002": "pass",
+        "AC-003": "unverified",
+        "AC-004": "fail",
+        "AC-005": "fail"
+      }
+    }
+  ],
+  "criteria": {
+    "AC-001": {
+      "outcome": "pass",
+      "evidence": "Council verified clean symlink-disabled editable, direct wheel and isolated sdist rebuild. All 17 canonical schemas match the trusted names, bytes, IDs and 80 relative references."
+    },
+    "AC-002": {
+      "outcome": "pass",
+      "evidence": "New editable processes follow canonical edits and restoration. Previously installed wheels remain independent."
+    },
+    "AC-003": {
+      "outcome": "fail",
+      "evidence": "Valid local schema sets lose their reference base at runtime and can accept incorrect values. A hierarchical CoAP base also fails local lookup at load."
+    },
+    "AC-004": {
+      "outcome": "fail",
+      "evidence": "Unreadable members and pointer encoding errors escape preflight."
+    },
+    "AC-005": {
+      "outcome": "fail",
+      "evidence": "Healthy #27 comparisons and readiness checks pass. An installation traceback on stderr fails the CLI diagnostic contract even with exit 1."
+    }
+  },
+  "reproduction": "Use matching absolute HTTPS IDs and filenames, Draft 2020-12 roots and SchemaRegistry.load with uri and date-time required. Install probes use a malformed ticket and an otherwise unused synthesis schema. The shared checkout was unchanged.",
+  "findings": [
+    {
+      "sources": [
+        "C1-A2-002",
+        "Council 2 F-001"
+      ],
+      "criteria": [
+        "AC-003"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:448",
+      "disposition": "confirmed, blocking",
+      "reproduction": "In both attempts, use contains with $id inner/test and $ref value, plus a definition with $id inner/value and type integer. Preflight succeeds but [1] reports an unresolved reference. Use the same embedded schema in allOf with unevaluatedProperties or unevaluatedItems false and put properties.x or prefixItems in the target. Valid records {\"x\":1} and [1] fail the same way.",
+      "requiredOutcome": "Preserve the lexical reference base through validation and annotation traversal. Check both valid and invalid instances."
+    },
+    {
+      "sources": [
+        "C1-A2-001",
+        "Council 2 F-002"
+      ],
+      "criteria": [
+        "AC-003"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:453",
+      "disposition": "confirmed, blocking",
+      "reproduction": "In both attempts an outer root references inner/nested. Its definition with $dynamicAnchor slot and no ID refers to #/$defs/value. The caller defines value as integer and the nested resource defines it as string, with properties.x using $dynamicRef #slot. Preflight succeeds. The string passes and the integer fails. Substituting a sibling value.json in the outer override instead gives an unresolved reference.",
+      "requiredOutcome": "Resolve internal references from the selected override in its own resource. Preserve caller selection by $dynamicRef and exact static targets."
+    },
+    {
+      "sources": [
+        "Council 2 F-003",
+        "C3-A2-001",
+        "OV2-002",
+        "PKG2-001"
+      ],
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:256",
+      "disposition": "confirmed, blocking",
+      "reproduction": "On the ZIP-backed workflow package with unreadable synthesis.schema.json, both APIs raise LZMAError, ZstdError or RuntimeError for LZMA, Zstandard and password-required entries respectively. CLI exits 1 with traceback for each. DEFLATE and unsupported compression controls correctly return only the installation error. This extends the same failure class from attempt 1.",
+      "requiredOutcome": "Isolate resource reads from JSON decoding. Return synthesis.schema.json#: cannot read schema file for failed reads. Keep malformed JSON and other diagnostics distinct and check restoration."
+    },
+    {
+      "sources": [
+        "C3-A2-002"
+      ],
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:376",
+      "disposition": "confirmed, blocking",
+      "reproduction": "New regression. In an unused synthesis $defs, add a $ref to #slot and give its $dynamicAnchor target a key encoded as an escaped lone high surrogate. Both APIs raise UnicodeEncodeError while quoting a pointer, and the CLI traces. The generic load also raises on attempt 2 only. A valid astral character works.",
+      "requiredOutcome": "Handle encoding failure with a printable relative diagnostic, for example at the referring keyword. Preserve valid Unicode names."
+    },
+    {
+      "sources": [
+        "OV2-001"
+      ],
+      "criteria": [
+        "AC-003"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:354",
+      "disposition": "confirmed, blocking",
+      "reproduction": "Both attempts rejected value.json#slot from a coap://example.invalid/root.json or s3://example.invalid/root.json root with a registered same-directory value.json defining anchor slot. HTTPS controls accept integers and reject strings as declared. The offline specialist verified absolute registered references succeed.",
+      "requiredOutcome": "Resolve hierarchical URI references independently of urllib scheme lists. Use consistent lexical resolution for embedded IDs and both reference keywords. Retain disabled retrieval and verify a same-directory CoAP control."
+    }
+  ],
+  "dissent": [
+    "All three council verdicts request changes. Council 3 passed AC-003 on its sample. The independently repeated valid and invalid examples from councils 1 and 2 establish failure beyond that sample.",
+    "Council 1 passed AC-004 and AC-005. Its listed passing controls remain valid. Repeated failures under both APIs and the CLI support the failing assessments from councils 2 and 3. The original self-review covers narrower controls.",
+    "The offline findings confirm the archive failure and add a preflight defect. AC-003 asks for local Draft 2020-12 references with no restriction to HTTPS. A CoAP identifier needs no network access or new protocol client.",
+    "Packaging left AC-003 unverified within its scope. Its normal unpacked wheel results pass. The password-required case is a ZIP-backed resource check, consistent with the explicit ZIP regression controls in the brief. Both specialist verdicts request changes."
+  ],
+  "checks": [
+    "Independent git diff --check and uv run --offline --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py passed, 54 tests in 13.27 seconds. Clean clone at the reviewed head, Python 3.14.10 and uv 0.13.12 with a primed cache.",
+    "Reviewed attempt 1 report digests against the handoff. Passing controls include direct static and dynamic anchor cases, exact multipleOf, dialect placement, unsupported ZIP method, corrupt DEFLATE and missing workflow module handling. The new cases extend those tests.",
+    "Separate disposable experiment resolving both reference keywords to absolute targets at their lexical sites while retaining static anchor conversion corrected the five instance probes. Handling Unicode encoding failure at the reference site allowed a relative error. This experiment does not establish a passing revision.",
+    "Use a scheme-neutral hierarchical URI join that preserves the original scheme and authority, then bind references at the lexical site. Keep resource access entirely local. The disposable HTTPS experiment did not address the scheme-specific failure.",
+    "Council 1 verified locked format, lint, strict typing including the mapped-module negative control, and 423 pytest cases after supplying pinned uv and its primed cache. Clean-build guidance addresses the prior stale staging advisory for AC-001.",
+    "Compared the Python members of each council 3 ZIP fixture byte for byte to the frozen revision. Repeated API and CLI probes with a malformed draft in fresh processes. Substituting the attempt 1 engine also raised all three archive errors in validate_planning. A disposable handler for those read errors returned the relative resource diagnostic in that API."
+  ],
+  "coverage": "Verified five distinct OpenAI gpt-6.2-sol high reviewer sessions from rollout metadata. All three council reviewers evaluated all five criteria. See the original hashed reports for scope, timing, tokens and unavailable costs.",
+  "decision": "Changes requested. No council approvals. The registry and resource diagnostics remain within the approved scope. No #25 schema change, ticket migration or packaging redesign is indicated.",
+  "nextSteps": [
+    "Preserve all five reports unchanged. Address confirmed cases together, with tests including controls, and refresh the implementation handoff, self-review and locked checks.",
+    "Freeze a new revision and brief for attempt 3. Require three fresh council reviews, both specialist reviews and independent synthesis. Stop automatic rework and reclassification at the third attempt and escalate unresolved issues to the designated human.",
+    "Repeat V-005 after the fixes, including offline history, parity and damage and recovery in all three installation modes. Hosted Ubuntu 26.04 cold-cache jobs and current PR CI remain pending. No Windows or macOS verification here.",
+    "Obtain fresh independent classification, a separate review artifact and a separate designated human merge decision."
+  ]
+}

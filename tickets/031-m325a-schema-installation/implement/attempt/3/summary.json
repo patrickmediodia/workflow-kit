@@ -1,0 +1,134 @@
+{
+  "issue": 31,
+  "attempt": 3,
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "baseCommit": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousImplementation": "466c6f5a5b2db1882aeffa051869acd06fd0b214",
+  "reviewedHead": "The commit introducing this handoff and the attempt 3 review brief.",
+  "reason": "Attempt 2 synthesis confirmed five blocking findings in registry resolution and installation diagnostics.",
+  "approval": "tickets/031-m325a-schema-installation/plan-approval.md",
+  "worker": {
+    "role": "Implementation integration and review rework",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "session": "01a28007-645d-79f3-a309-8d7631338164",
+    "turn": "auto-compact-0",
+    "verification": "Live rollout session metadata and active turn context were verified before edits.",
+    "checkpointUtc": "2026-12-16T18:10:50.998Z",
+    "elapsedSecondsAtCheckpoint": 352.712,
+    "reportedTokenUsageAtCheckpoint": {
+      "input_tokens": 1590961,
+      "cached_input_tokens": 1506647,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 14945,
+      "reasoning_output_tokens": 3622,
+      "total_tokens": 1605906
+    },
+    "tokenBaseline": "Reported session cumulative usage of this fresh worker at the handoff checkpoint.",
+    "cost": "unavailable"
+  },
+  "attempt2Review": {
+    "directory": "tickets/031-m325a-schema-installation/review/attempt/2",
+    "sha256": {
+      "council-a.json": "d78cc743fc0eb93c3723453a74b1b68fbe127094f5ff6fea4d8b2b0ccb005039",
+      "council-b.json": "bb20049038982a25efd3a52b44abc684fdf9c508731b37abc513ca2243c46f85",
+      "council-c.json": "bac937ba97061f24daafd90a63a962f3d660e9c728239ab799e0999541c78967",
+      "specialist-offline-validation.json": "a1edb6deb19502281cca17540e05f04831cab94704f16ccbefb7b161078bb345",
+      "specialist-packaging.json": "0f7af35573fd2d1853b77d3fc1ef88048e257d9c4c35ce2fd97a67de9a8c07c3",
+      "synthesis.json": "dadda8116b14e3377b751cc264133faa66d4586d966490c45b95db78da3be2ec"
+    },
+    "archivalCheck": "All six files compared byte-for-byte with their originals. The five report digests match the original synthesis."
+  },
+  "files": [
+    "src/workflow_kit/schema_registry.py",
+    "tests/test_schema_installation.py",
+    "tests/test_schema_registry.py"
+  ],
+  "changes": [
+    {
+      "finding": "C1-A2-002 and Council 2 F-001",
+      "resolution": "Bind references against the lexical resource URI in the schema walk. Check valid and invalid inputs for contains and allOf with unevaluated properties and items."
+    },
+    {
+      "finding": "C1-A2-001 and Council 2 F-002",
+      "resolution": "Bind both reference keywords while preserving dynamic-anchor fragments. Check caller overrides with internal fragment and sibling references, and retain exact pointer addressing for static references to dynamic anchors."
+    },
+    {
+      "finding": "Council 2 F-003, C3-A2-001, OV2-002 and PKG2-001",
+      "resolution": "Isolate JSON decoding from resource reads. Handle LZMA and Zstandard codec errors when available, and handle password-required or unavailable-codec RuntimeError for ZIP resources. Keep the DEFLATE and unsupported-method controls."
+    },
+    {
+      "finding": "C3-A2-002",
+      "resolution": "Turn Unicode errors during reference-fragment handling into a printable diagnostic at the reference site. Keep valid astral Unicode in static target pointers. Normalize invalid URI parse failures at the same site."
+    },
+    {
+      "finding": "OV2-001",
+      "resolution": "Use a placeholder scheme in hierarchical path joins and restore the input scheme as a string. Use the same resolver for embedded IDs and both reference keywords. Check CoAP and S3 in addition to HTTPS with socket calls guarded."
+    }
+  ],
+  "environment": "Fedora Linux 42 x86_64, CPython 3.14.10, uv 0.13.12.",
+  "lockedChecks": [
+    {
+      "command": "uv run --locked ruff format --check .",
+      "result": "pass",
+      "output": "73 files already formatted",
+      "wallSeconds": 0.113,
+      "logSha256": "2f4540bcf30a41d2026d1f99be289297dc630228fbf72672fe4404ae17f200d9"
+    },
+    {
+      "command": "uv run --locked ruff check .",
+      "result": "pass",
+      "output": "All checks passed!",
+      "wallSeconds": 0.033,
+      "logSha256": "8f4b20d854988f8f81b348534455ea0ab2fba9b4e6c389da6c42943b44332e7b"
+    },
+    {
+      "command": "uv run --locked python scripts/check_types.py",
+      "result": "pass",
+      "output": "Success: no issues found in 27 source files",
+      "wallSeconds": 0.753,
+      "logSha256": "deac20ca4ba104378ad1fb0af398436f7ee04e943a3782f71af63b326c0a2045"
+    },
+    {
+      "command": "uv run --locked pytest",
+      "result": "pass",
+      "output": "435 passed in 56.43s",
+      "wallSeconds": 56.868,
+      "logSha256": "89b52372d65e37ee99201bb004ee7a04bd4a7ff2400fee4b4ee50f57294e7785"
+    },
+    {
+      "command": "uv run --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py tests/test_ticket_validation.py",
+      "result": "pass",
+      "output": "80 passed in 16.34s",
+      "wallSeconds": 16.76,
+      "logSha256": "594032bb590f742746dddd95d1a5ac6f126330e1159cb73e687c5e879459347f"
+    }
+  ],
+  "additionalEvidence": [
+    {
+      "check": "Guarded base comparison for both APIs and CLI",
+      "baseAndAttempt3Sha256": "720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5",
+      "result": "Exact byte equality with the trusted comparison across nine stages, 43 structural faults, 13 semantic faults, eight planning-pin cases, an absent render, status, next, graph and usage. Reused the retained baseline matrix and socket and local Git transport guards.",
+      "wallSeconds": 90.73
+    },
+    {
+      "check": "Clean direct wheel with its source moved aside",
+      "inventorySha256": "47859af2772fd06839a7a18917f96b918bbc9242f5b5256213311e76823cea27",
+      "result": "All 17 frozen schema filenames, bytes, IDs and their 80 references match. Both APIs and the real installed executable reported exact relative diagnostics for DEFLATE, LZMA, Zstandard, unsupported-method, password-required and lone-surrogate resource faults before opening invalid ticket inputs. Status, next and graph matched healthy controls. Restoring each archive recovered silent success. Ticket bytes matched.",
+      "wallSeconds": 27.092,
+      "logSha256": "ef3c4eb5bd0b508946d8d46abc35cc25a6c37487980de48396b3384e58ff97a3"
+    }
+  ],
+  "reruns": [
+    "On the attempt 2 source, the expanded focused regression run reproduced 11 failures covering five synthesis groups. Ran all four locked checks, the targeted suite and both installed and compatibility checks on the rework."
+  ],
+  "reviewBrief": "tickets/031-m325a-schema-installation/review/attempt/3/brief.md",
+  "pending": [
+    "Renewed independent V-005 verification from clean editable, wheel and sdist-rebuilt wheel inputs.",
+    "Fresh council verdicts and separate packaging and offline validation specialist verdicts against attempt 3.",
+    "Hosted Ubuntu 26.04 cold-cache jobs.",
+    "Independent synthesis, final classification, human review artifact, linked pull request and separate human merge approval."
+  ]
+}

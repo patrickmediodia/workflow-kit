@@ -1,0 +1,163 @@
+{
+  "issue": 31,
+  "attempt": 2,
+  "role": "Independent council reviewer 3",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousImplementation": "b56d5158d815dcc09a6b1e8e0fd153217702c651",
+  "reviewedHead": "466c6f5a5b2db1882aeffa051869acd06fd0b214",
+  "verdict": "changes requested",
+  "binding": "Checked the trusted base AGENTS.md, workflow and design, the reviewed commit that adds the attempt 2 brief, the merge base, the complete base-to-head and attempt 1-to-attempt 2 diffs, the unchanged approved plan digest and the six archived attempt 1 report digests. The working branch and archive stayed untouched. No peer attempt 2 reports were used.",
+  "inputSha256": {
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "review/attempt/2/brief.md": "5dc4c30ca89b9fc14df0e4bb3b3dfe253064619562441cbc86552e435980689e",
+    "implement/attempt/2/summary.json": "dbd3a98be9c823f1a7c21b6718ca60a9b31e48f564fde2ee20c09c9285187f7b",
+    "implement/attempt/2/self-review.json": "c2888f0b922c50a76b00c57d9feb2964f8d9ab1ec6f4504f25738fde805042b9",
+    "review/attempt/1/synthesis.json": "33c57e379d8b893fbb6eb1c5f2a719ea86f7aa63862b815fb725aa127fbeb16d"
+  },
+  "environment": "Fedora Linux 42 x86_64, CPython 3.14.10, uv 0.13.12, setuptools 84.2.1, jsonschema 4.26.0 and referencing 0.37.0. Private clones and primed cache. Installed CLI run from an outside directory with socket connection and Git transport guards. The editable and direct-build checkouts both had core.symlinks=false.",
+  "criteria": {
+    "AC-001": {
+      "outcome": "pass",
+      "evidence": "Clean checkout contains 17 regular tracked schema files, all at the canonical prefix. Symlink-disabled editable installation succeeded. The direct wheel, sdist and wheel rebuilt from the unpacked sdist each contain the 17 unique canonical schema names and bytes from the trusted #25 tree, including 17 unchanged IDs and 80 unchanged relative references. The original checkout was moved aside during the sdist wheel rebuild. Both wheel installs use the mapped package in their own site-packages.",
+      "reproduction": "Create separate no-hardlink checkouts configured with core.symlinks=false before checkout. Run uv sync --offline --locked --python 3.14, uv build --offline --wheel --python 3.14 for the direct wheel and uv build --offline --python 3.14 for the sdist. Unpack the sdist and run uv build --offline --wheel --python 3.14 there while the checkout is moved aside. Inspect TarFile and ZipFile member counts and compare each schema byte stream with git show at the trusted base. The computed inventory SHA-256 was 47859af2772fd06839a7a18917f96b918bbc9242f5b5256213311e76823cea27.",
+      "gaps": [
+        "Hosted Ubuntu cold-cache and non-Linux packaging were outside this council rerun."
+      ]
+    },
+    "AC-002": {
+      "outcome": "pass",
+      "evidence": "Appending an independent extra required property in canonical ticket.schema.json altered the next editable CLI run. The two previously built wheels continued to validate the same draft silently and both of their APIs returned empty diagnostics. Restoring the canonical bytes restored the editable process. In an additional installed run, original sources were moved aside and both wheel modes still worked.",
+      "reproduction": "Run outside/verify.py against the editable, direct-wheel and rebuilt-wheel environments and archive paths in the private evidence directory. The script adds and restores independentCouncilProbe in the source schema and runs fresh processes.",
+      "gaps": []
+    },
+    "AC-003": {
+      "outcome": "pass",
+      "evidence": "The focused tests create an unrelated registry under blocked sockets and no ticket imports, resolve nested resources and anchors from their correct base, and reject missing and non-schema targets in unused definitions. Both URI/date-time formats and escaped pointers were verified. Static references reached the addressed dynamic anchor and preserved unevaluatedProperties behavior even with a matching caller anchor. Legitimate dynamic override still worked. The exact arithmetic tests covered native floats, an embedded resource with its own dialect, restrictive Decimal context and exponents near one billion. A separate deterministic 30,000-comparison probe matched fractions.Fraction under three Decimal contexts. Direct static references to schema keys containing punctuation and an astral Unicode character succeeded.",
+      "reproduction": "Run the focused test suite, especially test_load_without_ticket_imports, test_nested_reference_bases_and_formats, test_unused_reference_is_verified, test_static_reference_to_dynamic_anchor, test_dynamic_reference_uses_local_scope and test_exact_multiple_of. Run outside/verify.py for the exact arithmetic and additional pointer controls.",
+      "gaps": [
+        "C3-A2-002 concerns error reporting for an ill-formed Unicode string in a schema document, covered as an installation failure under AC-004 and AC-005."
+      ]
+    },
+    "AC-004": {
+      "outcome": "fail",
+      "evidence": "The isolated preflight tests pass for every documented inventory, decode, ID, dialect, format and unreachable-reference fault. The attempts to add a dialect to a normal subschema or vocabulary below the document root are rejected, while an embedded resource with its own ID and supported dialect works. The previous corrupt DEFLATE and unsupported ZIP method cases now produce precisely synthesis.schema.json#: cannot read schema file. Missing workflow and contracts.py errors also match both APIs and the real CLI in both wheel environments. Additional LZMA, Zstandard and encrypted-member failures escape as exceptions. An escaped lone surrogate in a targeted schema key also escapes during static-reference preflight.",
+      "reproduction": "Run outside/install_probe.py and outside/surrogate_probe.py, or follow the independent findings' reproductions. Each fault is placed in an unused synthesis schema while ticket.json is invalid, so the tests exercise installation priority.",
+      "gaps": [
+        "C3-A2-001 and C3-A2-002 block this criterion."
+      ]
+    },
+    "AC-005": {
+      "outcome": "fail",
+      "evidence": "Healthy base and candidate CLI/API captures were byte-identical at SHA-256 720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5. These cover nine stages, 43 structural cases, 13 semantic cases, eight planning-pin cases, absent unpinned plan and CLI status, next, graph and usage. The full suite exercises installed publication, plan edit and retry with real Git history. Both wheel environments validated silently while healthy, recovered after file and module restoration, and preserved exact status, next and graph responses while damaged. New failure classes still print a traceback on the CLI rather than an installation diagnostic.",
+      "reproduction": "Run compare.py with the baseline and head editable Python environments, compare the resulting JSON captures with cmp, and then run outside/install_probe.py with real installed executable shims. The existing matrix uses the trusted #27 fixture source, local pins and input preservation assertions.",
+      "gaps": [
+        "C3-A2-001 and C3-A2-002 block the installation-reporting portion of this criterion.",
+        "The complete independent V-005 cross-mode comparison and hosted CI are separate."
+      ]
+    }
+  },
+  "rework": [
+    {
+      "finding": "R1-1",
+      "outcome": "original reproduction fixed",
+      "evidence": "Static references to a referred dynamic anchor pass with the same caller anchor and unevaluated properties. The valid dynamic override test still passes. C3-A2-002 identifies a separate error path in the rewrite."
+    },
+    {
+      "finding": "R1-2 / C3-002",
+      "outcome": "fixed",
+      "evidence": "Exact multipleOf behavior verified under narrow contexts, across decoded Decimal/integer and direct float records, and with bounded arithmetic for huge negative exponents."
+    },
+    {
+      "finding": "R1-3",
+      "outcome": "fixed",
+      "evidence": "Focused tests reject normal subschema dialect and nested vocabulary declaration and accept the same dialect on an embedded resource root."
+    },
+    {
+      "finding": "Council 2 F-002 / Offline F-002",
+      "outcome": "original reproductions fixed",
+      "evidence": "Fresh archive-backed loads report a relative synthesis error for broken DEFLATE and unsupported method 97 through both APIs and repeated CLI invocations. C3-A2-001 reproduces additional archive failure classes."
+    },
+    {
+      "finding": "C3-001 / PKG-001",
+      "outcome": "fixed",
+      "evidence": "Physical removal of the workflow package and contracts.py independently in both wheel environments yields the right package-relative install error before bad ticket bytes. Missing synthesis also yields the expected error. Healthy behavior recovered after restoring each mode and status, next and graph remained byte-identical."
+    },
+    {
+      "finding": "PKG-002 advisory",
+      "outcome": "addressed",
+      "evidence": "docs/design.md documents clean release builds and stale staged schema files. The clean archive check passed."
+    }
+  ],
+  "findings": [
+    {
+      "id": "C3-A2-001",
+      "disposition": "confirmed, blocking",
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:256",
+      "title": "Archive schema reads can still raise on other unreadable members",
+      "reproduction": "Copy the new wheel into an isolated directory. Keep all Python members in their original readable form. Replace only the unused synthesis.schema.json member with the same payload compressed using ZIP_LZMA or ZIP_ZSTANDARD, then damage the LZMA properties or the Zstandard frame header. An ordinary encrypted replacement generated with the local zip utility is a third control. With the copy on PYTHONPATH, verify workflow_kit_software_development.__file__ originates in the archive. Run both validation APIs separately and run workflow validate against a draft with malformed ticket.json. Repetition is identical and the original DEFLATE/method-97 cases remain corrected. See outside/install_probe.py.",
+      "observed": "CPython 3.14.10 propagates _lzma.LZMAError, compression.zstd.ZstdError, or RuntimeError for an encrypted member without a password. Both Python calls raise and include machine paths in unhandled tracebacks. The executable exits 1 with a Rich traceback instead of a resource diagnostic. The unmodified schema, unrelated readiness commands and normal validation after restoration all pass.",
+      "requiredOutcome": "Treat archive decoding and unreadable-member failures at the resource read boundary as the same stable relative synthesis diagnostic from both Python APIs and stderr. Preserve the unaffected commands and the original successful cases."
+    },
+    {
+      "id": "C3-A2-002",
+      "disposition": "confirmed, blocking",
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:376",
+      "title": "Static anchor preflight crashes if a schema key contains an escaped lone surrogate",
+      "reproduction": "In an unpacked wheel environment, add two entries to the unused synthesis schema's $defs and serialize with normal json.dumps escaping. Set one entry to {\"$ref\":\"#probeAnchor\"} and name the other entry with the JSON escape \\uD800, giving it {\"$dynamicAnchor\":\"probeAnchor\",\"type\":\"integer\"}. File bytes are valid UTF-8 ASCII and pass the decoder and meta-schema checks. Run both APIs separately and workflow validate on a deliberately malformed draft, twice. Also reproduce with the tiny unrelated SchemaRegistry sample in outside/verify.py. See outside/surrogate_probe.py for the installed case.",
+      "observed": "The $ref preflight rewrites the dynamic anchor to a pointer and urllib.parse.quote raises UnicodeEncodeError on the decoded key. Both Python calls throw. The real CLI exits 1 with a traceback containing the installation path rather than a relative schema diagnostic. Valid astral Unicode in an otherwise equivalent target key resolves. Restoring the synthesis file recovers silent success.",
+      "requiredOutcome": "Return a stable relative schema diagnostic for the ill-formed Unicode case or handle anchor resolution without an unhandled UTF-8 encoding failure. Add a regression that checks both APIs and the real CLI."
+    }
+  ],
+  "checks": [
+    "git diff --check 908d87d 466c6f5 passed. uv.lock and the canonical v1 schema directory are unchanged.",
+    "uv run --offline --locked ruff format --check . passed (73 files in this checkout).",
+    "uv run --offline --locked ruff check . passed.",
+    "uv run --offline --locked python scripts/check_types.py passed (27 source files). An unimported temporary mapped module with an int assigned to str failed mypy with exit 1 and an assignment diagnostic. The file was removed.",
+    "uv run --offline --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py tests/test_ticket_validation.py passed (68 tests in 12.76 seconds).",
+    "uv run --offline --locked pytest -q passed (423 tests in 56.71 seconds).",
+    "Both wheel environments were provisioned with uv sync --offline --locked --no-dev --no-install-project and installed via uv pip install --offline --no-deps. Each wheel was exercised outside the checkout.",
+    "Independent guarded base/head captures reproduced the brief's equality digest from the trusted #27 matrix. Private supplemental probes reproduced the two confirmed failures."
+  ],
+  "standards": [
+    "https://json-schema.org/draft/2020-12/json-schema-core#section-8.1.1",
+    "https://json-schema.org/draft/2020-12/json-schema-core#section-8.1.2",
+    "https://json-schema.org/draft/2020-12/json-schema-core#section-8.2.3.1",
+    "https://json-schema.org/draft/2020-12/json-schema-validation#section-6.2.1"
+  ],
+  "gaps": [
+    "V-005 independent final installed verification remains separate, including full cross-mode parity and retained-history fault and recovery.",
+    "The hosted Ubuntu 26.04 cold-cache workflow jobs and Windows/macOS checks were not run.",
+    "Separate specialist decisions, synthesis, final classification and human merge approval remain pending."
+  ],
+  "reviewer": {
+    "session": "01a27efd-2116-7a30-8e2a-daaffa0ecac8",
+    "turn": "01a27efd-2378-7980-b8c5-955cffe30b26",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verifiedFrom": "Live rollout session_meta and original review turn_context",
+    "startedUtc": "2026-12-16T13:14:08.637Z",
+    "completedUtc": "2026-12-16T13:22:39.041Z",
+    "elapsedSeconds": 510.404,
+    "tokenCheckpointUtc": "2026-12-16T13:22:39.036Z",
+    "tokenUsageAtCheckpoint": {
+      "input_tokens": 2727611,
+      "cached_input_tokens": 2639276,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 20095,
+      "reasoning_output_tokens": 6072,
+      "total_tokens": 2747706
+    },
+    "cost": "unavailable"
+  }
+}

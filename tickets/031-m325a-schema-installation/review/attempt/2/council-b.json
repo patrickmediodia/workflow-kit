@@ -1,0 +1,149 @@
+{
+  "issue": 31,
+  "attempt": 2,
+  "role": "Independent council reviewer 2",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "reviewedHead": "466c6f5a5b2db1882aeffa051869acd06fd0b214",
+  "previousReviewedHead": "b56d5158d815dcc09a6b1e8e0fd153217702c651",
+  "inputSha256": {
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "review/attempt/2/brief.md": "5dc4c30ca89b9fc14df0e4bb3b3dfe253064619562441cbc86552e435980689e",
+    "implement/attempt/2/summary.json": "dbd3a98be9c823f1a7c21b6718ca60a9b31e48f564fde2ee20c09c9285187f7b",
+    "implement/attempt/2/self-review.json": "c2888f0b922c50a76b00c57d9feb2964f8d9ab1ec6f4504f25738fde805042b9",
+    "review/attempt/1/synthesis.json": "33c57e379d8b893fbb6eb1c5f2a719ea86f7aa63862b815fb725aa127fbeb16d"
+  },
+  "reviewer": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "session": "01a27efc-fc6a-7c52-a688-de6984a830e9",
+    "turn": "01a27efc-ff02-7d11-aa1d-b9466d312ce5",
+    "verifiedFrom": "Live session_meta and active turn_context for /root/a2_council2.",
+    "startedUtc": "2026-12-16T13:14:00.246Z",
+    "telemetry": {
+      "checkpointUtc": "2026-12-16T13:20:54.270350+00:00",
+      "elapsedSecondsAtCheckpoint": 414.024,
+      "tokenCheckpointUtc": "2026-12-16T13:19:41.276Z",
+      "tokenUsageAtCheckpoint": {
+        "input_tokens": 1637565,
+        "cached_input_tokens": 1555120,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 13462,
+        "reasoning_output_tokens": 2191,
+        "total_tokens": 1651027
+      },
+      "cost": "unavailable"
+    }
+  },
+  "binding": "The brief introduction commit equals the reviewed head and the named base is the merge base. Verified the approved plan digest and every attempt-1 report digest cited in the rework handoff. Read the base repository workflow and design and inspected the entire diff, keeping all review writes in a private temporary checkout.",
+  "verdict": "changes requested",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "The detached head clone with core.symlinks=false installed editable and built a direct wheel and sdist. All three and the rebuilt wheel contain the 17 trusted schema paths and exact bytes with 80 relative references. There are no tracked links or other schema copies. Renamed the entire private source checkout, rebuilt from a fresh extraction with only the locked cache, and confirmed all 37 wheel members match the direct build by name and content.",
+      "reproduction": "Offline uv sync --locked --python 3.14, uv build --wheel and uv build --sdist in the private clone, then uv build --wheel against the unpacked sdist with the private source path absent. Compare SHA-256 or exact bytes to each canonical file in git show <base>:workflows/software-development/schemas/v1/<filename>. See probe_artifacts.py.",
+      "gaps": [
+        "Hosted Ubuntu cold-cache verification and other operating systems are outside this council worker's local checks."
+      ]
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Added root not:{} to the canonical ticket schema. The next editable executable rejected the previously valid ticket. Both installed wheels continued silent success with independent installed module origins. The next editable process passed after exact byte restoration. Both wheels also validated from the consumer directory with the canonical workflow source directory physically unavailable.",
+      "reproduction": "Use separate uv runtime environments with --locked --no-dev --no-install-project and install each wheel with uv pip install --offline --no-deps. Execute all three workflow scripts from the private consumer directory without PYTHONPATH. Inspect __file__ and importlib.resources.files, edit canonical ticket.schema.json, repeat, and restore. See probe_artifacts.py.",
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "outcome": "fail",
+      "evidence": "Exact multipleOf passed 4,200 independently generated Fraction comparisons in a precision-1 trapped context, including embedded dialect handling. Spot checks with native float 0.9 and exponents of magnitude 1,000,000,000 passed. The focused tests verified static targeting of dynamic anchors through escaped nested pointers, evaluated properties, the simple dynamic override, independent imports, formats, and broken unused references offline. Valid embedded references still fail or resolve to the wrong resource in the additional shapes in F-001 and F-002.",
+      "reproduction": "Run probe_registry.py in the locked private environment or use the two minimal reproductions in F-001 and F-002. The probe blocks socket, DNS and connection calls.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "outcome": "fail",
+      "evidence": "The focused suite covered each named preflight fault with a blocked ticket open. Independently verified physical removal of the workflow package, contracts.py and the unused synthesis schema in both installed wheels. Re-ran the actual ZIP-backed DEFLATE and unsupported method-97 cases and observed identical relative results and no tracebacks. A corrupt LZMA member still escapes both APIs and the CLI.",
+      "reproduction": "Run probe_zip.py. It loads actual package resources from a wheel on PYTHONPATH while locked runtime dependencies come from a separate installed environment. The malformed ticket ensures an incorrect fallback is visible. See F-003.",
+      "gaps": []
+    },
+    {
+      "id": "AC-005",
+      "outcome": "fail",
+      "evidence": "Guarded base and head outputs are byte-identical across 158 captures. The corpus includes both ordered API diagnostics, CLI exit/stdout/stderr, nine stages, 43 structural failures, 13 semantic failures, eight plan-pin scenarios, absent unpinned plan, status, next, graph and usage. SHA-256 for both captures is b10abf768cfaa032cd8cade1df3629eea5f0c60933c481b6238b471e692d2640. Both wheels produced byte-identical unrelated-command outputs before and during package, contracts module and schema damage. The existing installed test exercised publication with retained history, editing and review retry, and the healthy validation result matched after a restore. F-003 still produces a physical machine path and traceback on CLI stderr for an unreadable installed schema.",
+      "reproduction": "Run capture.py with trusted base fixture sources under each revision's locked interpreter. It prohibits network calls and non-file Git transports and uses the existing matrix to verify no mutation. Compare outputs with cmp. Also run probe_artifacts.py and F-003.",
+      "gaps": [
+        "Independent V-005 remains separate. This council worker did not repeat the complete matrix under every installed mode or run hosted CI."
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "criteria": [
+        "AC-003"
+      ],
+      "severity": "blocking",
+      "confidence": "reproduced",
+      "location": "src/workflow_kit/schema_registry.py:448",
+      "title": "An embedded resource loses its local reference base during instance validation",
+      "reproduction": "Load a root num.schema.json with Draft 2020-12 and absolute ID https://schemas.example.invalid/probe/num.schema.json, contains:{\"$id\":\"nested/scope\",\"$ref\":\"target\"} and $defs:{\"target\":{\"$id\":\"nested/target\",\"type\":\"integer\"}}. Load succeeds but checking [4] returns an unresolved reference from the ticket instance path. A related shape uses allOf:[{\"$id\":\"nested/scope\",\"$ref\":\"target\"}], unevaluatedProperties:false, and nested/target declaring object property s as integer. The valid {\"s\":4} yields an unresolved reference. The allOf case passes when unevaluatedProperties is removed.",
+      "impact": "Preflight honors the embedded base, then jsonschema 4.26.0 reuses the outer resolver when evolving into contains and when calculating annotations for an allOf subschema. The registry currently preserves relative references outside the dynamic-anchor special case, so it cannot reproduce the verified target at runtime. A valid unrelated schema set rejects valid JSON.",
+      "expected": "Check the valid examples successfully and reject the corresponding string records at their applicable schema assertions. Keep scope the same across preflight, validation and annotation evaluation."
+    },
+    {
+      "id": "F-002",
+      "criteria": [
+        "AC-003"
+      ],
+      "severity": "blocking",
+      "confidence": "reproduced",
+      "location": "src/workflow_kit/schema_registry.py:453",
+      "title": "A dynamic override in a caller subschema without its own ID resolves its internal fragment against the callee",
+      "reproduction": "Give outer.schema.json a root $ref targeting target.schema.json and $defs.override:{\"$dynamicAnchor\":\"slot\",\"$ref\":\"#/$defs/value\"}, alongside $defs.value:{\"type\":\"integer\"}. The target contains properties.x:{\"$dynamicRef\":\"#slot\"}, $defs.fallback:{\"$dynamicAnchor\":\"slot\",\"type\":\"string\"} and $defs.value:{\"type\":\"string\"}. Both roots declare Draft 2020-12 and matching absolute IDs. Load succeeds, but validating {\"x\":4} against outer reports a string type error and {\"x\":\"wrong\"} is accepted.",
+      "impact": "A correctly selected caller anchor with no own $id can retain the target resolver base in referencing. Its internal ref then matches the existing target definition instead of the caller's definition. This silently accepts invalid data and rejects valid data, even though the simpler dynamic override test passes.",
+      "expected": "Process the selected anchor's internal fragment against the caller's schema resource. No separate $id is required solely to declare a valid dynamic anchor within $defs."
+    },
+    {
+      "id": "F-003",
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "severity": "blocking",
+      "confidence": "reproduced",
+      "location": "src/workflow_kit/schema_registry.py:255",
+      "title": "LZMA decompression errors escape installed schema preflight",
+      "reproduction": "Copy the directly built wheel into a private ZIP-backed package fixture, leaving code and other entries stored and writing synthesis.schema.json with ZIP_LZMA. Change the first LZMA properties byte to 255 at payload offset 4 without changing directories. Put the copied archive before the separate installed runtime dependencies and run both APIs and the CLI in fresh processes. Verified workflow_kit_software_development.contracts.__file__ comes from that wheel. Each API raises LZMAError and the CLI exits 1 with a traceback instead of the relative resource diagnostic. DEFLATE and unsupported method 97 produce the expected diagnostic in the same harness.",
+      "impact": "An unreadable schema can still produce an exception and leak environment paths in stderr. ZIP_LZMA is supported by Python's resource reader for a non-code member. Recovery and the diagnostic contract must cover the local failure.",
+      "expected": "Both APIs return synthesis.schema.json#: cannot read schema file before ticket reads. CLI exits 1 with only that line on stderr."
+    }
+  ],
+  "attempt1Recheck": {
+    "static-reference": "Original collision and evaluated-properties check passed. F-001 and F-002 exercise different embedded identifier and scope shapes.",
+    "numeric": "Original cases and independent exact comparisons passed.",
+    "declaration-placement": "Both ordinary subschema declarations fail with keyword pointers. Supported embedded dialect with own $id remains accepted.",
+    "zip": "Original DEFLATE and unsupported compression controls passed. F-003 is a remaining decompression exception.",
+    "workflow-module": "Physical missing package and contracts.py normalized before ticket data, kept readiness commands stable, and validated after restoration in direct and rebuilt wheels.",
+    "build-advisory": "Clean-build requirement documented and verified using fresh build inputs."
+  },
+  "checks": [
+    "git diff --check passed. Trusted workflow, examples, fixture matrix, frozen contract files and uv.lock are byte-identical.",
+    "Fedora Linux 42 x86_64, CPython 3.14.10, uv 0.13.12 with a prepopulated cache.",
+    "Offline locked Ruff formatting and lint passed. Strict scripts/check_types.py passed with 27 sources. A disposable unimported mapped workflow module containing an int-to-str assignment failed strict mypy as expected.",
+    "Full pytest passed 423 tests in 58.10 seconds. Focused schema and ticket suites passed 68 tests in 20.38 seconds.",
+    "Private probe scripts in this report's directory preserve the exact runtime and artifact reproductions."
+  ],
+  "standards": [
+    "https://json-schema.org/draft/2020-12/json-schema-core#name-schema-references",
+    "https://json-schema.org/draft/2020-12/json-schema-core#name-unevaluatedproperties",
+    "https://json-schema.org/draft/2020-12/json-schema-validation#name-multipleof"
+  ],
+  "gaps": [
+    "Independent final V-005 and the hosted Ubuntu 26.04 cold-cache checks were assigned separately. Windows and macOS were not tested here.",
+    "All verdicts apply to this frozen head only. The healthy contract parity and successful packaging checks do not establish approval while the reported failures remain."
+  ]
+}

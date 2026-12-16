@@ -18,6 +18,7 @@ from urllib.parse import urldefrag
 from urllib.parse import urljoin
 from urllib.parse import urlsplit
 from zipfile import BadZipFile
+from zipfile import Path as ZipPath
 import zlib
 
 from jsonschema import Draft202012Validator
@@ -29,6 +30,28 @@ from referencing import Registry
 from referencing import exceptions as reference_errors
 from referencing.jsonschema import DRAFT202012
 from referencing.jsonschema import Schema
+
+_RESOURCE_READ_ERRORS: tuple[type[Exception], ...] = (
+    OSError,
+    BadZipFile,
+    zlib.error,
+    NotImplementedError,
+)
+
+# These optional CPython modules may be absent on some installations.
+# In that case zipfile reports the unavailable codec with RuntimeError.
+try:
+    from compression.zstd import ZstdError
+except ImportError:
+    pass
+else:
+    _RESOURCE_READ_ERRORS += (ZstdError,)
+try:
+    from lzma import LZMAError
+except ImportError:
+    pass
+else:
+    _RESOURCE_READ_ERRORS += (LZMAError,)
 
 
 @dataclass(frozen=True, order=True)
@@ -249,13 +272,19 @@ def _inventory(
 def _read_schema(
     entry: Traversable, path: str, diagnostics: set[Diagnostic]
 ) -> dict[str, object] | None:
+    read_errors = _RESOURCE_READ_ERRORS
+    if isinstance(entry, ZipPath):
+        # ZIP readers use RuntimeError for missing codecs and passwords.
+        read_errors += (RuntimeError,)
     try:
         if not entry.is_file():
             raise OSError
-        document = strict_json(entry.read_bytes())
-    except OSError, BadZipFile, zlib.error, NotImplementedError:
+        data = entry.read_bytes()
+    except read_errors:
         diagnostics.add(Diagnostic(path, "", "cannot read schema file"))
         return None
+    try:
+        document = strict_json(data)
     except JsonError as error:
         diagnostics.add(Diagnostic(path, error.pointer, str(error)))
         return None
@@ -314,6 +343,19 @@ class _Location:
         return Diagnostic(self.path, self.pointer, message)
 
 
+def _resolve_uri(base: str, reference: str) -> str:
+    """Join against a hierarchical base regardless of its URI scheme."""
+    if not base or urlsplit(reference).scheme:
+        return reference
+    scheme, _, path = base.partition(":")
+    if path.startswith("/"):
+        # urljoin only resolves paths for some schemes. The join uses a
+        # placeholder scheme and never dispatches a protocol or opens a URL.
+        joined = urljoin(f"https:{path}", reference)
+        return f"{scheme}:{joined.partition(':')[2]}"
+    return urljoin(base, reference)
+
+
 def _schema_base(
     schema: Mapping[str, object],
     parent: str,
@@ -325,7 +367,7 @@ def _schema_base(
     if not isinstance(identifier, str):
         return parent
     try:
-        base, fragment = urldefrag(urljoin(parent, identifier))
+        base, fragment = urldefrag(_resolve_uri(parent, identifier))
         if fragment or not urlsplit(base).scheme:
             raise ValueError
     except ValueError:
@@ -354,26 +396,26 @@ def _normalize_reference(reference: str) -> str:
 def _reference_target(base: str, reference: str) -> tuple[str, str]:
     if reference.startswith("#"):
         return base, reference[1:]
-    return urldefrag(urljoin(base, reference))
+    return urldefrag(_resolve_uri(base, reference))
 
 
-def _static_reference(
-    base: str,
-    reference: str,
+def _static_fragment(
+    uri: str,
+    fragment: str,
     ids: Mapping[str, _Location],
     anchors: Mapping[tuple[str, str], _Location],
 ) -> str:
     """Address a dynamic anchor by its static JSON Pointer for $ref."""
-    try:
-        uri, fragment = _reference_target(base, reference)
-    except ValueError:
-        return reference
     anchor = anchors.get((uri, fragment))
-    if anchor is None or not anchor.pointer.endswith("/$dynamicAnchor"):
-        return reference
+    root = ids.get(uri)
+    if (
+        root is None
+        or anchor is None
+        or not anchor.pointer.endswith("/$dynamicAnchor")
+    ):
+        return fragment
     target = anchor.pointer.removesuffix("/$dynamicAnchor")
-    pointer = target.removeprefix(ids[uri].pointer)
-    return f"{uri}#{quote(pointer, safe='/~')}"
+    return quote(target.removeprefix(root.pointer), safe="/~")
 
 
 def _schema_locations(
@@ -444,32 +486,37 @@ def _schema_locations(
         raw = schema[keyword]
         assert isinstance(raw, str)
         try:
-            reference = _normalize_reference(raw)
-        except UnicodeDecodeError:
+            uri, fragment = _reference_target(base, _normalize_reference(raw))
+            if keyword == "$ref":
+                fragment = _static_fragment(uri, fragment, ids, anchors)
+        except UnicodeError:
             diagnostics.add(
                 location.diagnostic("invalid schema reference fragment")
             )
             continue
-        if keyword == "$ref" and not diagnostics:
-            reference = _static_reference(base, reference, ids, anchors)
-        schema[keyword] = reference
-        references.append((location, base, reference))
+        except ValueError:
+            diagnostics.add(location.diagnostic("invalid schema reference URI"))
+            continue
+        # Keep the lexical base even when annotation traversal or a dynamic
+        # override visits the schema with a resolver from a different resource.
+        # Dynamic fragments remain intact for the resolver's caller selection.
+        schema[keyword] = f"{uri}#{fragment}" if fragment else uri
+        references.append((location, uri, fragment))
     return ids, positions, references
 
 
 def _reference_problem(
     registry: Registry[Schema],
-    base: str,
-    reference: str,
+    uri: str,
+    fragment: str,
     ids: Mapping[str, _Location],
     positions: set[_Location],
 ) -> str | None:
     try:
-        uri, fragment = _reference_target(base, reference)
         root = ids.get(uri)
         if root is None:
             return "unresolved schema reference"
-        registry.resolver(base).lookup(reference)
+        registry.resolver(uri).lookup(f"#{fragment}")
         if fragment.startswith("/"):
             pointer = root.pointer + unquote(fragment, errors="strict")
             if _Location(root.path, pointer) not in positions:
@@ -520,9 +567,9 @@ class SchemaRegistry:
             (expected[name][1], DRAFT202012.create_resource(schema))
             for name, schema in documents.items()
         ).crawl()
-        for position, base, reference in references:
+        for position, uri, fragment in references:
             problem = _reference_problem(
-                registry, base, reference, ids, positions
+                registry, uri, fragment, ids, positions
             )
             if problem is not None:
                 diagnostics.add(position.diagnostic(problem))

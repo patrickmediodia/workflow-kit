@@ -1,0 +1,150 @@
+{
+  "issue": 31,
+  "attempt": 2,
+  "role": "Independent council reviewer 1",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousReviewedHead": "b56d5158d815dcc09a6b1e8e0fd153217702c651",
+  "reviewedHead": "466c6f5a5b2db1882aeffa051869acd06fd0b214",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "inputSha256": {
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "review/attempt/1/synthesis.json": "33c57e379d8b893fbb6eb1c5f2a719ea86f7aa63862b815fb725aa127fbeb16d",
+    "review/attempt/2/brief.md": "5dc4c30ca89b9fc14df0e4bb3b3dfe253064619562441cbc86552e435980689e",
+    "implement/attempt/2/summary.json": "dbd3a98be9c823f1a7c21b6718ca60a9b31e48f564fde2ee20c09c9285187f7b",
+    "implement/attempt/2/self-review.json": "c2888f0b922c50a76b00c57d9feb2964f8d9ab1ec6f4504f25738fde805042b9"
+  },
+  "reviewer": {
+    "session": "01a27efc-d792-71a3-b552-d2903d9af49f",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verifiedFrom": "Own live rollout session_meta for provider and current turn_context records for model and effort",
+    "turns": [
+      "01a27efc-da8a-79f3-bc9e-39e072f31a9b",
+      "01a27f01-cbe2-7cf0-bfcc-1d7addf74c39"
+    ],
+    "checkpointUtc": "2026-12-16T13:21:05.270735+00:00",
+    "elapsedSecondsAtCheckpoint": 434.679,
+    "reportedCumulativeTokenUsageAtCheckpoint": {
+      "timestamp": "2026-12-16T13:19:50.757Z",
+      "input_tokens": 1030562,
+      "cached_input_tokens": 956992,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 12949,
+      "reasoning_output_tokens": 3761,
+      "total_tokens": 1043511
+    },
+    "cost": "unavailable"
+  },
+  "verdict": "changes requested",
+  "reviewScope": "Reviewed the trusted base workflow and role policy, frozen brief, approved plan, implementation summary and self-review, prior synthesis and its blocking findings, and full base-to-head change. Ran the committed checks and exercised ordinary local validation in private checkouts. Separate V-005 and hosted CI remain independent.",
+  "environment": "Fedora 42 x86_64, uv 0.13.12, CPython 3.14.10, locked jsonschema 4.26.0 and referencing 0.37.0. Builds and test preparation used the existing primed cache offline.",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Fresh symlink-disabled clone with both package mappings. Editable installed from the canonical tree. Built a separate direct wheel and sdist, moved the build checkout away from its original path, and rebuilt using only the unpacked sdist. Git has exactly 17 tracked schema JSONs with no schema symlinks. Sdist and each wheel contain 17 unique expected filenames, bytes and IDs and 80 relative references, compared directly to the trusted base blobs. Canonical #25 schema files and lockfile match the base.",
+      "reproduction": "Use a detached clone at reviewedHead with core.symlinks=false, uv sync --offline --locked --python 3.14, uv build --offline --wheel and --sdist, then unpack and rebuild offline from the sdist outside the clone. The private inventory-probe.py compares all three archive inventories against git show at reviewedBase."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Editable imports pointed into the mapped checkout and both wheel imports pointed into their independent site-packages. Outside the source directories with PYTHONPATH unset, all three initially validated a draft silently. Adding a required field councilProbe to the canonical editable ticket schema caused a fresh editable process to return exit 1 with the expected relative required-property diagnostic. Both wheels still returned 0. After byte-for-byte restoration editable returned 0.",
+      "reproduction": "Install the two wheels in separate locked runtime environments with uv sync --offline --locked --no-dev --no-install-project and uv pip install --offline --no-deps. From an outside directory, run each workflow executable against the copied draft before editing, after appending a single unused required name, and after restoring."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "fail",
+      "evidence": "Committed generic tests pass the standalone import, local references and unused-target checks, format checks, escaped pointers, exact numbers, the original static reference case, and dynamic override with a resource-root anchor. An independent static reference to a nested dynamic anchor also passed across an escaped pointer and collected evaluated properties. Two ordinary local reference combinations remain incorrect. The caller's nested dynamic anchor loses its lexical base, and evaluated item/property traversal loses the embedded resource base after descending an applicator.",
+      "reproduction": "Run reference-probe.py with the reviewed editable environment under Python -I. It creates three tiny local resource sets plus a passing static-anchor control and blocks socket access. See C1-A2-001 and C1-A2-002."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "Committed schema-installation cases verified both Python APIs and CLI with guarded ticket access and networking, including missing/extra/duplicate/unreadable resources, UTF-8 and JSON failures, duplicate keys, nonfinite parsing, wrong dialect, IDs, invalid schema and unused references, and uri/date-time availability. Rework regressions for illegal placement, corrupt DEFLATE, unsupported compression, and missing package and contracts module passed. Diagnostics were matching, sorted, repeatable, resource-relative and free of local paths and traceback in those tests.",
+      "reproduction": "uv run --offline --locked pytest -q tests/test_schema_installation.py. Cases assert ticket access is never attempted and compare both APIs plus repeated CLI output. The referenced nested $schema positive case is exercised in tests/test_schema_registry.py."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "Independent 158-row captures across the trusted base and all three reviewed install modes matched exactly. They cover all nine stages, 43 structural and 13 semantic faults, eight planning-pin cases, unpinned missing plan, status/next/graph and invalid CLI usage. Captures include ordered API and CLI outcomes plus unchanged input checks. Committed offline installed workflow also passed publication, plan edit, retry, retained Git input removal and restoration, and readiness. Broken bundled schema readiness and CLI error/usage behavior passed committed tests.",
+      "reproduction": "Run compatibility_probe.py in each isolated environment using the trusted base's matrix and real local commits. The harness denies sockets and Git transport. Compare the four captures byte-for-byte. Each reported SHA-256 0df2159c5116b18a1f604bc251ede6c8e5b37e5a70de8e2f2d7a7c8ec70ae0ce for the same encoding."
+    }
+  ],
+  "findings": [
+    {
+      "id": "C1-A2-001",
+      "criteria": [
+        "AC-003"
+      ],
+      "severity": "blocking",
+      "location": {
+        "path": "src/workflow_kit/schema_registry.py",
+        "line": 453
+      },
+      "title": "A nested dynamic override loses the selected resource's lexical base",
+      "reproduction": "Use root.schema.json at https://schemas.example.invalid/root.schema.json with root $ref dir/tree and a $defs entry with $dynamicAnchor item and relative $ref outer-value.schema.json but no separate $id. Register outer-value.schema.json as a string schema at the root's level. A separate document contains an embedded dir/tree resource with a default item dynamic anchor and object property leaf using $dynamicRef #item. All three documents pass preflight. Check the valid record {leaf: 'pass'}.",
+      "expected": "The outer dynamic anchor overrides the tree's default. Its adjacent $ref resolves relative to root.schema.json and the string passes.",
+      "observed": "The valid string yields record.json#: unresolved schema reference: Unresolvable: outer-value.schema.json. The default dynamic-anchor implementation enters an override with no $id using the original target resolver's base. The static normalization only rewrites a $ref targeting a dynamic anchor.",
+      "evidenceFile": "reference-probe.log",
+      "standard": "https://json-schema.org/draft/2020-12/json-schema-core#section-8.2.3"
+    },
+    {
+      "id": "C1-A2-002",
+      "criteria": [
+        "AC-003"
+      ],
+      "severity": "blocking",
+      "location": {
+        "path": "src/workflow_kit/schema_registry.py",
+        "line": 553
+      },
+      "title": "Annotation traversal loses the embedded resource base in allOf",
+      "reproduction": "Use one root with allOf containing {\"$id\":\"dir/embedded\",\"$ref\":\"value\"}, and define its target under $defs with id dir/value and properties.label of type string. Set the root unevaluatedProperties to false. Preflight succeeds. Check {\"label\":\"pass\"}. Repeat with prefixItems and unevaluatedItems for [\"pass\"].",
+      "expected": "Both ordinary records pass. The references resolve relative to the allOf embedded resource, and the referenced property or item contributes its evaluated annotation.",
+      "observed": "Both yield record.json#: unresolved schema reference: value. The current jsonschema annotation walk descends using an embedded resource resolver for the validity check, then follows the annotation reference with the original validator.",
+      "evidenceFile": "reference-probe.log",
+      "standard": "https://json-schema.org/draft/2020-12/json-schema-core#section-11"
+    }
+  ],
+  "attempt1Rework": [
+    "The originally reported static reference to a dynamic anchor passes, including evaluated properties and an independent nested-resource pointer control. Dynamic override at a resource root still passes; see the remaining nested-anchor finding.",
+    "The committed exact-multipleOf matrix passes its restrictive Decimal contexts, native floats, large exponents, and an embedded resource with explicit dialect.",
+    "The committed tests reject misplaced $schema and $vocabulary and accept a supported dialect at an embedded resource root.",
+    "Committed corrupt DEFLATE and unsupported ZIP compression tests give the same stable diagnostic through both APIs and the CLI.",
+    "Committed missing package and contract module tests diagnose before ticket access and allow recovery. Explicit readiness and graph controls passed.",
+    "The canonical inventory still matches the base. The prior stale staging advisory is addressed by documenting clean release builds."
+  ],
+  "checks": [
+    {
+      "command": "git diff --check base head",
+      "result": "pass"
+    },
+    {
+      "command": "uv run --offline --locked ruff format --check .",
+      "result": "pass, 73 files already formatted"
+    },
+    {
+      "command": "uv run --offline --locked ruff check .",
+      "result": "pass"
+    },
+    {
+      "command": "uv run --offline --locked python scripts/check_types.py",
+      "result": "pass, 27 source files. A disposable unimported workflow module with a deliberate assignment mismatch failed mypy at the expected line."
+    },
+    {
+      "command": "uv run --offline --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py tests/test_ticket_validation.py",
+      "result": "68 passed in 14.45 s"
+    },
+    {
+      "command": "uv run --offline --locked pytest",
+      "result": "423 passed in 58.05 s after making uv 0.13.12 available on PATH to the nested wheel test and priming its build cache. The first run had 422 passes and one wheel-build setup error from the ambient uv/cache invocation."
+    }
+  ],
+  "gaps": [
+    "Independent V-005 remains a separate gate. This review's archive, edit, guarded compatibility, and committed fault checks do not substitute for its full install-by-install damage and recovery record.",
+    "Hosted Ubuntu 26.04 cold-cache checks remain pending. This review used Fedora 42 and a primed cache.",
+    "Review synthesis, later classification, and the designated human merge gate are separate."
+  ]
+}

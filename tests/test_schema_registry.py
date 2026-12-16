@@ -33,11 +33,13 @@ def deny_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         yield
 
 
-def _load(directory: Path, **schemas: dict[str, object]) -> SchemaRegistry:
+def _load(
+    directory: Path, *, base: str = _BASE, **schemas: dict[str, object]
+) -> SchemaRegistry:
     expected = {}
     for name, schema in schemas.items():
         filename = f"{name}.schema.json"
-        identifier = f"{_BASE}{filename}"
+        identifier = f"{base}{filename}"
         expected[name] = (filename, identifier)
         document = {"$schema": _DIALECT, "$id": identifier, **schema}
         (directory / filename).write_text(
@@ -124,6 +126,87 @@ def test_nested_reference_bases_and_formats(tmp_path: Path) -> None:
     assert "format:" in errors[1].message and "uri" in errors[1].message
 
 
+@pytest.mark.parametrize(
+    ("applicator", "restriction", "target", "valid", "invalid"),
+    [
+        ("contains", {}, {"type": "integer"}, [1], ["1"]),
+        (
+            "allOf",
+            {"unevaluatedProperties": False},
+            {"properties": {"x": {"type": "integer"}}},
+            {"x": 1},
+            {"x": "1"},
+        ),
+        (
+            "allOf",
+            {"unevaluatedItems": False},
+            {"prefixItems": [{"type": "integer"}]},
+            [1],
+            ["1"],
+        ),
+    ],
+)
+def test_embedded_reference_keeps_lexical_base(
+    tmp_path: Path,
+    applicator: str,
+    restriction: dict[str, object],
+    target: dict[str, object],
+    valid: object,
+    invalid: object,
+) -> None:
+    """Apply the embedded base during validation and annotation collection."""
+    embedded = {"$id": "inner/test", "$ref": "value"}
+    registry = _load(
+        tmp_path,
+        sample={
+            applicator: [embedded] if applicator == "allOf" else embedded,
+            **restriction,
+            "$defs": {"value": {"$id": "inner/value", **target}},
+        },
+    )
+    assert registry.diagnostics == ()
+    assert registry.check("sample", "record.json", valid) == ()
+    errors = registry.check("sample", "record.json", invalid)
+    assert errors
+    assert all(
+        "unresolved schema reference" not in error.message for error in errors
+    )
+
+
+@pytest.mark.parametrize("scheme", ["https", "coap", "s3"])
+def test_hierarchical_ids_resolve_relative_resources(
+    tmp_path: Path, scheme: str
+) -> None:
+    """Resolve relative IDs and both references without scheme handlers."""
+    registry = _load(
+        tmp_path,
+        base=f"{scheme}://schemas.example.invalid/test/",
+        sample={
+            "$ref": "fields.schema.json#entry",
+        },
+        fields={
+            "$anchor": "entry",
+            "$ref": "inner/entry",
+            "$defs": {
+                "nested": {
+                    "$id": "inner/entry",
+                    "$dynamicRef": "value#number",
+                },
+                "value": {
+                    "$id": "inner/value",
+                    "$dynamicAnchor": "number",
+                    "type": "integer",
+                },
+            },
+        },
+    )
+    assert registry.diagnostics == ()
+    assert registry.check("sample", "record.json", 1) == ()
+    assert registry.check("sample", "record.json", "1") == (
+        Diagnostic("record.json", "", "type: '1' is not of type 'integer'"),
+    )
+
+
 def test_dynamic_reference_uses_local_scope(tmp_path: Path) -> None:
     """Follow a recursive dynamic anchor through a relative nested resource."""
     registry = _load(
@@ -162,6 +245,36 @@ def test_dynamic_reference_uses_local_scope(tmp_path: Path) -> None:
     assert "required" in errors[0].message
 
 
+@pytest.mark.parametrize("reference", ["#/$defs/value", "value.json"])
+def test_dynamic_override_keeps_its_own_lexical_base(
+    tmp_path: Path, reference: str
+) -> None:
+    """Resolve a reference inside a caller's selected dynamic anchor."""
+    registry = _load(
+        tmp_path,
+        sample={
+            "$ref": "inner/nested",
+            "$defs": {
+                "override": {"$dynamicAnchor": "slot", "$ref": reference},
+                "value": {"$id": "value.json", "type": "integer"},
+                "nested": {
+                    "$id": "inner/nested",
+                    "properties": {"x": {"$dynamicRef": "#slot"}},
+                    "$defs": {
+                        "anchor": {"$dynamicAnchor": "slot", "type": "string"},
+                        "value": {"type": "string"},
+                    },
+                },
+            },
+        },
+    )
+    assert registry.diagnostics == ()
+    assert registry.check("sample", "record.json", {"x": 1}) == ()
+    assert registry.check("sample", "record.json", {"x": "1"}) == (
+        Diagnostic("record.json", "/x", "type: '1' is not of type 'integer'"),
+    )
+
+
 def test_static_reference_to_dynamic_anchor(tmp_path: Path) -> None:
     """Use the exact target even if the caller has the same dynamic anchor."""
     registry = _load(
@@ -173,7 +286,7 @@ def test_static_reference_to_dynamic_anchor(tmp_path: Path) -> None:
         },
         target={
             "$defs": {
-                "nested%#~/": {
+                "nested%#~/🌏": {
                     "$dynamicAnchor": "item",
                     "type": "object",
                     "properties": {"label": {"type": "string"}},
