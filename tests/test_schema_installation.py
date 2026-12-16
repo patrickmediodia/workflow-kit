@@ -1,0 +1,306 @@
+"""Verify installation preflight through the public ticket and CLI APIs."""
+
+from collections.abc import Iterator
+from importlib import reload
+from importlib.resources import files
+import json
+from pathlib import Path
+import re
+import shutil
+import socket
+from typing import IO
+from typing import Any
+from typing import cast
+from zipfile import Path as ZipPath
+from zipfile import ZipFile
+
+from jsonschema import Draft202012Validator
+import pytest
+from typer.testing import CliRunner
+from workflow_kit_software_development import contracts
+
+from workflow_kit import readiness
+from workflow_kit import validation
+from workflow_kit.cli import app
+from workflow_kit.schema_registry import Diagnostic
+from workflow_kit.ticket_validation import validate_planning
+from workflow_kit.ticket_validation import validate_ticket
+
+_ROOT = Path(__file__).parent.parent
+_DRAFT = _ROOT / "tests/fixtures/contracts/v1/draft"
+_SYNTHESIS = "synthesis.schema.json"
+
+
+@pytest.fixture
+def draft(tmp_path: Path) -> Path:
+    """Copy a valid draft that does not supply any synthesis record."""
+    return shutil.copytree(_DRAFT, tmp_path / "draft")
+
+
+@pytest.fixture
+def package(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    """Redirect installed resource lookup to a disposable complete copy."""
+    installed = files("workflow_kit_software_development").joinpath(
+        "schemas", "v1"
+    )
+    package_root = tmp_path / "package"
+    schemas = package_root / "schemas" / "v1"
+    schemas.mkdir(parents=True)
+    for schema in installed.iterdir():
+        (schemas / schema.name).write_bytes(schema.read_bytes())
+
+    reload(contracts)
+    with monkeypatch.context() as patch:
+        patch.setattr(contracts, "files", lambda _name: package_root)
+        yield schemas
+    reload(contracts)
+
+
+@pytest.fixture(autouse=True)
+def deny_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail on any socket attempt during the public preflight calls."""
+
+    def denied(*_args: object, **_kwargs: object) -> None:
+        pytest.fail("ticket validation attempted network access")
+
+    monkeypatch.setattr(socket, "socket", denied)
+    monkeypatch.setattr(socket, "create_connection", denied)
+    monkeypatch.setattr(socket, "getaddrinfo", denied)
+
+
+def _broken_results(
+    draft: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Diagnostic, ...]:
+    original_open = Path.open
+
+    def guarded(path: Path, *args: Any, **kwargs: Any) -> IO[Any]:
+        if path.is_relative_to(draft):
+            pytest.fail(f"preflight opened ticket data at {path.name}")
+        return cast(IO[Any], original_open(path, *args, **kwargs))
+
+    runner = CliRunner()
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "open", guarded)
+        diagnostics = validate_planning(draft)
+        assert diagnostics
+        assert validate_ticket(draft) == diagnostics
+        first = runner.invoke(app, ["validate", str(draft)])
+        second = runner.invoke(app, ["validate", str(draft)])
+
+    assert diagnostics == tuple(sorted(set(diagnostics)))
+    assert first.exit_code == second.exit_code == 1
+    assert first.stdout == second.stdout == ""
+    assert first.stderr == second.stderr
+    assert first.stderr.splitlines() == [str(item) for item in diagnostics]
+    assert "Traceback" not in first.stderr
+    assert str(draft.parent) not in first.stderr
+    assert all(not Path(item.path).is_absolute() for item in diagnostics)
+    return diagnostics
+
+
+@pytest.mark.parametrize(
+    ("fault", "path", "pointer", "reason"),
+    [
+        ("missing", _SYNTHESIS, "", "missing schema file"),
+        ("extra", "extra.schema.json", "", "unexpected schema file"),
+        ("nonfile", _SYNTHESIS, "", "cannot read schema file"),
+        (b"\xff", _SYNTHESIS, "", "invalid UTF-8"),
+        (b'{"$schema":', _SYNTHESIS, "", "invalid JSON"),
+        (
+            b'{"/": {"~": 0, "~": 1}}',
+            _SYNTHESIS,
+            "/~1/~0",
+            "duplicate JSON key",
+        ),
+        (b'{"number": NaN}', _SYNTHESIS, "/number", "nonfinite JSON number"),
+        ("dialect", _SYNTHESIS, "/$schema", "Draft 2020-12"),
+        ("invalid schema", _SYNTHESIS, "/type", "invalid schema"),
+        ("missing ID", _SYNTHESIS, "/$id", "missing schema ID"),
+        ("repeated ID", _SYNTHESIS, "/$id", "duplicate schema ID"),
+        ("unexpected ID", _SYNTHESIS, "/$id", "unexpected schema ID"),
+        (
+            "unused reference",
+            _SYNTHESIS,
+            "/$defs/unused/$ref",
+            "unresolved schema reference",
+        ),
+    ],
+    ids=[
+        "missing",
+        "extra",
+        "nonfile",
+        "utf8",
+        "json",
+        "duplicate-key",
+        "nan",
+        "dialect",
+        "invalid-schema",
+        "missing-id",
+        "repeated-id",
+        "unexpected-id",
+        "unused-reference",
+    ],
+)
+def test_each_schema_fault_precedes_ticket_reads(
+    package: Path,
+    draft: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fault: str | bytes,
+    path: str,
+    pointer: str,
+    reason: str,
+) -> None:
+    """Reject each isolated package fault through both entry points and CLI."""
+    ticket = draft / "ticket.json"
+    invalid_ticket = b"not a JSON ticket"
+    ticket.write_bytes(invalid_ticket)
+    schema = package / _SYNTHESIS
+    original = schema.read_bytes()
+
+    if fault in {"missing", "nonfile"}:
+        schema.unlink()
+        if fault == "nonfile":
+            schema.mkdir()
+    elif fault == "extra":
+        (package / path).write_bytes(original)
+    elif isinstance(fault, bytes):
+        schema.write_bytes(fault)
+    else:
+        document = json.loads(original)
+        if fault == "missing ID":
+            document.pop("$id")
+        else:
+            changes = {
+                "dialect": {
+                    "$schema": "https://json-schema.org/draft-07/schema"
+                },
+                "invalid schema": {"type": "invalid type"},
+                "repeated ID": {
+                    "$id": document["$id"].replace(
+                        _SYNTHESIS, "common.schema.json"
+                    )
+                },
+                "unexpected ID": {"$id": "https://example.invalid/unexpected"},
+                "unused reference": {
+                    "$defs": {"unused": {"$ref": "common.schema.json#missing"}}
+                },
+            }
+            document.update(changes[fault])
+        schema.write_text(json.dumps(document), encoding="utf-8")
+
+    assert any(
+        (item.path, item.pointer) == (path, pointer) and reason in item.message
+        for item in _broken_results(draft, monkeypatch)
+    )
+    assert ticket.read_bytes() == invalid_ticket
+
+
+def test_duplicate_schema_resources_in_zip(
+    package: Path, draft: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reject duplicate directory entries provided by zip resources."""
+    with ZipFile(package.parent / "resources.zip", mode="w") as archive:
+        for schema in package.iterdir():
+            archive.write(schema, f"schemas/v1/{schema.name}")
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            archive.write(package / _SYNTHESIS, f"schemas/v1/{_SYNTHESIS}")
+        with monkeypatch.context() as patch:
+            patch.setattr(contracts, "files", lambda _name: ZipPath(archive))
+            assert Diagnostic(_SYNTHESIS, "", "duplicate schema file") in (
+                _broken_results(draft, monkeypatch)
+            )
+
+
+def test_unreadable_file_precedes_ticket_reads(
+    package: Path, draft: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Handle permission failures without leaking the machine-local path."""
+    schema = package / _SYNTHESIS
+    assert schema.is_file()
+    read_bytes = Path.read_bytes
+
+    def denied(path: Path) -> bytes:
+        if path == schema:
+            raise PermissionError(f"permission denied: {path}")
+        return read_bytes(path)
+
+    monkeypatch.setattr(Path, "read_bytes", denied)
+    assert Diagnostic(_SYNTHESIS, "", "cannot read schema file") in (
+        _broken_results(draft, monkeypatch)
+    )
+
+
+@pytest.mark.parametrize("format_name", ["date-time", "uri"])
+def test_unavailable_format_is_recoverable(
+    package: Path,
+    draft: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    format_name: str,
+) -> None:
+    """Refuse silent format degradation and retry after restoration."""
+    with monkeypatch.context() as patch:
+        patch.delitem(Draft202012Validator.FORMAT_CHECKER.checkers, format_name)
+        errors = _broken_results(draft, monkeypatch)
+        assert any(
+            re.search(
+                rf"(?:unavailable|missing).*format.*{format_name}", item.message
+            )
+            for item in errors
+        )
+    assert validate_planning(draft) == validate_ticket(draft) == ()
+
+
+def test_missing_unused_schema_recovery_preserves_explicit_readiness(
+    package: Path, draft: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Recover in process and leave explicit workflow inspection unchanged."""
+    workflow = _ROOT / "examples/workflow.yaml"
+    state_path = _ROOT / "examples/ticket.json"
+    ticket = draft / "ticket.json"
+    validate_args = ["validate", str(draft)]
+    runner = CliRunner()
+    commands = [
+        [name, str(state_path), "--workflow", str(workflow), "--json"]
+        for name in ("status", "next")
+    ] + [["graph", str(workflow)]]
+    healthy = [runner.invoke(app, command) for command in commands]
+    assert all(item.exit_code == 0 and item.stderr == "" for item in healthy)
+    assert json.loads(healthy[1].stdout)["ready"]
+    definition = validation.load_workflow(workflow)
+    state = validation.load_ticket(state_path, definition)
+    assert state.completed_steps == frozenset({"research", "research-approval"})
+    expected = readiness.evaluate(definition, state)
+    assert any(item["state"] == "ready" for item in expected)
+
+    schema = package / _SYNTHESIS
+    original = schema.read_bytes()
+    original_ticket = ticket.read_bytes()
+    schema.unlink()
+    assert Diagnostic(_SYNTHESIS, "", "missing schema file") in (
+        _broken_results(draft, monkeypatch)
+    )
+
+    broken = [runner.invoke(app, command) for command in commands]
+    assert [(item.exit_code, item.stdout, item.stderr) for item in broken] == [
+        (item.exit_code, item.stdout, item.stderr) for item in healthy
+    ]
+    assert readiness.evaluate(definition, state) == expected
+
+    schema.write_bytes(original)
+    assert validate_planning(draft) == validate_ticket(draft) == ()
+    recovered = runner.invoke(app, validate_args)
+    assert recovered.exit_code == 0
+    assert recovered.stdout == recovered.stderr == ""
+    assert ticket.read_bytes() == original_ticket
+
+    ticket.write_bytes(b"invalid ticket")
+    diagnostics = validate_planning(draft)
+    assert diagnostics == validate_ticket(draft)
+    assert diagnostics and all(
+        item.path == "ticket.json" for item in diagnostics
+    )
+    invalid = runner.invoke(app, validate_args)
+    assert invalid.exit_code == 1
+    assert invalid.stdout == ""
+    assert invalid.stderr.splitlines() == [str(item) for item in diagnostics]
+    assert runner.invoke(app, ["validate"]).exit_code == 2

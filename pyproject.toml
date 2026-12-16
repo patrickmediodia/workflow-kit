@@ -18,8 +18,19 @@ dependencies = [
 workflow = "workflow_kit.cli:app"
 
 [build-system]
-requires = ["uv_build>=0.13.6,<0.14"]
-build-backend = "uv_build"
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["workflow_kit", "workflow_kit_software_development"]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+workflow_kit = "src/workflow_kit"
+workflow_kit_software_development = "workflows/software-development"
+
+[tool.setuptools.package-data]
+workflow_kit_software_development = ["schemas/v1/*.schema.json"]
 
 [dependency-groups]
 dev = [
@@ -34,6 +45,10 @@ line-length = 80
 
 [tool.ruff.lint]
 extend-select = ["D", "I", "N", "TID252"]
+
+[tool.ruff.lint.per-file-ignores]
+# Setuptools maps the hyphenated workflow directory to a Python package.
+"workflows/software-development/__init__.py" = ["N999"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

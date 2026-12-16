@@ -8,12 +8,12 @@ import stat
 from typing import Any
 
 from workflow_kit import ticket_planning
+from workflow_kit.schema_registry import Diagnostic
+from workflow_kit.schema_registry import JsonError
+from workflow_kit.schema_registry import child_pointer
+from workflow_kit.schema_registry import strict_json
 from workflow_kit.ticket_git import LocalGit
-from workflow_kit.ticket_schemas import Diagnostic
-from workflow_kit.ticket_schemas import JsonError
-from workflow_kit.ticket_schemas import child_pointer
 from workflow_kit.ticket_schemas import schema_diagnostics
-from workflow_kit.ticket_schemas import strict_json
 
 # Used by attempt validation as well as planning validation.
 PlanningIndex = ticket_planning.PlanningIndex

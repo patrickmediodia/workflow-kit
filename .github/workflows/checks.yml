@@ -28,7 +28,7 @@ jobs:
           - name: Ruff lint
             command: uv run --locked ruff check .
           - name: mypy
-            command: uv run --locked mypy src tests
+            command: uv run --locked python scripts/check_types.py
           - name: pytest
             command: uv run --locked pytest
     steps:
@@ -44,5 +44,8 @@ jobs:
           enable-cache: false
       - name: Install the locked environment
         run: uv sync --locked --python 3.14
+      - name: Prime the isolated wheel builder cache
+        if: matrix.name == 'pytest'
+        run: uv build --wheel --python 3.14 --out-dir "$RUNNER_TEMP/workflow-kit-build-prime"
       - name: Run the check
         run: ${{ matrix.command }}

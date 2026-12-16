@@ -4,9 +4,9 @@ from hashlib import sha256
 import re
 from typing import Any
 
+from workflow_kit.schema_registry import JsonError
+from workflow_kit.schema_registry import strict_json
 from workflow_kit.ticket_context import TicketContext
-from workflow_kit.ticket_schemas import JsonError
-from workflow_kit.ticket_schemas import strict_json
 
 _RESEARCH = "plan/research.json"
 _PLAN = "plan.md"
