@@ -85,9 +85,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    action{"Human approval before action"} --> checks["Full suite and self-review"]
+    approval{"Human approval"} --> action["Irreversible action"]
+    action ~~~ checks["Full suite and self-review"]
     checks --> brief["Freeze the review inputs"]
-    brief --> council["Three council reviews"] --> synthesis["Synthesis and independent verification"]
+    checks --> verification["Independent verification"]
+    brief --> council["Three council reviews"] --> synthesis["Synthesis"]
     brief --> specialists["Required specialist review"] --> synthesis
 ```
 
@@ -112,10 +114,10 @@ require one for a lower risk profile. Keep evidence under
 6. Fix confirmed defects, rerun affected checks and reviews, and renew affected
    approvals. Preserve earlier attempts and record why you reran the work. In
    the council process, `maxAttempts` caps review rework and reclassification
-   at three attempts, including the first. If issues remain at the limit,
-   stop automatic rework and bring the open findings, attempted fixes,
-   disagreements and options to the designated human. Outstanding approvals
-   stay pending.
+   at **three attempts total**, including the first. If issues remain at
+   the limit, stop automatic rework. Bring the open findings, attempted
+   fixes, disagreements and options to the designated human. Outstanding
+   approvals stay pending.
 
 [Council policy](../../docs/workflow.md#review-and-test) ·
 [Evidence and retries](../../docs/workflow.md#evidence-and-retries)
