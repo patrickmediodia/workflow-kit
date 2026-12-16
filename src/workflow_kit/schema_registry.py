@@ -14,8 +14,6 @@ from types import MappingProxyType
 from typing import cast
 from urllib.parse import quote
 from urllib.parse import unquote
-from urllib.parse import urldefrag
-from urllib.parse import urljoin
 from urllib.parse import urlsplit
 from zipfile import BadZipFile
 from zipfile import Path as ZipPath
@@ -274,8 +272,8 @@ def _read_schema(
 ) -> dict[str, object] | None:
     read_errors = _RESOURCE_READ_ERRORS
     if isinstance(entry, ZipPath):
-        # ZIP readers use RuntimeError for missing codecs and passwords.
-        read_errors += (RuntimeError,)
+        # ZIP reads can be interrupted or require unavailable codecs or passwords.
+        read_errors += (EOFError, RuntimeError)
     try:
         if not entry.is_file():
             raise OSError
@@ -343,17 +341,92 @@ class _Location:
         return Diagnostic(self.path, self.pointer, message)
 
 
-def _resolve_uri(base: str, reference: str) -> str:
-    """Join against a hierarchical base regardless of its URI scheme."""
-    if not base or urlsplit(reference).scheme:
-        return reference
-    scheme, _, path = base.partition(":")
-    if path.startswith("/"):
-        # urljoin only resolves paths for some schemes. The join uses a
-        # placeholder scheme and never dispatches a protocol or opens a URL.
-        joined = urljoin(f"https:{path}", reference)
-        return f"{scheme}:{joined.partition(':')[2]}"
-    return urljoin(base, reference)
+@dataclass(frozen=True)
+class _Uri:
+    scheme: str
+    authority: str | None
+    path: str
+    query: str | None
+
+    @classmethod
+    def split(cls, uri: str) -> _Uri:
+        parts = urlsplit(uri)
+        scheme = uri.partition(":")[0] if parts.scheme else ""
+        hierarchy = uri[len(scheme) + 1 :] if scheme else uri
+        # Empty authorities and queries differ from absent ones in RFC 3986.
+        authority = parts.netloc if hierarchy.startswith("//") else None
+        query = parts.query if "?" in hierarchy else None
+        return cls(scheme, authority, parts.path, query)
+
+    def __str__(self) -> str:
+        scheme = f"{self.scheme}:" if self.scheme else ""
+        authority = f"//{self.authority}" if self.authority is not None else ""
+        query = f"?{self.query}" if self.query is not None else ""
+        return f"{scheme}{authority}{self.path}{query}"
+
+
+def _remove_dot_segments(path: str) -> str:
+    """Apply RFC 3986 section 5.2.4, preserving ordinary empty segments."""
+    segments: list[str] = []
+    offset = 0
+    while offset < len(path):
+        has_slash = path[offset] == "/"
+        start = offset + 1 if has_slash else offset
+        end = path.find("/", start)
+        if end == -1:
+            end = len(path)
+        segment = path[start:end]
+        if segment in (".", ".."):
+            if not has_slash:
+                offset = end + 1
+                continue
+            if segment == ".." and segments:
+                segments.pop()
+            if end == len(path):
+                segments.append("/")
+        else:
+            segments.append(path[offset:end])
+        offset = end
+    return "".join(segments)
+
+
+def _resolve_uri(base: str, reference: str) -> tuple[_Uri, str]:
+    """Resolve the URI and fragment using the generic syntax of RFC 3986."""
+    address, _, fragment = reference.partition("#")
+    target = _Uri.split(address)
+    path = target.path
+    if target.scheme:
+        return _Uri(
+            target.scheme,
+            target.authority,
+            _remove_dot_segments(path),
+            target.query,
+        ), fragment
+    parent = _Uri.split(base)
+    if target.authority is not None:
+        return _Uri(
+            parent.scheme,
+            target.authority,
+            _remove_dot_segments(path),
+            target.query,
+        ), fragment
+    if not path:
+        query = target.query if target.query is not None else parent.query
+        return _Uri(
+            parent.scheme, parent.authority, parent.path, query
+        ), fragment
+    if not path.startswith("/"):
+        if parent.authority is not None and not parent.path:
+            path = f"/{path}"
+        else:
+            prefix, slash, _ = parent.path.rpartition("/")
+            path = f"{prefix}{slash}{path}"
+    return _Uri(
+        parent.scheme,
+        parent.authority,
+        _remove_dot_segments(path),
+        target.query,
+    ), fragment
 
 
 def _schema_base(
@@ -367,9 +440,10 @@ def _schema_base(
     if not isinstance(identifier, str):
         return parent
     try:
-        base, fragment = urldefrag(_resolve_uri(parent, identifier))
-        if fragment or not urlsplit(base).scheme:
+        resolved, fragment = _resolve_uri(parent, identifier)
+        if fragment or not resolved.scheme:
             raise ValueError
+        base = str(resolved)
     except ValueError:
         diagnostics.add(position.child("$id").diagnostic("invalid schema ID"))
         return parent
@@ -391,12 +465,6 @@ def _normalize_reference(reference: str) -> str:
     if fragment[:3].lower() == "%2f":
         return f"{uri}#/{fragment[3:]}"
     return f"{uri}#{unquote(fragment, errors='strict')}"
-
-
-def _reference_target(base: str, reference: str) -> tuple[str, str]:
-    if reference.startswith("#"):
-        return base, reference[1:]
-    return urldefrag(_resolve_uri(base, reference))
 
 
 def _static_fragment(
@@ -486,7 +554,8 @@ def _schema_locations(
         raw = schema[keyword]
         assert isinstance(raw, str)
         try:
-            uri, fragment = _reference_target(base, _normalize_reference(raw))
+            resolved, fragment = _resolve_uri(base, _normalize_reference(raw))
+            uri = str(resolved)
             if keyword == "$ref":
                 fragment = _static_fragment(uri, fragment, ids, anchors)
         except UnicodeError:
@@ -564,8 +633,8 @@ class SchemaRegistry:
 
         registry: Registry[Schema] = Registry()
         registry = registry.with_resources(
-            (expected[name][1], DRAFT202012.create_resource(schema))
-            for name, schema in documents.items()
+            (cast(str, schema["$id"]), DRAFT202012.create_resource(schema))
+            for schema in documents.values()
         ).crawl()
         for position, uri, fragment in references:
             problem = _reference_problem(

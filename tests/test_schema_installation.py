@@ -7,6 +7,7 @@ from importlib import reload
 from importlib.abc import MetaPathFinder
 from importlib.machinery import ModuleSpec
 from importlib.resources import files
+from io import BytesIO
 import json
 from pathlib import Path
 import re
@@ -24,6 +25,7 @@ from zipfile import ZIP_LZMA
 from zipfile import ZIP_ZSTANDARD
 from zipfile import Path as ZipPath
 from zipfile import ZipFile
+from zipimport import zipimporter
 
 from jsonschema import Draft202012Validator
 import pytest
@@ -247,6 +249,29 @@ def test_unencodable_static_anchor_precedes_ticket_reads(
     assert validate_planning(draft) == validate_ticket(draft) == ()
 
 
+def test_unused_reference_does_not_fall_back_to_similar_id(
+    package: Path, draft: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Report an absent double-slash ID even if its neighbor is installed."""
+    schema = package / _SYNTHESIS
+    original = schema.read_bytes()
+    document = json.loads(original)
+    document.setdefault("$defs", {}).update(
+        {
+            "neighbor": {"$id": "values/item"},
+            "unused": {"$ref": "values//item"},
+        }
+    )
+    schema.write_text(json.dumps(document), encoding="utf-8")
+    assert _broken_results(draft, monkeypatch) == (
+        Diagnostic(
+            _SYNTHESIS, "/$defs/unused/$ref", "unresolved schema reference"
+        ),
+    )
+    schema.write_bytes(original)
+    assert validate_planning(draft) == validate_ticket(draft) == ()
+
+
 def test_duplicate_schema_resources_in_zip(
     package: Path, draft: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -320,6 +345,70 @@ def test_unreadable_compressed_schema_precedes_ticket_reads(
     with ZipFile(archive_path) as archive, monkeypatch.context() as patch:
         patch.setattr(contracts, "files", lambda _name: ZipPath(archive))
         assert validate_planning(draft) == validate_ticket(draft) == ()
+
+
+def test_interrupted_zip_member_read_precedes_ticket_reads(
+    package: Path, draft: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Report unexpected ZIP member EOF as an unreadable schema."""
+    data = BytesIO()
+    with ZipFile(data, "w") as archive:
+        for schema in package.iterdir():
+            archive.write(schema, f"schemas/v1/{schema.name}")
+        local_header = archive.getinfo(f"schemas/v1/{_SYNTHESIS}").header_offset
+    raw = data.getvalue()
+    name_size, extra_size = unpack(
+        "<HH", raw[local_header + 26 : local_header + 30]
+    )
+    member_start = local_header + 30 + name_size + extra_size
+
+    class InterruptedStream(BytesIO):
+        interrupted = True
+
+        def read(self, size: int | None = None, /) -> bytes:
+            if self.interrupted and self.tell() == member_start:
+                return b""
+            return super().read(size)
+
+    stream = InterruptedStream(raw)
+    with ZipFile(stream) as archive, monkeypatch.context() as patch:
+        patch.setattr(contracts, "files", lambda _name: ZipPath(archive))
+        assert _broken_results(draft, monkeypatch) == (
+            Diagnostic(_SYNTHESIS, "", "cannot read schema file"),
+        )
+        stream.interrupted = False
+        assert validate_planning(draft) == validate_ticket(draft) == ()
+
+
+@pytest.mark.parametrize("fault", ["missing", "unreadable"])
+def test_unavailable_zip_directory_precedes_ticket_reads(
+    package: Path, draft: Path, monkeypatch: pytest.MonkeyPatch, fault: str
+) -> None:
+    """Retry when the resource reader's backing archive becomes available."""
+    workflow_package = "workflow_kit_software_development"
+    path = package.parent / "workflow.zip"
+    with ZipFile(path, "w") as archive:
+        archive.writestr(f"{workflow_package}/__init__.py", "")
+        for schema in package.iterdir():
+            archive.write(
+                schema, f"{workflow_package}/schemas/v1/{schema.name}"
+            )
+    reader = zipimporter(str(path)).get_resource_reader(workflow_package)
+    monkeypatch.setattr(contracts, "files", lambda _name: reader.files())
+    saved = path.with_suffix(".original")
+    path.rename(saved)
+    if fault == "unreadable":
+        path.write_bytes(b"not a ZIP file")
+
+    assert _broken_results(draft, monkeypatch) == (
+        Diagnostic(
+            f"{workflow_package}/schemas/v1",
+            "",
+            "cannot access schema directory",
+        ),
+    )
+    saved.replace(path)
+    assert validate_planning(draft) == validate_ticket(draft) == ()
 
 
 @pytest.mark.parametrize("missing_contracts_only", [False, True])

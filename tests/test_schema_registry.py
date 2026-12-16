@@ -207,6 +207,98 @@ def test_hierarchical_ids_resolve_relative_resources(
     )
 
 
+@pytest.mark.parametrize("keyword", ["$ref", "$dynamicRef"])
+@pytest.mark.parametrize(
+    ("base", "reference", "correct", "neighbor"),
+    [
+        (
+            "https://schemas.example.invalid/",
+            "values//number#slot",
+            "https://schemas.example.invalid/values//number",
+            "https://schemas.example.invalid/values/number",
+        ),
+        (
+            "coap://schemas.example.invalid/path//",
+            "number#slot",
+            "coap://schemas.example.invalid/path//number",
+            "coap://schemas.example.invalid/path/number",
+        ),
+        (
+            "https://schemas.example.invalid/",
+            "https://schemas.example.invalid/deeper/../values//number#slot",
+            "https://schemas.example.invalid/values//number",
+            "https://schemas.example.invalid/values/number",
+        ),
+        (
+            "widget:schemas/",
+            "./values/../number?#slot",
+            "widget:schemas/number?",
+            "widget:schemas/number",
+        ),
+        (
+            "s3://schemas.example.invalid/",
+            "//another.example.invalid/a/./b/../value#slot",
+            "s3://another.example.invalid/a/value",
+            "s3://another.example.invalid/a/value?",
+        ),
+    ],
+)
+def test_uri_references_select_the_exact_local_resource(
+    tmp_path: Path,
+    keyword: str,
+    base: str,
+    reference: str,
+    correct: str,
+    neighbor: str,
+) -> None:
+    """Keep URI components intact while resolving the reference path."""
+    registry = _load(
+        tmp_path,
+        base=base,
+        sample={
+            keyword: reference,
+            "$defs": {
+                "correct": {
+                    "$id": correct,
+                    "$dynamicAnchor": "slot",
+                    "type": "integer",
+                },
+                "neighbor": {
+                    "$id": neighbor,
+                    "$dynamicAnchor": "slot",
+                    "type": "string",
+                },
+            },
+        },
+    )
+    assert registry.diagnostics == ()
+    assert registry.check("sample", "record.json", 1) == ()
+    assert registry.check("sample", "record.json", "1") == (
+        Diagnostic("record.json", "", "type: '1' is not of type 'integer'"),
+    )
+
+
+def test_relative_ids_use_the_same_uri_resolution(tmp_path: Path) -> None:
+    """Register a relative ID at the same URI as an equivalent reference."""
+    registry = _load(
+        tmp_path,
+        base="widget:schemas/unused/../root/",
+        sample={
+            "$ref": "widget:schemas/root/values//number",
+            "$defs": {
+                "correct": {
+                    "$id": "values//missing/../number",
+                    "type": "integer",
+                },
+                "neighbor": {"$id": "values/number", "type": "string"},
+            },
+        },
+    )
+    assert registry.diagnostics == ()
+    assert registry.check("sample", "record.json", 1) == ()
+    assert registry.check("sample", "record.json", "1")
+
+
 def test_dynamic_reference_uses_local_scope(tmp_path: Path) -> None:
     """Follow a recursive dynamic anchor through a relative nested resource."""
     registry = _load(

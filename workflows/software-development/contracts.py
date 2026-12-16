@@ -2,7 +2,9 @@
 
 from importlib.resources import files
 from threading import Lock
+from zipfile import BadZipFile
 
+from workflow_kit.schema_registry import Diagnostic
 from workflow_kit.schema_registry import SchemaRegistry
 
 _SCHEMA_NAMES = (
@@ -41,9 +43,19 @@ def v1_registry() -> SchemaRegistry:
         if _registry is not None:
             return _registry
 
-        directory = files("workflow_kit_software_development").joinpath(
-            "schemas", "v1"
-        )
+        package = "workflow_kit_software_development"
+        try:
+            directory = files(package).joinpath("schemas", "v1")
+        except OSError, BadZipFile:
+            return SchemaRegistry.unavailable(
+                (
+                    Diagnostic(
+                        f"{package}/schemas/v1",
+                        "",
+                        "cannot access schema directory",
+                    ),
+                )
+            )
         expected = {
             name: (
                 f"{name}.schema.json",

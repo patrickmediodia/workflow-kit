@@ -1,0 +1,128 @@
+{
+  "issue": 31,
+  "attempt": 4,
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "baseCommit": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousReviewedImplementation": "733d451fbf9d6a369f4066ab9c96c83eadc07eb4",
+  "deltaBase": "0c812af5809507829348decced4b26a17c6b9b4f",
+  "reviewedHead": "The commit introducing the manual rework and review brief.",
+  "reason": "The three automatic attempts ended with three confirmed blockers. The product owner then authorized one additional bounded manual rework and requested that the follow-up reviews cover the delta.",
+  "authorization": {
+    "approver": "Product owner",
+    "quote": "Yes, create the PR so that I can see. But lets fix the issues in the background. Make sure that the reviews after is scoped to that",
+    "previousDecision": "tickets/031-m325a-schema-installation/review/attempt/3/owner-decision.md",
+    "previousEscalation": "tickets/031-m325a-schema-installation/review/attempt/3/escalation.md",
+    "previousDecisionDisposition": "The previous deferral is retained as history. The subsequent instruction authorizes work on the three recorded findings for this draft PR under the existing acceptance criteria.",
+    "scope": "One manual rework after reaching the cap. Follow-up reviews cover the three findings in the delta. Further rework requires a new owner decision. The approved plan, trusted workflow and separate merge decision still apply."
+  },
+  "worker": {
+    "role": "Implementation rework",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "session": "01a28007-645d-79f3-a309-8d7631338164",
+    "turn": "01a28021-7813-7a12-a180-8054f5caad7c",
+    "verification": "Live rollout session metadata and active turn context were verified before edits.",
+    "checkpointUtc": "2026-12-16T18:40:49.886Z",
+    "elapsedSecondsAtCheckpoint": 441.296,
+    "reportedTokenUsageDeltaAtCheckpoint": {
+      "input_tokens": 2539413,
+      "cached_input_tokens": 2496471,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 19778,
+      "reasoning_output_tokens": 5904,
+      "total_tokens": 2559191
+    },
+    "tokenBaseline": "Last reported cumulative session checkpoint before this turn.",
+    "cost": "unavailable"
+  },
+  "synthesis": {
+    "path": "tickets/031-m325a-schema-installation/review/attempt/3/synthesis.json",
+    "sha256": "9cc4e533d5e05f7653251581fc36dd05283c3ccc01536ec5c898f84305b92802"
+  },
+  "files": [
+    "src/workflow_kit/schema_registry.py",
+    "tests/test_schema_installation.py",
+    "tests/test_schema_registry.py",
+    "workflows/software-development/contracts.py"
+  ],
+  "changes": [
+    {
+      "finding": "C1-A3-001, Council 2 F-001, C3-A3-001 and OV3-001",
+      "resolution": "Separate URI components, merge path segments under RFC 3986 and bind both reference keywords and schema IDs against the same lexical resolution. Preserve empty path segments and distinguish empty and absent authorities and queries. Register resources at their normalized IDs. The local registry still has retrieval disabled."
+    },
+    {
+      "finding": "C3-A3-002",
+      "resolution": "Handle EOFError at the ZIP member read boundary and report the affected schema basename. Recovery and distinct JSON parse diagnostics remain covered."
+    },
+    {
+      "finding": "Council 2 F-002",
+      "resolution": "Guard resource directory acquisition against OSError and BadZipFile. A missing or invalid ZIP reports a package-relative schema directory before ticket reads. Failed initialization remains retryable and the successful cache is unchanged."
+    }
+  ],
+  "environment": "Fedora Linux 42 x86_64, CPython 3.14.10, uv 0.13.12.",
+  "lockedChecks": [
+    {
+      "command": "uv run --locked ruff format --check .",
+      "result": "pass",
+      "output": "76 files already formatted",
+      "wallSeconds": 0.038,
+      "logSha256": "1bff848eaeac5a9bd9f0e39ebd1ae24bd89d939636b313f46adabea1e4b9f525"
+    },
+    {
+      "command": "uv run --locked ruff check .",
+      "result": "pass",
+      "output": "All checks passed!",
+      "wallSeconds": 0.037,
+      "logSha256": "8ff637e2192c97ab2e5a95a234e442051c8d7c60bed790982ad3982873433939"
+    },
+    {
+      "command": "uv run --locked python scripts/check_types.py",
+      "result": "pass",
+      "output": "Success: no issues found in 27 source files",
+      "wallSeconds": 0.373,
+      "logSha256": "9ec5b435f16d74b2226f6c790785336646998fef5bbedea210dc1d51f88629e7"
+    },
+    {
+      "command": "uv run --locked pytest",
+      "result": "pass",
+      "output": "450 passed in 57.62s",
+      "wallSeconds": 58.078,
+      "logSha256": "ea333ff7e2d2b04053081c8701e25ac5fbc52293a8ec29b452dcd7593b10b732"
+    }
+  ],
+  "additionalEvidence": [
+    {
+      "check": "Regression tests against the draft PR revision",
+      "result": "All 15 new cases failed on the published source and passed with the fix as part of the full suite.",
+      "logSha256": "5555b00f617e2e1de393b964e9e594e68d93023c8b3e18b0ca80eb562eafae6d"
+    },
+    {
+      "check": "RFC 3986 path-transform controls",
+      "result": "All 42 RFC reference examples and 19,531 generated paths matched the expected URI or a separate implementation of the specified dot-segment procedure.",
+      "reference": "https://datatracker.ietf.org/doc/html/rfc3986#section-5.2"
+    },
+    {
+      "check": "Guarded compatibility capture",
+      "baseAndAttempt4Sha256": "720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5",
+      "result": "Byte-identical CLI and both API comparison across nine stages, 43 structural faults, 13 semantic faults, eight planning-pin cases and the absent render. The 166 captured invocations and status, next, graph and usage outputs match, with socket and Git transport guards.",
+      "wallSeconds": 91.912
+    },
+    {
+      "check": "Clean direct wheel outside the source checkout",
+      "result": "All 17 trusted schema files and 80 references match. Both APIs and the real CLI produce the expected relative diagnostics for an unused URI target and interrupted, missing and unreadable ZIP cases before opening ticket data. Readiness, ticket bytes and recovery matched healthy controls.",
+      "wallSeconds": 19.717,
+      "logSha256": "80a062f82ac9af6ba1fef9c85f6e50c308892cce5ea131341e2c648a5fb858f5"
+    }
+  ],
+  "reruns": [
+    "Compared the 15 regression cases with the exact published source in a disposable copy. An initial strict type check caught a mismatched test stream signature. Updated it to match BytesIO.read and reran all four locked checks."
+  ],
+  "reviewBrief": "tickets/031-m325a-schema-installation/review/attempt/4/brief.md",
+  "pending": [
+    "Fresh independent reviewers and applicable specialists assess the three confirmed findings against the draft PR revision. Synthesis reconciles the delta verdicts and earlier scope evidence.",
+    "Renewed independent V-005 across clean editable, direct-wheel and sdist-rebuilt-wheel inputs. The implementation worker reran the guarded golden and a direct-wheel probe.",
+    "Hosted Ubuntu 26.04 cold-cache CI, final independent classification from the full trusted-base diff, human review artifact and separate human merge decision."
+  ]
+}
