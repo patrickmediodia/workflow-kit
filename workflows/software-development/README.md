@@ -116,15 +116,19 @@ workflow validate TICKET_DIR
 ```
 
 Run this check manually and offline. It reads local files and Git history to
-check schemas, links and pinned evidence for supplied records. Exit 0 means
-the records passed validation. Exit 1 reports invalid or unverifiable inputs on
-stderr, ordered by relative path and JSON Pointer. Exit 2 signals a usage error.
+check schemas, links and pinned evidence for supplied records. Running the
+recorded checks is a separate step. Exit 0 means the records passed validation.
+Exit 1 reports invalid or unverifiable inputs on stderr, ordered by relative
+path and JSON Pointer. Correct the reported inputs and rerun validation.
+Exit 2 signals a usage error.
 [Validator usage](../../docs/workflow.md#validate-one-structured-ticket) ·
 [Ticket contract](schemas/v1/README.md)
 
 For example, a correctly recorded test failure with its evidence can pass
 validation. The failed test still blocks progress if the plan requires it.
-Reviewers judge the evidence. The host checks that evidence is current and
-decisions came from authorized people. The CLI calculates readiness from the
-workflow dependencies and explicit `completedSteps`. Validation leaves the
-ticket unchanged. [Readiness inputs](../../examples/README.md#input-rules)
+Records can also pass validation with a pending approval or an unverified
+criterion. Reviewers judge the evidence. The host checks that evidence is
+current and decisions came from authorized people. The `status` and `next`
+commands calculate readiness from the workflow dependencies and explicit
+`completedSteps`. Validation leaves the ticket unchanged.
+[Readiness inputs](../../examples/README.md#input-rules)
