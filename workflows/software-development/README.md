@@ -1,137 +1,130 @@
 # Software development workflow
 
+Workflow Kit takes a change from research to merge. The main session coordinates
+the work and assigns each step to a separate worker. The product owner approves
+the research and plan. A designated human decides whether to merge once the
+required evidence is current. [Workflow policy](../../docs/workflow.md) ·
+[Worker roles](../../AGENTS.md#worker-role-assignments)
+
 ```mermaid
 flowchart TD
-    subgraph plan["Plan"]
-        research["Research"] --> researchApproval{"Product owner approves research"}
-        researchApproval --> stories["User stories"] --> criteria["Acceptance criteria"]
-        researchApproval --> exploration["Technical exploration"] --> risk["Risk assessment and review route"]
-        criteria --> technicalPlan["Technical plan"]
-        risk --> technicalPlan
-        technicalPlan --> planApproval{"Product owner approves plan"}
-    end
-
-    planApproval --> issue["Publish GitHub issue and branch from main"]
-    issue --> actionGate["Obtain pre-action human approval where required"]
-    actionGate --> implementation["Implement and run required checks"]
-    implementation --> selfReview["Self-review"]
-    selfReview --> route{"Review route"}
-    route -->|Lightweight| evidence{"Routed review complete and blockers resolved?"}
-    route -->|Standard| independent["Fresh independent review"] --> evidence
-    route -->|Elevated or Critical| dispatch["Freeze inputs and dispatch reviews"]
-    dispatch --> council["Three independent council reviews"] --> synthesis["Synthesis"]
-    dispatch --> specialists["Applicable specialist reviews"] --> synthesis
-    synthesis --> evidence
-    evidence -->|Fix and recheck| implementation
-    evidence -->|Yes| e2e["Run planned end-to-end checks after fixes, if required"]
-    e2e -.->|Required check fails| implementation
-    e2e --> classify["Fresh final classification"]
-    classify -->|More coverage required| route
-
-    classify -->|Coverage complete| brief["Prepare human review brief where required"]
-    brief --> pr["Open or update the linked pull request"]
-    pr --> ci{"Required PR checks pass for this revision?"}
-    ci -.->|Fix and recheck if needed| implementation
-    ci -->|Yes| mergeApproval{"Designated human approves merge"}
-    mergeApproval --> merge["Merge through GitHub"]
-    merge -->|If deployment applies| deploy["Confirm release gates, deploy and verify"]
+    research["Research"] --> researchApproval{"Approve research"}
+    researchApproval --> stories["Stories and criteria"]
+    researchApproval --> exploration["Exploration and risk"]
+    stories --> plan["Write plan"]
+    exploration --> plan
+    plan --> planApproval{"Approve plan"}
+    planApproval --> implementation["Open issue and implement"]
+    implementation --> review["Review, classify and check PR"]
+    review --> mergeApproval{"Approve merge"}
+    mergeApproval --> merge["Merge and deploy if needed"]
 ```
-
-The diagram summarizes current host policy. The main session coordinates and
-dispatches separate workers. Designated humans make the approval decisions.
-[Host policy](../../docs/workflow.md) · [Worker roles](../../AGENTS.md#worker-role-assignments)
-
-The readiness CLI example defines 17 steps on a fixed council and security
-review route. [Example YAML](../../examples/workflow.yaml) ·
-[Generated dependency diagram](../../examples/README.md#dependencies)
 
 ## Plan
 
-- `research` defines the problem and investigates reuse, prior work and trade-offs.
-- `research-approval` records the product owner's agreed direction before
-  requirements drafting.
-- `user-stories` states user goals and benefits. `technical-exploration` examines
-  implementation options in parallel after research approval.
-- `acceptance-criteria` defines observable outcomes and failure cases for the
-  stories. `risk-assessment` selects the required review route, checks and
-  approval gates using the proposed approach.
-- `technical-plan` waits for criteria and risk assessment, then maps tasks and
-  checks to criteria. `plan-approval` records the product owner's decision on the
-  rendered plan. After approval, publish the issue before implementation and
-  branch from `main`. [Planning policy](../../docs/workflow.md#plan)
+A worker defines the problem, researches available approaches and presents a
+recommendation. After the product owner approves the direction, workers draft
+user stories and define observable criteria, including failure cases. In
+parallel, other workers explore technical options and assess risk. The
+planning worker uses both results to map tasks and checks to the criteria and
+record the review route and human gates. The product owner approves the
+rendered plan. [Planning policy](../../docs/workflow.md#plan)
 
 ## Implement
 
-- `implementation` follows the approved plan and records changes, deviations and
-  check results. Obtain required human approval before irreversible action.
-  Return to planning if scope or authority changes materially.
-- `self-review` checks the actual change against the plan. A failed required
-  check keeps the step incomplete. [Implementation policy](../../docs/workflow.md#implement)
+The publication worker opens a GitHub issue for the approved plan. Work starts
+on an issue branch from `main`. The implementer follows the plan, records
+deviations and check results, and reviews the resulting change. Failed required
+checks keep the step open. If scope or authority changes materially, stop and
+return to planning. Obtain explicit human approval before irreversible action.
+[Implementation policy](../../docs/workflow.md#implement)
 
 ## Review and test
 
-- `dispatch-reviews` freezes the input for the council route and assigns the
-  review work. Lightweight uses self-review. Standard adds one fresh independent
-  reviewer. Elevated and Critical both require the full check suite and an
-  assessment of migration and rollback. Elevated uses a council, applicable
-  specialists and synthesis. Critical requires the council route with
-  specialist review, explicit human gates before action and independent
-  verification. The approved plan can require stronger coverage.
-- `council-review` collects three independent reports on the same frozen inputs.
-  `security-review` is the example's specialist step and can run in parallel.
-  `synthesis` reconciles the reports, evidence, findings and dissent.
-- Resolve blocking findings and rerun affected checks and reviews. If the plan
-  calls for a final end-to-end check, run it after fixes on the updated candidate
-  and record the result with the evidence for review. For #27 this means
-  rebuilding and installing the wheel in a clean environment, then exercising
-  the installed CLI offline against temporary Git history outside the checkout.
-  [Issue #27 final checks](../../tickets/027-validate-tickets/plan.md#final-checks)
-- A fresh classifier assesses the final diff after routed review and fixes.
-  Complete any missing required work and reassess with current evidence. If a
-  required human gate was missed, stop and escalate to the designated human.
-  Escalate unresolved gaps when the applicable attempt limit is reached.
-  [Classification and retries](../../docs/workflow.md#classify-the-reviewed-change)
-- Where required, `prepare-review` turns verified synthesis into `review.md`
-  for the human merge decision. Link the brief from the pull request with current
-  checks, gaps and disagreements. [Human review brief](../../docs/workflow.md#prepare-the-human-review)
+The plan selects the highest applicable risk profile. Every route includes
+self-review, mandatory checks and human approvals. The approved plan can
+require stronger coverage.
+[Risk policy](../../docs/workflow.md#risk-changes-which-steps-are-required)
+
+| Profile | When it applies | Review and checks |
+| --- | --- | --- |
+| Lightweight | Reversible, non-operational change that preserves behavior and authority | Targeted checks and self-review |
+| Standard | Bounded, compatible behavior change | Relevant tests and one fresh independent reviewer |
+| Elevated | Breaking change, operational impact or change in authority | Full check suite, three-person council, applicable specialists, synthesis, and migration and rollback assessment |
+| Critical | Irreversible change or severe impact | Elevated requirements plus specialist review, explicit human approval before action, and independent verification |
+
+For a council, the host freezes the review inputs and sends the same brief to
+all three reviewers and required specialists. Specialists can work in parallel
+with the council. A separate worker checks coverage, investigates findings and
+reconciles the evidence. Preserve the original reports and obtain every required
+approval. [Council policy](../../docs/workflow.md#review-and-test)
+
+Fix blocking findings and rerun affected checks and reviews. Keep earlier
+attempts and record why you ran each check or review again. If the plan calls
+for a final end-to-end check, run it after fixes on the updated candidate.
+For #27, that means installing a rebuilt wheel in a clean environment and using
+its CLI offline against temporary Git history outside the checkout.
+[Evidence and retries](../../docs/workflow.md#evidence-and-retries) ·
+[Issue #27 final checks](../../tickets/027-validate-tickets/plan.md#final-checks)
+
+After any fixes, a fresh worker classifies the final change. They assess its
+risk from the final diff and check whether the completed reviews and tests cover
+what the approved plan and applicable policy require. If coverage is missing,
+the host assigns the remaining work and requests a fresh assessment. If a
+required human gate was missed, stop and escalate to the designated human.
+Keep classification pending while required inputs, worker settings or the
+assessment remain unresolved. Escalate open gaps at the applicable attempt
+limit.
+[Final classification](../../docs/workflow.md#classify-the-reviewed-change)
 
 ## Merge and deploy
 
-- Open or update the pull request against `main`. Link the issue with
-  `Closes #<issue-number>` and report checks and remaining gaps. Workflow Kit
-  requires the Ruff format, Ruff lint, mypy and pytest PR checks.
-  [GitHub checks](../../README.md#check-a-change)
-- `merge-approval` records a separate human decision once required coverage is
-  current. `merge` lands the change through GitHub after that approval and the
-  required PR checks.
-- When deployment applies, confirm the reviews, checks and human gates for the
-  release revision. Record the version, target, result and verification.
-  [Deployment policy](../../docs/workflow.md#deploy)
+When a review brief is required, a worker writes `review.md` from verified
+synthesis. The publication worker opens or updates the PR against
+`main`, includes `Closes #<issue-number>`, and records checks, gaps and
+disagreements. Link the brief when one is required.
+[Human review brief](../../docs/workflow.md#prepare-the-human-review)
+
+The designated human makes a separate merge decision after the required
+coverage is current. Merge through GitHub after that approval and successful
+Ruff format, Ruff lint, mypy and pytest PR checks. If deployment applies, confirm
+the release checks and approvals. Record the version, target, result and
+verification. [GitHub checks](../../README.md#check-a-change) ·
+[Deployment policy](../../docs/workflow.md#deploy)
+
+## Find a step in the CLI example
+
+The readiness CLI example uses a fixed council and security review route. The
+host follows the approved plan and risk profile for each real ticket.
+[Example YAML](../../examples/workflow.yaml) ·
+[Generated dependency diagram](../../examples/README.md#dependencies)
+
+| Guide stage | Example step IDs |
+| --- | --- |
+| Plan | `research`, `research-approval`, `user-stories`, `technical-exploration`, `acceptance-criteria`, `risk-assessment`, `technical-plan`, `plan-approval` |
+| Implement | `implementation`, `self-review` |
+| Review and test | `dispatch-reviews`, `council-review`, `security-review`, `synthesis`, `prepare-review` |
+| Merge and deploy | `merge-approval`, `merge` |
 
 ## Validate a structured ticket before handoff
 
-Run the offline validator manually on the directory containing a v1
-`ticket.json`.
+Pass the directory that contains the v1 `ticket.json`. For a planning handoff,
+include the six planning JSON files, effective research approval and `plan.md`.
 
 ```sh
 workflow validate TICKET_DIR
 ```
 
-For a planning handoff, supply the six planning JSON files, effective research
-approval and `plan.md`. Add later records as work proceeds. Validation checks
-supplied records and their prerequisites, including ID and coverage links,
-retained inputs and pins, and the bindings behind review, classification, CI,
-publication and decisions. Exit 0 means the supplied records passed validation.
-Exit 1 reports invalid or unverifiable inputs on stderr in path and JSON Pointer
-order. Exit 2 indicates a usage error. The command reads local files and Git
-objects without editing the ticket or running its recorded checks.
-[Ticket contract and retention](schemas/v1/README.md) ·
-[Validator usage](../../docs/workflow.md#validate-one-structured-ticket)
+Run this check manually and offline. It reads local files and Git history to
+check schemas, links and pinned evidence for supplied records. Exit 0 means
+the records passed validation. Exit 1 reports invalid or unverifiable inputs on
+stderr, ordered by relative path and JSON Pointer. Exit 2 signals a usage error.
+[Validator usage](../../docs/workflow.md#validate-one-structured-ticket) ·
+[Ticket contract](schemas/v1/README.md)
 
-A valid handoff can record a failed check, an unverified criterion or a pending
-decision. Reviewers judge whether the evidence supports the claims. The host
-checks authority and operational freshness using current inputs. Designated
-humans decide approvals. The `status` and `next` commands calculate readiness
-from the configured dependencies and explicit `completedSteps`. Validation
-leaves those steps unchanged.
-[Readiness inputs](../../examples/README.md#input-rules)
+For example, a correctly recorded test failure with its evidence can pass
+validation. The failed test still blocks progress if the plan requires it.
+Reviewers judge the evidence. The host checks that evidence is current and
+decisions came from authorized people. The CLI calculates readiness from the
+workflow dependencies and explicit `completedSteps`. Validation leaves the
+ticket unchanged. [Readiness inputs](../../examples/README.md#input-rules)
