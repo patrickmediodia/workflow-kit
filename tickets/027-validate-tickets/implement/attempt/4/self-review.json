@@ -1,0 +1,25 @@
+{
+  "issue": 27,
+  "attempt": 4,
+  "planRevision": 1,
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedImplementationTreeBeforeAddingHandoff": "1ea393bcb5ec06fe5e8292302bd03edb3baaa2cd",
+  "reviewer": "Implementation worker 01a27abe-08ed-7273-b22f-a072e638e3e3, openai gpt-6.2-sol medium",
+  "verdict": "approved",
+  "reviewFindingsAddressed": ["F-005"],
+  "criteria": [
+    {"id": "AC-001", "outcome": "pass", "evidence": "The runtime tests preserve the planning handoff without rendered Markdown and verify read-only, repeatable, input-specific CLI diagnostics."},
+    {"id": "AC-002", "outcome": "pass", "evidence": "Each commit pin still resolves through local Git and its declared historical root. The retained comparison goes through the existing contained file reader. Strict parsing and offline resolution tests pass."},
+    {"id": "AC-003", "outcome": "pass", "evidence": "The full suite exercises revision-local ID and coverage validation, including duplicate IDs and split planned-check coverage."},
+    {"id": "AC-004", "outcome": "pass", "evidence": "Planning approval replay uses the exact-byte pin resolver for both required and supplemental inputs. Chronology, issue binding, padded basenames, title edits and approval prerequisites pass their regressions."},
+    {"id": "AC-005", "outcome": "pass", "evidence": "The new real-Git cases check both pin kinds on active and retained planning files and reject pins from the other revision. Historical lookup after a directory move and explicit research reuse still pass their regressions."},
+    {"id": "AC-006", "outcome": "pass", "evidence": "Attempt paths, coverage, evidence pins and documented failure behavior pass the attempt suite. Attempt record linkage still compares the exact referenced retained attempt."},
+    {"id": "AC-007", "outcome": "pass", "evidence": "Partial review dispatch, distinct reviewers, specialist coverage, synthesis and preserved original evidence pass the route tests."},
+    {"id": "AC-008", "outcome": "pass", "evidence": "Research, plan, pre-action and explicit merge decisions reject a mismatched ticket planning blob at its input pointer. Exact commit and SHA-256 pins pass, including pins to a retained input in a different commit from the action source. The same eight tests reproduce acceptance of the stale pins against the previous implementation."},
+    {"id": "AC-009", "outcome": "pass", "evidence": "The suite runs nine staged examples, 43 structural and 13 semantic negative cases, real-Git decision pin cases and the offline installed-wheel exercise with legacy CLI parity."}
+  ],
+  "gaps": [
+    "Installed-wheel verification ran on Linux with CPython 3.14.10.",
+    "Fresh independent review and final classification apply to the amended implementation. Publication, required CI and the separate human merge decision remain pending."
+  ]
+}

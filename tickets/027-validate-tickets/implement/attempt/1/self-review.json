@@ -1,0 +1,25 @@
+{
+  "issue": 27,
+  "attempt": 1,
+  "planRevision": 1,
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedHead": "The implementation tree committed with this record.",
+  "reviewer": "Implementation integration worker, openai gpt-6.2-sol medium",
+  "verdict": "approved",
+  "findings": [],
+  "criteria": [
+    {"id": "AC-001", "outcome": "pass", "evidence": "Pre-render and rendered drafts pass with their respective inputs. Supplied evidence is checked on demand. CLI tests verify stable locations, exit codes and byte snapshots."},
+    {"id": "AC-002", "outcome": "pass", "evidence": "The wheel contains the v1 bundle and supplies both format validators. The runtime checks strict decoding, limits schema retrieval to the registry, contains current paths and reads historical regular blobs using local Git plumbing with fetching disabled."},
+    {"id": "AC-003", "outcome": "pass", "evidence": "The planning index is built per revision. Tests challenge duplicate IDs, unknown IDs, insufficient combined coverage and a revised plan with new criteria."},
+    {"id": "AC-004", "outcome": "pass", "evidence": "Planning decisions are replayed in order. Tests verify padded basenames, the original issue and plan binding, title change, missing approvals and research withdrawal."},
+    {"id": "AC-005", "outcome": "pass", "evidence": "Local Git pins resolve through a move and historical SHA-256 pins use retained bytes. Tests challenge an unavailable commit, missing retained input, edited research with new digests and withdrawal on the reused revision."},
+    {"id": "AC-006", "outcome": "pass", "evidence": "Implementation and result paths are checked against their declared binding, plan and tasks. Tests cover retries, stale sources or inputs, skipped attempts, duplicate results and failed checks backed by evidence."},
+    {"id": "AC-007", "outcome": "pass", "evidence": "The review path tests cover each route, incomplete dispatch, wrong brief, repeated reviewers and missing specialists. Later events preserve the original frozen bytes."},
+    {"id": "AC-008", "outcome": "pass", "evidence": "Classification, CI, publication and decisions must cite compatible records. Tests challenge classifier freshness, retry reason, reviewed head and decisions applied to unrelated inputs or gates."},
+    {"id": "AC-009", "outcome": "pass", "evidence": "The runtime matrix covers all nine staged examples and 56 manifest failures. The installed wheel runs outside the checkout offline, verifies both historical failure and recovery, preserves files and exercises legacy commands. All four locked checks passed."}
+  ],
+  "gaps": [
+    "The verified wheel build and test run used Linux and Python 3.14.10. Editable development requires the schema symlinks to be checked out as symlinks.",
+    "Fresh independent review and classification, required GitHub checks and the separate human merge decision remain pending."
+  ]
+}

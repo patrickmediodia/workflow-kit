@@ -1,0 +1,166 @@
+{
+  "issue": 27,
+  "role": "Independent installed CLI acceptance verification",
+  "attempt": 4,
+  "planRevision": 1,
+  "approvedPlanSha256": "e0aaaebf865d22b72d668b29a11c94b68ff9348958726be6b5f55233f8799911",
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedHead": "773b94cbff86bf797bb2fd5f07278f17f1698e08",
+  "reviewedTree": "2fb7a456f8a2ff06566b16594243bc12c1efcda5",
+  "previousReviewedHead": "5933e2cf63a264e7a4061a54e803478d0ff289ef",
+  "retryReason": "Verify F-005 remediation and rerun the required checks and installed distribution exercise on the amended head.",
+  "reviewer": {
+    "id": "01a27ac2-1a70-71b2-8bc1-2688c8aa9b49",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsEvidence": "Verified session ID and provider in session_meta, and model and reasoning effort in turn_context."
+  },
+  "verdict": "approved",
+  "checks": [
+    {
+      "command": "git diff --check 04e01e0..773b94c",
+      "outcome": "pass",
+      "evidence": "No whitespace errors."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff format --check .",
+      "outcome": "pass",
+      "evidence": "60 files already formatted."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff check .",
+      "outcome": "pass",
+      "evidence": "All checks passed."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked mypy src tests",
+      "outcome": "pass",
+      "evidence": "21 source files passed."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked pytest",
+      "outcome": "pass",
+      "evidence": "370 passed in 40.71 seconds, including all 65 matrix cases, eight revision-pin cases and the installed-wheel test."
+    },
+    {
+      "command": "git archive REVISION | tar -x -C DESTINATION",
+      "outcome": "pass",
+      "evidence": "Archived the exact frozen head, previous head and base."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv build --wheel --offline",
+      "outcome": "pass",
+      "evidence": "Built the wheel from the frozen head archive."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv sync --offline --locked --no-dev --no-install-project",
+      "outcome": "pass",
+      "evidence": "Created a clean CPython 3.14.10 environment with locked runtime dependencies."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv pip install --offline --no-deps --python VENV/bin/python WHEEL",
+      "outcome": "pass",
+      "evidence": "Installed the local wheel and verified that imports came from the clean environment with 17 v1 schemas."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked python /tmp/wk27-acceptance4.nN0LW9PD/check-wheel.py",
+      "outcome": "pass",
+      "evidence": "Ran V-007 against the installed executable, with a separate working directory, socket audit hook and no Git transports."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked python /tmp/wk27-acceptance4.nN0LW9PD/check-f005.py",
+      "outcome": "pass",
+      "evidence": "Six differential real-Git cases reproduced the false pass on the previous head and verified the rejection and matching-pin recoveries on the new wheel."
+    }
+  ],
+  "installedExercise": {
+    "executable": "/tmp/wk27-acceptance4.nN0LW9PD/venv/bin/workflow",
+    "cwd": "/tmp/wk27-acceptance4.nN0LW9PD/outside",
+    "wheelSha256": "3a7de23650e38449cf0dbd571eb5b189611492532cd88b33bcb394f803f6e5e9",
+    "outcomes": [
+      "Validation exited 0 at publication, plan edit with explicit research reuse and review retry. Attempt 1 files were byte-identical throughout.",
+      "Deleting history/1/plan.md produced exit 1 with a stable history/1/plan.md#: required file is missing diagnostic. Restoring the bytes returned exit 0.",
+      "Removing a pinned local Git commit object produced exit 1 at implement/attempt/1/checks.json#/binding/inputs/sourceCommit. Restoring the object returned exit 0.",
+      "Missing CLI argument exited 2. Legacy status, next and graph --check matched the base byte-for-byte, and structured status reported precisely the explicit completedSteps at each stage.",
+      "Every V-007 invocation preserved repository file bytes and modes, including .git."
+    ]
+  },
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Planning-only and pre-render handoffs passed. Both CLI exercises verified deterministic stderr, usage exit 2 and unchanged ticket repository files."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Strict parsing, versions and formats, local schema resolution, path and symlink containment and inert recorded commands passed. The offline wheel contained all 17 v1 schemas."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "Runtime tests verified revision-local coverage, dangling and duplicate IDs and enough combined coverage from multiple checks."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "Runtime tests verified padded issue basenames, issue binding, approval chronology and withdrawals. The suite rejected wrong revision bytes in supplemental research and plan approval inputs."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "Publication, an edit with explicit research reuse and a retry passed with real historical roots and exact pins. Reordered research and missing retained files or Git objects were rejected, and restoring them returned exit 0."
+    },
+    {
+      "id": "AC-006",
+      "outcome": "pass",
+      "evidence": "The suite verified attempt sequence and identity, revision and source binding, result evidence and self-review coverage. Documented adverse results remained valid records."
+    },
+    {
+      "id": "AC-007",
+      "outcome": "pass",
+      "evidence": "The suite verified self-only, independent and partial council routes, distinct reviewers, frozen inputs and required specialist links. Original attempts remained byte-identical after editing and retrying."
+    },
+    {
+      "id": "AC-008",
+      "outcome": "pass",
+      "evidence": "The suite verified classifier retries, source, CI and publication pins and explicit decisions. The installed CLI rejected stale action approval pins at the specific input for an active revision and a retained revision. Matching commit and digest pins passed."
+    },
+    {
+      "id": "AC-009",
+      "outcome": "pass",
+      "evidence": "All nine staged examples, 43 structural failures and 13 semantic failures passed their production-path assertions. V-007 passed from a fresh wheel outside the checkout with read-only snapshots and byte-identical legacy status, next and graph output compared with the base."
+    }
+  ],
+  "priorFindings": [
+    {
+      "id": "F-005",
+      "outcome": "resolved",
+      "evidence": "For merge approval and for pre-action approval at active revision 2 and retained revision 1, the prior head exited 0 with stale commit-backed plan.md and technical-plan.json blobs. The installed wheel exited 1 at ticket.json#/decisions/2/inputs/3 or ticket.json#/decisions/3/inputs/0, respectively. Every case exited 0 with the matching commit or digest. Eight full-suite cases additionally exercise supplemental planning inputs for research and plan approvals."
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "The v1 format can verify cited and available evidence. Detecting omission of unreferenced history or replacement of an unpinned original issue binding requires an independent record.",
+    "The v1 synthesis format pins resolutions at whole-report granularity.",
+    "Installed distribution verification covered Linux and CPython 3.14.10.",
+    "Final classification, GitHub publication and CI, and the designated human merge decision remain pending."
+  ],
+  "metrics": {
+    "startedAt": "2026-12-15T17:31:10.852Z",
+    "measuredAt": "2026-12-15T17:33:25.231554+00:00",
+    "elapsedSeconds": 134.38,
+    "tokens": 422095,
+    "tokenUsageReportedAt": "2026-12-15T17:32:40.629Z",
+    "tokenUsageDetail": {
+      "input_tokens": 418992,
+      "cached_input_tokens": 385258,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3103,
+      "reasoning_output_tokens": 138,
+      "total_tokens": 422095
+    },
+    "costUsd": "unavailable"
+  }
+}

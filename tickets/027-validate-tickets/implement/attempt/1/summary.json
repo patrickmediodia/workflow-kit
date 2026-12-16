@@ -1,0 +1,79 @@
+{
+  "issue": 27,
+  "attempt": 1,
+  "planRevision": 1,
+  "baseCommit": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "branch": "27-validate-tickets",
+  "worker": {
+    "role": "Implementation integration",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "verification": "Provider verified in session_meta. Model and effort verified in turn_context before implementation and after resumption."
+  },
+  "plan": "tickets/027-validate-tickets/plan.md",
+  "approval": "tickets/027-validate-tickets/plan-approval.md",
+  "changes": [
+    "Added workflow validate TICKET_DIR and the reusable validate_planning Python entry point.",
+    "Packaged the published v1 schemas and format validators. Added strict JSON, retained-file containment and local Git object reads.",
+    "Validated revision-local planning coverage, replayed planning decisions and checked research reuse and publication pins.",
+    "Linked stage attempts, review artifacts, classification, CI, publication and gate decisions to the records and source they cite.",
+    "Added runtime fixture transformations, targeted regression tests and a clean offline installed-wheel CLI exercise."
+  ],
+  "decisions": [
+    "The published issue directory field identifies the padded basename. The caller supplies the complete directory.",
+    "The optional history/reuse.json manifest uses schemaVersion 1 and an entries array containing the ticket ID, research path, two revisions and two byte digests.",
+    "The source package uses per-file symlinks to the original schema files. uv builds regular schema resources into the distribution.",
+    "This issue uses the repository's manual handoff format. The installed CLI exercises the opt-in v1 contract with the staged examples."
+  ],
+  "verification": [
+    {
+      "check": "V-001",
+      "result": "pass",
+      "evidence": "tests/test_ticket_validation.py checks pre-render planning, strict UTF-8 and JSON, repeatable stderr and exit codes 0/1/2. It checks local-only schema resolution, symlink containment and inert check command text."
+    },
+    {
+      "check": "V-002",
+      "result": "pass",
+      "evidence": "tests/test_ticket_validation.py checks a task with split criterion coverage and a missing edge. tests/test_validation_matrix.py exercises duplicate IDs, dangling links and uncovered criteria in the runtime validator."
+    },
+    {
+      "check": "V-003",
+      "result": "pass",
+      "evidence": "tests/test_ticket_validation.py uses real local Git commits, issue numbers 7 and 1000, a moved ticket directory and a changed title. It exercises missing objects, decision withdrawals, original plan pins and reordered research with recomputed digests."
+    },
+    {
+      "check": "V-004",
+      "result": "pass",
+      "evidence": "tests/test_attempts.py exercises attempt numbering, stale inputs, duplicate results, missing cited evidence, documented failure and revised self-review coverage."
+    },
+    {
+      "check": "V-005",
+      "result": "pass",
+      "evidence": "tests/test_attempts.py and tests/test_validation_matrix.py exercise self-only, independent and council routes, partial dispatch, wrong brief, repeated reviewer and missing specialist. They compare frozen report and synthesis bytes after later events."
+    },
+    {
+      "check": "V-006",
+      "result": "pass",
+      "evidence": "tests/test_attempts.py challenges classification retries, classifier identity, source, gate, publication and CI pins. It verifies later passing evidence leaves human merge approval explicit."
+    },
+    {
+      "check": "V-007",
+      "result": "pass",
+      "evidence": "tests/test_validation_matrix.py validates all nine staged examples and 43 structural plus 13 semantic failures against production code. The wheel test builds, installs and invokes the distribution offline from a separate temporary Git repository through publication, plan edit and retry. It checks failed and restored history, unchanged bytes and legacy status, next, graph and completedSteps."
+    }
+  ],
+  "lockedChecks": [
+    {"command": "uv run --locked ruff format --check .", "result": "pass"},
+    {"command": "uv run --locked ruff check .", "result": "pass"},
+    {"command": "uv run --locked mypy src tests", "result": "pass"},
+    {"command": "uv run --locked pytest", "result": "pass", "testsPassed": 333}
+  ],
+  "selfReview": "tickets/027-validate-tickets/implement/attempt/1/self-review.json",
+  "pending": [
+    "Fresh independent review of the implementation and installed distribution.",
+    "Final independent classification against trusted base policy.",
+    "GitHub pull request and required CI.",
+    "Separate designated human merge decision."
+  ]
+}

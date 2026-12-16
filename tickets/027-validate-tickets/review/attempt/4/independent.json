@@ -1,0 +1,150 @@
+{
+  "issue": 27,
+  "role": "Independent Standard review",
+  "attempt": 4,
+  "planRevision": 1,
+  "reviewedBase": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "reviewedHead": "773b94cbff86bf797bb2fd5f07278f17f1698e08",
+  "reviewedTree": "2fb7a456f8a2ff06566b16594243bc12c1efcda5",
+  "retryReason": "Verify revision-bound approval pins after F-005 and rerun all prior regressions against the amended implementation.",
+  "approvedPlanSha256": "e0aaaebf865d22b72d668b29a11c94b68ff9348958726be6b5f55233f8799911",
+  "reviewer": {
+    "id": "01a27ac1-fe70-77a3-aae4-3350ef7bc51a",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsEvidence": "Verified the session ID and provider in session_meta and the model and effort in turn_context of this worker's session log."
+  },
+  "verdict": "approved",
+  "checks": [
+    {
+      "command": "git diff --check 04e01e0..773b94c",
+      "outcome": "pass"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff format --check .",
+      "outcome": "pass",
+      "evidence": "60 files formatted."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked ruff check .",
+      "outcome": "pass"
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked mypy src tests",
+      "outcome": "pass",
+      "evidence": "21 source files passed."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked pytest -q",
+      "outcome": "pass",
+      "evidence": "370 passed in 41.62 seconds, including the fixture matrix and a fresh offline installed-wheel exercise."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked pytest -q tests/test_attempts.py tests/test_validation_matrix.py -k 'approval_requires_research_effective or cited_ci_outcome or synthesis_requires_separate or required_review_evidence or report_resolution or decision_planning_pins'",
+      "outcome": "pass",
+      "evidence": "33 passed, 92 deselected in 8.85 seconds."
+    },
+    {
+      "command": "UV_CACHE_DIR=/tmp/wk27-uv uv run --offline --locked python -",
+      "outcome": "pass",
+      "evidence": "Independently verified the known issue-binding provenance limit against the production CLI and a real temporary Git repository. The plan-edited fixture and its original revision-1 binding returned 0. Changing only the issue approval revision to 2 returned 1. Replacing the revision and pin together with the other effective approval returned 0. The fixture provides no independently pinned initial issue binding."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "The pre-render plan handoff requires no plan.md. The completed draft requires no later artifacts. The runtime fixture checks and installed CLI cover unchanged inputs, repeatable stderr sorted by path and JSON Pointer, and exit codes 0, 1 and 2."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Reviewed the packaged Draft 2020-12 registry and local pin resolution. Tests cover malformed bytes and JSON, duplicate keys, nonfinite numbers, versions, date-time and URI formats, unresolved local schemas, directory and file symlink escapes, and an inert command trap. Git resolution disables lazy fetching and Git transports."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "The planning check indexes each revision separately. Runtime cases reject duplicate, dangling and uncovered IDs, accept coverage split over linked checks, and reject a missing criterion edge."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "The suite checks ordered research and plan approvals, implementation prerequisites, issue numbers 7 and 1000, title changes, moved roots, and unchanged original binding during a real-Git edit and retry. The focused F-001 regression verifies that a later research approval cannot retroactively authorize an earlier plan decision. Verification of a fully replaced historical issue binding has the evidence limit below."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "The suite verifies historical local Git objects, moved ticket roots, exact retained SHA-256 pins, explicit and ordered research reuse, unavailable history, each revised plan's approval, and earlier attempt retention. The amendment compares resolved planning pins with bytes at their declared active or retained revision."
+    },
+    {
+      "id": "AC-006",
+      "outcome": "pass",
+      "evidence": "Tests reject skipped or stale attempts, mismatched ticket, revision and source, unknown or duplicate results, absent result evidence or gaps, and incomplete self-review coverage. Evidence-backed failures remain readable when no passing gate depends on them."
+    },
+    {
+      "id": "AC-007",
+      "outcome": "pass",
+      "evidence": "Tests cover self-only, independent and partial council routes, exact implementation and shared brief pins, reviewer and synthesizer separation, required specialists and unchanged frozen review evidence after subsequent events."
+    },
+    {
+      "id": "AC-008",
+      "outcome": "pass",
+      "evidence": "The suite checks fresh classifiers, retry reason, base policy and head/source linkage, CI and publication pins, and applicable decision gates and review coverage. F-005's eight real-Git cases reject stale committed rendered or structured planning bytes at the cited input, while accepting their exact commit or digest pins. Cited CI failure and unresolved review blockers still block explicit merge approval. Legacy readiness stays explicit."
+    },
+    {
+      "id": "AC-009",
+      "outcome": "pass",
+      "evidence": "The exact head passed all nine staged cases, 43 structural negatives and 13 semantic negatives. The installed wheel ran offline outside the checkout with real temporary history through publication, plan edit and retry. Missing and restored retained inputs, unchanged files and legacy status, next, graph and completedSteps behavior passed."
+    }
+  ],
+  "priorFindings": [
+    {
+      "id": "F-001",
+      "outcome": "resolved",
+      "evidence": "The focused ordered research decision regression and the full suite passed."
+    },
+    {
+      "id": "F-002",
+      "outcome": "resolved",
+      "evidence": "The focused cited-CI override regression passed. An earlier implementation pass cannot mask a current required CI failure."
+    },
+    {
+      "id": "F-003",
+      "outcome": "resolved",
+      "evidence": "The synthesizer identity regression passed for both an implementer and a council reviewer."
+    },
+    {
+      "id": "F-004",
+      "outcome": "resolved",
+      "evidence": "The independent, self-only and council evidence regressions and the evidenced report resolution passed. Adverse evidence remains readable without an explicit approval depending on it."
+    },
+    {
+      "id": "F-005",
+      "outcome": "resolved",
+      "evidence": "All eight gate and revision cases rejected the wrong local commit at its exact decision input and accepted the matching commit and SHA-256 variants."
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "The v1 published issue record has no independent original-binding pin or issue creation time. An internally consistent replacement with another effective approval cannot be distinguished from a valid publication after multiple draft approvals using that bundle alone. A fully omitted, unreferenced historical revision likewise has no independent existence proof.",
+    "The v1 synthesis format identifies pinned reports in resolutions. It has no individual finding ID field in a resolution.",
+    "The installed distribution was exercised on Linux. Final classification, GitHub publication, required CI and the separate human merge decision remain outside this review."
+  ],
+  "metrics": {
+    "startedAt": "2026-12-15T17:31:04.131Z",
+    "measuredAt": "2026-12-15T17:34:04.278252+00:00",
+    "elapsedSeconds": 180.147,
+    "tokens": 1037945,
+    "tokenUsageReportedAt": "2026-12-15T17:33:14.788Z",
+    "tokenUsageDetail": {
+      "input_tokens": 1033097,
+      "cached_input_tokens": 973707,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 4848,
+      "reasoning_output_tokens": 1738,
+      "total_tokens": 1037945
+    },
+    "costUsd": "unavailable"
+  }
+}

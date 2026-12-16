@@ -10,6 +10,7 @@ import typer
 
 from workflow_kit import graph
 from workflow_kit import readiness
+from workflow_kit import ticket_validation
 from workflow_kit import validation
 
 app = typer.Typer(add_completion=False, rich_markup_mode=None)
@@ -109,3 +110,13 @@ def workflow_graph(
         _fail(error)
     if diagram is not None:
         typer.echo(diagram)
+
+
+@app.command()
+def validate(ticket_dir: Path) -> None:
+    """Validate one v1 structured ticket directory offline."""
+    diagnostics = ticket_validation.validate_ticket(ticket_dir)
+    if diagnostics:
+        for diagnostic in diagnostics:
+            typer.echo(str(diagnostic), err=True)
+        raise typer.Exit(code=1)

@@ -7,7 +7,8 @@ and evidence needed to complete a step.
 
 Use `workflow status` to identify blockers, `workflow next` to find work
 ready for delegation and `workflow graph` to generate a Mermaid diagram.
-The host coordinates workers, records completions and obtains approvals.
+Use `workflow validate` before handing off a structured v1 ticket. The host
+coordinates workers, records completions and obtains approvals.
 
 ## Run from a fresh clone
 

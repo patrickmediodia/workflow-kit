@@ -5,7 +5,11 @@ description = "Coordinate work between people and coding agents."
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "jsonschema>=4.23",
     "markdown-it-py>=4.3.0",
+    "referencing>=0.36",
+    "rfc3339-validator",
+    "rfc3986-validator>0.1.0",
     "ruamel-yaml>=0.19",
     "typer>=0.20",
 ]
@@ -19,12 +23,8 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "jsonschema>=4.23",
     "mypy>=1.19",
     "pytest>=9",
-    "referencing>=0.36",
-    "rfc3339-validator",
-    "rfc3986-validator>0.1.0",
     "ruff>=0.14",
     "types-jsonschema>=4.23",
 ]
