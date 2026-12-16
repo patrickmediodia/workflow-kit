@@ -51,13 +51,22 @@ The remaining work in M3 is next.
 - [x] Give tickets stable issue-number-and-slug directories and group numbered
   attempts by stage. Publish [maps for historical paths](workflow.md#find-files-from-before-the-directory-move).
   [PR #18](https://github.com/patrickmediodia/workflow-kit/pull/18)
-- [ ] Validate structured ticket artifacts against schemas. Identify invalid
-  artifacts and report dangling references and missing traceability from
-  stories to acceptance criteria, tasks and verification evidence.
-- [ ] Render local `ticket.md` from validated ticket and plan JSON. Use a
-  versioned template so identical inputs and template produce byte-identical
-  output. Provide a read-only check that fails on missing, edited or stale
-  output.
+- [x] M3-1 · Define opt-in v1 ticket contracts and fixtures.
+  [PR #26](https://github.com/patrickmediodia/workflow-kit/pull/26)
+- [x] M3-2 · Validate structured tickets offline and report invalid records,
+  dangling references and traceability gaps.
+  [PR #28](https://github.com/patrickmediodia/workflow-kit/pull/28)
+- [ ] M3-2.5 · Separate reusable validation from software development policy
+  and package workflow-owned schemas without tracked symlinks. Ownership,
+  packaging, resource failure behavior and delivery remain pending technical
+  decisions. [Research brief](../tickets/029-m325-research/research.md)
+- [ ] M3-3 · Generate byte-identical `ticket.md` from identical validated
+  ticket and plan JSON using a versioned template. Resolve v1 `plan.md` and
+  approval pins before cutover.
+- [ ] M3-4 · Generate `review.md` from verified evidence. Coordinate retirement
+  of the manual writer with workflow and skill changes.
+- [ ] M3-5 · Check generated Markdown read-only and report missing, edited or
+  stale output.
 
 <a name="m4--track-state-and-approval-freshness"></a>
 
