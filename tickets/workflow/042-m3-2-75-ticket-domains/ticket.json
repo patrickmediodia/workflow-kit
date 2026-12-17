@@ -15,7 +15,9 @@
     "acceptance-criteria",
     "risk-assessment",
     "technical-plan",
-    "plan-approval"
+    "plan-approval",
+    "implementation",
+    "self-review"
   ],
   "decisions": [
     {

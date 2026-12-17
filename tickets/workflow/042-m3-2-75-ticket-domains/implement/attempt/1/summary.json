@@ -6,7 +6,7 @@
     "attempt": 1,
     "planRevision": 2,
     "inputs": {
-      "sourceCommit": "dbbb759210d9562d3a82b75fe2ace44940f42967",
+      "sourceCommit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67",
       "plan": {
         "scope": "ticket",
         "path": "plan.md",
@@ -61,6 +61,7 @@
     "TASK-002",
     "TASK-003",
     "TASK-004",
+    "TASK-005",
     "TASK-006"
   ],
   "decisions": [
@@ -71,7 +72,6 @@
   ],
   "deviations": [],
   "gaps": [
-    "TASK-005 local verification passed. Required self-review is a separate workflow step and hosted CI is pending PR publication.",
     "The publication worker must verify AC-016 in a fresh full clone of the canonical remote after the actual merge.",
     "The issue 31 evidence archive cited in a frozen record was already absent from inspected Git history. The frozen link companion identifies the tracked verification report."
   ]

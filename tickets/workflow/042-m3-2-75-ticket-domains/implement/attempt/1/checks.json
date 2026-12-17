@@ -6,7 +6,7 @@
     "attempt": 1,
     "planRevision": 2,
     "inputs": {
-      "sourceCommit": "dbbb759210d9562d3a82b75fe2ace44940f42967",
+      "sourceCommit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67",
       "plan": {
         "scope": "ticket",
         "path": "plan.md",
@@ -116,8 +116,19 @@
     },
     {
       "checkId": "V-010",
-      "outcome": "pending",
-      "gap": "All six locked commands and installed wheel checks passed locally. Hosted CI for the reviewed source is pending PR publication. See verification.md in this attempt."
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/hosted-ci.md",
+          "sha256": "eb95db5a4f3b059e187cadd42fae102f8c7e8a0916295e389ac7208f7f290ffe"
+        }
+      ]
     },
     {
       "checkId": "V-011",

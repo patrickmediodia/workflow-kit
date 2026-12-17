@@ -1,0 +1,283 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "a5eeb9d3904526c56f150533e58ee86b7d93e6fbbe955ffbc174bdcc072fd1cf"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a284cc-6b12-7101-98a3-a877cf04d4dd",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "reproduction": "Walk through publication under docs/workflow.md#publish-a-ticket and repeat the cross-domain draft, publication, and title and label change fixture in V-001.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-001.md",
+          "sha256": "f91987349edc558ba8ab998531afb072ff5d9464aa906ec6bb3007e28f2adf4d"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "reproduction": "Compare both inventories to tickets/moves.json and run the installed workflow find once for each of its 19 numbers. Check that each expected grouped root is unique.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "reproduction": "Run the isolated installed wheel in flat and grouped repositories. Compare exit status and exact stdout for metadata-free, legacy, and published v1 draft-ID cases in V-002.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "reproduction": "Run the CLI find selection tests for 7, 007 and 1000 with decoys including 070, 700, invalid basenames, files, links, drafts and deeper entries.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "reproduction": "Run V-003 usage and absent-issue cases. Require requested exit codes, a diagnostic on stderr and empty stdout.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "reproduction": "Run same-domain, cross-domain and mixed-layout collision cases and check the complete lexical path list before metadata is read.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "pass",
+      "reproduction": "Run the missing-root, injected scan-error, unavailable metadata, strict JSON and binding-conflict cases in V-003.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-008",
+      "outcome": "pass",
+      "reproduction": "Repeat next, status and graph with the baseline explicit inputs and compare their SHA-256 values. Run direct flat and grouped v1 validation and compare legacy bytes before and after find.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-001.md",
+          "sha256": "f91987349edc558ba8ab998531afb072ff5d9464aa906ec6bb3007e28f2adf4d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-009",
+      "outcome": "pass",
+      "reproduction": "Compare the clean cutover parent and cutover tree with the 363 ledger rows by exact paths, Git modes and SHA-256 in both directions. Confirm each trial preflight defect is rejected.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/migration-ledger.json",
+          "sha256": "27cf8f4b8a106c3cbfeec2ea09f03d11ac8e8ffd607ff4b1d9c59dfec45ef5b8"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-010",
+      "outcome": "pass",
+      "reproduction": "Resolve the local paths and anchors from tracked Markdown. Exercise missing-link detection and inspect the approved research brief's workflow anchor in the companion.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/migration-links.md",
+          "sha256": "f7ce669b9189a8fdd4d58849cd2e1db2648b6d1d1f155e131e8883c7ff10fbdd"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "reproduction": "Follow the numeric-directory, attempt and primary-domain maps. Compare the original #005 Git blob at the documented commit before and after the cutover and reversal.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "reproduction": "Compare every frozen file at the cutover boundary, validate both tickets offline, and corrupt a disposable copy of the grouped #38 overview. Require failure at the original digest citation.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "pass",
+      "reproduction": "Run V-005 literal precedence, genuine absence, and literal read failure cases. Include wrong digest, injected permission failure, directory and symlink cases.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "reproduction": "Run V-005 absent and malformed maps, conflicting rows, unsafe paths, unlisted pins, unsafe or changed targets, and ticket-local scope tests. Check the original diagnostic attribution.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "reproduction": "Run V-006 and the historical validation matrix for exact commit paths and stable IDs. Cover missing commits and paths, ambiguous historical IDs, and retained byte mismatches.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-016",
+      "outcome": "unverified",
+      "reproduction": "V-012 rehearsed a retained merge commit, a squash that lost the source, and a commit reachable only from a temporary branch. Execute the approved fresh-clone procedure against the canonical network URL after the actual merge.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ],
+      "gap": "The actual merge and post-merge clone are pending."
+    }
+  ],
+  "checks": [
+    "V-001",
+    "V-002",
+    "V-003",
+    "V-004",
+    "V-005",
+    "V-006",
+    "V-007",
+    "V-008",
+    "V-009",
+    "V-010",
+    "V-011",
+    "V-012"
+  ],
+  "findings": [],
+  "gaps": [
+    "AC-016 actual verification is scheduled after merge. The pre-merge retention rehearsal passed.",
+    "The issue 31 archive link was already unavailable before cutover. The frozen link companion identifies the tracked verification report."
+  ]
+}
