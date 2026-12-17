@@ -1,0 +1,245 @@
+{
+  "issue": 31,
+  "attempt": 6,
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "trustedPolicyBase": "ac310bfd1b976bf5c64672bb23585b602c56d7e3",
+  "previousTrustedPolicyBase": "82f0cf937a2ac2a4412e68013cdd0acbdcd9430f",
+  "publishedStart": "0fc5ee4001614a6e5b4b38a914aa69dc0926d8fc",
+  "previousSourceFreeze": "698ff340bdb7154d9f1f204b1f7ab2fdc301a2e4",
+  "integrationCommit": "3ea067a029f8556c3b1cd8d95c697e437d235981",
+  "candidate": "567d3df0560c9be0cd7452a90079038c5cc0a152",
+  "candidateTree": "3e70c05baa097ef12ea9ea7456c5979cca1c892d",
+  "trustedDiffSha256": "149602e85642973508360b8042704394450528a82b6ea322074b9d90995aacc4",
+  "correctionDiffSha256": "a2544153f8a0e3edeaa7b91fe6ec829c1e389ed3f1c0cc64737e301ed3db6e87",
+  "authorization": "authorization.md",
+  "integration": "integration.md",
+  "previousSynthesis": {
+    "path": "review/attempt/5/synthesis.json",
+    "sha256": "82c1a55ff22c7527229d0e7e1abe1787987da9f9b691aee77ca59beb968d6652",
+    "findings": [
+      "C1-A5-001",
+      "C2-A5-001",
+      "C3-A5-001"
+    ]
+  },
+  "worker": {
+    "role": "Implementation rework",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "session": "01a28391-887a-7433-b7ba-9f13b485c3c3",
+    "turn": "01a28391-8d33-7700-9bda-8186cd48d48e",
+    "verification": "Host verified session_meta and active turn_context.",
+    "startedUtc": "2026-12-17T10:34:42.706Z",
+    "checkpointUtc": "2026-12-17T10:39:35.970Z",
+    "elapsedSecondsAtCheckpoint": 293.264,
+    "reportedCumulativeSessionUsageAtCheckpoint": {
+      "input_tokens": 1568773,
+      "cached_input_tokens": 1516684,
+      "output_tokens": 10964,
+      "reasoning_output_tokens": 1134,
+      "total_tokens": 1579737
+    },
+    "finalTurnUsage": "unavailable",
+    "cost": "unavailable"
+  },
+  "changes": [
+    {
+      "path": "src/workflow_kit/schema_registry.py",
+      "summary": "Use a private string subtype for generated working IDs and references so dictionary repr displays their resolved public URIs. Keep the existing opaque string contents used by lookup."
+    },
+    {
+      "path": "tests/test_schema_registry.py",
+      "summary": "Check exact oneOf and not diagnostics, both reference keywords, separate resources, escaped local pointers, nested IDs, file authorities and fragments, sorted neighboring errors and unchanged caller literals and bytes."
+    }
+  ],
+  "environment": {
+    "system": "Fedora Linux 42 x86_64",
+    "python": "CPython 3.14.10",
+    "uv": "0.13.12",
+    "jsonschema": "4.26.0",
+    "referencing": "0.37.0",
+    "offline": "UV_OFFLINE=1 with prepared dependency and builder cache. Network guards for the focused registry fixtures and compatibility harness."
+  },
+  "lockedChecks": [
+    {
+      "command": [
+        "uv",
+        "sync",
+        "--locked",
+        "--offline",
+        "--python",
+        "3.14"
+      ],
+      "result": "pass",
+      "elapsedSeconds": 0,
+      "finalOutput": "Checked 33 packages in 0.85ms",
+      "logSha256": "91165cbbc2251ed6000b33f83ce06334cea4f46c7f90c359242bce88b5ef393e"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "ruff",
+        "format",
+        "--check",
+        "."
+      ],
+      "result": "pass",
+      "elapsedSeconds": 0,
+      "finalOutput": "97 files already formatted",
+      "logSha256": "c0e5e25bab31b3d55ca20587ad32a798a72f9d0cca80c542239bf4d1472695fc"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "ruff",
+        "check",
+        "."
+      ],
+      "result": "pass",
+      "elapsedSeconds": 0,
+      "finalOutput": "All checks passed!",
+      "logSha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "ruff",
+        "check",
+        "--config",
+        "lint.preview=true",
+        "--select",
+        "PLR1702",
+        "."
+      ],
+      "result": "pass",
+      "elapsedSeconds": 0,
+      "finalOutput": "All checks passed!",
+      "logSha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "python",
+        "scripts/check_types.py"
+      ],
+      "result": "pass",
+      "elapsedSeconds": 1,
+      "finalOutput": "Success: no issues found in 27 source files",
+      "logSha256": "843649a0230c7553c8b57e66c604afb1635f102a7f73c9dd914713d9f01fff0f"
+    },
+    {
+      "command": [
+        "uv",
+        "build",
+        "--wheel",
+        "--python",
+        "3.14",
+        "--out-dir",
+        "/tmp/wk31-a6.sW0f5KJd/evidence/distribution"
+      ],
+      "result": "pass",
+      "elapsedSeconds": 1,
+      "finalOutput": "Successfully built /tmp/wk31-a6.sW0f5KJd/evidence/distribution/workflow_kit-0.1.0.dev0-py3-none-any.whl",
+      "logSha256": "daad16b9e55b480e66b2a4ba102f7bdd96ad22402220b0cf551e90bfa480b320"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "pytest",
+        "-q",
+        "tests/test_schema_registry.py",
+        "-k",
+        "reference_diagnostic"
+      ],
+      "result": "pass",
+      "elapsedSeconds": 1,
+      "finalOutput": "11 passed, 74 deselected in 0.45s",
+      "logSha256": "4f669bcd13d5f014e65e378a4395d3b80838e877831ad6a69b98c6483d607e35"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "pytest",
+        "-q",
+        "tests/test_schema_registry.py",
+        "tests/test_schema_installation.py",
+        "-k",
+        "reference_resource_identity or missing_empty_authority_target or unused_mixed_case_reference or uri_references_select_the_exact_local_resource or relative_ids_use_the_same_uri_resolution or unused_reference_does_not_fall_back_to_similar_id or interrupted_zip_member_read_precedes_ticket_reads or unavailable_zip_directory_precedes_ticket_reads"
+      ],
+      "result": "pass",
+      "elapsedSeconds": 3,
+      "finalOutput": "43 passed, 77 deselected in 2.73s",
+      "logSha256": "26a4ef95477dea4ea9f14f6d3dd807582a60bf0e57ba48db3bc6f90eb4d15c8d"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "pytest",
+        "-q",
+        "tests/test_schema_registry.py",
+        "tests/test_schema_installation.py"
+      ],
+      "result": "pass",
+      "elapsedSeconds": 17,
+      "finalOutput": "120 passed in 16.92s",
+      "logSha256": "61bd1f00fd90df378f85aeb0ec777bc18dcb0ced8f9de52ac4a86c7e2a6890b0"
+    },
+    {
+      "command": [
+        "uv",
+        "run",
+        "--locked",
+        "pytest"
+      ],
+      "result": "pass",
+      "elapsedSeconds": 64,
+      "finalOutput": "======================== 489 passed in 63.42s (0:01:03) ========================",
+      "logSha256": "bc557a95f596294b77f58d167803ac095139b7eaae878b6e6174db54a7ae512b"
+    }
+  ],
+  "redGreen": {
+    "selection": "reference_diagnostic",
+    "testFileSha256": "4872af605911f5c5d8c5dbd7f3c1e0a2646f572e91194fafd2bf506d05b98a61",
+    "baseline": "Import from an archive of 698ff34 with verified import origin and the same candidate tests. Ten fail exactly where private URNs are rendered and the caller-literal control passes.",
+    "baselineLogSha256": "e290364b5701334a6c8746ec723e7d6278a667adb303d5cb2cc2c1d6f667c7f1",
+    "candidate": "On 567d3df all eleven pass.",
+    "publishedComparison": "An archived 9fdb761 passes nine supported shared controls. The two embedded file-authority cases exercise behavior introduced in attempt 5. A separate probe with guarded independent processes compares all 24 oneOf and not outcomes with 9fdb761 after removing the module-origin line.",
+    "publishedControlLogSha256": "b900e8b4e486b6e4cbdf777805f9e982bdb0737e7865ad4bda3908d628799922",
+    "publishedAndCandidateProbeSha256": "cb986b6c45a2b49a03ff175dcbc294439189bdee1c66f14da48887cbf028fbdd"
+  },
+  "compatibility": {
+    "trustedControl": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+    "harnessSha256": "9385a0ce55b9b1c76ff04ce67afc0787923f6c7459fda67807b340b8d60f59c3",
+    "candidateAndBaselineSha256": "720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5",
+    "logSha256": "b2dadbe0bd0e3604560969844c982ae932580c0a86603ddcc8de5d707999da62",
+    "result": "166 captured CLI/API observations byte-identical to the frozen #27 comparison, through the locked editable candidate and pinned control fixtures. Nine staged overlays, 43 structural faults, 13 semantic faults, eight decision-pin cases, absent render, status, next, graph and usage. Socket audit and Git transport guards active."
+  },
+  "wheelInventory": {
+    "sha256": "45b8b00b40c45b571d577ce90054f6d3aa5cc32d28f3c4bd619a0f7d13d8e81b",
+    "inventorySha256": "605b3d2d33b06dd77449e318664424dccdc97a0763d3b34d686f941dc34a04ca",
+    "result": "37 unique wheel entries, 17 exact schemas and 80 references. Canonical schema tree byte-identical to trusted main. No tracked symlinks."
+  },
+  "reruns": [
+    "Early Ruff runs required Self for __new__ and keyword-only test parameters. Mypy required a declared instance attribute. Reran every locked check and both baseline/candidate replays against final inputs."
+  ],
+  "pending": [
+    "Current council and specialist verdicts with separate synthesis",
+    "Independent installed V-005, hosted cold-cache CI, classification, human review artifact, and separate merge decision"
+  ]
+}
