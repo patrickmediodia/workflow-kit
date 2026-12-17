@@ -63,7 +63,7 @@ The remaining work in M3 is next.
   [open PR #33](https://github.com/patrickmediodia/workflow-kit/pull/33).
 - [ ] M3-2.5B · Separate reusable validation from workflow-owned validation
   policy and extract shared file and Git operations. Keep the public validation
-  entry points stable. See the [original M3-2.5 research](../tickets/029-m325-research/research.md)
+  entry points stable. See the [original M3-2.5 research](../tickets/workflow/029-m325-research/research.md)
   for the evidence and questions at the time of research.
 - [ ] M3-2.75 · Group tickets by domain after M3-2.5A and M3-2.5B.
   Assign each ticket one project-defined primary domain and store it at
@@ -75,8 +75,8 @@ The remaining work in M3 is next.
   including legacy tickets without metadata. Report missing or ambiguous
   matches explicitly.
   Migrate every existing ticket, including legacy tickets. Audit links,
-  verify frozen evidence and preserve references to old commits. Check
-  whether a path map would help readers recover moved links.
+  verify frozen evidence and preserve references to old commits. Use
+  the [domain move map](../tickets/moves.json) to recover moved links.
 - [ ] M3-3 · Generate byte-identical `ticket.md` from identical validated
   ticket and plan JSON using a versioned template. Resolve v1 `plan.md` and
   approval pins before cutover.

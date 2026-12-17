@@ -58,10 +58,9 @@ review, classification, CI or pull request artifacts.
   The published `id` and `issue.draftId` retain that ID. Use
   `<number>-<slug>` as the stable `issue.directory` basename after publication,
   padding the assigned issue number to at least three digits. Drafts live at
-  `tickets/draft-<slug>/`. Until the domain cutover, publish directly under
-  `tickets/`. After cutover, publish under `tickets/<primary-domain>/` using
-  the [project publication rules](../../../../docs/workflow.md#publish-a-ticket).
-  Store the basename in `issue.directory` in either layout. Keep the path, ID,
+  `tickets/draft-<slug>/`. Publish under `tickets/<primary-domain>/` using the
+  [project publication rules](../../../../docs/workflow.md#publish-a-ticket).
+  Store the basename in `issue.directory`. Keep the path, ID,
   slug and basename through title and label changes. The publication binding
   preserves the repository, original draft ID, plan approval revision and the
   exact ticket-relative reference to `plan.md` authorized before issue creation,

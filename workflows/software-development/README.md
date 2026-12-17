@@ -129,7 +129,7 @@ approvals when inputs change. If the plan calls for a final end-to-end check,
 run it after fixes on the updated candidate. For #27, that means installing a
 rebuilt wheel in a clean environment and using its CLI offline against
 temporary Git history outside the checkout.
-[Issue #27 final checks](../../tickets/027-validate-tickets/plan.md#final-checks)
+[Issue #27 final checks](../../tickets/engine/027-validate-tickets/plan.md#final-checks)
 
 A fresh worker classifies the final change on every route. They assess risk
 from the final diff and check that completed reviews and tests cover what the

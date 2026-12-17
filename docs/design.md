@@ -93,20 +93,20 @@ stages:
 1. Parse the YAML into JSON-compatible values and validate the definition.
    The active profile and any required approval gates also constrain when
    a step can run.
-2. For ticket 001, the [problem statement](../tickets/001-document-workflow/plan/problem-statement.json)
+2. For ticket 001, the [problem statement](../tickets/workflow/001-document-workflow/plan/problem-statement.json)
    supplies context. The worker writes one JSON file per output. Follow the
    [ticket file conventions](workflow.md#ticket-files) to place shared and
    attempt-specific outputs. Validate each against its declared JSON Schema.
    A human or agent still evaluates whether the story is useful.
-3. The first [story](../tickets/001-document-workflow/plan/user-stories.json) has ID `US-001`,
+3. The first [story](../tickets/workflow/001-document-workflow/plan/user-stories.json) has ID `US-001`,
    role `contributor`, a goal and a benefit. A template can combine those
-   fields in file order to produce this line from the [plan](../tickets/001-document-workflow/plan.md).
+   fields in file order to produce this line from the [plan](../tickets/workflow/001-document-workflow/plan.md).
 
 > **US-001** As a contributor, I want to discover the design from a fresh clone so that I can contribute without prior conversations.
 
 The structured files are authoritative. Rendering must produce identical
 Markdown for the same inputs and template version. Keep ticket identity,
-workflow version, approval records and history in [ticket.json](../tickets/001-document-workflow/ticket.json).
+workflow version, approval records and history in [ticket.json](../tickets/workflow/001-document-workflow/ticket.json).
 A null version here indicates that the example predates a release.
 
 ## What a consuming project owns

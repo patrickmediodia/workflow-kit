@@ -6,9 +6,10 @@ profiles, dispatch, approvals and ticket updates.
 
 ## Ticket files
 
-Use one directory per issue. The flat convention
-`tickets/<number>-<slug>/` applies until the ticket domain cutover.
-See [ticket 003](../tickets/003-cli-foundation/plan.md) for a flat example.
+Use one directory per issue. From the repository root, run `workflow find 3`
+to print the path to [ticket 003](../tickets/engine/003-cli-foundation/plan.md).
+Lookup works offline on both layouts. Commands such as `workflow validate`
+still take an explicit ticket directory.
 Pull requests share the GitHub number sequence, so issue numbers can have gaps.
 
 Keep ticket-level documents such as `ticket.json`, `plan.md` and `review.md`
@@ -26,10 +27,7 @@ for stage inputs and evidence formats.
 Start an unnumbered draft at `tickets/draft-<slug>/`. Choose a short, lowercase,
 hyphenated slug and a stable ticket ID when creating the draft. After plan
 approval, open the GitHub issue and pad the assigned issue number to at least
-three digits, such as `007` or `1000`. Until the domain cutover, publish at
-`tickets/<padded-number>-<stable-slug>/`.
-
-After cutover, publish the numbered draft directly at
+three digits, such as `007` or `1000`. Publish the numbered draft directly at
 `tickets/<primary-domain>/<padded-number>-<stable-slug>/`. Choose one primary
 domain based on which area owns the outcome.
 
@@ -82,7 +80,7 @@ Validation reads data and checks local evidence. A passing validation can
 include failed checks or pending decisions. Readiness continues to use
 explicit `completedSteps`.
 
-**Bootstrap exception.** [Ticket 001](../tickets/001-document-workflow/plan.md)
+**Bootstrap exception.** [Ticket 001](../tickets/workflow/001-document-workflow/plan.md)
 is a manual documentation example. Its planning handoff has no recorded formal
 approval. Future tickets must follow the approval gates below.
 
@@ -147,8 +145,8 @@ Every ticket retains self-review, mandatory checks, role assignments and human
 approvals. Stronger explicit requirements take precedence. Both roadmap edits
 fit Lightweight. Issue #10 required a council under its approved plan, and
 issue #19 used self-review.
-[Issue #10 plan](../tickets/010-roadmap/plan.md) ·
-[Issue #19 plan](../tickets/019-roadmap-priorities/plan.md)
+[Issue #10 plan](../tickets/workflow/010-roadmap/plan.md) ·
+[Issue #19 plan](../tickets/workflow/019-roadmap-priorities/plan.md)
 
 Steps without profile restrictions apply to every ticket. Select the applicable
 steps and check their dependencies before dispatch. Report missing prerequisites
@@ -183,7 +181,7 @@ fresh session can verify it.
 3. **Obtain specialist verdicts.** For risks identified in planning, dispatch
    separate specialists against the same revision. They may work concurrently
    with the council. Record each scope, verdict and evidence separately.
-   [Ticket 005](../tickets/005-workflow-readiness/plan.md) requires security
+   [Ticket 005](../tickets/engine/005-workflow-readiness/plan.md) requires security
    review of untrusted inputs, Mermaid injection and document updates.
 4. **Reconcile findings.** A separate worker verifies revision and coverage,
    groups matching findings and reproduces disputed cases. A concern raised
@@ -304,10 +302,27 @@ evidence can still cite those paths.
 | 013 | `implement/ci-evidence.json`, `implement/gate-evidence.json` | Keep the same paths |
 | All where present | `ticket.json`, `plan.md`, `review.md`, `plan/*.json` | Keep the same paths |
 
-To locate a historical file today, replace the directory under `tickets/`
-using the first map. Then apply the second map to the rest of the path if a
-rule matches, using the original attempt number for `N`. For example, `tickets/005/review/attempt-2/synthesis.json` now
-opens [ticket 005's second synthesis](../tickets/005-workflow-readiness/review/attempt/2/synthesis.json).
+### Domain directory map
+
+The [domain move map](../tickets/moves.json) pairs each former flat directory
+with its primary domain. The [tree before grouping](https://github.com/patrickmediodia/workflow-kit/tree/11dd0d857e425dcab5728bd1c3b644c1b55719e3/tickets)
+preserves the flat paths and bytes. The [link companion](../tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-links.md)
+gives current destinations and original views for links in frozen records.
+
+For an older path, first apply the ticket directory map, then the attempt
+map using the original attempt number for `N`, and then the domain move
+map. For example, `tickets/005/implement/attempt-2.json` becomes
+`tickets/005-workflow-readiness/implement/attempt/2/summary.json` after the
+first two maps, then opens [ticket 005's second implementation summary](../tickets/engine/005-workflow-readiness/implement/attempt/2/summary.json)
+after grouping. [Ticket 005's second synthesis](../tickets/engine/005-workflow-readiness/review/attempt/2/synthesis.json)
+is in the same grouped directory.
+
+Offline validation reads a repository SHA-256 pin at its literal path
+first. If a canonical flat path is absent, only an exact old path and
+digest listed in the map can authorize a grouped file. Validation compares
+that file's bytes with the original citation. A read error or digest
+mismatch fails at the original citation. Commit-based pins still use
+their cited Git tree.
 
 To inspect an input as reviewed, take the reviewed commit from the report or
 synthesis and use the path at that commit. For a review that predates the move,
