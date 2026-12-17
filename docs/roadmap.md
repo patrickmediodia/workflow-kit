@@ -6,6 +6,7 @@ authorizes no implementation, pilot, merge or deployment.
 The [CLI example](../examples/README.md) shows what runs today. The
 [design](design.md) defines engine and project boundaries, and the
 [workflow](workflow.md) defines the steps that hosts and people coordinate.
+See the [backlog](backlog.md) for unscheduled ideas.
 
 ## M1 — Establish the design and workflow
 
@@ -51,13 +52,38 @@ The remaining work in M3 is next.
 - [x] Give tickets stable issue-number-and-slug directories and group numbered
   attempts by stage. Publish [maps for historical paths](workflow.md#find-files-from-before-the-directory-move).
   [PR #18](https://github.com/patrickmediodia/workflow-kit/pull/18)
-- [ ] Validate structured ticket artifacts against schemas. Identify invalid
-  artifacts and report dangling references and missing traceability from
-  stories to acceptance criteria, tasks and verification evidence.
-- [ ] Render local `ticket.md` from validated ticket and plan JSON. Use a
-  versioned template so identical inputs and template produce byte-identical
-  output. Provide a read-only check that fails on missing, edited or stale
-  output.
+- [x] M3-1 · Define opt-in v1 ticket contracts and fixtures.
+  [PR #26](https://github.com/patrickmediodia/workflow-kit/pull/26)
+- [x] M3-2 · Validate structured tickets offline and report invalid records,
+  dangling references and traceability gaps.
+  [PR #28](https://github.com/patrickmediodia/workflow-kit/pull/28)
+- [ ] M3-2.5A · Package the workflow-owned schemas from their canonical
+  source paths without tracked symlinks, including offline validation from
+  the installed package. See [issue #31](https://github.com/patrickmediodia/workflow-kit/issues/31) and the
+  [open PR #33](https://github.com/patrickmediodia/workflow-kit/pull/33).
+- [ ] M3-2.5B · Separate reusable validation from workflow-owned validation
+  policy and extract shared file and Git operations. Keep the public validation
+  entry points stable. See the [original M3-2.5 research](../tickets/029-m325-research/research.md)
+  for the evidence and questions at the time of research.
+- [ ] M3-2.75 · Group tickets by domain after M3-2.5A and M3-2.5B.
+  Assign each ticket one project-defined primary domain and store it at
+  `tickets/<primary-domain>/<padded-number>-<stable-slug>/`. Keep paths
+  stable through title and label changes. Record ticket type and secondary
+  domains in metadata or labels.
+  Use the globally unique issue number as the lookup key. Let the CLI find
+  tickets across flat and grouped layouts without requiring the domain,
+  including legacy tickets without metadata. Report missing or ambiguous
+  matches explicitly.
+  Migrate every existing ticket, including legacy tickets. Audit links,
+  verify frozen evidence and preserve references to old commits. Check
+  whether a path map would help readers recover moved links.
+- [ ] M3-3 · Generate byte-identical `ticket.md` from identical validated
+  ticket and plan JSON using a versioned template. Resolve v1 `plan.md` and
+  approval pins before cutover.
+- [ ] M3-4 · Generate `review.md` from verified evidence. Coordinate retirement
+  of the manual writer with workflow and skill changes.
+- [ ] M3-5 · Check generated Markdown read-only and report missing, edited or
+  stale output.
 
 <a name="m4--track-state-and-approval-freshness"></a>
 
