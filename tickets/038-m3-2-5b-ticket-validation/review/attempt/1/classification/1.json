@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-5b-ticket-validation",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "1cab8905886ffe8125bb319533e6fc7d5b9f980302b0c1bac853bc9b224541e1"
+      }
+    }
+  },
+  "classifier": {
+    "id": "01a28445-f381-7a41-aced-bfa333ff1e2b",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low"
+  },
+  "baseCommit": "5474d50749cb1cc1e7695b69e0c3b5baa01b2245",
+  "headCommit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65",
+  "approvedProfile": "standard",
+  "assessedProfile": "standard",
+  "route": "independent",
+  "outcome": "classified",
+  "rationale": "Standard holds with high confidence. The source diff changes executable readers and import boundaries, so Lightweight is insufficient. The reusable contained file and local Git operations preserve boundary enforcement, while v1 policy and attempt history remain in the workflow. The public Python and CLI contracts, schema bytes, installation mappings, trusted CI policy, approval authority, and operational process are preserved. The refactor is reversible by reviewed revert with no state or schema migration. F-001 changes access to internal Git helpers under TicketContext.git.local, and the repo has no callers of the old member access. Supported validators, compatibility exports and historical evidence behavior passed independent checks. F-002 identifies an incomplete isolation guard in the regression test. The reviewer separately denied adapter and schema imports and exercised both generic readers successfully. F-003 describes stale engine modules in wheels built with reused setuptools build output. The documented release procedure uses a clean build. A pristine pinned archive wheel and all three supported clean installation modes passed. This does not change the supported build process. The locked suite passed 533 tests, all 18 criteria passed independent review, and Python and CLI outcomes matched nine lifecycle stages and 58 invalid cases. The Standard route has the required self-review, local checks and one fresh independent reviewer. No stronger policy or approved coverage requirement applies. Reassess for changes to supported compatibility, operational impact, approval authority, or substantive new findings. The frozen source base-to-head binary diff SHA-256 is 0c98388e6076585674b82dde1bcb165ad5189a639d846783a1707d0ba0e28cf8. The full diff through the reviewed evidence tip 17ac8ea144fa72a5d145581cff61855224011980 has SHA-256 2cf9d2ebc1f49a9f964a4d6cd6c39d12d6acc1b068e9d3209456d610ca842ab2. Changes from frozen source to that tip are confined to ticket state and review and implementation evidence.",
+  "requiredWork": [
+    "Prepare the human review artifact in a separate assigned session.",
+    "Publish through the assigned workflow and verify hosted checks against the current PR revision. Recheck evidence applicability if the base or substantive diff changes.",
+    "Obtain the designated human merge decision after current required coverage is complete."
+  ],
+  "gaps": [
+    "Hosted checks remain pending on the eventual PR revision.",
+    "The separate human review artifact and merge approval remain pending."
+  ],
+  "policy": [
+    {
+      "scope": "repository",
+      "path": "AGENTS.md",
+      "commit": "5474d50749cb1cc1e7695b69e0c3b5baa01b2245"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/workflow.md",
+      "commit": "5474d50749cb1cc1e7695b69e0c3b5baa01b2245"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/design.md",
+      "commit": "5474d50749cb1cc1e7695b69e0c3b5baa01b2245"
+    }
+  ],
+  "reviewEvidence": [
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/independent.json",
+      "sha256": "24ed40b1d490a5cc73f2f91ab1f5cef2f23f7334b1acf254b8fb670bf6a6bc69"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/1/self-review.json",
+      "sha256": "2fe226414c8728851a0d5893fef30a82519884ddd3f2aef12315882678031b62"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/1/checks.json",
+      "sha256": "f97c1d85e5650e54addd3e4fbde1c494a54585965e643d84807e78dad0bfb9c8"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/risk-assessment.json",
+      "sha256": "7c2dea4eb1646a07c22286932064b3c9ac2af7bcc0d8ae64a0a79bee5efbde2e"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/acceptance-criteria.json",
+      "sha256": "ff01c3481d1d8c72917877abc485e0ddacf675a55861a05c3ffc5b1f83be81b8"
+    }
+  ],
+  "metrics": {
+    "elapsedSeconds": 53.53,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}
