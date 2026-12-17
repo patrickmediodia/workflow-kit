@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from typer.testing import CliRunner
@@ -308,11 +309,14 @@ def test_check_pins_accepts_legacy_revision_and_nested_binding(
     ctx.active_revision = 3
     ctx.check_pins("origin.json", "", active_ref)
     ctx.check_pins("origin.json", "", active_ref, None)
+    ctx.check_pins("origin.json", pointer="", value=active_ref)
+    ctx.check_pins(origin="origin.json", pointer="", value=active_ref)
     ctx.check_pins(
         origin="origin.json", pointer="", value=active_ref, revision=None
     )
     ctx.check_pins("origin.json", "", retained_ref, 2)
     ctx.check_pins("origin.json", "", retained_ref, revision=2)
+    ctx.check_pins("origin.json", "", value=retained_ref, revision=2)
     ctx.check_pins(
         "origin.json",
         "",
@@ -340,25 +344,68 @@ def test_check_pins_accepts_legacy_revision_and_nested_binding(
     assert _files(draft) == snapshot
 
 
-def test_check_pins_rejects_duplicate_and_extra_revisions(draft: Path) -> None:
-    """Retain argument binding errors before visiting any pin."""
-    ctx = TicketContext(draft)
-    check_pins: Callable[..., None] = ctx.check_pins
-    with pytest.raises(TypeError) as duplicate:
-        check_pins("origin.json", "", {}, 1, revision=None)
-    assert str(duplicate.value) == (
-        "TicketContext.check_pins() got multiple values for argument 'revision'"
-    )
+_DUPLICATE_REVISION = (
+    "TicketContext.check_pins() got multiple values for argument 'revision'"
+)
+_EXTRA_REVISIONS = (
+    "TicketContext.check_pins() takes from 4 to 5 positional arguments "
+    "but 6 were given"
+)
+_UNKNOWN_KEYWORD = (
+    "TicketContext.check_pins() got an unexpected keyword argument 'unknown'"
+)
 
-    with pytest.raises(TypeError) as extra:
-        check_pins("origin.json", "", {}, 1, 2)
-    assert str(extra.value) == (
-        "TicketContext.check_pins() takes from 4 to 5 positional arguments "
-        "but 6 were given"
-    )
-    with pytest.raises(TypeError) as duplicate_and_extra:
-        check_pins("origin.json", "", {}, 1, 2, revision=None)
-    assert str(duplicate_and_extra.value) == str(duplicate.value)
+
+@pytest.mark.parametrize(
+    ("revisions", "keywords", "expected"),
+    [
+        ((1,), {"revision": None}, _DUPLICATE_REVISION),
+        ((1, 2), {}, _EXTRA_REVISIONS),
+        ((1, 2), {"revision": None}, _DUPLICATE_REVISION),
+        ((None,), {"revision": None, "unknown": True}, _DUPLICATE_REVISION),
+        ((None,), {"unknown": True, "revision": None}, _UNKNOWN_KEYWORD),
+        ((), {"unknown": True}, _UNKNOWN_KEYWORD),
+        ((1,), {"revision": None, "origin": "other.json"}, None),
+        ((), {"revison": None}, None),
+    ],
+)
+def test_check_pins_rejects_malformed_calls_before_reading_pins(
+    draft: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    revisions: tuple[int | None, ...],
+    keywords: dict[str, object],
+    expected: str | None,
+) -> None:
+    """Preserve binding errors and reject malformed calls before traversal."""
+    ctx = TicketContext(draft)
+    pin = Mock(wraps=ctx.pin)
+    monkeypatch.setattr(ctx, "pin", pin)
+    check_pins: Callable[..., None] = ctx.check_pins
+    invalid_ref = {"scope": "ticket", "path": "missing", "sha256": ""}
+    with pytest.raises(TypeError) as failure:
+        check_pins("origin.json", "", invalid_ref, *revisions, **keywords)
+    if expected is not None:
+        assert str(failure.value) == expected
+    pin.assert_not_called()
+    assert ctx.diagnostics == set()
+
+
+def test_check_pins_rejects_missing_value_and_unknown_keyword(
+    draft: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reject the combined fault before pin traversal."""
+    ctx = TicketContext(draft)
+    pin = Mock(wraps=ctx.pin)
+    monkeypatch.setattr(ctx, "pin", pin)
+    check_pins: Callable[..., None] = ctx.check_pins
+    with pytest.raises(TypeError):
+        check_pins(
+            "origin.json",
+            "",
+            unknown={"scope": "ticket", "path": "missing", "sha256": ""},
+        )
+    pin.assert_not_called()
     assert ctx.diagnostics == set()
 
 

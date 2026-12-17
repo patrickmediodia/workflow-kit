@@ -1,12 +1,13 @@
 """Ticket-relative file access and retained inputs for offline validation."""
 
-from enum import Enum
 from hashlib import sha256
 from pathlib import Path
 from pathlib import PurePosixPath
 import re
 import stat
 from typing import Any
+from typing import TypedDict
+from typing import Unpack
 
 from workflow_kit import ticket_planning
 from workflow_kit.schema_registry import Diagnostic
@@ -20,19 +21,27 @@ from workflow_kit.ticket_schemas import schema_diagnostics
 PlanningIndex = ticket_planning.PlanningIndex
 
 
-class _RevisionDefault(Enum):
-    OMITTED = "omitted"
+class _PinKeywords(TypedDict, total=False):
+    revision: int | None
 
 
-def _positional_pin_revision(
-    revisions: tuple[int | None, ...], *, keyword: int | None | _RevisionDefault
+def _pin_revision(
+    revisions: tuple[int | None, ...], *, keywords: _PinKeywords
 ) -> int | None:
-    # Keep the original argument errors, including self in the arity.
-    if keyword is not _RevisionDefault.OMITTED:
-        raise TypeError(
-            "TicketContext.check_pins() got multiple values for "
-            "argument 'revision'"
-        )
+    # Process keywords in call order before checking positional arity.
+    for key in keywords:
+        if key != "revision":
+            raise TypeError(
+                "TicketContext.check_pins() got an unexpected keyword "
+                f"argument '{key}'"
+            )
+        if revisions:
+            raise TypeError(
+                "TicketContext.check_pins() got multiple values for "
+                "argument 'revision'"
+            )
+    if not revisions:
+        return keywords.get("revision")
     if len(revisions) != 1:
         given = len(revisions) + 4
         raise TypeError(
@@ -140,15 +149,17 @@ class TicketContext:
         pointer: str,
         value: object,
         *positional_revision: int | None,
-        revision: int | None | _RevisionDefault = _RevisionDefault.OMITTED,
+        **keywords: Unpack[_PinKeywords],
     ) -> None:
-        """Check every ArtifactRef and source, base or head commit in a record."""
-        if positional_revision:
-            revision = _positional_pin_revision(
-                positional_revision, keyword=revision
-            )
-        selected_revision = (
-            None if revision is _RevisionDefault.OMITTED else revision
+        """Check ArtifactRefs and source, base or head commits in a record.
+
+        Supply origin, pointer and value by position or name. Revision can
+        be omitted or passed as the fourth argument or by its name. An
+        omitted revision and an explicit None both use the active plan
+        unless the record selects a revision.
+        """
+        selected_revision = _pin_revision(
+            positional_revision, keywords=keywords
         )
         if isinstance(value, list):
             for i, item in enumerate(value):
