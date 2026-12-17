@@ -43,10 +43,18 @@ toolchain is in place.
   at entry points. Pass them as keyword-only arguments to the code that uses
   them. Use direct parameter passing without an injection framework. Pure
   functions need no dependency injection.
-- The locked Ruff format, Ruff lint and mypy checks in
-  [CI](.github/workflows/checks.yml) must pass before handoff. The lint
-  configuration lives in [pyproject.toml](pyproject.toml). Give each targeted
-  suppression a reason and link a follow-up when it is temporary.
+- The locked checks in [CI](.github/workflows/checks.yml) must pass before
+  handoff. The lint configuration lives in [pyproject.toml](pyproject.toml).
+  Give each targeted suppression a reason and link a follow-up when it is
+  temporary.
+
+  ```sh
+  uv run --locked ruff format --check .
+  uv run --locked ruff check .
+  uv run --locked ruff check --config lint.preview=true --select PLR1702 .
+  uv run --locked mypy src tests
+  uv run --locked pytest
+  ```
 
 ## Worker role assignments
 

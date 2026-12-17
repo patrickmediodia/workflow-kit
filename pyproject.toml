@@ -33,10 +33,11 @@ dev = [
 line-length = 80
 
 [tool.ruff.lint]
-extend-select = ["D", "I", "N", "TID252", "S", "C90", "PLR", "PLR1702"]
+extend-select = ["D", "I", "N", "TID252", "S", "C90", "PLR"]
 ignore = ["PLR0913"]
-preview = true
-explicit-preview-rules = true
+# Keep PLR1702 noqa annotations valid during stable lint.
+# The dedicated pass checks this rule.
+external = ["PLR1702"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
