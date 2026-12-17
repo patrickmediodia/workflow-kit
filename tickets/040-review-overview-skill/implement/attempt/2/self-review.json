@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-review-overview-skill",
+    "stage": "implement",
+    "attempt": 2,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "92fc97e3cb8bf8d93cc39775a3faa3c518e51b55",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "40e6fafe38fcb5ec1844e1596269b10238e2599e910b0d46723ff1f9c3fe2027"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/2/summary.json",
+        "sha256": "157bffd323d013d30336ffb20ae3496f1b253565a1ed597c60d9df9463d753e0"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "/root/implement_revision",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "4710e4cb494edd85377c6492745f24f0c7513157400d01a58364fe2132798192"
+        }
+      ],
+      "reproduction": "Compare the approved revision 2 preview with the installed guide, run the validator, and inspect the scoped diff."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "4710e4cb494edd85377c6492745f24f0c7513157400d01a58364fe2132798192"
+        }
+      ],
+      "reproduction": "Read the pinned issue #38 introduction for the affected reader, cost, benefit, compatibility expectation and a single review question."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "4710e4cb494edd85377c6492745f24f0c7513157400d01a58364fe2132798192"
+        }
+      ],
+      "reproduction": "Resolve the plan and hosted evidence at their pinned Git objects, then verify the draft states both evidence gaps for revision 2."
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "4710e4cb494edd85377c6492745f24f0c7513157400d01a58364fe2132798192"
+        }
+      ],
+      "reproduction": "Supply the prior verdict privately, inspect all outgoing text and links, and confirm report and approval ownership remains assigned."
+    }
+  ],
+  "checks": [
+    "V-001",
+    "V-002",
+    "V-003"
+  ],
+  "findings": [],
+  "gaps": [
+    "Fresh Standard independent review and separate final classification remain pending.",
+    "Local checks passed. Hosted checks for V-004 are pending on the updated PR head."
+  ]
+}

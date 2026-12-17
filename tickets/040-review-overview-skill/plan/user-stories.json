@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-review-overview-skill",
+  "planRevision": 2,
+  "stories": [
+    {
+      "id": "US-001",
+      "role": "reviewer",
+      "goal": "a short explanation of who faces the problem, how the change helps and what to check",
+      "benefit": "I can focus on the question that matters most to the people affected"
+    },
+    {
+      "id": "US-002",
+      "role": "independent reviewer",
+      "goal": "links to the approved plan and revision evidence with material gaps called out",
+      "benefit": "I can reach my own conclusion before seeing other verdicts and leave approval to the designated human"
+    }
+  ]
+}

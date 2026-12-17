@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-review-overview-skill",
+  "planRevision": 1,
+  "changeTypes": ["Optional reviewer guidance"],
+  "impact": "A summary can bias a reviewer by hiding gaps, citing stale checks or revealing another verdict.",
+  "affectedConsumers": ["Overview authors", "Reviewers"],
+  "compatibility": "The existing review-artifact skill, required reports, review routes and human approvals remain in force.",
+  "reversibility": "Stop supplying the guide and revert its single file.",
+  "profile": "standard",
+  "rationale": "The guide changes how authors frame evidence for reviewers. This bounded behavior change preserves operations and authority. Reassess at least as Elevated if it changes either.",
+  "mitigation": "Validate the skill and try a short overview against a pinned plan. Check that links match the revision, missing or stale checks are explicit, and neither text nor links reveal prior verdicts before independent review. Require locked checks, self-review, one fresh independent reviewer and separate final classification.",
+  "reviewRoute": "independent",
+  "requiredSpecialists": [],
+  "humanGates": ["research-approval", "plan-approval", "merge-approval"]
+}

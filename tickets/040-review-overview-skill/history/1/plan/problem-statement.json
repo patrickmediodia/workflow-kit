@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-review-overview-skill",
+  "planRevision": 1,
+  "problem": "A reviewer joining a ticket can see the diff and passing checks yet still have to search the plan and review reports to learn who needs the change, why it matters and what deserves attention.",
+  "objective": "Add skills/review-overview/SKILL.md to guide a short, plain-language overview of the problem, who it affects, how the change helps and what the reviewer needs to consider. Point to the supporting evidence and surface material gaps. Keep the full review-artifact brief, required reviews and human decisions with their assigned roles."
+}

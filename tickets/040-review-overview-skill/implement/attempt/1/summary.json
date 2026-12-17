@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-review-overview-skill",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "afaa43849cfcf9e765120ec7710dae28d75830f2",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "42c5536626e8ca1ad4c7faa8048d829ae403c649f444f3c24be1b1100aa45def"
+      }
+    }
+  },
+  "implementer": {
+    "id": "01a284ab-450a-72a1-93c6-a8dbf4a89831",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "changedPaths": [
+    "skills/review-overview/SKILL.md"
+  ],
+  "completedTaskIds": [
+    "TASK-001",
+    "TASK-002"
+  ],
+  "decisions": [
+    "Copied the exact approved preview as an optional host-supplied guidance file.",
+    "Used pinned issue #38 for a manual normal and failure-case dry run."
+  ],
+  "deviations": [],
+  "gaps": [
+    "One fresh Standard independent review and a fresh final classifier remain pending.",
+    "Hosted checks for V-004 remain pending on the eventual PR head."
+  ]
+}
