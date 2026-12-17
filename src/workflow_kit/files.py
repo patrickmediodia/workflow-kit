@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 from pathlib import PurePosixPath
 import stat
+import sys
 
 
 def sha256_digest(data: bytes) -> str:
@@ -56,13 +57,17 @@ class ContainedFiles:
         )
 
 
+def _require_relative(path: Path) -> None:
+    if path.anchor or ".." in path.parts:
+        raise ValueError(f"{path.as_posix()!r} escapes its root")
+
+
 @contextmanager
 def _open_directories(root: Path, relative: Path) -> Iterator[int]:
-    if relative.anchor or ".." in relative.parts:
-        raise ValueError(f"{relative.as_posix()!r} escapes its root")
-    if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY"):
+    directory_flag = getattr(os, "O_DIRECTORY", None)
+    if directory_flag is None or not hasattr(os, "O_NOFOLLOW"):
         raise OSError("no-follow directory access is unavailable")
-    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    flags = os.O_RDONLY | directory_flag | os.O_NOFOLLOW
     with ExitStack() as stack:
         directory = os.open(root, flags)
         stack.callback(os.close, directory)
@@ -74,6 +79,11 @@ def _open_directories(root: Path, relative: Path) -> Iterator[int]:
 
 def real_directories(*, root: Path, path: Path) -> list[str]:
     """List real directory entries without following any symlinks."""
+    _require_relative(path)
+    if sys.platform == "win32":
+        from workflow_kit import _winfiles
+
+        return _winfiles.real_directories(root=root, path=path)
     with (
         _open_directories(root, path) as directory,
         os.scandir(directory) as entries,
@@ -91,6 +101,13 @@ def read_optional_regular_file(
     """Read without following links, optionally allowing absent parents."""
     if not path.name or path.name == "..":
         raise ValueError(f"{path.as_posix()!r} does not name a contained file")
+    _require_relative(path.parent)
+    if sys.platform == "win32":
+        from workflow_kit import _winfiles
+
+        return _winfiles.read_optional_regular_file(
+            root=root, path=path, allow_missing_parents=allow_missing_parents
+        )
     with ExitStack() as stack:
         try:
             directory = stack.enter_context(

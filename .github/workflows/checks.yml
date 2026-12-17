@@ -52,3 +52,42 @@ jobs:
         run: uv build --wheel --python 3.14 --out-dir "$RUNNER_TEMP/workflow-kit-build-prime"
       - name: Run the check
         run: ${{ matrix.command }}
+
+  windows-files:
+    name: Windows filesystem
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          require-checksums: true
+          enable-cache: false
+      - name: Install the locked environment
+        run: uv sync --locked --python 3.14
+      - name: Type-check Windows code
+        run: uv run --locked python scripts/check_types.py
+      - name: Install the wheel into the locked environment
+        run: |
+          uv build --wheel --python 3.14 --out-dir "$env:RUNNER_TEMP/workflow-kit-windows"
+          $wheel = Get-ChildItem "$env:RUNNER_TEMP/workflow-kit-windows" -Filter *.whl
+          uv pip install --no-index --no-deps --reinstall $wheel.FullName
+      - name: Verify lookup and pin reads on NTFS
+        run: >
+          uv run --no-sync pytest -q
+          tests/test_windows_files.py
+          tests/test_cli.py::test_find_numbered_ticket
+          tests/test_cli.py::test_find_reports_inaccessible_metadata[link]
+          tests/test_cli.py::test_find_reports_inaccessible_metadata[broken-link]
+          tests/test_cli.py::test_find_reports_inaccessible_metadata[directory]
+          tests/test_ticket_validation.py::test_move_pin_uses_literal_without_map
+          tests/test_ticket_validation.py::test_move_pin_recovers_absent_legacy_path
+          tests/test_ticket_validation.py::test_move_pin_preserves_literal_failures[changed-SHA-256]
+          "tests/test_ticket_validation.py::test_move_pin_reports_failed_fallback_at_citation[linked-map-symbolic link]"
+          "tests/test_ticket_validation.py::test_move_pin_reports_failed_fallback_at_citation[linked-target-symbolic link]"
+          tests/test_ticket_validation.py::test_move_pin_reports_failed_fallback_at_citation[changed-target-SHA-256]
