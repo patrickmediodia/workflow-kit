@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-5b-ticket-validation",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "1cab8905886ffe8125bb319533e6fc7d5b9f980302b0c1bac853bc9b224541e1"
+      }
+    }
+  },
+  "pullRequest": "https://github.com/patrickmediodia/workflow-kit/pull/39",
+  "headCommit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65",
+  "outcome": "published",
+  "at": "2026-12-17T14:31:02Z",
+  "gaps": [
+    "The literal pull request head adds ticket evidence and state to the reviewed source. See review/attempt/1/hosted-ci.md for the observed revisions and CI results.",
+    "The pull request remains a draft. The human review handoff and separate merge approval are pending."
+  ]
+}
