@@ -1,0 +1,14 @@
+{
+  "id": "034-refactor-ruff-suppressions",
+  "workflow": "software-development",
+  "workflowVersion": 1,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "technical-exploration",
+    "acceptance-criteria",
+    "risk-assessment",
+    "technical-plan"
+  ]
+}
