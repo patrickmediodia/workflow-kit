@@ -1,0 +1,347 @@
+{
+  "issue": 31,
+  "pullRequest": 33,
+  "attempt": 6,
+  "role": "Independent V-005 post-review verifier",
+  "outcome": "pass",
+  "source": "567d3df0560c9be0cd7452a90079038c5cc0a152",
+  "sourceTree": "3e70c05baa097ef12ea9ea7456c5979cca1c892d",
+  "trustedReviewBase": "ac310bfd1b976bf5c64672bb23585b602c56d7e3",
+  "issue25SchemaMerge": "04e01e0e63fd4ace51a8f66ab41dc7be493fc5db",
+  "trustedIssue27BehaviorBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "approvedPlanRevision": 1,
+  "approvedPlanSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "synthesisSha256": "65ffb4b538ef34ceb3f88f66a73fdaa17c88ac0d06361a83b8a921bd29793c10",
+  "inputsSha256": {
+    "HANDOFF.md": "1b18ceaa51cc69cd954fa2aa682903f1519118887df6910a79195ed1e18b9e49",
+    "api-baseline.json": "720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5",
+    "checks.yml": "7cb6626f8c51d296adb55620fab289ca302fa1aa653c22f6d0af66f4f151c4e7",
+    "distribution.py": "09fbf99f7f1c0c5dfb7a3e5169da427ff456a99dd884768aa3b01dc97fe1c50e",
+    "installed-baseline.json": "16265004027f1e25cbf9611e91972ccdbf304b33a2504e044157e38a578be533",
+    "plan.md": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+    "pyproject.toml": "f012ebccb3b910710c5ab6a745dac351a569c1d54425b2d0fe7de6f8293c69a1",
+    "runtime.py": "3c9db7f96fb2c7deca2910399d0b82c652fdf2f1118b0b9f08bdc682da350578",
+    "sitecustomize.py": "a7e67ceb69b2888ee7ff9eb78105a70a4a3040418fff4865b6ee6db55c8e0695",
+    "uv.lock": "7154285104f22e71f58a98069427ec860d7b37829084def142120fe8665ffefa"
+  },
+  "verifier": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "session": "01a283a3-6022-7e82-a590-e800c5939a7a",
+    "turn": "01a283a3-625c-70f1-a2fc-8b407716e2cf",
+    "verifiedFrom": "Live session_meta and matching turn_context.",
+    "sessionStartUtc": "2026-12-17T10:54:12.051Z",
+    "reportCheckpointUtc": "2026-12-17T11:06:34.357157+00:00",
+    "elapsedSecondsAtReportCheckpoint": 742.306,
+    "tokenCheckpoint": {
+      "timestamp": "2026-12-17T11:05:38.397Z",
+      "cumulativeSessionUsage": {
+        "input_tokens": 2583894,
+        "cached_input_tokens": 2501597,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 14855,
+        "reasoning_output_tokens": 2578,
+        "total_tokens": 2598749
+      }
+    },
+    "finalTokenUsage": "unavailable",
+    "cost": "unavailable",
+    "initialDriverElapsedSeconds": 274.55,
+    "extraEditableElapsedSeconds": 3.24,
+    "extraWheelsElapsedSeconds": 9.54
+  },
+  "localEnvironment": {
+    "os": "Fedora 42",
+    "architecture": "x86_64",
+    "python": "3.14.10",
+    "uv": "0.13.12",
+    "git": "2.54.0",
+    "bubblewrap": "0.10.0",
+    "isolatedBuildBackend": "setuptools.build_meta",
+    "setuptools": "84.2.1",
+    "preparedCacheReused": true,
+    "validationNetwork": "guarded offline"
+  },
+  "archiveSha256": {
+    "direct/workflow_kit-0.1.0.dev0-py3-none-any.whl": "c939bc9cd926d89ea89b2fe29aa9a271d77c54c6df1e669833b1def6e479d941",
+    "sdist/workflow_kit-0.1.0.dev0.tar.gz": "17c10e30cc51f98c17e3d7976a93e01204d9ed1f64a1ac2c8f6de3d34ee25093",
+    "rebuilt/workflow_kit-0.1.0.dev0-py3-none-any.whl": "ede098aaeb534ae56a9fce7626d0b7b60bc4ca95ef271a553a52b84935a58ac9"
+  },
+  "checks": {
+    "V-001": {
+      "outcome": "pass",
+      "criteria": [
+        "AC-001",
+        "AC-002"
+      ],
+      "schemaFiles": 17,
+      "distinctSchemaIds": 17,
+      "relativeReferences": 80,
+      "canonicalBytesEqualToIssue25AndBothTrustedBases": true,
+      "archiveEntryCounts": {
+        "direct": 37,
+        "rebuilt": 37,
+        "sdist": 52
+      },
+      "directAndRebuiltWheelMemberBytesEqual": true,
+      "checks": [
+        "Fresh detached clone with core.symlinks=false and 17 regular canonical sources.",
+        "Built direct wheel and sdist; rebuilt wheel from unpacked sdist with sources masked.",
+        "Verified unique archive paths and exact canonical bytes, IDs and reference inventory.",
+        "Installed wheels over locked runtime dependencies with --no-deps.",
+        "Checked both package origins outside the checkout with sources and unpacked sdist masked for wheel runs.",
+        "Reversible canonical schema edit changed only the next editable process; both wheels stayed healthy. Restoring bytes restored editable success."
+      ]
+    },
+    "V-002": {
+      "outcome": "pass",
+      "criteria": [
+        "AC-003"
+      ],
+      "focusedRegistryTestsInFullSuite": 85,
+      "checks": [
+        "Ticket-independent Draft 2020-12 resolution, nested lexical bases, caller-scope dynamic overrides and explicit IDs.",
+        "Missing, non-schema and unused targets; URI and date-time, strict numbers, escaped pointers and stable public URI diagnostics.",
+        "Test guards blocked socket, DNS and URL retrieval; installed guards rejected socket creation and Git HTTPS transport."
+      ]
+    },
+    "V-003": {
+      "outcome": "pass",
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "focusedInstallTestsInFullSuite": 35,
+      "checks": [
+        "Full inventory faults were isolated in repository pytest, including duplicate or unreadable ZIP content, malformed data and missing format registration.",
+        "Each installed mode reproduced the missing unused synthesis fault and both APIs and CLI returned the same stable package diagnostic with malformed ticket bytes.",
+        "Each installed mode exercised publication, plan edit, review retry, retained evidence removal and recovery, readiness, status, next, graph, no writes, and exit codes 0/1/2.",
+        "Planning accepts an absent unpinned plan.md; full reports plan.md and succeeds after restore."
+      ]
+    },
+    "V-004": {
+      "outcome": "pass",
+      "criteria": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ],
+      "localFullPytestPassed": 489,
+      "localFullPytestSeconds": 60.51,
+      "strictMypyFiles": 27,
+      "checks": [
+        "Local locked Ruff format, Ruff lint, Ruff preview PLR1702, strict mapped mypy and full pytest all passed.",
+        "CI pytest wheel-prime command passed offline with prepared trusted cache.",
+        "Deliberate mapped contracts.py str-to-int assignment exited 1 with [assignment]. File was restored and all 382 tracked blobs and modes matched freeze.",
+        "Hosted run passed all four jobs from a cold dependency cache in 8–44 seconds under 10-minute timeout."
+      ]
+    }
+  },
+  "installedModes": {
+    "editable": {
+      "distribution": "editable checkout",
+      "runtimeHarnessExit": 0,
+      "runtimeHarnessDurationSeconds": 110.058,
+      "installedCommands": 234,
+      "stagedOverlays": 9,
+      "structuralFaults": 43,
+      "semanticFaults": 13,
+      "supplementalFixtures": 11,
+      "exactCliSupplementalLifecycleSha256": "16265004027f1e25cbf9611e91972ccdbf304b33a2504e044157e38a578be533",
+      "cliAndBothApiTuples": 65,
+      "cliAndBothApiTuplesSha256": "ce533c6059a2edb958347b438479d178617a6098630433198518c16e57fc2f6a",
+      "unexpectedSocketAuditBytes": 0,
+      "additionalInstalledProbe": {
+        "unrenderedPlan": {
+          "planning": [],
+          "full": [
+            "plan.md#: required file is missing"
+          ]
+        },
+        "malformedTicket": {
+          "planning": [
+            "ticket.json#: invalid UTF-8 at byte 0"
+          ],
+          "full": [
+            "ticket.json#: invalid UTF-8 at byte 0"
+          ]
+        },
+        "malformedTicketAndMissingSynthesis": {
+          "planning": [
+            "synthesis.schema.json#: missing schema file"
+          ],
+          "full": [
+            "synthesis.schema.json#: missing schema file"
+          ]
+        },
+        "recovered": {
+          "planning": [],
+          "full": []
+        }
+      }
+    },
+    "direct": {
+      "distribution": "direct wheel",
+      "runtimeHarnessExit": 0,
+      "runtimeHarnessDurationSeconds": 192.189,
+      "installedCommands": 247,
+      "stagedOverlays": 9,
+      "structuralFaults": 43,
+      "semanticFaults": 13,
+      "supplementalFixtures": 11,
+      "exactCliSupplementalLifecycleSha256": "16265004027f1e25cbf9611e91972ccdbf304b33a2504e044157e38a578be533",
+      "cliAndBothApiTuples": 65,
+      "cliAndBothApiTuplesSha256": "ce533c6059a2edb958347b438479d178617a6098630433198518c16e57fc2f6a",
+      "unexpectedSocketAuditBytes": 0,
+      "additionalInstalledProbe": {
+        "unrenderedPlan": {
+          "planning": [],
+          "full": [
+            "plan.md#: required file is missing"
+          ]
+        },
+        "malformedTicket": {
+          "planning": [
+            "ticket.json#: invalid UTF-8 at byte 0"
+          ],
+          "full": [
+            "ticket.json#: invalid UTF-8 at byte 0"
+          ]
+        },
+        "malformedTicketAndMissingSynthesis": {
+          "planning": [
+            "synthesis.schema.json#: missing schema file"
+          ],
+          "full": [
+            "synthesis.schema.json#: missing schema file"
+          ]
+        },
+        "recovered": {
+          "planning": [],
+          "full": []
+        }
+      }
+    },
+    "sdist": {
+      "distribution": "wheel rebuilt from unpacked sdist",
+      "runtimeHarnessExit": 0,
+      "runtimeHarnessDurationSeconds": 192.696,
+      "installedCommands": 247,
+      "stagedOverlays": 9,
+      "structuralFaults": 43,
+      "semanticFaults": 13,
+      "supplementalFixtures": 11,
+      "exactCliSupplementalLifecycleSha256": "16265004027f1e25cbf9611e91972ccdbf304b33a2504e044157e38a578be533",
+      "cliAndBothApiTuples": 65,
+      "cliAndBothApiTuplesSha256": "ce533c6059a2edb958347b438479d178617a6098630433198518c16e57fc2f6a",
+      "unexpectedSocketAuditBytes": 0,
+      "additionalInstalledProbe": {
+        "unrenderedPlan": {
+          "planning": [],
+          "full": [
+            "plan.md#: required file is missing"
+          ]
+        },
+        "malformedTicket": {
+          "planning": [
+            "ticket.json#: invalid UTF-8 at byte 0"
+          ],
+          "full": [
+            "ticket.json#: invalid UTF-8 at byte 0"
+          ]
+        },
+        "malformedTicketAndMissingSynthesis": {
+          "planning": [
+            "synthesis.schema.json#: missing schema file"
+          ],
+          "full": [
+            "synthesis.schema.json#: missing schema file"
+          ]
+        },
+        "recovered": {
+          "planning": [],
+          "full": []
+        }
+      }
+    }
+  },
+  "hosted": {
+    "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/50033773644",
+    "runId": 50033773644,
+    "head": "567d3df0560c9be0cd7452a90079038c5cc0a152",
+    "checkout": "55aa895e020815a76bfe3ecd771e9e02fef6dffc",
+    "checkoutParents": [
+      "ac310bfd1b976bf5c64672bb23585b602c56d7e3",
+      "567d3df0560c9be0cd7452a90079038c5cc0a152"
+    ],
+    "checkoutTree": "3e70c05baa097ef12ea9ea7456c5979cca1c892d",
+    "checkoutTreeEqualsExactFrozenTree": true,
+    "runnerImage": "ubuntu-26.04",
+    "architecture": "x86_64",
+    "python": "3.14.4",
+    "uv": "0.13.12",
+    "setupUvDependencyCacheRestored": false,
+    "timeoutMinutes": 10,
+    "pytestPassed": 489,
+    "jobs": {
+      "Ruff format": {
+        "id": 154237992973,
+        "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/50033773644/job/154237992973",
+        "startedAt": "2026-12-17T10:40:17Z",
+        "completedAt": "2026-12-17T10:40:25Z",
+        "durationSeconds": 8,
+        "conclusion": "success",
+        "isolatedWheelBuilderPrime": "skipped"
+      },
+      "Ruff lint": {
+        "id": 154237993564,
+        "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/50033773644/job/154237993564",
+        "startedAt": "2026-12-17T10:40:17Z",
+        "completedAt": "2026-12-17T10:40:26Z",
+        "durationSeconds": 9,
+        "conclusion": "success",
+        "isolatedWheelBuilderPrime": "skipped"
+      },
+      "mypy": {
+        "id": 154237993303,
+        "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/50033773644/job/154237993303",
+        "startedAt": "2026-12-17T10:40:16Z",
+        "completedAt": "2026-12-17T10:40:27Z",
+        "durationSeconds": 11,
+        "conclusion": "success",
+        "isolatedWheelBuilderPrime": "skipped"
+      },
+      "pytest": {
+        "id": 154237993390,
+        "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/50033773644/job/154237993390",
+        "startedAt": "2026-12-17T10:40:16Z",
+        "completedAt": "2026-12-17T10:41:00Z",
+        "durationSeconds": 44,
+        "conclusion": "success",
+        "isolatedWheelBuilderPrime": "success"
+      }
+    }
+  },
+  "recovery": [
+    "Original driver exited 1 solely at the final strict Git-clean assertion. All three installed runs had already exited 0.",
+    "The independent test-name collection invoked a shell from the private checkout. A zero-byte untracked PanGPA.log appeared during the run. Both Git binary diffs were already clean. The file was moved intact into private evidence. A second full porcelain check plus byte and executable-mode comparison of all 382 tracked files against Git proved the checkout had converged to the frozen state.",
+    "The additional installed probe initially had a syntax typo in its private Python script. The corrected probe passed with the same tools, source and installed environments. Both logs were retained."
+  ],
+  "untested": [
+    "Windows",
+    "macOS",
+    "other processor architectures",
+    "direct/rebuilt installed matrices on Ubuntu"
+  ],
+  "scope": "This verification covers the exact frozen source, plus the hosted test merge with the same Git tree. Check the hosted run for the current PR head after publication of evidence.",
+  "rawEvidence": {
+    "filename": "v005-evidence.tar.gz",
+    "sha256": "3f50d61a5d4c1b47ffd75704db3a9a192d9d1aaf9e6c1b0af1fa66ae1d2a12b4",
+    "sizeBytes": 361308,
+    "manifest": "v005-evidence/SHA256SUMS",
+    "manifestedFiles": 69
+  }
+}

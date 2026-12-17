@@ -1,0 +1,172 @@
+{
+  "issue": 31,
+  "pullRequest": 33,
+  "attempt": 6,
+  "role": "Independent synthesis",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "ac310bfd1b976bf5c64672bb23585b602c56d7e3",
+  "reviewedHead": "567d3df0560c9be0cd7452a90079038c5cc0a152",
+  "reviewedTree": "3e70c05baa097ef12ea9ea7456c5979cca1c892d",
+  "deltaBase": "698ff340bdb7154d9f1f204b1f7ab2fdc301a2e4",
+  "firstParent": "3ea067a029f8556c3b1cd8d95c697e437d235981",
+  "evidenceCommit": "9462d550c7b224e173c206ec5d22cb44647f79bd",
+  "inputSha256": {
+    "brief": "75c6f9928a2410038d9ac073dd7a7d0d654b87bcf9591c60a3025ad1e3cb635e",
+    "trustedMainDiff": "149602e85642973508360b8042704394450528a82b6ea322074b9d90995aacc4",
+    "previousSourceDiff": "014588df7d9a9eb1ec264668c93281481a2b98a5358066b1f2a0fd43050a152c",
+    "integrationDiff": "01d55506eb89abbe36222b82cab5034a25e98ab54296af520574eaad87b2963d",
+    "correctionDiff": "a2544153f8a0e3edeaa7b91fe6ec829c1e389ed3f1c0cc64737e301ed3db6e87",
+    "trustedAgents": "6f0a3e5b6aeb9f6e833d9b6ff8aeabe7a2e5c887be9d5eb30d6d9eb1f2527420",
+    "trustedWorkflow": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e",
+    "previousSynthesis": "82c1a55ff22c7527229d0e7e1abe1787987da9f9b691aee77ca59beb968d6652",
+    "registryTests": "4872af605911f5c5d8c5dbd7f3c1e0a2646f572e91194fafd2bf506d05b98a61",
+    "planApproval": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "manualAuthorization": "a8501cac76067b8a3752692bcfcf4b64592c8b701757c10b579ac3000c953f8d",
+    "implementationSummary": "96af4440f162c082d8c528abff5872c5dd87e41cfc10aa0b768fbbc81e00743b",
+    "implementationIntegration": "c44539fcba221aef0c7c9025065c3e4d7b7eec9bbeab68c1548537e16d67e6de",
+    "selfReview": "0f26e0c7e6eabd507c57ccada49796a41df862830b0c1b2df6db1e9665352029",
+    "attempt3Packaging": "957180c17044c3c11cc9d1b38913c3a57789e90bc1c1201e0cf602fc786a1f0a",
+    "attempt3Synthesis": "9cc4e533d5e05f7653251581fc36dd05283c3ccc01536ec5c898f84305b92802",
+    "compatibilityCapture": "720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5"
+  },
+  "synthesizer": {
+    "session": "01a2839d-fd57-7591-aa5a-e374834479ff",
+    "turn": "01a2839e-005a-7bf3-b0ba-0708854169c9",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "verifiedFrom": "Live session_meta and matching turn_context",
+    "startUtc": "2026-12-17T10:48:20.479Z",
+    "checkpointUtc": "2026-12-17T10:53:55.920525+00:00",
+    "elapsedSecondsAtCheckpoint": 335.441525,
+    "tokenCheckpointUtc": "2026-12-17T10:53:26.729Z",
+    "reportedCumulativeSessionUsageAtCheckpoint": {
+      "input_tokens": 1077891,
+      "cached_input_tokens": 1031658,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 6329,
+      "reasoning_output_tokens": 101,
+      "total_tokens": 1084220
+    },
+    "cost": "unavailable",
+    "finalUsage": "unavailable"
+  },
+  "reports": [
+    {
+      "path": "council-a.json",
+      "sha256": "f2e6e0f32ebbeb22bfa7d5c6d785b4e6c95141b57e8a0a92820450da079c6f0f",
+      "role": "Independent council reviewer A",
+      "session": "01a28397-9942-7a23-abb4-eb206776085e",
+      "turn": "01a28397-9c49-7553-9288-b3fe0278af1d",
+      "verdict": "approved"
+    },
+    {
+      "path": "council-b.json",
+      "sha256": "2ce31e41129e90fc501aac3e44599c327afd171693079ff2922e6c2a0cb70788",
+      "role": "Independent council reviewer B",
+      "session": "01a28397-d18c-7420-a037-c478dfa176fb",
+      "turn": "01a28397-d45b-7a91-a37e-50a4ba04f547",
+      "verdict": "approved"
+    },
+    {
+      "path": "council-c.json",
+      "sha256": "57786b690895ae9a2f7bc11d550f8462235d0e640dbf9b7fe5cad153929f2171",
+      "role": "independent council reviewer C",
+      "session": "01a28398-ca13-7de0-ad37-31c2e474be4d",
+      "turn": "01a28398-cca8-78f1-83f6-f8344c9f97fa",
+      "verdict": "approved"
+    },
+    {
+      "path": "specialist-packaging.json",
+      "sha256": "c58e18cd1ae09c0b1d59046933b912f7d6a88d9d6705ca5ba216c98d31ee5959",
+      "role": "Packaging specialist",
+      "session": "01a2839c-18df-7411-a2a9-3a6b467fbf87",
+      "turn": "01a2839c-1b28-74f0-b320-46b3ffd3a4f4",
+      "verdict": "approved"
+    },
+    {
+      "path": "specialist-offline-validation.json",
+      "sha256": "f407c1f03d122dcab13c7a759f656b8b381ef83f145ec09df708dae9f3b889a8",
+      "role": "Offline validation specialist",
+      "session": "01a2839d-b251-7693-a109-4b804a1f9c47",
+      "turn": "01a2839d-b4c4-77c1-ad3e-84d587cc52d0",
+      "verdict": "approved"
+    }
+  ],
+  "binding": [
+    "Verified frozen tree, plan and approval, manual authorization, integration, summary, self-review, brief, prior synthesis and all four binary diff hashes. Trusted AGENTS.md and docs/workflow.md match the previous trusted base. Policy edits in the proposed change are outside the governing policy.",
+    "The integration merged trusted main into 0fc5ee4001614a6e5b4b38a914aa69dc0926d8fc. Six documentation paths match main. The src and tests diff since attempt 5 equals the correction to schema_registry.py and test_schema_registry.py. Ticket 031 matches the published ticket at the source freeze. Its subsequent evidence commit adds five record files only.",
+    "Verified final original report hashes before and after copying, matching source and brief, five distinct live session and turn records using OpenAI gpt-6.2-sol high, and five complete criterion assessments per reviewer. Checked the implementation evidence manifest, council probe pins and specialist evidence hashes. Worker measurements and gaps remain in each original."
+  ],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Direct wheel inventory independently checked against canonical bytes. All 37 entries unique, 17 schemas and 80 references. No tracked symlinks. Packaging specialist confirmed paths, IDs, package payload and prior no-symlink editable and sdist rebuild evidence."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Attempt 3 edit, restore and wheel isolation evidence transfers for unchanged packaging inputs only. Since that experiment the pyproject changes are lint settings, the lock, package marker and schemas are unchanged and the workflow loader adds directory failure handling. Fresh direct installation used site-packages outside the source tree."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "Independent replay below resolves all three reports of the attempt 5 defect. Specialist observed all nine lookups staying local with two declared file reads, correct dynamic caller selection, separate file authorities and unchanged literals. Council probes and guarded tests cover unused targets, embedded IDs, lexical scope, formats, strict numbers and escaped pointers."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "Both Python entry points and the CLI fail before ticket reads with sorted resource diagnostics. The 35 installation cases include malformed and incomplete inventories, unavailable formats, unused mixed-case targets, ZIP read interruption and directory errors. Installed wheel probes confirm repeatable missing and extra errors and recovery after restoration."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "I compared the candidate and frozen #27 captures byte for byte. The offline specialist independently replayed all 166 observations. Installed probes and the full suite cover planning and full validation, separate schema and workflow versions, history, exit codes 0/1/2, streams, unchanged input, status, next, graph and explicit readiness through damage and repair."
+    }
+  ],
+  "previousFindings": {
+    "sources": [
+      "C1-A5-001",
+      "C2-A5-001",
+      "C3-A5-001"
+    ],
+    "criterion": "AC-003",
+    "disposition": "Resolved on the reviewed candidate.",
+    "cause": "Overlapping oneOf and matching not errors include repr of working schema dictionaries. The earlier resolver encoded resource identities as strings that were also displayed to users. _WorkingSchemaUri now renders resolved public URIs but inherits the opaque string value, hashing and equality. Only generated working IDs and references change representation.",
+    "reproduction": [
+      "Archive src separately from deltaBase and reviewedHead. For each, put that archive's src first on PYTHONPATH in a fresh locked CPython 3.14.10 process. Verify schema_registry.__file__ against that directory. Deny socket operations and urllib.Request with an audit hook.",
+      "Repeat the attempt 5 synthesis case with Draft 2020-12 root.schema.json and child.schema.json. Each ID is https://schemas.example.invalid/ followed by its filename. Child accepts numbers. Root contains oneOf with a relative child.schema.json reference followed by an integer branch. Load with expected filename and ID pairs and no required formats. Call check('root', 'record.json', 1), then repeat with $dynamicRef. Preflight and the 1.5 single-match control pass on both versions.",
+      "Repeat under https://schemas.example.invalid/test/ using sample.json and child.json with URI and date-time checks enabled. At property a/b~ use that oneOf. At b use not around the same reference. Test both keywords and both child.json and #/$defs/n pointing to a number. Supply b before a/b~ with both values 1. Repeat twice, expecting /a~1b~0 before /b. Check that 1.5 and a string respectively succeed, and that a caller string equal to the opaque key remains unchanged in the no-match message."
+    ],
+    "prior": "Both forms displayed urn:workflow-kit: followed by the lowercase UTF-8 hex of the resolved resource and the original fragment suffix. The verdict and pointers were already correct.",
+    "currentExactExamples": [
+      {
+        "path": "record.json",
+        "pointer": "",
+        "message": "oneOf: 1 is valid under each of {'type': 'integer'}, {'$ref': 'https://schemas.example.invalid/child.schema.json'}"
+      },
+      {
+        "path": "record.json",
+        "pointer": "/b",
+        "message": "not: 1 should not be valid under {'$dynamicRef': 'https://schemas.example.invalid/test/sample.json#/$defs/n'}"
+      }
+    ],
+    "controls": "All exact assertions passed for the respective versions. Reran pytest -k reference_diagnostic using the same frozen test file in both processes. Prior source failed ten rendering assertions with one passing literal control. All eleven passed on the candidate."
+  },
+  "findings": [],
+  "dissent": [],
+  "checks": [
+    "Locked Ruff format, lint, preview PLR1702, strict mapped mypy, wheel build and 489 tests passed. The packaging specialist recorded a subprocess using uv 0.13.6 that missed the offline cache. The complete run passed with pinned uv 0.13.12 throughout. Its intentional mapped type error was detected.",
+    "Council A ran a 208-test focused set. Council B, council C and both specialists independently report the full suite. The 120 registry and installation tests and 43 previous URI and ZIP selections passed. No outstanding disagreement.",
+    "Host reports all four Ubuntu jobs green on frozen source run 50033773644. Current PR head CI still needs confirmation after evidence updates."
+  ],
+  "verdict": "approved",
+  "decision": "Three council approvals and separate packaging and offline validation approvals satisfy the Elevated review for the frozen source. No open finding or missing review evidence. Merge authority remains with the designated human.",
+  "nextSteps": [
+    "Complete independent V-005 on exact source with all three clean installation modes, full compatibility, retained history, damage and recovery checks.",
+    "Obtain fresh final classification against the full trusted-base diff. Complete any stronger route and prepare the separate human review artifact. Verify current CI and preserve the draft for the Codex desktop handoff and owner decision.",
+    "Any further blocker or rework requires owner escalation under the bounded authorization."
+  ]
+}
