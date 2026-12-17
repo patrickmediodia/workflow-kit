@@ -15,8 +15,9 @@ behind material claims. Keep the detailed results in their original reports.
   example if it makes the benefit clearer. Mention any behavior people
   depend on that the change must preserve.
 - **What to review.** Name the most important question for this reviewer.
-  Summarize relevant checks and flag material risks, advisories or missing
-  evidence. Distinguish expected outcomes from verified results.
+  Summarize relevant checks and flag material risks, advisories, missing
+  evidence and stale results. Distinguish expected outcomes from verified
+  results.
 
 For an independent review, keep other reviewers’ conclusions private until
 the assigned reviewer has reached their own. Leave required reports and

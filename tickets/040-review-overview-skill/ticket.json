@@ -4,7 +4,7 @@
   "id": "draft-review-overview-skill",
   "slug": "review-overview-skill",
   "title": "Give reviewers a short explanation of why a ticket matters",
-  "planRevision": 1,
+  "planRevision": 2,
   "workflow": "software-development",
   "workflowVersion": 1,
   "completedSteps": [
@@ -15,10 +15,7 @@
     "technical-exploration",
     "risk-assessment",
     "technical-plan",
-    "plan-approval",
-    "implementation",
-    "self-review",
-    "dispatch-reviews"
+    "plan-approval"
   ],
   "decisions": [
     {
@@ -51,6 +48,25 @@
           "scope": "ticket",
           "path": "plan.md",
           "sha256": "42c5536626e8ca1ad4c7faa8048d829ae403c649f444f3c24be1b1100aa45def"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T16:45:48.893Z",
+      "planRevision": 2,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "40e6fafe38fcb5ec1844e1596269b10238e2599e910b0d46723ff1f9c3fe2027"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/SKILL-preview.md",
+          "sha256": "d2b40d71f8223f55ed843dcbe958ee5d9028cd784d767a22a2b2310aa67a42f5"
         }
       ]
     }

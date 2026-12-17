@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "ticketId": "draft-review-overview-skill",
-  "planRevision": 1,
+  "planRevision": 2,
   "criteria": [
     {
       "id": "AC-001",
@@ -16,7 +16,7 @@
     {
       "id": "AC-003",
       "storyIds": ["US-002"],
-      "description": "The overview links the approved plan and evidence for the reviewed revision, flags material risks or advisories, and identifies missing checks instead of presenting expected results as verified."
+      "description": "Links lead to the approved plan and evidence for the reviewed revision. The author flags material risks, advisories, missing checks and stale results. The author distinguishes expected outcomes from verified results."
     },
     {
       "id": "AC-004",

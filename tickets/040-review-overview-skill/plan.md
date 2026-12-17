@@ -1,17 +1,19 @@
 # Give reviewers a short explanation of why a ticket matters
 
-Revision 1 · Standard · Awaiting product-owner plan approval
+Revision 2 · Standard · Issue #40 · PR #41
 
 A reviewer can see a diff and green checks yet still have to search reports
 to learn who needs the change and what deserves attention. The host can
 supply [review-overview](plan/SKILL-preview.md) directly to the author of
 a short introduction, even before independent review. The existing
-[review-artifact](../../skills/review-artifact/SKILL.md) continues to guide
-the full brief after verified synthesis.
+`review-artifact` skill continues to guide the full brief after verified
+synthesis.
 
-The product owner approved the [research direction](plan/research.json)
-and [exact preview](plan/SKILL-preview.md) in the
-[research decision](research-approval.md).
+The research direction is unchanged. Revision 2 makes the existing V-003
+requirement explicit in the [proposed preview](plan/SKILL-preview.md)
+and the skill. A passing result from an earlier revision can hide a gap
+in the evidence for the current one. The author must flag stale results
+as well as missing evidence.
 
 ## User stories
 
@@ -31,8 +33,9 @@ and [exact preview](plan/SKILL-preview.md) in the
   problem, its cost, how the change helps and what must be preserved.
   The introduction asks one focused review question.
 - [ ] **AC-003** (US-002) Links lead to the approved plan and evidence for
-  the reviewed revision. The author flags material risks, advisories and
-  missing checks and distinguishes expected outcomes from verified results.
+  the reviewed revision. The author flags material risks, advisories,
+  missing checks and stale results. The author distinguishes expected
+  outcomes from verified results.
 - [ ] **AC-004** (US-002) Independent reviewers reach their own conclusions
   before seeing other verdicts. Assigned reviewers produce required reports.
   Designated humans retain approvals.
@@ -53,7 +56,7 @@ and [exact preview](plan/SKILL-preview.md) in the
 3. **TASK-003 · All criteria.** Self-review, obtain one fresh independent
    review and dispatch a separate fresh classifier after any fixes.
    **V-004** Validate the ticket, run `git diff --check` and the
-   [locked checks](../../AGENTS.md#coding-standards) in order, including
+   locked checks in `AGENTS.md` in order, including
    the wheel build before pytest. Verify hosted checks on the current PR head.
 
 ## Risk and handoff
@@ -63,8 +66,8 @@ guide preserves operations and authority. Reassess at least as Elevated if
 either changes. Satisfy any stronger review route before merge approval.
 To roll back, stop supplying the guide and revert its file.
 
-After product-owner approval of this plan, publish and bind the GitHub
-issue. Branch from current `main` in a separate worktree if needed to
-isolate concurrent M3-2.75 work. Open a draft PR to `main` with
-`Closes #<issue-number>`, checks and gaps. Obtain the designated human’s
+After product-owner approval of this plan and its exact preview, update
+the existing issue branch. Preserve the original decisions and attempts.
+Update draft PR #41 against `main` with `Closes #40`, hosted check links,
+the checked head commit and any gaps. Obtain the designated human’s
 separate merge approval for the reviewed source before merging through the PR.

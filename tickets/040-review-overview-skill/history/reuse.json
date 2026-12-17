@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "ticketId": "draft-review-overview-skill",
+      "path": "plan/research.json",
+      "sourceRevision": 1,
+      "targetRevision": 2,
+      "sourceSha256": "81f36e284c81792aad961d90a59b43e0d0b8cf728e0f174985c3fc79e5e6f4e4",
+      "targetSha256": "7bb3274c088461711ae8b6fe74c84870d7cef3f65c834ebdc0e7e902f218a126"
+    }
+  ]
+}

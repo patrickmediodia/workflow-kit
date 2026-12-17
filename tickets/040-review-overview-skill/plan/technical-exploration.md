@@ -1,4 +1,4 @@
-# Review overview · revision 1
+# Review overview · revision 2
 
 Add the [approved guide](SKILL-preview.md) at
 `skills/review-overview/SKILL.md`. The host can pass it directly to the

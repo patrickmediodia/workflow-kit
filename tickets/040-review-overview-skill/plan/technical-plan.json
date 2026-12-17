@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "ticketId": "draft-review-overview-skill",
-  "planRevision": 1,
-  "scope": "Add one optional guide the host can supply directly. After product-owner approval of the rendered plan, publish and bind the issue, then branch from current main. To roll back, stop supplying the guide and revert its file.",
+  "planRevision": 2,
+  "scope": "Add one optional guide the host can supply directly. Update the existing issue branch and draft PR #41 after approval of the revision 2 plan and preview. To roll back, stop supplying the guide and revert its file.",
   "tasks": [
     {
       "id": "TASK-001",
@@ -42,7 +42,7 @@
     {
       "id": "V-004",
       "criteriaIds": ["AC-001", "AC-002", "AC-003", "AC-004"],
-      "method": "Validate the ticket, run git diff --check and the locked AGENTS.md checks in order, including the wheel build before pytest. Publish a PR to main with the closing reference, results and gaps. Verify hosted checks on its current head before the merge decision."
+      "method": "Validate the ticket, run git diff --check and the locked AGENTS.md checks in order, including the wheel build before pytest. Update PR #41 targeting main with the closing reference, results and gaps. Verify hosted checks on its current head before the merge decision."
     }
   ]
 }
