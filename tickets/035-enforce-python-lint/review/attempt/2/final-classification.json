@@ -1,0 +1,72 @@
+{
+  "issue": 35,
+  "pullRequest": 36,
+  "attempt": 2,
+  "planRevision": 2,
+  "binding": {
+    "base": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+    "head": "b8c1c81fcafc11cefa6d2f406b3717e97bc9c66d",
+    "fullBinaryDiffSha256": "793fbc7019202c9f1aace07dcb947c859abdc9f32f76eb70248260b527f6f393",
+    "nonTicketBinaryDiffSha256": "78a4e26efce77ae188327e391f849c70c004b2441f15bb0c4c9d7de304569fbd",
+    "frozenTicketEvidence": {
+      "tickets/035-enforce-python-lint/plan.md": "348f80458dbf2e0d03e74e4caa20fc42d53ae52989cdcf3484b7bd7022302de2",
+      "tickets/035-enforce-python-lint/plan-approval.md": "dc02c1b9376a052b0c4490523531b07df701e558fd1bf923a3d06592a7f462b0",
+      "tickets/035-enforce-python-lint/history/1/plan.md": "ab57a5241425f28340890c79e348d40afe158c224fe3c939b36a7c831012c658",
+      "tickets/035-enforce-python-lint/implement/attempt/2/summary.json": "2e2e663630979b7f8365597869d4571f6e1659c37c0e36eb391c3f307b6bbbe2",
+      "tickets/035-enforce-python-lint/implement/attempt/2/self-review.json": "b7db19da4b60e1ac373054cdb8d633df3af2a5ccb2d1a8114226931524994f9f",
+      "tickets/035-enforce-python-lint/implement/attempt/2/verification.md": "05e3939fe97d4c3ac02847e30c93f872aa13e08074de9a1a77e5b508425dde42",
+      "tickets/035-enforce-python-lint/review/attempt/1/independent.json": "f23e59331be23a2b64935e53725f0c948f0d909c5c76b6df3e06cdc3d448f1c7",
+      "tickets/035-enforce-python-lint/review/attempt/1/final-classification.json": "7a997d28961821d6a81bc6347524bf0889300fa0eb89d541ed91b2fc4950d6a1",
+      "tickets/035-enforce-python-lint/review/attempt/1/routing-decision.md": "1318ea317937e589bdef7fcaf5df2a8bfa4afe5de02cfbefcd269f58a004449b"
+    },
+    "currentIndependentReview": "/tmp/wk35-review-results.8NAX6u/independent-review.md",
+    "currentIndependentReviewSha256": "36efbdbd3b19bccaeacc6d3851c6f94e6174c9953a713fbe31e5e04ae0af654e",
+    "trustedPolicy": {
+      "AGENTS.md": "0a2e8a614ea15824de56c1ca9f2cfbf96ebb989403a48886c9585961d5b5dd49",
+      "docs/workflow.md": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e",
+      "docs/design.md": "2cccce7e96cefebf5fe88955d9b2766aea236471f034ea882c11cd9559432d57"
+    }
+  },
+  "classifier": {
+    "id": "01a282fb-c7c8-7530-a010-6e6c88856460",
+    "turn": "01a282fb-cb16-7653-9ec1-9e666fc2c0b1",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "verification": "Matched CODEX_THREAD_ID to live rollout session_meta and matched model and effort in active turn_context."
+  },
+  "outcome": "classified",
+  "approvedProfile": "Standard",
+  "assessedProfile": "Standard",
+  "requiredProfile": "Standard",
+  "rationale": "The final diff introduces bounded contributor-facing lint enforcement under the existing Ruff lint job. Its ordinary pass has precisely the 520 expected stable codes and retains every trusted-base code. Preview runs only for PLR1702. The changed job intentionally rejects failures from either invocation. Names and number of required checks, check runner setup and permissions, lockfile, merge authority, CLI and contracts, deployment and runtime behavior are preserved. Source and test changes preserve behavior by AST comparison and signed precision probes. The coding guidance governs contributions and leaves approval authority intact. One revert can restore CI, Ruff, annotations and guidance together. There is no migration or deployment.",
+  "attempt1Disposition": "The previous Elevated assessment was bound to global preview, which enabled 45 incidental stable checks and changed F401 diagnostics. The revised two-pass implementation excludes all 45 incidental rules, reproduces the old B024 and UP042 failures only on the prior candidate, and uses stable F401 semantics in normal lint. The existing job now executes a narrower, explicitly approved lint change.",
+  "requiredWork": [
+    "Keep the prior attempt history, approved owner plan revision, attempt 2 self-review, full locked local commands and acceptance probes.",
+    "Retain the fresh independent Standard approval for the exact frozen revision. It passes AC2 through AC5 and the local requirements of AC1. No escalation to a council, specialist or synthesis is required.",
+    "Verify hosted Ruff format, Ruff lint, mypy and pytest all succeeded on the current revision. Confirm both commands ran within the single Ruff lint job. Preserve evidence and recheck current hosted requirements if an evidence-only commit moves the PR head.",
+    "After required coverage is current, present the reviewed revision and classification to the designated human and obtain the separate merge decision."
+  ],
+  "gaps": [
+    "Hosted evidence for AC1 is separate and pending in this classification. The local reproduction and checked-in ruleset do not substitute for verified hosted results.",
+    "Separate designated-human merge approval remains pending. Plan approval and the independent local verdict cover their respective gates."
+  ],
+  "reviewEvidence": {
+    "reviewer": "01a282f7-21c9-7d13-b022-4603582034e6",
+    "verdict": "approved",
+    "AC1": "Both local lint invocations, Ruff format, strict mypy and 370 pytest tests passed. Hosted coverage remains separate.",
+    "AC2": "Mirrored paths established exact test exemptions, with positional and nesting enforcement in every path.",
+    "AC3": "Threshold, preview-scope, F401 and exact Bash failure propagation probes reproduced.",
+    "AC4": "README and AGENTS command coverage matches CI and Ruff owns lint settings.",
+    "AC5": "Normalized AST, both signs of the JSON precision boundary, exact suppression coverage and stale ordinary RUF100 rejection verified. The five external PLR1702 suppressions were verified separately at handoff."
+  },
+  "metrics": {
+    "startedAt": "2026-12-17T07:51:11.411000+00:00",
+    "elapsedSeconds": 65.616,
+    "elapsedMeasurement": "Active turn timestamp to UTC clock at artifact write. Formatting and delivery of the final response are outside measurement.",
+    "inputTokens": "unavailable",
+    "outputTokens": "unavailable",
+    "reasoningTokens": "unavailable",
+    "cost": "unavailable"
+  }
+}
