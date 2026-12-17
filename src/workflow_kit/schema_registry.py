@@ -11,6 +11,7 @@ from importlib.resources.abc import Traversable
 import json
 from math import gcd
 from types import MappingProxyType
+from typing import Self
 from typing import cast
 from urllib.parse import quote
 from urllib.parse import unquote
@@ -506,6 +507,21 @@ def _resource_key(uri: str) -> str:
     )
 
 
+class _WorkingSchemaUri(str):
+    """Keep opaque lookup keys while showing public URIs in schema diagnostics."""
+
+    _public_uri: str
+
+    def __new__(cls, uri: str, fragment: str = "") -> Self:
+        suffix = f"#{fragment}" if fragment else ""
+        value = super().__new__(cls, _resource_key(uri) + suffix)
+        value._public_uri = uri + suffix
+        return value
+
+    def __repr__(self) -> str:
+        return repr(self._public_uri)
+
+
 def _check_declarations(
     schema: dict[str, object],
     position: _Location,
@@ -581,7 +597,7 @@ def _schema_locations(
             schema, parent, position, ids=ids, diagnostics=diagnostics
         )
         if "$id" in schema:
-            schema["$id"] = _resource_key(base)
+            schema["$id"] = _WorkingSchemaUri(base)
         _check_declarations(schema, position, diagnostics)
         _record_anchors(
             schema, base, position, anchors=anchors, diagnostics=diagnostics
@@ -630,8 +646,7 @@ def _resolve_schema_references(
         # Keep the lexical base even when annotation traversal or a dynamic
         # override visits the schema with a resolver from a different resource.
         # Dynamic fragments remain intact for the resolver's caller selection.
-        key = _resource_key(uri)
-        schema[keyword] = f"{key}#{fragment}" if fragment else key
+        schema[keyword] = _WorkingSchemaUri(uri, fragment)
         references.append((location, uri, fragment))
     return references
 

@@ -373,6 +373,167 @@ def test_reference_resource_identity(
 
 
 @pytest.mark.parametrize("keyword", ["$ref", "$dynamicRef"])
+@pytest.mark.parametrize(
+    ("reference", "target"),
+    [
+        ("child.schema.json", "child.schema.json"),
+        ("#/$defs/n", "sample.schema.json#/$defs/n"),
+    ],
+)
+def test_reference_diagnostic_public_uri(
+    tmp_path: Path, keyword: str, *, reference: str, target: str
+) -> None:
+    """Report a public URI when oneOf displays the matching branches."""
+    registry = _load(
+        tmp_path,
+        child={"type": "number"},
+        sample={
+            "$defs": {"n": {"type": "number"}},
+            "properties": {
+                "a/b~": {"oneOf": [{keyword: reference}, {"type": "integer"}]},
+            },
+        },
+    )
+    assert registry.diagnostics == ()
+    sources = {path: path.read_bytes() for path in tmp_path.iterdir()}
+    branch = {keyword: f"{_BASE}{target}"}
+    record = {"a/b~": 1}
+    expected = (
+        Diagnostic(
+            "record.json",
+            "/a~1b~0",
+            f"oneOf: 1 is valid under each of {{'type': 'integer'}}, {branch!r}",
+        ),
+    )
+    assert registry.check("sample", "record.json", record) == expected
+    assert registry.check("sample", "record.json", {"a/b~": 1.5}) == ()
+    assert registry.check("sample", "record.json", {"a/b~": "no"}) == (
+        Diagnostic(
+            "record.json",
+            "/a~1b~0",
+            "oneOf: 'no' is not valid under any of the given schemas",
+        ),
+    )
+    assert registry.check("sample", "record.json", record) == expected
+    assert record == {"a/b~": 1}
+    assert {path: path.read_bytes() for path in sources} == sources
+
+
+@pytest.mark.parametrize("keyword", ["$ref", "$dynamicRef"])
+@pytest.mark.parametrize(
+    ("reference", "target"),
+    [
+        ("child.schema.json", "child.schema.json"),
+        ("#/$defs/n", "sample.schema.json#/$defs/n"),
+    ],
+)
+def test_reference_diagnostic_negated_uri(
+    tmp_path: Path, keyword: str, *, reference: str, target: str
+) -> None:
+    """Report a public URI when not displays the matching branch."""
+    registry = _load(
+        tmp_path,
+        child={"type": "number"},
+        sample={
+            "$defs": {"n": {"type": "number"}},
+            "not": {keyword: reference},
+        },
+    )
+    assert registry.diagnostics == ()
+    branch = {keyword: f"{_BASE}{target}"}
+    assert registry.check("sample", "record.json", 1) == (
+        Diagnostic(
+            "record.json",
+            "",
+            f"not: 1 should not be valid under {branch!r}",
+        ),
+    )
+    assert registry.check("sample", "record.json", "no") == ()
+
+
+@pytest.mark.parametrize("keyword", ["$ref", "$dynamicRef"])
+def test_reference_diagnostic_embedded_ids_and_fragments(
+    tmp_path: Path, keyword: str
+) -> None:
+    """Display nested generated IDs and references in matching branch order."""
+    registry = _load(
+        tmp_path,
+        base="file://remote.invalid/",
+        sample={
+            "$defs": {
+                "child": {
+                    "$id": "///shared/number",
+                    "$defs": {"n": {"type": "number"}},
+                },
+                "neighbor": {
+                    "$id": "/shared/number",
+                    "$defs": {"n": {"type": "string"}},
+                },
+            },
+            "oneOf": [
+                {
+                    "$id": "///branch",
+                    "allOf": [{keyword: "///shared/number#/$defs/n"}],
+                },
+                {keyword: "FiLe:///shared/number#%2F$defs/n"},
+                {keyword: "file://remote.invalid/shared/number#/$defs/n"},
+            ],
+        },
+    )
+    assert registry.diagnostics == ()
+    ref = {keyword: "file:///shared/number#/$defs/n"}
+    embedded = {"$id": "file:///branch", "allOf": [ref]}
+    assert registry.check("sample", "record.json", 1) == (
+        Diagnostic(
+            "record.json",
+            "",
+            f"oneOf: 1 is valid under each of {ref!r}, {embedded!r}",
+        ),
+    )
+    assert registry.check("sample", "record.json", "no") == ()
+
+
+def test_reference_diagnostic_preserves_caller_literals(tmp_path: Path) -> None:
+    """Preserve literal content and sorted diagnostics around an unused branch."""
+    target = f"{_BASE}child.schema.json"
+    opaque_looking = f"urn:workflow-kit:{target.encode().hex()}"
+    string_branch = {"type": "string", "title": opaque_looking}
+    const_branch = {"const": opaque_looking}
+    registry = _load(
+        tmp_path,
+        child={"type": "number"},
+        sample={
+            "properties": {
+                "b": {
+                    "oneOf": [
+                        {"$ref": "child.schema.json"},
+                        string_branch,
+                        const_branch,
+                    ]
+                },
+                "a": {"type": "integer"},
+            },
+        },
+    )
+    assert registry.diagnostics == ()
+    record = {"a": opaque_looking, "b": opaque_looking}
+    assert registry.check("sample", "record.json", record) == (
+        Diagnostic(
+            "record.json",
+            "/a",
+            f"type: {opaque_looking!r} is not of type 'integer'",
+        ),
+        Diagnostic(
+            "record.json",
+            "/b",
+            f"oneOf: {opaque_looking!r} is valid under each of {const_branch!r}, "
+            f"{string_branch!r}",
+        ),
+    )
+    assert record == {"a": opaque_looking, "b": opaque_looking}
+
+
+@pytest.mark.parametrize("keyword", ["$ref", "$dynamicRef"])
 def test_missing_empty_authority_target(tmp_path: Path, keyword: str) -> None:
     """Reject an unused reference when only the named-authority ID exists."""
     registry = _load(
