@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-m3-2-5b-ticket-validation",
+  "planRevision": 1,
+  "criteria": [
+    {
+      "id": "AC-001",
+      "storyIds": [
+        "US-001"
+      ],
+      "description": "The installed software development workflow owns the v1 decisions about identity and publication, planning links, evidence scope, approval history, attempts and review. Inspecting the engine reveals no second implementation of these rules. Existing v1 schema bytes and ticket inputs need no changes."
+    },
+    {
+      "id": "AC-002",
+      "storyIds": [
+        "US-001",
+        "US-005"
+      ],
+      "description": "A published ticket with a mismatched issue directory fails validation. A plan can split criterion coverage across checks. When several story, criterion or check links are broken, validation reports all the same errors in the same order as main at 5474d507."
+    },
+    {
+      "id": "AC-003",
+      "storyIds": [
+        "US-001",
+        "US-002"
+      ],
+      "description": "Replay decisions in recorded order against the applicable revision and pinned inputs. A withdrawn research approval cannot authorize a subsequent plan. Research reuse accepts a revision-only change with correct pins and rejects reordered research arrays even after rehashing."
+    },
+    {
+      "id": "AC-004",
+      "storyIds": [
+        "US-001",
+        "US-005"
+      ],
+      "description": "Full validation accepts a documented failed check as a result. It still reports skipped attempts, stale plan pins, missing cited results, mixed council providers, invalid classification retries, review below the strongest required route and publication evidence for another source."
+    },
+    {
+      "id": "AC-005",
+      "storyIds": [
+        "US-002",
+        "US-004"
+      ],
+      "description": "In a real local commit, a ticket pin follows the stable ID across a directory move. Exactly one schema-valid matching ticket.json must exist. Ignore malformed or schema-invalid candidates, report zero or multiple matches, and report unreadable candidate blobs even when a readable match exists."
+    },
+    {
+      "id": "AC-006",
+      "storyIds": [
+        "US-002",
+        "US-004"
+      ],
+      "description": "A repository pin reads from the cited tree root even when that commit has no matching ticket. For either scope, an unavailable commit, tree, regular file or blob produces the existing diagnostic at the citation even if the current checkout contains matching bytes."
+    },
+    {
+      "id": "AC-007",
+      "storyIds": [
+        "US-002",
+        "US-003"
+      ],
+      "description": "Validate retained plans against their own revision directories. Reject redirected history directories, links escaping the retained revision, SHA-256 mismatches and retained planning bytes that differ from the cited commit, even when the active plan matches."
+    },
+    {
+      "id": "AC-008",
+      "storyIds": [
+        "US-003"
+      ],
+      "description": "In a clean process without importing ticket validation or a workflow package, list sorted entries below a supplied root, read an unrelated regular file byte for byte and reproduce its SHA-256. Repeated reads within a validation reuse the same bytes. A fresh validation sees later edits."
+    },
+    {
+      "id": "AC-009",
+      "storyIds": [
+        "US-003",
+        "US-005"
+      ],
+      "description": "Reject absolute paths, parent traversal, backslash paths and escaping symlinks without reading outside the root. A directory or other nonregular file cannot supply file bytes. Validation distinguishes an absent optional record from a missing required file and reports unreadable inputs at their existing paths."
+    },
+    {
+      "id": "AC-010",
+      "storyIds": [
+        "US-004"
+      ],
+      "description": "In a clean process without importing ticket validation or a workflow package, locate a worktree from a nested directory, verify a full local commit ID, list regular files including executables and read their committed bytes. Symlinks and submodules do not count as regular files."
+    },
+    {
+      "id": "AC-011",
+      "storyIds": [
+        "US-004",
+        "US-002"
+      ],
+      "description": "Abbreviated IDs, non-commit objects, missing repositories, unavailable Git and timeouts cannot verify evidence. Preserve the existing timeout and isolation from inherited Git settings and replacement objects. No lookup prompts, contacts a remote or fetches missing objects."
+    },
+    {
+      "id": "AC-012",
+      "storyIds": [
+        "US-005"
+      ],
+      "description": "Existing calls to workflow_kit.ticket_validation.validate_planning(directory: Path) and validate_ticket(directory: Path) return sorted, deduplicated tuples of the same Diagnostic type. Compare paths, escaped pointers and reasons with 5474d507 across valid and invalid v1 fixtures. Leave inputs unchanged and never execute recorded commands."
+    },
+    {
+      "id": "AC-013",
+      "storyIds": [
+        "US-005",
+        "US-001"
+      ],
+      "description": "Without a required rendered-plan pin, validate_planning accepts an otherwise complete handoff before plan.md exists. validate_ticket reports the missing plan. With the plan present, invalid later attempts fail full validation without changing planning results."
+    },
+    {
+      "id": "AC-014",
+      "storyIds": [
+        "US-005"
+      ],
+      "description": "Existing imports of TicketContext and check_planning continue to work. The existing check_pins call cases retain their positional and keyword binding, nested revision propagation, recursion depth and dispatch. Malformed calls still fail before pin reads."
+    },
+    {
+      "id": "AC-015",
+      "storyIds": [
+        "US-006"
+      ],
+      "description": "Compare workflow validate with 5474d507 for identical inputs. Valid tickets exit 0 silently. Invalid JSON, broken links and unverifiable evidence exit 1 with empty stdout and identical stderr ordered by relative path and escaped JSON Pointer, including reasons. Missing command arguments retain usage output and exit 2."
+    },
+    {
+      "id": "AC-016",
+      "storyIds": [
+        "US-007",
+        "US-005",
+        "US-006"
+      ],
+      "description": "Outside the checkout, editable installs, direct wheels and wheels built from a source distribution produce the same Python results and CLI output and exits as the source baseline for valid and invalid tickets, including a revised plan and a retry."
+    },
+    {
+      "id": "AC-017",
+      "storyIds": [
+        "US-007",
+        "US-005",
+        "US-006"
+      ],
+      "description": "A missing workflow package or required workflow module, unreadable schema, broken unused schema reference or missing required format yields installation diagnostics identifying the fault before ticket reads. Both validators and the CLI remain callable. Retrying after a failed contract load in the same process succeeds once repaired."
+    },
+    {
+      "id": "AC-018",
+      "storyIds": [
+        "US-007"
+      ],
+      "description": "With workflow code or contracts unavailable, status and next still use explicit completedSteps and graph still renders the supplied workflow. Compare output and exit codes with a healthy installation on the same inputs."
+    }
+  ]
+}

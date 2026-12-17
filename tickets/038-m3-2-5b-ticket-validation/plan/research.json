@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-m3-2-5b-ticket-validation",
+  "planRevision": 1,
+  "sources": [
+    {
+      "name": "#29 research",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/tickets/029-m325-research/research.md",
+      "finding": "The earlier experiments supported two deliveries. Their packaging and fault results predate the current baseline."
+    },
+    {
+      "name": "#33",
+      "url": "https://github.com/patrickmediodia/workflow-kit/pull/33",
+      "finding": "M3-2.5A merged at 13d4374. Correct its stale roadmap entry separately."
+    },
+    {
+      "name": "two-package design",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/docs/design.md#distribution-and-v1-schema-validation",
+      "finding": "Keep ordinary modules in the existing mapped packages and preserve schema bytes and the packaging backend."
+    },
+    {
+      "name": "workflow inventory",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/workflows/software-development/contracts.py",
+      "finding": "The installed workflow already owns the 17 schema names, IDs, required formats and successful-load cache."
+    },
+    {
+      "name": "engine registry",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/src/workflow_kit/schema_registry.py",
+      "finding": "Reuse strict JSON parsing, escaped pointers, diagnostics and offline Draft 2020-12 resolution unchanged."
+    },
+    {
+      "name": "#37",
+      "url": "https://github.com/patrickmediodia/workflow-kit/pull/37",
+      "finding": "The lint refactor left planning, approvals and attempts in the engine. Preserve call, recursion and dispatch behavior."
+    },
+    {
+      "name": "ticket_context.py",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/src/workflow_kit/ticket_context.py#L74-L142",
+      "finding": "Extract resolution within a supplied root, sorted listing, cached regular-file reads per validation and SHA-256. The workflow chooses roots, rejects redirected history and decides where to report faults."
+    },
+    {
+      "name": "ticket_git.py",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/src/workflow_kit/ticket_git.py#L19-L166",
+      "finding": "Isolate worktree discovery, full local commit checks and regular blob listing and reads. Preserve environment isolation, timeout and caches. The workflow interprets scope, matches exactly one schema-valid stable ticket ID for ticket pins and compares retained evidence."
+    },
+    {
+      "name": "ticket_planning.py",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/src/workflow_kit/ticket_planning.py",
+      "finding": "Keep traceability in the workflow alongside approval replay, withdrawal and history/reuse.json checks."
+    },
+    {
+      "name": "attempts.py",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/src/workflow_kit/attempts.py",
+      "finding": "The workflow owns numbering, evidence, provider consistency, classification, strongest review route and publication."
+    },
+    {
+      "name": "ticket_validation.py",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/src/workflow_kit/ticket_validation.py",
+      "finding": "Retain validate_planning and validate_ticket as public adapters returning the same sorted, deduplicated Diagnostic tuples. Preserve direct test imports of TicketContext and check_planning where needed."
+    },
+    {
+      "name": "loader",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/src/workflow_kit/ticket_schemas.py",
+      "finding": "Check package and contract availability before importing workflow policy. Avoid a dependency back to the adapter so unrelated commands remain usable."
+    },
+    {
+      "name": "#27 fixture matrix",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/tests/test_validation_matrix.py",
+      "finding": "Compare both APIs and CLI success, exact ordered diagnostics and exits 0/1/2. Cover historical identity, absent or unreadable local objects, unsafe paths and stale evidence without fetching, falling back, changing inputs or running recorded commands."
+    },
+    {
+      "name": "approval and planning failures",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/tests/test_ticket_validation.py",
+      "finding": "Replay withdrawal, reordered research after rehashing and simultaneous link errors. Planning can precede rendering without an applicable plan pin. Full validation requires plan.md and checks attempts."
+    },
+    {
+      "name": "attempt checks",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/tests/test_attempts.py",
+      "finding": "Replay mixed providers, insufficient review routes and broken evidence links."
+    },
+    {
+      "name": "installation checks",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/tests/test_schema_installation.py",
+      "finding": "Repeat editable, wheel and sdist-built wheel checks outside the checkout, including missing workflow code, broken references, recovery and unchanged status, next and graph. Run locked Ruff, strict mypy for both packages and pytest."
+    },
+    {
+      "name": "Elevated review",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/docs/workflow.md#risk-changes-which-steps-are-required",
+      "finding": "Reassess Standard during planning. Watch for incorrect historical evidence and broken installed commands. Apply Elevated if operational behavior, compatibility or authority changes. Any intended validation outcome change needs a new scope decision."
+    }
+  ],
+  "direction": "Plan one reversible, behavior-preserving change against 5474d50749cb1cc1e7695b69e0c3b5baa01b2245. Capture API and CLI baselines, extract reusable file and offline Git operations in independently testable commits and demonstrate both on unrelated data without ticket or workflow imports. Move v1 ticket policy together into the installed software development workflow behind the lazy adapter. Compare source and clean installations, preserving both Python validators and CLI results even for missing evidence. Extraction alone leaves ticket rules in the engine. Defer plugin discovery, profile redesign, readiness JSON changes, domain lookup, migration and rendering."
+}

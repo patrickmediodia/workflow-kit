@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-5b-ticket-validation",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "1cab8905886ffe8125bb319533e6fc7d5b9f980302b0c1bac853bc9b224541e1"
+      }
+    }
+  },
+  "provider": "github-actions",
+  "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/50076508657",
+  "results": [
+    {
+      "checkId": "V-012",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/hosted-ci.md",
+          "sha256": "7de7fac458d6098d77b7c4efa0ab59b80c1b9c7400a6e62708f94b99a5d7cace"
+        }
+      ]
+    }
+  ]
+}

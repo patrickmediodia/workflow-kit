@@ -1,15 +1,13 @@
-"""Read artifact pins from local Git objects."""
+"""Read regular files from local Git commits without remote access."""
 
 from functools import cached_property
 import os
 from pathlib import Path
 import re
 import subprocess
-from typing import Any
 
-from workflow_kit.schema_registry import JsonError
-from workflow_kit.schema_registry import strict_json
-from workflow_kit.ticket_schemas import schema_diagnostics
+_GIT_TIMEOUT_SECONDS = 30
+_REGULAR_FILE_MODES = {b"100644", b"100755"}
 
 
 class GitInputError(ValueError):
@@ -20,10 +18,9 @@ class LocalGit:
     """Resolve full commit IDs and read regular blobs without lazy fetch."""
 
     def __init__(self, directory: Path) -> None:
-        """Anchor Git operations to the selected ticket directory."""
+        """Anchor Git operations to the supplied directory."""
         self._directory = directory
         self._trees: dict[str, dict[bytes, str]] = {}
-        self._roots: dict[tuple[str, str], tuple[bytes, ...]] = {}
         self._commits: dict[str, bool] = {}
         self._blobs: dict[str, bytes | None] = {}
 
@@ -50,7 +47,7 @@ class LocalGit:
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 check=False,
-                timeout=30,
+                timeout=_GIT_TIMEOUT_SECONDS,
             )
         except OSError, subprocess.TimeoutExpired:
             return None
@@ -100,7 +97,7 @@ class LocalGit:
         for entry in tree.rstrip(b"\x00").split(b"\x00") if tree else ():
             metadata, name = entry.split(b"\t", 1)
             mode, kind, oid = metadata.split()
-            if mode in {b"100644", b"100755"} and kind == b"blob":
+            if mode in _REGULAR_FILE_MODES and kind == b"blob":
                 files[name] = oid.decode("ascii")
         self._trees[commit] = files
         return files
@@ -113,49 +110,13 @@ class LocalGit:
             self._blobs[oid] = self._git(root, "cat-file", "blob", oid)
         return self._blobs[oid]
 
-    def _ticket_roots(self, commit: str, ticket_id: str) -> tuple[bytes, ...]:
-        key = (commit, ticket_id)
-        if key not in self._roots:
-            matching = []
-            for name, oid in self._tree(commit).items():
-                parent, _, file = name.rpartition(b"/")
-                if file != b"ticket.json":
-                    continue
-                raw = self._blob(oid)
-                if raw is None:
-                    raise GitInputError(
-                        f"historical ticket metadata {os.fsdecode(name)!r} "
-                        f"is unavailable at {commit}"
-                    )
-                try:
-                    record = strict_json(raw)
-                except JsonError:
-                    continue
-                if (
-                    isinstance(record, dict)
-                    and record.get("id") == ticket_id
-                    and not schema_diagnostics("ticket", "ticket.json", record)
-                ):
-                    matching.append(parent)
-            self._roots[key] = tuple(matching)
-        return self._roots[key]
+    def regular_paths(self, commit: str) -> tuple[bytes, ...]:
+        """Return the byte paths of all regular files in a local commit."""
+        return tuple(self._tree(commit))
 
-    def read_pin(self, reference: dict[str, Any], ticket_id: str) -> bytes:
-        """Read the exact blob from the commit and its applicable root."""
-        commit = reference["commit"]
-        tree = self._tree(commit)
-        path = os.fsencode(reference["path"])
-        if reference["scope"] == "ticket":
-            roots = self._ticket_roots(commit, ticket_id)
-            if len(roots) != 1:
-                reason = "ambiguous" if roots else "unavailable"
-                raise GitInputError(
-                    f"historical root for ticket {ticket_id!r} is {reason} "
-                    f"at {commit}"
-                )
-            if roots[0]:
-                path = roots[0] + b"/" + path
-        oid = tree.get(path)
+    def read_file(self, commit: str, path: bytes) -> bytes:
+        """Read a regular file from exactly the supplied local commit."""
+        oid = self._tree(commit).get(path)
         blob = self._blob(oid) if oid is not None else None
         if blob is None:
             raise GitInputError(

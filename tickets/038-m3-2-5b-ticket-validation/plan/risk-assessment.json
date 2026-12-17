@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-m3-2-5b-ticket-validation",
+  "planRevision": 1,
+  "changeTypes": [
+    "Extract reusable file and offline Git operations",
+    "Move v1 validation policy into the installed workflow behind a lazy Python adapter"
+  ],
+  "impact": "Selecting the wrong historical ticket or falling back to current files could make unverifiable evidence pass. A misplaced import could prevent installed users from running even status, next or graph.",
+  "affectedConsumers": [
+    "Workflow maintainers reusing file and Git operations",
+    "Ticket authors and reviewers relying on historical evidence and approval replay",
+    "Python integrations and CI jobs using the validators and CLI",
+    "Users of editable and packaged installations"
+  ],
+  "compatibility": "Require parity with 5474d507 for v1 schema bytes, ticket formats, approval and attempt rules, existing Python calls and diagnostics, and CLI output and exits. Retain both package mappings and the imports in AC-014. Verification is pending and external use of undocumented imports is unknown.",
+  "reversibility": "Revert M3-2.5B as one change and rebuild the distribution. Keep the package mapping from #33 and the call behavior from #37. No ticket migration or evidence rewrite is needed.",
+  "profile": "standard",
+  "rationale": "The new reusable readers and changes to executable validation and import paths exceed Lightweight. Standard covers this bounded addition within the existing packages. The workflow takes ownership of code while the same people retain approval authority. The design preserves read boundaries, offline operation, deployment and validation outcomes. No breaking change, operational impact, severe consequence or irreversible action is planned. Block on any parity failure. Return to planning for any intended outcome change or material scope change. Breaking compatibility, changing operations or transferring authority requires at least Elevated with council, applicable specialists and synthesis. Severe or irreversible impact requires Critical with specialist review, explicit human approval before action and independent verification.",
+  "mitigation": "Compare both Python validators and CLI diagnostics and exits against the baseline, including withdrawals and retry history (AC-001–004, AC-012–015). Test moved, ambiguous and unreadable historical tickets, repository pins, retained revision containment, escaping links and missing objects with matching checkout bytes. Verify isolated local Git reads with no fetch, prompts or fallback (AC-005–011). Test editable, wheel and sdist-built wheel installs outside the checkout, including missing modules, contract failures, recovery and unrelated commands (AC-016–018). Run locked Ruff checks, strict mypy, the wheel build and locked pytest. Require implementer self-review and one fresh independent reviewer covering all criteria. After fixes, a separate fresh classifier must assess the final base-to-head diff before human merge approval. Retain stronger applicable requirements.",
+  "reviewRoute": "independent",
+  "requiredSpecialists": [],
+  "humanGates": [
+    "research-approval",
+    "plan-approval",
+    "merge-approval"
+  ]
+}

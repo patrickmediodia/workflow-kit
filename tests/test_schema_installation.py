@@ -440,12 +440,24 @@ def test_unavailable_zip_directory_precedes_ticket_reads(
     assert validate_planning(draft) == validate_ticket(draft) == ()
 
 
-@pytest.mark.parametrize("missing_contracts_only", [False, True])
+@pytest.mark.parametrize(
+    "module",
+    [
+        "",
+        "contracts",
+        "attempts",
+        "ticket_approvals",
+        "ticket_context",
+        "ticket_git",
+        "ticket_planning",
+    ],
+)
 def test_absent_workflow_modules_precede_ticket_reads(
-    draft: Path, monkeypatch: pytest.MonkeyPatch, missing_contracts_only: bool
+    draft: Path, monkeypatch: pytest.MonkeyPatch, module: str
 ) -> None:
-    """Normalize missing workflow package or module and allow a later repair."""
+    """Normalize a missing workflow module and allow a later repair."""
     prefix = "workflow_kit_software_development"
+    missing_module = f"{prefix}.{module}" if module else prefix
     ticket = draft / "ticket.json"
     original = ticket.read_bytes()
     ticket.write_bytes(b"invalid ticket")
@@ -461,21 +473,20 @@ def test_absent_workflow_modules_precede_ticket_reads(
                 raise ModuleNotFoundError(name=fullname)
             return None
 
-    if missing_contracts_only:
-        missing_module = f"{prefix}.contracts"
-        path = f"{prefix}/contracts.py"
-        reason = "installed workflow contract module is missing"
-    else:
-        missing_module = prefix
-        path = prefix
-        reason = "installed workflow package is missing"
     with monkeypatch.context() as patch:
-        patch.delitem(sys.modules, f"{prefix}.contracts")
-        if missing_contracts_only:
-            assert prefix in sys.modules
-        else:
-            patch.delitem(sys.modules, prefix)
+        for imported in tuple(sys.modules):
+            if imported.startswith(f"{prefix}.") or (
+                not module and imported == prefix
+            ):
+                patch.delitem(sys.modules, imported)
         patch.setattr(sys, "meta_path", [HideWorkflowModule(), *sys.meta_path])
+        if module:
+            path = f"{prefix}/{module}.py"
+            kind = "contract" if module == "contracts" else "policy"
+            reason = f"installed workflow {kind} module is missing"
+        else:
+            path = prefix
+            reason = "installed workflow package is missing"
         assert _broken_results(draft, monkeypatch) == (
             Diagnostic(path, "", reason),
         )
@@ -489,14 +500,15 @@ def test_absent_workflow_modules_precede_ticket_reads(
     assert validate_planning(draft) == validate_ticket(draft) == ()
 
 
+@pytest.mark.parametrize("module", ["contracts", "attempts"])
 def test_unrelated_missing_import_is_not_an_installation_diagnostic(
-    draft: Path, monkeypatch: pytest.MonkeyPatch
+    draft: Path, monkeypatch: pytest.MonkeyPatch, module: str
 ) -> None:
     """Keep a missing dependency distinct from absent workflow modules."""
     original_import = builtins.__import__
 
     def missing_dependency(name: str, *args: Any, **kwargs: Any) -> Any:
-        if name == "workflow_kit_software_development.contracts":
+        if name == f"workflow_kit_software_development.{module}":
             raise ModuleNotFoundError(name="another_dependency")
         return original_import(name, *args, **kwargs)
 

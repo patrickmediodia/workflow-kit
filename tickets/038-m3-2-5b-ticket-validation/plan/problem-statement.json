@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-m3-2-5b-ticket-validation",
+  "planRevision": 1,
+  "problem": "The engine mixes file and local Git operations with software development rules for identifying tickets, checking approvals and verifying evidence. Maintainers cannot reuse these operations in another workflow without bringing in v1 ticket rules.",
+  "objective": "Let maintainers reuse file reads confined to a supplied root and offline Git operations independently of ticket rules. Give the installed software development workflow ownership of v1 validation policy while preserving the public Python validators, CLI behavior and diagnostics for existing users, including when evidence is missing."
+}

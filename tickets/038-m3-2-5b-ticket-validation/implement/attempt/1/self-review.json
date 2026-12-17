@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-5b-ticket-validation",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "1cab8905886ffe8125bb319533e6fc7d5b9f980302b0c1bac853bc9b224541e1"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a28430-4260-7082-a10a-6da2a558fbcb",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-010, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-007, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-007, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-008, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-005, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-005, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-006, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-008",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-003, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-009",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-003, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-010",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-004, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-004, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-001, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-002, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-002, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-001, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-016",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-009, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-017",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-011, V-012 in the pinned implementation verification."
+    },
+    {
+      "criterionId": "AC-018",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ],
+      "reproduction": "See V-011, V-012 in the pinned implementation verification."
+    }
+  ],
+  "checks": [
+    "V-001",
+    "V-002",
+    "V-003",
+    "V-004",
+    "V-005",
+    "V-006",
+    "V-007",
+    "V-008",
+    "V-009",
+    "V-010",
+    "V-011"
+  ],
+  "findings": [],
+  "gaps": [
+    "Hosted CI remains pending on the eventual PR head.",
+    "Standard independent review and fresh final classification remain pending."
+  ]
+}

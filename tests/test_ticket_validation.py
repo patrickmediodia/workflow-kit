@@ -507,3 +507,125 @@ def test_planning_reports_multiple_link_errors_in_order(draft: Path) -> None:
     assert result.exit_code == 1
     assert result.stderr == "\n".join(expected) + "\n"
     assert _files(draft) == snapshot
+
+
+@pytest.mark.parametrize("candidate", ["valid", "invalid", "unreadable"])
+def test_pin_checks_all_historical_ticket_candidates(
+    tmp_path: Path, draft: Path, candidate: str
+) -> None:
+    """Keep ambiguity, schema-invalid and unreadable candidates distinct."""
+    _git(tmp_path, "init", "--quiet")
+    other = tmp_path / "other"
+    other.mkdir()
+    record = _read(draft / "ticket.json")
+    record["title"] += " alternate"
+    if candidate == "invalid":
+        record.pop("slug")
+    _write(other / "ticket.json", record)
+    _git(tmp_path, "add", ".")
+    _git(
+        tmp_path,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.org",
+        "commit",
+        "-qm",
+        "Snapshot ticket candidates",
+    )
+    commit = _git(tmp_path, "rev-parse", "HEAD")
+    if candidate == "unreadable":
+        oid = _git(tmp_path, "rev-parse", "HEAD:other/ticket.json")
+        (tmp_path / ".git" / "objects" / oid[:2] / oid[2:]).unlink()
+    ctx = TicketContext(draft)
+    citation = {"scope": "ticket", "path": "plan.md", "commit": commit}
+    result = ctx.pin("origin.json", "/pin", citation)
+    if candidate == "invalid":
+        assert result == (draft / "plan.md").read_bytes()
+        assert not ctx.diagnostics
+    else:
+        assert result is None
+        (diagnostic,) = ctx.diagnostics
+        assert (diagnostic.path, diagnostic.pointer) == ("origin.json", "/pin")
+        assert (
+            "is ambiguous"
+            if candidate == "valid"
+            else "historical ticket metadata 'other/ticket.json' is unavailable"
+        ) in diagnostic.message
+
+
+@pytest.mark.parametrize("object_type", ["commit", "tree", "blob", "path"])
+def test_missing_historical_object_never_uses_checkout(
+    tmp_path: Path, draft: Path, object_type: str
+) -> None:
+    """Fail a repository pin at its citation despite matching live bytes."""
+    _git(tmp_path, "init", "--quiet")
+    evidence = tmp_path / "evidence"
+    evidence.write_bytes(b"matching evidence")
+    _git(tmp_path, "add", "evidence" if object_type != "path" else "draft")
+    _git(
+        tmp_path,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.org",
+        "commit",
+        "-qm",
+        "Snapshot evidence",
+    )
+    commit = _git(tmp_path, "rev-parse", "HEAD")
+    if object_type != "path":
+        revision = {
+            "commit": "HEAD",
+            "tree": "HEAD^{tree}",
+            "blob": "HEAD:evidence",
+        }[object_type]
+        oid = _git(tmp_path, "rev-parse", revision)
+        (tmp_path / ".git" / "objects" / oid[:2] / oid[2:]).unlink()
+    ctx = TicketContext(draft)
+    citation = {"scope": "repository", "path": "evidence", "commit": commit}
+    assert ctx.pin("origin.json", "/pin", citation) is None
+    (diagnostic,) = ctx.diagnostics
+    assert (diagnostic.path, diagnostic.pointer) == ("origin.json", "/pin")
+    reason = {
+        "commit": f"local commit {commit} is unavailable",
+        "tree": f"tree for local commit {commit} is unavailable",
+        "blob": f"regular file 'evidence' is unavailable at {commit}",
+        "path": f"regular file 'evidence' is unavailable at {commit}",
+    }[object_type]
+    assert diagnostic.message == f"pinned file 'evidence': {reason}"
+
+
+@pytest.mark.parametrize("redirect_directory", [True, False])
+def test_retained_revision_must_not_follow_redirects(
+    draft: Path, redirect_directory: bool
+) -> None:
+    """Reject redirects even when their targets stay inside the ticket."""
+    revision = draft / "history/1"
+    revision.parent.mkdir()
+    (draft / "alternate").mkdir()
+    target = draft / "alternate/plan.md"
+    target.write_bytes(b"retained bytes")
+    if redirect_directory:
+        revision.symlink_to(target.parent, target_is_directory=True)
+    else:
+        revision.mkdir()
+        (revision / "plan.md").symlink_to(target)
+
+    ctx = TicketContext(draft)
+    ref = {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": sha256(target.read_bytes()).hexdigest(),
+    }
+    ctx.active_revision = 2
+    assert ctx.pin("origin.json", "/pin", ref, revision=1) is None
+    (diagnostic,) = ctx.diagnostics
+    assert str(diagnostic) == (
+        "origin.json#/pin: pinned file 'plan.md': "
+        + (
+            "'history/1' must be a retained directory"
+            if redirect_directory
+            else "path 'plan.md' escapes its root through a symlink"
+        )
+    )

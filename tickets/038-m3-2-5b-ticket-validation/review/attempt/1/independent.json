@@ -1,0 +1,546 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-5b-ticket-validation",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "1cab8905886ffe8125bb319533e6fc7d5b9f980302b0c1bac853bc9b224541e1"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a2843e-cbe4-7732-9682-bf25dc203fc7",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "independent",
+  "verdict": "approved",
+  "recommendation": "merge",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "pyproject.toml",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/attempts.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_planning.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/contracts.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/checks.json",
+          "sha256": "f97c1d85e5650e54addd3e4fbde1c494a54585965e643d84807e78dad0bfb9c8"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/self-review.json",
+          "sha256": "2fe226414c8728851a0d5893fef30a82519884ddd3f2aef12315882678031b62"
+        }
+      ],
+      "reproduction": "Compared approved base 5474d50749cb1cc1e7695b69e0c3b5baa01b2245 to reviewed source 2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65. Verified 5480dd8bd0ca35498bb5248858e5c4b7058607db adds attempt evidence and completed steps. The workflow owns schema, planning, approval, pin and attempt decisions. Engine contains generic readers, the adapter and the two approved re-exports. Compared all 17 v1 schema bytes, unchanged fixtures and the existing package mapping. Inspected the pristine pinned wheel for one policy implementation. Local Ruff, strict mypy and pytest passed with 533 tests."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_validation_matrix.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_planning.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Checked published issue basename failure and split check coverage. Ran both Python validators and the CLI over the same staged and malformed-link inputs on the approved base and reviewed source. Diagnostic tuples, order and reasons matched."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_approvals.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_attempts.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Verified the approval replay move against the base. Ran withdrawal before and after plan approval and revision-only versus rehashed reordered research tests. Revised-plan outcomes matched the baseline fixture comparison."
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/attempts.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_attempts.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_validation_matrix.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Compared the attempts module to the base. The import paths changed and attempt rules remained byte-for-byte equal. Ran the full attempts suite and the structural and semantic matrix, including failed check results, stale pins, skipped attempts, missing cited data, mixed providers, classification retries, route and publication binding."
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_git.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Ran historical root tests for moved tickets, malformed and schema-invalid candidates, duplicates and an unreadable candidate alongside a valid match. Inspected the workflow loop for every regular ticket.json including a root-level record and the zero-match diagnostic."
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/local_git.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_git.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/checks.json",
+          "sha256": "f97c1d85e5650e54addd3e4fbde1c494a54585965e643d84807e78dad0bfb9c8"
+        }
+      ],
+      "reproduction": "Ran repository-root resolution tests and individual missing-commit, missing-tree, missing-blob and missing-path cases with matching checkout bytes. Compared the new local Git calls against the baseline and inspected the ticket-scope resolution for the same failures with the additional required historical identity check."
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_validation_matrix.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/checks.json",
+          "sha256": "f97c1d85e5650e54addd3e4fbde1c494a54585965e643d84807e78dad0bfb9c8"
+        }
+      ],
+      "reproduction": "Ran retained-directory and escaped-link cases. Compared historical checkout bytes and changed retained bytes against the approved baseline. Inspected the equality check of the cited Git blob with the applicable retained revision."
+    },
+    {
+      "criterionId": "AC-008",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_files.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Read unrelated bytes and calculated a digest in a separate Python process with the ticket adapter, schemas and workflow imports blocked. The file tests verified sorted entries, alias cache reuse and fresh bytes in a new operation."
+    },
+    {
+      "criterionId": "AC-009",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_files.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_validation_matrix.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Ran invalid path, escaping link, directory, missing and unreadable input coverage. The generic reader checks resolved containment and the file mode before reading. The workflow retains required and optional diagnostics, and matrix output matched the base."
+    },
+    {
+      "criterionId": "AC-010",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/local_git.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_local_git.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Used the new Git reader from a nested checkout in a separate process with the ticket adapter and workflow imports blocked. Ran the real Git tests with executable, tab and newline byte paths, a symbolic link, a gitlink and a replaced commit."
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/local_git.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_local_git.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Ran short-ID, non-commit, missing worktree, missing Git and timeout checks. Compared the subprocess parameters against the baseline. The code strips inherited GIT_* values, disables all protocols, lazy fetch, replacements and terminal prompts, and preserves the 30-second timeout."
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_validation_matrix.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Compared both Python APIs against the approved base on nine lifecycle stages, 43 structural failures, 13 semantic failures, and additional malformed and changed-history inputs. Confirmed the Diagnostic class, exact path, pointer and message tuples, unchanged fixture bytes and command sentinel coverage."
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_validation_matrix.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Ran the public pre-render planning and full-validation tests. Confirmed full validation of later attempts is guarded by the full mode. Both API results matched baseline on the implementation, revised-plan and review-retry fixtures."
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/ticket_context.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/ticket_approvals.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Checked the old import paths and compared the moved check_pins method against the base. Ran positional, keyword and malformed binding, nested revision, recursion-depth and subclass-dispatch cases. The incidental Git helper change is recorded in F-001."
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_validation_matrix.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Compared CLI exits, stdout and ordered stderr against the approved base on all nine lifecycle stages, 43 structural failures, 13 semantic failures, duplicate JSON keys, changed retained history and missing command arguments."
+    },
+    {
+      "criterionId": "AC-016",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "pyproject.toml",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_validation_matrix.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/design.md",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Ran the locked suite covering editable, wheel and sdist-derived wheel installs. Outside the checkout, independently compared all three installations with the baseline using planning-only and review-retry inputs, duplicate keys and corrupted retained plan bytes. A separate wheel built from a pristine pinned archive confirmed the module and schema inventory. F-003 records the reused build directory behavior."
+    },
+    {
+      "criterionId": "AC-017",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/ticket_validation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/ticket_schemas.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/contracts.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_schema_installation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Ran package and individual missing-module cases, unreadable schema and archive cases, broken unused references and missing required formats through both validators and CLI. Ticket-open guards verified preflight ordering. Same-process repair succeeded, and unrelated missing imports propagated."
+    },
+    {
+      "criterionId": "AC-018",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_files.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_schema_installation.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_validation_matrix.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ],
+      "reproduction": "Independently compared status, next and graph outputs and exit codes byte-for-byte with complete workflow imports blocked and with the healthy schema and workflow loaded. The CLI state commands returned the same explicit state and diagram."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "criteriaIds": [
+        "AC-014"
+      ],
+      "description": "workflows/software-development/ticket_context.py:57 replaces the Git helper exposed through the compatibility class. On the base, TicketContext.git.root and TicketContext.git.has_commit(commit) worked directly. At the reviewed source the same expressions raise AttributeError and the equivalent methods are under .git.local. The approved compatibility cases cover the imports and check_pins, and the repository has no caller of these helper members. If they are intended as supported integration points, retain the old attributes on the compatibility surface and test those calls.",
+      "severity": "advisory",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_git.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/ticket_context.py",
+          "commit": "5474d50749cb1cc1e7695b69e0c3b5baa01b2245"
+        }
+      ]
+    },
+    {
+      "id": "F-002",
+      "criteriaIds": [
+        "AC-008",
+        "AC-010"
+      ],
+      "description": "tests/test_files.py:65 omits workflow_kit.ticket_validation and workflow_kit.ticket_schemas from its import blocker and imports the CLI before exercising the generic readers. A new dependency on either adapter would therefore evade this regression test. An independent clean-process probe blocked both adapters and the workflow and passed. Exercise the generic readers with those imports blocked before loading the CLI.",
+      "severity": "advisory",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_files.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ]
+    },
+    {
+      "id": "F-003",
+      "criteriaIds": [
+        "AC-001",
+        "AC-016"
+      ],
+      "description": "docs/design.md:40 documents clean release builds because setuptools can reuse staged package contents. A wheel built in the reused checkout included obsolete workflow_kit/attempts.py, ticket_git.py and ticket_planning.py alongside the new workflow-owned modules. The wheel built from a pristine archive of the reviewed source had the intended layout and all 17 unchanged schema files. Continue building release artifacts from a clean source tree.",
+      "severity": "advisory",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/design.md",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "pyproject.toml",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_validation_matrix.py",
+          "commit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "Hosted CI remains pending on the eventual PR head. This verdict covers the independent Standard review of the pinned source and leaves final classification, publication and the human merge gate pending."
+  ],
+  "metrics": {
+    "elapsedSeconds": 321.422,
+    "tokens": 1713906,
+    "costUsd": "unavailable"
+  }
+}

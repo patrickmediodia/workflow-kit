@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "publication": "published",
+  "id": "draft-m3-2-5b-ticket-validation",
+  "slug": "m3-2-5b-ticket-validation",
+  "title": "M3-2.5B · Separate ticket validation policy from reusable file and Git operations",
+  "planRevision": 1,
+  "workflow": "software-development",
+  "workflowVersion": 1,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "acceptance-criteria",
+    "technical-exploration",
+    "risk-assessment",
+    "technical-plan",
+    "plan-approval",
+    "implementation",
+    "self-review",
+    "dispatch-reviews"
+  ],
+  "decisions": [
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T12:42:29.695Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.md",
+          "sha256": "9e96e65595a672947b9834b3c144817c3691c0a0ec43f9c2b4bbba784d2d3003"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "f68c3d29d444924b8a25041033a90495f08e48c9ba6e2f98f596c6062e4d4950"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T13:24:26.106Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+        }
+      ]
+    },
+    {
+      "gate": "merge-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T15:25:55.235Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/independent.json",
+          "sha256": "24ed40b1d490a5cc73f2f91ab1f5cef2f23f7334b1acf254b8fb670bf6a6bc69"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/classification/1.json",
+          "sha256": "72cf27ddc318eb42480795b6064487dc12c9ba8cd161e073ed9268d3cf05c4b4"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/ci.json",
+          "sha256": "ce94a339f877640e121d7090db837db3c91028bf8312d0ddd2e97c4aa74f7292"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/publication.json",
+          "sha256": "e314ca2c6f0cb8731d5c9295de5f1ef7b4da5b9de618ca519034b595fe12bbc0"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/038-m3-2-5b-ticket-validation/review/attempt/1/human-overview.md",
+          "sha256": "14dfe206c876f6c6cca2e8833793a161282bcb33eb1d6cb3d6dc058852f750eb"
+        }
+      ],
+      "sourceCommit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
+    }
+  ],
+  "issue": {
+    "repository": "patrickmediodia/workflow-kit",
+    "number": 38,
+    "directory": "038-m3-2-5b-ticket-validation",
+    "draftId": "draft-m3-2-5b-ticket-validation",
+    "approvedPlanRevision": 1,
+    "approvedPlan": {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+    }
+  }
+}
