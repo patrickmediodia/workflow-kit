@@ -14,7 +14,7 @@ from workflow_kit.schema_registry import Diagnostic
 from workflow_kit.schema_registry import JsonError
 from workflow_kit.schema_registry import child_pointer
 from workflow_kit.schema_registry import strict_json
-from workflow_kit.ticket_git import LocalGit
+from workflow_kit.ticket_git import TicketGit
 from workflow_kit.ticket_schemas import schema_diagnostics
 
 # Used by attempt validation as well as planning validation.
@@ -55,7 +55,7 @@ class TicketContext:
     ) -> None:
         """Select a directory and open the v1 ticket record."""
         self.directory = directory.absolute()
-        self.git = LocalGit(self.directory)
+        self.git = TicketGit(self.directory)
         self.require_rendered = require_rendered
         self.diagnostics: set[Diagnostic] = set()
         self._files = ContainedFiles()
@@ -210,7 +210,7 @@ class TicketContext:
                     return None
                 return data
             if reference["scope"] == "repository":
-                root = self.git.root
+                root = self.git.local.root
                 if root is None:
                     raise ValueError("repository root is unavailable")
                 data = self._files.read(root, relative)
@@ -232,7 +232,7 @@ class TicketContext:
 
     def require_commit(self, path: str, pointer: str, commit: str) -> bool:
         """Check that a recorded source commit is available locally."""
-        if self.git.has_commit(commit):
+        if self.git.local.has_commit(commit):
             return True
         self.add(path, pointer, f"local commit {commit} is unavailable")
         return False
