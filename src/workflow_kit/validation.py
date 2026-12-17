@@ -90,9 +90,11 @@ def _version(value: object, field: str) -> int:
     return value
 
 
-def _steps(stages: object) -> tuple[Step, ...]:
+# TODO(#34): refactor existing validation control flow.
+def _steps(stages: object) -> tuple[Step, ...]:  # noqa: C901
     steps: dict[str, Step] = {}
-    for stage, body in _mapping(stages, "stages").items():
+    # TODO(#34): refactor existing nested validation.
+    for stage, body in _mapping(stages, "stages").items():  # noqa: PLR1702
         config = _mapping(body, stage, ("steps",))
         items = _mapping(config.get("steps"), f"{stage}.steps")
         if not items:
@@ -200,7 +202,8 @@ def _reject_constant(token: str) -> Never:
 
 def load_ticket(path: Path, workflow: Workflow) -> Ticket:
     """Load ticket state, raising ValidationError for inconsistent completions."""
-    try:
+    # TODO(#34): refactor existing nested validation.
+    try:  # noqa: PLR1702
         data = json.loads(
             path.read_text(encoding="utf-8"),
             object_pairs_hook=_unique_keys,

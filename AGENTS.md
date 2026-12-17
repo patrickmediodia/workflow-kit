@@ -28,6 +28,26 @@ Use four spaces, an 80-column formatting target, type annotations and
 Google-style docstrings. Use uv, Ruff, strict mypy and pytest when the
 toolchain is in place.
 
+## Coding standards
+
+- Use meaningful named constants for domain limits and policy values. Define
+  each shared key or status in one place using an enum, a literal type or a
+  named constant, as appropriate.
+- Read deployment-specific paths and hosts from configuration. Retrieve
+  credentials through the relevant configuration or secret provider.
+- Extract shared logic when the third genuine use confirms the same behavior.
+  Keep distinct behaviors separate when sharing would require mode flags.
+- Start with a direct function. Introduce a class, factory or registry once a
+  second real use needs that abstraction.
+- At entry points, accept external dependencies such as clients, root paths,
+  clocks and configuration as keyword-only inputs. Pass them as ordinary
+  parameters to the code that uses them, without an injection framework.
+  Pure functions take only their calculation inputs.
+- Use the locked Ruff format, Ruff lint and mypy checks in
+  [CI](.github/workflows/checks.yml) before handoff. The lint configuration
+  lives in [pyproject.toml](pyproject.toml). Give each targeted suppression
+  a reason and link a follow-up when it is temporary.
+
 ## Worker role assignments
 
 Use the OpenAI column by default. Use the Claude column only when Claude is

@@ -41,7 +41,8 @@ def _pin(ticket: Path, path: str) -> dict[str, str]:
     }
 
 
-def _diagnostic(
+# TODO(#34): refactor existing positional parameters.
+def _diagnostic(  # noqa: PLR0917
     ticket: Path,
     path: str,
     pointer: str,
@@ -257,7 +258,8 @@ def test_synthesis_requires_specialist_report(tmp_path: Path) -> None:
         ),
     ],
 )
-def test_synthesis_requires_separate_worker(
+# TODO(#34): refactor existing positional parameters.
+def test_synthesis_requires_separate_worker(  # noqa: PLR0917
     tmp_path: Path, worker_path: str, role: str, message: str
 ) -> None:
     """The implementation and the reports use workers separate from synthesis."""
@@ -303,7 +305,8 @@ def test_later_ci_preserves_frozen_review(tmp_path: Path) -> None:
         ),
     ],
 )
-def test_invalid_classification_retry(
+# TODO(#34): refactor existing positional parameters.
+def test_invalid_classification_retry(  # noqa: PLR0917
     tmp_path: Path,
     change: Callable[[dict[str, Any]], object],
     pointer: str,
@@ -418,7 +421,8 @@ def _refresh_evidence_pins(ticket: Path, path: str) -> None:
         ),
     ],
 )
-def test_independent_merge_checks_required_review_evidence(
+# TODO(#34): refactor existing positional parameters.
+def test_independent_merge_checks_required_review_evidence(  # noqa: PLR0917
     tmp_path: Path, path: str, outcome: str, message: str
 ) -> None:
     """A current review blocker prevents approval but remains valid evidence."""
@@ -642,7 +646,8 @@ def test_cited_ci_can_satisfy_a_frozen_pending_check(tmp_path: Path) -> None:
         ),
     ],
 )
-def test_council_merge_checks_required_review_evidence(
+# TODO(#34): refactor existing positional parameters.
+def test_council_merge_checks_required_review_evidence(  # noqa: PLR0917
     tmp_path: Path, name: str, outcome: str, message: str
 ) -> None:
     """Each required council input can prevent explicit merge approval."""

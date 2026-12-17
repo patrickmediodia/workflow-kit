@@ -111,7 +111,8 @@ class TicketContext:
                     self.check_pins(path, "", document)
         return self._records[key]
 
-    def check_pins(
+    # TODO(#34): refactor existing positional parameters.
+    def check_pins(  # noqa: PLR0917
         self,
         origin: str,
         pointer: str,

@@ -1,0 +1,22 @@
+{
+  "issue": 35,
+  "attempt": 1,
+  "planRevision": 1,
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "reviewedHead": "Implementation tree in the same commit as this report.",
+  "reviewer": "Implementation worker, OpenAI gpt-6.2-sol medium",
+  "verdict": "approved",
+  "findings": [],
+  "criteria": [
+    {"id": "AC1", "outcome": "pass", "evidence": "All four locked commands passed. Effective rule selection, preview scope and limits match the requested configuration."},
+    {"id": "AC2", "outcome": "pass", "evidence": "The six exemptions affect the same probe under tests/ and tests/nested/. Identical source, src/tests/ and tests_reference/ inputs report all six again."},
+    {"id": "AC3", "outcome": "pass", "evidence": "Documented disposable probes passed at the accepted thresholds and produced the exact expected diagnostic sets on failing inputs. Four extra keyword-only parameters were accepted."},
+    {"id": "AC4", "outcome": "pass", "evidence": "Coding standards cover shared names and constants, configuration, DRY, KISS, injected dependencies and locked handoff checks. pyproject.toml owns enforceable lint behavior."},
+    {"id": "AC5", "outcome": "pass", "evidence": "Signed precision inputs agree with the base both at the highest accepted exponent and at and beyond the first rejected exponent. AST comparison and 370 passing tests cover behavior preservation. The existing Git call has two justified suppressions, and the 41 remaining inline suppressions are paired with #34 TODOs. RUF100 reports no unused suppressions."}
+  ],
+  "verification": "tickets/035-enforce-python-lint/implement/attempt/1/verification.md",
+  "gaps": [
+    "Local execution verifies the same commands and lock as CI. GitHub runner execution awaits publication.",
+    "Example lint snippets exercise the requested rule boundaries and the six path exceptions. They do not exercise every rule in the newly enabled families. Full-suite runtime coverage remains the existing suite."
+  ]
+}
