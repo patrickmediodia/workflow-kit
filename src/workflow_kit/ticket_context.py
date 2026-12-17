@@ -6,6 +6,7 @@ from pathlib import PurePosixPath
 import re
 import stat
 from typing import Any
+from typing import NoReturn
 from typing import TypedDict
 from typing import Unpack
 
@@ -25,9 +26,9 @@ class _PinKeywords(TypedDict, total=False):
     revision: int | None
 
 
-def _pin_revision(
+def _raise_pin_argument_error(
     revisions: tuple[int | None, ...], *, keywords: _PinKeywords
-) -> int | None:
+) -> NoReturn:
     # Process keywords in call order before checking positional arity.
     for key in keywords:
         if key != "revision":
@@ -40,15 +41,11 @@ def _pin_revision(
                 "TicketContext.check_pins() got multiple values for "
                 "argument 'revision'"
             )
-    if not revisions:
-        return keywords.get("revision")
-    if len(revisions) != 1:
-        given = len(revisions) + 4
-        raise TypeError(
-            "TicketContext.check_pins() takes from 4 to 5 positional "
-            f"arguments but {given} were given"
-        )
-    return revisions[0]
+    given = len(revisions) + 4
+    raise TypeError(
+        "TicketContext.check_pins() takes from 4 to 5 positional "
+        f"arguments but {given} were given"
+    )
 
 
 class TicketContext:
@@ -158,8 +155,15 @@ class TicketContext:
         omitted revision and an explicit None both use the active plan
         unless the record selects a revision.
         """
-        selected_revision = _pin_revision(
-            positional_revision, keywords=keywords
+        # Resolve valid calls here so recursive traversal uses the same depth.
+        if len(positional_revision) + len(keywords) > 1 or (
+            keywords and "revision" not in keywords
+        ):
+            _raise_pin_argument_error(positional_revision, keywords=keywords)
+        selected_revision = (
+            positional_revision[0]
+            if positional_revision
+            else keywords.get("revision")
         )
         if isinstance(value, list):
             for i, item in enumerate(value):
@@ -167,7 +171,7 @@ class TicketContext:
                     origin,
                     child_pointer(pointer, i),
                     item,
-                    revision=selected_revision,
+                    selected_revision,
                 )
         if not isinstance(value, dict):
             return
@@ -189,9 +193,7 @@ class TicketContext:
             if key in {"sourceCommit", "baseCommit", "headCommit"}:
                 self.require_commit(origin, location, item)
             else:
-                self.check_pins(
-                    origin, location, item, revision=selected_revision
-                )
+                self.check_pins(origin, location, item, selected_revision)
 
     def plan_file(self, revision: int, path: str) -> str:
         """Locate a planning file in the active or retained revision."""

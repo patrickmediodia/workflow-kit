@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from typing import Any
 from unittest.mock import Mock
 
@@ -13,6 +14,7 @@ import pytest
 from typer.testing import CliRunner
 
 from workflow_kit.cli import app
+from workflow_kit.ticket_approvals import check_planning
 from workflow_kit.ticket_context import TicketContext
 from workflow_kit.ticket_validation import validate_planning
 from workflow_kit.ticket_validation import validate_ticket
@@ -342,6 +344,69 @@ def test_check_pins_accepts_legacy_revision_and_nested_binding(
         "origin.json#/0/a~1b/0: pinned file 'plan.md': SHA-256 does not match retained bytes"
     ]
     assert _files(draft) == snapshot
+
+
+@pytest.mark.parametrize("mode", ["omitted", "positional", "keyword"])
+def test_check_pins_preserves_recursion_depth(mode: str) -> None:
+    """A valid revision form consumes no extra frame at the recursion limit."""
+    script = """
+import sys
+from workflow_kit.ticket_context import TicketContext
+
+sys.setrecursionlimit(1000)
+ctx = object.__new__(TicketContext)
+value = 0
+for _ in range(998):
+    value = [value]
+match sys.argv[1]:
+    case "omitted":
+        ctx.check_pins("origin.json", "", value)
+    case "positional":
+        ctx.check_pins("origin.json", "", value, 2)
+    case "keyword":
+        ctx.check_pins("origin.json", "", value, revision=2)
+"""
+    subprocess.run([sys.executable, "-c", script, mode], check=True)
+
+
+def test_check_pins_dispatches_revision_positionally(
+    draft: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep list, dict and approval replay compatible with an override."""
+    calls: list[tuple[str, tuple[int | None, ...]]] = []
+
+    class LoggingContext(TicketContext):
+        def positional_check_pins(
+            self,
+            origin: str,
+            pointer: str,
+            value: object,
+            /,
+            *revisions: int | None,
+        ) -> None:
+            calls.append((pointer, revisions))
+            super().check_pins(origin, pointer, value, *revisions)
+
+    monkeypatch.setattr(
+        LoggingContext, "check_pins", LoggingContext.positional_check_pins
+    )
+    ctx = LoggingContext(draft)
+    ctx.check_pins("origin.json", "", [{"binding": {"planRevision": 2}}], 1)
+    assert calls == [
+        ("", (1,)),
+        ("/0", (1,)),
+        ("/0/binding", (2,)),
+        ("/0/binding/planRevision", (2,)),
+    ]
+
+    calls.clear()
+    ctx.ticket["decisions"] = [{"gate": "self-review", "planRevision": 1}]
+    check_planning(ctx)
+    assert calls[:3] == [
+        ("/decisions/0", (1,)),
+        ("/decisions/0/gate", (1,)),
+        ("/decisions/0/planRevision", (1,)),
+    ]
 
 
 _DUPLICATE_REVISION = (

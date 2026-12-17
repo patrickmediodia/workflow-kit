@@ -111,7 +111,7 @@ def _replay(
             revisions.add(revision)
         expected_path = _APPROVAL_INPUTS.get(gate)
         if expected_path is None:
-            ctx.check_pins("ticket.json", pointer, decision, revision=revision)
+            ctx.check_pins("ticket.json", pointer, decision, revision)
             continue
         pins = _approval_pins(
             ctx, pointer, decision, expected_path=expected_path
