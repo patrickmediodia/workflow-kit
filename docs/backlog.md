@@ -32,7 +32,8 @@ readable history. Git storage is acceptable.
 
 ## Harden local schema resolution and ZIP recovery
 
-Track these deferred regressions from [issue #31](https://github.com/patrickmediodia/workflow-kit/issues/31):
+The fixes for these three regressions from [issue #31](https://github.com/patrickmediodia/workflow-kit/issues/31)
+are in review in [PR #33](https://github.com/patrickmediodia/workflow-kit/pull/33). Record them as resolved after verifying the merge.
 
 - Preserve empty URI path segments during schema reference resolution. Use
   distinct local schemas for paths that differ only by an empty segment and
@@ -42,5 +43,6 @@ Track these deferred regressions from [issue #31](https://github.com/patrickmedi
 - Report an unavailable ZIP archive during initial resource lookup with a
   package-relative error before reading any ticket.
 
-Add URI conformance tests and exercise both ZIP cases with an installed
-package. Verify that validation succeeds again after restoring the archive.
+Include URI conformance tests and installed-package checks for both ZIP
+cases in the verification evidence. Confirm that validation succeeds
+again after restoring the archive.

@@ -76,5 +76,6 @@ session `01a28300-6962-7531-b310-cb4538fdcd82`.
 Implementation preparation worker verified as OpenAI `gpt-6.2-sol` at medium
 effort, session `01a28304-2a38-7851-8d0f-2db9b1421bf4`.
 
-The draft remains pending verification of the PR #33 merge. Keep M3-2.5A
-open and the schema regression entry pending until that verification.
+PR #33 is open. The roadmap leaves M3-2.5A open and the backlog records
+the three original URI and ZIP fixes as in review. Checking M3-2.5A and
+recording those fixes as resolved require verifying the merge.

@@ -59,7 +59,8 @@ The remaining work in M3 is next.
   [PR #28](https://github.com/patrickmediodia/workflow-kit/pull/28)
 - [ ] M3-2.5A · Package the workflow-owned schemas from their canonical
   source paths without tracked symlinks, including offline validation from
-  the installed package. [Issue #31](https://github.com/patrickmediodia/workflow-kit/issues/31)
+  the installed package. See [issue #31](https://github.com/patrickmediodia/workflow-kit/issues/31) and the
+  [open PR #33](https://github.com/patrickmediodia/workflow-kit/pull/33).
 - [ ] M3-2.5B · Separate reusable validation from workflow-owned validation
   policy and extract shared file and Git operations. Keep the public validation
   entry points stable. See the [original M3-2.5 research](../tickets/029-m325-research/research.md)
