@@ -238,6 +238,12 @@ implementation that review assessed.
 
 - `../../../docs/workflow.md#find-files-from-before-the-directory-move` · [Current target](../../../../../../docs/workflow.md#find-files-from-before-the-directory-move) · [Original target](https://github.com/patrickmediodia/workflow-kit/blob/11dd0d857e425dcab5728bd1c3b644c1b55719e3/docs/workflow.md#find-files-from-before-the-directory-move)
 
+### `tickets/040-review-overview-skill/plan/technical-exploration.md`
+
+[Record today](../../../../040-review-overview-skill/plan/technical-exploration.md) · [Original record](https://github.com/patrickmediodia/workflow-kit/blob/61492ab2bcab0ad97cc03bdd08d493adbf69123b/tickets/040-review-overview-skill/plan/technical-exploration.md)
+
+- `../../../skills/review-artifact/SKILL.md` · [Current target](../../../../../../skills/review-artifact/SKILL.md) · [Original target](https://github.com/patrickmediodia/workflow-kit/blob/61492ab2bcab0ad97cc03bdd08d493adbf69123b/skills/review-artifact/SKILL.md)
+
 ## Older broken links
 
 These paths were already unavailable before grouping.
@@ -252,3 +258,7 @@ These paths were already unavailable before grouping.
 - [Original record](https://github.com/patrickmediodia/workflow-kit/blob/11dd0d857e425dcab5728bd1c3b644c1b55719e3/tickets/042-m3-2-75-ticket-domains/history/1/plan/planning-handoff.md) cites `../research-approval.md`. [Current target](../../../research-approval.md)
 - [Original record](https://github.com/patrickmediodia/workflow-kit/blob/11dd0d857e425dcab5728bd1c3b644c1b55719e3/tickets/042-m3-2-75-ticket-domains/history/1/plan/research.md) cites `../../../docs/workflow.md#find-files-from-before-the-directory-move`. [Current target](../../../../../../docs/workflow.md#find-files-from-before-the-directory-move)
 - [Original record](https://github.com/patrickmediodia/workflow-kit/blob/11dd0d857e425dcab5728bd1c3b644c1b55719e3/tickets/042-m3-2-75-ticket-domains/history/1/plan/technical-exploration.md) cites `../research-approval.md`. [Current target](../../../research-approval.md)
+- [Original record](https://github.com/patrickmediodia/workflow-kit/blob/61492ab2bcab0ad97cc03bdd08d493adbf69123b/tickets/040-review-overview-skill/history/1/plan.md) cites `../../skills/review-artifact/SKILL.md`. [Current target](../../../../../../skills/review-artifact/SKILL.md)
+- [Original record](https://github.com/patrickmediodia/workflow-kit/blob/61492ab2bcab0ad97cc03bdd08d493adbf69123b/tickets/040-review-overview-skill/history/1/plan.md) cites `../../AGENTS.md#coding-standards`. [Current target](../../../../../../AGENTS.md#coding-standards)
+- [Original record](https://github.com/patrickmediodia/workflow-kit/blob/61492ab2bcab0ad97cc03bdd08d493adbf69123b/tickets/040-review-overview-skill/history/1/plan/technical-exploration.md) cites `../../../skills/review-artifact/SKILL.md`. [Current target](../../../../../../skills/review-artifact/SKILL.md)
+- [Original record](https://github.com/patrickmediodia/workflow-kit/blob/61492ab2bcab0ad97cc03bdd08d493adbf69123b/tickets/040-review-overview-skill/history/1/research-approval.md) cites `ticket.json`. [Current target](../../../../040-review-overview-skill/ticket.json)

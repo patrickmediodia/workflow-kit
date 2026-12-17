@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "11dd0d857e425dcab5728bd1c3b644c1b55719e3",
+  "sourceCommit": "61492ab2bcab0ad97cc03bdd08d493adbf69123b",
   "moves": [
     {
       "from": "tickets/001-document-workflow",
@@ -94,6 +94,16 @@
         {
           "path": "review/attempt/1/human-overview.md",
           "sha256": "14dfe206c876f6c6cca2e8833793a161282bcb33eb1d6cb3d6dc058852f750eb"
+        }
+      ]
+    },
+    {
+      "from": "tickets/040-review-overview-skill",
+      "to": "tickets/workflow/040-review-overview-skill",
+      "pins": [
+        {
+          "path": "review/attempt/3/human-overview.md",
+          "sha256": "2d53721797738bf7abacf586ef78d9549afb8ee35b53fd5ba2b913017011a500"
         }
       ]
     },
