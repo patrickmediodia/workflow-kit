@@ -1,0 +1,189 @@
+{
+  "issue": 31,
+  "pullRequest": 33,
+  "attempt": 5,
+  "role": "Independent council reviewer C",
+  "focus": "Diagnostic sorting and recovery, and preflight versus runtime validation.",
+  "reviewer": {
+    "identity": "/root/schema_council5c",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "session": "01a2836c-e4e7-7d31-84e4-1148b4ac6e48",
+    "turn": "01a2836c-e769-7671-9204-91e75386b2ed",
+    "verifiedFrom": "This session's live rollout session_meta and matching turn_context.",
+    "checkpointUtc": "2026-12-17T10:00:49.757108+00:00",
+    "elapsedSecondsAtCheckpoint": 368.229,
+    "tokenCheckpointUtc": "2026-12-17T09:59:29.625Z",
+    "reportedTokenUsageAtCheckpoint": {
+      "input_tokens": 1851831,
+      "cached_input_tokens": 1786674,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 10647,
+      "reasoning_output_tokens": 2932,
+      "total_tokens": 1862478
+    },
+    "tokenUsageBasis": "Reported cumulative session values for this fresh reviewer up to the recorded checkpoint.",
+    "finalTokenUsage": "unavailable",
+    "cost": "unavailable"
+  },
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "82f0cf937a2ac2a4412e68013cdd0acbdcd9430f",
+  "reviewedHead": "698ff340bdb7154d9f1f204b1f7ab2fdc301a2e4",
+  "reviewedTree": "bae3a303016469505bea3c892d04c03bddcf2383",
+  "deltaBase": "9fdb761e8db810130badb3851a8d107d58d32451",
+  "binding": {
+    "sourceIsolation": "Used a private git archive of the candidate. The published regression control used a separate git archive of the published revision with only the two frozen candidate test files overlaid. The oneOf comparison used each revision's real registry implementation without test overlays.",
+    "scope": "Reviewed the complete freeze and assessed all acceptance criteria, with substantive re-review of the URI corrections and lint integration.",
+    "inputSha256": {
+      "review/attempt/5/brief.md": "1be27ff546c4c075b507e0e9604dde8a1352a1071c729b7eb89c8a8968b700e9",
+      "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+      "implement/attempt/5/authorization.md": "d8464e2609fb17db5fecf33cd03d169eca16586a5bcd184eb72220aad1e3e121",
+      "implement/attempt/5/summary.json": "70ad91237b27c1567e020bfd8dc00766b6d6c1a0637c7c42cf08d9b4bc9733c6",
+      "implement/attempt/5/self-review.json": "6e71357acdd7a064ba5503004f74bee6cdd03431d6ab01604dcc378ab29bebf7",
+      "implement/attempt/5/integration.md": "d532f8d4d986f44671095c268af441e707ef5f18527069ea30ced97b3d2ea93e",
+      "review/attempt/3/synthesis.json": "9cc4e533d5e05f7653251581fc36dd05283c3ccc01536ec5c898f84305b92802",
+      "review/attempt/3/specialist-packaging.json": "957180c17044c3c11cc9d1b38913c3a57789e90bc1c1201e0cf602fc786a1f0a",
+      "review/attempt/4/synthesis.json": "1a50033575d0bd0cd09e634e96832022528509f5b352a1a7c4a9bc4eae377f39",
+      "review/attempt/4/specialist-packaging.json": "845b7297e8b5ec18e62c71dc014c53f3a2a91ff88a0f1d24eb03882134c24f65",
+      "tests/test_schema_registry.py": "3d57df09ac01f6aa94c7f4b8815aae0aba0eb0ec5fb8153d14a73450f5faab29",
+      "tests/test_schema_installation.py": "e03e1a8cef76e20cdcb3f4b114dcb74a44a346fa9db7ad8efd1b5b24f9d00e46"
+    },
+    "diffAndTrustedPolicySha256": {
+      "trustedToCandidate": "bc28a6a048d07b0731a7682208fedea63be6d5a53f6d9e73e311fa73c53f96ba",
+      "firstParentToCandidate": "10b344924a7921d6ee5530d16b4bf31ac8a3e0676ab45372194ea1efcbd5d4ee",
+      "publishedToUriCorrection": "2a729c17712a757c2e04fa10e4d7e9231e9fa3e46349e077a82dcd0308c63b80",
+      "trusted AGENTS.md": "6f0a3e5b6aeb9f6e833d9b6ff8aeabe7a2e5c887be9d5eb30d6d9eb1f2527420",
+      "trusted docs/workflow.md": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e"
+    }
+  },
+  "environment": "Linux x86_64, CPython 3.14.10, uv 0.13.12, Ruff 0.17.7, jsonschema 4.26.0 and referencing 0.37.0. Locked dependencies from the prepared offline cache.",
+  "checks": [
+    {
+      "command": "git diff --check 82f0cf93 698ff340",
+      "result": "pass"
+    },
+    {
+      "command": "uv sync --locked --python 3.14",
+      "result": "pass"
+    },
+    {
+      "command": "uv run --locked ruff format --check .",
+      "result": "88 files already formatted"
+    },
+    {
+      "command": "uv run --locked ruff check .",
+      "result": "pass"
+    },
+    {
+      "command": "uv run --locked ruff check --config lint.preview=true --select PLR1702 .",
+      "result": "pass"
+    },
+    {
+      "command": "uv run --locked python scripts/check_types.py",
+      "result": "27 files passed strict mypy"
+    },
+    {
+      "command": "uv build --wheel --python 3.14 --out-dir ../wheel",
+      "result": "pass; 37 unique archive entries, 17 exact schema files and unique IDs, 80 exact relative reference strings"
+    },
+    {
+      "command": "Run the brief's new and prior selectors together",
+      "result": "43 passed on the candidate. For the new selector, 18 failed and 10 controls passed against the published revision."
+    },
+    {
+      "command": "uv run --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py",
+      "result": "109 passed"
+    },
+    {
+      "command": "uv run --locked pytest -q",
+      "result": "478 passed in 60.24 seconds. The initial run inherited uv 0.13.6 in the wheel fixture subprocess and its offline build could not find the pinned setuptools version. Set the uv 0.13.12 directory first on PATH and reran the full suite successfully."
+    },
+    {
+      "command": "source/.venv/bin/python probe_diagnostics.py",
+      "result": "Two repeated API and CLI calls produced the same three sorted and escaped diagnostics. Guarded ticket file and socket access saw no calls. Same-process restoration recovered both APIs and silent CLI success. The probe expects source as its working directory."
+    },
+    {
+      "command": "Compare Python 3.14 ASTs of the six non-schema production modules changed by the merge",
+      "result": "Identical to the first parent. Trusted docs/workflow.md and all #35 ticket evidence are unchanged."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Independently matched every schema path and byte in a fresh direct wheel against trusted main. The wheel has 37 unique entries, including 17 exact schema files, 17 unique IDs and 80 relative references. Candidate Git has no tracked symlinks and the former mirrored source directory is empty. The lock, canonical schema tree and setuptools declarations match attempt 3 and the published revision. The full suite covered installed direct-wheel edit/retry.",
+      "reproduction": "Build the fresh wheel using the locked prepared toolchain. List Git modes and count archive paths. Compare each of the 17 schema entries with the trusted main blob. Compare the build-system and setuptools TOML subsections and the uv.lock and canonical schema trees.",
+      "gaps": "The symlink-disabled editable and unpacked sdist rebuild use the unchanged-scope evidence in the attested attempt-3 packaging report. Complete fresh installed coverage belongs to V-005."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "The attempt-3 packaging report records fresh editable processes observing a canonical ticket-schema edit and restoration while both prebuilt wheel installs keep their original behavior outside the checkout. Candidate preserves both package mappings, canonical tree, lock and the installed resource inventory. The later resource acquisition guard leaves the resolved directory unchanged on success.",
+      "reproduction": "Compare those mapped inputs at 733d451f, 9fdb761e and 698ff340, then inspect the hashed attempt-3 packaging report's editable edit, old-wheel isolation and restoration evidence.",
+      "gaps": "The edit-and-restore subprocess experiment is inherited for unchanged package mapping and will be replayed fresh in V-005."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "fail",
+      "evidence": "All paired scheme spelling and empty-authority corrections passed for both reference keywords, including separate and embedded targets, exact fragment controls and neighboring resources. Existing tests cover unrelated sets without ticket imports, static and dynamic fragments, unused targets, no sockets, formats, strict numbers and pointer escapes. A new ordinary schema test shows that the opaque resource key leaks through SchemaRegistry.check after successful preflight, violating the shared brief's no-private-key diagnostic check.",
+      "reproduction": "Use the selected paired cases in tests/test_schema_registry.py and run oneof-control.py against both revisions. See C3-A5-001.",
+      "gaps": "The reported diagnostic regression needs a correction and rerun. This review makes no claim about broader URI normalization outside the authorized correction and frozen checks."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "Both public APIs and the CLI ran through the complete installation fault suite, the mixed-case unused-reference repair and both ZIP regressions. A separate three-reference compound fault probe demonstrated repeated exact sorted relative diagnostics with escaped pointer segments before opening tickets, and same-process repair after restoring the copied schemas.",
+      "reproduction": "Run tests/test_schema_installation.py and probe_diagnostics.py. The latter inserts an unused non-schema pointer and two missing references in two copied schema resources and closes off ticket opens and sockets.",
+      "gaps": "The oneOf regression is a runtime diagnostic from a valid unrelated schema and does not reproduce as an installation preflight failure in the fixed inventory. Fresh three-mode installation fault checks belong to V-005."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "The full locked suite passed, including tests/test_ticket_validation.py, tests/test_validation_matrix.py and the installed wheel lifecycle. The installation tests cover status, next, graph and read-only explicit readiness through damage and recovery, silent success, clean stderr for failures and exit 2 for CLI usage. The prior reviewed set of 166 guarded #27 observations applies to the unchanged canonical schemas and CLI behavior. No #27 compatibility regression was demonstrated.",
+      "reproduction": "Run uv run --locked pytest -q with the pinned uv first on PATH. Check the updated mixed-case draft test, the missing-unused-schema readiness and recovery test and the wheel lifecycle. Compare the candidate production ASTs to verify that the lint integration preserves those call paths.",
+      "gaps": "The complete installed 166-observation comparison remains part of independent V-005. The reported oneOf output difference applies to an unrelated schema shape."
+    }
+  ],
+  "findings": [
+    {
+      "id": "C3-A5-001",
+      "title": "A public oneOf diagnostic exposes the registry's opaque URI",
+      "severity": "blocking",
+      "criteria": [
+        "AC-003"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:633-634,730",
+      "expected": "Use the public schema reference in the diagnostic, or describe the overlap without printing a private key.",
+      "actual": "Candidate reports that the string is valid in two branches and identifies the reference branch as {'$ref': 'urn:workflow-kit:66696c653a2f2f2f736368656d61732f746172676574'}. The published revision identifies that branch with the local URI 'file:///schemas/target'.",
+      "reason": "The URI fix writes its opaque key into the working schema. jsonschema's oneOf validator includes the representations of all successful schema branches in an error when at least two accept the instance. SchemaRegistry.check forwards the resulting message directly to its Diagnostic.",
+      "reproduction": [
+        "Create root file:///schemas/root with oneOf containing a relative $ref 'target' and a type string branch, plus a separate file:///schemas/target schema with type string.",
+        "Call SchemaRegistry.load and verify preflight succeeds with socket and DNS guards. Call check('root', 'data.json', 'x') and inspect the single diagnostic.",
+        "Run oneof-control.py once with the candidate imports and once with the published revision imports. Compare oneof-candidate.log and oneof-published.log."
+      ],
+      "suggestedValidation": "Add a focused overlapping oneOf regression that preserves the schema-level diagnostic and prevents opaque IDs from reaching public output. A diagnostic renderer can use the source schema or an explicit mapping rather than changing resource matching."
+    }
+  ],
+  "verdict": "changes requested",
+  "verdictReason": "The URI correction fixes both previously reported lookup defects, and the existing suites pass. The committed rewrite exposes opaque resource identifiers in a public runtime diagnostic, which the shared frozen brief explicitly requires assessing. A confirmed defect blocks approval under the trusted workflow.",
+  "remainingGates": "Further rework falls under the owner's bounded manual authorization and escalation decision. Independent V-005, hosted Ubuntu cold-cache checks, final risk classification, separate human review artifact and designated merge decision are pending outside this review.",
+  "artifactSha256": {
+    "locked.log": "302bcfa1147b604d06dc9d68da6fae7012603be221c11d7f84804a9c90fd3795",
+    "format.log": "0e8875b6c474ca3639d7a7112ea95c546141b46dca674c9c33d3e55821b32afe",
+    "lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "nesting.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "mypy.log": "843649a0230c7553c8b57e66c604afb1635f102a7f73c9dd914713d9f01fff0f",
+    "wheel.log": "6c2a8666c575d83057079ca0497c67d4e0f002c036b593337bf4752b5e59476b",
+    "focused.log": "bd02bfc2281b59a2ee917260b577768226e93dc0170c17525ccf3b95b56c6fdf",
+    "installation.log": "7e56a820fa71286be2a5f07a4bf7519d04eebeccfd56f1e41157eacd69ce6157",
+    "pytest-replay.log": "3a255ec65256cc423e1add572f5e99fe517765a5817043d2a430cab0c540e732",
+    "published-red.log": "c825bcd3408e1b1ffb85d67055eefeaa8f17b360b779763ff9f272b8df436b08",
+    "probe_diagnostics.py": "b5e4cccecaa55864d66d9ce7fba0f9452c0af497bc1bc2af3e28be52d143ccf6",
+    "probe-diagnostics.log": "fb7e7dbef439515a16c757f722691a1b26d641e04d8f4e5aa6a5e14c3e897d11",
+    "oneof-control.py": "a2181a04a6f96350dd2e18db5f7e0d8f592eaa38ac6ce9939f93928dd939bbb7",
+    "oneof-candidate.log": "379407c5a60dba83d6b4a0e5aef9c09579ee685f9fd5946680a4cd5a31096132",
+    "oneof-published.log": "cc46de87c917e4214b2a0bbfc93a6924efa02526265709ac6e789179047aa905"
+  }
+}

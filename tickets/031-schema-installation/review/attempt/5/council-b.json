@@ -1,0 +1,162 @@
+{
+  "issue": 31,
+  "pullRequest": 33,
+  "attempt": 5,
+  "role": "Independent council reviewer B",
+  "focus": "CI integration, installed packaging and compatibility. Each criterion evaluated against the shared brief.",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "82f0cf937a2ac2a4412e68013cdd0acbdcd9430f",
+  "deltaBase": "9fdb761e8db810130badb3851a8d107d58d32451",
+  "reviewedHead": "698ff340bdb7154d9f1f204b1f7ab2fdc301a2e4",
+  "reviewedTree": "bae3a303016469505bea3c892d04c03bddcf2383",
+  "inputSha256": {
+    "brief": "1be27ff546c4c075b507e0e9604dde8a1352a1071c729b7eb89c8a8968b700e9",
+    "trustedMainDiff": "bc28a6a048d07b0731a7682208fedea63be6d5a53f6d9e73e311fa73c53f96ba",
+    "firstParentIntegrationDiff": "10b344924a7921d6ee5530d16b4bf31ac8a3e0676ab45372194ea1efcbd5d4ee",
+    "publishedToUriCorrectionDiff": "2a729c17712a757c2e04fa10e4d7e9231e9fa3e46349e077a82dcd0308c63b80",
+    "trustedAgents": "6f0a3e5b6aeb9f6e833d9b6ff8aeabe7a2e5c887be9d5eb30d6d9eb1f2527420",
+    "trustedWorkflow": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e",
+    "attempt4Synthesis": "1a50033575d0bd0cd09e634e96832022528509f5b352a1a7c4a9bc4eae377f39",
+    "registryTests": "3d57df09ac01f6aa94c7f4b8815aae0aba0eb0ec5fb8153d14a73450f5faab29",
+    "installationTests": "e03e1a8cef76e20cdcb3f4b114dcb74a44a346fa9db7ad8efd1b5b24f9d00e46"
+  },
+  "verdict": "changes requested",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Attempt 3's packaging specialist and checked synthesis verified editable installation and both installed wheel routes. The project identity, setuptools build backend, explicit package mapping, lock and canonical schema tree are unchanged from its frozen head 733d451fbf9d6a369f4066ab9c96c83eadc07eb4. A fresh direct build in a symlink-disabled checkout independently produced 37 unique archive entries, all 17 exact canonical schema bytes matched trusted main, with 17 unique IDs and 80 relative references. The head tracks no symlinks.",
+      "reproduction": "Run inventory_probe.py with the independent frozen clone and the wheel after the locked offline build.",
+      "gaps": [
+        "The current full three-mode replay belongs to V-005."
+      ]
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Attempt 3's verified edits and restoration in fresh editable processes and isolation of earlier wheel processes are applicable to the unchanged package mapping, source paths, lock and inventory. The current wheel smoke also verifies both mapped packages import from its separate site's installed files outside the checkout.",
+      "reproduction": "Compare package mapping and schema and lock trees to attempt 3. Its packaging report records the edit and restore experiment.",
+      "gaps": [
+        "Fresh cross-mode canonical edit/restore belongs to V-005."
+      ]
+    },
+    {
+      "id": "AC-003",
+      "outcome": "fail",
+      "evidence": "The candidate passed both reference keywords for mixed-case schemes and explicit empty authorities, separate and embedded targets, neighbor and absent-target controls and exact static/dynamic fragments. The locked registry suite also passed pointer, formats, strict number, sorted diagnostic and no-network checks. Two matching oneOf branches expose private working URNs in a public Diagnostic on the candidate. The exact published revision reports the caller-facing HTTPS URI for the same case.",
+      "reproduction": "Run diagnostic_probe.py with the new wheel over locked runtime dependencies. Then use only the exact 9fdb761 archive's src directory on PYTHONPATH for the same script and dependencies.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "Locked installation tests passed all 35 cases. This includes exact sorted relative package failures before ticket content via both APIs and CLI, repair and retry, the attempt 4 ZIP directory and member regressions and both mixed-case unused-reference fixtures. The fresh separate wheel emitted the exact missing unused synthesis diagnostic through both APIs and installed executable in the presence of invalid ticket bytes and then recovered. The new oneOf finding is a record diagnostic for an unrelated otherwise valid registry. The canonical v1 oneOf branches contain required property declarations and no rewritten references.",
+      "reproduction": "Run tests/test_schema_installation.py and installed_smoke.py against the independently installed wheel.",
+      "gaps": [
+        "The independent three-mode repetition is V-005."
+      ]
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "All 478 locked tests passed, including ticket validation and the validation matrix. The complete unchanged attempt 4 healthy compatibility capture reported 166 guarded observations matching #27. The fresh wheel passed both APIs, silent success, exact stderr and exit 1 on installation failure, exit 2 for missing CLI argument, equal status, next, graph and readiness during the fault, and recovery including the copied mixed-case synthesis fixture. The matching canonical oneOf contains only required-key lists, and the new generic diagnostic issue has no observed impact on the fixed schemas.",
+      "reproduction": "Run the locked pytest suite and installed_smoke.py from the independent outside directory with the checked direct wheel and locked runtime dependencies.",
+      "gaps": [
+        "Fresh full installed #27 comparison with real historical pins and all modes remains the separate V-005 run."
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "C2-A5-001",
+      "criterion": "AC-003",
+      "priority": "blocking",
+      "location": "src/workflow_kit/schema_registry.py:630 and src/workflow_kit/schema_registry.py:725",
+      "summary": "A public validation diagnostic renders private URI lookup keys when two oneOf branches containing references both match. The new opaque lookup representation escapes the resolver boundary.",
+      "reproduction": [
+        "Under an unrelated 2020-12 root at https://schemas.example.test/root define $defs/number as type number and $defs/integer as type integer. Set oneOf to two references, #/$defs/number and #/$defs/integer.",
+        "Load the single schema through SchemaRegistry.load. Preflight succeeds. Check numeric record 1.5 and verify success because only one branch matches. Check 1 and observe the expected oneOf rejection.",
+        "The candidate's Diagnostic.message includes two urn:workflow-kit:68747470733a2f2f... references. With the same Python 3.14.10 and locked jsonschema and referencing dependencies, the exact 9fdb761 engine emits the two HTTPS references instead."
+      ],
+      "cause": "_resolve_schema_references replaces the working $ref values with encoded URNs. jsonschema embeds the two matching subschema dictionaries in the oneOf message. SchemaRegistry.check passes that rendered message through to the caller.",
+      "requiredOutcome": "Keep URI rewrites private in instance diagnostics while preserving a useful oneOf explanation and the current registry selection. Recheck both the generic example and #27 compatibility."
+    }
+  ],
+  "checks": [
+    {
+      "name": "Input binding",
+      "outcome": "pass",
+      "evidence": "Recomputed all common brief SHA-256 values, verified approved plan and the candidate's tree and both parents, diffed the authorized delta and full scope and ran git diff --check against trusted main and the first parent."
+    },
+    {
+      "name": "CI integration and installed build",
+      "outcome": "pass",
+      "evidence": "Static review confirmed four unchanged names, the ten-minute timeout, Ubuntu 26.04, locked sync, setup-uv 0.13.12 without a restored cache, and a pytest-only builder prime. Replayed frozen checkout checks with the prepared local offline cache on Fedora 42 x86_64, CPython 3.14.10, uv 0.13.12 and referencing 0.37.0. Direct wheel built successfully from a symlink-disabled clone."
+    },
+    {
+      "name": "Lint and strict types",
+      "outcome": "pass",
+      "evidence": "Ruff format passed for 88 files. Ruff lint and PLR1702 preview lint passed. The mapped strict mypy script checked 27 sources. A deliberate int/str assignment in the actual mapped contracts.py in a disposable archive failed with [assignment] at workflow_kit_software_development/contracts.py:71. The six other production modules edited in first-parent lint integration retained identical Python ASTs."
+    },
+    {
+      "name": "URI and ZIP regression selection",
+      "outcome": "pass",
+      "evidence": "43 passed, 66 deselected, in 3.51s in the two focused files. Prior published failures are retained in the attempt-5 implementation and integration evidence. Independently replayed the new diagnostic probe against both source revisions."
+    },
+    {
+      "name": "Locked full suite",
+      "outcome": "pass",
+      "evidence": "478 passed in 64.33s."
+    },
+    {
+      "name": "Separate wheel CLI",
+      "outcome": "pass",
+      "evidence": "Installed wheel with --no-deps over separately locked runtime dependencies. Both import origins were in the separate environment site-packages. Executed from a copied fixture directory outside the checkout. Python API smoke blocked socket access. Committed installation tests guard sockets and ticket reads."
+    }
+  ],
+  "pendingReleaseGates": [
+    "Independent current V-005 with all install modes and guarded historical parity",
+    "All four hosted Ubuntu 26.04 jobs for the frozen PR change from a cold cache",
+    "Current specialist verdicts and independent synthesis",
+    "Fresh independent final risk classification",
+    "Separate human review artifact and designated human merge decision"
+  ],
+  "reviewer": {
+    "session": "01a2836c-5d19-7202-b255-66de2143df38",
+    "startedUtc": "2026-12-17T09:54:06.772Z",
+    "provider": "openai",
+    "turn": "01a2836c-6022-7622-8992-c42606e90a3e",
+    "model": "gpt-6.2-sol",
+    "reasoningEffort": "high",
+    "finalizedUtc": "2026-12-17T09:58:28.306539+00:00",
+    "elapsedSeconds": 261.535,
+    "settingsVerification": "Host verified the dispatch settings. Read this session rollout session_meta and active turn_context to confirm.",
+    "reportedTokens": {
+      "source": "Cumulative session checkpoint during report finalization. Final per-turn usage is unavailable.",
+      "checkpointUtc": "2026-12-17T09:57:29.839Z",
+      "usage": {
+        "input_tokens": 1091423,
+        "cached_input_tokens": 1023385,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 8062,
+        "reasoning_output_tokens": 1326,
+        "total_tokens": 1099485
+      }
+    },
+    "cost": "unavailable"
+  },
+  "evidenceSha256": {
+    "diagnostic_probe.py": "f1e52665c2699000d61b7beaa0d918c54208e2c4a6ce02f2060ce8d08626a341",
+    "diagnostic-candidate.log": "aec24d5332bee7061ef966b669076ccc0601f81ac5ac307cd1d50b39e62cd6eb",
+    "diagnostic-published.log": "b0378da973e3dfb5eec765b30038720f73a19d3af86fce847260a72cf99918d7",
+    "inventory_probe.py": "2aa85d591dc7a41fa3221d4ed565b4e070f7812011c58f21c7eb972c144b3a36",
+    "inventory_probe.log": "71a26ac42f9225c20415be27d1891aa593db5ac8f0809f1b29e537c8597ea9c3",
+    "wheel.log": "79d0a04208df829107c13f1b53485626fd1d99d4d3aa1f24fb0fe5cf08f818cd",
+    "pytest.log": "682b9e2fef16ca0635de5c66582bd126a08f9befd01e6cbdb1a26abbcd0a978c",
+    "install.log": "69cbb561ba58eb18e71fa54b4b07e3dfba313592eeea21dfb7820cd9c97d7700",
+    "outside/installed_smoke.py": "786dfc17491c79ee46dcc897baa5da86a9dc53ba640e4e5485b4e7e22216e913",
+    "installed_smoke.log": "2d796e55d4f46e980ddb0dfa4bb475962383f4946b9ab6b93741c68e46aedacb",
+    "type-probe.log": "39519e7887b7ab77f30d5c68042e6d8aa1a3373a6140dbfade8a7ecf88ea5f05"
+  }
+}

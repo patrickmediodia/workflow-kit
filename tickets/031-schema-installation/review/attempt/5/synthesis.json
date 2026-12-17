@@ -1,0 +1,215 @@
+{
+  "issue": 31,
+  "pullRequest": 33,
+  "attempt": 5,
+  "role": "Independent synthesis",
+  "synthesizer": {
+    "session": "01a28371-3650-7b62-9a37-f79f75dacdef",
+    "turn": "01a28371-38a7-7b70-930c-9274f772e8f9",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "verifiedFrom": "Live session_meta and turn_context",
+    "startUtc": "2026-12-17T09:59:25.948Z",
+    "checkpointUtc": "2026-12-17T10:02:12.792884+00:00",
+    "elapsedSecondsAtCheckpoint": 166.844884,
+    "tokenCheckpointUtc": "2026-12-17T10:01:32.309Z",
+    "tokenUsageAtCheckpoint": {
+      "input_tokens": 620816,
+      "cached_input_tokens": 591777,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3549,
+      "reasoning_output_tokens": 110,
+      "total_tokens": 624365
+    },
+    "cost": "unavailable",
+    "finalUsage": "unavailable"
+  },
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "82f0cf937a2ac2a4412e68013cdd0acbdcd9430f",
+  "reviewedHead": "698ff340bdb7154d9f1f204b1f7ab2fdc301a2e4",
+  "reviewedTree": "bae3a303016469505bea3c892d04c03bddcf2383",
+  "deltaBase": "9fdb761e8db810130badb3851a8d107d58d32451",
+  "uriCorrection": "e5355ea1d89d251904fd6589cf24462e266c545c",
+  "firstParent": "0fbc027d8e9b8929bf71f2486b7f4d190a38e03d",
+  "evidenceCommit": "c9d0aca94e76676f5df9188d095a861640a2916b",
+  "inputSha256": {
+    "plan.md": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "implement/attempt/5/authorization.md": "d8464e2609fb17db5fecf33cd03d169eca16586a5bcd184eb72220aad1e3e121",
+    "implement/attempt/5/integration.md": "d532f8d4d986f44671095c268af441e707ef5f18527069ea30ced97b3d2ea93e",
+    "implement/attempt/5/self-review.json": "6e71357acdd7a064ba5503004f74bee6cdd03431d6ab01604dcc378ab29bebf7",
+    "implement/attempt/5/summary.json": "70ad91237b27c1567e020bfd8dc00766b6d6c1a0637c7c42cf08d9b4bc9733c6",
+    "review/attempt/4/synthesis.json": "1a50033575d0bd0cd09e634e96832022528509f5b352a1a7c4a9bc4eae377f39",
+    "review/attempt/4/escalation.md": "4e9a18910f26c05d02ba83f3ac6d24b676ec81468ea4190409c3cb3c7c206f11",
+    "review/attempt/5/brief.md": "1be27ff546c4c075b507e0e9604dde8a1352a1071c729b7eb89c8a8968b700e9",
+    "review/attempt/3/synthesis.json": "9cc4e533d5e05f7653251581fc36dd05283c3ccc01536ec5c898f84305b92802",
+    "review/attempt/3/specialist-packaging.json": "957180c17044c3c11cc9d1b38913c3a57789e90bc1c1201e0cf602fc786a1f0a",
+    "review/attempt/4/specialist-packaging.json": "845b7297e8b5ec18e62c71dc014c53f3a2a91ff88a0f1d24eb03882134c24f65",
+    "fullTrustedDiff": "bc28a6a048d07b0731a7682208fedea63be6d5a53f6d9e73e311fa73c53f96ba",
+    "firstParentIntegrationDiff": "10b344924a7921d6ee5530d16b4bf31ac8a3e0676ab45372194ea1efcbd5d4ee",
+    "publishedToUriCorrectionDiff": "2a729c17712a757c2e04fa10e4d7e9231e9fa3e46349e077a82dcd0308c63b80",
+    "trusted:AGENTS.md": "6f0a3e5b6aeb9f6e833d9b6ff8aeabe7a2e5c887be9d5eb30d6d9eb1f2527420",
+    "trusted:docs/workflow.md": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e",
+    "candidate:tests/test_schema_registry.py": "3d57df09ac01f6aa94c7f4b8815aae0aba0eb0ec5fb8153d14a73450f5faab29",
+    "candidate:tests/test_schema_installation.py": "e03e1a8cef76e20cdcb3f4b114dcb74a44a346fa9db7ad8efd1b5b24f9d00e46"
+  },
+  "reports": [
+    {
+      "path": "council-a.json",
+      "sha256": "c45d0f2a46d05c5c04accfee6fe71473a92628b324ba432030683306ef71524a",
+      "role": "Independent council reviewer 1",
+      "reviewer": {
+        "session": "01a2836c-33c5-7213-a1bc-4bb901213258",
+        "turn": "01a2836c-368f-7fd1-98b2-b35cfd40f2a7",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "high",
+        "verifiedFrom": "This reviewer's live rollout session_meta and active turn_context. The coordinating session independently confirmed those settings.",
+        "metrics": {
+          "startedUtc": "2026-12-17T09:53:57.469Z",
+          "reportCheckpointUtc": "2026-12-17T09:59:02.302157+00:00",
+          "elapsedSecondsAtReportCheckpoint": 304.833,
+          "tokenCheckpointUtc": "2026-12-17T09:57:43.857Z",
+          "reportedCumulativeSessionTokenUsageAtCheckpoint": {
+            "input_tokens": 1572423,
+            "cached_input_tokens": 1497876,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 8502,
+            "reasoning_output_tokens": 1485,
+            "total_tokens": 1580925
+          },
+          "finalTurnTokenUsage": "unavailable",
+          "cost": "unavailable"
+        }
+      },
+      "verdict": "changes requested"
+    },
+    {
+      "path": "council-b.json",
+      "sha256": "aa68489c73340d3e4c63080a6c204ce3c4f8f7f13a485e3a41d9457c5e44e7d1",
+      "role": "Independent council reviewer B",
+      "reviewer": {
+        "session": "01a2836c-5d19-7202-b255-66de2143df38",
+        "startedUtc": "2026-12-17T09:54:06.772Z",
+        "provider": "openai",
+        "turn": "01a2836c-6022-7622-8992-c42606e90a3e",
+        "model": "gpt-6.2-sol",
+        "reasoningEffort": "high",
+        "finalizedUtc": "2026-12-17T09:58:28.306539+00:00",
+        "elapsedSeconds": 261.535,
+        "settingsVerification": "Host verified the dispatch settings. Read this session rollout session_meta and active turn_context to confirm.",
+        "reportedTokens": {
+          "source": "Cumulative session checkpoint during report finalization. Final per-turn usage is unavailable.",
+          "checkpointUtc": "2026-12-17T09:57:29.839Z",
+          "usage": {
+            "input_tokens": 1091423,
+            "cached_input_tokens": 1023385,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 8062,
+            "reasoning_output_tokens": 1326,
+            "total_tokens": 1099485
+          }
+        },
+        "cost": "unavailable"
+      },
+      "verdict": "changes requested"
+    },
+    {
+      "path": "council-c.json",
+      "sha256": "2b5e75879509bd64a9a8f77f1ef00f6a8af1c51c36a68948a85400ea175264b1",
+      "role": "Independent council reviewer C",
+      "reviewer": {
+        "identity": "/root/schema_council5c",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "high",
+        "session": "01a2836c-e4e7-7d31-84e4-1148b4ac6e48",
+        "turn": "01a2836c-e769-7671-9204-91e75386b2ed",
+        "verifiedFrom": "This session's live rollout session_meta and matching turn_context.",
+        "checkpointUtc": "2026-12-17T10:00:49.757108+00:00",
+        "elapsedSecondsAtCheckpoint": 368.229,
+        "tokenCheckpointUtc": "2026-12-17T09:59:29.625Z",
+        "reportedTokenUsageAtCheckpoint": {
+          "input_tokens": 1851831,
+          "cached_input_tokens": 1786674,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 10647,
+          "reasoning_output_tokens": 2932,
+          "total_tokens": 1862478
+        },
+        "tokenUsageBasis": "Reported cumulative session values for this fresh reviewer up to the recorded checkpoint.",
+        "finalTokenUsage": "unavailable",
+        "cost": "unavailable"
+      },
+      "verdict": "changes requested"
+    }
+  ],
+  "binding": [
+    "Recomputed the three diff digests, trusted policies, candidate test digests and plan. The evidence commit adds only the integration record and review brief to the candidate. Ticket paths are relative to tickets/031-schema-installation at that commit. Report paths are relative to this synthesis.",
+    "Verified all three original reports against the shared brief, revisions, tree, plan, policy and test hashes. Each covers all five criteria. Distinct session_meta and active turn_context records confirm OpenAI gpt-6.2-sol high for all three. Metrics preserve individual checkpoints and unavailable fields."
+  ],
+  "checks": [
+    "See brief.md, ../../../implement/attempt/5/integration.md and the three original reports for commands and gaps. The implementation recorded 478 passing tests, strict typing, lint, formatting and a direct wheel build.",
+    "Independently ran the two frozen test modules with the combined selectors in brief.md using the prepared candidate environment and pytest with cache disabled. 43 passed, 66 deselected in 2.37 seconds. The published comparison in the integration record and council C has 18 failures and 10 passing controls on the 28 new cases."
+  ],
+  "previousFindings": "C1-A4-001 and C2-A4-001/C3-A4-001 resolved for the reviewed mixed-case schemes and empty file authorities. Both reference keywords, local resource identity, fragments, absent targets and the copied inventory pass. Earlier URI and ZIP regressions remain green.",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Direct wheel has 37 distinct entries, 17 exact schemas and 80 relative references. No tracked symlinks. Prior attempt 3 editable and sdist rebuild evidence applies to unchanged mapping, lock and inventory. Fresh V-005 pending."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Prior edit, restore and wheel isolation checks apply to unchanged source mapping. The pyproject delta from the published revision only changes lint configuration. Fresh V-005 pending."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "fail",
+      "evidence": "Reference selection passes the targeted corrections. All three reviewers and synthesis reproduce private resource identifiers in public diagnostics, contrary to the explicit AC-003 probe in brief.md."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "Both APIs and CLI pass installation fault, preflight, sorted diagnostic and recovery checks including the copied mixed-case fixture and ZIP regressions. The shipped common.schema.json oneOf branches contain only required lists."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "Locked compatibility, CLI and readiness checks pass. No demonstrated #27 regression. The prior 166 guarded observations remain historical evidence pending V-005."
+    }
+  ],
+  "findings": [
+    {
+      "sources": [
+        "C1-A5-001",
+        "C2-A5-001",
+        "C3-A5-001"
+      ],
+      "criteria": [
+        "AC-003"
+      ],
+      "disposition": "confirmed, blocking",
+      "title": "Overlapping oneOf branches expose internal URI keys",
+      "location": "src/workflow_kit/schema_registry.py:499-506,584,633-634,725-734",
+      "cause": "The working schema uses encoded IDs and references for exact local lookup. jsonschema includes matching branch dictionaries in the overlap message and check forwards that text. Validation correctly rejects the overlap.",
+      "scope": "A used one pointer reference, B two pointer references and C a separate file URI. All reproduce the same rendering defect. No evidence of fetching or a shipped v1 output change.",
+      "reproduction": [
+        "Use git archive REV src in separate directories for deltaBase, uriCorrection and reviewedHead. Run each in a separate CPython 3.14.10 process with its src first on PYTHONPATH. Verify the imported module path. Use jsonschema 4.26.0 and referencing 0.37.0. Deny socket creation, connection and DNS.",
+        "Write root.schema.json and child.schema.json with Draft 2020-12 declarations and $id equal to https://schemas.example.invalid/ plus the filename. Child has type number. Root has oneOf [{\"$ref\":\"child.schema.json\"},{\"type\":\"integer\"}]. Repeat with $dynamicRef.",
+        "Load with SchemaRegistry.load(directory, expected, ()) mapping each short name to (filename, ID). Preflight succeeds. check(\"root\", \"record.json\", 1.5) returns (). For 1 all versions return one oneOf error at the empty pointer. Published prints https://schemas.example.invalid/child.schema.json. Both the pre-merge URI correction and candidate print urn:workflow-kit: followed by the hexadecimal UTF-8 bytes of that URI for both keywords."
+      ],
+      "proposedFix": "If authorized, keep lookup unchanged. At diagnostic construction, render overlapping oneOf branches with rewritten references using public branch information or a stable multiple-match explanation. Preserve unaffected #27 messages, paths, pointers and caller literals. Avoid global text replacement. Test both keywords, local pointers and separate resources, single matches, no matches and overlaps."
+    }
+  ],
+  "verdict": "changes requested",
+  "dissent": "None. All three agree on every criterion and the same blocker.",
+  "decision": "0/3 council approvals. Packaging and offline validation specialist verdicts are both pending. Earlier approvals do not transfer. The automatic limit was reached at attempt 3 and the single manual correction in ../../../implement/attempt/5/authorization.md is exhausted. Escalate to the owner. Keep draft PR #33 open.",
+  "nextSteps": [
+    "Await owner decision before rework or reclassification. See escalation.md.",
+    "Any revised candidate requires refreshed affected checks and reviews, all three council and both specialist approvals, independent V-005, four current hosted Ubuntu 26.04 cold-cache jobs, independent final risk classification against the full trusted diff, a separate human review artifact and designated human merge approval. Hosted status is tracked separately."
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "issue": 31,
+  "attempt": 5,
+  "role": "Independent council reviewer 1",
+  "reviewer": {
+    "session": "01a2836c-33c5-7213-a1bc-4bb901213258",
+    "turn": "01a2836c-368f-7fd1-98b2-b35cfd40f2a7",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verifiedFrom": "This reviewer's live rollout session_meta and active turn_context. The coordinating session independently confirmed those settings.",
+    "metrics": {
+      "startedUtc": "2026-12-17T09:53:57.469Z",
+      "reportCheckpointUtc": "2026-12-17T09:59:02.302157+00:00",
+      "elapsedSecondsAtReportCheckpoint": 304.833,
+      "tokenCheckpointUtc": "2026-12-17T09:57:43.857Z",
+      "reportedCumulativeSessionTokenUsageAtCheckpoint": {
+        "input_tokens": 1572423,
+        "cached_input_tokens": 1497876,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 8502,
+        "reasoning_output_tokens": 1485,
+        "total_tokens": 1580925
+      },
+      "finalTurnTokenUsage": "unavailable",
+      "cost": "unavailable"
+    }
+  },
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "82f0cf937a2ac2a4412e68013cdd0acbdcd9430f",
+  "deltaBase": "9fdb761e8db810130badb3851a8d107d58d32451",
+  "reviewedHead": "698ff340bdb7154d9f1f204b1f7ab2fdc301a2e4",
+  "reviewedTree": "bae3a303016469505bea3c892d04c03bddcf2383",
+  "frozenDeltaSha256": "bc28a6a048d07b0731a7682208fedea63be6d5a53f6d9e73e311fa73c53f96ba",
+  "binding": "Verified the trusted-main diff, first-parent integration diff, published-to-URI-fix diff and both candidate test blobs against the frozen brief. Independently compared the published revision to the final candidate, including the merged lint integration. The registry URI behavior and the lint integration were reviewed substantively. The complete criteria also draw on scoped unchanged evidence where indicated. This report remained private through finalization.",
+  "inputSha256": {
+    "review/attempt/5/brief.md": "1be27ff546c4c075b507e0e9604dde8a1352a1071c729b7eb89c8a8968b700e9",
+    "plan.md": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "implement/attempt/5/authorization.md": "d8464e2609fb17db5fecf33cd03d169eca16586a5bcd184eb72220aad1e3e121",
+    "implement/attempt/5/summary.json": "70ad91237b27c1567e020bfd8dc00766b6d6c1a0637c7c42cf08d9b4bc9733c6",
+    "implement/attempt/5/self-review.json": "6e71357acdd7a064ba5503004f74bee6cdd03431d6ab01604dcc378ab29bebf7",
+    "implement/attempt/5/integration.md": "d532f8d4d986f44671095c268af441e707ef5f18527069ea30ced97b3d2ea93e",
+    "review/attempt/3/synthesis.json": "9cc4e533d5e05f7653251581fc36dd05283c3ccc01536ec5c898f84305b92802",
+    "review/attempt/4/synthesis.json": "1a50033575d0bd0cd09e634e96832022528509f5b352a1a7c4a9bc4eae377f39",
+    "fullTrustedDiff": "bc28a6a048d07b0731a7682208fedea63be6d5a53f6d9e73e311fa73c53f96ba",
+    "firstParentIntegrationDiff": "10b344924a7921d6ee5530d16b4bf31ac8a3e0676ab45372194ea1efcbd5d4ee",
+    "publishedToUriCorrectionDiff": "2a729c17712a757c2e04fa10e4d7e9231e9fa3e46349e077a82dcd0308c63b80",
+    "trusted:AGENTS.md": "6f0a3e5b6aeb9f6e833d9b6ff8aeabe7a2e5c887be9d5eb30d6d9eb1f2527420",
+    "trusted:docs/workflow.md": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e",
+    "candidate:tests/test_schema_registry.py": "3d57df09ac01f6aa94c7f4b8815aae0aba0eb0ec5fb8153d14a73450f5faab29",
+    "candidate:tests/test_schema_installation.py": "e03e1a8cef76e20cdcb3f4b114dcb74a44a346fa9db7ad8efd1b5b24f9d00e46"
+  },
+  "verdict": "changes requested",
+  "criteria": {
+    "AC-001": {
+      "outcome": "pass",
+      "evidence": "The attempt 3 symlink-disabled editable, direct wheel and source-only sdist-rebuilt wheel evidence carries forward. The canonical schema tree and uv.lock have identical object IDs on attempt 3, trusted main and candidate. The candidate pyproject delta from attempt 3 is exclusively Ruff configuration, and the schema tree has zero tracked symlinks. I installed editable from a frozen export and built the direct wheel with uv 0.13.12 and Python 3.14.10. Its 37 unique entries include all 17 expected schema names exactly once, with exact trusted-source bytes, IDs and 80 relative references.",
+      "reproduction": "Compare the tree and lock git object IDs and the pyproject delta. Export the full frozen candidate, run uv sync --locked and uv build --wheel --python 3.14 with a prepared offline cache, and compare ZIP schema entries against git show for trusted main.",
+      "gaps": "Fresh symlink-disabled checkout, source-only sdist rebuild and all three installed modes remain required in independent V-005."
+    },
+    "AC-002": {
+      "outcome": "pass",
+      "evidence": "Attempt 3's editable schema edit, successful restoration and old wheel isolation remain within the identical setuptools package and schema data mapping. Canonical schema bytes and the build/runtime lock are unchanged from attempt 3. Candidate editable installation succeeds. Runtime inventory implementation changes since attempt 3 concern acquisition and error reporting, with no alternate schema source or altered importlib.resources package.",
+      "reproduction": "Compare build-system and setuptools configuration with attempt 3 and trace contracts.v1_registry() to the single mapped workflow resource directory. Retained attempt 3 verification separately covers existing wheel isolation and the edit/restore process.",
+      "gaps": "This review did not repeat the full canonical edit and restore experiment or fresh three-mode source isolation. Independent V-005 is required."
+    },
+    "AC-003": {
+      "outcome": "fail",
+      "evidence": "The 43 focused tests pass, including 28 current cases and 15 earlier URI and ZIP regressions. The full suite confirms ticket-free registry use, permitted URI and date-time formats, escaped pointers and strict numbers. Static and dynamic lookups now select the correct mixed-case-scheme and empty-authority targets. Registry diagnostics still expose the newly introduced opaque keys when a oneOf record matches multiple branches. This reproduces with an unrelated local Draft 2020-12 schema under network guards.",
+      "reproduction": "Run the brief's combined selectors and probe_review.py on editable frozen candidate and published exports. Compare the diagnostic for integer 1 against a oneOf with a local integer reference and an inline number branch. See C1-A5-001.",
+      "gaps": "Current pointer, path, fragment and scope tests do not cover the formatting of jsonschema errors that include the working schema. One additional exploratory uppercase-host spelling is unresolved on both revisions and is separate from the scheme-only correction."
+    },
+    "AC-004": {
+      "outcome": "pass",
+      "evidence": "The complete installation tests passed with both APIs and CLI before any guarded ticket access. The candidate retains sorted schema-relative diagnostics across inventory, encoding, decoding, dialect, ID, format and broken unused-reference faults. The explicit interrupted ZIP member and unavailable directory cases pass. The candidate passes the attempted mixed-case unused-reference workflow fixture for both keywords, and its unrelated read-only state commands and recovery pass.",
+      "reproduction": "Run tests/test_schema_installation.py with the candidate editable environment. The file covers malformed ticket data alongside package faults and asserts matching return/stderr diagnostics, empty stdout, no traceback or machine path and recovery.",
+      "gaps": "Fresh installed preflight and recovery in all three modes remain required in V-005. The finding concerns a reusable registry's instance error; it is not an installation diagnostic for the unchanged workflow contract set."
+    },
+    "AC-005": {
+      "outcome": "pass",
+      "evidence": "All 478 locked tests pass, including the complete ticket validation and validation matrix suites and the installed-wheel edit/retry case. Candidate workflow fixture, missing schema exit and exact stdout/stderr, usage exit and readiness/recovery were exercised through the existing suite. Attempt 4 records 166 guarded compatibility observations against #27. Canonical schemas are unchanged; the six preexisting production modules changed by the merge have first-parent identical Python ASTs. The canonical oneOf branches contain only required field constraints and do not produce the key leak seen in the unrelated schema.",
+      "reproduction": "Run the full locked test suite in the frozen candidate export and compare the canonical schema tree and lint-annotated production ASTs with the first parent. Inspect the implementation's and attempt 4 synthesis's recorded guarded observations for the retained coverage.",
+      "gaps": "Independent current-revision V-005 across all three installation modes remains pending. Prior exact #27 comparison does not substitute for it."
+    }
+  },
+  "checks": [
+    "Candidate offline uv sync --locked --python 3.14 succeeded with uv 0.13.12 and Python 3.14.10 after selecting the prepared attempt 4 packaging cache.",
+    "Candidate direct offline wheel build and independent trusted-source inventory comparison passed.",
+    "Candidate Ruff format, ordinary lint, preview PLR1702 and mapped strict mypy passed. Ruff format checked 88 files and mypy checked 27.",
+    "Candidate focused URI and ZIP selector set passed 43 of 43, with 66 deselected. The same 28 new tests were applied to the frozen published export, where 18 failed and 10 controls passed.",
+    "Candidate full locked pytest run passed 478 in 64.44 seconds, including all tests collected from the schema, ticket validation and validation matrix files.",
+    "Independently verified exact candidate tree, trusted diff hashes and six first-parent-identical production ASTs after the lint merge. No merge-specific correctness finding observed."
+  ],
+  "fixes": [
+    {
+      "sources": [
+        "C1-A4-001"
+      ],
+      "outcome": "fixed for reported cases",
+      "evidence": "Mixed-case scheme spelling works in both reference and target ID for both keywords, with separate and embedded resources, double-slash path neighbors, and the copied workflow fixture's unused definitions."
+    },
+    {
+      "sources": [
+        "C2-A4-001",
+        "C3-A4-001"
+      ],
+      "outcome": "fixed for reported cases",
+      "evidence": "The exact absent-versus-present authority distinctions survive preflight and runtime for both keywords and layouts. Absolute and relative references with empty or named authorities and missing exact targets are covered."
+    }
+  ],
+  "findings": [
+    {
+      "id": "C1-A5-001",
+      "priority": "blocking",
+      "location": "src/workflow_kit/schema_registry.py:633-634,725-734",
+      "criteria": [
+        "AC-003"
+      ],
+      "title": "A oneOf mismatch exposes private registry resource keys",
+      "explanation": "The resolver rewrites the working schema's references to opaque URNs, then SchemaRegistry.check returns jsonschema's error.message verbatim. For a record that satisfies multiple oneOf branches, jsonschema formats the matching schemas with repr. The new private URI escapes through ordinary instance diagnostics even though the unresolved-reference fallback has been sanitized. The brief explicitly requires absence of private-key leakage.",
+      "reproduction": "Write a Draft 2020-12 root with ID https://schemas.example.invalid/root, a $defs/integer schema of type integer, and oneOf branches {\"$ref\": \"#/$defs/integer\"} and {\"type\": \"number\"}. Load the local registry with no network. Preflight succeeds. Call check('root', 'instance.json', 1). The published revision prints the ordinary resolved schema URI in the oneOf message. Candidate emits urn:workflow-kit:68747470733a2f2f736368656d61732e6578616d706c652e696e76616c69642f726f6f74#/$defs/integer. A string triggers the no-match message without the internal URI.",
+      "requiredOutcome": "Keep correct oneOf semantics and useful stable relative diagnostics while preventing rewritten lookup identifiers from appearing in user-visible error text. Add a regression covering the ambiguous oneOf instance with a local reference.",
+      "evidence": [
+        "probe_review.py",
+        "diagnostic-probe.log"
+      ]
+    }
+  ],
+  "gaps": [
+    "The independent V-005 comparison, hosted Ubuntu 26.04 cold-cache matrix, final classification, separate human review artifact and designated human merge decision are outside this council pass and remain mandatory.",
+    "The required final human gate and escalation remain applicable before any additional implementation work after this bounded correction."
+  ],
+  "localEvidence": {
+    "probe_review.py": "a39195f5b697806f7dc5e6f60e2f12214082d2b2b83ba3cc7fa90cd30568f524",
+    "diagnostic-probe.log": "016efc7ec5d9e47370c48bd725388ccafcd81fd2b3937e5706a54cd9dc1fee59"
+  }
+}
