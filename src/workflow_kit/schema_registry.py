@@ -29,6 +29,8 @@ from referencing import exceptions as reference_errors
 from referencing.jsonschema import DRAFT202012
 from referencing.jsonschema import Schema
 
+_MAX_JSON_INTEGER_DIGITS = 4300
+
 _RESOURCE_READ_ERRORS: tuple[type[Exception], ...] = (
     OSError,
     BadZipFile,
@@ -84,7 +86,8 @@ class _Pairs:
     fields: list[tuple[str, object]]
 
 
-def strict_json(data: bytes) -> object:
+# TODO(#34): refactor existing validation control flow.
+def strict_json(data: bytes) -> object:  # noqa: C901
     """Decode UTF-8 JSON, rejecting duplicate names and nonfinite numbers."""
 
     def normalize(value: object, pointer: str) -> object:
@@ -105,7 +108,7 @@ def strict_json(data: bytes) -> object:
             if not value.is_finite():
                 raise JsonError("nonfinite JSON number", pointer)
             if value == value.to_integral_value():
-                if value.adjusted() >= 4300:
+                if value.adjusted() >= _MAX_JSON_INTEGER_DIGITS:
                     raise JsonError(
                         "JSON number exceeds supported precision", pointer
                     )
@@ -131,7 +134,8 @@ def strict_json(data: bytes) -> object:
 def _decimal_parts(value: Decimal) -> tuple[int, int]:
     """Return the magnitude as a coefficient without trailing zeros and a power."""
     _, digits, exponent = value.as_tuple()
-    assert isinstance(exponent, int)
+    if not isinstance(exponent, int):
+        raise TypeError("expected a finite decimal")
     end = len(digits)
     while end and digits[end - 1] == 0:
         end -= 1
@@ -216,6 +220,24 @@ def _pointer(keys: Iterable[object]) -> str:
     return pointer
 
 
+def _schema_entries(
+    directory: Traversable, filenames: Counter[str]
+) -> tuple[dict[str, Traversable], set[str]]:
+    """Collect schema directory entries and identify duplicate basenames."""
+    entries: dict[str, Traversable] = {}
+    duplicates = {
+        filename for filename, count in filenames.items() if count > 1
+    }
+    for entry in directory.iterdir():
+        filename = entry.name
+        if filename not in filenames and not filename.endswith(".schema.json"):
+            continue
+        if filename in entries:
+            duplicates.add(filename)
+        entries[filename] = entry
+    return entries, duplicates
+
+
 def _inventory(
     directory: Traversable,
     expected: Mapping[str, tuple[str, str]],
@@ -223,20 +245,8 @@ def _inventory(
 ) -> dict[str, dict[str, object]]:
     """Read and check schema files by their installed basenames."""
     filenames = Counter(filename for filename, _ in expected.values())
-    entries: dict[str, Traversable] = {}
-    duplicates = {
-        filename for filename, count in filenames.items() if count > 1
-    }
     try:
-        for entry in directory.iterdir():
-            filename = entry.name
-            if filename not in filenames and not filename.endswith(
-                ".schema.json"
-            ):
-                continue
-            if filename in entries:
-                duplicates.add(filename)
-            entries[filename] = entry
+        entries, duplicates = _schema_entries(directory, filenames)
     except OSError, BadZipFile, ValueError:
         diagnostics.add(Diagnostic(".", "", "cannot list schema directory"))
         return {}
@@ -297,22 +307,20 @@ def _read_schema(
         )
     try:
         Draft202012Validator.check_schema(document)
+        return document
     except SchemaError as error:
         diagnostics.add(
             Diagnostic(
                 path, _pointer(error.path), f"invalid schema: {error.message}"
             )
         )
-        return None
     except RecursionError:
         diagnostics.add(
             Diagnostic(path, "", "schema nesting exceeds validation limits")
         )
-        return None
     except (DecimalException, OverflowError, ValueError) as error:
         diagnostics.add(Diagnostic(path, "", f"invalid schema: {error}"))
-        return None
-    return document
+    return None
 
 
 def _subschemas(schema: Mapping[str, object]) -> Iterator[tuple[str, Schema]]:
@@ -433,6 +441,7 @@ def _schema_base(
     schema: Mapping[str, object],
     parent: str,
     position: _Location,
+    *,
     ids: dict[str, _Location],
     diagnostics: set[Diagnostic],
 ) -> str:
@@ -471,6 +480,7 @@ def _static_fragment(
     uri: str,
     fragment: str,
     ids: Mapping[str, _Location],
+    *,
     anchors: Mapping[tuple[str, str], _Location],
 ) -> str:
     """Address a dynamic anchor by its static JSON Pointer for $ref."""
@@ -496,6 +506,62 @@ def _resource_key(uri: str) -> str:
     )
 
 
+def _check_declarations(
+    schema: dict[str, object],
+    position: _Location,
+    diagnostics: set[Diagnostic],
+) -> None:
+    """Check dialect declarations and remove the working copy's $schema."""
+    if "$schema" in schema:
+        # The registry uses one verified dialect. Removing the declaration
+        # from the working schema keeps jsonschema on the exact validator
+        # when it evolves into a referenced or embedded resource.
+        dialect = schema.pop("$schema")
+        if position.pointer and "$id" not in schema:
+            diagnostics.add(
+                position.child("$schema").diagnostic(
+                    "$schema must appear at a schema resource root"
+                )
+            )
+        if dialect not in (_DIALECT, f"{_DIALECT}#"):
+            diagnostics.add(
+                position.child("$schema").diagnostic(
+                    "expected Draft 2020-12 schema"
+                )
+            )
+    if "$vocabulary" in schema and position.pointer:
+        diagnostics.add(
+            position.child("$vocabulary").diagnostic(
+                "$vocabulary must appear at a schema document root"
+            )
+        )
+
+
+def _record_anchors(
+    schema: Mapping[str, object],
+    base: str,
+    position: _Location,
+    *,
+    anchors: dict[tuple[str, str], _Location],
+    diagnostics: set[Diagnostic],
+) -> None:
+    """Record anchor locations, including both sides of a duplicate."""
+    for keyword in ("$anchor", "$dynamicAnchor"):
+        if keyword not in schema:
+            continue
+        location = position.child(keyword)
+        # The meta-schema has already checked the anchor's type.
+        anchor = (base, cast(str, schema[keyword]))
+        if anchor in anchors:
+            for duplicate in (anchors[anchor], location):
+                diagnostics.add(duplicate.diagnostic("duplicate schema anchor"))
+        else:
+            anchors[anchor] = location
+
+
+_ReferenceSite = tuple[_Location, str, str, dict[str, object]]
+
+
 def _schema_locations(
     documents: Iterable[tuple[str, Schema]], diagnostics: set[Diagnostic]
 ) -> tuple[
@@ -504,50 +570,22 @@ def _schema_locations(
     ids: dict[str, _Location] = {}
     anchors: dict[tuple[str, str], _Location] = {}
     positions: set[_Location] = set()
-    reference_sites: list[tuple[_Location, str, str, dict[str, object]]] = []
+    reference_sites: list[_ReferenceSite] = []
     pending = [(_Location(path, ""), "", schema) for path, schema in documents]
     while pending:
         position, parent, schema = pending.pop()
         positions.add(position)
         if not isinstance(schema, dict):
             continue
-        base = _schema_base(schema, parent, position, ids, diagnostics)
+        base = _schema_base(
+            schema, parent, position, ids=ids, diagnostics=diagnostics
+        )
         if "$id" in schema:
             schema["$id"] = _resource_key(base)
-        if "$schema" in schema:
-            # The registry uses one verified dialect. Removing the declaration
-            # from the working schema keeps jsonschema on the exact validator
-            # when it evolves into a referenced or embedded resource.
-            dialect = schema.pop("$schema")
-            if position.pointer and "$id" not in schema:
-                diagnostics.add(
-                    position.child("$schema").diagnostic(
-                        "$schema must appear at a schema resource root"
-                    )
-                )
-            if dialect not in (_DIALECT, f"{_DIALECT}#"):
-                diagnostics.add(
-                    position.child("$schema").diagnostic(
-                        "expected Draft 2020-12 schema"
-                    )
-                )
-        if "$vocabulary" in schema and position.pointer:
-            diagnostics.add(
-                position.child("$vocabulary").diagnostic(
-                    "$vocabulary must appear at a schema document root"
-                )
-            )
-        for keyword in ("$anchor", "$dynamicAnchor"):
-            if keyword in schema:
-                location = position.child(keyword)
-                anchor = (base, schema[keyword])
-                if anchor in anchors:
-                    for duplicate in (anchors[anchor], location):
-                        diagnostics.add(
-                            duplicate.diagnostic("duplicate schema anchor")
-                        )
-                else:
-                    anchors[anchor] = location
+        _check_declarations(schema, position, diagnostics)
+        _record_anchors(
+            schema, base, position, anchors=anchors, diagnostics=diagnostics
+        )
         for keyword in ("$ref", "$dynamicRef"):
             if keyword in schema:
                 reference_sites.append(
@@ -557,15 +595,30 @@ def _schema_locations(
             (_Location(position.path, position.pointer + pointer), base, child)
             for pointer, child in _subschemas(schema)
         )
+    references = _resolve_schema_references(
+        reference_sites, ids, anchors, diagnostics=diagnostics
+    )
+    return ids, positions, references
+
+
+def _resolve_schema_references(
+    reference_sites: Iterable[_ReferenceSite],
+    ids: Mapping[str, _Location],
+    anchors: Mapping[tuple[str, str], _Location],
+    *,
+    diagnostics: set[Diagnostic],
+) -> list[tuple[_Location, str, str]]:
+    """Resolve collected references and update their working schema keys."""
     references = []
     for location, base, keyword, schema in reference_sites:
         raw = schema[keyword]
-        assert isinstance(raw, str)
+        if not isinstance(raw, str):
+            raise TypeError("expected a schema reference string")
         try:
             resolved, fragment = _resolve_uri(base, _normalize_reference(raw))
             uri = str(resolved)
             if keyword == "$ref":
-                fragment = _static_fragment(uri, fragment, ids, anchors)
+                fragment = _static_fragment(uri, fragment, ids, anchors=anchors)
         except UnicodeError:
             diagnostics.add(
                 location.diagnostic("invalid schema reference fragment")
@@ -580,13 +633,14 @@ def _schema_locations(
         key = _resource_key(uri)
         schema[keyword] = f"{key}#{fragment}" if fragment else key
         references.append((location, uri, fragment))
-    return ids, positions, references
+    return references
 
 
 def _reference_problem(
     registry: Registry[Schema],
     uri: str,
     fragment: str,
+    *,
     ids: Mapping[str, _Location],
     positions: set[_Location],
 ) -> str | None:
@@ -647,7 +701,7 @@ class SchemaRegistry:
         ).crawl()
         for position, uri, fragment in references:
             problem = _reference_problem(
-                registry, uri, fragment, ids, positions
+                registry, uri, fragment, ids=ids, positions=positions
             )
             if problem is not None:
                 diagnostics.add(position.diagnostic(problem))

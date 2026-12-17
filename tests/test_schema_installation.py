@@ -172,6 +172,7 @@ def test_each_schema_fault_precedes_ticket_reads(
     package: Path,
     draft: Path,
     monkeypatch: pytest.MonkeyPatch,
+    *,
     fault: str | bytes,
     path: str,
     pointer: str,
@@ -329,6 +330,7 @@ def test_unreadable_compressed_schema_precedes_ticket_reads(
     package: Path,
     draft: Path,
     monkeypatch: pytest.MonkeyPatch,
+    *,
     compression: int,
     fault: str,
 ) -> None:
@@ -409,7 +411,7 @@ def test_interrupted_zip_member_read_precedes_ticket_reads(
 
 @pytest.mark.parametrize("fault", ["missing", "unreadable"])
 def test_unavailable_zip_directory_precedes_ticket_reads(
-    package: Path, draft: Path, monkeypatch: pytest.MonkeyPatch, fault: str
+    package: Path, draft: Path, monkeypatch: pytest.MonkeyPatch, *, fault: str
 ) -> None:
     """Retry when the resource reader's backing archive becomes available."""
     workflow_package = "workflow_kit_software_development"
@@ -528,6 +530,7 @@ def test_unavailable_format_is_recoverable(
     package: Path,
     draft: Path,
     monkeypatch: pytest.MonkeyPatch,
+    *,
     format_name: str,
 ) -> None:
     """Refuse silent format degradation and retry after restoration."""

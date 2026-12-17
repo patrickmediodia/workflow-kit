@@ -25,7 +25,8 @@ def main() -> int:
         if env.get("MYPYPATH"):
             search_path.append(env["MYPYPATH"])
         env["MYPYPATH"] = os.pathsep.join(search_path)
-        return subprocess.run(
+        # Use the current interpreter and fixed arguments with the staged path.
+        return subprocess.run(  # noqa: S603
             [
                 sys.executable,
                 "-m",

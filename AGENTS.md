@@ -28,6 +28,36 @@ Use four spaces, an 80-column formatting target, type annotations and
 Google-style docstrings. Use uv, Ruff, strict mypy and pytest when the
 toolchain is in place.
 
+## Coding standards
+
+- Use meaningful named constants for domain limits and policy values. Define
+  each shared key or status in one place using an enum, a literal type or a
+  named constant, as appropriate.
+- Read deployment-specific paths and hosts from configuration. Retrieve
+  credentials through the relevant configuration or secret provider.
+- Extract shared logic when the third genuine use confirms the same behavior.
+  Keep distinct behaviors separate when sharing would require mode flags.
+- Start with a direct function. Introduce a base class, factory or registry
+  only when a second concrete use needs that abstraction.
+- Assemble dependencies such as clients, root paths, clocks and configuration
+  at entry points. Pass them as keyword-only arguments to the code that uses
+  them. Use direct parameter passing without an injection framework. Pure
+  functions need no dependency injection.
+- The locked checks in [CI](.github/workflows/checks.yml) must pass before
+  handoff. The lint configuration lives in [pyproject.toml](pyproject.toml).
+  Give each targeted suppression a reason and link a follow-up when it is
+  temporary. Prime the isolated wheel builder cache before running pytest,
+  which builds a wheel offline.
+
+  ```sh
+  uv run --locked ruff format --check .
+  uv run --locked ruff check .
+  uv run --locked ruff check --config lint.preview=true --select PLR1702 .
+  uv run --locked python scripts/check_types.py
+  uv build --wheel --python 3.14
+  uv run --locked pytest
+  ```
+
 ## Worker role assignments
 
 Use the OpenAI column by default. Use the Claude column only when Claude is

@@ -156,6 +156,7 @@ def test_embedded_reference_keeps_lexical_base(
     tmp_path: Path,
     applicator: str,
     restriction: dict[str, object],
+    *,
     target: dict[str, object],
     valid: object,
     invalid: object,
@@ -253,6 +254,7 @@ def test_uri_references_select_the_exact_local_resource(
     tmp_path: Path,
     keyword: str,
     base: str,
+    *,
     reference: str,
     correct: str,
     neighbor: str,
@@ -341,6 +343,7 @@ def test_reference_resource_identity(
     tmp_path: Path,
     keyword: str,
     embedded: bool,
+    *,
     base: str,
     reference: str,
     integer_id: str,
@@ -530,7 +533,7 @@ def test_static_reference_to_dynamic_anchor(tmp_path: Path) -> None:
     ],
 )
 def test_exact_multiple_of(
-    tmp_path: Path, divisor: bytes, instance: bytes | float, valid: bool
+    tmp_path: Path, divisor: bytes, instance: bytes | float, *, valid: bool
 ) -> None:
     """Check exact divisibility at any Decimal precision and exponent."""
     filename = "sample.schema.json"
@@ -572,7 +575,7 @@ def test_exact_multiple_of(
     ],
 )
 def test_unused_reference_is_verified(
-    tmp_path: Path, keyword: str, reference: str, reason: str
+    tmp_path: Path, keyword: str, reference: str, *, reason: str
 ) -> None:
     """Reject every unreachable bad schema reference at installation time."""
     registry = _load(

@@ -26,7 +26,10 @@ jobs:
           - name: Ruff format
             command: uv run --locked ruff format --check .
           - name: Ruff lint
-            command: uv run --locked ruff check .
+            command: |
+              set -e
+              uv run --locked ruff check .
+              uv run --locked ruff check --config lint.preview=true --select PLR1702 .
           - name: mypy
             command: uv run --locked python scripts/check_types.py
           - name: pytest

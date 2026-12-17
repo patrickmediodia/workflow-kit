@@ -33,7 +33,8 @@ class _Record:
         return str(self.inputs["sourceCommit"])
 
 
-def _load(
+# TODO(#34): refactor existing positional parameters.
+def _load(  # noqa: PLR0917
     ctx: TicketContext, folder: str, name: str, schema: str
 ) -> _Record | None:
     path = f"{folder}/{name}"
@@ -73,7 +74,8 @@ def _load(
     return record
 
 
-def _match_pin(
+# TODO(#34): refactor existing positional parameters.
+def _match_pin(  # noqa: PLR0917
     ctx: TicketContext,
     record: _Record,
     pointer: str,
@@ -95,7 +97,8 @@ def _match_pin(
         )
 
 
-def _pin_record(
+# TODO(#34): refactor existing positional parameters.
+def _pin_record(  # noqa: PLR0917
     ctx: TicketContext,
     record: _Record,
     pointer: str,
@@ -145,7 +148,8 @@ def _numbered(
     return [path for _, path in sorted(numbered)]
 
 
-def _id_rows(
+# TODO(#34): refactor existing positional parameters.
+def _id_rows(  # noqa: PLR0917
     ctx: TicketContext,
     record: _Record,
     field: str,
@@ -164,7 +168,8 @@ def _id_rows(
     return rows
 
 
-def _coverage(
+# TODO(#34): refactor existing positional parameters.
+def _coverage(  # noqa: PLR0917
     ctx: TicketContext,
     record: _Record,
     field: str,
@@ -175,7 +180,8 @@ def _coverage(
         ctx.add(record.path, f"/{field}", f"missing coverage for {identifier}")
 
 
-def _references(
+# TODO(#34): refactor existing positional parameters.
+def _references(  # noqa: PLR0917
     ctx: TicketContext,
     record: _Record,
     field: str,
@@ -217,7 +223,8 @@ class _Implementation:
     self_review: _Record | None
 
 
-def _implementation(ctx: TicketContext, folder: str) -> _Implementation | None:
+# TODO(#34): refactor existing validation control flow.
+def _implementation(ctx: TicketContext, folder: str) -> _Implementation | None:  # noqa: C901
     summary = _load(ctx, folder, "summary.json", "implementation-summary")
     checks = _load(ctx, folder, "checks.json", "checks")
     self_review = _load(ctx, folder, "self-review.json", "self-review")
@@ -334,7 +341,8 @@ def _load_review(ctx: TicketContext, folder: str) -> _Review:
     return _Review(folder, records, classifications)
 
 
-def _review_implementation(
+# TODO(#34): refactor existing positional parameters.
+def _review_implementation(  # noqa: PLR0917
     ctx: TicketContext,
     record: _Record,
     implementations: dict[str, _Implementation],
@@ -384,7 +392,8 @@ def _review_implementation(
     return implementation
 
 
-def _report(
+# TODO(#34): refactor existing positional parameters.
+def _report(  # noqa: PLR0917
     ctx: TicketContext,
     report: _Record,
     role: str,
@@ -400,7 +409,8 @@ def _report(
     _criterion_outcomes(ctx, report, plan, require_all=role != "specialist")
 
 
-def _report_pin(
+# TODO(#34): refactor existing positional parameters.
+def _report_pin(  # noqa: PLR0917
     ctx: TicketContext,
     synthesis: _Record,
     pointer: str,
@@ -424,7 +434,8 @@ def _specialists(review: _Review, plan: PlanningIndex) -> set[str]:
     return roles
 
 
-def _synthesis(
+# TODO(#34): refactor existing positional parameters.
+def _synthesis(  # noqa: PLR0917
     ctx: TicketContext,
     synthesis: _Record,
     review: _Review,
@@ -481,7 +492,8 @@ def _synthesis(
         )
 
 
-def _classification(
+# TODO(#34): refactor existing branching and positional parameters.
+def _classification(  # noqa: C901, PLR0912, PLR0917
     ctx: TicketContext,
     record: _Record,
     review: _Review,
@@ -592,7 +604,8 @@ def _publication(ctx: TicketContext, record: _Record) -> None:
         ctx.add(record.path, "/artifact", "expected a ticket pin for review.md")
 
 
-def _review(
+# TODO(#34): refactor existing validation control flow.
+def _review(  # noqa: C901, PLR0912
     ctx: TicketContext,
     review: _Review,
     implementations: dict[str, _Implementation],
@@ -668,7 +681,8 @@ def _review(
     return selected
 
 
-def _council_record(
+# TODO(#34): refactor existing positional parameters.
+def _council_record(  # noqa: PLR0917
     ctx: TicketContext,
     record: _Record,
     name: str,
@@ -732,7 +746,8 @@ def _classifier_identities(
         item.summary.data["implementer"]["id"]
         for item in implementations.values()
     }
-    for review in reviews:
+    # TODO(#34): refactor existing nested validation.
+    for review in reviews:  # noqa: PLR1702
         for record in review.records.values():
             for role in ("reviewer", "synthesizer"):
                 if role in record.data:
@@ -791,7 +806,8 @@ def _merge_report(
             )
 
 
-def _merge_reviews(
+# TODO(#34): refactor existing branching and positional parameters.
+def _merge_reviews(  # noqa: PLR0912, PLR0917
     ctx: TicketContext,
     pointer: str,
     folder: str,
@@ -861,7 +877,8 @@ def _merge_reviews(
             )
 
 
-def _merge_coverage(
+# TODO(#34): refactor existing positional parameters.
+def _merge_coverage(  # noqa: PLR0917
     ctx: TicketContext,
     pointer: str,
     classification: _Record,
@@ -928,12 +945,14 @@ def _merge_coverage(
                 )
 
 
-def _action_decisions(
+# TODO(#34): refactor existing validation control flow.
+def _action_decisions(  # noqa: C901, PLR0912
     ctx: TicketContext,
     records: dict[str, _Record],
     reviewed: dict[str, _Implementation | None],
 ) -> None:
-    for index, decision in enumerate(ctx.ticket["decisions"]):
+    # TODO(#34): refactor existing nested validation.
+    for index, decision in enumerate(ctx.ticket["decisions"]):  # noqa: PLR1702
         gate = decision["gate"]
         if gate not in {"pre-action-approval", "merge-approval"}:
             continue
@@ -1021,7 +1040,8 @@ def _action_decisions(
             )
 
 
-def _decision_input(
+# TODO(#34): refactor existing positional parameters.
+def _decision_input(  # noqa: PLR0917
     ctx: TicketContext,
     decision: dict[str, Any],
     pointer: str,

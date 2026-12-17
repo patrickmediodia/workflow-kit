@@ -67,7 +67,8 @@ def test_planning_precedes_rendering(draft: Path) -> None:
         (b'{"schemaVersion": 1.0000000000000001}', "/schemaVersion", "const"),
     ],
 )
-def test_strict_json_at_cli(
+# TODO(#34): refactor existing positional parameters.
+def test_strict_json_at_cli(  # noqa: PLR0917
     draft: Path, raw: bytes, pointer: str, reason: str
 ) -> None:
     """Use stable JSON Pointer diagnostics, with no changes to the input."""
