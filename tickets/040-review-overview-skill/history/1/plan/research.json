@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-review-overview-skill",
+  "planRevision": 1,
+  "sources": [
+    {
+      "name": "Current human review skill",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/skills/review-artifact/SKILL.md",
+      "finding": "The full review brief requires verified synthesis, diagrams and criterion-level results. Its overview and attention prompts can guide a much shorter introduction."
+    },
+    {
+      "name": "Review responsibilities",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/docs/workflow.md#review-and-test",
+      "finding": "Reviewers reach independent conclusions. Required reports and the human merge decision have distinct owners."
+    },
+    {
+      "name": "Built-in skills",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/docs/design.md",
+      "finding": "A single reusable guide can live under skills/ and be supplied directly by the host."
+    }
+  ],
+  "direction": "Add skills/review-overview/SKILL.md as proposed in plan/SKILL-preview.md. Lead with the affected person and the cost of the current problem. Explain the benefit and give the reviewer one concrete question, linking to relevant evidence and surfacing material gaps. A separate guide keeps this short introduction available before independent review while preserving the full review-artifact process and human decision gates."
+}

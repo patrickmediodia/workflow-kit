@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-review-overview-skill",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "afaa43849cfcf9e765120ec7710dae28d75830f2",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "42c5536626e8ca1ad4c7faa8048d829ae403c649f444f3c24be1b1100aa45def"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "bd8a7d70ca743dc3af0c91f776934c3896314a996a32ba203c2d9ac522652461"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a284ab-450a-72a1-93c6-a8dbf4a89831",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "db9c9699378fe309370ba3de0dab38d366ed9d56e20d8c4af9f3dda0efb19734"
+        }
+      ],
+      "reproduction": "Compare the approved preview bytes and validate the skill front matter."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "db9c9699378fe309370ba3de0dab38d366ed9d56e20d8c4af9f3dda0efb19734"
+        }
+      ],
+      "reproduction": "Read the pinned sample introduction."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "db9c9699378fe309370ba3de0dab38d366ed9d56e20d8c4af9f3dda0efb19734"
+        }
+      ],
+      "reproduction": "Resolve the reviewed source links and inspect the missing or stale checks example."
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "db9c9699378fe309370ba3de0dab38d366ed9d56e20d8c4af9f3dda0efb19734"
+        }
+      ],
+      "reproduction": "Verify the independent handoff contains neither another verdict nor a link to it."
+    }
+  ],
+  "checks": [
+    "V-001",
+    "V-002",
+    "V-003"
+  ],
+  "findings": [],
+  "gaps": [
+    "One fresh Standard independent review and a fresh final classifier remain pending.",
+    "Hosted checks for V-004 remain pending on the eventual PR head."
+  ]
+}
