@@ -1,16 +1,15 @@
 """Ticket-relative file access and retained inputs for offline validation."""
 
-from hashlib import sha256
 from pathlib import Path
-from pathlib import PurePosixPath
 import re
-import stat
 from typing import Any
 from typing import NoReturn
 from typing import TypedDict
 from typing import Unpack
 
 from workflow_kit import ticket_planning
+from workflow_kit.files import ContainedFiles
+from workflow_kit.files import sha256_digest
 from workflow_kit.schema_registry import Diagnostic
 from workflow_kit.schema_registry import JsonError
 from workflow_kit.schema_registry import child_pointer
@@ -59,7 +58,7 @@ class TicketContext:
         self.git = LocalGit(self.directory)
         self.require_rendered = require_rendered
         self.diagnostics: set[Diagnostic] = set()
-        self._files: dict[Path, bytes] = {}
+        self._files = ContainedFiles()
         self._records: dict[tuple[str, str], dict[str, Any] | None] = {}
         self._plans: dict[int, PlanningIndex | None] = {}
         self.ticket = self.record("ticket.json", "ticket", required=True) or {}
@@ -71,40 +70,15 @@ class TicketContext:
         """Record a validation failure."""
         self.diagnostics.add(Diagnostic(path, pointer, message))
 
-    def _contained_path(self, root: Path, path: str) -> Path:
-        relative = PurePosixPath(path)
-        if (
-            relative.is_absolute()
-            or not relative.parts
-            or ".." in relative.parts
-            or "\\" in path
-        ):
-            raise ValueError(f"path {path!r} escapes its root")
-        resolved_root = root.resolve()
-        resolved = (resolved_root / relative).resolve()
-        if not resolved.is_relative_to(resolved_root):
-            raise ValueError(
-                f"path {path!r} escapes its root through a symlink"
-            )
-        return resolved
-
-    def _read(self, root: Path, path: str) -> bytes:
-        resolved = self._contained_path(root, path)
-        if resolved not in self._files:
-            if not stat.S_ISREG(resolved.stat().st_mode):
-                raise ValueError(f"{path!r} is not a regular file")
-            self._files[resolved] = resolved.read_bytes()
-        return self._files[resolved]
-
     def _read_ticket(self, path: str) -> bytes:
         historical = re.fullmatch(r"(history/[1-9][0-9]*)/(.+)", path)
         if historical:
             folder, relative = historical.groups()
-            root = self._contained_path(self.directory, folder)
+            root = self._files.resolve(self.directory, folder)
             if root != self.directory.resolve() / folder:
                 raise ValueError(f"{folder!r} must be a retained directory")
-            return self._read(root, relative)
-        return self._read(self.directory, path)
+            return self._files.read(root, relative)
+        return self._files.read(self.directory, path)
 
     def bytes_at(self, path: str, *, required: bool = True) -> bytes | None:
         """Read a regular ticket file without leaving the ticket root."""
@@ -239,10 +213,10 @@ class TicketContext:
                 root = self.git.root
                 if root is None:
                     raise ValueError("repository root is unavailable")
-                data = self._read(root, relative)
+                data = self._files.read(root, relative)
             else:
                 data = self._read_ticket(retained or relative)
-            if sha256(data).hexdigest() != reference["sha256"]:
+            if sha256_digest(data) != reference["sha256"]:
                 raise ValueError("SHA-256 does not match retained bytes")
             return data
         except FileNotFoundError:
@@ -279,8 +253,7 @@ class TicketContext:
     def children(self, path: str) -> list[str]:
         """Return the sorted child names of a contained, optional directory."""
         try:
-            folder = self._contained_path(self.directory, path)
-            return sorted(child.name for child in folder.iterdir())
+            return self._files.children(self.directory, path)
         except FileNotFoundError:
             return []
         except (OSError, RuntimeError, ValueError) as error:
@@ -301,7 +274,7 @@ class TicketContext:
                 )
                 continue
             try:
-                folder = self._contained_path(self.directory, path)
+                folder = self._files.resolve(self.directory, path)
                 if folder.is_dir():
                     paths.append(path)
                 else:
