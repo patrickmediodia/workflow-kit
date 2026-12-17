@@ -79,3 +79,23 @@ effort, session `01a28304-2a38-7851-8d0f-2db9b1421bf4`.
 PR #33 is open. The roadmap leaves M3-2.5A open and the backlog records
 the three original URI and ZIP fixes as in review. Checking M3-2.5A and
 recording those fixes as resolved require verifying the merge.
+
+### Self-review and verification
+
+Reviewed the documentation diff from main
+`82f0cf937a2ac2a4412e68013cdd0acbdcd9430f` to implementation
+`f10d32f0910e778c8b620aa178b1c882a15c148c`.
+The first-parent history confirms PRs #18, #26 and #28 merged. GitHub showed
+PR #33 open with no merge commit. The checked M3 outcomes retain their merge
+links, and the roadmap keeps M3-2.5A, M3-2.5B and the subsequent M3 work open.
+
+The check resolved 13 local Markdown links and the M4 and M8 legacy anchors,
+and rejected a deliberately broken link and a deliberately broken anchor.
+Self-review confirmed the original research text, the owner's unscheduled
+backlog entries, M3 ordering, the full legacy migration scope, the separate
+M8 pilot approval and the four-file documentation diff.
+
+Locked Ruff formatting, Ruff lint and the nesting check, strict mypy and all
+370 pytest tests passed on CPython 3.14.10 using uv 0.13.12.
+`git diff --check` passed. Independent classification, human review
+preparation and hosted checks on the published revision remain pending.
