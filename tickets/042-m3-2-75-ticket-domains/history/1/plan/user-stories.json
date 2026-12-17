@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-m3-2-75-ticket-domains",
+  "planRevision": 1,
+  "stories": [
+    {
+      "id": "US-001",
+      "role": "contributor",
+      "goal": "to browse all published tickets by primary domain, including legacy tickets",
+      "benefit": "I can find earlier work in my area without knowing issue numbers"
+    },
+    {
+      "id": "US-002",
+      "role": "ticket author",
+      "goal": "to choose one stable home for a draft at publication and use labels for work type and secondary domains",
+      "benefit": "I can update the title or labels as the work evolves without moving the ticket"
+    },
+    {
+      "id": "US-003",
+      "role": "reviewer",
+      "goal": "to find a ticket’s repository-relative path offline by issue number alone",
+      "benefit": "I can use existing commands on flat or grouped tickets even when they lack metadata"
+    },
+    {
+      "id": "US-004",
+      "role": "reviewer",
+      "goal": "to know why a lookup cannot identify a single ticket reliably",
+      "benefit": "I can investigate missing, conflicting or inaccessible records before reviewing the wrong work"
+    },
+    {
+      "id": "US-005",
+      "role": "contributor",
+      "goal": "to follow current links into and out of moved tickets and trace old paths to their new locations",
+      "benefit": "I can resume work from either current documentation or a historical handoff"
+    },
+    {
+      "id": "US-006",
+      "role": "approval reviewer",
+      "goal": "to verify the exact evidence cited by earlier decisions after tickets move",
+      "benefit": "I can distinguish a relocation from a change to the approved material while preserving the original decision and its references"
+    }
+  ]
+}

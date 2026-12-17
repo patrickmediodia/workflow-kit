@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "publication": "published",
+  "id": "draft-m3-2-75-ticket-domains",
+  "slug": "m3-2-75-ticket-domains",
+  "title": "M3-2.75 · Group tickets by primary domain and find them by issue number",
+  "planRevision": 2,
+  "workflow": "software-development",
+  "workflowVersion": 1,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "technical-exploration",
+    "acceptance-criteria",
+    "risk-assessment",
+    "technical-plan",
+    "plan-approval"
+  ],
+  "decisions": [
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T15:43:51Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.md",
+          "sha256": "1a86ba1f6dd67012059e310a20784ab1807e35d0f747e15f7f4819b590780b78"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "2d3498ba3517874d21b6ec53a183f41106565ab84faeef3567293644031b7064"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T16:03:07Z",
+      "planRevision": 2,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+        }
+      ]
+    }
+  ],
+  "issue": {
+    "repository": "patrickmediodia/workflow-kit",
+    "number": 42,
+    "directory": "042-m3-2-75-ticket-domains",
+    "draftId": "draft-m3-2-75-ticket-domains",
+    "approvedPlanRevision": 2,
+    "approvedPlan": {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+    }
+  }
+}
