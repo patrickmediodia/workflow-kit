@@ -1,0 +1,83 @@
+{
+  "issue": 35,
+  "attempt": 1,
+  "planRevision": 1,
+  "binding": {
+    "base": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+    "head": "6162388823a7cdd40e0f0e890031c05f79f7dc1e",
+    "fullBinaryDiffSha256": "bc294d58e80b262bfc886c46f5d994534a21edcb20961d386e7411b8c56f1789",
+    "scopedBinaryDiffSha256": "05844418bcfc1f363d0d4b03d9ca55b0f117f22a0d38b0fd22d37471f2c2a562",
+    "scope": [
+      "AGENTS.md",
+      "pyproject.toml",
+      "src",
+      "tests"
+    ],
+    "review": "/tmp/workflow-kit-35-review.7j4L4f/independent-review.json",
+    "reviewSha256": "f23e59331be23a2b64935e53725f0c948f0d909c5c76b6df3e06cdc3d448f1c7",
+    "issueSnapshot": "/tmp/workflow-kit-lint-issues.0tlaOp/main.md",
+    "issueSnapshotSha256": "37c98773a7507e28f3fabf260e617e2440c981381da490e242d2be751032c4f7",
+    "trustedPolicy": [
+      "AGENTS.md",
+      "docs/workflow.md"
+    ],
+    "fixesSinceImplementation": []
+  },
+  "classifier": {
+    "id": "01a2817d-82c3-7821-a6ed-601d42e224a0",
+    "turn": "01a2817d-84d1-7041-91e8-4fda55ad7f04",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "verification": "Verified CODEX_THREAD_ID against live rollout session_meta and matched the active turn_context for model and effort."
+  },
+  "approvedProfile": "Standard",
+  "assessedProfile": "Elevated",
+  "requiredProfile": "Elevated",
+  "rationale": "The approved plan covers bounded contributor-facing enforcement from the named additions. The frozen change also changes operation of the existing contribution CI gate beyond those additions: input files that satisfy the specifically approved lint rollout can fail from previously unselected families or altered semantics in an already active rule. This verified wider operational effect warrants the highest matching default, Elevated, under the trusted workflow. The unchanged workflow YAML does not prevent the existing required Ruff command from changing which contributions pass. This is local maintainer and contributor CI impact. Application, CLI, contracts and deployment behavior are preserved on the reviewed evidence, and approval authority is unchanged. The behavior is reversible by reverting the configuration, related guidance and annotations, with no data migration. Critical does not apply.",
+  "observations": [
+    "Independent review OBS1 reports 45 additional stable defaults outside the intended families under preview. It reproduced new B024 and UP042 failures in a file accepted by the base and the candidate with preview disabled. The 566 effective codes are 520 without preview, one explicitly enabled preview rule and 45 additional stable defaults. This is an effective enforcement difference, even though explicit-preview-rules limits additional preview rule selection.",
+    "Separately, the reviewer isolated F401: preview flags an import in a probe accepted before. A stable enabled-code allowlist experiment removed the 45 extra codes and retained the F401 difference. This confirms preview diagnostic semantics and enabled-rule count are distinct dimensions. No fix was made, and the experiment is neither the reviewed candidate nor a recommendation to change it without approval.",
+    "The Standard reviewer approved AC1–AC5 and considered OBS1 non-blocking under the literal published criteria. No exact effective-rule union or guarantee of unchanged F401 diagnostics was stated. The classification does not overturn the review verdict. It applies the independent scope and operational-risk test to effective behavior."
+  ],
+  "coverage": [
+    {
+      "id": "AC1",
+      "outcome": "pass-locally",
+      "evidence": "Independent reviewer reproduced four locked local commands: format 64 files, lint zero, mypy 21 files, pytest 370 pass. Existing CI workflow and lock are unchanged. Requested rule selections, lint preview, explicit preview rule, exclusion and 10/3/3 limits were verified. See observations for broader effective behavior."
+    },
+    {
+      "id": "AC2",
+      "outcome": "pass",
+      "evidence": "The six configured exemptions match tests/** at the root and nested paths only; the source and mirrored nonmatching paths retain all applicable diagnostics."
+    },
+    {
+      "id": "AC3",
+      "outcome": "pass",
+      "evidence": "Disposable boundary tests and subprocess, named literal, and mirrored-path controls reproduced by the reviewer. Coverage concerns requested behavior and illustrative preview differences."
+    },
+    {
+      "id": "AC4",
+      "outcome": "pass",
+      "evidence": "Proposed AGENTS guidance addresses the requested subjects and links the locked commands and Ruff configuration. Trusted-base workflow and approvals determined this classification."
+    },
+    {
+      "id": "AC5",
+      "outcome": "pass",
+      "evidence": "Existing precision value, signed boundary behavior and diagnostics verified. Python ASTs matched after inlining the constant. Two subprocess suppressions explain existing usage, and 41 targeted suppressions for 51 diagnostics link to #34. RUF100 passed."
+    }
+  ],
+  "decision": "Classification complete for the frozen input. Hold Standard publication for routing and present the verified operational breadth to the designated product owner. If the candidate is retained, return to planning for documented scope and Elevated approval and obtain a three-person fresh council, applicable specialist coverage determined during planning, and independent synthesis. If the owner approves narrowing the rollout, implement only the approved change, rerun affected checks and obtain fresh review and classification for the resulting inputs. Hosted CI and separate human merge approval remain pending in either route. This classification grants no approval.",
+  "uncertainty": "No unresolved uncertainty about the current Elevated assessment. The complete space of preview diagnostic changes was not tested; the confirmed representative changes establish the wider operational impact. The owner's preferred way forward is a scope decision.",
+  "timing": {
+    "elapsedSeconds": 61,
+    "measurement": "Active turn timestamp in rollout through the UTC clock check immediately before report creation. Final formatting and return are outside this measurement."
+  },
+  "usage": {
+    "inputTokens": "unavailable",
+    "outputTokens": "unavailable",
+    "reasoningTokens": "unavailable",
+    "cost": "unavailable",
+    "basis": "Live cumulative and intermediate counters are not final per-attempt reported usage."
+  }
+}

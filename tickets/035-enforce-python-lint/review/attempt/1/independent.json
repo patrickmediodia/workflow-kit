@@ -1,0 +1,154 @@
+{
+  "issue": 35,
+  "attempt": 1,
+  "planRevision": 1,
+  "profile": "Standard",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "reviewedHead": "6162388823a7cdd40e0f0e890031c05f79f7dc1e",
+  "scopeDiffSha256": "05844418bcfc1f363d0d4b03d9ca55b0f117f22a0d38b0fd22d37471f2c2a562",
+  "reviewer": {
+    "id": "01a28177-85be-7df3-b28b-945e9673c94d",
+    "role": "Independent review",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verification": "The dispatching host confirmed the provider from live session metadata and the model and effort from active turn metadata for turn 01a28177-8bea-7c70-b8ec-f60114bce9af."
+  },
+  "verdict": "approved",
+  "basis": "The candidate satisfies the published issue and the approved Standard plan. The wider set of stable Ruff defaults under lint preview is a verified operational caveat. The criteria require the stated selectors and lint preview settings, preserve the existing selections, and scope the listed test exemptions. They do not require an exact global union of the old effective rules and the named additions. Final classification, hosted checks and human merge approval remain separate.",
+  "inputs": [
+    "Published GitHub issue #35 and open follow-up #34, independently read using gh issue view.",
+    "Trusted-base AGENTS.md, docs/workflow.md and docs/design.md.",
+    "Frozen plan, review/attempt/1/brief.json, implementation summary, self-review and implementation verification for ticket 035.",
+    "Full base-to-head diff, including the five ticket evidence files. The scoped binary diff digest matches the frozen review brief."
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "outcome": "pass",
+      "evidence": "The four unchanged CI commands passed against the dependency lock in a detached private clone. Format checked 64 files, lint had zero diagnostics, mypy checked 21 files and pytest passed 370 tests in 40.30 seconds. The installed Ruff verified D, I, N and TID252 remain selected, all base effective codes are retained, and S, C90, PLR and PLR1702 are active. PLR0913 is disabled and stable PLR0917 is active. The limits are 10, 3 and 3. Lint preview and explicit preview rule selection are enabled, only PLR1702 is newly enabled as a preview rule, and formatter preview is disabled. CI workflow and uv.lock match the trusted base byte for byte.",
+      "reproduction": "Compare .github/workflows/checks.yml and uv.lock at base and head. Run uv sync --locked --python 3.14, the four existing uv run --locked CI commands, and uv run --locked ruff check --show-settings src/workflow_kit/ticket_schemas.py. Compare the linter.rules.enabled block with the output when passing a pyproject.toml copied from the trusted base. Use uv run --locked ruff rule --all --output-format json to verify preview status for each new code.",
+      "gaps": [
+        "The existing commands were run locally against the same locked versions in offline mode. Hosted GitHub CI awaits classification and publication.",
+        "Lint preview also selects 45 additional stable defaults and can change diagnostics for stable rules already enabled. See observations."
+      ]
+    },
+    {
+      "id": "AC2",
+      "outcome": "pass",
+      "evidence": "Ruff compiled one per-file ignore for tests/** with exactly S101, S603, S607, PLR2004, PLR0915 and C901. A mirrored failing file in tests/ and tests/nested/ emitted only PLR0917 and PLR1702. The same file in src/, src/tests/ and tests_reference/ emitted all eight. No blanket suppression or other broadened test ignore is present.",
+      "reproduction": "Extract the first Python block from implement/attempt/1/verification.md and run it with uv run --locked python. Compare the five failing paths and their diagnostics, then compare the rule lists in ruff check --show-settings and the base-to-head pyproject.toml diff.",
+      "gaps": []
+    },
+    {
+      "id": "AC3",
+      "outcome": "pass",
+      "evidence": "Reproduced positive and negative disposable controls using the actual candidate configuration and Ruff executable. Positive controls succeed at complexity 10, depth 3, three positional parameters plus four keyword-only parameters, and 50 statements. The source negative control emits one occurrence each of C901 (11 > 10), PLR1702 (4 > 3), PLR0917 (4 > 3), PLR0915 (51 > 50), PLR2004, S101, S603 and S607. The two subprocess examples discriminate fixed argument lists with a fully qualified executable from a partial path or dynamic argument list. A named constant passes while an unnamed comparison value reproduces PLR2004. PLR0913 is absent throughout. The files are generated in a temporary directory and were never executed as application code.",
+      "reproduction": "Run the recorded Disposable lint probe from the frozen implementation verification as in AC2. Confirm exit zero for both positive files and exit one with the exact expected diagnostics in each negative path.",
+      "gaps": [
+        "The probes cover the approved rule and path boundaries. They do not exercise all checks in the expanded rule families."
+      ]
+    },
+    {
+      "id": "AC4",
+      "outcome": "pass",
+      "evidence": "AGENTS.md lines 31–49 give design guidance for naming constants and shared values, configuring paths and hosts and retrieving credentials, DRY, KISS, and passing dependencies at entry points. The same section links the existing locked handoff checks and points to pyproject.toml for lint configuration. The guidance does not duplicate lint selector lists or thresholds. Worker assignments, workflow checks and approval policy are unchanged.",
+      "reproduction": "Review git diff <base> <head> -- AGENTS.md pyproject.toml .github/workflows/checks.yml docs/workflow.md alongside the published AC4 and the trusted-base design.",
+      "gaps": []
+    },
+    {
+      "id": "AC5",
+      "outcome": "pass",
+      "evidence": "The precision guard still compares the adjusted exponent against 4300 with the same predicate, error text and pointer. The signed probe returns identical ints at exponents 4298 and 4299 and the same /number error at 4300 and 4301 on base and head. AST comparison of all 12 changed Python files matched after inlining the named constant and removing its declaration. The unchanged Git subprocess uses fixed private subcommands, separate argv values, an explicit Git environment and no shell. Its adjacent comment explains both S603 and S607, including PATH lookup. I matched each of the other 51 active diagnostics to one of 41 targeted annotations at the exact file, source line and rule code. Every one has a preceding TODO(#34) with the relevant type of refactor. Re-linting the base Python with the candidate configuration yielded all of the same diagnostics plus PLR2004 for the bare 4300. The RUF100 run passed and the lock and dependency declarations are unchanged.",
+      "reproduction": "Run the JSON number precision probe in the frozen verification. Run uv run --locked ruff check --extend-select RUF100 . and uv run --locked ruff check --ignore-noqa --output-format json . from the candidate. Match diagnostic locations and codes to the added annotations. For a baseline comparison, copy the base Python files into a temporary tree with the candidate pyproject.toml and compare the diagnostics by path, code and message. Parse base and candidate Python ASTs with Python 3.14, replacing the single use of _MAX_JSON_INTEGER_DIGITS with 4300 and removing its declaration before comparing. Inspect the existing LocalGit._git call and its callers.",
+      "gaps": []
+    }
+  ],
+  "findings": [],
+  "observations": [
+    {
+      "id": "OBS1",
+      "criterion": "AC1",
+      "location": "pyproject.toml:35–39",
+      "disposition": "Non-blocking preview-mode effect under the published criteria. Disclose the actual effective scope in the publication handoff and human review.",
+      "evidence": "Ruff 0.17.7 enables 457 codes at base, 520 with the candidate and --no-preview, and 566 for the candidate as written. Turning lint preview and explicit preview rules on for the unchanged base adds the same 45 stable codes outside the intended families, while dropping S102 from the base defaults. The S selector keeps S102 in the candidate. PLR1702 is the only additional preview rule, so the candidate preview delta is 45 stable rules plus PLR1702. A disposable file with an ABC lacking abstract methods and a class inheriting str and Enum passes under the base and under the candidate with --no-preview, but fails under the candidate with B024 and UP042. A separate probe shows existing F401 behavior can change under candidate preview: with import urllib.parse, then import urllib, and a urllib.parse.urlparse call, Ruff flags the second import under preview. These effects are in addition to the intended rule families.",
+      "additionalStableCodes": [
+        "AIR001",
+        "AIR002",
+        "ASYNC212",
+        "ASYNC240",
+        "ASYNC250",
+        "B024",
+        "B027",
+        "C420",
+        "COM818",
+        "DJ008",
+        "DJ012",
+        "DJ013",
+        "FAST001",
+        "FAST002",
+        "FAST003",
+        "FURB110",
+        "FURB171",
+        "NPY001",
+        "NPY002",
+        "NPY003",
+        "NPY201",
+        "PD003",
+        "PD004",
+        "PD012",
+        "PD015",
+        "PLC0207",
+        "PLE0241",
+        "PLW0108",
+        "PT008",
+        "PT012",
+        "PT024",
+        "PT028",
+        "RUF036",
+        "RUF037",
+        "RUF043",
+        "RUF060",
+        "RUF061",
+        "RUF064",
+        "RUF071",
+        "RUF102",
+        "RUF103",
+        "RUF104",
+        "SIM110",
+        "TID255",
+        "UP042"
+      ],
+      "reproduction": "Export the base pyproject.toml to a separate directory using the original filename. Compare uv run --locked ruff check --show-settings for base via --config, base via --config with lint.preview = true and lint.explicit-preview-rules = true overrides, candidate with --no-preview, and candidate as written. Extract only linter.rules.enabled. Run the disposable ABC/Enum file through the same configurations. Isolate the F401 probe with --select F401.",
+      "diagnosticExperiment": "An external candidate configuration with an explicit lint.select list of the 407 codes from Ruff's non-preview isolated defaults yields exactly 521 effective codes, the 520 candidate codes with --no-preview and PLR1702. This variant passes the full lint check, all original lint boundary probes, and the ABC/Enum control. It still changes F401 behavior. This was an isolation experiment and does not change the frozen candidate.",
+      "references": [
+        "https://docs.astral.sh/ruff/default-rules/",
+        "https://docs.astral.sh/ruff/preview/",
+        "https://docs.astral.sh/ruff/rules/unused-import/#preview"
+      ]
+    }
+  ],
+  "gaps": [
+    "GitHub runner execution is pending publication after final classification.",
+    "The local reviewer ran the required checks and targeted probes. No claim is made about runtime paths outside the existing 370 tests and precision probe or the behavior of every stable rule in preview."
+  ],
+  "localVersions": {
+    "uv": "0.13.12",
+    "python": "3.14.10",
+    "ruff": "0.17.7",
+    "mypy": "2.4.1",
+    "pytest": "9.2.0"
+  },
+  "timing": {
+    "firstRecordedReviewClockUtc": "2026-12-17T00:47:24Z",
+    "reportClockUtc": "2026-12-17T00:53:17Z",
+    "elapsedSeconds": 353,
+    "measurement": "Wall-clock interval from the first recorded review clock to creation of this JSON. Earlier setup and final message time are outside this measurement."
+  },
+  "usage": {
+    "inputTokens": "unavailable",
+    "outputTokens": "unavailable",
+    "reasoningTokens": "unavailable",
+    "cost": "unavailable"
+  }
+}
