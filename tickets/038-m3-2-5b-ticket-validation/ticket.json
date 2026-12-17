@@ -53,6 +53,46 @@
           "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
         }
       ]
+    },
+    {
+      "gate": "merge-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T15:25:55.235Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/independent.json",
+          "sha256": "24ed40b1d490a5cc73f2f91ab1f5cef2f23f7334b1acf254b8fb670bf6a6bc69"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/classification/1.json",
+          "sha256": "72cf27ddc318eb42480795b6064487dc12c9ba8cd161e073ed9268d3cf05c4b4"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/ci.json",
+          "sha256": "ce94a339f877640e121d7090db837db3c91028bf8312d0ddd2e97c4aa74f7292"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/publication.json",
+          "sha256": "e314ca2c6f0cb8731d5c9295de5f1ef7b4da5b9de618ca519034b595fe12bbc0"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/038-m3-2-5b-ticket-validation/review/attempt/1/human-overview.md",
+          "sha256": "14dfe206c876f6c6cca2e8833793a161282bcb33eb1d6cb3d6dc058852f750eb"
+        }
+      ],
+      "sourceCommit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65"
     }
   ],
   "issue": {
