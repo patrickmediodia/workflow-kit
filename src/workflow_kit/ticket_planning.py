@@ -30,11 +30,10 @@ _PLANNING_FILES = (
 )
 
 
-# TODO(#34): refactor existing validation control flow.
-def index_plan(ctx: TicketContext, revision: int) -> PlanningIndex | None:  # noqa: C901, PLR0912, PLR0915
+def index_plan(ctx: TicketContext, revision: int) -> PlanningIndex | None:
     """Check planning records and coverage in this revision alone."""
-    records = {}
-    paths = {}
+    records: dict[str, dict[str, Any]] = {}
+    paths: dict[str, str] = {}
     for name in _PLANNING_FILES:
         path = ctx.plan_file(revision, f"plan/{name}.json")
         paths[name] = path
@@ -54,50 +53,96 @@ def index_plan(ctx: TicketContext, revision: int) -> PlanningIndex | None:  # no
     if len(records) != len(_PLANNING_FILES):
         return None
 
-    def index(name: str, field: str) -> dict[str, dict[str, Any]]:
-        items: dict[str, dict[str, Any]] = {}
-        for i, item in enumerate(records[name][field]):
-            identifier = item["id"]
-            if identifier in items:
-                ctx.add(
-                    paths[name],
-                    f"/{field}/{i}/id",
-                    f"duplicate ID {identifier}",
-                )
-            items.setdefault(identifier, item)
-        return items
+    stories = _index(
+        ctx, records["user-stories"], "stories", path=paths["user-stories"]
+    )
+    criteria = _index(
+        ctx,
+        records["acceptance-criteria"],
+        "criteria",
+        path=paths["acceptance-criteria"],
+    )
+    tasks = _index(
+        ctx, records["technical-plan"], "tasks", path=paths["technical-plan"]
+    )
+    checks = _index(
+        ctx,
+        records["technical-plan"],
+        "plannedChecks",
+        path=paths["technical-plan"],
+    )
 
-    stories = index("user-stories", "stories")
-    criteria = index("acceptance-criteria", "criteria")
-    tasks = index("technical-plan", "tasks")
-    checks = index("technical-plan", "plannedChecks")
+    _check_story_coverage(ctx, records, paths, stories=stories)
+    _check_technical_coverage(
+        ctx, records, paths, criteria=criteria, checks=checks
+    )
 
-    # TODO(#34): refactor existing positional parameters.
-    def links(  # noqa: PLR0917
-        pointer: str,
-        item: dict[str, Any],
-        field: str,
-        targets: dict[str, dict[str, Any]],
-        path: str,
-    ) -> set[str]:
-        valid = set()
-        for i, target in enumerate(item[field]):
-            if target not in targets:
-                ctx.add(
-                    path,
-                    f"{pointer}/{field}/{i}",
-                    f"{item['id']} has unknown ID {target} in this plan revision",
-                )
-            else:
-                valid.add(target)
-        return valid
+    return PlanningIndex(
+        criteria=criteria,
+        tasks=tasks,
+        checks=checks,
+        risk=records["risk-assessment"],
+        research=records["research"],
+        rendered=rendered,
+    )
 
+
+def _index(
+    ctx: TicketContext, record: dict[str, Any], field: str, *, path: str
+) -> dict[str, dict[str, Any]]:
+    items: dict[str, dict[str, Any]] = {}
+    for i, item in enumerate(record[field]):
+        identifier = item["id"]
+        if identifier in items:
+            ctx.add(
+                path,
+                f"/{field}/{i}/id",
+                f"duplicate ID {identifier}",
+            )
+        items.setdefault(identifier, item)
+    return items
+
+
+def _links(
+    ctx: TicketContext,
+    pointer: str,
+    item: dict[str, Any],
+    *,
+    field: str,
+    targets: dict[str, dict[str, Any]],
+    path: str,
+) -> set[str]:
+    valid = set()
+    for i, target in enumerate(item[field]):
+        if target not in targets:
+            ctx.add(
+                path,
+                f"{pointer}/{field}/{i}",
+                f"{item['id']} has unknown ID {target} in this plan revision",
+            )
+        else:
+            valid.add(target)
+    return valid
+
+
+def _check_story_coverage(
+    ctx: TicketContext,
+    records: dict[str, dict[str, Any]],
+    paths: dict[str, str],
+    *,
+    stories: dict[str, dict[str, Any]],
+) -> None:
     story_coverage: set[str] = set()
     criteria_path = paths["acceptance-criteria"]
     for i, criterion in enumerate(records["acceptance-criteria"]["criteria"]):
         story_coverage.update(
-            links(
-                f"/criteria/{i}", criterion, "storyIds", stories, criteria_path
+            _links(
+                ctx,
+                f"/criteria/{i}",
+                criterion,
+                field="storyIds",
+                targets=stories,
+                path=criteria_path,
             )
         )
     for i, item in enumerate(records["user-stories"]["stories"]):
@@ -109,14 +154,25 @@ def index_plan(ctx: TicketContext, revision: int) -> PlanningIndex | None:  # no
                 f"{story} has no criterion",
             )
 
+
+def _check_technical_coverage(
+    ctx: TicketContext,
+    records: dict[str, dict[str, Any]],
+    paths: dict[str, str],
+    *,
+    criteria: dict[str, dict[str, Any]],
+    checks: dict[str, dict[str, Any]],
+) -> None:
+    criteria_path = paths["acceptance-criteria"]
     technical_path = paths["technical-plan"]
     check_coverage = {
-        check["id"]: links(
+        check["id"]: _links(
+            ctx,
             f"/plannedChecks/{i}",
             check,
-            "criteriaIds",
-            criteria,
-            technical_path,
+            field="criteriaIds",
+            targets=criteria,
+            path=technical_path,
         )
         for i, check in enumerate(records["technical-plan"]["plannedChecks"])
     }
@@ -124,10 +180,22 @@ def index_plan(ctx: TicketContext, revision: int) -> PlanningIndex | None:  # no
     tasked: set[str] = set()
     for i, task in enumerate(records["technical-plan"]["tasks"]):
         pointer = f"/tasks/{i}"
-        target_criteria = links(
-            pointer, task, "criteriaIds", criteria, technical_path
+        target_criteria = _links(
+            ctx,
+            pointer,
+            task,
+            field="criteriaIds",
+            targets=criteria,
+            path=technical_path,
         )
-        target_checks = links(pointer, task, "checkIds", checks, technical_path)
+        target_checks = _links(
+            ctx,
+            pointer,
+            task,
+            field="checkIds",
+            targets=checks,
+            path=technical_path,
+        )
         tasked.update(target_criteria)
         covered = set().union(
             *(check_coverage[check] for check in target_checks)
@@ -150,12 +218,3 @@ def index_plan(ctx: TicketContext, revision: int) -> PlanningIndex | None:  # no
                 f"/criteria/{i}",
                 f"{criterion_id} has no planned check",
             )
-
-    return PlanningIndex(
-        criteria=criteria,
-        tasks=tasks,
-        checks=checks,
-        risk=records["risk-assessment"],
-        research=records["research"],
-        rendered=rendered,
-    )

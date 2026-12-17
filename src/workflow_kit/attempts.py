@@ -33,9 +33,8 @@ class _Record:
         return str(self.inputs["sourceCommit"])
 
 
-# TODO(#34): refactor existing positional parameters.
-def _load(  # noqa: PLR0917
-    ctx: TicketContext, folder: str, name: str, schema: str
+def _load(
+    ctx: TicketContext, folder: str, *, name: str, schema: str
 ) -> _Record | None:
     path = f"{folder}/{name}"
     data = ctx.record(path, schema)
@@ -66,23 +65,22 @@ def _load(  # noqa: PLR0917
         ctx,
         record,
         "/binding/inputs/plan",
-        record.inputs["plan"],
-        "plan.md",
-        plan.rendered if plan else None,
+        reference=record.inputs["plan"],
+        expected_path="plan.md",
+        expected_bytes=plan.rendered if plan else None,
         revision=record.revision,
     )
     return record
 
 
-# TODO(#34): refactor existing positional parameters.
-def _match_pin(  # noqa: PLR0917
+def _match_pin(
     ctx: TicketContext,
     record: _Record,
     pointer: str,
+    *,
     reference: dict[str, Any],
     expected_path: str,
     expected_bytes: bytes | None,
-    *,
     revision: int | None = None,
 ) -> None:
     if reference["scope"] != "ticket" or reference["path"] != expected_path:
@@ -97,11 +95,11 @@ def _match_pin(  # noqa: PLR0917
         )
 
 
-# TODO(#34): refactor existing positional parameters.
-def _pin_record(  # noqa: PLR0917
+def _pin_record(
     ctx: TicketContext,
     record: _Record,
     pointer: str,
+    *,
     reference: dict[str, Any],
     target: _Record,
 ) -> None:
@@ -109,9 +107,9 @@ def _pin_record(  # noqa: PLR0917
         ctx,
         record,
         pointer,
-        reference,
-        target.path,
-        ctx.bytes_at(target.path),
+        reference=reference,
+        expected_path=target.path,
+        expected_bytes=ctx.bytes_at(target.path),
     )
 
 
@@ -148,11 +146,11 @@ def _numbered(
     return [path for _, path in sorted(numbered)]
 
 
-# TODO(#34): refactor existing positional parameters.
-def _id_rows(  # noqa: PLR0917
+def _id_rows(
     ctx: TicketContext,
     record: _Record,
     field: str,
+    *,
     key: str,
     allowed: set[str] | None = None,
 ) -> dict[str, dict[str, Any]]:
@@ -168,11 +166,11 @@ def _id_rows(  # noqa: PLR0917
     return rows
 
 
-# TODO(#34): refactor existing positional parameters.
-def _coverage(  # noqa: PLR0917
+def _coverage(
     ctx: TicketContext,
     record: _Record,
     field: str,
+    *,
     expected: set[str],
     actual: set[str],
 ) -> None:
@@ -180,11 +178,11 @@ def _coverage(  # noqa: PLR0917
         ctx.add(record.path, f"/{field}", f"missing coverage for {identifier}")
 
 
-# TODO(#34): refactor existing positional parameters.
-def _references(  # noqa: PLR0917
+def _references(
     ctx: TicketContext,
     record: _Record,
     field: str,
+    *,
     identifiers: list[str],
     allowed: set[str],
 ) -> None:
@@ -201,19 +199,21 @@ def _criterion_outcomes(
     require_all: bool = True,
 ) -> None:
     criteria = set(plan.criteria)
-    rows = _id_rows(ctx, report, "criteria", "criterionId", criteria)
+    rows = _id_rows(
+        ctx, report, "criteria", key="criterionId", allowed=criteria
+    )
     if require_all:
-        _coverage(ctx, report, "criteria", criteria, set(rows))
+        _coverage(ctx, report, "criteria", expected=criteria, actual=set(rows))
     for index, finding in enumerate(report.data.get("findings", [])):
         _references(
             ctx,
             report,
             f"/findings/{index}/criteriaIds",
-            finding["criteriaIds"],
-            criteria,
+            identifiers=finding["criteriaIds"],
+            allowed=criteria,
         )
     if "findings" in report.data:
-        _id_rows(ctx, report, "findings", "id")
+        _id_rows(ctx, report, "findings", key="id")
 
 
 @dataclass(frozen=True)
@@ -223,11 +223,42 @@ class _Implementation:
     self_review: _Record | None
 
 
-# TODO(#34): refactor existing validation control flow.
-def _implementation(ctx: TicketContext, folder: str) -> _Implementation | None:  # noqa: C901
-    summary = _load(ctx, folder, "summary.json", "implementation-summary")
-    checks = _load(ctx, folder, "checks.json", "checks")
-    self_review = _load(ctx, folder, "self-review.json", "self-review")
+def _check_self_review(
+    ctx: TicketContext,
+    self_review: _Record,
+    summary: _Record,
+    *,
+    plan: PlanningIndex | None,
+    checks: _Record | None,
+) -> None:
+    if self_review.data["reviewer"]["id"] != summary.data["implementer"]["id"]:
+        ctx.add(
+            self_review.path,
+            "/reviewer/id",
+            "self-review must identify the implementer",
+        )
+    if plan is not None:
+        _criterion_outcomes(ctx, self_review, plan)
+    results = (
+        {row["checkId"] for row in checks.data["results"]} if checks else set()
+    )
+    for index, check_id in enumerate(self_review.data["checks"]):
+        if check_id not in results:
+            ctx.add(
+                self_review.path,
+                f"/checks/{index}",
+                f"no check result for {check_id}",
+            )
+
+
+def _implementation(ctx: TicketContext, folder: str) -> _Implementation | None:
+    summary = _load(
+        ctx, folder, name="summary.json", schema="implementation-summary"
+    )
+    checks = _load(ctx, folder, name="checks.json", schema="checks")
+    self_review = _load(
+        ctx, folder, name="self-review.json", schema="self-review"
+    )
     if summary is None:
         if checks or self_review:
             ctx.add(
@@ -248,8 +279,8 @@ def _implementation(ctx: TicketContext, folder: str) -> _Implementation | None: 
                 ctx,
                 record,
                 "/binding/inputs/implementation",
-                record.inputs["implementation"],
-                summary,
+                reference=record.inputs["implementation"],
+                target=summary,
             )
     plan = ctx.plan(summary.revision)
     if plan is not None:
@@ -257,41 +288,19 @@ def _implementation(ctx: TicketContext, folder: str) -> _Implementation | None: 
             ctx,
             summary,
             "/completedTaskIds",
-            summary.data["completedTaskIds"],
-            set(plan.tasks),
+            identifiers=summary.data["completedTaskIds"],
+            allowed=set(plan.tasks),
         )
     if self_review is not None:
-        if (
-            self_review.data["reviewer"]["id"]
-            != summary.data["implementer"]["id"]
-        ):
-            ctx.add(
-                self_review.path,
-                "/reviewer/id",
-                "self-review must identify the implementer",
-            )
-        if plan is not None:
-            _criterion_outcomes(ctx, self_review, plan)
-        results = (
-            {row["checkId"] for row in checks.data["results"]}
-            if checks
-            else set()
-        )
-        for index, check_id in enumerate(self_review.data["checks"]):
-            if check_id not in results:
-                ctx.add(
-                    self_review.path,
-                    f"/checks/{index}",
-                    f"no check result for {check_id}",
-                )
+        _check_self_review(ctx, self_review, summary, plan=plan, checks=checks)
     if checks is not None:
         check_plan = ctx.plan(checks.revision)
         _id_rows(
             ctx,
             checks,
             "results",
-            "checkId",
-            set(check_plan.checks) if check_plan else None,
+            key="checkId",
+            allowed=set(check_plan.checks) if check_plan else None,
         )
     return _Implementation(summary, checks, self_review)
 
@@ -324,7 +333,7 @@ def _load_review(ctx: TicketContext, folder: str) -> _Review:
             ctx.add(f"{folder}/{name}", "", "unexpected council report path")
     records = {}
     for name, schema in sorted(files.items()):
-        record = _load(ctx, folder, name, schema)
+        record = _load(ctx, folder, name=name, schema=schema)
         if record is not None:
             records[name] = record
     classification_dir = f"{folder}/classification"
@@ -335,17 +344,17 @@ def _load_review(ctx: TicketContext, folder: str) -> _Review:
     classifications = []
     for path in _numbered(ctx, paths, suffix=".json"):
         name = path.removeprefix(f"{folder}/")
-        record = _load(ctx, folder, name, "classification")
+        record = _load(ctx, folder, name=name, schema="classification")
         if record is not None:
             classifications.append(record)
     return _Review(folder, records, classifications)
 
 
-# TODO(#34): refactor existing positional parameters.
-def _review_implementation(  # noqa: PLR0917
+def _review_implementation(
     ctx: TicketContext,
     record: _Record,
     implementations: dict[str, _Implementation],
+    *,
     anchor: _Record | None,
 ) -> _Implementation | None:
     ref = record.inputs.get("implementation")
@@ -364,8 +373,8 @@ def _review_implementation(  # noqa: PLR0917
             ctx,
             record,
             "/binding/inputs/implementation",
-            ref,
-            implementation.summary,
+            reference=ref,
+            target=implementation.summary,
         )
     else:
         matches = [
@@ -392,10 +401,10 @@ def _review_implementation(  # noqa: PLR0917
     return implementation
 
 
-# TODO(#34): refactor existing positional parameters.
-def _report(  # noqa: PLR0917
+def _report(
     ctx: TicketContext,
     report: _Record,
+    *,
     role: str,
     implementation: _Implementation | None,
     plan: PlanningIndex,
@@ -409,11 +418,11 @@ def _report(  # noqa: PLR0917
     _criterion_outcomes(ctx, report, plan, require_all=role != "specialist")
 
 
-# TODO(#34): refactor existing positional parameters.
-def _report_pin(  # noqa: PLR0917
+def _report_pin(
     ctx: TicketContext,
     synthesis: _Record,
     pointer: str,
+    *,
     reference: dict[str, Any],
     reports: dict[str, _Record],
 ) -> None:
@@ -423,7 +432,7 @@ def _report_pin(  # noqa: PLR0917
             synthesis.path, pointer, f"unexpected report {reference['path']}"
         )
     else:
-        _pin_record(ctx, synthesis, pointer, reference, report)
+        _pin_record(ctx, synthesis, pointer, reference=reference, target=report)
 
 
 def _specialists(review: _Review, plan: PlanningIndex) -> set[str]:
@@ -434,17 +443,21 @@ def _specialists(review: _Review, plan: PlanningIndex) -> set[str]:
     return roles
 
 
-# TODO(#34): refactor existing positional parameters.
-def _synthesis(  # noqa: PLR0917
+def _synthesis(
     ctx: TicketContext,
     synthesis: _Record,
+    *,
     review: _Review,
     plan: PlanningIndex,
     implementation: _Implementation | None,
 ) -> None:
     _criterion_outcomes(ctx, synthesis, plan)
-    rows = _id_rows(ctx, synthesis, "checks", "checkId", set(plan.checks))
-    _coverage(ctx, synthesis, "checks", set(plan.checks), set(rows))
+    rows = _id_rows(
+        ctx, synthesis, "checks", key="checkId", allowed=set(plan.checks)
+    )
+    _coverage(
+        ctx, synthesis, "checks", expected=set(plan.checks), actual=set(rows)
+    )
     expected_names = _COUNCIL | {
         f"specialist-{role}.json" for role in _specialists(review, plan)
     }
@@ -456,7 +469,9 @@ def _synthesis(  # noqa: PLR0917
     }
     linked: dict[str, _Record] = {}
     for index, ref in enumerate(synthesis.data["reports"]):
-        _report_pin(ctx, synthesis, f"/reports/{index}", ref, reports)
+        _report_pin(
+            ctx, synthesis, f"/reports/{index}", reference=ref, reports=reports
+        )
         if ref["path"] in linked:
             ctx.add(
                 synthesis.path,
@@ -465,10 +480,14 @@ def _synthesis(  # noqa: PLR0917
             )
         if ref["scope"] == "ticket" and ref["path"] in reports:
             linked[ref["path"]] = reports[ref["path"]]
-    _coverage(ctx, synthesis, "reports", expected, set(linked))
+    _coverage(ctx, synthesis, "reports", expected=expected, actual=set(linked))
     for index, item in enumerate(synthesis.data["dissent"]):
         _report_pin(
-            ctx, synthesis, f"/dissent/{index}/report", item["report"], linked
+            ctx,
+            synthesis,
+            f"/dissent/{index}/report",
+            reference=item["report"],
+            reports=linked,
         )
     for index, item in enumerate(synthesis.data["resolutions"]):
         for ref_index, ref in enumerate(item["reports"]):
@@ -476,8 +495,8 @@ def _synthesis(  # noqa: PLR0917
                 ctx,
                 synthesis,
                 f"/resolutions/{index}/reports/{ref_index}",
-                ref,
-                linked,
+                reference=ref,
+                reports=linked,
             )
     reviewer_ids = {record.data["reviewer"]["id"] for record in linked.values()}
     identifier = synthesis.data["synthesizer"]["id"]
@@ -492,10 +511,10 @@ def _synthesis(  # noqa: PLR0917
         )
 
 
-# TODO(#34): refactor existing branching and positional parameters.
-def _classification(  # noqa: C901, PLR0912, PLR0917
+def _classification(
     ctx: TicketContext,
     record: _Record,
+    *,
     review: _Review,
     plan: PlanningIndex,
     implementation: _Implementation | None,
@@ -542,6 +561,20 @@ def _classification(  # noqa: C901, PLR0912, PLR0917
             "classification retry requires a reason",
         )
 
+    _classification_evidence(
+        ctx, record, review, plan=plan, implementation=implementation
+    )
+
+
+def _classification_evidence(
+    ctx: TicketContext,
+    record: _Record,
+    review: _Review,
+    *,
+    plan: PlanningIndex,
+    implementation: _Implementation | None,
+) -> None:
+    data = record.data
     evidence = {
         item.path: item
         for name, item in review.records.items()
@@ -563,7 +596,7 @@ def _classification(  # noqa: C901, PLR0912, PLR0917
         pointer = f"/reviewEvidence/{index}"
         item = evidence.get(ref["path"])
         if item is not None and ref["scope"] == "ticket":
-            _pin_record(ctx, record, pointer, ref, item)
+            _pin_record(ctx, record, pointer, reference=ref, target=item)
             _same_source(ctx, record, item)
             cited.add(item.path)
         elif ref["scope"] == "ticket" and _is_attempt_path(ref["path"]):
@@ -604,50 +637,70 @@ def _publication(ctx: TicketContext, record: _Record) -> None:
         ctx.add(record.path, "/artifact", "expected a ticket pin for review.md")
 
 
-# TODO(#34): refactor existing validation control flow.
-def _review(  # noqa: C901, PLR0912
+def _review_binding(
+    ctx: TicketContext,
+    record: _Record,
+    anchor: _Record,
+    *,
+    implementations: dict[str, _Implementation],
+    selected: _Implementation | None,
+    brief: _Record | None,
+) -> None:
+    if record is not anchor:
+        _same_source(ctx, record, anchor)
+        used = _review_implementation(
+            ctx, record, implementations, anchor=anchor
+        )
+        if selected is not None and used is not None and used != selected:
+            ctx.add(
+                record.path,
+                "/binding/inputs/implementation",
+                f"expected the implementation summary used by {anchor.path}",
+            )
+    if "brief" in record.inputs:
+        if brief is None or record is brief:
+            ctx.add(
+                record.path,
+                "/binding/inputs/brief",
+                "no frozen brief for this pin",
+            )
+        else:
+            _pin_record(
+                ctx,
+                record,
+                "/binding/inputs/brief",
+                reference=record.inputs["brief"],
+                target=brief,
+            )
+
+
+def _review(
     ctx: TicketContext,
     review: _Review,
     implementations: dict[str, _Implementation],
 ) -> _Implementation | None:
     brief = review.records.get("brief.json")
-    independent = review.records.get("independent.json")
-    anchor = brief or independent
-    if anchor is None:
-        anchor = next(
-            iter([*review.records.values(), *review.classifications]), None
-        )
+    records = [*review.records.values(), *review.classifications]
+    anchor = (
+        brief
+        or review.records.get("independent.json")
+        or next(iter(records), None)
+    )
     if anchor is None:
         return None
-    selected = _review_implementation(ctx, anchor, implementations, None)
+    selected = _review_implementation(ctx, anchor, implementations, anchor=None)
     reviewers: set[str] = set()
     providers: set[str] = set()
-    for record in [*review.records.values(), *review.classifications]:
+    for record in records:
         name = record.path.removeprefix(f"{review.folder}/")
-        if record is not anchor:
-            _same_source(ctx, record, anchor)
-            used = _review_implementation(ctx, record, implementations, anchor)
-            if selected is not None and used is not None and used != selected:
-                ctx.add(
-                    record.path,
-                    "/binding/inputs/implementation",
-                    f"expected the implementation summary used by {anchor.path}",
-                )
-        if "brief" in record.inputs:
-            if brief is None or record is brief:
-                ctx.add(
-                    record.path,
-                    "/binding/inputs/brief",
-                    "no frozen brief for this pin",
-                )
-            else:
-                _pin_record(
-                    ctx,
-                    record,
-                    "/binding/inputs/brief",
-                    record.inputs["brief"],
-                    brief,
-                )
+        _review_binding(
+            ctx,
+            record,
+            anchor,
+            implementations=implementations,
+            selected=selected,
+            brief=brief,
+        )
         plan = ctx.plan(record.revision)
         if plan is None:
             continue
@@ -657,7 +710,9 @@ def _review(  # noqa: C901, PLR0912
             if (item.revision, item.source) == (record.revision, record.source)
         }
         if name in {"ci.json", "checks.json"}:
-            _id_rows(ctx, record, "results", "checkId", set(plan.checks))
+            _id_rows(
+                ctx, record, "results", key="checkId", allowed=set(plan.checks)
+            )
         elif name == "publication.json":
             _publication(ctx, record)
         elif name == "independent.json":
@@ -667,24 +722,39 @@ def _review(  # noqa: C901, PLR0912
                     "/role",
                     f"approved plan routes review to {plan.risk['reviewRoute']}",
                 )
-            _report(ctx, record, "independent", selected, plan)
+            _report(
+                ctx,
+                record,
+                role="independent",
+                implementation=selected,
+                plan=plan,
+            )
         elif name.startswith("classification/"):
-            _classification(ctx, record, review, plan, selected)
+            _classification(
+                ctx, record, review=review, plan=plan, implementation=selected
+            )
         else:
             if "council" not in routes:
                 ctx.add(
                     record.path, "", "no council route declared for this review"
                 )
             _council_record(
-                ctx, record, name, review, selected, plan, reviewers, providers
+                ctx,
+                record,
+                name=name,
+                review=review,
+                implementation=selected,
+                plan=plan,
+                reviewers=reviewers,
+                providers=providers,
             )
     return selected
 
 
-# TODO(#34): refactor existing positional parameters.
-def _council_record(  # noqa: PLR0917
+def _council_record(
     ctx: TicketContext,
     record: _Record,
+    *,
     name: str,
     review: _Review,
     implementation: _Implementation | None,
@@ -697,21 +767,35 @@ def _council_record(  # noqa: PLR0917
             ("criteriaIds", set(plan.criteria)),
             ("requiredCheckIds", set(plan.checks)),
         ):
-            _references(ctx, record, f"/{field}", record.data[field], required)
-            _coverage(ctx, record, field, required, set(record.data[field]))
+            _references(
+                ctx,
+                record,
+                f"/{field}",
+                identifiers=record.data[field],
+                allowed=required,
+            )
+            _coverage(
+                ctx,
+                record,
+                field,
+                expected=required,
+                actual=set(record.data[field]),
+            )
         _coverage(
             ctx,
             record,
             "requiredSpecialists",
-            set(plan.risk["requiredSpecialists"]),
-            set(record.data["requiredSpecialists"]),
+            expected=set(plan.risk["requiredSpecialists"]),
+            actual=set(record.data["requiredSpecialists"]),
         )
         return
     if name == "synthesis.json":
-        _synthesis(ctx, record, review, plan, implementation)
+        _synthesis(
+            ctx, record, review=review, plan=plan, implementation=implementation
+        )
         return
     role = "council" if name in _COUNCIL else "specialist"
-    _report(ctx, record, role, implementation, plan)
+    _report(ctx, record, role=role, implementation=implementation, plan=plan)
     if role == "specialist":
         specialty = name.removeprefix("specialist-").removesuffix(".json")
         if record.data.get("specialty") != specialty:
@@ -746,12 +830,13 @@ def _classifier_identities(
         item.summary.data["implementer"]["id"]
         for item in implementations.values()
     }
-    # TODO(#34): refactor existing nested validation.
-    for review in reviews:  # noqa: PLR1702
-        for record in review.records.values():
-            for role in ("reviewer", "synthesizer"):
-                if role in record.data:
-                    workers.add(record.data[role]["id"])
+    workers.update(
+        record.data[role]["id"]
+        for review in reviews
+        for record in review.records.values()
+        for role in ("reviewer", "synthesizer")
+        if role in record.data
+    )
     classifiers: set[str] = set()
     for review in reviews:
         for record in review.classifications:
@@ -806,10 +891,35 @@ def _merge_report(
             )
 
 
-# TODO(#34): refactor existing branching and positional parameters.
-def _merge_reviews(  # noqa: PLR0912, PLR0917
+def _merge_resolutions(
+    ctx: TicketContext, pointer: str, synthesis: _Record | None
+) -> set[str]:
+    if synthesis is None:
+        ctx.add("ticket.json", pointer, "merge approval requires synthesis")
+        return set()
+    _merge_report(ctx, pointer, synthesis)
+    resolutions = synthesis.data["resolutions"]
+    if any(resolution["disposition"] == "open" for resolution in resolutions):
+        ctx.add(
+            "ticket.json",
+            pointer,
+            "merge approval cites unresolved synthesis",
+        )
+    # v1 dispositions reference pinned reports. For approvals, a report
+    # with blocking findings needs an explicit resolution with evidence.
+    return {
+        ref["path"]
+        for resolution in resolutions
+        if resolution["disposition"] == "resolved" and resolution["evidence"]
+        for ref in resolution["reports"]
+        if ref["scope"] == "ticket"
+    }
+
+
+def _merge_reviews(
     ctx: TicketContext,
     pointer: str,
+    *,
     folder: str,
     route: str,
     candidates: dict[str, _Record],
@@ -837,31 +947,7 @@ def _merge_reviews(  # noqa: PLR0912, PLR0917
         return
 
     synthesis = linked.get(f"{folder}/synthesis.json")
-    resolved: set[str] = set()
-    if synthesis is None:
-        ctx.add("ticket.json", pointer, "merge approval requires synthesis")
-    else:
-        _merge_report(ctx, pointer, synthesis)
-        resolutions = synthesis.data["resolutions"]
-        if any(
-            resolution["disposition"] == "open" for resolution in resolutions
-        ):
-            ctx.add(
-                "ticket.json",
-                pointer,
-                "merge approval cites unresolved synthesis",
-            )
-        # v1 dispositions reference pinned reports. For approvals, a report
-        # with blocking findings needs an explicit resolution with evidence.
-        resolved = {
-            ref["path"]
-            for resolution in resolutions
-            if resolution["disposition"] == "resolved"
-            and resolution["evidence"]
-            for ref in resolution["reports"]
-            if ref["scope"] == "ticket"
-        }
-
+    resolved = _merge_resolutions(ctx, pointer, synthesis)
     brief = candidates.get(f"{folder}/brief.json")
     roles = set(plan.risk["requiredSpecialists"])
     if brief is not None:
@@ -877,10 +963,10 @@ def _merge_reviews(  # noqa: PLR0912, PLR0917
             )
 
 
-# TODO(#34): refactor existing positional parameters.
-def _merge_coverage(  # noqa: PLR0917
+def _merge_coverage(
     ctx: TicketContext,
     pointer: str,
+    *,
     classification: _Record,
     candidates: dict[str, _Record],
     refs: list[dict[str, Any]],
@@ -896,12 +982,12 @@ def _merge_coverage(  # noqa: PLR0917
     _merge_reviews(
         ctx,
         pointer,
-        folder,
-        classification.data["route"],
-        candidates,
-        linked,
-        plan,
-        implementation,
+        folder=folder,
+        route=classification.data["route"],
+        candidates=candidates,
+        linked=linked,
+        plan=plan,
+        implementation=implementation,
     )
 
     # Review results can update an implementation result or a frozen
@@ -945,14 +1031,12 @@ def _merge_coverage(  # noqa: PLR0917
                 )
 
 
-# TODO(#34): refactor existing validation control flow.
-def _action_decisions(  # noqa: C901, PLR0912
+def _action_decisions(
     ctx: TicketContext,
     records: dict[str, _Record],
     reviewed: dict[str, _Implementation | None],
 ) -> None:
-    # TODO(#34): refactor existing nested validation.
-    for index, decision in enumerate(ctx.ticket["decisions"]):  # noqa: PLR1702
+    for index, decision in enumerate(ctx.ticket["decisions"]):
         gate = decision["gate"]
         if gate not in {"pre-action-approval", "merge-approval"}:
             continue
@@ -971,80 +1055,122 @@ def _action_decisions(  # noqa: C901, PLR0912
                 f"{pointer}/gate",
                 f"plan does not declare {gate}",
             )
-        classifications: list[_Record] = []
-        folders: set[str] = set()
+        _check_action_decision(
+            ctx,
+            pointer,
+            decision,
+            plan=plan,
+            records=records,
+            reviewed=reviewed,
+        )
+
+
+def _check_action_decision(
+    ctx: TicketContext,
+    pointer: str,
+    decision: dict[str, Any],
+    *,
+    plan: PlanningIndex,
+    records: dict[str, _Record],
+    reviewed: dict[str, _Implementation | None],
+) -> None:
+    classifications: list[_Record] = []
+    folders: set[str] = set()
+    for ref_index, ref in enumerate(decision["inputs"]):
+        _decision_input(
+            ctx,
+            decision,
+            f"{pointer}/inputs/{ref_index}",
+            ref=ref,
+            records=records,
+            classifications=classifications,
+            folders=folders,
+        )
+    if decision["gate"] != "merge-approval":
+        return
+    _check_merge_decision(
+        ctx,
+        pointer,
+        decision,
+        plan=plan,
+        records=records,
+        reviewed=reviewed,
+        classifications=classifications,
+        folders=folders,
+    )
+
+
+def _check_merge_decision(
+    ctx: TicketContext,
+    pointer: str,
+    decision: dict[str, Any],
+    *,
+    plan: PlanningIndex,
+    records: dict[str, _Record],
+    reviewed: dict[str, _Implementation | None],
+    classifications: list[_Record],
+    folders: set[str],
+) -> None:
+    if len(classifications) != 1:
+        ctx.add(
+            "ticket.json",
+            f"{pointer}/inputs",
+            "merge decision requires one classification",
+        )
+        return
+    if len(folders) != 1:
+        ctx.add(
+            "ticket.json",
+            f"{pointer}/inputs",
+            "merge decision mixes review attempts",
+        )
+    classification = classifications[0]
+    folder = classification.path.split("/classification/")[0]
+    implementation = reviewed[folder]
+    if implementation is not None:
+        allowed = {
+            record.path
+            for record in (
+                implementation.summary,
+                implementation.checks,
+                implementation.self_review,
+            )
+            if record is not None
+        }
         for ref_index, ref in enumerate(decision["inputs"]):
-            _decision_input(
-                ctx,
-                decision,
-                f"{pointer}/inputs/{ref_index}",
-                ref,
-                records,
-                classifications,
-                folders,
-            )
-        if gate != "merge-approval":
-            continue
-        if len(classifications) != 1:
-            ctx.add(
-                "ticket.json",
-                f"{pointer}/inputs",
-                "merge decision requires one classification",
-            )
-            continue
-        if len(folders) != 1:
-            ctx.add(
-                "ticket.json",
-                f"{pointer}/inputs",
-                "merge decision mixes review attempts",
-            )
-        classification = classifications[0]
-        folder = classification.path.split("/classification/")[0]
-        implementation = reviewed[folder]
-        if implementation is not None:
-            allowed = {
-                record.path
-                for record in (
-                    implementation.summary,
-                    implementation.checks,
-                    implementation.self_review,
-                )
-                if record is not None
-            }
-            for ref_index, ref in enumerate(decision["inputs"]):
-                if (
-                    ref["scope"] == "ticket"
-                    and ref["path"].startswith("implement/attempt/")
-                    and ref["path"] not in allowed
-                ):
-                    ctx.add(
-                        "ticket.json",
-                        f"{pointer}/inputs/{ref_index}",
-                        "merge decision cites another implementation attempt",
-                    )
-        if decision["decision"] == "approved":
-            if classification.data["outcome"] != "classified":
+            if (
+                ref["scope"] == "ticket"
+                and ref["path"].startswith("implement/attempt/")
+                and ref["path"] not in allowed
+            ):
                 ctx.add(
                     "ticket.json",
-                    f"{pointer}/inputs",
-                    "merge approval cites pending classification",
+                    f"{pointer}/inputs/{ref_index}",
+                    "merge decision cites another implementation attempt",
                 )
-            _merge_coverage(
-                ctx,
+    if decision["decision"] == "approved":
+        if classification.data["outcome"] != "classified":
+            ctx.add(
+                "ticket.json",
                 f"{pointer}/inputs",
-                classification,
-                records,
-                decision["inputs"],
-                plan,
-                implementation,
+                "merge approval cites pending classification",
             )
+        _merge_coverage(
+            ctx,
+            f"{pointer}/inputs",
+            classification=classification,
+            candidates=records,
+            refs=decision["inputs"],
+            plan=plan,
+            implementation=implementation,
+        )
 
 
-# TODO(#34): refactor existing positional parameters.
-def _decision_input(  # noqa: PLR0917
+def _decision_input(
     ctx: TicketContext,
     decision: dict[str, Any],
     pointer: str,
+    *,
     ref: dict[str, Any],
     records: dict[str, _Record],
     classifications: list[_Record],

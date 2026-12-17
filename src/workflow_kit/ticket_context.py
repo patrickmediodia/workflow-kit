@@ -1,5 +1,6 @@
 """Ticket-relative file access and retained inputs for offline validation."""
 
+from enum import Enum
 from hashlib import sha256
 from pathlib import Path
 from pathlib import PurePosixPath
@@ -17,6 +18,28 @@ from workflow_kit.ticket_schemas import schema_diagnostics
 
 # Used by attempt validation as well as planning validation.
 PlanningIndex = ticket_planning.PlanningIndex
+
+
+class _RevisionDefault(Enum):
+    OMITTED = "omitted"
+
+
+def _positional_pin_revision(
+    revisions: tuple[int | None, ...], *, keyword: int | None | _RevisionDefault
+) -> int | None:
+    # Keep the original argument errors, including self in the arity.
+    if keyword is not _RevisionDefault.OMITTED:
+        raise TypeError(
+            "TicketContext.check_pins() got multiple values for "
+            "argument 'revision'"
+        )
+    if len(revisions) != 1:
+        given = len(revisions) + 4
+        raise TypeError(
+            "TicketContext.check_pins() takes from 4 to 5 positional "
+            f"arguments but {given} were given"
+        )
+    return revisions[0]
 
 
 class TicketContext:
@@ -111,19 +134,29 @@ class TicketContext:
                     self.check_pins(path, "", document)
         return self._records[key]
 
-    # TODO(#34): refactor existing positional parameters.
-    def check_pins(  # noqa: PLR0917
+    def check_pins(
         self,
         origin: str,
         pointer: str,
         value: object,
-        revision: int | None = None,
+        *positional_revision: int | None,
+        revision: int | None | _RevisionDefault = _RevisionDefault.OMITTED,
     ) -> None:
         """Check every ArtifactRef and source, base or head commit in a record."""
+        if positional_revision:
+            revision = _positional_pin_revision(
+                positional_revision, keyword=revision
+            )
+        selected_revision = (
+            None if revision is _RevisionDefault.OMITTED else revision
+        )
         if isinstance(value, list):
             for i, item in enumerate(value):
                 self.check_pins(
-                    origin, child_pointer(pointer, i), item, revision
+                    origin,
+                    child_pointer(pointer, i),
+                    item,
+                    revision=selected_revision,
                 )
         if not isinstance(value, dict):
             return
@@ -132,20 +165,22 @@ class TicketContext:
         if isinstance(binding, dict):
             plan_revision = binding.get("planRevision")
         if isinstance(plan_revision, int):
-            revision = plan_revision
+            selected_revision = plan_revision
         if (
             "scope" in value
             and "path" in value
             and ("sha256" in value or "commit" in value)
         ):
-            self.pin(origin, pointer, value, revision=revision)
+            self.pin(origin, pointer, value, revision=selected_revision)
             return
         for key, item in value.items():
             location = child_pointer(pointer, key)
             if key in {"sourceCommit", "baseCommit", "headCommit"}:
                 self.require_commit(origin, location, item)
             else:
-                self.check_pins(origin, location, item, revision)
+                self.check_pins(
+                    origin, location, item, revision=selected_revision
+                )
 
     def plan_file(self, revision: int, path: str) -> str:
         """Locate a planning file in the active or retained revision."""

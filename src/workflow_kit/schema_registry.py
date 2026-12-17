@@ -87,35 +87,34 @@ class _Pairs:
     fields: list[tuple[str, object]]
 
 
-# TODO(#34): refactor existing validation control flow.
-def strict_json(data: bytes) -> object:  # noqa: C901
+def _normalize_json(value: object, pointer: str) -> object:
+    if isinstance(value, _Pairs):
+        result: dict[str, object] = {}
+        for key, item in value.fields:
+            location = child_pointer(pointer, key)
+            if key in result:
+                raise JsonError(f"duplicate JSON key {key!r}", location)
+            result[key] = _normalize_json(item, location)
+        return result
+    if isinstance(value, list):
+        return [
+            _normalize_json(item, child_pointer(pointer, i))
+            for i, item in enumerate(value)
+        ]
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise JsonError("nonfinite JSON number", pointer)
+        if value == value.to_integral_value():
+            if value.adjusted() >= _MAX_JSON_INTEGER_DIGITS:
+                raise JsonError(
+                    "JSON number exceeds supported precision", pointer
+                )
+            return int(value)
+    return value
+
+
+def strict_json(data: bytes) -> object:
     """Decode UTF-8 JSON, rejecting duplicate names and nonfinite numbers."""
-
-    def normalize(value: object, pointer: str) -> object:
-        if isinstance(value, _Pairs):
-            result: dict[str, object] = {}
-            for key, item in value.fields:
-                location = child_pointer(pointer, key)
-                if key in result:
-                    raise JsonError(f"duplicate JSON key {key!r}", location)
-                result[key] = normalize(item, location)
-            return result
-        if isinstance(value, list):
-            return [
-                normalize(item, child_pointer(pointer, i))
-                for i, item in enumerate(value)
-            ]
-        if isinstance(value, Decimal):
-            if not value.is_finite():
-                raise JsonError("nonfinite JSON number", pointer)
-            if value == value.to_integral_value():
-                if value.adjusted() >= _MAX_JSON_INTEGER_DIGITS:
-                    raise JsonError(
-                        "JSON number exceeds supported precision", pointer
-                    )
-                return int(value)
-        return value
-
     try:
         decoded = json.loads(
             data.decode("utf-8"),
@@ -123,7 +122,7 @@ def strict_json(data: bytes) -> object:  # noqa: C901
             parse_float=Decimal,
             parse_constant=Decimal,
         )
-        return normalize(decoded, "")
+        return _normalize_json(decoded, "")
     except JsonError:
         raise
     except UnicodeDecodeError as error:

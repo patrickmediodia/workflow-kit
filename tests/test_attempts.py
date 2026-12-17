@@ -41,11 +41,11 @@ def _pin(ticket: Path, path: str) -> dict[str, str]:
     }
 
 
-# TODO(#34): refactor existing positional parameters.
-def _diagnostic(  # noqa: PLR0917
+def _diagnostic(
     ticket: Path,
     path: str,
     pointer: str,
+    *,
     message: str,
 ) -> None:
     found = validate_ticket(ticket)
@@ -61,7 +61,7 @@ def test_skipped_implementation_attempt(tmp_path: Path) -> None:
     """Detect a missing stage-local attempt even with later records present."""
     ticket = materialize_stage(tmp_path, "review-retried")
     (ticket / "implement/attempt/2").rename(ticket / "implement/attempt/3")
-    _diagnostic(ticket, "implement/attempt/3", "", "skips 2")
+    _diagnostic(ticket, "implement/attempt/3", "", message="skips 2")
 
 
 def test_retry_cannot_reuse_a_stale_plan_pin(tmp_path: Path) -> None:
@@ -74,7 +74,7 @@ def test_retry_cannot_reuse_a_stale_plan_pin(tmp_path: Path) -> None:
         path,
         lambda doc: doc["binding"]["inputs"]["plan"].update(sha256=stale),
     )
-    _diagnostic(ticket, path, "/binding/inputs/plan", "SHA-256")
+    _diagnostic(ticket, path, "/binding/inputs/plan", message="SHA-256")
 
 
 @pytest.mark.parametrize(
@@ -107,13 +107,16 @@ def test_plan_approval_requires_research_effective_at_decision(
     ]
     _write(path, document)
     _diagnostic(
-        ticket, "ticket.json", "/decisions/3", "must precede plan approval"
+        ticket,
+        "ticket.json",
+        "/decisions/3",
+        message="must precede plan approval",
     )
     _diagnostic(
         ticket,
         "implement/attempt/2/summary.json",
         "/binding/planRevision",
-        "effective plan approval",
+        message="effective plan approval",
     )
 
     document["decisions"].append(revised_plan)
@@ -148,7 +151,9 @@ def test_check_results_are_required_for_cited_ids(tmp_path: Path) -> None:
     _change(
         ticket, f"{_IMPLEMENT}/checks.json", lambda doc: doc["results"].pop(0)
     )
-    _diagnostic(ticket, f"{_IMPLEMENT}/self-review.json", "/checks/0", "V-001")
+    _diagnostic(
+        ticket, f"{_IMPLEMENT}/self-review.json", "/checks/0", message="V-001"
+    )
 
 
 def test_documented_check_failure_is_valid(tmp_path: Path) -> None:
@@ -158,7 +163,7 @@ def test_documented_check_failure_is_valid(tmp_path: Path) -> None:
     _change(ticket, path, lambda doc: doc["results"][0].update(outcome="fail"))
     assert not validate_ticket(ticket)
     _change(ticket, path, lambda doc: doc["results"][0].pop("evidence"))
-    _diagnostic(ticket, path, "/results/0", "evidence")
+    _diagnostic(ticket, path, "/results/0", message="evidence")
 
 
 def test_duplicate_results_with_different_outcomes(tmp_path: Path) -> None:
@@ -172,7 +177,7 @@ def test_duplicate_results_with_different_outcomes(tmp_path: Path) -> None:
         doc["results"].append(duplicate)
 
     _change(ticket, path, add_failure)
-    _diagnostic(ticket, path, "/results/2/checkId", "duplicate V-001")
+    _diagnostic(ticket, path, "/results/2/checkId", message="duplicate V-001")
 
 
 def test_self_review_route(tmp_path: Path) -> None:
@@ -219,7 +224,7 @@ def test_review_must_pin_its_own_brief(tmp_path: Path) -> None:
         path,
         lambda doc: doc["binding"]["inputs"].update(brief=_pin(ticket, other)),
     )
-    _diagnostic(ticket, path, "/binding/inputs/brief", "brief.json")
+    _diagnostic(ticket, path, "/binding/inputs/brief", message="brief.json")
 
 
 def test_council_reviewers_must_be_distinct(tmp_path: Path) -> None:
@@ -227,7 +232,9 @@ def test_council_reviewers_must_be_distinct(tmp_path: Path) -> None:
     ticket = materialize_stage(tmp_path, "council-frozen")
     path = f"{_REVIEW}/council-b.json"
     _change(ticket, path, lambda doc: doc["reviewer"].update(id="council-a"))
-    _diagnostic(ticket, path, "/reviewer/id", "repeated reviewer council-a")
+    _diagnostic(
+        ticket, path, "/reviewer/id", message="repeated reviewer council-a"
+    )
 
 
 def test_synthesis_requires_specialist_report(tmp_path: Path) -> None:
@@ -238,7 +245,7 @@ def test_synthesis_requires_specialist_report(tmp_path: Path) -> None:
         ticket,
         f"{_REVIEW}/synthesis.json",
         "/reports",
-        "specialist-portability",
+        message="specialist-portability",
     )
 
 
@@ -258,16 +265,15 @@ def test_synthesis_requires_specialist_report(tmp_path: Path) -> None:
         ),
     ],
 )
-# TODO(#34): refactor existing positional parameters.
-def test_synthesis_requires_separate_worker(  # noqa: PLR0917
-    tmp_path: Path, worker_path: str, role: str, message: str
+def test_synthesis_requires_separate_worker(
+    *, tmp_path: Path, worker_path: str, role: str, message: str
 ) -> None:
     """The implementation and the reports use workers separate from synthesis."""
     ticket = materialize_stage(tmp_path, "council-frozen")
     worker = _json(ticket / worker_path)[role]
     path = f"{_REVIEW}/synthesis.json"
     _change(ticket, path, lambda doc: doc.update(synthesizer=worker))
-    _diagnostic(ticket, path, "/synthesizer/id", message)
+    _diagnostic(ticket, path, "/synthesizer/id", message=message)
 
 
 def test_later_ci_preserves_frozen_review(tmp_path: Path) -> None:
@@ -305,8 +311,8 @@ def test_later_ci_preserves_frozen_review(tmp_path: Path) -> None:
         ),
     ],
 )
-# TODO(#34): refactor existing positional parameters.
-def test_invalid_classification_retry(  # noqa: PLR0917
+def test_invalid_classification_retry(
+    *,
     tmp_path: Path,
     change: Callable[[dict[str, Any]], object],
     pointer: str,
@@ -316,7 +322,7 @@ def test_invalid_classification_retry(  # noqa: PLR0917
     ticket = materialize_stage(tmp_path, "independent-published")
     path = f"{_REVIEW}/classification/2.json"
     _change(ticket, path, change)
-    _diagnostic(ticket, path, pointer, message)
+    _diagnostic(ticket, path, pointer, message=message)
 
 
 def test_ci_and_publication_must_apply_to_reviewed_source(
@@ -338,8 +344,10 @@ def test_ci_and_publication_must_apply_to_reviewed_source(
     _change(
         ticket, publication, lambda doc: doc.update(headCommit=different_commit)
     )
-    _diagnostic(ticket, ci, "/binding/inputs/sourceCommit", "expected source")
-    _diagnostic(ticket, publication, "/headCommit", "reviewed source")
+    _diagnostic(
+        ticket, ci, "/binding/inputs/sourceCommit", message="expected source"
+    )
+    _diagnostic(ticket, publication, "/headCommit", message="reviewed source")
 
 
 def test_merge_approval_stays_explicit(tmp_path: Path) -> None:
@@ -421,16 +429,18 @@ def _refresh_evidence_pins(ticket: Path, path: str) -> None:
         ),
     ],
 )
-# TODO(#34): refactor existing positional parameters.
-def test_independent_merge_checks_required_review_evidence(  # noqa: PLR0917
-    tmp_path: Path, path: str, outcome: str, message: str
+def test_independent_merge_checks_required_review_evidence(
+    *, tmp_path: Path, path: str, outcome: str, message: str
 ) -> None:
     """A current review blocker prevents approval but remains valid evidence."""
     ticket = materialize_stage(tmp_path, "explicit-merge-approval")
     _change(ticket, path, lambda doc: _change_review_outcome(doc, outcome))
     _refresh_evidence_pins(ticket, path)
     _diagnostic(
-        ticket, "ticket.json", "/decisions/2/inputs", f"{message} in {path}"
+        ticket,
+        "ticket.json",
+        "/decisions/2/inputs",
+        message=f"{message} in {path}",
     )
 
     _change(ticket, "ticket.json", lambda doc: doc["decisions"].pop())
@@ -472,7 +482,7 @@ def test_self_route_merge_checks_required_review_evidence(
         ticket,
         "ticket.json",
         "/decisions/2/inputs",
-        f"unverified for AC-001 in {path}",
+        message=f"unverified for AC-001 in {path}",
     )
 
 
@@ -511,7 +521,7 @@ def test_cited_ci_outcome_overrides_implementation_pass(
         ticket,
         "ticket.json",
         "/decisions/2/inputs",
-        f"{outcome} for V-001 in {ci}",
+        message=f"{outcome} for V-001 in {ci}",
     )
 
     merge["decision"] = "rejected"
@@ -561,7 +571,7 @@ def test_review_checks_and_ci_must_agree_when_both_are_cited(
         ticket,
         "ticket.json",
         "/decisions/2/inputs",
-        f"fail for V-002 in {checks}",
+        message=f"fail for V-002 in {checks}",
     )
 
 
@@ -619,7 +629,10 @@ def test_cited_ci_can_satisfy_a_frozen_pending_check(tmp_path: Path) -> None:
     path = f"{_REVIEW}/synthesis.json"
     frozen = (ticket / path).read_bytes()
     _diagnostic(
-        ticket, "ticket.json", "/decisions/2/inputs", "pending for V-002"
+        ticket,
+        "ticket.json",
+        "/decisions/2/inputs",
+        message="pending for V-002",
     )
 
     second = f"{_REVIEW}/classification/2.json"
@@ -646,9 +659,8 @@ def test_cited_ci_can_satisfy_a_frozen_pending_check(tmp_path: Path) -> None:
         ),
     ],
 )
-# TODO(#34): refactor existing positional parameters.
-def test_council_merge_checks_required_review_evidence(  # noqa: PLR0917
-    tmp_path: Path, name: str, outcome: str, message: str
+def test_council_merge_checks_required_review_evidence(
+    *, tmp_path: Path, name: str, outcome: str, message: str
 ) -> None:
     """Each required council input can prevent explicit merge approval."""
     ticket = materialize_stage(tmp_path, "council-events-added")
@@ -669,7 +681,10 @@ def test_council_merge_checks_required_review_evidence(  # noqa: PLR0917
         )
     _refresh_evidence_pins(ticket, synthesis)
     _diagnostic(
-        ticket, "ticket.json", "/decisions/2/inputs", f"{message} in {path}"
+        ticket,
+        "ticket.json",
+        "/decisions/2/inputs",
+        message=f"{message} in {path}",
     )
 
     _change(ticket, "ticket.json", lambda doc: doc["decisions"].pop())
@@ -719,7 +734,7 @@ def test_council_merge_requires_evidenced_report_resolution(
             ticket,
             "ticket.json",
             "/decisions/2/inputs",
-            f"blocking finding F-001 in {path}",
+            message=f"blocking finding F-001 in {path}",
         )
 
     document["resolutions"] = [
@@ -744,7 +759,10 @@ def test_decision_cannot_be_reassigned_to_another_gate(tmp_path: Path) -> None:
         lambda doc: doc["decisions"][-1].update(gate="pre-action-approval"),
     )
     _diagnostic(
-        ticket, "ticket.json", "/decisions/2/gate", "pre-action-approval"
+        ticket,
+        "ticket.json",
+        "/decisions/2/gate",
+        message="pre-action-approval",
     )
 
 
@@ -766,7 +784,9 @@ def test_self_review_covers_the_revised_criterion_list(tmp_path: Path) -> None:
             for item in (doc["tasks"][0], doc["plannedChecks"][0])
         ],
     )
-    _diagnostic(ticket, f"{_IMPLEMENT}/self-review.json", "/criteria", "AC-002")
+    _diagnostic(
+        ticket, f"{_IMPLEMENT}/self-review.json", "/criteria", message="AC-002"
+    )
 
 
 def test_retry_needs_a_different_classification_worker(tmp_path: Path) -> None:
@@ -777,7 +797,9 @@ def test_retry_needs_a_different_classification_worker(tmp_path: Path) -> None:
     _change(
         ticket, path, lambda doc: doc.update(classifier=prior["classifier"])
     )
-    _diagnostic(ticket, path, "/classifier/id", "independent-classifier-1")
+    _diagnostic(
+        ticket, path, "/classifier/id", message="independent-classifier-1"
+    )
 
 
 def test_pending_classification_can_require_a_stronger_route(
@@ -829,5 +851,34 @@ def test_merge_decision_cannot_mix_implementation_attempts(
         lambda doc: doc["decisions"][-1]["inputs"].append(_pin(ticket, retry)),
     )
     _diagnostic(
-        ticket, "ticket.json", "/decisions/2/inputs/3", "another implementation"
+        ticket,
+        "ticket.json",
+        "/decisions/2/inputs/3",
+        message="another implementation",
     )
+
+
+def test_classification_retry_reports_all_failures_in_order(
+    tmp_path: Path,
+) -> None:
+    """Keep worker, retry, revision, and route failures independently visible."""
+    ticket = materialize_stage(tmp_path, "independent-published")
+    path = f"{_REVIEW}/classification/2.json"
+
+    def invalidate(doc: dict[str, Any]) -> None:
+        doc["classifier"]["id"] = "independent"
+        doc.pop("retryReason")
+        doc["headCommit"] = doc["baseCommit"]
+        doc["reviewEvidence"].pop(0)
+
+    _change(ticket, path, invalidate)
+    before = (ticket / path).read_bytes()
+    independent = f"{_REVIEW}/independent.json"
+    assert list(map(str, validate_ticket(ticket))) == [
+        f"{path}#/classifier/id: classifier independent must be fresh",
+        f"{path}#/headCommit: head differs from reviewed source",
+        f"{path}#/retryReason: classification retry requires a reason",
+        f"{path}#/reviewEvidence: missing final review evidence: {independent}",
+        f"{path}#/reviewEvidence: missing routed review evidence: {independent}",
+    ]
+    assert (ticket / path).read_bytes() == before

@@ -242,9 +242,8 @@ def test_staged_runtime_validation(tmp_path: Path, stage: str) -> None:
         ("pre-action-approval", 2, "plan/technical-plan.json"),
     ],
 )
-# TODO(#34): refactor existing positional parameters.
-def test_decision_planning_pins_match_declared_revision(  # noqa: PLR0917
-    tmp_path: Path, gate: str, revision: int, relative: str
+def test_decision_planning_pins_match_declared_revision(
+    *, tmp_path: Path, gate: str, revision: int, relative: str
 ) -> None:
     """Check the exact bytes for every gate, including extra plan inputs."""
     pre_action = gate == "pre-action-approval"
