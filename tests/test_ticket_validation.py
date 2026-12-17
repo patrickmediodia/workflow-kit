@@ -1,16 +1,21 @@
 """Focused runtime checks for v1 planning, provenance and offline resolution."""
 
+from collections.abc import Callable
 from hashlib import sha256
 import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from typer.testing import CliRunner
 
 from workflow_kit.cli import app
+from workflow_kit.ticket_approvals import check_planning
+from workflow_kit.ticket_context import TicketContext
 from workflow_kit.ticket_validation import validate_planning
 from workflow_kit.ticket_validation import validate_ticket
 
@@ -67,9 +72,8 @@ def test_planning_precedes_rendering(draft: Path) -> None:
         (b'{"schemaVersion": 1.0000000000000001}', "/schemaVersion", "const"),
     ],
 )
-# TODO(#34): refactor existing positional parameters.
-def test_strict_json_at_cli(  # noqa: PLR0917
-    draft: Path, raw: bytes, pointer: str, reason: str
+def test_strict_json_at_cli(
+    *, draft: Path, raw: bytes, pointer: str, reason: str
 ) -> None:
     """Use stable JSON Pointer diagnostics, with no changes to the input."""
     (draft / "ticket.json").write_bytes(raw)
@@ -285,3 +289,221 @@ def test_reuse_checks_research_order_after_rehash(draft: Path) -> None:
         item.path == "history/reuse.json" and "differs" in item.message
         for item in validate_ticket(draft)
     )
+
+
+def test_check_pins_accepts_legacy_revision_and_nested_binding(
+    draft: Path,
+) -> None:
+    """Check retained bytes and binding precedence in accepted call forms."""
+    plan = draft / "plan.md"
+    active = plan.read_bytes()
+    history = draft / "history/2"
+    history.mkdir(parents=True)
+    retained = b"Retained rendering\n"
+    (history / "plan.md").write_bytes(retained)
+    active_ref = {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": sha256(active).hexdigest(),
+    }
+    retained_ref = {**active_ref, "sha256": sha256(retained).hexdigest()}
+    ctx = TicketContext(draft)
+    ctx.active_revision = 3
+    ctx.check_pins("origin.json", "", active_ref)
+    ctx.check_pins("origin.json", "", active_ref, None)
+    ctx.check_pins("origin.json", pointer="", value=active_ref)
+    ctx.check_pins(origin="origin.json", pointer="", value=active_ref)
+    ctx.check_pins(
+        origin="origin.json", pointer="", value=active_ref, revision=None
+    )
+    ctx.check_pins("origin.json", "", retained_ref, 2)
+    ctx.check_pins("origin.json", "", retained_ref, revision=2)
+    ctx.check_pins("origin.json", "", value=retained_ref, revision=2)
+    ctx.check_pins(
+        "origin.json",
+        "",
+        [
+            {
+                "planRevision": 1,
+                "binding": {"planRevision": 2},
+                "ref": retained_ref,
+            }
+        ],
+        3,
+    )
+    assert ctx.diagnostics == set()
+
+    snapshot = _files(draft)
+    ctx.check_pins(
+        "origin.json",
+        "",
+        [{"planRevision": 3, "binding": {}, "a/b": [active_ref]}],
+        2,
+    )
+    assert sorted(map(str, ctx.diagnostics)) == [
+        "origin.json#/0/a~1b/0: pinned file 'plan.md': SHA-256 does not match retained bytes"
+    ]
+    assert _files(draft) == snapshot
+
+
+@pytest.mark.parametrize("mode", ["omitted", "positional", "keyword"])
+def test_check_pins_preserves_recursion_depth(mode: str) -> None:
+    """A valid revision form consumes no extra frame at the recursion limit."""
+    script = """
+import sys
+from workflow_kit.ticket_context import TicketContext
+
+sys.setrecursionlimit(1000)
+ctx = object.__new__(TicketContext)
+value = 0
+for _ in range(998):
+    value = [value]
+match sys.argv[1]:
+    case "omitted":
+        ctx.check_pins("origin.json", "", value)
+    case "positional":
+        ctx.check_pins("origin.json", "", value, 2)
+    case "keyword":
+        ctx.check_pins("origin.json", "", value, revision=2)
+"""
+    subprocess.run([sys.executable, "-c", script, mode], check=True)
+
+
+def test_check_pins_dispatches_revision_positionally(
+    draft: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep list, dict and approval replay compatible with an override."""
+    calls: list[tuple[str, tuple[int | None, ...]]] = []
+
+    class LoggingContext(TicketContext):
+        def positional_check_pins(
+            self,
+            origin: str,
+            pointer: str,
+            value: object,
+            /,
+            *revisions: int | None,
+        ) -> None:
+            calls.append((pointer, revisions))
+            super().check_pins(origin, pointer, value, *revisions)
+
+    monkeypatch.setattr(
+        LoggingContext, "check_pins", LoggingContext.positional_check_pins
+    )
+    ctx = LoggingContext(draft)
+    ctx.check_pins("origin.json", "", [{"binding": {"planRevision": 2}}], 1)
+    assert calls == [
+        ("", (1,)),
+        ("/0", (1,)),
+        ("/0/binding", (2,)),
+        ("/0/binding/planRevision", (2,)),
+    ]
+
+    calls.clear()
+    ctx.ticket["decisions"] = [{"gate": "self-review", "planRevision": 1}]
+    check_planning(ctx)
+    assert calls[:3] == [
+        ("/decisions/0", (1,)),
+        ("/decisions/0/gate", (1,)),
+        ("/decisions/0/planRevision", (1,)),
+    ]
+
+
+_DUPLICATE_REVISION = (
+    "TicketContext.check_pins() got multiple values for argument 'revision'"
+)
+_EXTRA_REVISIONS = (
+    "TicketContext.check_pins() takes from 4 to 5 positional arguments "
+    "but 6 were given"
+)
+_UNKNOWN_KEYWORD = (
+    "TicketContext.check_pins() got an unexpected keyword argument 'unknown'"
+)
+
+
+@pytest.mark.parametrize(
+    ("revisions", "keywords", "expected"),
+    [
+        ((1,), {"revision": None}, _DUPLICATE_REVISION),
+        ((1, 2), {}, _EXTRA_REVISIONS),
+        ((1, 2), {"revision": None}, _DUPLICATE_REVISION),
+        ((None,), {"revision": None, "unknown": True}, _DUPLICATE_REVISION),
+        ((None,), {"unknown": True, "revision": None}, _UNKNOWN_KEYWORD),
+        ((), {"unknown": True}, _UNKNOWN_KEYWORD),
+        ((1,), {"revision": None, "origin": "other.json"}, None),
+        ((), {"revison": None}, None),
+    ],
+)
+def test_check_pins_rejects_malformed_calls_before_reading_pins(
+    draft: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    revisions: tuple[int | None, ...],
+    keywords: dict[str, object],
+    expected: str | None,
+) -> None:
+    """Preserve binding errors and reject malformed calls before traversal."""
+    ctx = TicketContext(draft)
+    pin = Mock(wraps=ctx.pin)
+    monkeypatch.setattr(ctx, "pin", pin)
+    check_pins: Callable[..., None] = ctx.check_pins
+    invalid_ref = {"scope": "ticket", "path": "missing", "sha256": ""}
+    with pytest.raises(TypeError) as failure:
+        check_pins("origin.json", "", invalid_ref, *revisions, **keywords)
+    if expected is not None:
+        assert str(failure.value) == expected
+    pin.assert_not_called()
+    assert ctx.diagnostics == set()
+
+
+def test_check_pins_rejects_missing_value_and_unknown_keyword(
+    draft: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reject the combined fault before pin traversal."""
+    ctx = TicketContext(draft)
+    pin = Mock(wraps=ctx.pin)
+    monkeypatch.setattr(ctx, "pin", pin)
+    check_pins: Callable[..., None] = ctx.check_pins
+    with pytest.raises(TypeError):
+        check_pins(
+            "origin.json",
+            "",
+            unknown={"scope": "ticket", "path": "missing", "sha256": ""},
+        )
+    pin.assert_not_called()
+    assert ctx.diagnostics == set()
+
+
+def test_planning_reports_multiple_link_errors_in_order(draft: Path) -> None:
+    """Both validators preserve duplicate IDs and exact sorted link errors."""
+    stories = draft / "plan/user-stories.json"
+    story_record = _read(stories)
+    story_record["stories"].append(
+        {**story_record["stories"][0], "goal": "check other inputs"}
+    )
+    _write(stories, story_record)
+
+    criteria = draft / "plan/acceptance-criteria.json"
+    criteria_record = _read(criteria)
+    criteria_record["criteria"][0]["storyIds"] = ["US-999"]
+    _write(criteria, criteria_record)
+
+    tech = draft / "plan/technical-plan.json"
+    tech_record = _read(tech)
+    tech_record["tasks"][0]["checkIds"] = ["V-999"]
+    _write(tech, tech_record)
+    snapshot = _files(draft)
+    expected = [
+        "plan/acceptance-criteria.json#/criteria/0/storyIds/0: AC-001 has unknown ID US-999 in this plan revision",
+        "plan/technical-plan.json#/tasks/0/checkIds: TASK-001 linked checks do not cover AC-001",
+        "plan/technical-plan.json#/tasks/0/checkIds/0: TASK-001 has unknown ID V-999 in this plan revision",
+        "plan/user-stories.json#/stories/0: US-001 has no criterion",
+        "plan/user-stories.json#/stories/1: US-001 has no criterion",
+        "plan/user-stories.json#/stories/1/id: duplicate ID US-001",
+    ]
+    assert list(map(str, validate_planning(draft))) == expected
+    assert list(map(str, validate_ticket(draft))) == expected
+    result = CliRunner().invoke(app, ["validate", str(draft)])
+    assert result.exit_code == 1
+    assert result.stderr == "\n".join(expected) + "\n"
+    assert _files(draft) == snapshot

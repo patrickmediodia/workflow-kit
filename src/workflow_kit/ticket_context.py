@@ -6,6 +6,9 @@ from pathlib import PurePosixPath
 import re
 import stat
 from typing import Any
+from typing import NoReturn
+from typing import TypedDict
+from typing import Unpack
 
 from workflow_kit import ticket_planning
 from workflow_kit.schema_registry import Diagnostic
@@ -17,6 +20,32 @@ from workflow_kit.ticket_schemas import schema_diagnostics
 
 # Used by attempt validation as well as planning validation.
 PlanningIndex = ticket_planning.PlanningIndex
+
+
+class _PinKeywords(TypedDict, total=False):
+    revision: int | None
+
+
+def _raise_pin_argument_error(
+    revisions: tuple[int | None, ...], *, keywords: _PinKeywords
+) -> NoReturn:
+    # Process keywords in call order before checking positional arity.
+    for key in keywords:
+        if key != "revision":
+            raise TypeError(
+                "TicketContext.check_pins() got an unexpected keyword "
+                f"argument '{key}'"
+            )
+        if revisions:
+            raise TypeError(
+                "TicketContext.check_pins() got multiple values for "
+                "argument 'revision'"
+            )
+    given = len(revisions) + 4
+    raise TypeError(
+        "TicketContext.check_pins() takes from 4 to 5 positional "
+        f"arguments but {given} were given"
+    )
 
 
 class TicketContext:
@@ -111,19 +140,38 @@ class TicketContext:
                     self.check_pins(path, "", document)
         return self._records[key]
 
-    # TODO(#34): refactor existing positional parameters.
-    def check_pins(  # noqa: PLR0917
+    def check_pins(
         self,
         origin: str,
         pointer: str,
         value: object,
-        revision: int | None = None,
+        *positional_revision: int | None,
+        **keywords: Unpack[_PinKeywords],
     ) -> None:
-        """Check every ArtifactRef and source, base or head commit in a record."""
+        """Check ArtifactRefs and source, base or head commits in a record.
+
+        Supply origin, pointer and value by position or name. Revision can
+        be omitted or passed as the fourth argument or by its name. An
+        omitted revision and an explicit None both use the active plan
+        unless the record selects a revision.
+        """
+        # Resolve valid calls here so recursive traversal uses the same depth.
+        if len(positional_revision) + len(keywords) > 1 or (
+            keywords and "revision" not in keywords
+        ):
+            _raise_pin_argument_error(positional_revision, keywords=keywords)
+        selected_revision = (
+            positional_revision[0]
+            if positional_revision
+            else keywords.get("revision")
+        )
         if isinstance(value, list):
             for i, item in enumerate(value):
                 self.check_pins(
-                    origin, child_pointer(pointer, i), item, revision
+                    origin,
+                    child_pointer(pointer, i),
+                    item,
+                    selected_revision,
                 )
         if not isinstance(value, dict):
             return
@@ -132,20 +180,20 @@ class TicketContext:
         if isinstance(binding, dict):
             plan_revision = binding.get("planRevision")
         if isinstance(plan_revision, int):
-            revision = plan_revision
+            selected_revision = plan_revision
         if (
             "scope" in value
             and "path" in value
             and ("sha256" in value or "commit" in value)
         ):
-            self.pin(origin, pointer, value, revision=revision)
+            self.pin(origin, pointer, value, revision=selected_revision)
             return
         for key, item in value.items():
             location = child_pointer(pointer, key)
             if key in {"sourceCommit", "baseCommit", "headCommit"}:
                 self.require_commit(origin, location, item)
             else:
-                self.check_pins(origin, location, item, revision)
+                self.check_pins(origin, location, item, selected_revision)
 
     def plan_file(self, revision: int, path: str) -> str:
         """Locate a planning file in the active or retained revision."""

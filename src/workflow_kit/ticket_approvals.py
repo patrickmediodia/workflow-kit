@@ -46,8 +46,52 @@ def _retained_revisions(ctx: TicketContext) -> set[int]:
     return revisions
 
 
-# TODO(#34): refactor existing validation control flow.
-def _replay(  # noqa: C901, PLR0912
+def _approval_pins(
+    ctx: TicketContext,
+    pointer: str,
+    decision: dict[str, Any],
+    *,
+    expected_path: str,
+) -> tuple[tuple[tuple[str, str, str], ...], dict[str, Any]] | None:
+    revision = decision["planRevision"]
+    gate = decision["gate"]
+    if "sourceCommit" in decision:
+        ctx.require_commit(
+            "ticket.json",
+            f"{pointer}/sourceCommit",
+            decision["sourceCommit"],
+        )
+    primary = []
+    inputs = []
+    for j, reference in enumerate(decision["inputs"]):
+        location = f"{pointer}/inputs/{j}"
+        content = ctx.pin("ticket.json", location, reference, revision=revision)
+        if content is None:
+            continue
+        inputs.append(
+            (
+                reference["scope"],
+                reference["path"],
+                sha256(content).hexdigest(),
+            )
+        )
+        if (
+            reference["scope"] == "ticket"
+            and reference["path"] == expected_path
+        ):
+            primary.append(reference)
+    if len(primary) != 1:
+        ctx.add(
+            "ticket.json",
+            f"{pointer}/inputs",
+            f"{gate} must name one exact {expected_path} input for plan revision {revision}",
+        )
+    if len(primary) != 1 or len(inputs) != len(decision["inputs"]):
+        return None
+    return tuple(sorted(inputs)), primary[0]
+
+
+def _replay(
     ctx: TicketContext, revisions: set[int]
 ) -> tuple[_Approvals, dict[int, tuple[set[int], bool]], set[int]]:
     effective: _Approvals = {}
@@ -69,42 +113,13 @@ def _replay(  # noqa: C901, PLR0912
         if expected_path is None:
             ctx.check_pins("ticket.json", pointer, decision, revision)
             continue
-        if "sourceCommit" in decision:
-            ctx.require_commit(
-                "ticket.json",
-                f"{pointer}/sourceCommit",
-                decision["sourceCommit"],
-            )
-        primary = []
-        inputs = []
-        for j, reference in enumerate(decision["inputs"]):
-            location = f"{pointer}/inputs/{j}"
-            content = ctx.pin(
-                "ticket.json", location, reference, revision=revision
-            )
-            if content is None:
-                continue
-            inputs.append(
-                (
-                    reference["scope"],
-                    reference["path"],
-                    sha256(content).hexdigest(),
-                )
-            )
-            if (
-                reference["scope"] == "ticket"
-                and reference["path"] == expected_path
-            ):
-                primary.append(reference)
-        if len(primary) != 1:
-            ctx.add(
-                "ticket.json",
-                f"{pointer}/inputs",
-                f"{gate} must name one exact {expected_path} input for plan revision {revision}",
-            )
-        if len(primary) != 1 or len(inputs) != len(decision["inputs"]):
+        pins = _approval_pins(
+            ctx, pointer, decision, expected_path=expected_path
+        )
+        if pins is None:
             continue
-        key = (gate, revision, tuple(sorted(inputs)))
+        inputs, primary = pins
+        key = (gate, revision, inputs)
         approved = decision["decision"] == "approved"
         if gate == "research-approval" and len(inputs) == 1:
             # A decision against the exact reused research applies to this
@@ -123,24 +138,16 @@ def _replay(  # noqa: C901, PLR0912
                     },
                     revision in declined_reuse,
                 )
-            effective.setdefault(key, []).append((i, primary[0]))
+            effective.setdefault(key, []).append((i, primary))
         else:
             effective.pop(key, None)
 
     return effective, research_at_plan, declined_reuse
 
 
-# TODO(#34): refactor existing branching and positional parameters.
-def _reuse_entry(  # noqa: C901, PLR0917, PLR0911
-    ctx: TicketContext, pointer: str, entry: object, approved_research: set[int]
+def _reuse_revisions(
+    ctx: TicketContext, pointer: str, entry: dict[str, Any]
 ) -> tuple[int, int] | None:
-    if not isinstance(entry, dict) or entry.keys() != _REUSE_FIELDS:
-        ctx.add(
-            _REUSE,
-            pointer,
-            "expected ticket, path, revisions and both SHA-256 digests",
-        )
-        return None
     if entry["ticketId"] != ctx.ticket_id:
         ctx.add(
             _REUSE,
@@ -167,6 +174,27 @@ def _reuse_entry(  # noqa: C901, PLR0917, PLR0911
             "expected source revision before target without a future revision",
         )
         return None
+    return source, target
+
+
+def _reuse_entry(
+    ctx: TicketContext,
+    pointer: str,
+    entry: object,
+    *,
+    approved_research: set[int],
+) -> tuple[int, int] | None:
+    if not isinstance(entry, dict) or entry.keys() != _REUSE_FIELDS:
+        ctx.add(
+            _REUSE,
+            pointer,
+            "expected ticket, path, revisions and both SHA-256 digests",
+        )
+        return None
+    revisions = _reuse_revisions(ctx, pointer, entry)
+    if revisions is None:
+        return None
+    source, target = revisions
 
     source_path = ctx.plan_file(source, _RESEARCH)
     target_path = ctx.plan_file(target, _RESEARCH)
@@ -240,7 +268,9 @@ def _research_reuse(
     seen: set[int] = set()
     for i, entry in enumerate(record["entries"]):
         pointer = f"/entries/{i}"
-        valid = _reuse_entry(ctx, pointer, entry, approved_research)
+        valid = _reuse_entry(
+            ctx, pointer, entry, approved_research=approved_research
+        )
         if valid is None:
             continue
         target, origin = valid
@@ -257,8 +287,7 @@ def _research_reuse(
     return reused
 
 
-# TODO(#34): refactor existing validation control flow.
-def check_planning(ctx: TicketContext) -> None:  # noqa: C901
+def check_planning(ctx: TicketContext) -> None:
     """Check active and retained planning provenance and issue identity."""
     revisions = _retained_revisions(ctx)
     approvals, research_at_plan, declined_reuse = _replay(ctx, revisions)
@@ -285,6 +314,18 @@ def check_planning(ctx: TicketContext) -> None:  # noqa: C901
                 "",
                 f"plan revision {revision} lacks effective research approval",
             )
+    _check_plan_approvals(ctx, approvals, research_at_plan, reuse=reuse)
+    if issue is not None:
+        _check_issue(ctx, issue)
+
+
+def _check_plan_approvals(
+    ctx: TicketContext,
+    approvals: _Approvals,
+    research_at_plan: dict[int, tuple[set[int], bool]],
+    *,
+    reuse: dict[int, int],
+) -> None:
     for (gate, revision, _), decisions in approvals.items():
         if gate != "plan-approval":
             continue
@@ -308,8 +349,6 @@ def check_planning(ctx: TicketContext) -> None:  # noqa: C901
                     f"/decisions/{decision_index}",
                     "effective research approval must precede plan approval",
                 )
-    if issue is not None:
-        _check_issue(ctx, issue)
 
 
 def _check_issue(ctx: TicketContext, issue: dict[str, Any]) -> None:

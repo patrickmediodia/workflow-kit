@@ -1,0 +1,85 @@
+{
+  "issue": 34,
+  "attempt": 3,
+  "planRevision": 2,
+  "route": "Standard",
+  "reviewedBase": "13d437420e981e6aefd4d11f3bdfc4ce4f48481b",
+  "reviewedHead": "aa2982118b65db98117d0a20286cfaf53cfe8098",
+  "frozenSource": "fac5a1c9d06d05a6b2c49a1ecb1d478e54b3c5d7",
+  "ticketRelativeInputsSha256": {
+    "review/attempt/3/independent-review.md.txt": "dc0c5ffae491990f9c98166c46b5ef1ca2160f652c25326dd0067b05f264da9d",
+    "review/attempt/3/final-classification.json": "0687428ec0b858602426ab7751abdc1b107d63362ae9223aa27f4f62a841f0c7"
+  },
+  "reviewCoverage": "Self-review and one fresh independent review passed. The classifier retained Standard. This reconciliation prepares the human brief. The example CLI still lists dispatch-reviews because its council and security steps do not represent this manual route.",
+  "verification": "Checked live #34, the approved plan bytes at 6cc0817, all frozen ticket and trusted policy hashes, both binary diff hashes and the independent report hash in final-classification.json. The source and evidence heads match outside tickets. Use the archived sibling report for the classifier's scratch path.",
+  "verdict": "passed",
+  "finalClassification": "Standard",
+  "findings": [],
+  "dissent": [],
+  "priorFindings": [
+    {
+      "attempt": 1,
+      "disposition": "Resolved under revision 2. With positional revision and both revision and unknown keywords, the first keyword determines the error even for explicit None. Guarded probes confirmed both orders."
+    },
+    {
+      "attempt": 2,
+      "disposition": "Resolved. Single-frame traversal restores baseline success at depth 998 and RecursionError at 999. Positional revision dispatch replaces the planned keyword dispatch for recursive calls and replay, preserving positional-only overrides. The reviewer reproduced both prior failures."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "outcome": "pass",
+      "evidence": "Matched all 41 verification rows to baseline lines and rules in 11 files. Independent Ruff probes confirmed all 51 findings."
+    },
+    {
+      "id": "AC2",
+      "outcome": "pass",
+      "evidence": "Both lint commands passed. The 11-file source and test diff adds no suppressions or policy changes. Only three unrelated stable diagnostics remain with noqa disabled."
+    },
+    {
+      "id": "AC3",
+      "outcome": "pass",
+      "evidence": "353 validator and loader results and six CLI comparisons matched baseline, including ordered errors. All 21 malformed calls failed before side effects. Approved differences cover mixed binding faults, spelling suggestions and optional parameter reflection. Evidence HEAD passed formatting, both lint runs, strict typing and 506 tests after wheel priming, retaining all 489 baseline IDs."
+    }
+  ],
+  "independentReviewMetrics": {
+    "source": "Reviewer elapsed times and host final usage logs. Cached and reasoning counts are included in input and output respectively.",
+    "attempts": [
+      {
+        "attempt": 2,
+        "elapsedSeconds": 208,
+        "inputTokens": 1245014,
+        "cachedInputTokens": 1168227,
+        "outputTokens": 8791,
+        "reasoningTokens": 1201,
+        "cost": "unavailable"
+      },
+      {
+        "attempt": 3,
+        "elapsedSeconds": 298,
+        "inputTokens": 2353153,
+        "cachedInputTokens": 2276338,
+        "outputTokens": 12953,
+        "reasoningTokens": 2313,
+        "cost": "unavailable"
+      }
+    ]
+  },
+  "worker": {
+    "role": "Synthesis",
+    "session": "01a283f6-ccd9-7121-ba69-86d5ff056342",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "verification": "Host verified actual settings.",
+    "elapsedSeconds": "unavailable",
+    "tokens": "unavailable",
+    "cost": "unavailable"
+  },
+  "pending": [
+    "Ready for a separate review-artifact worker to prepare review.md.",
+    "Hosted CI pending publication. Compare the published diff and pinned inputs before reuse. Confirm formatting, both lint invocations, mypy and wheel priming before pytest on the PR head.",
+    "Separate designated human merge approval pending."
+  ]
+}

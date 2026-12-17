@@ -82,9 +82,8 @@ def test_invalid_actor(tmp_path: Path, value: str) -> None:
         ("name:", "%YAML 1.3\n---\nname:", "YAML 1.2"),
     ],
 )
-# TODO(#34): refactor existing positional parameters.
-def test_invalid_workflow(  # noqa: PLR0917
-    tmp_path: Path, original: str, replacement: str, diagnostic: str
+def test_invalid_workflow(
+    *, tmp_path: Path, original: str, replacement: str, diagnostic: str
 ) -> None:
     """Identify malformed definitions before evaluating any steps."""
     source = tmp_path / "workflow.yaml"
@@ -134,8 +133,8 @@ def test_ticket_metadata(tmp_path: Path, workflow: validation.Workflow) -> None:
         ("completedSteps", ["deploy", "approve"], "requires 'verify'"),
     ],
 )
-# TODO(#34): refactor existing positional parameters.
-def test_invalid_state(  # noqa: PLR0917
+def test_invalid_state(
+    *,
     tmp_path: Path,
     workflow: validation.Workflow,
     field: str,
@@ -168,9 +167,12 @@ def test_invalid_state(  # noqa: PLR0917
         ("{", "ticket"),
     ],
 )
-# TODO(#34): refactor existing positional parameters.
-def test_invalid_ticket_file(  # noqa: PLR0917
-    tmp_path: Path, workflow: validation.Workflow, source: str, diagnostic: str
+def test_invalid_ticket_file(
+    *,
+    tmp_path: Path,
+    workflow: validation.Workflow,
+    source: str,
+    diagnostic: str,
 ) -> None:
     """Include the input file and a reason for decoding failures."""
     path = tmp_path / "ticket.json"
@@ -203,3 +205,37 @@ def test_unreadable_inputs(
             validation.load_workflow(path)
         with pytest.raises(validation.ValidationError, match=path.name):
             validation.load_ticket(path, workflow)
+
+
+def test_first_invalid_step_and_completion_take_precedence(
+    tmp_path: Path, workflow: validation.Workflow
+) -> None:
+    """Retain declaration order when several steps are invalid."""
+    source = tmp_path / "workflow.yaml"
+    invalid_workflow = _WORKFLOW.replace(
+        "verify: {}", "deploy: {actor: bot}"
+    ).replace("approve: {}", "approve: {requires: [unknown]}")
+    source.write_text(invalid_workflow, encoding="utf-8")
+    with pytest.raises(validation.ValidationError) as workflow_error:
+        validation.load_workflow(source)
+    assert str(workflow_error.value) == (
+        f"{source}: invalid workflow: duplicate step ID 'deploy'"
+    )
+    assert source.read_text(encoding="utf-8") == invalid_workflow
+
+    ticket = tmp_path / "ticket.json"
+    data = json.dumps(
+        {
+            "id": "1",
+            "workflow": "example",
+            "workflowVersion": 1,
+            "completedSteps": ["deploy", "unknown"],
+        }
+    )
+    ticket.write_text(data, encoding="utf-8")
+    with pytest.raises(validation.ValidationError) as ticket_error:
+        validation.load_ticket(ticket, workflow)
+    assert str(ticket_error.value) == (
+        f"{ticket}: invalid ticket: completed step 'deploy' requires 'approve'"
+    )
+    assert ticket.read_text(encoding="utf-8") == data

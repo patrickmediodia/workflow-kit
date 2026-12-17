@@ -90,11 +90,23 @@ def _version(value: object, field: str) -> int:
     return value
 
 
-# TODO(#34): refactor existing validation control flow.
-def _steps(stages: object) -> tuple[Step, ...]:  # noqa: C901
+def _parse_step(name: str, stage: str, item: object) -> Step:
+    fields = _mapping(item, name, ("requires", "actor"))
+    requires = _identifiers(fields.get("requires", []), f"{name}.requires")
+    actor = None
+    if "actor" in fields:
+        try:
+            actor = Actor(_identifier(fields["actor"], f"{name}.actor"))
+        except ValueError as exc:
+            raise ValueError(
+                f"{name}.actor must be human, agent or orchestrator"
+            ) from exc
+    return Step(name, stage, requires, actor)
+
+
+def _steps(stages: object) -> tuple[Step, ...]:
     steps: dict[str, Step] = {}
-    # TODO(#34): refactor existing nested validation.
-    for stage, body in _mapping(stages, "stages").items():  # noqa: PLR1702
+    for stage, body in _mapping(stages, "stages").items():
         config = _mapping(body, stage, ("steps",))
         items = _mapping(config.get("steps"), f"{stage}.steps")
         if not items:
@@ -102,19 +114,7 @@ def _steps(stages: object) -> tuple[Step, ...]:  # noqa: C901
         for name, item in items.items():
             if name in steps:
                 raise ValueError(f"duplicate step ID {name!r}")
-            fields = _mapping(item, name, ("requires", "actor"))
-            requires = _identifiers(
-                fields.get("requires", []), f"{name}.requires"
-            )
-            actor = None
-            if "actor" in fields:
-                try:
-                    actor = Actor(_identifier(fields["actor"], f"{name}.actor"))
-                except ValueError as exc:
-                    raise ValueError(
-                        f"{name}.actor must be human, agent or orchestrator"
-                    ) from exc
-            steps[name] = Step(name, stage, requires, actor)
+            steps[name] = _parse_step(name, stage, item)
     if not steps:
         raise ValueError("stages cannot be empty")
     for step in steps.values():
@@ -200,10 +200,24 @@ def _reject_constant(token: str) -> Never:
     raise ValueError(f"invalid JSON number {token!r}")
 
 
+def _completed_steps(value: object, workflow: Workflow) -> frozenset[str]:
+    names = _identifiers(value, "completedSteps")
+    steps = {step.id: step for step in workflow.steps}
+    completed = frozenset(names)
+    for name in names:
+        if name not in steps:
+            raise ValueError(f"unknown completed step {name!r}")
+        for required in steps[name].requires:
+            if required not in completed:
+                raise ValueError(
+                    f"completed step {name!r} requires {required!r}"
+                )
+    return completed
+
+
 def load_ticket(path: Path, workflow: Workflow) -> Ticket:
     """Load ticket state, raising ValidationError for inconsistent completions."""
-    # TODO(#34): refactor existing nested validation.
-    try:  # noqa: PLR1702
+    try:
         data = json.loads(
             path.read_text(encoding="utf-8"),
             object_pairs_hook=_unique_keys,
@@ -220,17 +234,7 @@ def load_ticket(path: Path, workflow: Workflow) -> Ticket:
         version = _version(root.get("workflowVersion"), "workflowVersion")
         if version != workflow.version:
             raise ValueError(f"workflowVersion must match {workflow.version}")
-        names = _identifiers(root["completedSteps"], "completedSteps")
-        steps = {step.id: step for step in workflow.steps}
-        completed = frozenset(names)
-        for name in names:
-            if name not in steps:
-                raise ValueError(f"unknown completed step {name!r}")
-            for required in steps[name].requires:
-                if required not in completed:
-                    raise ValueError(
-                        f"completed step {name!r} requires {required!r}"
-                    )
+        completed = _completed_steps(root["completedSteps"], workflow)
         return Ticket(ticket_id, completed)
     except (OSError, TypeError, ValueError, RecursionError) as exc:
         raise ValidationError(f"{path}: invalid ticket: {exc}") from exc
