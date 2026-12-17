@@ -351,7 +351,7 @@ class _Uri:
     @classmethod
     def split(cls, uri: str) -> _Uri:
         parts = urlsplit(uri)
-        scheme = uri.partition(":")[0] if parts.scheme else ""
+        scheme = parts.scheme
         hierarchy = uri[len(scheme) + 1 :] if scheme else uri
         # Empty authorities and queries differ from absent ones in RFC 3986.
         authority = parts.netloc if hierarchy.startswith("//") else None
@@ -486,6 +486,16 @@ def _static_fragment(
     return quote(target.removeprefix(root.pointer), safe="/~")
 
 
+def _resource_key(uri: str) -> str:
+    """Represent a resolved URI with an opaque key for referencing."""
+    # referencing joins absolute IDs and references again. Its urljoin can
+    # inherit a named file authority when the target explicitly has none.
+    # Encode every URI so caller-supplied IDs cannot collide with these keys.
+    return (
+        f"urn:workflow-kit:{uri.encode('utf-8', errors='surrogatepass').hex()}"
+    )
+
+
 def _schema_locations(
     documents: Iterable[tuple[str, Schema]], diagnostics: set[Diagnostic]
 ) -> tuple[
@@ -503,9 +513,7 @@ def _schema_locations(
             continue
         base = _schema_base(schema, parent, position, ids, diagnostics)
         if "$id" in schema:
-            # Use absolute IDs so entering dynamic anchors cannot reapply a
-            # relative ID to its own already-resolved base.
-            schema["$id"] = base
+            schema["$id"] = _resource_key(base)
         if "$schema" in schema:
             # The registry uses one verified dialect. Removing the declaration
             # from the working schema keeps jsonschema on the exact validator
@@ -569,7 +577,8 @@ def _schema_locations(
         # Keep the lexical base even when annotation traversal or a dynamic
         # override visits the schema with a resolver from a different resource.
         # Dynamic fragments remain intact for the resolver's caller selection.
-        schema[keyword] = f"{uri}#{fragment}" if fragment else uri
+        key = _resource_key(uri)
+        schema[keyword] = f"{key}#{fragment}" if fragment else key
         references.append((location, uri, fragment))
     return ids, positions, references
 
@@ -585,7 +594,7 @@ def _reference_problem(
         root = ids.get(uri)
         if root is None:
             return "unresolved schema reference"
-        registry.resolver(uri).lookup(f"#{fragment}")
+        registry.resolver(_resource_key(uri)).lookup(f"#{fragment}")
         if fragment.startswith("/"):
             pointer = root.pointer + unquote(fragment, errors="strict")
             if _Location(root.path, pointer) not in positions:
@@ -669,9 +678,7 @@ class SchemaRegistry:
                 for error in self._validators[name].iter_errors(record)
             )
             return tuple(sorted(errors))
-        except reference_errors.Unresolvable as error:
-            return (
-                Diagnostic(path, "", f"unresolved schema reference: {error}"),
-            )
+        except reference_errors.Unresolvable:
+            return (Diagnostic(path, "", "unresolved schema reference"),)
         except RecursionError:
             return (Diagnostic(path, "", "JSON nesting exceeds schema limits"),)

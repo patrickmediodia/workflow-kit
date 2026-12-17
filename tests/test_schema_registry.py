@@ -7,6 +7,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+from urllib import request
 
 import pytest
 
@@ -21,12 +22,13 @@ _BASE = "https://schemas.example.invalid/test/"
 
 @pytest.fixture(autouse=True)
 def deny_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    """Fail even if attempted remote retrieval would catch a socket error."""
+    """Fail on URL retrieval, socket creation or DNS access."""
 
     def denied(*_args: object, **_kwargs: object) -> None:
         pytest.fail("schema validation attempted network access")
 
     with monkeypatch.context() as patch:
+        patch.setattr(request, "urlopen", denied)
         patch.setattr(socket, "socket", denied)
         patch.setattr(socket, "create_connection", denied)
         patch.setattr(socket, "getaddrinfo", denied)
@@ -34,12 +36,16 @@ def deny_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 def _load(
-    directory: Path, *, base: str = _BASE, **schemas: dict[str, object]
+    directory: Path,
+    *,
+    base: str = _BASE,
+    ids: dict[str, str] | None = None,
+    **schemas: dict[str, object],
 ) -> SchemaRegistry:
     expected = {}
     for name, schema in schemas.items():
         filename = f"{name}.schema.json"
-        identifier = f"{base}{filename}"
+        identifier = (ids or {}).get(name, f"{base}{filename}")
         expected[name] = (filename, identifier)
         document = {"$schema": _DIALECT, "$id": identifier, **schema}
         (directory / filename).write_text(
@@ -275,6 +281,116 @@ def test_uri_references_select_the_exact_local_resource(
     assert registry.check("sample", "record.json", 1) == ()
     assert registry.check("sample", "record.json", "1") == (
         Diagnostic("record.json", "", "type: '1' is not of type 'integer'"),
+    )
+
+
+@pytest.mark.parametrize("keyword", ["$ref", "$dynamicRef"])
+@pytest.mark.parametrize(
+    "embedded", [True, False], ids=["embedded", "separate"]
+)
+@pytest.mark.parametrize(
+    ("base", "reference", "integer_id", "string_id"),
+    [
+        (
+            "https://schemas.example.invalid/",
+            "HtTpS://schemas.example.invalid/values//number#slot",
+            "https://schemas.example.invalid/values//number",
+            "https://schemas.example.invalid/values/number",
+        ),
+        (
+            "https://schemas.example.invalid/",
+            "https://schemas.example.invalid/values//number#slot",
+            "HtTpS://schemas.example.invalid/values//number",
+            "https://schemas.example.invalid/values/number",
+        ),
+        (
+            "file://remote.invalid/",
+            "file:///shared/number#slot",
+            "file:///shared/number",
+            "file://remote.invalid/shared/number",
+        ),
+        (
+            "file://remote.invalid/",
+            "///shared/number#slot",
+            "file:///shared/number",
+            "file://remote.invalid/shared/number",
+        ),
+        (
+            "file://remote.invalid/",
+            "file://remote.invalid/shared/number#slot",
+            "file://remote.invalid/shared/number",
+            "file:///shared/number",
+        ),
+        (
+            "file://remote.invalid/",
+            "/shared/number#slot",
+            "file://remote.invalid/shared/number",
+            "file:///shared/number",
+        ),
+    ],
+    ids=[
+        "mixed-case-reference",
+        "mixed-case-id",
+        "absolute-empty-authority",
+        "relative-empty-authority",
+        "explicit-named-authority",
+        "inherited-named-authority",
+    ],
+)
+def test_reference_resource_identity(
+    tmp_path: Path,
+    keyword: str,
+    embedded: bool,
+    base: str,
+    reference: str,
+    integer_id: str,
+    string_id: str,
+) -> None:
+    """Resolve schema identities during preflight and instance validation."""
+    targets: dict[str, dict[str, object]] = {
+        "integer": {"$dynamicAnchor": "slot", "type": "integer"},
+        "string": {"$dynamicAnchor": "slot", "type": "string"},
+    }
+    ids = {"integer": integer_id, "string": string_id}
+    sample: dict[str, object] = {keyword: reference}
+    if embedded:
+        sample["$defs"] = {
+            name: {"$id": ids[name], **schema}
+            for name, schema in targets.items()
+        }
+        registry = _load(tmp_path, base=base, sample=sample)
+    else:
+        registry = _load(tmp_path, base=base, ids=ids, sample=sample, **targets)
+
+    assert registry.diagnostics == ()
+    assert registry.check("sample", "record.json", 1) == ()
+    assert registry.check("sample", "record.json", "1") == (
+        Diagnostic("record.json", "", "type: '1' is not of type 'integer'"),
+    )
+
+
+@pytest.mark.parametrize("keyword", ["$ref", "$dynamicRef"])
+def test_missing_empty_authority_target(tmp_path: Path, keyword: str) -> None:
+    """Reject an unused reference when only the named-authority ID exists."""
+    registry = _load(
+        tmp_path,
+        base="file://remote.invalid/",
+        sample={
+            "$defs": {
+                "unused": {keyword: "///shared/number#slot"},
+                "neighbor": {
+                    "$id": "/shared/number",
+                    "$dynamicAnchor": "slot",
+                },
+            },
+        },
+    )
+    assert registry.diagnostics == (
+        Diagnostic(
+            "sample.schema.json",
+            f"/$defs/unused/{keyword}",
+            "unresolved schema reference",
+        ),
     )
 
 

@@ -272,6 +272,33 @@ def test_unused_reference_does_not_fall_back_to_similar_id(
     assert validate_planning(draft) == validate_ticket(draft) == ()
 
 
+@pytest.mark.parametrize("keyword", ["$ref", "$dynamicRef"])
+def test_unused_mixed_case_reference_accepts_healthy_draft(
+    package: Path, draft: Path, keyword: str
+) -> None:
+    """Preflight an equivalent scheme spelling through both APIs and CLI."""
+    schema = package / _SYNTHESIS
+    document = json.loads(schema.read_bytes())
+    target = document["$id"].rsplit("/", 1)[0] + "/values//item"
+    document.setdefault("$defs", {}).update(
+        {
+            "caseTarget": {"$id": target, "$dynamicAnchor": "caseProbe"},
+            "caseProbe": {
+                keyword: target.replace("https:", "HtTpS:", 1) + "#caseProbe"
+            },
+        }
+    )
+    modified = json.dumps(document).encode()
+    schema.write_bytes(modified)
+    ticket_bytes = (draft / "ticket.json").read_bytes()
+
+    assert validate_planning(draft) == validate_ticket(draft) == ()
+    result = CliRunner().invoke(app, ["validate", str(draft)])
+    assert (result.exit_code, result.stdout, result.stderr) == (0, "", "")
+    assert schema.read_bytes() == modified
+    assert (draft / "ticket.json").read_bytes() == ticket_bytes
+
+
 def test_duplicate_schema_resources_in_zip(
     package: Path, draft: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
