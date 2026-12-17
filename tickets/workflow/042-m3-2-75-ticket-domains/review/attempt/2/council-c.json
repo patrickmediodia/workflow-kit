@@ -1,0 +1,437 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 2,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "69767ad95f36c24740af91a4d970a02946018604",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/2/summary.json",
+        "sha256": "0653b13bfa1591390a817a31616b8e332563bc89b29bbb4201eed2527f6ca0f9"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/2/brief.json",
+        "sha256": "f46e3ab8de9e3157773f0ca74cb2a780ca2dd07fff8196abafe7907a4d5f3c2f"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a28521-99f6-7300-a2af-e66622fd4331",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "council",
+  "verdict": "changes-requested",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "reproduction": "Read the publication workflow and V-001 walk-through. Follow the cross-domain example from a flat draft to its single workflow directory and compare the stable ID, slug and issue directory before and after editorial changes.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-001.md",
+          "sha256": "f91987349edc558ba8ab998531afb072ff5d9464aa906ec6bb3007e28f2adf4d"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "reproduction": "Compare the refreshed flat tree at 61492ab with the grouped tree using the map and ledger. Run the CLI for each of the 20 distinct issue numbers. Each returned the exact grouped path with clean stderr. This includes the newly published #40 and the migration ticket. The refreshed source had no pre-existing grouped roots or drafts.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-ledger.json",
+          "sha256": "02da8eb2478eab24b999f74e303d7213406eb2b8efc38032e1b4d5468d4312de"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "reproduction": "Run the targeted CLI tests for find on flat and grouped fixtures, including metadata-free, legacy and published v1 draft-ID cases. The fresh-wheel installation evidence records the standalone offline invocation outside the source tree.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/hosted-ci.md",
+          "sha256": "236afce2c97ef5e7b2bd8c211e5f7f2e03d6a28ac99ca8b957b747b905a84e42"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "reproduction": "Run test_find_numbered_ticket and test_find_ignores_unrelated_entries. Review the exact prefix match and one-level domain scan. The targeted Linux check passed and the native Windows job covered junction exclusion.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_windows_files.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "reproduction": "Run test_find_rejects_invalid_input and the lookup no-match fixture. Confirm exit 2 for usage and exit 1 for a complete search with no match, with empty stdout and stderr diagnostics.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "reproduction": "Run test_find_reports_all_collisions. Multiple candidates with malformed metadata still produce every candidate path in lexical order. The fixture covers collisions within one domain, across domains and against a flat path.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "fail",
+      "reproduction": "Read _scan in ticket_find.py and _check_kind in _winfiles.py. The Windows linked-root fixture at the end of test_windows_junctions_do_not_supply_lookup_or_evidence asserts the reason without asserting the path. A CLI diagnostic check with the scanner returning the Windows wrong-kind ValueError confirmed exit 1 and empty stdout but only 'Error: expected a directory' on stderr. The path-based POSIX, binding and URL checks passed.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/_winfiles.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_windows_files.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-008",
+      "outcome": "pass",
+      "reproduction": "Inspect the unchanged next, status and graph entry points and V-004 byte comparisons. Run flat and grouped basename validation cases and the legacy eligibility case. These client-side entry points still accept explicit paths.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-009",
+      "outcome": "pass",
+      "reproduction": "Read sourceCommit from the map, enumerate Git paths and modes at that revision and the candidate, and compare them to the ledger and on-disk SHA-256. All 404 source rows mapped once with matching modes. Only #42's advancing ticket state changed bytes. The map and 18 later #42 records were separate additions in the frozen candidate. All 41 #40 files matched.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-ledger.json",
+          "sha256": "02da8eb2478eab24b999f74e303d7213406eb2b8efc38032e1b4d5468d4312de"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-010",
+      "outcome": "pass",
+      "reproduction": "Resolve the 89 local links in the changed guides and all 282 companion links. The companion's current file targets and anchors resolved and its original Git targets were present in the exact named commits. Compare both sides of all 14 numbered #005 test citations by test function, and verify the research brief's workflow anchor. Pre-existing unavailable destinations are documented in the companion.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-links.md",
+          "sha256": "c3bdb2914d173328782e38dac162841e5e4d061711fa332c52d72c7a1dd9bddd"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/research.md",
+          "sha256": "1a86ba1f6dd67012059e310a20784ab1807e35d0f747e15f7f4819b590780b78"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "reproduction": "Follow the earlier ticket and attempt maps and the new grouped map in docs/workflow.md. Replaying tickets/005/implement/attempt-2.json at 18b357bfaae07b7376e1d00ce89dcf6214721e91 and resolving the current summary both produced blob 20c299483c61c060d1e8e5f8c0e2c5ece011e2ed.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "reproduction": "Compare original and grouped blobs and SHA-256 against the refreshed ledger. Run offline candidate validation for #38, #40 and #42 and compare both authorized flat historical pins with the grouped current bytes. There are exactly two such entries in the map. Review the V-009 before-and-after validation and original-citation failure checks.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-ledger.json",
+          "sha256": "02da8eb2478eab24b999f74e303d7213406eb2b8efc38032e1b4d5468d4312de"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "pass",
+      "reproduction": "Run the literal precedence, absent legacy path and preserved literal failure tests. Read TicketContext._read_repository_pin to confirm the reference's own commit route is selected earlier, the literal file takes precedence, and SHA-256 comparison uses the original reference.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "reproduction": "Run the strict mapping and failed fallback tests and the ticket-local negative case. Inspect the single exact source, suffix and digest lookup, no-follow reads and original pointer from TicketContext.pin. The native Windows result covers linked map and target and changed digest failures.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_moves.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/hosted-ci.md",
+          "sha256": "236afce2c97ef5e7b2bd8c211e5f7f2e03d6a28ac99ca8b957b747b905a84e42"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "reproduction": "Run test_move_map_does_not_change_commit_pins. Confirm the flat and grouped paths are addressed in their own trees and ticket scope uses the stable ID within a tree. Inspect the unchanged Git layers and the early commit branch in TicketContext.pin.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_git.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-016",
+      "outcome": "unverified",
+      "reproduction": "Rehearse V-012 with isolated ordinary full clones of the candidate merged onto its trusted base, a squash of the same tree, and a squash with the source retained only in a temporary branch. The merge retained the exact refreshed source on origin/main and both original pin bytes. The squash lacked the object and the temporary ref case failed default-branch ancestry. After the actual merge, run the plan's ordinary fresh full-clone procedure against the canonical network remote.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ],
+      "gap": "Canonical post-merge clone verification is pending. The V-012 rehearsal met the pre-merge evidence requirement."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "criteriaIds": [
+        "AC-007"
+      ],
+      "description": "Windows lookup omits the affected search path when native handle checks raise ValueError for a junction, reparse point or non-directory tickets root. The scan wrapper only adds 'cannot scan <path>' for OSError. The CLI fails with the generic reason and empty stdout, while AC-007 requires the path. Preserve the relative scan path for both exception types and require it in the native Windows regression assertion.",
+      "severity": "blocking",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/_winfiles.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_windows_files.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "Actual AC-016 remains pending until after the GitHub merge commit and the canonical fresh full clone. V-012 passed independent local rehearsal.",
+    "GitHub API reachability was unavailable in the reviewer environment. The issue and Windows CI results use the pinned publication and hosted-check records. Local targeted tests were 153 passed and one platform skip.",
+    "The #31 evidence archive and four old #40 destinations were already unavailable. The companion records the available corresponding files and frozen original views."
+  ],
+  "metrics": {
+    "elapsedSeconds": 217,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}
