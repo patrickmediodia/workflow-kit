@@ -37,16 +37,16 @@ toolchain is in place.
   credentials through the relevant configuration or secret provider.
 - Extract shared logic when the third genuine use confirms the same behavior.
   Keep distinct behaviors separate when sharing would require mode flags.
-- Start with a direct function. Introduce a class, factory or registry once a
-  second real use needs that abstraction.
-- At entry points, accept external dependencies such as clients, root paths,
-  clocks and configuration as keyword-only inputs. Pass them as ordinary
-  parameters to the code that uses them, without an injection framework.
-  Pure functions take only their calculation inputs.
-- Use the locked Ruff format, Ruff lint and mypy checks in
-  [CI](.github/workflows/checks.yml) before handoff. The lint configuration
-  lives in [pyproject.toml](pyproject.toml). Give each targeted suppression
-  a reason and link a follow-up when it is temporary.
+- Start with a direct function. Introduce a base class, factory or registry
+  only when a second concrete use needs that abstraction.
+- Assemble dependencies such as clients, root paths, clocks and configuration
+  at entry points. Pass them as keyword-only arguments to the code that uses
+  them. Use direct parameter passing without an injection framework. Pure
+  functions need no dependency injection.
+- The locked Ruff format, Ruff lint and mypy checks in
+  [CI](.github/workflows/checks.yml) must pass before handoff. The lint
+  configuration lives in [pyproject.toml](pyproject.toml). Give each targeted
+  suppression a reason and link a follow-up when it is temporary.
 
 ## Worker role assignments
 
