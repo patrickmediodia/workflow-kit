@@ -41,7 +41,28 @@ def test_regular_blobs_and_worktree_root(tmp_path: Path) -> None:
         "-qm",
         "snapshot",
     )
+    initial = _git(tmp_path, "rev-parse", "HEAD")
+    source.write_bytes(b"committed after submodule")
+    _git(tmp_path, "add", "nested")
+    _git(
+        tmp_path,
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        f"160000,{initial},nested/submodule",
+    )
+    _git(
+        tmp_path,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.org",
+        "commit",
+        "-qm",
+        "Add submodule entry",
+    )
     commit = _git(tmp_path, "rev-parse", "HEAD")
+    _git(tmp_path, "replace", commit, initial)
 
     git = LocalGit(nested)
     source.write_bytes(b"changed")
@@ -50,12 +71,15 @@ def test_regular_blobs_and_worktree_root(tmp_path: Path) -> None:
     assert git.root == tmp_path
     assert git.has_commit(commit)
     assert not git.has_commit(commit[:8])
+    assert _git(tmp_path, "rev-parse", f"refs/replace/{commit}") == initial
     assert not git.has_commit(_git(tmp_path, "rev-parse", "HEAD^{tree}"))
     assert git.regular_paths(commit) == (path, b"nested/run")
-    assert git.read_file(commit, path) == b"committed"
+    assert git.read_file(commit, path) == b"committed after submodule"
     assert git.read_file(commit, b"nested/run") == b"executable"
     with pytest.raises(GitInputError, match="regular file .* is unavailable"):
         git.read_file(commit, b"nested/link")
+    with pytest.raises(GitInputError, match="regular file .* is unavailable"):
+        git.read_file(commit, b"nested/submodule")
 
 
 def test_unavailable_git_operations(
