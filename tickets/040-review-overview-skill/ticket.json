@@ -72,6 +72,36 @@
           "sha256": "d2b40d71f8223f55ed843dcbe958ee5d9028cd784d767a22a2b2310aa67a42f5"
         }
       ]
+    },
+    {
+      "gate": "merge-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T17:34:42Z",
+      "planRevision": 2,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/classification/1.json",
+          "sha256": "129e9ac699a6ca7f584729746b0f63496ea3b43d8c810ef2e8da789eb113a07c"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/independent.json",
+          "sha256": "674bb4baf043a12dd2eabc1bd0f2b34ee022c5da9ceb386da14d605563098149"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/ci.json",
+          "sha256": "e0319e1937b37ce6b3753966f153d008dd5aab0c3e891c72b9a61129ec286c8c"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/040-review-overview-skill/review/attempt/3/human-overview.md",
+          "sha256": "2d53721797738bf7abacf586ef78d9549afb8ee35b53fd5ba2b913017011a500"
+        }
+      ],
+      "sourceCommit": "92fc97e3cb8bf8d93cc39775a3faa3c518e51b55"
     }
   ],
   "issue": {
