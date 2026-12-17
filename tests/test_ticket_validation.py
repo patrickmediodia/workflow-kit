@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -629,3 +630,342 @@ def test_retained_revision_must_not_follow_redirects(
             else "path 'plan.md' escapes its root through a symlink"
         )
     )
+
+
+_MOVE_SOURCE = "tickets/007-fixture"
+_MOVE_TARGET = "tickets/engine/007-fixture"
+_MOVE_SUFFIX = "review/evidence.md"
+_MOVE_LITERAL = f"{_MOVE_SOURCE}/{_MOVE_SUFFIX}"
+_MOVE_DIGEST = sha256(b"approved evidence").hexdigest()
+_MOVE_PIN = {
+    "scope": "repository",
+    "path": _MOVE_LITERAL,
+    "sha256": _MOVE_DIGEST,
+}
+
+
+def _move_map(root: Path, commit: str) -> None:
+    _write(
+        root / "tickets/moves.json",
+        {
+            "version": 1,
+            "sourceCommit": commit,
+            "moves": [
+                {
+                    "from": _MOVE_SOURCE,
+                    "to": _MOVE_TARGET,
+                    "pins": [{"path": _MOVE_SUFFIX, "sha256": _MOVE_DIGEST}],
+                }
+            ],
+        },
+    )
+
+
+def _commit(root: Path) -> str:
+    _git(root, "add", ".")
+    _git(
+        root,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.org",
+        "commit",
+        "--quiet",
+        "-m",
+        "Save fixture",
+    )
+    return _git(root, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def moved_evidence(draft: Path, tmp_path: Path) -> Path:
+    """Supply matching grouped evidence and a real pre-move source commit."""
+    _git(tmp_path, "init", "--quiet")
+    literal = tmp_path / _MOVE_LITERAL
+    literal.parent.mkdir(parents=True)
+    literal.write_bytes(b"approved evidence")
+    source = _commit(tmp_path)
+    target = tmp_path / _MOVE_TARGET
+    target.parent.mkdir()
+    (tmp_path / _MOVE_SOURCE).rename(target)
+    _move_map(tmp_path, source)
+    return draft
+
+
+def _check_move(draft: Path, expected: str | None = None) -> None:
+    context = TicketContext(draft)
+    source = _git(draft.parent, "rev-parse", "HEAD")
+    context.check_pins(
+        "ticket.json",
+        "/decisions/0",
+        {"sourceCommit": source, "inputs": [_MOVE_PIN]},
+    )
+    if expected is None:
+        assert context.diagnostics == set()
+        return
+    (diagnostic,) = context.diagnostics
+    assert diagnostic.path == "ticket.json"
+    assert diagnostic.pointer == "/decisions/0/inputs/0"
+    assert _MOVE_LITERAL in diagnostic.message
+    assert expected in diagnostic.message
+
+
+def test_move_pin_uses_literal_without_map(moved_evidence: Path) -> None:
+    """An available literal path takes precedence over the move map."""
+    root = moved_evidence.parent
+    (root / _MOVE_TARGET).rename(root / _MOVE_SOURCE)
+    (root / "tickets/moves.json").unlink()
+    context = TicketContext(moved_evidence)
+    assert (
+        context.pin("ticket.json", "/input", _MOVE_PIN) == b"approved evidence"
+    )
+
+
+def test_move_pin_recovers_absent_legacy_path(moved_evidence: Path) -> None:
+    """An enclosing sourceCommit still leaves a SHA-256 pin in the worktree."""
+    _check_move(moved_evidence)
+    root = moved_evidence.parent
+    (root / _MOVE_LITERAL).parent.mkdir(parents=True)
+    _check_move(moved_evidence)
+
+
+@pytest.mark.parametrize(
+    ("kind", "expected"),
+    [
+        ("changed", "SHA-256"),
+        ("linked", "symbolic link"),
+        ("broken", "symbolic link"),
+        ("directory", "regular file"),
+        ("linked-parent", "Not a directory"),
+        ("broken-parent", "Not a directory"),
+        ("unreadable", "denied by fixture"),
+    ],
+)
+def test_move_pin_preserves_literal_failures(
+    *,
+    moved_evidence: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+    expected: str,
+) -> None:
+    """Existing invalid literals and read errors cannot fall through."""
+    root = moved_evidence.parent
+    literal = root / _MOVE_LITERAL
+    target = root / _MOVE_TARGET / _MOVE_SUFFIX
+    if kind.endswith("-parent"):
+        (root / _MOVE_SOURCE).symlink_to(
+            root / (_MOVE_TARGET if kind == "linked-parent" else "missing"),
+            target_is_directory=True,
+        )
+    elif kind == "unreadable":
+        original_open = os.open
+
+        def deny(
+            path: str,
+            flags: int,
+            mode: int = 0o777,
+            *,
+            dir_fd: int | None = None,
+        ) -> int:
+            if path == literal.name:
+                raise PermissionError("denied by fixture")
+            return original_open(path, flags, mode, dir_fd=dir_fd)
+
+        literal.parent.mkdir(parents=True)
+        literal.write_bytes(b"approved evidence")
+        monkeypatch.setattr(os, "open", deny)
+    else:
+        literal.parent.mkdir(parents=True)
+        if kind == "directory":
+            literal.mkdir()
+        elif kind in {"linked", "broken"}:
+            literal.symlink_to(target if kind == "linked" else root / "missing")
+        else:
+            literal.write_bytes(b"changed")
+    _check_move(moved_evidence, expected)
+
+
+@pytest.mark.parametrize(
+    ("kind", "expected"),
+    [
+        ("unknown-field", "fields"),
+        ("wrong-version", "version"),
+        ("invalid-source", "sourceCommit"),
+        ("bad-digest", "pin SHA-256"),
+        ("different-digest", "no exact"),
+        ("unlisted", "no exact"),
+        ("duplicate-pin", "duplicate pin"),
+        ("duplicate-number", "duplicate move"),
+        ("duplicate-row", "duplicate move"),
+        ("wrong-basename", "destination directory"),
+        ("traversal", "invalid pin path"),
+        ("absolute", "destination directory"),
+        ("alias", "source directory"),
+        ("empty-component", "destination directory"),
+    ],
+)
+def test_move_pin_requires_strict_map(
+    moved_evidence: Path, kind: str, expected: str
+) -> None:
+    """Validate the entire map before accepting any matching authorization."""
+    path = moved_evidence.parent / "tickets/moves.json"
+    document = _read(path)
+    rows = document["moves"]
+    row = rows[0]
+    pins = row["pins"]
+    changes: dict[str, tuple[dict[str, Any], str, object]] = {
+        "unknown-field": (row, "extra", {}),
+        "wrong-version": (document, "version", True),
+        "invalid-source": (document, "sourceCommit", "HEAD"),
+        "bad-digest": (pins[0], "sha256", "A" * 64),
+        "different-digest": (pins[0], "sha256", "a" * 64),
+        "unlisted": (row, "pins", []),
+        "duplicate-pin": (row, "pins", [*pins, *pins]),
+        "duplicate-number": (
+            document,
+            "moves",
+            [
+                *rows,
+                {
+                    "from": "tickets/007-other",
+                    "to": "tickets/workflow/007-other",
+                    "pins": [],
+                },
+            ],
+        ),
+        "duplicate-row": (document, "moves", [*rows, row]),
+        "wrong-basename": (row, "to", "tickets/engine/008-fixture"),
+        "traversal": (pins[0], "path", "../evidence.md"),
+        "absolute": (row, "to", f"/{_MOVE_TARGET}"),
+        "alias": (row, "from", "tickets/0007-fixture"),
+        "empty-component": (row, "to", "tickets//engine/007-fixture"),
+    }
+    parent, key, value = changes[kind]
+    parent[key] = value
+    _write(path, document)
+    _check_move(moved_evidence, expected)
+
+
+@pytest.mark.parametrize(
+    ("kind", "expected"),
+    [
+        ("missing-map", "move map is missing"),
+        ("linked-map", "symbolic link"),
+        ("duplicate-key", "duplicate JSON key"),
+        ("malformed", "invalid JSON"),
+        ("missing-target", "mapped target"),
+        ("linked-target", "symbolic link"),
+        ("escaping-target", "symbolic link"),
+        ("linked-directory", "Not a directory"),
+        ("changed-target", "SHA-256"),
+        ("unreadable-target", "denied by fixture"),
+    ],
+)
+def test_move_pin_reports_failed_fallback_at_citation(
+    *,
+    moved_evidence: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+    expected: str,
+) -> None:
+    """Do not use an alternate copy after a map or target access failure."""
+    root = moved_evidence.parent
+    path = root / "tickets/moves.json"
+    target = root / _MOVE_TARGET / _MOVE_SUFFIX
+    extra = root / "unrelated.md"
+    extra.write_bytes(b"approved evidence")
+    context = TicketContext(moved_evidence)
+    if kind == "missing-map":
+        path.unlink()
+    elif kind == "linked-map":
+        path.rename(root / "unrelated-map.json")
+        path.symlink_to(root / "unrelated-map.json")
+    elif kind == "duplicate-key":
+        path.write_bytes(b'{"version":1,"version":1}')
+    elif kind == "malformed":
+        path.write_bytes(b"{")
+    elif kind == "changed-target":
+        target.write_bytes(b"changed")
+    elif kind == "linked-directory":
+        target.parent.rename(root / "outside-directory")
+        target.parent.symlink_to(
+            root / "outside-directory", target_is_directory=True
+        )
+    elif kind == "unreadable-target":
+        original_open = os.open
+
+        def deny(
+            name: str,
+            flags: int,
+            mode: int = 0o777,
+            *,
+            dir_fd: int | None = None,
+        ) -> int:
+            if name == target.name:
+                raise PermissionError("denied by fixture")
+            return original_open(name, flags, mode, dir_fd=dir_fd)
+
+        monkeypatch.setattr(os, "open", deny)
+    else:
+        target.unlink()
+        if kind.endswith("linked-target"):
+            target.symlink_to(extra)
+        elif kind == "escaping-target":
+            target.symlink_to(root.parent / "outside.md")
+    assert context.pin("ticket.json", "/input", _MOVE_PIN) is None
+    (diagnostic,) = context.diagnostics
+    assert (diagnostic.path, diagnostic.pointer) == ("ticket.json", "/input")
+    assert _MOVE_LITERAL in diagnostic.message
+    assert expected in diagnostic.message
+
+
+def test_ticket_working_pin_does_not_relocate(moved_evidence: Path) -> None:
+    """Ticket-local paths cannot use a repository mapping."""
+    context = TicketContext(moved_evidence)
+    assert (
+        context.pin("ticket.json", "/input", {**_MOVE_PIN, "scope": "ticket"})
+        is None
+    )
+    (diagnostic,) = context.diagnostics
+    assert "is unavailable" in diagnostic.message
+
+
+def test_move_map_does_not_change_commit_pins(moved_evidence: Path) -> None:
+    """Read only literal Git paths or the unique stable ticket ID in each tree."""
+    root = moved_evidence.parent
+    flat = _read(root / "tickets/moves.json")["sourceCommit"]
+    renamed = root / "tickets/workflow/099-structured-handoff"
+    renamed.parent.mkdir()
+    moved_evidence.rename(renamed)
+    grouped = _commit(root)
+    shutil.copytree(renamed, root / "duplicate")
+    duplicate = _commit(root)
+    context = TicketContext(renamed)
+    literal = {"scope": "repository", "path": _MOVE_LITERAL}
+    grouped_path = {
+        "scope": "repository",
+        "path": f"{_MOVE_TARGET}/{_MOVE_SUFFIX}",
+    }
+    ticket = {"scope": "ticket", "path": "plan.md"}
+
+    for ref, commit in ((literal, flat), (grouped_path, grouped)):
+        assert (
+            context.pin("ticket.json", "/ok", {**ref, "commit": commit})
+            == b"approved evidence"
+        )
+    for commit in (flat, grouped):
+        assert (
+            context.pin("ticket.json", "/ok", {**ticket, "commit": commit})
+            == (renamed / "plan.md").read_bytes()
+        )
+    for ref, commit in (
+        (literal, grouped),
+        (grouped_path, flat),
+        (ticket, duplicate),
+        (literal, "a" * len(flat)),
+    ):
+        assert (
+            context.pin("ticket.json", "/failed", {**ref, "commit": commit})
+            is None
+        )
+    assert len(context.diagnostics) == 4

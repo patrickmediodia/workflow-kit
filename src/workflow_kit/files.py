@@ -85,11 +85,21 @@ def real_directories(*, root: Path, path: Path) -> list[str]:
         ]
 
 
-def read_optional_regular_file(*, root: Path, path: Path) -> bytes | None:
-    """Read a file without following links. Allow absence at the final name."""
+def read_optional_regular_file(
+    *, root: Path, path: Path, allow_missing_parents: bool = False
+) -> bytes | None:
+    """Read without following links, optionally allowing absent parents."""
     if not path.name or path.name == "..":
         raise ValueError(f"{path.as_posix()!r} does not name a contained file")
-    with _open_directories(root, path.parent) as directory:
+    with ExitStack() as stack:
+        try:
+            directory = stack.enter_context(
+                _open_directories(root, path.parent)
+            )
+        except FileNotFoundError:
+            if allow_missing_parents:
+                return None
+            raise
         try:
             mode = os.stat(
                 path.name, dir_fd=directory, follow_symlinks=False

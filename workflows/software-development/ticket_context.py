@@ -9,10 +9,13 @@ from typing import Unpack
 
 from workflow_kit_software_development.contracts import schema_diagnostics
 from workflow_kit_software_development.ticket_git import TicketGit
+from workflow_kit_software_development.ticket_moves import legacy_pin_path
+from workflow_kit_software_development.ticket_moves import read_relocated_pin
 from workflow_kit_software_development.ticket_planning import PlanningIndex
 from workflow_kit_software_development.ticket_planning import index_plan
 
 from workflow_kit.files import ContainedFiles
+from workflow_kit.files import read_optional_regular_file
 from workflow_kit.files import sha256_digest
 from workflow_kit.schema_registry import Diagnostic
 from workflow_kit.schema_registry import JsonError
@@ -182,6 +185,23 @@ class TicketContext:
             self._plans[revision] = index_plan(self, revision)
         return self._plans[revision]
 
+    def _read_repository_pin(self, relative: str, *, digest: str) -> bytes:
+        root = self.git.local.root
+        if root is None:
+            raise ValueError("repository root is unavailable")
+        legacy = legacy_pin_path(relative)
+        if legacy is None:
+            return self._files.read(root, relative)
+        data = read_optional_regular_file(
+            root=root, path=Path(relative), allow_missing_parents=True
+        )
+        if data is not None:
+            return data
+        source, suffix = legacy
+        return read_relocated_pin(
+            root=root, source=source, suffix=suffix, digest=digest
+        )
+
     def pin(
         self,
         path: str,
@@ -209,10 +229,9 @@ class TicketContext:
                     return None
                 return data
             if reference["scope"] == "repository":
-                root = self.git.local.root
-                if root is None:
-                    raise ValueError("repository root is unavailable")
-                data = self._files.read(root, relative)
+                data = self._read_repository_pin(
+                    relative, digest=reference["sha256"]
+                )
             else:
                 data = self._read_ticket(retained or relative)
             if sha256_digest(data) != reference["sha256"]:
