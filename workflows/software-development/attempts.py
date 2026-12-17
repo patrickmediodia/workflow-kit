@@ -4,8 +4,8 @@ from dataclasses import dataclass
 import re
 from typing import Any
 
-from workflow_kit.ticket_context import PlanningIndex
-from workflow_kit.ticket_context import TicketContext
+from workflow_kit_software_development.ticket_context import TicketContext
+from workflow_kit_software_development.ticket_planning import PlanningIndex
 
 _COUNCIL = {"council-a.json", "council-b.json", "council-c.json"}
 _NUMBER = re.compile(r"[1-9][0-9]*")

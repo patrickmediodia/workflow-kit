@@ -24,10 +24,3 @@ def v1_registry() -> SchemaRegistry:
         return SchemaRegistry.unavailable((Diagnostic(path, "", reason),))
 
     return load_registry()
-
-
-def schema_diagnostics(
-    name: str, path: str, record: object
-) -> tuple[Diagnostic, ...]:
-    """Check live or historical ticket data against the workflow's schema."""
-    return v1_registry().check(name, path, record)

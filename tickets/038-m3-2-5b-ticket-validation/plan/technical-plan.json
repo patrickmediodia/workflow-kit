@@ -1,0 +1,252 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-m3-2-5b-ticket-validation",
+  "planRevision": 1,
+  "scope": "Deliver one reversible refactor against 5474d50749cb1cc1e7695b69e0c3b5baa01b2245. Keep reusable file and offline Git operations in workflow_kit and move all v1 ticket decisions to ordinary modules in workflow_kit_software_development. Preserve the two mapped packages, schema bytes, ticket data, approval authority and observable behavior. Exclude plugin discovery, profile or readiness changes, domain lookup, migration and rendering features. After research approval, obtain product owner approval of the exact rendered revision, then publish and bind the GitHub issue before implementation on a branch from main. Stop on parity failures. Replan material or intended behavior changes and reassess risk. Roll back by reverting this change and rebuilding without undoing #33 or #37 or rewriting evidence.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-012",
+        "AC-013",
+        "AC-014",
+        "AC-015"
+      ],
+      "checkIds": [
+        "V-001",
+        "V-002"
+      ],
+      "description": "Before moving code, inventory direct callers and capture both Python validators and workflow validate on identical fixture paths at the pinned merge. Extend the regression cases in test_ticket_validation.py and test_validation_matrix.py. Compare each extraction and the final candidate to these results."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-007",
+        "AC-008",
+        "AC-009"
+      ],
+      "checkIds": [
+        "V-003",
+        "V-006"
+      ],
+      "description": "In a separately testable commit, extract the path and byte operations from TicketContext into workflow_kit.files. Resolve paths beneath a supplied root, list sorted children, read regular files and compute SHA-256. Cache successful bytes by resolved path for one validation. Let callers select roots, handle optional absence and place diagnostics."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-005",
+        "AC-006",
+        "AC-010",
+        "AC-011"
+      ],
+      "checkIds": [
+        "V-004",
+        "V-005"
+      ],
+      "description": "In a second independently testable commit, split LocalGit into workflow_kit.local_git operations for worktree discovery, full commit verification, regular path enumeration and committed byte reads. Preserve NUL-delimited byte paths, modes 100644 and 100755, per-instance object caches, the scrubbed environment and 30-second timeout. Leave scope and identity with callers."
+    },
+    {
+      "id": "TASK-004",
+      "criteriaIds": [
+        "AC-001",
+        "AC-005",
+        "AC-006",
+        "AC-007"
+      ],
+      "checkIds": [
+        "V-005",
+        "V-006",
+        "V-010"
+      ],
+      "description": "Move policy together in the next change. In the workflow, resolve repository pins from the cited tree root. For ticket pins inspect every regular ticket.json including at the root. Cache completed searches by commit and stable ID. Require one schema-valid match and fail if any candidate cannot be read. Check retained bytes under their own revision against applicable pins and commits. Report failures at the citation without checkout fallback."
+    },
+    {
+      "id": "TASK-005",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-013"
+      ],
+      "checkIds": [
+        "V-002",
+        "V-007",
+        "V-008",
+        "V-010"
+      ],
+      "description": "Move context, planning, approvals and attempts into sibling workflow modules. Keep publication identity, cross-record coverage, chronological approval replay, withdrawal and research reuse together with revision binding. Retain and validate every attempt, including evidence links, provider consistency, classification retries, strongest route, CI, publication and merge decisions. Keep planning separate from full validation."
+    },
+    {
+      "id": "TASK-006",
+      "criteriaIds": [
+        "AC-001",
+        "AC-012",
+        "AC-013",
+        "AC-014",
+        "AC-015",
+        "AC-017",
+        "AC-018"
+      ],
+      "checkIds": [
+        "V-001",
+        "V-002",
+        "V-010",
+        "V-011"
+      ],
+      "description": "Switch workflow_kit.ticket_validation in the same change. Keep validate_planning(directory: Path) and validate_ticket(directory: Path). Check the entire v1 registry before lazily importing required workflow modules and before ticket reads. Translate only known missing workflow modules to installation diagnostics. Use workflow-local contracts and generic engine diagnostics without importing the adapter back. Re-export TicketContext and check_planning from their old modules and move check_pins intact to preserve dispatch and stack depth."
+    },
+    {
+      "id": "TASK-007",
+      "criteriaIds": [
+        "AC-001",
+        "AC-016",
+        "AC-017",
+        "AC-018"
+      ],
+      "checkIds": [
+        "V-009",
+        "V-010",
+        "V-011"
+      ],
+      "description": "Extend installation and distribution tests in clean environments. Keep package initializers and unrelated CLI paths free of policy imports. Retain only successful registry loads across calls. Document the module boundary and the verified installation matrix in the handoff."
+    },
+    {
+      "id": "TASK-008",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-008",
+        "AC-009",
+        "AC-010",
+        "AC-011",
+        "AC-012",
+        "AC-013",
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018"
+      ],
+      "checkIds": [
+        "V-012"
+      ],
+      "description": "Follow Standard with verified worker assignments. Record changes, checks and implementer self-review by attempt. Obtain one fresh independent review of all criteria. Preserve findings, fix blockers and renew affected evidence. After fixes a fresh classifier evaluates the final base-to-head diff against trusted base policy, approved risk and review evidence at low effort, then a different fresh worker at medium if uncertain. Keep gaps pending and complete any stronger route. Publish a PR targeting main with the closing issue reference, checks and gaps. Require current CI and separate designated human approval before merging through the PR."
+    }
+  ],
+  "plannedChecks": [
+    {
+      "id": "V-001",
+      "criteriaIds": [
+        "AC-012",
+        "AC-015"
+      ],
+      "method": "Compare sorted, deduplicated Diagnostic tuples of the same type, including relative paths, escaped pointers and exact reasons. Compare CLI streams and exits for silent success (0), invalid JSON, broken links and missing evidence (1, empty stdout), and missing arguments (2, usage). Hash inputs before and after and use a sentinel to detect execution of recorded commands."
+    },
+    {
+      "id": "V-002",
+      "criteriaIds": [
+        "AC-013",
+        "AC-014"
+      ],
+      "method": "Before rendering with no required plan pin, expect planning success and a missing plan.md in full validation. Add the plan and an invalid later attempt and require only full validation to fail. Run the original direct imports and check_pins positional, keyword, nested revision, depth, dispatch and malformed-call tests. Invalid arguments must fail before reads."
+    },
+    {
+      "id": "V-003",
+      "criteriaIds": [
+        "AC-008",
+        "AC-009"
+      ],
+      "method": "Block ticket and workflow imports in a fresh process. List unrelated entries in order, verify exact bytes and SHA-256, edit the file and compare cached and fresh reads. Reject empty, absolute, parent and backslash paths, escaping links and nonregular files before reading. Compare optional absence, required absence and access errors at their original paths."
+    },
+    {
+      "id": "V-004",
+      "criteriaIds": [
+        "AC-010",
+        "AC-011"
+      ],
+      "method": "With the same import restrictions, discover a nested worktree and read ordinary and executable blobs from a real commit. Exclude links and gitlinks. Test short IDs, non-commits, missing repositories, missing Git and timeout. Check command arguments, environment and replacement isolation. Trap remote access, prompts and lazy fetches."
+    },
+    {
+      "id": "V-005",
+      "criteriaIds": [
+        "AC-005",
+        "AC-006"
+      ],
+      "method": "Replay the real Git matrix with moved, absent, duplicate, malformed and schema-invalid candidates. An unreadable candidate must fail even alongside a match. Verify repository pins without a ticket. Remove commits, trees, regular paths and blobs separately while leaving matching checkout bytes. Compare exact citation diagnostics for both scopes."
+    },
+    {
+      "id": "V-006",
+      "criteriaIds": [
+        "AC-007"
+      ],
+      "method": "Test valid history then redirect history directories, link outside a retained revision within the ticket, corrupt hashes and substitute retained bytes that differ from the cited commit while the active plan matches. Require the baseline rejection for each mutation."
+    },
+    {
+      "id": "V-007",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003"
+      ],
+      "method": "Reject a wrong published directory, accept split check coverage and compare all simultaneous story, criterion and check errors in order. Replay approval before and after withdrawal. Accept correctly pinned revision-only research reuse and reject array reordering after rehashing."
+    },
+    {
+      "id": "V-008",
+      "criteriaIds": [
+        "AC-004"
+      ],
+      "method": "Replay test_attempts.py through a retry. Accept a recorded failed result. Reject skipped attempts, stale plan pins, missing cited results, mixed providers, invalid classifier retries, insufficient review and publication for a different source. Compare the ordered errors and merge evidence decisions."
+    },
+    {
+      "id": "V-009",
+      "criteriaIds": [
+        "AC-016"
+      ],
+      "method": "Outside the checkout compare editable, clean wheel and sdist-built wheel installs to the source baseline. Run both APIs and the CLI on valid and invalid fixtures including a revised plan and retry. Compare diagnostics, output and exits."
+    },
+    {
+      "id": "V-010",
+      "criteriaIds": [
+        "AC-001"
+      ],
+      "method": "Inspect both package trees, imports and built archives. Confirm a single workflow implementation of v1 decisions, generic readers independent of ticket code, unchanged package mapping and byte identity for all 17 schema files. Validate unmodified v1 fixtures."
+    },
+    {
+      "id": "V-011",
+      "criteriaIds": [
+        "AC-017",
+        "AC-018"
+      ],
+      "method": "Extend test_schema_installation.py to remove the package and each required module individually, make a schema unreadable, break an unused reference and remove a required format. Both APIs and CLI must identify installation faults before ticket reads. Propagate unrelated import failures. Repair failed contracts and retry in process. Compare status, next and graph output and exits with healthy installs using identical explicit inputs."
+    },
+    {
+      "id": "V-012",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-008",
+        "AC-009",
+        "AC-010",
+        "AC-011",
+        "AC-012",
+        "AC-013",
+        "AC-014",
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018"
+      ],
+      "method": "Run uv run --locked ruff format --check ., uv run --locked ruff check ., uv run --locked ruff check --config lint.preview=true --select PLR1702 ., and uv run --locked python scripts/check_types.py for both packages. Prime with uv build --wheel --python 3.14 before uv run --locked pytest. Record results for the reviewed source and verify hosted checks on the PR head."
+    }
+  ]
+}

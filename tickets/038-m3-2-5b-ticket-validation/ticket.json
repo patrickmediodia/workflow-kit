@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "publication": "published",
+  "id": "draft-m3-2-5b-ticket-validation",
+  "slug": "m3-2-5b-ticket-validation",
+  "title": "M3-2.5B · Separate ticket validation policy from reusable file and Git operations",
+  "planRevision": 1,
+  "workflow": "software-development",
+  "workflowVersion": 1,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "acceptance-criteria",
+    "technical-exploration",
+    "risk-assessment",
+    "technical-plan",
+    "plan-approval"
+  ],
+  "decisions": [
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T12:42:29.695Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.md",
+          "sha256": "9e96e65595a672947b9834b3c144817c3691c0a0ec43f9c2b4bbba784d2d3003"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "f68c3d29d444924b8a25041033a90495f08e48c9ba6e2f98f596c6062e4d4950"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T13:24:26.106Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+        }
+      ]
+    }
+  ],
+  "issue": {
+    "repository": "patrickmediodia/workflow-kit",
+    "number": 38,
+    "directory": "038-m3-2-5b-ticket-validation",
+    "draftId": "draft-m3-2-5b-ticket-validation",
+    "approvedPlanRevision": 1,
+    "approvedPlan": {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+    }
+  }
+}

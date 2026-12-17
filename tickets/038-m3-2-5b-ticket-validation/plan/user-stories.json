@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-m3-2-5b-ticket-validation",
+  "planRevision": 1,
+  "stories": [
+    {
+      "id": "US-001",
+      "role": "software development workflow maintainer",
+      "goal": "to maintain the v1 rules for ticket identity, plan traceability, approvals, attempts and review in the installed workflow",
+      "benefit": "I can audit how a ticket is judged without tracing policy through the shared engine"
+    },
+    {
+      "id": "US-002",
+      "role": "ticket reviewer",
+      "goal": "to have the workflow check historical evidence against the cited revision and scope even after a ticket moves",
+      "benefit": "I can trust that missing or ambiguous evidence will never pass on the strength of a current file"
+    },
+    {
+      "id": "US-003",
+      "role": "workflow maintainer",
+      "goal": "to list directory entries, read regular files and calculate their hashes within a root I choose",
+      "benefit": "I can check unrelated data without importing ticket rules or reading outside that root"
+    },
+    {
+      "id": "US-004",
+      "role": "workflow maintainer",
+      "goal": "to verify local Git commits, list their regular files and read their contents offline",
+      "benefit": "I can inspect any repository layout without loading a ticket workflow or contacting a remote"
+    },
+    {
+      "id": "US-005",
+      "role": "Python integration maintainer",
+      "goal": "to keep calling validate_planning and validate_ticket with their existing inputs and receiving the same results and diagnostics",
+      "benefit": "my integration can still check plans before rendering and validate complete tickets afterward without migrating data or changing code"
+    },
+    {
+      "id": "US-006",
+      "role": "CI maintainer",
+      "goal": "to keep the same workflow validate output and exit codes for existing tickets, missing evidence and command errors",
+      "benefit": "my checks can still distinguish invalid input from incorrect usage and point contributors to the same failures"
+    },
+    {
+      "id": "US-007",
+      "role": "Workflow Kit user",
+      "goal": "to get consistent validation across editable and packaged installs and clear diagnostics when the workflow or its contracts are unavailable",
+      "benefit": "I can identify what to repair while continuing to use status, next and graph"
+    }
+  ]
+}

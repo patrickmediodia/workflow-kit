@@ -4,11 +4,12 @@ import os
 from pathlib import Path
 from typing import Any
 
+from workflow_kit_software_development.contracts import schema_diagnostics
+
 from workflow_kit.local_git import GitInputError
 from workflow_kit.local_git import LocalGit
 from workflow_kit.schema_registry import JsonError
 from workflow_kit.schema_registry import strict_json
-from workflow_kit.ticket_schemas import schema_diagnostics
 
 
 class TicketGit:

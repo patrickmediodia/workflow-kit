@@ -6,14 +6,18 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from typing import Any
+from zipfile import ZipFile
 
 import pytest
 from typer.testing import CliRunner
 
 from workflow_kit.cli import app
+from workflow_kit.ticket_validation import validate_planning
+from workflow_kit.ticket_validation import validate_ticket
 
 _ROOT = Path(__file__).resolve().parents[1]
 _FIXTURES = _ROOT / "tests/fixtures/contracts/v1"
@@ -453,10 +457,54 @@ def _run_build(*args: str, cwd: Path, env: dict[str, str]) -> None:
     )
 
 
-@pytest.fixture(scope="module")
-def wheel_cli(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Build and install the wheel with the lockfile and local uv cache."""
-    root = tmp_path_factory.mktemp("wheel")
+def _check_wheel_contents(wheel: Path) -> None:
+    with ZipFile(wheel) as archive:
+        members = set(archive.namelist())
+        prefix = "workflow_kit_software_development/"
+        expected = {
+            "attempts",
+            "ticket_approvals",
+            "ticket_context",
+            "ticket_git",
+            "ticket_planning",
+        }
+        assert {f"{prefix}{name}.py" for name in expected} <= members
+        assert (
+            not {
+                f"workflow_kit/{name}.py"
+                for name in expected - {"ticket_approvals", "ticket_context"}
+            }
+            & members
+        )
+        schema_dir = _ROOT / "workflows/software-development/schemas/v1"
+        schemas = {
+            f"{prefix}schemas/v1/{source.name}": source.read_bytes()
+            for source in schema_dir.glob("*.schema.json")
+        }
+        assert len(schemas) == 17
+        assert {name for name in members if name.endswith(".schema.json")} == (
+            set(schemas)
+        )
+        assert {name: archive.read(name) for name in schemas} == schemas
+
+
+@pytest.fixture(scope="module", params=["editable", "wheel", "sdist"])
+def installed_cli(
+    tmp_path_factory: pytest.TempPathFactory, request: pytest.FixtureRequest
+) -> Path:
+    """Install the lockfile and project via each supported distribution."""
+    root = tmp_path_factory.mktemp("installation")
+    source = root / "source"
+    source.mkdir()
+    for folder in ("src", "workflows"):
+        shutil.copytree(
+            _ROOT / folder,
+            source / folder,
+            ignore=shutil.ignore_patterns("__pycache__", "*.egg-info"),
+        )
+    for name in ("pyproject.toml", "uv.lock", "README.md"):
+        shutil.copyfile(_ROOT / name, source / name)
+
     environment = root / "environment"
     env = {
         **os.environ,
@@ -465,16 +513,20 @@ def wheel_cli(tmp_path_factory: pytest.TempPathFactory) -> Path:
     }
     env.pop("VIRTUAL_ENV", None)
     env.pop("PYTHONPATH", None)
-    _run_build(
-        "uv",
-        "build",
-        "--wheel",
-        "--offline",
-        "--out-dir",
-        str(root),
-        cwd=_ROOT,
-        env=env,
-    )
+    mode = request.param
+    if mode != "editable":
+        build_options = ("--wheel",) if mode == "wheel" else ()
+        _run_build(
+            "uv",
+            "build",
+            *build_options,
+            "--offline",
+            "--out-dir",
+            str(root),
+            cwd=source,
+            env=env,
+        )
+    sync_options = ("--no-install-project",) if mode != "editable" else ()
     _run_build(
         "uv",
         "sync",
@@ -483,28 +535,30 @@ def wheel_cli(tmp_path_factory: pytest.TempPathFactory) -> Path:
         "--offline",
         "--locked",
         "--no-dev",
-        "--no-install-project",
-        cwd=_ROOT,
+        *sync_options,
+        cwd=source,
         env=env,
     )
-    (wheel,) = root.glob("workflow_kit-*.whl")
-    _run_build(
-        "uv",
-        "pip",
-        "install",
-        "--offline",
-        "--no-deps",
-        "--python",
-        str(environment / "bin/python"),
-        str(wheel),
-        cwd=root,
-        env=env,
-    )
+    if mode != "editable":
+        (wheel,) = root.glob("workflow_kit-*.whl")
+        _check_wheel_contents(wheel)
+        _run_build(
+            "uv",
+            "pip",
+            "install",
+            "--offline",
+            "--no-deps",
+            "--python",
+            str(environment / "bin/python"),
+            str(wheel),
+            cwd=root,
+            env=env,
+        )
     return environment / "bin/workflow"
 
 
-def test_installed_wheel_through_plan_edit_and_retry(
-    wheel_cli: Path,
+def test_installed_package_through_plan_edit_and_retry(
+    installed_cli: Path,
     tmp_path: Path,
 ) -> None:
     """Exercise the installed CLI and explicit state outside the source tree."""
@@ -539,7 +593,7 @@ def test_installed_wheel_through_plan_edit_and_retry(
     def run(*args: str, exit_code: int = 0) -> subprocess.CompletedProcess[str]:
         before = _file_bytes(repo)
         command = subprocess.run(
-            [str(wheel_cli), *args],
+            [str(installed_cli), *args],
             cwd=repo,
             env=env,
             capture_output=True,
@@ -549,6 +603,33 @@ def test_installed_wheel_through_plan_edit_and_retry(
         assert command.returncode == exit_code, (command.args, command.stderr)
         assert _file_bytes(repo) == before
         return command
+
+    def compare_validators() -> None:
+        program = (
+            "import json, sys; from pathlib import Path; "
+            "from workflow_kit.ticket_validation import "
+            "validate_planning, validate_ticket; "
+            "path = Path(sys.argv[1]); "
+            "print(json.dumps([list(map(str, validate(path))) "
+            "for validate in (validate_planning, validate_ticket)]))"
+        )
+        result = subprocess.run(
+            [
+                str(installed_cli.with_name("python")),
+                "-c",
+                program,
+                str(ticket),
+            ],
+            cwd=repo,
+            env=env,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        assert json.loads(result.stdout) == [
+            list(map(str, validate_planning(ticket))),
+            list(map(str, validate_ticket(ticket))),
+        ]
 
     def readiness() -> tuple[str, str, str]:
         args = (str(state), "--workflow", str(workflow), "--json")
@@ -588,6 +669,7 @@ def test_installed_wheel_through_plan_edit_and_retry(
         {"stage": "implement", "step": "implementation"},
     ]
 
+    compare_validators()
     assert run("validate", str(ticket)).stderr == ""
     frozen = {
         relative: data
@@ -598,6 +680,7 @@ def test_installed_wheel_through_plan_edit_and_retry(
     prior = "council-events-added"
     for stage in ("plan-edited", "review-retried"):
         assert materialize_stage(repo, stage, after=prior) == ticket
+        compare_validators()
         assert run("validate", str(ticket)).stderr == ""
         assert all(
             (ticket / path).read_bytes() == data
@@ -608,10 +691,12 @@ def test_installed_wheel_through_plan_edit_and_retry(
     historical = ticket / "history/1/plan.md"
     retained = historical.read_bytes()
     historical.unlink()
+    compare_validators()
     bad = run("validate", str(ticket), exit_code=1)
     assert bad.stdout == ""
     assert "history/1/plan.md" in bad.stderr
     historical.write_bytes(retained)
+    compare_validators()
     assert run("validate", str(ticket)).stderr == ""
     assert run("validate", exit_code=2).stderr
     assert readiness() == baseline

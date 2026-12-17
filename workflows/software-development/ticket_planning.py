@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from typing import Any
 
 if TYPE_CHECKING:
-    from workflow_kit.ticket_context import TicketContext
+    from workflow_kit_software_development.ticket_context import TicketContext
 
 
 @dataclass(frozen=True)
