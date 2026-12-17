@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-review-overview-skill",
+    "stage": "review",
+    "attempt": 2,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "92fc97e3cb8bf8d93cc39775a3faa3c518e51b55",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "commit": "81d92194a439e6982f98113aa9793da67fa5e930"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/2/summary.json",
+        "commit": "82d06cd8dc23aa2d5ac539b0203d15a3efb826e5"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "/root/focused_review",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "independent",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "skills/review-overview/SKILL.md",
+          "commit": "92fc97e3cb8bf8d93cc39775a3faa3c518e51b55"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/SKILL-preview.md",
+          "commit": "81d92194a439e6982f98113aa9793da67fa5e930"
+        },
+        {
+          "scope": "repository",
+          "path": "skills/review-artifact/SKILL.md",
+          "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+        }
+      ],
+      "reproduction": "Compare the approved revision 2 preview with the source skill byte for byte. Both have SHA-256 d2b40d71f8223f55ed843dcbe958ee5d9028cd784d767a22a2b2310aa67a42f5. The skill-creator validator passed. The description identifies the use case. Diff the trusted main commit against the source. The only non-ticket change is the added guide, and the existing review-artifact skill has the same Git blob."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "skills/review-overview/SKILL.md",
+          "commit": "92fc97e3cb8bf8d93cc39775a3faa3c518e51b55"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "commit": "81d92194a439e6982f98113aa9793da67fa5e930"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "commit": "82d06cd8dc23aa2d5ac539b0203d15a3efb826e5"
+        }
+      ],
+      "reproduction": "Read the normal issue #38 example under V-002. It identifies maintainers of other workflows and the cost of inheriting unrelated validation rules, explains the reusable file and Git operations, preserves existing Python and CLI validation behavior and asks one question about historical Git evidence."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "skills/review-overview/SKILL.md",
+          "commit": "92fc97e3cb8bf8d93cc39775a3faa3c518e51b55"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "commit": "81d92194a439e6982f98113aa9793da67fa5e930"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "commit": "82d06cd8dc23aa2d5ac539b0203d15a3efb826e5"
+        }
+      ],
+      "reproduction": "Resolve each V-002 and V-003 link with git show. Both links in V-002 resolve to the pinned issue #38 plan and its hosted check record. The plan hash matches its approval, and the record distinguishes the merge checkout from the source. The example states expected compatibility, reports 533 observed tests and names lookup and import risks. With a revision 1 Ruff pass substituted and pytest withheld, the V-003 handoff identifies separately that Ruff covers revision 1 and current pytest evidence is missing. It calls for revision 2 evidence for both. An independent dry run reproduced both flags with the exact approved skill."
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "skills/review-overview/SKILL.md",
+          "commit": "92fc97e3cb8bf8d93cc39775a3faa3c518e51b55"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "commit": "81d92194a439e6982f98113aa9793da67fa5e930"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "commit": "82d06cd8dc23aa2d5ac539b0203d15a3efb826e5"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+        }
+      ],
+      "reproduction": "Supply a synthetic prior verdict and link to the author in the independent dry run. Read the full outgoing text and follow its links. The approved plan and reviewed source are available, and neither the verdict nor its link is shared. The recorded V-003 example also withholds both. The assigned reviewer owns the required report, and the designated human owns the approval decision."
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "The implementation records the passing locked local checks. Hosted V-004 evidence remains pending on the updated PR head."
+  ],
+  "metrics": {
+    "elapsedSeconds": "unavailable",
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  },
+  "recommendation": "hold"
+}
