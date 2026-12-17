@@ -1,0 +1,504 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "a5eeb9d3904526c56f150533e58ee86b7d93e6fbbe955ffbc174bdcc072fd1cf"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/1/brief.json",
+        "sha256": "601374697e271c07e1185bb3c64f34129b96b57ee83474eacda90df26e7bbd7f"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a284df-6798-7f21-a91f-51e1da2c347b",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "council",
+  "verdict": "changes-requested",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "reproduction": "Read the publication guide and v1 basename convention. V-001 records the flat draft, publication in workflow with secondary and work-type labels, followed by title and label changes preserving ID, slug, basename and approval pins.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/schemas/v1/README.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-001.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "reproduction": "Compared source and candidate Git inventory with the map and ledger. The 19 flat roots including the published #42 become 19 unique grouped roots, with zero flat aliases or duplicates. No drafts or already grouped roots existed at the source. Independently installed the fresh wheel outside the source tree and verified all 19 grouped lookups with exact stdout, exit 0 and empty stderr.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-ledger.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/verification.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "fail",
+      "reproduction": "A fresh installed wheel passes offline lookup for real flat and grouped tickets on Linux. CLI tests cover absent, legacy and published draft-ID metadata. In an isolated capability simulation, remove os.O_NOFOLLOW for the duration of a lookup of the valid flat #38. The command exits 1 before scanning the tree. The public setup describes a Python requirement without a platform or flag restriction.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "README.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-002.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "reproduction": "Read the exact padding and slug match, real-directory scan and two qualifying depths. Passing CLI cases cover 7 and 007 against 070 and 700, 1000, malformed names, files, symlinks, drafts and nested decoys.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "reproduction": "Passing CLI cases assert exit 2 for invalid input and exit 1 with the issue for a complete no-match. Failure tests require empty stdout and a diagnostic on stderr. The command emits the path only after the lookup returns successfully.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "reproduction": "The implementation enumerates candidates and sorts all colliding paths before reading metadata. Passing collision cases cover same-domain, cross-domain and flat/grouped paths with inconsistent metadata.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "pass",
+      "reproduction": "Reviewed scan-error precedence, distinct binding and metadata read/parse errors, and the passing CLI matrix including denied enumeration after a hit, unavailable roots, unreadable and linked metadata, malformed values, and legacy and v1 conflicts.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-008",
+      "outcome": "fail",
+      "reproduction": "The installed CLI independently reproduced the baseline next, status and graph stdout digests. Passing Linux fixtures validate flat and grouped paths, enforce the basename and keep legacy lookup separate. Simulating a runtime without os.O_NOFOLLOW made a previously readable literal #38 approval pin fail, a regression for existing explicit path-based validation.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "README.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-002.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-009",
+      "outcome": "pass",
+      "reproduction": "Independently checked all 363 ledger rows against the source and candidate Git trees by unique original and new absolute-in-tree path, basename, internal suffix, mode, blob and SHA-256. Six new ticket evidence files and the map are distinct from relocated rows. Seven live non-ticket edits match the handoff. V-007 records rejection of deletion, collision, local edit, extra-file and mode-drift trials. V-011 records exact reversal.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-ledger.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-004.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/verification.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-010",
+      "outcome": "pass",
+      "reproduction": "Independently resolved Markdown path and anchor targets across the source and candidate. Zero broken links in current guidance or candidate additions. All 114 affected occurrences and ten older broken occurrences had companion entries. For resolvable old links the current companion target matched the mapped equivalent. The research workflow anchor is present. The unavailable #31 archive has an original record link and a tracked verification report. V-008 records an intentionally broken link being detected.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-links.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-004.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "reproduction": "Follow the directory map, attempt map and domain map to the grouped #005 summary. Independently resolved the original numeric path at 18b357bfaae07b7376e1d00ce89dcf6214721e91 to blob 20c299483c61c060d1e8e5f8c0e2c5ece011e2ed. The handoffs record the same blob before, after and at reversal. All moved records retained their bytes.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-004.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/verification.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "reproduction": "In the verified Linux environment the fresh wheel validated real #38 and #42 in both layouts with history. Each call exited 0 with empty output. The original #38 decision record is unchanged and the literal pre-move and grouped overview agree with the frozen digest. V-009 records changed grouped bytes failing at the original decision pointer despite its enclosing sourceCommit. The capability regression under AC-008 and AC-013 affects #38 on runtimes without the required flags.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/038-m3-2-5b-ticket-validation/ticket.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-ledger.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/verification.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "fail",
+      "reproduction": "The passing candidate tests cover literal precedence, genuine absence and preserved error outcomes. In a clean flat checkout with no map, the real #38 literal overview has the authorized SHA-256. Temporarily remove os.O_NOFOLLOW in the process. The same literal still reads and hashes through the prior ContainedFiles path, but the candidate returns a pin diagnostic before the read. This affects canonical flat repository working-tree pins even without any relocation.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "README.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-002.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "reproduction": "Reviewed exact map parsing and no-follow target access. Candidate tests cover missing, malformed and conflicting map entries, linked and escaping targets, missing, unreadable or modified evidence with unrelated copies, and the original path and pointer. Reviewed that only a repository working-tree SHA-256 reference can reach the map.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_moves.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "reproduction": "The commit branch calls TicketGit before repository working-tree resolution. Passing matrix tests use pre- and post-move trees, repository paths and unique stable IDs, and reject ambiguous IDs, missing objects or paths and retained-byte mismatches despite working copies.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_git.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_validation_matrix.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-016",
+      "outcome": "unverified",
+      "reproduction": "Assessed V-012 separately. Independently verified that the exact map source 11dd0d857e425dcab5728bd1c3b644c1b55719e3 is ancestral to the frozen candidate, and its original #38 overview matches SHA-256 14dfe206c876f6c6cca2e8833793a161282bcb33eb1d6cb3d6dc058852f750eb. The recorded merge-commit selection is backed by an ordinary full-clone rehearsal that passes the merge-commit case and fails squash and temporary-ref cases.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/verification.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ],
+      "gap": "Run and record the approved fresh full clone from the canonical network remote after the actual merge. Require exact object identity, durable ancestry and original file digest."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "criteriaIds": [
+        "AC-003",
+        "AC-008",
+        "AC-013"
+      ],
+      "severity": "blocking",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "README.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-002.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ],
+      "description": "The unconditional descriptor implementation makes two public command paths fail on Python runtimes without O_NOFOLLOW or O_DIRECTORY. Every find aborts at the tickets root, and validate now rejects canonical flat working-tree repository SHA-256 evidence before reading the ordinary literal file, even with no map. Reproduced both effects in an isolated Linux process by simulating a missing capability, including the actual #38 approval at ticket.json#/decisions/2/inputs/5. The previous validator read the same approved regular file successfully under those conditions. Preserve fail-closed containment with available platform operations, or obtain an explicit decision covering any platform restriction and update verification accordingly."
+    }
+  ],
+  "gaps": [
+    "AC-016 remains pending until actual canonical post-merge verification. V-012 rehearsal and candidate ancestry checks pass.",
+    "The exact candidate marks V-010 hosted CI pending. The separately finalized implementation summary pinned in the frozen brief matches evidence-only descendant 644767fc4181adc49ec4e8b9eaf24c39cc88ac1e. Its hosted-ci.md records green run 50101970826 for the exact frozen candidate. GitHub API access was unavailable from this session. Independently passed all six locked commands in a disposable candidate clone, including 611 tests and an isolated offline wheel install.",
+    "Runtime execution was on Linux CPython 3.14.10. The missing-flag test simulated a capability difference in that process."
+  ],
+  "metrics": {
+    "elapsedSeconds": 361,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

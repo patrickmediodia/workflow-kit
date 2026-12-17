@@ -1,0 +1,881 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "a5eeb9d3904526c56f150533e58ee86b7d93e6fbbe955ffbc174bdcc072fd1cf"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/1/brief.json",
+        "sha256": "601374697e271c07e1185bb3c64f34129b96b57ee83474eacda90df26e7bbd7f"
+      }
+    }
+  },
+  "synthesizer": {
+    "id": "01a284e7-fa02-7171-8472-ae676d612dff",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium"
+  },
+  "reports": [
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/council-a.json",
+      "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/council-b.json",
+      "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/council-c.json",
+      "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/specialist-migration-integrity.json",
+      "sha256": "6d3f32e4a21d6b194878ad47ac7812bf01bb23d6e2344ad3337fda6d22ae915d"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/specialist-security.json",
+      "sha256": "b79aa21d4147d6298e258ceb9cca464e0138c4beeb996b6b7d8dee680c598114"
+    }
+  ],
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-b.json",
+          "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-c.json",
+          "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/specialist-migration-integrity.json",
+          "sha256": "6d3f32e4a21d6b194878ad47ac7812bf01bb23d6e2344ad3337fda6d22ae915d"
+        }
+      ],
+      "reproduction": "Compare AC-001 across the cited reviews and follow the linked checks against the frozen source."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-b.json",
+          "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-c.json",
+          "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/specialist-migration-integrity.json",
+          "sha256": "6d3f32e4a21d6b194878ad47ac7812bf01bb23d6e2344ad3337fda6d22ae915d"
+        }
+      ],
+      "reproduction": "Compare AC-002 across the cited reviews and follow the linked checks against the frozen source."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "fail",
+      "reproduction": "A fresh installed wheel passes offline lookup for real flat and grouped tickets on Linux. CLI tests cover absent, legacy and published draft-ID metadata. In an isolated capability simulation, remove os.O_NOFOLLOW for the duration of a lookup of the valid flat #38. The command exits 1 before scanning the tree. The public setup describes a Python requirement without a platform or flag restriction.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "README.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-002.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-b.json",
+          "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-c.json",
+          "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/specialist-security.json",
+          "sha256": "b79aa21d4147d6298e258ceb9cca464e0138c4beeb996b6b7d8dee680c598114"
+        }
+      ],
+      "reproduction": "Compare AC-004 across the cited reviews and follow the linked checks against the frozen source."
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-b.json",
+          "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-c.json",
+          "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/specialist-security.json",
+          "sha256": "b79aa21d4147d6298e258ceb9cca464e0138c4beeb996b6b7d8dee680c598114"
+        }
+      ],
+      "reproduction": "Compare AC-005 across the cited reviews and follow the linked checks against the frozen source."
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-b.json",
+          "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-c.json",
+          "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/specialist-security.json",
+          "sha256": "b79aa21d4147d6298e258ceb9cca464e0138c4beeb996b6b7d8dee680c598114"
+        }
+      ],
+      "reproduction": "Compare AC-006 across the cited reviews and follow the linked checks against the frozen source."
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "fail",
+      "reproduction": "Review _url_number at lines 83–92. It checks the split scheme, hostname and issue path. The authority port is unchecked and the original value is not checked for all raw control characters before splitting. The existing unavailable-root, incomplete enumeration, inaccessible metadata and binding-failure cases pass.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-008",
+      "outcome": "fail",
+      "reproduction": "The installed CLI independently reproduced the baseline next, status and graph stdout digests. Passing Linux fixtures validate flat and grouped paths, enforce the basename and keep legacy lookup separate. Simulating a runtime without os.O_NOFOLLOW made a previously readable literal #38 approval pin fail, a regression for existing explicit path-based validation.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "README.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-002.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-009",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-b.json",
+          "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-c.json",
+          "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/specialist-migration-integrity.json",
+          "sha256": "6d3f32e4a21d6b194878ad47ac7812bf01bb23d6e2344ad3337fda6d22ae915d"
+        }
+      ],
+      "reproduction": "Compare AC-009 across the cited reviews and follow the linked checks against the frozen source."
+    },
+    {
+      "criterionId": "AC-010",
+      "outcome": "fail",
+      "reproduction": "Parsed candidate Markdown links and inspected the frozen-link companion. Current and original views for the approved research brief resolve to the workflow heading. The new companion contains stale line anchors for #005's Step states and Legacy tickets evidence. Compare migration-links.md lines 16 and 18 with tests/test_cli.py at the candidate and at #005's reviewed source 5572dd435f7e0fff3ae7ebe18deb30a2482da3e4. The current links reach different functions even though the line numbers exist. The cited V-008 pass misses these unintended targets.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-links.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/005-workflow-readiness/review.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "5572dd435f7e0fff3ae7ebe18deb30a2482da3e4"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-b.json",
+          "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-c.json",
+          "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/specialist-migration-integrity.json",
+          "sha256": "6d3f32e4a21d6b194878ad47ac7812bf01bb23d6e2344ad3337fda6d22ae915d"
+        }
+      ],
+      "reproduction": "Compare AC-011 across the cited reviews and follow the linked checks against the frozen source."
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-b.json",
+          "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-c.json",
+          "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/specialist-migration-integrity.json",
+          "sha256": "6d3f32e4a21d6b194878ad47ac7812bf01bb23d6e2344ad3337fda6d22ae915d"
+        }
+      ],
+      "reproduction": "Compare AC-012 across the cited reviews and follow the linked checks against the frozen source."
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "fail",
+      "reproduction": "The passing candidate tests cover literal precedence, genuine absence and preserved error outcomes. In a clean flat checkout with no map, the real #38 literal overview has the authorized SHA-256. Temporarily remove os.O_NOFOLLOW in the process. The same literal still reads and hashes through the prior ContainedFiles path, but the candidate returns a pin diagnostic before the read. This affects canonical flat repository working-tree pins even without any relocation.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "README.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-002.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-b.json",
+          "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-c.json",
+          "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/specialist-security.json",
+          "sha256": "b79aa21d4147d6298e258ceb9cca464e0138c4beeb996b6b7d8dee680c598114"
+        }
+      ],
+      "reproduction": "Compare AC-014 across the cited reviews and follow the linked checks against the frozen source."
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-b.json",
+          "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-c.json",
+          "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/specialist-security.json",
+          "sha256": "b79aa21d4147d6298e258ceb9cca464e0138c4beeb996b6b7d8dee680c598114"
+        }
+      ],
+      "reproduction": "Compare AC-015 across the cited reviews and follow the linked checks against the frozen source."
+    },
+    {
+      "criterionId": "AC-016",
+      "outcome": "unverified",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-b.json",
+          "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-c.json",
+          "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/specialist-migration-integrity.json",
+          "sha256": "6d3f32e4a21d6b194878ad47ac7812bf01bb23d6e2344ad3337fda6d22ae915d"
+        }
+      ],
+      "reproduction": "Compare AC-016 across the cited reviews and follow the linked checks against the frozen source.",
+      "gap": "AC-016 remains unverified pending the actual merge. The V-012 retention rehearsal passed. Review the retention evidence before merge and execute the approved procedure in an ordinary fresh full clone of the canonical network remote after merge."
+    }
+  ],
+  "checks": [
+    {
+      "checkId": "V-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-001.md",
+          "sha256": "f91987349edc558ba8ab998531afb072ff5d9464aa906ec6bb3007e28f2adf4d"
+        }
+      ]
+    },
+    {
+      "checkId": "V-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        }
+      ]
+    },
+    {
+      "checkId": "V-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        }
+      ]
+    },
+    {
+      "checkId": "V-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        }
+      ]
+    },
+    {
+      "checkId": "V-005",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        }
+      ]
+    },
+    {
+      "checkId": "V-006",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        }
+      ]
+    },
+    {
+      "checkId": "V-007",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        }
+      ]
+    },
+    {
+      "checkId": "V-008",
+      "outcome": "fail",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        }
+      ],
+      "gap": "The recorded audit passed but missed two wrong test destinations in the companion."
+    },
+    {
+      "checkId": "V-009",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ]
+    },
+    {
+      "checkId": "V-010",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/hosted-ci.md",
+          "sha256": "eb95db5a4f3b059e187cadd42fae102f8c7e8a0916295e389ac7208f7f290ffe"
+        }
+      ]
+    },
+    {
+      "checkId": "V-011",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ]
+    },
+    {
+      "checkId": "V-012",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "AC-016 remains unverified pending the actual merge. The V-012 retention rehearsal passed. Review the retention evidence before merge and execute the approved procedure in an ordinary fresh full clone of the canonical network remote after merge.",
+    "The issue #31 archive link was already unavailable before cutover. The migration links companion identifies the tracked verification report.",
+    "Council B F-001 stands. files.py:63–65 rejects missing directory or no-follow flags before either a lookup or a literal legacy read. Passing Linux tests do not cover that branch. Restore safe access across supported runtimes and test capability differences. Any support restriction needs an explicit decision.",
+    "Security F-001 stands. In ticket_find.py:83–92 a matching hostname and issue path can hide malformed metadata. Check raw controls before splitting and validate authority including explicit port. Cover field-specific errors with exit 1 and empty stdout.",
+    "Council A F-001 stands. Companion lines 16 and 18 land inside unrelated tests at 181 and 222. Compare test_status and test_legacy_ticket at 186 and 227 on the candidate with 181 and 222 at 5572dd4. Repair live links and original permalinks, leaving frozen bytes intact. Verify meaning in V-008."
+  ],
+  "dissent": [
+    {
+      "report": {
+        "scope": "ticket",
+        "path": "review/attempt/1/council-a.json",
+        "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+      },
+      "concern": "Council A passed capability-dependent behavior on Linux and the covered metadata cases. B and security identify additional failure cases."
+    },
+    {
+      "report": {
+        "scope": "ticket",
+        "path": "review/attempt/1/council-b.json",
+        "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+      },
+      "concern": "Council B passed the link and metadata checks. Those checks missed semantic test destinations and malformed URL handling."
+    },
+    {
+      "report": {
+        "scope": "ticket",
+        "path": "review/attempt/1/council-c.json",
+        "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+      },
+      "concern": "Council C approved based on Linux checks and the audit. The three independently supported failures remain open."
+    },
+    {
+      "report": {
+        "scope": "ticket",
+        "path": "review/attempt/1/specialist-migration-integrity.json",
+        "sha256": "6d3f32e4a21d6b194878ad47ac7812bf01bb23d6e2344ad3337fda6d22ae915d"
+      },
+      "concern": "Migration integrity approved the move and companion. Link reachability leaves two incorrect test destinations undetected."
+    },
+    {
+      "report": {
+        "scope": "ticket",
+        "path": "review/attempt/1/specialist-security.json",
+        "sha256": "b79aa21d4147d6298e258ceb9cca464e0138c4beeb996b6b7d8dee680c598114"
+      },
+      "concern": "Security passed containment and literal precedence. Those results coexist with the unsupported-capability regression."
+    }
+  ],
+  "resolutions": [
+    {
+      "reports": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-b.json",
+          "sha256": "6107822001fa57db206e60765b907b4461a596e725a6199efad12bb8ad530c4c"
+        }
+      ],
+      "disposition": "open",
+      "reason": "Council B F-001 stands. files.py:63–65 rejects missing directory or no-follow flags before either a lookup or a literal legacy read. Passing Linux tests do not cover that branch. Restore safe access across supported runtimes and test capability differences. Any support restriction needs an explicit decision.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "README.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-002.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "reports": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/specialist-security.json",
+          "sha256": "b79aa21d4147d6298e258ceb9cca464e0138c4beeb996b6b7d8dee680c598114"
+        }
+      ],
+      "disposition": "open",
+      "reason": "Security F-001 stands. In ticket_find.py:83–92 a matching hostname and issue path can hide malformed metadata. Check raw controls before splitting and validate authority including explicit port. Cover field-specific errors with exit 1 and empty stdout.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "reports": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-a.json",
+          "sha256": "3e6d24050d9cd28b7212da6dcc221247bfe4b334f58f813652f2f5fe8d60338f"
+        }
+      ],
+      "disposition": "open",
+      "reason": "Council A F-001 stands. Companion lines 16 and 18 land inside unrelated tests at 181 and 222. Compare test_status and test_legacy_ticket at 186 and 227 on the candidate with 181 and 222 at 5572dd4. Repair live links and original permalinks, leaving frozen bytes intact. Verify meaning in V-008.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-links.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/005-workflow-readiness/review.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "5572dd435f7e0fff3ae7ebe18deb30a2482da3e4"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "11dd0d857e425dcab5728bd1c3b644c1b55719e3"
+        }
+      ]
+    },
+    {
+      "reports": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/council-c.json",
+          "sha256": "150cf97d064b25af680695ebc777773b2156cb7214dc48c85c11a5eccab113f8"
+        }
+      ],
+      "disposition": "resolved",
+      "reason": "Council C F-001 is advisory. The missing #31 archive predates grouping. The companion documents the limitation and links the tracked verification record. No migration repair is required for the absent archive.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/migration-links.md",
+          "sha256": "f7ce669b9189a8fdd4d58849cd2e1db2648b6d1d1f155e131e8883c7ff10fbdd"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        }
+      ]
+    }
+  ],
+  "recommendation": "revise",
+  "decisionNeeds": [
+    "Correct all three blockers and submit a new frozen candidate for fresh review."
+  ],
+  "risks": [
+    "A platform fallback must preserve no-follow containment and literal precedence.",
+    "History retention depends on the approved merge strategy and canonical post-merge verification."
+  ],
+  "awareness": [
+    "The recorded Linux checks and hosted run passed. V-008 is reassessed against actual destinations. AC-016 remains pending on publication."
+  ],
+  "diagramInputs": [
+    {
+      "scope": "repository",
+      "path": "examples/workflow.yaml",
+      "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+    }
+  ]
+}
