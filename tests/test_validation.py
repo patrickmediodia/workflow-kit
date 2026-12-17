@@ -82,7 +82,8 @@ def test_invalid_actor(tmp_path: Path, value: str) -> None:
         ("name:", "%YAML 1.3\n---\nname:", "YAML 1.2"),
     ],
 )
-def test_invalid_workflow(
+# TODO(#34): refactor existing positional parameters.
+def test_invalid_workflow(  # noqa: PLR0917
     tmp_path: Path, original: str, replacement: str, diagnostic: str
 ) -> None:
     """Identify malformed definitions before evaluating any steps."""
@@ -133,7 +134,8 @@ def test_ticket_metadata(tmp_path: Path, workflow: validation.Workflow) -> None:
         ("completedSteps", ["deploy", "approve"], "requires 'verify'"),
     ],
 )
-def test_invalid_state(
+# TODO(#34): refactor existing positional parameters.
+def test_invalid_state(  # noqa: PLR0917
     tmp_path: Path,
     workflow: validation.Workflow,
     field: str,
@@ -166,7 +168,8 @@ def test_invalid_state(
         ("{", "ticket"),
     ],
 )
-def test_invalid_ticket_file(
+# TODO(#34): refactor existing positional parameters.
+def test_invalid_ticket_file(  # noqa: PLR0917
     tmp_path: Path, workflow: validation.Workflow, source: str, diagnostic: str
 ) -> None:
     """Include the input file and a reason for decoding failures."""

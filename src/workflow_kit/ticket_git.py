@@ -42,8 +42,10 @@ class LocalGit:
             GIT_OPTIONAL_LOCKS="0",
         )
         try:
-            result = subprocess.run(
-                ["git", "--no-replace-objects", "-C", str(directory), *args],
+            # Use the Git executable on PATH with fixed subcommands, no
+            # shell, and the scrubbed Git environment above.
+            result = subprocess.run(  # noqa: S603
+                ["git", "--no-replace-objects", "-C", str(directory), *args],  # noqa: S607
                 env=env,
                 stdin=subprocess.DEVNULL,
                 capture_output=True,

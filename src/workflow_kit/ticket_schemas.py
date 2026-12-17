@@ -14,6 +14,8 @@ from referencing import Registry
 from referencing import Resource
 from referencing import exceptions
 
+_MAX_JSON_INTEGER_DIGITS = 4300
+
 
 @dataclass(frozen=True, order=True)
 class Diagnostic:
@@ -47,7 +49,8 @@ class _Pairs:
     fields: list[tuple[str, object]]
 
 
-def strict_json(data: bytes) -> object:
+# TODO(#34): refactor existing validation control flow.
+def strict_json(data: bytes) -> object:  # noqa: C901
     """Decode UTF-8 JSON, rejecting duplicate names and nonfinite numbers."""
 
     def normalize(value: object, pointer: str) -> object:
@@ -68,7 +71,7 @@ def strict_json(data: bytes) -> object:
             if not value.is_finite():
                 raise JsonError("nonfinite JSON number", pointer)
             if value == value.to_integral_value():
-                if value.adjusted() >= 4300:
+                if value.adjusted() >= _MAX_JSON_INTEGER_DIGITS:
                     raise JsonError(
                         "JSON number exceeds supported precision", pointer
                     )

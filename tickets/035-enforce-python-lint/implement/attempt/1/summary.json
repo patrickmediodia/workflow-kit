@@ -1,0 +1,41 @@
+{
+  "issue": 35,
+  "attempt": 1,
+  "planRevision": 1,
+  "baseCommit": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "branch": "35-enforce-python-lint",
+  "worker": {
+    "role": "Implementation",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "verification": "Verified session_meta provider and turn_context model and effort before edits."
+  },
+  "plan": "tickets/035-enforce-python-lint/plan.md",
+  "changes": [
+    "Expanded the Ruff policy in pyproject.toml and scoped exactly six exceptions to tests/**.",
+    "Added coding standards and local handoff checks in AGENTS.md.",
+    "Named the unchanged JSON integer precision limit and documented two line-specific security diagnostics on one existing Git invocation.",
+    "Recorded 51 diagnostics across 41 temporary, line-specific annotations. Each temporary annotation points to #34."
+  ],
+  "verification": "tickets/035-enforce-python-lint/implement/attempt/1/verification.md",
+  "lockedChecks": [
+    {"command": "uv run --locked ruff format --check .", "result": "pass", "files": 64},
+    {"command": "uv run --locked ruff check .", "result": "pass"},
+    {"command": "uv run --locked mypy src tests", "result": "pass", "files": 21},
+    {"command": "uv run --locked pytest", "result": "pass", "testsPassed": 370}
+  ],
+  "decisions": [
+    "Use the existing CI matrix and dependency lock for the stricter lint policy. The intended behavior change is new lint enforcement in contributor and CI runs.",
+    "Keep the existing Git PATH resolution, argv, environment and execution behavior. Ruff locates the two suppressions on separate lines in the same call.",
+    "Keep acceptance probes disposable and record their source and results in Markdown.",
+    "Use the manual ticket handoff format for this Standard route."
+  ],
+  "deviations": [],
+  "selfReview": "tickets/035-enforce-python-lint/implement/attempt/1/self-review.json",
+  "pending": [
+    "Fresh independent review and final review classification.",
+    "GitHub publication and CI on GitHub.",
+    "Separate human merge approval."
+  ]
+}
