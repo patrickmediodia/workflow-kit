@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-5b-ticket-validation",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+      }
+    }
+  },
+  "implementer": {
+    "id": "01a28430-4260-7082-a10a-6da2a558fbcb",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "changedPaths": [
+    "src/workflow_kit/attempts.py",
+    "src/workflow_kit/files.py",
+    "src/workflow_kit/local_git.py",
+    "src/workflow_kit/ticket_approvals.py",
+    "src/workflow_kit/ticket_context.py",
+    "src/workflow_kit/ticket_git.py",
+    "src/workflow_kit/ticket_planning.py",
+    "src/workflow_kit/ticket_schemas.py",
+    "src/workflow_kit/ticket_validation.py",
+    "tests/test_files.py",
+    "tests/test_local_git.py",
+    "tests/test_schema_installation.py",
+    "tests/test_ticket_validation.py",
+    "tests/test_validation_matrix.py",
+    "workflows/software-development/attempts.py",
+    "workflows/software-development/contracts.py",
+    "workflows/software-development/ticket_approvals.py",
+    "workflows/software-development/ticket_context.py",
+    "workflows/software-development/ticket_git.py",
+    "workflows/software-development/ticket_planning.py"
+  ],
+  "completedTaskIds": [
+    "TASK-001",
+    "TASK-002",
+    "TASK-003",
+    "TASK-004",
+    "TASK-005",
+    "TASK-006",
+    "TASK-007"
+  ],
+  "decisions": [
+    "Extract contained file and offline Git operations in separate commits before moving policy.",
+    "Share generic readers from workflow modules while retaining the two approved compatibility imports.",
+    "Check the complete registry before importing required workflow policy and report only known missing policy modules as installation failures.",
+    "Keep v1 schemas and attempt and approval semantics. Use the approved Standard route."
+  ],
+  "deviations": [],
+  "gaps": [
+    "Hosted CI remains pending on the eventual PR head.",
+    "Standard independent review and fresh final classification remain pending."
+  ]
+}

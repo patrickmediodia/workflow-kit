@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-5b-ticket-validation",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "2ad1bc0394ac5f1ecace46086ee7f0a40e0a6c65",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "943431f5be610c52540dd78d7daad4f3dba48325a87e1d04ea6f3f83db462d13"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "1cab8905886ffe8125bb319533e6fc7d5b9f980302b0c1bac853bc9b224541e1"
+      }
+    }
+  },
+  "results": [
+    {
+      "checkId": "V-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ]
+    },
+    {
+      "checkId": "V-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ]
+    },
+    {
+      "checkId": "V-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ]
+    },
+    {
+      "checkId": "V-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ]
+    },
+    {
+      "checkId": "V-005",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ]
+    },
+    {
+      "checkId": "V-006",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ]
+    },
+    {
+      "checkId": "V-007",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ]
+    },
+    {
+      "checkId": "V-008",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ]
+    },
+    {
+      "checkId": "V-009",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ]
+    },
+    {
+      "checkId": "V-010",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ]
+    },
+    {
+      "checkId": "V-011",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "f97fa09db54ca23d86bc090bf654f3c223ff468f5eb0ac032a9085a099e202af"
+        }
+      ]
+    },
+    {
+      "checkId": "V-012",
+      "outcome": "pending",
+      "gap": "Hosted CI remains pending on the eventual PR head."
+    }
+  ]
+}
