@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-review-overview-skill",
+    "stage": "review",
+    "attempt": 3,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "92fc97e3cb8bf8d93cc39775a3faa3c518e51b55",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "40e6fafe38fcb5ec1844e1596269b10238e2599e910b0d46723ff1f9c3fe2027"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/2/summary.json",
+        "sha256": "157bffd323d013d30336ffb20ae3496f1b253565a1ed597c60d9df9463d753e0"
+      }
+    }
+  },
+  "provider": "github-actions",
+  "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/50106090561",
+  "results": [
+    {
+      "checkId": "V-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/human-overview.md",
+          "sha256": "2d53721797738bf7abacf586ef78d9549afb8ee35b53fd5ba2b913017011a500"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-review-overview-skill",
+  "planRevision": 2,
+  "criteria": [
+    {
+      "id": "AC-001",
+      "storyIds": ["US-001"],
+      "description": "The new guide at skills/review-overview/SKILL.md passes skill validation and describes when to use it. The existing review-artifact skill stays intact."
+    },
+    {
+      "id": "AC-002",
+      "storyIds": ["US-001"],
+      "description": "In a few plain-language sentences, the overview names who faces the problem and its cost, explains how the change helps and what must be preserved, and asks one focused review question."
+    },
+    {
+      "id": "AC-003",
+      "storyIds": ["US-002"],
+      "description": "Links lead to the approved plan and evidence for the reviewed revision. The author flags material risks, advisories, missing checks and stale results. The author distinguishes expected outcomes from verified results."
+    },
+    {
+      "id": "AC-004",
+      "storyIds": ["US-002"],
+      "description": "An independent reviewer receives no other verdicts before reaching their own. Assigned reviewers still produce required reports and designated humans retain approval decisions."
+    }
+  ]
+}

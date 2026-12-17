@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-review-overview-skill",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "afaa43849cfcf9e765120ec7710dae28d75830f2",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "42c5536626e8ca1ad4c7faa8048d829ae403c649f444f3c24be1b1100aa45def"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "bd8a7d70ca743dc3af0c91f776934c3896314a996a32ba203c2d9ac522652461"
+      }
+    }
+  },
+  "classifier": {
+    "id": "01a284b2-38d5-7fa1-b014-8a218a55ffd3",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low"
+  },
+  "baseCommit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd",
+  "headCommit": "afaa43849cfcf9e765120ec7710dae28d75830f2",
+  "approvedProfile": "standard",
+  "assessedProfile": "standard",
+  "route": "independent",
+  "outcome": "classified",
+  "rationale": "Standard holds. The optional guide changes the evidence framing an author supplies to reviewers and can influence their judgment. Its three prompts flag missing evidence and distinguish expected outcomes from verified results. It withholds prior conclusions until independent evaluation and leaves reports and approvals with the assigned roles. The guide is the only product change, is reversible by withdrawing it or reverting the file, and changes neither operations nor authority. The trusted policy files are unchanged. Author checks and self-review passed, and one fresh independent reviewer passed all four criteria with no findings, covering the pinned normal case, stale or missing evidence, and prior verdict handling. No stronger requirement applies. Source diff SHA-256: 8133a8b186f284d708381a323bb45fbf93746008696d3da5876f5b0c0b61a5da. Diff through implementation evidence tip 02017bdebedaad3c38089626b0a58635aed423d2 SHA-256: a64bdf13116301abbc561a789a951ccf3fd1a08c5f496e090736f577de5a5b7c. Subsequent review evidence is pinned below.",
+  "requiredWork": [
+    "Publish a draft PR and verify V-004 hosted checks on its current head.",
+    "Present the current classification, review and hosted evidence to the designated human and obtain separate merge approval before merging."
+  ],
+  "gaps": [
+    "Hosted V-004 and designated human merge approval are pending."
+  ],
+  "policy": [
+    {
+      "scope": "repository",
+      "path": "AGENTS.md",
+      "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/workflow.md",
+      "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/design.md",
+      "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+    }
+  ],
+  "reviewEvidence": [
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/independent.json",
+      "sha256": "ca832e53155a6790863b5aaa1a336a18639f2e89ba29213f5413689d17891d89"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/1/checks.json",
+      "sha256": "14bae3865979af0a6c21cdc847992de9b9242a6b7fc13aee3c3ca7261134cd3c"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/1/self-review.json",
+      "sha256": "79304ddd9bf0a687a051e9afee48ceac1947c3b48e78f4da38eb3f79f8fe7c52"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "42c5536626e8ca1ad4c7faa8048d829ae403c649f444f3c24be1b1100aa45def"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/risk-assessment.json",
+      "sha256": "24dc7315719d03e754e3658cb3c4fbe8063c3c53aff1cc77eeacd0e86a9d6d5e"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/acceptance-criteria.json",
+      "sha256": "05b7da034e1b5799cb907e5f963ddee9c5e5cd731a733b55eddd73bb071517fb"
+    }
+  ],
+  "metrics": {
+    "elapsedSeconds": "unavailable",
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

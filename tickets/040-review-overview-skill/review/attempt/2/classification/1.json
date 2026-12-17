@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-review-overview-skill",
+    "stage": "review",
+    "attempt": 2,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "92fc97e3cb8bf8d93cc39775a3faa3c518e51b55",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "commit": "81d92194a439e6982f98113aa9793da67fa5e930"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/2/summary.json",
+        "commit": "82d06cd8dc23aa2d5ac539b0203d15a3efb826e5"
+      }
+    }
+  },
+  "classifier": {
+    "id": "/root/classify_revision",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low"
+  },
+  "baseCommit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd",
+  "headCommit": "92fc97e3cb8bf8d93cc39775a3faa3c518e51b55",
+  "approvedProfile": "standard",
+  "assessedProfile": "standard",
+  "route": "independent",
+  "outcome": "classified",
+  "rationale": "Standard is the highest matching profile and the approved minimum. The only product change adds optional guidance that can influence how authors frame evidence. The current preview explicitly flags stale results alongside missing evidence, preserves independent judgment, and assigns existing reports and approvals to their existing owners. The guide is compatible and reversible by withdrawing it or reverting the file. Ticket records preserve prior attempts and effective research approval, and the product owner approved revision 2 and the exact preview before implementation. The trusted policy and the existing review-artifact guide are unchanged. No operational, authority, breaking or irreversible change triggers a stronger route. Self-review and the locked local suite passed, including 533 tests. The fresh independent reviewer passed AC-001 through AC-004 with no findings and reproduced the missing and stale evidence cases and the protection of prior verdicts. The reviewed source diff SHA-256 is 1995e1ecbefec784eee1a1fd3ed8b03a73fb96d6d336f0d28b6e56648a4158aa. The diff through implementation evidence 82d06cd8dc23aa2d5ac539b0203d15a3efb826e5 has SHA-256 54968d6bd611a390c891eba41049debb2740fe31a3d40adde4ee7ed4527228bc. The full base-to-head diff through independent report da757cf1a710185e8cbd2de0e09d172bd8a4c165 has SHA-256 6ead33b4a0dd032b74e2d6fa57ee59692a15b1f590115dd37660078a2988517e.",
+  "requiredWork": [
+    "Update draft PR #41 against main and verify V-004 hosted checks on its current head.",
+    "Present the classification, current review and hosted evidence to the designated human and obtain separate merge approval for the reviewed source before merging through the pull request."
+  ],
+  "gaps": [
+    "Hosted V-004 for plan revision 2 and the designated human’s separate merge approval are pending."
+  ],
+  "policy": [
+    {
+      "scope": "repository",
+      "path": "AGENTS.md",
+      "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/workflow.md",
+      "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/design.md",
+      "commit": "bb7ad32d85fed47e1cd0e2484b5d83875c826ecd"
+    }
+  ],
+  "reviewEvidence": [
+    {
+      "scope": "ticket",
+      "path": "review/attempt/2/independent.json",
+      "sha256": "6893644e042abd7bc6b2c8d56b70c44a1fbd278d642e5ce8f3ac126c61dd3c17"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/2/checks.json",
+      "sha256": "3d3e6ee2f244446dac31874caafbc2c18f6c110f1162417b3b58d78fd208e2a3"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/2/self-review.json",
+      "sha256": "e7f5c995d28b8cb6493e0e8da15da4800be207a1e359e736f7a4e95493f616a1"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "40e6fafe38fcb5ec1844e1596269b10238e2599e910b0d46723ff1f9c3fe2027"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/risk-assessment.json",
+      "sha256": "15e3be8f833b0a7aa49ffc20482b76fe1a374fc9201e3a34defddad5dedb4593"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/acceptance-criteria.json",
+      "sha256": "0509f6d0db8333cfd6853a891e78b557da1ee8260eb192bcb0ee3d28fb753832"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/SKILL-preview.md",
+      "sha256": "d2b40d71f8223f55ed843dcbe958ee5d9028cd784d767a22a2b2310aa67a42f5"
+    },
+    {
+      "scope": "ticket",
+      "path": "history/reuse.json",
+      "sha256": "b0ae4d4af61b9a7b5861ae8ca739f3eb7c050b082df17ad6c05cfb2fb7b43325"
+    }
+  ],
+  "metrics": {
+    "elapsedSeconds": 70,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

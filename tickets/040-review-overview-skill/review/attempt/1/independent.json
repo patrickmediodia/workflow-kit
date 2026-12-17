@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-review-overview-skill",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "afaa43849cfcf9e765120ec7710dae28d75830f2",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "42c5536626e8ca1ad4c7faa8048d829ae403c649f444f3c24be1b1100aa45def"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "bd8a7d70ca743dc3af0c91f776934c3896314a996a32ba203c2d9ac522652461"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a284af-de86-7e52-adbc-0491a2e37936",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "independent",
+  "verdict": "approved",
+  "recommendation": "merge",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "skills/review-overview/SKILL.md",
+          "commit": "afaa43849cfcf9e765120ec7710dae28d75830f2"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "db9c9699378fe309370ba3de0dab38d366ed9d56e20d8c4af9f3dda0efb19734"
+        }
+      ],
+      "reproduction": "Compared the approved base bb7ad32d85fed47e1cd0e2484b5d83875c826ecd to the reviewed source and inspected the evidence-only tip 02017bdebedaad3c38089626b0a58635aed423d2. The guide is the sole product path. The approved preview matches byte for byte, the skill front matter validator passed, and the diff preserves review-artifact and workflow automation."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "skills/review-overview/SKILL.md",
+          "commit": "afaa43849cfcf9e765120ec7710dae28d75830f2"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "db9c9699378fe309370ba3de0dab38d366ed9d56e20d8c4af9f3dda0efb19734"
+        }
+      ],
+      "reproduction": "Independently read the three prompts and walked the #38 sample against the pinned plan. The short example names workflow authors, the cost of coupling readers to ticket policy, the reusable readers and the retained behavior. It asks one concrete question about validation of identical historical evidence."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "skills/review-overview/SKILL.md",
+          "commit": "afaa43849cfcf9e765120ec7710dae28d75830f2"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "db9c9699378fe309370ba3de0dab38d366ed9d56e20d8c4af9f3dda0efb19734"
+        }
+      ],
+      "reproduction": "Resolved both pinned #38 links from Git. The plan bytes match #38’s plan approval digest and the hosted evidence binds its checked PR head to reviewed source 2ad1bc0. The normal case separates required compatibility from the observed 533 passing tests and identifies historical Git and package-loading risks. In the dry run the current pytest result is absent and Ruff is stale. Both remain explicit gaps."
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "skills/review-overview/SKILL.md",
+          "commit": "afaa43849cfcf9e765120ec7710dae28d75830f2"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "db9c9699378fe309370ba3de0dab38d366ed9d56e20d8c4af9f3dda0efb19734"
+        }
+      ],
+      "reproduction": "Checked the normal and failure handoff text and both link targets. They disclose no prior independent verdict. In a dry run with an earlier verdict available, the guide directs the author to withhold it until the assigned reviewer concludes. Required reports and approval remain with their assigned reviewers and humans."
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "Hosted V-004 remains pending on the eventual PR head. The focused review independently reran byte, scope, skill format, ticket and whitespace checks and examined the pinned examples. The locked full suite and wheel-build results are recorded in the implementation handoff.",
+    "Final classification and designated human merge approval remain separate."
+  ],
+  "metrics": {
+    "elapsedSeconds": 111.281,
+    "tokens": 1406138,
+    "costUsd": "unavailable"
+  }
+}

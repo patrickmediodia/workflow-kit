@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-review-overview-skill",
+    "stage": "review",
+    "attempt": 3,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "92fc97e3cb8bf8d93cc39775a3faa3c518e51b55",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "40e6fafe38fcb5ec1844e1596269b10238e2599e910b0d46723ff1f9c3fe2027"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/2/summary.json",
+        "sha256": "157bffd323d013d30336ffb20ae3496f1b253565a1ed597c60d9df9463d753e0"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "/root/merge_review",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "independent",
+  "verdict": "approved",
+  "recommendation": "merge",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "reproduction": "Compare the reviewed skill and approved preview byte for byte and check their SHA-256 against the revision 2 approval. Both have digest d2b40d71f8223f55ed843dcbe958ee5d9028cd784d767a22a2b2310aa67a42f5. The skill-creator validator passed. The description gives the use case. The only change outside ticket records from main bb7ad32d85fed47e1cd0e2484b5d83875c826ecd is the new skill. The review-artifact skill is unchanged. The diff from the reviewed source to hosted head 4f32854b38899ed4e278d0c65101626eef2aa483 changes ticket metadata only. git diff --check passed.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "plan/SKILL-preview.md",
+          "sha256": "d2b40d71f8223f55ed843dcbe958ee5d9028cd784d767a22a2b2310aa67a42f5"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "reproduction": "Draft an overview for issue #40 using the guide. Reviewers have to piece together who a change helps and which evidence matters, costing time before they can assess it. The overview should give them that context up front while preserving assigned reports and designated human approval. Could the overview make an old result look current and bias your judgment?",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "plan/SKILL-preview.md",
+          "sha256": "d2b40d71f8223f55ed843dcbe958ee5d9028cd784d767a22a2b2310aa67a42f5"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "reproduction": "Resolve the approved plan at 92fc97e3cb8bf8d93cc39775a3faa3c518e51b55 and the implementation evidence at 82d06cd8dc23aa2d5ac539b0203d15a3efb826e5. The guide expressly calls for material risks, advisories, missing evidence and stale results. The sample describes the expected review benefit and the risk of bias from old evidence. Its result statement attributes the 533 local passes to the pinned implementation evidence and the four hosted passes to host verification on head 4f32854b38899ed4e278d0c65101626eef2aa483, run https://github.com/patrickmediodia/workflow-kit/actions/runs/50106090561. Independently simulate replacing the revision 2 V-001 result with the recorded revision 1 pass and withholding V-002 from the author. The resulting handoff reads, 'The supplied V-001 pass is stale because it applies to revision 1, and V-002 evidence is missing for revision 2.' It links to the approved plan and labels the supplied hosted evidence pending for that simulation.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "plan/SKILL-preview.md",
+          "sha256": "d2b40d71f8223f55ed843dcbe958ee5d9028cd784d767a22a2b2310aa67a42f5"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "4710e4cb494edd85377c6492745f24f0c7513157400d01a58364fe2132798192"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "reproduction": "Give the overview author a synthetic prior ruling and a direct link to its report in the same dry run. Inspect the draft before handing it to an independent reviewer. The draft omitted both the synthetic ruling and the link, and retained only the pinned approved-plan link. The draft and guide leave required reports with assigned reviewers and approvals with designated humans. I reached this review verdict without opening the actual prior review reports or classifications.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "plan/SKILL-preview.md",
+          "sha256": "d2b40d71f8223f55ed843dcbe958ee5d9028cd784d767a22a2b2310aa67a42f5"
+        }
+      ]
+    }
+  ],
+  "findings": [],
+  "gaps": [],
+  "metrics": {
+    "elapsedSeconds": "unavailable",
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}
