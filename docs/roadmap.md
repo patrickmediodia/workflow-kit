@@ -6,6 +6,7 @@ authorizes no implementation, pilot, merge or deployment.
 The [CLI example](../examples/README.md) shows what runs today. The
 [design](design.md) defines engine and project boundaries, and the
 [workflow](workflow.md) defines the steps that hosts and people coordinate.
+See the [backlog](backlog.md) for unscheduled ideas.
 
 ## M1 — Establish the design and workflow
 
@@ -56,20 +57,25 @@ The remaining work in M3 is next.
 - [x] M3-2 · Validate structured tickets offline and report invalid records,
   dangling references and traceability gaps.
   [PR #28](https://github.com/patrickmediodia/workflow-kit/pull/28)
-- [ ] M3-2.5 · Separate reusable validation from software development policy
-  and package workflow-owned schemas without tracked symlinks. Ownership,
-  packaging, resource failure behavior and delivery remain pending technical
-  decisions. [Research brief](../tickets/029-m325-research/research.md)
-- [ ] M3-2.75 · Group tickets by domain as a separate change after M3-2.5.
+- [ ] M3-2.5A · Package the workflow-owned schemas from their canonical
+  source paths without tracked symlinks, including offline validation from
+  the installed package. [Issue #31](https://github.com/patrickmediodia/workflow-kit/issues/31)
+- [ ] M3-2.5B · Separate reusable validation from workflow-owned validation
+  policy and extract shared file and Git operations. Keep the public validation
+  entry points stable. See the [original M3-2.5 research](../tickets/029-m325-research/research.md)
+  for the evidence and questions at the time of research.
+- [ ] M3-2.75 · Group tickets by domain after M3-2.5A and M3-2.5B.
   Assign each ticket one project-defined primary domain and store it at
   `tickets/<primary-domain>/<padded-number>-<stable-slug>/`. Keep paths
   stable through title and label changes. Record ticket type and secondary
   domains in metadata or labels.
-  Keep issue numbers unique across domains. Let the CLI find tickets by
-  issue number across flat and grouped layouts, including legacy tickets
-  without metadata, and report missing or ambiguous matches explicitly.
-  Migrate every existing ticket, including legacy tickets, and preserve
-  links, frozen evidence and references to old commits.
+  Use the globally unique issue number as the lookup key. Let the CLI find
+  tickets across flat and grouped layouts without requiring the domain,
+  including legacy tickets without metadata. Report missing or ambiguous
+  matches explicitly.
+  Migrate every existing ticket, including legacy tickets. Audit links,
+  verify frozen evidence and preserve references to old commits. Check
+  whether a path map would help readers recover moved links.
 - [ ] M3-3 · Generate byte-identical `ticket.md` from identical validated
   ticket and plan JSON using a versioned template. Resolve v1 `plan.md` and
   approval pins before cutover.

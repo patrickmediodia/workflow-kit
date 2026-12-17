@@ -13,6 +13,10 @@ publication of this brief and the roadmap update. The product owner supports
 this direction for planning. The detailed plan and implementation remain
 subject to approval.
 
+> This brief records the original research and decisions pending at that
+> time. See the [roadmap](../../docs/roadmap.md#m3--validate-tickets-and-render-markdown)
+> for subsequent scheduling and implementation status.
+
 ## Decisions to settle
 
 1. **Ownership** — Keep all 17 schemas together, including common, and
