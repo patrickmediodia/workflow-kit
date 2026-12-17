@@ -1,0 +1,149 @@
+# Issue #34 independent review, attempt 3
+
+**Passed AC1, AC2 and AC3 for plan revision 2. No blocking findings.**
+Both regressions reported in attempt 2 reproduced on the previous
+source and are resolved on the current source.
+
+Reviewed trusted base `13d437420e981e6aefd4d11f3bdfc4ce4f48481b`,
+frozen source `fac5a1c9d06d05a6b2c49a1ecb1d478e54b3c5d7` and evidence
+HEAD `aa2982118b65db98117d0a20286cfaf53cfe8098`. Remote `main` matched
+the base. I read the live issue and matched its AC1–AC3 and compatibility
+boundary to the owner-approved revision 2. The plan at
+`6cc08172d5d1fd3cd8b87b3aece36750a655055a` matches the current plan bytes
+and the approved SHA-256
+`5fc7fb07da8add437f6b4e0ba44cefb51fff6fe0c843a50d0c370ca50e72e458`.
+The host verified OpenAI `gpt-6.2-sol` at high reasoning effort for this
+fresh independent reviewer. [Issue #34](https://github.com/patrickmediodia/workflow-kit/issues/34)
+
+The two reviewed heads have identical source, tests, project configuration,
+CI, policy, schemas, skills and workflow definitions. I compared the
+preserved attempt 2 report with its original Git blob at `6af99fb`.
+The byte comparison passed and its SHA-256 is
+`3fda22d82ecb6aa8601f7d1955a0c4dcb27b2890267a03b87272d36e35cd321f`.
+
+## AC1 passed
+
+I matched the verification table to the base TODOs, adjacent suppression
+lines and exact rule lists. All 41 rows in 11 files specify a replacement
+and a check. Both Ruff passes with `--ignore-noqa` independently reproduced
+all 51 occurrences on those lines.
+
+| Rule | Targeted findings removed |
+| --- | ---: |
+| PLR0917 | 28 |
+| C901 | 10 |
+| PLR0912 | 6 |
+| PLR1702 | 5 |
+| PLR0911 | 1 |
+| PLR0915 | 1 |
+
+## AC2 passed
+
+Both locked lint passes succeed. The source and test diff removes all 41
+TODOs and associated annotations and adds no replacement or displaced
+suppressions. With `--ignore-noqa` the only surviving stable diagnostics
+are the unchanged S603 at `scripts/check_types.py:29` and S603 and S607
+at `src/workflow_kit/ticket_git.py:47` and `:48`. The preview pass
+reports zero diagnostics. CI, Ruff policy and limits, the lockfile,
+packaging, schemas, skills, workflow authority and unrelated exceptions
+match the trusted base. `git diff --check` passed.
+
+## AC3 passed
+
+- Fresh CPython 3.14.10 processes called the method with ordinary lists
+  and dictionaries at depths 3, 997, 998 and 999. Each shape used omitted
+  revision, fourth-positional revision, keyword revision and explicit
+  keyword `None`. Across all 32 cases, baseline and frozen source
+  returned normally through depth 998 and raised the same
+  `RecursionError: maximum recursion depth exceeded` at depth 999.
+  The prior frozen source `a5093956fa4f3c83e03dd396e7541502dbebf85d`
+  raised at depth 998 in all eight combinations.
+- A positional-only subclass override forwarding to the base method
+  received the same origin, pointers and revision values on baseline
+  and frozen source for list recursion, dictionary recursion, nested
+  binding and the real `check_planning` approval replay fallback. Replay
+  reached `/decisions/0` with revision 1 followed by its children with
+  revision 1. The previous source raised a keyword-binding `TypeError`
+  in all four paths. Passing resolved revisions positionally to
+  `check_pins` follows the baseline call contract for overrides and
+  takes the place of the plan's suggested named dispatch. The helper
+  `pin` still receives revision by name.
+- The actual pin tests preserve fully positional, mixed and fully named
+  required arguments, omitted or named or fourth-positional revision,
+  explicit `None`, retained bytes and nested binding precedence. They
+  also preserve the digest-mismatch diagnostic at the escaped pointer
+  and the fixture bytes.
+- I compared 21 malformed calls with guarded context and payloads. Every
+  call raised `TypeError` before either guard was touched. Standalone
+  missing, duplicate, unexpected and excessive argument errors match.
+  Excess positional revisions plus a keyword revision report the
+  duplicate. With a positional revision of `None` or `2`, a leading
+  `revision` reports a duplicate and a leading `unknown` reports the
+  unexpected keyword. Observed differences stay within the approval.
+  A duplicate of `origin` wins over a duplicate of `revision`, missing
+  `value` wins over unexpected `unknown`, and `revison` loses its
+  spelling suggestion. The required parameters remain unchanged.
+  The reflected optional parameter becomes typed collectors and the
+  reflected binder accepts some malformed optional argument shapes
+  that the method still rejects. The method docstring describes the
+  supported calls.
+- The candidate retains all 489 baseline test IDs in their original
+  collection order. All 17 added cases pass on the frozen source and
+  when overlaid on baseline code. They exercise exact ordered planning
+  and classification errors, CLI exit 1 and stderr, read-only inputs,
+  loader first-error ordering, pin resolution and the prior blockers.
+- A separate run of the same 210 attempt, validation and semantic-matrix
+  cases against each revision recorded the results of 353 public
+  validator and loader calls across 195 tests. Diagnostic paths,
+  pointers, text and order, return values and exceptions matched after
+  normalizing the temporary fixture root. Coverage includes approved
+  and revoked research, historical revisions, reuse failures, retries,
+  worker identity reuse, missing and mixed evidence, unresolved
+  blockers, rejected merge decisions, duplicate IDs and missing links,
+  duplicate keys and numeric limits, invalid dependencies and multiple
+  invalid steps. Six separate CLI subprocess comparisons matched exit
+  status and output for valid ticket validation and readiness, duplicate
+  JSON keys, precision limits, multiple invalid completions and multiple
+  invalid steps.
+
+I reviewed the extracted replay, attempt, review, synthesis, merge, schema
+normalization, planning coverage and workflow loader branches against the
+base. Their chronology, selection, filtering and diagnostic order are
+preserved. The diff stays within the Standard route's approved scope and
+requires no migration or authority change. Final classification is a
+separate pending step.
+
+## Local checks
+
+Ran the locked checks in clean Git archives with an independent offline
+uv cache. Tool versions were CPython 3.14.10, uv 0.13.6, Ruff 0.17.7,
+mypy 2.4.1 and pytest 9.2.0.
+
+| Check | Result |
+| --- | --- |
+| `uv run --locked ruff format --check .` | Passed on evidence HEAD, 125 files |
+| `uv run --locked ruff check .` | Passed on frozen source and evidence HEAD |
+| `uv run --locked ruff check --config lint.preview=true --select PLR1702 .` | Passed on both |
+| `uv run --locked python scripts/check_types.py` | Passed on both, 27 source files |
+| `uv build --wheel --python 3.14` | Passed before pytest on each archive |
+| `uv run --locked pytest` | Baseline 489 passed in 39.00s, frozen source 506 passed in 39.20s, evidence HEAD 506 passed in 40.78s |
+
+At the source freeze, repository-wide formatting flags the verbatim
+attempt 2 reproduction stored with a `.md` suffix. Source code, tests,
+scripts and project configuration pass formatting there. The evidence
+HEAD retains the same report bytes with a `.md.txt` suffix and passes
+repository-wide formatting. Hosted CI and the human merge decision
+are pending.
+
+Reproduce the prior depth regression by starting a fresh Python process
+for each revision with the default recursion limit of 1000, creating
+`ctx = object.__new__(TicketContext)`, wrapping `value = 0` as
+`value = [value]` or `value = {"value": value}` 998 times, and calling
+`ctx.check_pins("plan/example.json", "", value)`. The preserved attempt 2
+report contains the positional-only reproduction. To audit the inventory,
+run the stable and preview Ruff commands with `--ignore-noqa` and
+`--output-format json` in archives of the base and current source. Compare
+diagnostics by path, line and rule with the verification table.
+
+Measured elapsed time from creating the review archives to writing this
+report was 298 seconds. Token usage and cost are unavailable.

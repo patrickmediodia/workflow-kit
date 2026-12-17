@@ -1,0 +1,65 @@
+{
+  "issue": 34,
+  "attempt": 3,
+  "planRevision": 2,
+  "binding": {
+    "base": "13d437420e981e6aefd4d11f3bdfc4ce4f48481b",
+    "head": "aa2982118b65db98117d0a20286cfaf53cfe8098",
+    "frozenSource": "fac5a1c9d06d05a6b2c49a1ecb1d478e54b3c5d7",
+    "fullBinaryDiffSha256": "7497b0b13ca5cd06c6f2c428847ad62e5eee38b450822ca15bd394dbcb5c4d0e",
+    "nonTicketBinaryDiffSha256": "9205ec5d2b2c204cdfef1d77483d0084fce0717d524e36dc65e38795207ebec8",
+    "frozenTicketEvidence": {
+      "tickets/034-refactor-ruff-suppressions/plan.md": "5fc7fb07da8add437f6b4e0ba44cefb51fff6fe0c843a50d0c370ca50e72e458",
+      "tickets/034-refactor-ruff-suppressions/plan-approval.md": "ea5451fe4acfba88e22e932d259a3c437d7e1874f2ca614af87179978ced76d7",
+      "tickets/034-refactor-ruff-suppressions/research-approval.md": "429bd25f95fe194725f5ada6306bb5afa219888cfb21a5953515342fb3975f00",
+      "tickets/034-refactor-ruff-suppressions/plan/acceptance-criteria.md": "c69bdb49caae6c1c172709a3c9eba3b225f7e0999914608587d8278ee1c2d873",
+      "tickets/034-refactor-ruff-suppressions/plan/risk-assessment.md": "123751cd8800ce5a03c9f28684de3a9d903d3be1b053e8f444783169b210318f",
+      "tickets/034-refactor-ruff-suppressions/implement/attempt/3/self-review.md": "e621b1577e0fdc9dd20b3b848cb5df4f98bf82bd7494e5dcabb7b49216ae088a",
+      "tickets/034-refactor-ruff-suppressions/implement/attempt/3/verification.md": "c5734450a1e59436db7ef676ae874a580395141cdd5d683f8deb473e5e05e62b",
+      "tickets/034-refactor-ruff-suppressions/review/attempt/2/independent-review.md.txt": "3fda22d82ecb6aa8601f7d1955a0c4dcb27b2890267a03b87272d36e35cd321f",
+      "tickets/034-refactor-ruff-suppressions/review/attempt/2/routing.md": "c8d0e847db709a25212b1dde9850147af538497e5395cc58fe4370c98f88d4b2"
+    },
+    "currentIndependentReview": "/tmp/wk34-independent-3.74Xkvjmd/independent-review.md.txt",
+    "currentIndependentReviewSha256": "dc0c5ffae491990f9c98166c46b5ef1ca2160f652c25326dd0067b05f264da9d",
+    "trustedPolicy": {
+      "AGENTS.md": "37209020f80106a2e11c004f9bc79db343705c8371014d71c57725fe57b8ff9b",
+      "docs/workflow.md": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e",
+      "docs/design.md": "262bcdc73af4d2c046b43ee3fa61d6d8739eb7fcbd8fb81cd870491a09979ae5"
+    }
+  },
+  "classifier": {
+    "id": "01a283f5-a90f-7701-a757-cdaec1e723a5",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "verification": "Host verified actual provider, model and effort."
+  },
+  "outcome": "classified",
+  "approvedProfile": "Standard",
+  "assessedProfile": "Standard",
+  "requiredProfile": "Standard",
+  "rationale": "The final diff removes all 41 targeted TODOs and 51 suppressed findings through local refactors. The validator and loader comparisons preserve successful outcomes and ordered failures for CLI and Python consumers, including read-only validation, retained revisions, approval replay and reviewer and merge evidence checks. Existing valid check_pins calls and positional-only overrides retain their dispatch and revision semantics. The approved bounded differences are observable to Python consumers inspecting malformed call errors or reflective signatures. Mixed faults can change error precedence and text, the revison spelling suggestion is lost, and the reflected optional parameter becomes typed collectors whose signature binder can accept some shapes the method rejects before side effects. This does not break supported calls. The refactor preserves CI and lint policy, schema contracts, readiness semantics, workflow authority and operations. Reverting the code and its tests together through a reviewed change restores the baseline without migration.",
+  "attempt2Disposition": "Attempt 2 lowered the recursion boundary and passed revision by keyword to positional-only overrides. Attempt 3 restores single-frame traversal and positional dispatch to check_pins, including approval replay fallback. Fresh independent probes reproduce both previous regressions and match the baseline on depth 998 success and depth 999 failure, nested revision binding and override dispatch.",
+  "requiredWork": [
+    "Preserve approved revision 2 and evidence for all attempts, including current self-review and independent review. The current Standard coverage needs no additional local checks, council, specialist or synthesis.",
+    "Publish through the assigned worker and verify Ruff format, Ruff lint, mypy and pytest on the current hosted PR revision. Confirm both lint invocations and wheel priming. Recheck relevant bindings if publication advances the head.",
+    "Present the current classification and complete evidence to the designated human for the separate merge decision."
+  ],
+  "gaps": [
+    "Hosted checks are pending publication.",
+    "Separate designated-human merge approval is pending."
+  ],
+  "reviewEvidence": {
+    "verdict": "passed",
+    "AC1": "All 41 sites across 11 files and 51 findings independently accounted for.",
+    "AC2": "Both lint passes succeeded without new, moved or relaxed exceptions.",
+    "AC3": "Matched baseline validation and CLI probes, verified compatibility bounds and both repaired regressions. All locked local checks passed on evidence HEAD with 506 pytest cases after wheel priming."
+  },
+  "metrics": {
+    "elapsedSeconds": "unavailable",
+    "inputTokens": "unavailable",
+    "outputTokens": "unavailable",
+    "reasoningTokens": "unavailable",
+    "cost": "unavailable"
+  }
+}
