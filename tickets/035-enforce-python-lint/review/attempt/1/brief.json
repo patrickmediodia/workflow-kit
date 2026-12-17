@@ -1,0 +1,22 @@
+{
+  "issue": 35,
+  "attempt": 1,
+  "planRevision": 1,
+  "profile": "Standard",
+  "baseCommit": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "implementation": "The commit containing this brief.",
+  "scope": [
+    "AGENTS.md",
+    "pyproject.toml",
+    "src",
+    "tests"
+  ],
+  "scopeDiffSha256": "05844418bcfc1f363d0d4b03d9ca55b0f117f22a0d38b0fd22d37471f2c2a562",
+  "digestCommand": "git diff --binary 908d87d721f754d09f78ff7a9e10ff742b0a77f3 -- AGENTS.md pyproject.toml src tests | sha256sum",
+  "plan": "tickets/035-enforce-python-lint/plan.md",
+  "criteria": "AC1–AC5 in the issue and plan.",
+  "implementationHandoff": "tickets/035-enforce-python-lint/implement/attempt/1/summary.json",
+  "verification": "tickets/035-enforce-python-lint/implement/attempt/1/verification.md",
+  "review": "One fresh OpenAI gpt-6.2-sol high reviewer. Verify the scoped diff and assess each criterion. Inspect targeted suppressions and reproduce the relevant locked checks and probes. Record any coverage gaps and the verdict against the frozen revision.",
+  "remainingGates": "Fresh final classification, publication and GitHub CI, and separate human merge approval."
+}

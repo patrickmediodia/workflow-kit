@@ -46,7 +46,8 @@ def _retained_revisions(ctx: TicketContext) -> set[int]:
     return revisions
 
 
-def _replay(
+# TODO(#34): refactor existing validation control flow.
+def _replay(  # noqa: C901, PLR0912
     ctx: TicketContext, revisions: set[int]
 ) -> tuple[_Approvals, dict[int, tuple[set[int], bool]], set[int]]:
     effective: _Approvals = {}
@@ -129,7 +130,8 @@ def _replay(
     return effective, research_at_plan, declined_reuse
 
 
-def _reuse_entry(
+# TODO(#34): refactor existing branching and positional parameters.
+def _reuse_entry(  # noqa: C901, PLR0917, PLR0911
     ctx: TicketContext, pointer: str, entry: object, approved_research: set[int]
 ) -> tuple[int, int] | None:
     if not isinstance(entry, dict) or entry.keys() != _REUSE_FIELDS:
@@ -255,7 +257,8 @@ def _research_reuse(
     return reused
 
 
-def check_planning(ctx: TicketContext) -> None:
+# TODO(#34): refactor existing validation control flow.
+def check_planning(ctx: TicketContext) -> None:  # noqa: C901
     """Check active and retained planning provenance and issue identity."""
     revisions = _retained_revisions(ctx)
     approvals, research_at_plan, declined_reuse = _replay(ctx, revisions)

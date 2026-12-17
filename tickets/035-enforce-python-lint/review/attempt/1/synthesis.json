@@ -1,0 +1,76 @@
+{
+  "issue": 35,
+  "planRevision": 1,
+  "attempt": 1,
+  "route": "Standard",
+  "baseRevision": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "revision": "6162388823a7cdd40e0f0e890031c05f79f7dc1e",
+  "scopeDiffSha256": "05844418bcfc1f363d0d4b03d9ca55b0f117f22a0d38b0fd22d37471f2c2a562",
+  "worker": {
+    "role": "Synthesis",
+    "threadId": "01a2817d-d98c-7410-b0fd-6102428c96ff",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "verification": "Verified session_meta and turn_context for synthesis and the independent OpenAI gpt-6.2-sol high reviewer."
+  },
+  "ticketRelativeInputsSha256": {
+    "implement/attempt/1/self-review.json": "30b90a886b2363c94ecbe590b8774a97af9bacdea5793a96a40f04bec709159e",
+    "implement/attempt/1/summary.json": "f72a26641d866420a45521657a37ba794df4c5e8f9051f71198fab5a6f3b9937",
+    "implement/attempt/1/verification.md": "522ce88aa7a72f2bc8003ab3a701b156b49db0e3f33355902634b2997b26a26b",
+    "plan.md": "ab57a5241425f28340890c79e348d40afe158c224fe3c939b36a7c831012c658",
+    "review/attempt/1/brief.json": "be5019b51a1ffe7a63013d0b7482323f36549850bd1df0d974dc40e910e44f29",
+    "review/attempt/1/independent.json": "f23e59331be23a2b64935e53725f0c948f0d909c5c76b6df3e06cdc3d448f1c7"
+  },
+  "verdict": "approved",
+  "recommendation": "Retain the Standard route pending fresh classification. Disclose the preview effects before human review.",
+  "reviewCoverage": "Self-review and independent review agree on AC1–AC5 locally. Synthesis confirmed both revisions, the scoped digest, git diff --check, effective rule counts and preview examples.",
+  "criteria": [
+    {
+      "id": "AC1",
+      "outcome": "pass",
+      "evidence": "Both local runs passed locked format (64 files), lint, mypy (21 files) and pytest (370 tests). S, C90, PLR and PLR1702 are active. PLR0917 remains active and PLR0913 is disabled. Formatter preview stays off."
+    },
+    {
+      "id": "AC2",
+      "outcome": "pass",
+      "evidence": "Only PLR0917 and PLR1702 fired under tests/ and tests/nested/. The same input triggered all eight codes under src/, src/tests/ and tests_reference/."
+    },
+    {
+      "id": "AC3",
+      "outcome": "pass",
+      "evidence": "Complexity, depth, positional arguments and statements passed at 10/3/3/50 and failed at 11/4/4/51. Controls covered keyword-only arguments, literals, assertions and subprocess arguments and paths."
+    },
+    {
+      "id": "AC4",
+      "outcome": "pass",
+      "evidence": "AGENTS.md covers coding and locked handoff checks. pyproject.toml defines the lint rules."
+    },
+    {
+      "id": "AC5",
+      "outcome": "pass",
+      "evidence": "Both signs matched at exponents 4298–4299 and retained the /number error at 4300–4301. All 12 normalized ASTs matched. Two Git suppressions are explained and 41 targeted comments defer 51 diagnostics to #34. RUF100 passed. The lock and CI are unchanged."
+    }
+  ],
+  "findings": [],
+  "dissent": [],
+  "risks": [
+    "Ruff 0.17.7 enables 457 rules at base, 520 on the candidate without preview and 566 with requested lint preview. The 46 include PLR1702 as the sole added preview rule plus 45 stable defaults, including B024 and UP042. Already active F401 can also change behavior."
+  ],
+  "reproduction": [
+    "Run both Python blocks in implement/attempt/1/verification.md with uv run --locked python. Compare ruff check --show-settings with and without --no-preview. With --select F401, import urllib.parse then import urllib and call urllib.parse.urlparse. Only preview flags the second import."
+  ],
+  "gaps": [
+    "Probes cover selected boundaries. Behavior outside the tested paths and remaining rule effects is unverified.",
+    "Fresh final classification, publication, hosted CI and separate human merge approval remain pending at handoff."
+  ],
+  "metrics": {
+    "startedAt": "2026-12-17T00:54:00.078Z",
+    "finishedAt": "2026-12-17T00:54:55.666029+00:00",
+    "elapsedSeconds": 55.588,
+    "tokens": 142417,
+    "tokenUsageSnapshotAt": "2026-12-17T00:54:28.015Z",
+    "tokenUsageSource": "Session total at capture including cached input.",
+    "costUsd": "unavailable"
+  }
+}

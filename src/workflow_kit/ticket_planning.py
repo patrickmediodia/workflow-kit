@@ -30,7 +30,8 @@ _PLANNING_FILES = (
 )
 
 
-def index_plan(ctx: TicketContext, revision: int) -> PlanningIndex | None:
+# TODO(#34): refactor existing validation control flow.
+def index_plan(ctx: TicketContext, revision: int) -> PlanningIndex | None:  # noqa: C901, PLR0912, PLR0915
     """Check planning records and coverage in this revision alone."""
     records = {}
     paths = {}
@@ -71,7 +72,8 @@ def index_plan(ctx: TicketContext, revision: int) -> PlanningIndex | None:
     tasks = index("technical-plan", "tasks")
     checks = index("technical-plan", "plannedChecks")
 
-    def links(
+    # TODO(#34): refactor existing positional parameters.
+    def links(  # noqa: PLR0917
         pointer: str,
         item: dict[str, Any],
         field: str,

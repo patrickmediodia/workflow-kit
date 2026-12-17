@@ -199,7 +199,8 @@ def test_fixture_digest_references(stage: str) -> None:
                 digest = hashlib.sha256(path.read_bytes()).hexdigest()
                 historical.setdefault(name, set()).add(digest)
 
-    for path in _snapshot(stage).values():
+    # TODO(#34): refactor existing nested fixture checks.
+    for path in _snapshot(stage).values():  # noqa: PLR1702
         if path.suffix == ".json":
             for node in _objects(_document(path)):
                 if node.get("scope") == "ticket" and "sha256" in node:

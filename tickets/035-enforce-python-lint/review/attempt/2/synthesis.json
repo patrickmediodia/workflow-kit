@@ -1,0 +1,172 @@
+{
+  "issue": 35,
+  "pullRequest": 36,
+  "attempt": 2,
+  "planRevision": 2,
+  "route": "Standard",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "reviewedHead": "b8c1c81fcafc11cefa6d2f406b3717e97bc9c66d",
+  "brief": "review/attempt/2/brief.json",
+  "ticketRelativeInputsSha256": {
+    "review/attempt/2/brief.json": "5f0e8a5043bcf8283851e0256083ca59d7e402e378ca7df8db5187831ac51941",
+    "review/attempt/2/independent-review.md": "36efbdbd3b19bccaeacc6d3851c6f94e6174c9953a713fbe31e5e04ae0af654e",
+    "review/attempt/2/final-classification.json": "c6849296d0d8352ca9c780e9b7cf3f59035ef2390bed9b70a0db6bdd87111d77"
+  },
+  "reviewCoverage": "Prepare-review reconciliation of the completed independent report, fresh final classification and subsequent hosted verification. The approved and assessed Standard route requires one independent verdict and no additional reviewers.",
+  "verdict": "approved",
+  "finalClassification": "Standard",
+  "findings": [],
+  "dissent": [],
+  "priorFindings": [
+    {
+      "id": "OBS1",
+      "disposition": "resolved in attempt 2",
+      "evidence": "The ordinary pass enables the exact 520 stable rules. Both passes exclude all 45 incidental rules. ABC/Enum probes and the isolated urllib F401 probe reproduced the previous preview behavior and confirmed the approved narrower behavior."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC1",
+      "outcome": "pass",
+      "evidence": "The independent local review verified the effective rule sets, thresholds and locked checks. The hosted verifier observed four green jobs and both lint invocations for the same frozen head."
+    },
+    {
+      "id": "AC2",
+      "outcome": "pass",
+      "evidence": "Mirrored fixtures showed the six exemptions are confined to tests/**. Both PLR0917 and PLR1702 applied in all five tested paths."
+    },
+    {
+      "id": "AC3",
+      "outcome": "pass",
+      "evidence": "Locked boundary and preview probes and four exact Bash job scenarios confirmed both passes and failure propagation."
+    },
+    {
+      "id": "AC4",
+      "outcome": "pass",
+      "evidence": "AGENTS and README commands matched the CI matrix and the contributor standards were present."
+    },
+    {
+      "id": "AC5",
+      "outcome": "pass",
+      "evidence": "AST comparisons, signed precision probes and per-code/per-line suppression accounting covered the 48 stable and five nesting diagnostics. Stable RUF100 rejected stale ordinary annotations."
+    }
+  ],
+  "dispatches": [
+    {
+      "role": "Independent review",
+      "session": "01a28191-bf28-7d90-89e6-704b2664a90b",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "outcome": "Host-verified settings. Usage limit interrupted the dispatch before a verdict. A fresh session restarted review of the same frozen implementation.",
+      "metrics": {
+        "elapsedSeconds": "unavailable",
+        "tokens": "unavailable",
+        "cost": "unavailable"
+      }
+    },
+    {
+      "role": "Independent review",
+      "session": "01a282f7-21c9-7d13-b022-4603582034e6",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "outcome": "Host-verified settings. Approved the implementation with no findings. Hosted AC1 evidence was separate.",
+      "metrics": {
+        "elapsedSeconds": 274,
+        "tokens": "unavailable",
+        "cost": "unavailable",
+        "measurement": "Reviewer report from start through completed checks."
+      }
+    },
+    {
+      "role": "Final review classification",
+      "id": "01a282fb-c7c8-7530-a010-6e6c88856460",
+      "turn": "01a282fb-cb16-7653-9ec1-9e666fc2c0b1",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "verification": "Matched CODEX_THREAD_ID to live rollout session_meta and matched model and effort in active turn_context.",
+      "outcome": "Standard. Hosted AC1 evidence was separate.",
+      "metrics": {
+        "startedAt": "2026-12-17T07:51:11.411000+00:00",
+        "elapsedSeconds": 65.616,
+        "elapsedMeasurement": "Active turn timestamp to UTC clock at artifact write. Formatting and delivery of the final response are outside measurement.",
+        "inputTokens": "unavailable",
+        "outputTokens": "unavailable",
+        "reasoningTokens": "unavailable",
+        "cost": "unavailable"
+      }
+    },
+    {
+      "role": "Hosted check verification",
+      "session": "01a2818c-054a-7fb2-99d5-6c33d3b42ee6",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "outcome": "Host-verified settings. Checked four successful jobs and inspected the Ruff lint job log on the exact frozen head.",
+      "metrics": {
+        "elapsedSeconds": "unavailable",
+        "tokens": "unavailable",
+        "cost": "unavailable"
+      }
+    }
+  ],
+  "hostedChecks": {
+    "headSha": "b8c1c81fcafc11cefa6d2f406b3717e97bc9c66d",
+    "runId": 49949108094,
+    "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49949108094",
+    "conclusion": "success",
+    "elapsedSeconds": 45,
+    "jobs": [
+      {
+        "name": "Ruff format",
+        "conclusion": "success",
+        "elapsedSeconds": 7
+      },
+      {
+        "name": "Ruff lint",
+        "conclusion": "success",
+        "elapsedSeconds": 12,
+        "jobId": 153956195051,
+        "url": "https://github.com/patrickmediodia/workflow-kit/actions/runs/49949108094/job/153956195051",
+        "observedCommands": [
+          "uv run --locked ruff check .",
+          "uv run --locked ruff check --config lint.preview=true --select PLR1702 ."
+        ],
+        "observedSuccessMessages": [
+          "All checks passed!",
+          "All checks passed!"
+        ]
+      },
+      {
+        "name": "mypy",
+        "conclusion": "success",
+        "elapsedSeconds": 10
+      },
+      {
+        "name": "pytest",
+        "conclusion": "success",
+        "elapsedSeconds": 42
+      }
+    ]
+  },
+  "pending": [
+    "If this evidence-only append advances the PR head, verify the base-to-head change outside these records and the unchanged pinned inputs before reusing the review and classification. Verify the four hosted jobs on the published head and check both lint commands in the lint job log.",
+    "Record a separate human merge decision for the reviewed change."
+  ],
+  "worker": {
+    "role": "Review artifact",
+    "session": "01a282fd-062f-7ef2-a025-dc35bb5599cf",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "verification": "Dispatching host verified actual settings."
+  },
+  "ownerDirection": {
+    "evidence": "plan-approval.md",
+    "quote": "then we can do the narrowing. Merge #36 and #33 in in, and then lets do a sweep for #34 wit the new lint and coding standard",
+    "reaffirmation": "Lets do it",
+    "context": "The owner directed merge in the discussion approving revision 2. The review and hosted evidence bind the later frozen implementation."
+  }
+}
