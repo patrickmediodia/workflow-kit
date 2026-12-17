@@ -97,11 +97,6 @@
       "scope": "ticket",
       "path": "history/reuse.json",
       "sha256": "b0ae4d4af61b9a7b5861ae8ca739f3eb7c050b082df17ad6c05cfb2fb7b43325"
-    },
-    {
-      "scope": "ticket",
-      "path": "implement/attempt/2/verification.md",
-      "sha256": "4710e4cb494edd85377c6492745f24f0c7513157400d01a58364fe2132798192"
     }
   ],
   "metrics": {
