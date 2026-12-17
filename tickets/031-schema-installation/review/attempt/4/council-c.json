@@ -1,0 +1,197 @@
+{
+  "issue": 31,
+  "attempt": 4,
+  "role": "Independent council reviewer 3",
+  "focus": "Verify installation preflight and retry behavior through both Python APIs and the CLI, and confirm ordinary validation and readiness behavior.",
+  "reviewer": {
+    "identity": "/root/a4_council3",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "session": "01a28173-da52-7db0-a133-43f8b6d8db8f",
+    "turn": "01a28173-dc7c-7302-a5d9-faedf0917542",
+    "verifiedFrom": "Own live rollout session_meta and matching active turn_context before QA and again at report creation.",
+    "checkpointUtc": "2026-12-17T00:47:44.652480+00:00",
+    "elapsedSecondsAtCheckpoint": 279.824,
+    "tokenCheckpointUtc": "2026-12-17T00:46:24.082Z",
+    "reportedTokenUsageAtCheckpoint": {
+      "input_tokens": 978563,
+      "cached_input_tokens": 916736,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 8391,
+      "reasoning_output_tokens": 1982,
+      "total_tokens": 986954
+    },
+    "tokenUsageBasis": "Cumulative reported usage of this newly dispatched reviewer session at the latest checkpoint before writing the report.",
+    "cost": "unavailable"
+  },
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "deltaBase": "0c812af5809507829348decced4b26a17c6b9b4f",
+  "reviewedHead": "be3ed1a94db24f18c097e060baca5b99badb6013",
+  "binding": {
+    "scope": "Owner-authorized bounded manual rework under the approved revision 1 plan. Reviewed the published-to-candidate delta and relied on prior attempt-3 approval evidence for unchanged packaging and source mapping.",
+    "inputSha256": {
+      "plan.md": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+      "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+      "review/attempt/3/synthesis.json": "9cc4e533d5e05f7653251581fc36dd05283c3ccc01536ec5c898f84305b92802",
+      "review/attempt/3/owner-decision.md": "55ac2b210a122e79703d35fe78d46661e0931fc1cf5addfe4ea02ab46ba0cee9",
+      "review/attempt/4/brief.md": "21d42f7c1aa516bbfaaa9f79830548f451f094f7965661a2d897b49c6eb194aa",
+      "implement/attempt/4/summary.json": "04df6cd133607cae851f72ffcc479cfdbd6961544570e524e148257222fb87cc",
+      "implement/attempt/4/self-review.json": "3e3ea803182c825a429595f132a1fe8c56e16160e4f25b68b4b1f408b1c38e63"
+    },
+    "trustedPolicySha256": {
+      "AGENTS.md": "0a2e8a614ea15824de56c1ca9f2cfbf96ebb989403a48886c9585961d5b5dd49",
+      "docs/workflow.md": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e"
+    },
+    "sourceIsolation": "Exported exact candidate and published revisions with git archive into private directories. The candidate checkout used only committed files. The published control overlaid only the two frozen candidate test files.",
+    "environment": "Fedora 42 x86_64, CPython 3.14.10, uv 0.13.12, prepared cache with UV_OFFLINE=1."
+  },
+  "checks": [
+    {
+      "command": "git diff --check for published-to-candidate and trusted-base-to-candidate",
+      "result": "pass"
+    },
+    {
+      "command": "uv sync --locked --python 3.14",
+      "result": "pass"
+    },
+    {
+      "command": "uv run --locked ruff format --check .",
+      "result": "pass, 77 files already formatted"
+    },
+    {
+      "command": "uv run --locked ruff check .",
+      "result": "pass"
+    },
+    {
+      "command": "uv run --locked python scripts/check_types.py",
+      "result": "pass, 27 source files"
+    },
+    {
+      "command": "uv run --locked pytest -q tests/test_schema_installation.py tests/test_schema_registry.py",
+      "result": "81 passed in 16.28s"
+    },
+    {
+      "command": "uv run --locked pytest",
+      "result": "450 passed in 56.24s after setting the requested uv directory at the front of PATH"
+    },
+    {
+      "command": "uv build --wheel --offline",
+      "result": "pass. Independently checked wheel packaged schema paths and bytes against git archive of the trusted base."
+    },
+    {
+      "command": "uv run --locked pytest -q tests/test_schema_installation.py tests/test_schema_registry.py -k SELECTOR",
+      "selector": "test_uri_references_select_the_exact_local_resource or test_relative_ids_use_the_same_uri_resolution or test_unused_reference_does_not_fall_back_to_similar_id or test_interrupted_zip_member_read_precedes_ticket_reads or test_unavailable_zip_directory_precedes_ticket_reads",
+      "result": "15 expected failures on the exact published source with the two candidate test files copied over, 66 deselected. All selected cases passed with the candidate."
+    }
+  ],
+  "confirmedFixes": [
+    {
+      "priorFinding": "C1-A3-001, Council 2 F-001, C3-A3-001 and OV3-001",
+      "outcome": "Recorded regressions pass. A remaining resolution mismatch blocks AC-003.",
+      "criteria": [
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ],
+      "evidence": "The five URI shapes crossed with both reference keywords resolve integer schemas over similar string schemas. The embedded relative-ID case and unused-reference installation failure pass. Previously, both empty-path shapes select the wrong string schema, the dotted/rootless/authority cases fail resolution, the nested ID is invalid and the unused target opens ticket.json. Existing exact static-pointer and dynamic-scope cases pass under socket guards. Finding C3-A4-001 identifies a distinct resolver path that still loses an explicit empty authority."
+    },
+    {
+      "priorFinding": "C3-A3-002",
+      "outcome": "pass",
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "evidence": "The published code raises EOFError on the interrupted member. The candidate returns synthesis.schema.json#: cannot read schema file through both APIs and repeated CLI invocations before opening any ticket path, with empty stdout and stderr matching diagnostics. Restoring reads recovers both APIs in process."
+    },
+    {
+      "priorFinding": "Council 2 F-002",
+      "outcome": "pass",
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "evidence": "The published code raises FileNotFoundError for a missing ZIP and BadZipFile for an invalid ZIP. The candidate emits workflow_kit_software_development/schemas/v1#: cannot access schema directory through both APIs and repeated CLI invocations without reading ticket data. Restoring the archive produces success. In both cases the test exercises a true zipimport resource reader through the acquisition hook."
+    }
+  ],
+  "criteria": {
+    "AC-001": {
+      "outcome": "pass",
+      "evidence": "The packaging configuration, lock, CI, package contents and schemas are unchanged in the delta. Canonical schema files also match the trusted base. Direct-wheel inventory independently matched all 17 unique names, bytes and IDs, plus 80 relative references.",
+      "reproduction": "Compare both revisions with git diff and compare the candidate wheel archive with git archive of the trusted base.",
+      "gaps": "Retained attempt-3 evidence covers fresh symlink-disabled editable and sdist-rebuilt wheel setup. The full independent V-005 replay is separate."
+    },
+    "AC-002": {
+      "outcome": "pass",
+      "evidence": "Attempt-3 synthesis verified that edits and restoration are visible in a fresh editable process and that existing wheels stay independent. The package mapping and canonical inputs stayed byte-identical in the reviewed delta.",
+      "reproduction": "Compare pyproject.toml, uv.lock and workflows/software-development/schemas across the delta and follow attempt-3 synthesis to the retained experiment.",
+      "gaps": "The canonical edit and restoration experiment was not repeated here. Renewed independent V-005 is separate."
+    },
+    "AC-003": {
+      "outcome": "fail",
+      "evidence": "The committed before/after and existing offline tests pass on the candidate. Code review and the pinned dependency URI behavior show that registry crawl and validation can replace a resolved URI with a different resource identifier when the same-scheme base has a nonempty authority and the resolved target has an explicit empty authority. The two separately registered local resources case is traced in C3-A4-001.",
+      "reproduction": "Run the committed URI cases and inspect Registry.crawl and Resolver.lookup in referencing 0.37.0. See C3-A4-001 for the ordinary file-URI case and isolated standard library confirmation.",
+      "gaps": "The committed matrix lacks same-scheme references from a named authority to an explicit empty authority. The application variant was verified by source trace and the underlying join was executed. No additional application test was created."
+    },
+    "AC-004": {
+      "outcome": "pass",
+      "evidence": "Both public validation APIs invoke the complete registry before constructing TicketContext. All new installation cases use a ticket-open guard and assert the repeated sorted relative diagnostic through the APIs and CLI. The full suite includes the existing JSON, UTF-8, schema, invalid ID, format and reference diagnostics. The independent local evidence covers the fixed contract inventory and three confirmed failure cases.",
+      "reproduction": "Run tests/test_schema_installation.py. The published control fails before or at preflight for all four new installation cases. The candidate also restores successful calls in the same process.",
+      "gaps": "The finding in AC-003 concerns a custom resource set. No failure was established in the canonical v1 inventory. The separate V-005 verification covers the full installed matrix."
+    },
+    "AC-005": {
+      "outcome": "pass",
+      "evidence": "The CLI, readiness, graph and ticket-validation entry points are unchanged in the delta. Full suite passes, including the installed wheel plan edit and retry test. The committed missing-synthesis test compares status, next and graph exit/stdout/stderr, verifies explicit completed steps, unchanged ticket bytes, silent success, a distinct ticket parse error and usage exit 2. Committed unreadable-schema tests retain the separate raw JSON parse case. Verified digests for the handoff’s 166-invocation exact compatibility capture and direct-wheel report covering readiness, ticket read order and recovery for the three fault groups.",
+      "reproduction": "Run the full suite and tests/test_schema_installation.py::test_missing_unused_schema_recovery_preserves_explicit_readiness. The linked handoff supplies readiness and ticket integrity evidence while the new faults are active in a direct wheel.",
+      "gaps": "The committed ZIP regression cases exercise the real Typer app via CliRunner. The per-fault installed executable readiness comparisons are attributed to the implementation handoff. Hosted CI and final independent V-005 are separate."
+    }
+  },
+  "findings": [
+    {
+      "id": "C3-A4-001",
+      "criteria": [
+        "AC-003"
+      ],
+      "disposition": "blocking",
+      "confidence": "high",
+      "location": "src/workflow_kit/schema_registry.py:557–573, 585–588 and 634–638",
+      "title": "The downstream resolver drops an explicit empty authority",
+      "evidence": "The delta preserves an explicitly empty authority in _Uri and rewrites references to absolute strings. Its preflight checks a fragment-only lookup from the already chosen absolute URI. The runtime validator instead forwards the absolute reference to referencing. Referencing 0.37.0 Resolver.lookup calls urldefrag(urljoin(self._base_uri, ref)), and Registry.crawl calls urljoin(uri, id) while discovering embedded IDs. With CPython 3.14.10, the join from file://server/workflow/root.schema.json to file:///workflow/values//number has the different result file://server/workflow/values//number. Defragmentation alone retains the empty authority. The committed S3 case tests two nonempty authorities, so it cannot detect this.",
+      "reproduction": "An unrelated registry can hold a root with ID file://server/workflow/root.schema.json and two separate local resources with IDs file:///workflow/values//number and file://server/workflow/values//number, containing integer and string schemas respectively. A reference from the root to the former has an exact URI at preflight. Runtime lookup rejoins it against the root URI and selects the string resource. The same join is used when visiting embedded resource IDs. The absolute file URIs are schema identifiers. No filesystem lookup is involved. Underlying join executed against the locked Python. Application behavior established by the checked-in code and pinned dependency source trace.",
+      "expectedOutcome": "Preserve the same registry identity through preflight, registry discovery and runtime reference lookup. A local resource under an empty authority remains distinct from the otherwise identical URI with a named authority."
+    }
+  ],
+  "verdict": "changes requested",
+  "verdictReason": "Both ZIP fixes and all original URI regression cases pass. The revised resolver still leaves a mismatch between preflight and actual validation for an otherwise valid local resource set under AC-003.",
+  "gaps": [
+    "Full independent V-005 and hosted Ubuntu 26.04 cold-cache CI are tracked separately.",
+    "The first full-suite run invoked an unpinned uv from inherited PATH in the wheel lifecycle test and could not build offline. Setting the requested uv directory first on PATH resolved the setup error and the full suite passed.",
+    "Further changes after the bounded manual rework require another owner decision. Independent synthesis and classification and the separate human merge decision remain outside this report."
+  ],
+  "supportingEvidence": {
+    "privateDirectory": "/tmp/wk31-a4-council3.0nROTnnr/evidence",
+    "logSha256": {
+      "after-regressions.log": "74616aeb69fecab9d4aa817e425793e47c6718d82dea8ccdf608fdf6a843e683",
+      "before-regressions.log": "d300a6ee0248c643617ff4c9002a55afbe5521388be9b11365a7e299b8bbbf96",
+      "before-sync.log": "70aa4aafb662d28331379f23960a22bcbc62a76da3c533f9e6ecf99610aff880",
+      "dependency-uri-behavior.log": "55a6e9cc33b871434c4a4fc424641058d632c66b7447971a3bdc1b817df0f20b",
+      "format.log": "23a3bc5c9e3797a6ac9cb556929633bb0fc18b35f6dbd99fec30d282a4b7bde0",
+      "lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "pytest-with-uv-path.log": "df1bfa0106ec22681e152c86ceb29617848a6d582cc10c6ce117c1032898e0ad",
+      "pytest.log": "8e933d03dd8dc721468280c4ac531a93d42b98946c7267c7ba6db5cea4529ea7",
+      "python-version.log": "8fca179ec6689be606a9386237f2c3b771c5880c0739f1be0fcf982b6ea8c631",
+      "sync.log": "50e0d59bdc7f8cf2ce9b14103db3d8119b64fc79c8cd3d4f4329deaaa387985a",
+      "types.log": "843649a0230c7553c8b57e66c604afb1635f102a7f73c9dd914713d9f01fff0f",
+      "uv-version.log": "276b73e0218ad619e28edc3d8a6ad9065b68bdb564586ac755142c0b825e7b9c",
+      "wheel-build.log": "13d1613b102cabb45fb1519a822ffcf50250af6fed9336bf842f81c3b2f03d3b",
+      "wheel-inventory.log": "0516b242003aee87e282a0a83ec69e10be599ad5dc23ff16760cf0e82e21972a"
+    },
+    "implementationArtifactsVerified": {
+      "golden/attempt4.json": "720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5",
+      "installed.log": "80a062f82ac9af6ba1fef9c85f6e50c308892cce5ea131341e2c648a5fb858f5"
+    }
+  }
+}

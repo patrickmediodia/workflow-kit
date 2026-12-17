@@ -1,0 +1,181 @@
+{
+  "issue": 31,
+  "reviewAttempt": 4,
+  "role": "Packaging specialist",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousReviewedHead": "733d451fbf9d6a369f4066ab9c96c83eadc07eb4",
+  "deltaBase": "0c812af5809507829348decced4b26a17c6b9b4f",
+  "reviewedHead": "be3ed1a94db24f18c097e060baca5b99badb6013",
+  "verdict": "approved",
+  "scope": "Packaging and installed validation at the three owner-authorized fixes. AC-001 and AC-002 retain the evidence from the approved attempt-3 packaging review. AC-003 receives a focused delta check. AC-004 and AC-005 are assessed for changed packaging and CLI behavior.",
+  "reviewer": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "session": "01a28177-3414-79c3-9de1-3b05b697c148",
+    "turn": "01a28177-38de-7fd1-a42a-67c6b0f62d36",
+    "verification": "Matched provider in this worker's live rollout session metadata with model and effort in its active turn context. The actual model also matches the current turn's token usage record.",
+    "checkpointUtc": "2026-12-17T00:52:07.234Z",
+    "elapsedSecondsAtCheckpoint": 323.296,
+    "reportedTokenUsageAtCheckpoint": {
+      "input_tokens": 1121175,
+      "cached_input_tokens": 1067315,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 13613,
+      "reasoning_output_tokens": 1842,
+      "total_tokens": 1134788
+    },
+    "tokenBaseline": "Turn-scoped cumulative token usage in this fresh specialist worker through the latest reported checkpoint.",
+    "cost": "unavailable"
+  },
+  "environment": "Fedora Linux 42 x86_64, CPython 3.14.10, uv 0.13.12 and locked project dependencies. Used a private hard-linked cache snapshot, UV_OFFLINE=1, and UV_LINK_MODE=hardlink. Installed wheel probes ran from a private directory outside both source copies with socket guards and GIT_ALLOW_PROTOCOL=file.",
+  "inputs": {
+    "brief": "tickets/031-m325a-schema-installation/review/attempt/4/brief.md",
+    "implementationSummary": "tickets/031-m325a-schema-installation/implement/attempt/4/summary.json",
+    "priorPackagingReport": "tickets/031-m325a-schema-installation/review/attempt/3/specialist-packaging.json",
+    "sha256": {
+      "tickets/031-m325a-schema-installation/review/attempt/4/brief.md": "21d42f7c1aa516bbfaaa9f79830548f451f094f7965661a2d897b49c6eb194aa",
+      "tickets/031-m325a-schema-installation/implement/attempt/4/summary.json": "04df6cd133607cae851f72ffcc479cfdbd6961544570e524e148257222fb87cc",
+      "tickets/031-m325a-schema-installation/plan.md": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+      "tickets/031-m325a-schema-installation/review/attempt/3/specialist-packaging.json": "957180c17044c3c11cc9d1b38913c3a57789e90bc1c1201e0cf602fc786a1f0a",
+      "tickets/031-m325a-schema-installation/plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1"
+    },
+    "sourceReview": "Examined the reviewed Git objects, delta diff, trusted AGENTS.md and workflow, approved plan, attempt-4 brief and summary, and attempt-3 approved packaging evidence. git diff --check passed. Canonical schemas, packaging configuration, lockfile and .github are identical against both the published delta base and the prior reviewed implementation."
+  },
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Inherited attempt-3 editable, direct wheel and sdist-rebuilt wheel inventory checks from its approved packaging report. The candidate preserves the tracked schema and build inputs. Independently matched the candidate canonical Git tree and one new direct wheel to trusted bytes for all 17 schemas, 17 unique IDs and 80 relative references. The candidate wheel has 37 unique entries and the candidate Git tree has no tracked symlinks."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Inherited attempt-3 evidence of fresh editable processes detecting a canonical ticket schema edit, both previously built wheel installs continuing to validate away from the checkout, and restoration recovering editable behavior. The canonical source, build declarations and runtime resource path are unchanged in the delta. New direct-wheel probes independently verified wheel and loader origins and successful validation outside both source copies."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "scope": "Three-fix delta, with generic Draft 2020-12 coverage assigned to the offline validation specialist.",
+      "evidence": "Both reference keywords select the exact local resource in five URI cases each. Integer and string inputs distinguish the intended target from its installed neighbor. The relative-ID check and the retained static and dynamic anchor controls pass. The absent unused double-slash target is diagnosed before ticket reads without sockets or fallback to the installed single-slash ID."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "scope": "Changed resource and reference preflight behavior through both public validation APIs and the CLI.",
+      "evidence": "An interrupted member yields synthesis.schema.json#: cannot read schema file. Deleting or replacing the backing ZIP after import yields workflow_kit_software_development/schemas/v1#: cannot access schema directory. The unused target yields synthesis.schema.json#/$defs/unused/$ref: unresolved schema reference. A parse fault retains its invalid JSON diagnostic. Repeated calls agree and disclose neither the absolute archive path nor a traceback. Guarded draft paths remained unopened during every failing call."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "scope": "Changed packaging and CLI behavior. Full independent retained-history V-005 is pending separately.",
+      "evidence": "The actual installed workflow script returns exit 1 with exact stderr and empty stdout for each probed fault. Both APIs and the workflow script recover in the same process when the fault is removed. Healthy validation is silent with exit 0 and a missing CLI argument returns 2. status, next, graph and explicit readiness are byte-for-byte unchanged during and after each probe. The ticket file is identical after each run."
+    }
+  ],
+  "previousAttemptDisposition": [
+    {
+      "id": "C1-A3-001, Council 2 F-001, C3-A3-001 and OV3-001",
+      "outcome": "pass",
+      "cases": [
+        "test_uri_references_select_the_exact_local_resource (10 variants)",
+        "test_relative_ids_use_the_same_uri_resolution",
+        "test_unused_reference_does_not_fall_back_to_similar_id"
+      ],
+      "expectedOutcome": "Resolve the exact local ID for both keywords, including empty segments, dotted absolute paths, rootless or custom schemes, relative embedded IDs and query or authority distinctions. Reject an unused missing target even with its neighbor present.",
+      "preFix": "The prior source validated against the string neighbor for the four double-slash cases, reported unresolved refs for the absolute, rootless and authority variants, rejected the relative embedded IDs, and attempted to open ticket.json when the unused exact target was absent.",
+      "candidate": "All 12 cases passed. The unused-reference behavior also passed in the private installed-wheel probe."
+    },
+    {
+      "id": "C3-A3-002",
+      "outcome": "pass",
+      "cases": [
+        "test_interrupted_zip_member_read_precedes_ticket_reads"
+      ],
+      "expectedOutcome": "A true short read issues one relative schema-file diagnostic before any ticket file is opened and retries cleanly.",
+      "preFix": "Unexpected ZIP member EOF escaped as EOFError.",
+      "candidate": "The test passed and the direct wheel independently confirmed four interrupted reads and recovery in one process."
+    },
+    {
+      "id": "Council 2 F-002",
+      "outcome": "pass",
+      "cases": [
+        "test_unavailable_zip_directory_precedes_ticket_reads[missing,unreadable]"
+      ],
+      "expectedOutcome": "An imported package whose backing ZIP disappears or becomes unreadable reports a relative schema-directory diagnostic before reading ticket data and re-attempts initialization after restoration.",
+      "preFix": "FileNotFoundError and BadZipFile escaped.",
+      "candidate": "Both variants passed. A direct wheel probed with an actual ZIP-backed package reproduced clean diagnostics, preserved explicit readiness, and recovered in the same process."
+    }
+  ],
+  "findings": [],
+  "verification": [
+    {
+      "id": "V-001",
+      "outcome": "retained earlier distribution evidence and independent direct-wheel recheck",
+      "commands": [
+        "uv build --wheel --python 3.14 --out-dir PRIVATE/direct",
+        "UV_PROJECT_ENVIRONMENT=PRIVATE/installed uv sync --locked --python 3.14 --no-dev --no-install-project",
+        "uv pip install --offline --no-deps --python PRIVATE/installed/bin/python PRIVATE/direct/*.whl",
+        "PRIVATE/installed/bin/python -IB PRIVATE/verify_wheel_inventory.py SOURCE PRIVATE/direct TRUSTED_BASE FROZEN_HEAD"
+      ]
+    },
+    {
+      "id": "V-002 and V-003",
+      "outcome": "15 independently reproduced red/green outcomes, 81 focused tests passed",
+      "commands": [
+        "Extract the candidate and published base with git archive into private directories.",
+        "Copy the two candidate test modules to the prior directory without changing any published implementation code.",
+        "In each tree run uv sync --locked --python 3.14.",
+        "In each tree run uv run --locked pytest -vv --tb=short tests/test_schema_registry.py tests/test_schema_installation.py -k 'uri_references_select_the_exact_local_resource or relative_ids_use_the_same_uri_resolution or unused_reference_does_not_fall_back_to_similar_id or interrupted_zip_member_read_precedes_ticket_reads or unavailable_zip_directory_precedes_ticket_reads'",
+        "From the candidate run uv run --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py.",
+        "From PRIVATE/outside run installed_probe.py with PRIVATE/installed/bin/python -IB for short_member, missing, invalid_zip, malformed_json and missing_reference. For each case pass PRIVATE/outside and a new private subdirectory."
+      ],
+      "evidence": [
+        "prior-focused.log",
+        "candidate-regressions.log",
+        "candidate-focused.log",
+        "wheel-probe-expanded.log"
+      ]
+    },
+    {
+      "id": "V-004",
+      "outcome": "local pass",
+      "results": {
+        "git diff --check DELTA_BASE FROZEN_HEAD": "pass",
+        "uv sync --locked --python 3.14": "pass",
+        "uv run --locked ruff format --check .": "77 files already formatted",
+        "uv run --locked ruff check .": "All checks passed!",
+        "uv run --locked python scripts/check_types.py": "Success: no issues found in 27 source files",
+        "uv run --locked pytest --basetemp=PRIVATE/full-pytest-tmp": "450 passed in 80.35s (0:01:20)"
+      },
+      "rerun": "The first full run completed 449 tests and the wheel fixture's subprocess could not resolve its offline build dependency. Prepending the assigned uv 0.13.12 directory to PATH pinned the executable for the fixture as well as the top-level invocation. The complete rerun passed."
+    }
+  ],
+  "limitations": [
+    "This review used the pinned Python and uv on one Fedora x86_64 host.",
+    "AC-001 full distribution replay and AC-002 canonical-edit replay rely on the cited attempt-3 packaging evidence.",
+    "The full independent retained-history V-005 and hosted Ubuntu 26.04 cold-cache CI remain pending."
+  ],
+  "evidenceRoot": "/tmp/wk31-a4-packaging.HNlx50",
+  "evidenceSha256": {
+    "prior-focused.log": "1663997ce412b7714afef84afd025e1366e13af7c544ac8a324688a185bbd81d",
+    "prior-focused.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "candidate-regressions.log": "2e6e4cad8e447471e8bd0c44db371a963ecabab514fdf38d05186a3bd24b6b09",
+    "candidate-focused.log": "6fbd9208a742b4cda883d135a59c1f8745d168ab5d178d8c603e27f7d0a8ad15",
+    "candidate-sync.log": "ae2eb2802b3690888a52c77cb18a01db05ea190dc520fe85bd9da692b44188f3",
+    "prior-sync.log": "02fb1995afe6f4817518af1ebd6bb555d61d9e881f1ca477ac4eaa1275981faa",
+    "ruff-format.log": "23a3bc5c9e3797a6ac9cb556929633bb0fc18b35f6dbd99fec30d282a4b7bde0",
+    "ruff-lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "mypy.log": "843649a0230c7553c8b57e66c604afb1635f102a7f73c9dd914713d9f01fff0f",
+    "candidate-full.log": "82b035e37fa846b72daf5ce818a2c19b3d443fcc7e6f72db02973cd111f98630",
+    "candidate-full-rerun.log": "e45df120d17d579457afb41f0c9c9dd4a9ff93d010137488cf60ca0770b25d74",
+    "wheel-build.log": "44c0ac479a857e3e48fb84ef071fd699e42c740d603976240424eacede34b059",
+    "wheel-env.log": "c18feb4121d036d91aa13357f68e8b0baf45c8082ad654f5d855470366263d91",
+    "wheel-inventory.log": "c5a59535e04e79141fca736e50a1cf041704bdc5e3694e30935fe54c17e2d66e",
+    "wheel-probe-expanded.log": "8f68f032008809d6798e412ff56f674982b2b469d305da10cb02edaed48a32af",
+    "verify_wheel_inventory.py": "e1a8840c6267f29d01c5a8917023240df1e5d267196d36afbbd5b1dce59fb86c",
+    "outside/installed_probe.py": "7ea4ec64697ba0740fe1b8dd725728e9c97fbff7a17e1ecd8d616f7d8c27be22",
+    "direct/workflow_kit-0.1.0.dev0-py3-none-any.whl": "b5928fe784113d7dbae81059ae5e9fb595a090960d8a72e6a91a5536f479b442"
+  }
+}

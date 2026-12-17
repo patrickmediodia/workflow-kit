@@ -1,0 +1,248 @@
+{
+  "issue": 31,
+  "attempt": 4,
+  "role": "Offline validation specialist",
+  "scope": "The three confirmed defects in the manual rework delta, affected AC-003 through AC-005, and retention of prior AC-001 and AC-002 coverage.",
+  "baseCommit": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "deltaBase": "0c812af5809507829348decced4b26a17c6b9b4f",
+  "reviewedCommit": "be3ed1a94db24f18c097e060baca5b99badb6013",
+  "previousReviewedImplementation": "733d451fbf9d6a369f4066ab9c96c83eadc07eb4",
+  "planRevision": 1,
+  "planPath": "tickets/031-m325a-schema-installation/plan.md",
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "verdict": "approved",
+  "settings": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "session": "01a28179-1b7a-7c10-a3d1-23019bba507e",
+    "turn": "01a28179-1e35-7a62-bb57-fd9c8fba1e6a",
+    "verification": "Read this worker’s live session_meta and active turn_context, matched CODEX_THREAD_ID and confirmed the parent and specialist dispatch identity."
+  },
+  "checkpointUtc": "2026-12-17T00:52:55.792543+00:00",
+  "elapsedSecondsAtReport": 247.104,
+  "elapsedMeasurement": "Wall clock from the live active turn_context to report generation.",
+  "tokenCheckpointUtc": "2026-12-17T00:52:46.998Z",
+  "reportedTokenUsageAtCheckpoint": {
+    "input_tokens": 863012,
+    "cached_input_tokens": 807908,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 10205,
+    "reasoning_output_tokens": 1387,
+    "total_tokens": 873217
+  },
+  "tokenUsageMeasurement": "Latest reported cumulative token checkpoint of this fresh session.",
+  "cost": "unavailable",
+  "binding": {
+    "trustedPolicy": [
+      "AGENTS.md",
+      "docs/workflow.md"
+    ],
+    "verified": "908d87d721f754d09f78ff7a9e10ff742b0a77f3 is the merge base. be3ed1a94db24f18c097e060baca5b99badb6013 introduced the attempt-4 review brief and is the tested head. Verified the approved plan and the prior synthesis digest listed by the handoff. Read the prior solo specialist report and owner decision. Git diff --check passed for both the reviewed delta and trusted-base comparison.",
+    "inputSha256": {
+      "tickets/031-m325a-schema-installation/review/attempt/4/brief.md": "21d42f7c1aa516bbfaaa9f79830548f451f094f7965661a2d897b49c6eb194aa",
+      "tickets/031-m325a-schema-installation/implement/attempt/4/summary.json": "04df6cd133607cae851f72ffcc479cfdbd6961544570e524e148257222fb87cc",
+      "tickets/031-m325a-schema-installation/implement/attempt/4/self-review.json": "3e3ea803182c825a429595f132a1fe8c56e16160e4f25b68b4b1f408b1c38e63",
+      "tickets/031-m325a-schema-installation/review/attempt/3/specialist-offline-validation.json": "bfe6a4c047cfa0398a273b01e464b3046b30bd74964197d70e98b45da520fddc",
+      "tickets/031-m325a-schema-installation/review/attempt/3/synthesis.json": "9cc4e533d5e05f7653251581fc36dd05283c3ccc01536ec5c898f84305b92802",
+      "tickets/031-m325a-schema-installation/review/attempt/3/owner-decision.md": "55ac2b210a122e79703d35fe78d46661e0931fc1cf5addfe4ea02ab46ba0cee9"
+    },
+    "boundary": "Only the two implementation modules, two test modules, and attempt-4 evidence files changed since the published base. Canonical schemas, dependency and build configuration, examples, trusted policy and public entry points stay outside the delta. Independent execution used frozen and published copies in private scratch and committed tests."
+  },
+  "environment": {
+    "python": "CPython 3.14.10",
+    "platform": "Fedora Linux 42 x86_64",
+    "uv": "0.13.12",
+    "jsonschema": "4.26.0",
+    "referencing": "0.37.0",
+    "setup": "Private detached checkouts with core.symlinks=false, locked offline installation and the specified primed common uv cache. The two frozen test files were copied into the private published checkout for the regression comparison. The first full-suite invocation picked up a different uv on the subprocess PATH for the wheel fixture; reran the entire suite with uv 0.13.12 first on PATH.",
+    "guards": "The committed registry and preflight files disable Python sockets. The committed installed wheel scenario denies socket audit events. GIT_ALLOW_PROTOCOL was empty during commands. The ZIP fault cases use the committed Path.open guard on the ticket directory."
+  },
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidenceScope": "retained attempt-3 evidence",
+      "evidence": [
+        "The attempt-3 synthesis verified 17 canonical schemas and 80 relative references in symlink-disabled editable, direct wheel and sdist-rebuilt wheel installs. The schema inventory, project packaging configuration, lockfile and CI setup are absent from the attempt-4 delta. The committed direct-wheel lifecycle scenario passed on the new head.",
+        {
+          "path": "/tmp/wk31-a4-offline-review.Nw7HnH/pytest-full.log",
+          "sha256": "0049b8b08715d2805c590b6c11cbc00553be7063335695af776b69d333ffe747"
+        }
+      ],
+      "reproduction": "Run git diff --name-only 0c812af5809507829348decced4b26a17c6b9b4f be3ed1a94db24f18c097e060baca5b99badb6013 and consult the bound attempt-3 synthesis AC-001 verdict. Run the full suite for the direct wheel lifecycle scenario.",
+      "gaps": [
+        "Independent clean distribution re-verification across all install modes belongs to V-005."
+      ]
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidenceScope": "retained attempt-3 evidence",
+      "evidence": [
+        "The attempt-3 synthesis verified editable schema edit/restoration and old wheel independence. Canonical source bytes and editable/wheel install mapping are absent from the attempt-4 delta."
+      ],
+      "reproduction": "Run git diff --name-only 0c812af5809507829348decced4b26a17c6b9b4f be3ed1a94db24f18c097e060baca5b99badb6013 and consult the bound attempt-3 synthesis AC-002 verdict.",
+      "gaps": [
+        "Editable mutation and prior wheel independence were verified in attempt 3. Independent V-005 remains separate."
+      ]
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidenceScope": "independent delta check and committed compatibility cases",
+      "evidence": [
+        "Both $ref and $dynamicRef select the integer target and reject string \"1\" while a distinct nearby URI selects strings. This holds for an empty segment in the relative path, an empty segment in the base, an absolute dotted path, a rootless widget: URI with an empty query, and an S3 network-path reference with dot segments. The embedded relative ID test passes with dot-segment and empty-segment handling through the same resolver.",
+        "The committed recursive and caller-override tests retain dynamic scope. The static reference keeps the exact dynamic anchor target with a duplicate caller anchor and escaped pointer tokens. Generic load in a fresh isolated process, required URI/date-time formats, strict numeric cases, escaped pointers, unresolved and non-schema targets all pass. Socket-denial fixtures guard the in-process registry cases.",
+        "On the published code, the same ten URI data cases either selected the neighboring string schema or reported unresolved preflight. Relative embedded IDs under the rootless scheme gave invalid schema ID. All eleven are green at the reviewed head.",
+        {
+          "path": "/tmp/wk31-a4-offline-review.Nw7HnH/pytest-focused.log",
+          "sha256": "da09ee0d8761c5fd6d9f95cecf7163ed5b5b96d53a58b73ead3aef7c25760908"
+        },
+        {
+          "path": "/tmp/wk31-a4-offline-review.Nw7HnH/pytest-baseline.log",
+          "sha256": "318aa8ab3f3a984358756b46a8862c9f46db3ab218ae01c02ff14b9ed3a70e47"
+        }
+      ],
+      "reproduction": "uv run --offline --locked pytest -vv tests/test_schema_registry.py tests/test_schema_installation.py --basetemp ../pytest-focused",
+      "gaps": [
+        "The committed missing-target installation regression uses $ref. The generic offline suite exercises missing $dynamicRef separately."
+      ]
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidenceScope": "independent delta check and committed compatibility cases",
+      "evidence": [
+        "An unused synthesis reference to values//item fails eagerly as synthesis.schema.json#/$defs/unused/$ref: unresolved schema reference while values/item exists. The published source reaches the guarded ticket file. The candidate stops before ticket reads and the restored resource passes validation.",
+        "An actual ZipFile backed by a short-read stream at the member-data offset returns synthesis.schema.json#: cannot read schema file through both APIs and repeated CLI invocations. The published source raises EOFError. A restored read passes through both APIs in the same process.",
+        "A real zipimport resource reader whose backing archive was renamed or replaced with invalid bytes produces workflow_kit_software_development/schemas/v1#: cannot access schema directory. The published source raises FileNotFoundError or BadZipFile respectively. Both APIs pass after restoring the archive in the same process.",
+        "Each amended preflight case enforces identical sorted diagnostics across both APIs and identical CLI stderr on repeated exit-1 invocations, guarded ticket access, empty stdout, and no traceback or machine path. Malformed schema JSON keeps its targeted parse diagnostic. Existing installation fault and decoding checks also passed.",
+        {
+          "path": "/tmp/wk31-a4-offline-review.Nw7HnH/pytest-focused.log",
+          "sha256": "da09ee0d8761c5fd6d9f95cecf7163ed5b5b96d53a58b73ead3aef7c25760908"
+        },
+        {
+          "path": "/tmp/wk31-a4-offline-review.Nw7HnH/pytest-baseline.log",
+          "sha256": "318aa8ab3f3a984358756b46a8862c9f46db3ab218ae01c02ff14b9ed3a70e47"
+        }
+      ],
+      "reproduction": "uv run --offline --locked pytest -vv tests/test_schema_registry.py tests/test_schema_installation.py --basetemp ../pytest-focused",
+      "gaps": []
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidenceScope": "independent delta check and committed compatibility cases",
+      "evidence": [
+        "The amended CLI command tests require empty stdout, exit 1, exact repeatable resource stderr and no ticket reads on all four preflight regressions. The published candidate fails the corresponding tests. The recovery control confirms silent exit 0, ordinary malformed ticket diagnostics after restoration, and usage exit 2.",
+        "The committed readiness control matches status, next, graph and the readiness evaluator on healthy and missing-schema runs and compares unchanged ticket bytes. The direct-wheel executable runs outside the source checkout, preserves explicit completedSteps, verifies pin removal/restoration, and traverses plan edit and review retry with retained history. The full suite includes the nine lifecycle overlays, planning and full validation distinction, version independence, and the structural and semantic runtime matrices.",
+        "The implementation handoff records byte-identical healthy behavior over 166 guarded CLI/API invocations and archive-specific readiness and recovery controls with an installed executable. The independent full V-005 comparison is tracked separately.",
+        {
+          "path": "/tmp/wk31-a4-offline-review.Nw7HnH/pytest-focused.log",
+          "sha256": "da09ee0d8761c5fd6d9f95cecf7163ed5b5b96d53a58b73ead3aef7c25760908"
+        },
+        {
+          "path": "/tmp/wk31-a4-offline-review.Nw7HnH/pytest-full.log",
+          "sha256": "0049b8b08715d2805c590b6c11cbc00553be7063335695af776b69d333ffe747"
+        }
+      ],
+      "reproduction": "uv run --offline --locked pytest -vv tests/test_schema_registry.py tests/test_schema_installation.py --basetemp ../pytest-focused; uv run --offline --locked pytest --basetemp ../pytest-full-corrected",
+      "gaps": [
+        "The committed fault cases invoke the real Typer command through CliRunner and assert exact repeated stderr. Their restoration checks both Python APIs. Independent committed tests use the installed executable for healthy lifecycle, planning pin restoration, and explicit readiness. Archive-specific readiness parity and exact failure/recovery with an installed executable are attested by the implementation handoff direct-wheel probe. This specialist did not repeat that bespoke probe.",
+        "The independent exact-output capture and all-mode damage/recovery repetition in V-005 remain pending separately."
+      ]
+    }
+  ],
+  "fixVerdicts": [
+    {
+      "priorFinding": "C1-A3-001, Council 2 F-001, C3-A3-001 and OV3-001",
+      "outcome": "pass",
+      "criteria": [
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ],
+      "reason": "Both reference keywords select the exact resource for the required URI shapes, embedded IDs resolve consistently, and a missing unused double-slash target fails installation preflight even with a similar resource loaded."
+    },
+    {
+      "priorFinding": "C3-A3-002",
+      "outcome": "pass",
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "reason": "ZIP-member EOF produces the expected schema-basename diagnostic, precedes ticket reads, preserves JSON diagnostics, and permits retry."
+    },
+    {
+      "priorFinding": "Council 2 F-002",
+      "outcome": "pass",
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "reason": "Missing and invalid ZIP resource acquisition return the expected stable relative directory diagnostic before ticket access and permit retry after restoration."
+    }
+  ],
+  "findings": [],
+  "checks": [
+    {
+      "command": "git diff --check 0c812af5809507829348decced4b26a17c6b9b4f be3ed1a94db24f18c097e060baca5b99badb6013 && git diff --check 908d87d721f754d09f78ff7a9e10ff742b0a77f3 be3ed1a94db24f18c097e060baca5b99badb6013",
+      "result": "Passed."
+    },
+    {
+      "command": "uv sync --offline --locked --python 3.14",
+      "result": "Passed with uv 0.13.12 and CPython 3.14.10.",
+      "evidence": {
+        "path": "/tmp/wk31-a4-offline-review.Nw7HnH/sync.log",
+        "sha256": "6dea7f733fb88edcb47e5f208f3be1c05758d10b277bd8504af50f5d2a28e98e"
+      }
+    },
+    {
+      "command": "uv run --offline --locked ruff format --check . && uv run --offline --locked ruff check . && uv run --offline --locked python scripts/check_types.py",
+      "result": "Passed. 77 files already formatted, lint passed, and strict mypy passed for 27 source files.",
+      "evidence": [
+        {
+          "path": "/tmp/wk31-a4-offline-review.Nw7HnH/format.log",
+          "sha256": "23a3bc5c9e3797a6ac9cb556929633bb0fc18b35f6dbd99fec30d282a4b7bde0"
+        },
+        {
+          "path": "/tmp/wk31-a4-offline-review.Nw7HnH/lint.log",
+          "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+        },
+        {
+          "path": "/tmp/wk31-a4-offline-review.Nw7HnH/mypy.log",
+          "sha256": "843649a0230c7553c8b57e66c604afb1635f102a7f73c9dd914713d9f01fff0f"
+        }
+      ]
+    },
+    {
+      "command": "uv run --offline --locked pytest -vv tests/test_schema_registry.py tests/test_schema_installation.py --basetemp ../pytest-focused",
+      "result": "81 passed in 17.73 seconds.",
+      "evidence": {
+        "path": "/tmp/wk31-a4-offline-review.Nw7HnH/pytest-focused.log",
+        "sha256": "da09ee0d8761c5fd6d9f95cecf7163ed5b5b96d53a58b73ead3aef7c25760908"
+      }
+    },
+    {
+      "command": "uv run --offline --locked pytest -vv tests/test_schema_registry.py tests/test_schema_installation.py -k \"test_uri_references_select_the_exact_local_resource or test_relative_ids_use_the_same_uri_resolution or test_unused_reference_does_not_fall_back_to_similar_id or test_interrupted_zip_member_read_precedes_ticket_reads or test_unavailable_zip_directory_precedes_ticket_reads\" --basetemp ../pytest-baseline",
+      "result": "On the published source with the two frozen test files overlaid, all 15 new cases failed for the prior wrong selection, unresolved URI, invalid embedded IDs, skipped preflight, EOFError, FileNotFoundError or BadZipFile. All 15 passed in the frozen focused run.",
+      "evidence": {
+        "path": "/tmp/wk31-a4-offline-review.Nw7HnH/pytest-baseline.log",
+        "sha256": "318aa8ab3f3a984358756b46a8862c9f46db3ab218ae01c02ff14b9ed3a70e47"
+      }
+    },
+    {
+      "command": "uv run --offline --locked pytest --basetemp ../pytest-full-corrected",
+      "result": "450 passed in 56.06s",
+      "evidence": {
+        "path": "/tmp/wk31-a4-offline-review.Nw7HnH/pytest-full.log",
+        "sha256": "0049b8b08715d2805c590b6c11cbc00553be7063335695af776b69d333ffe747"
+      }
+    }
+  ],
+  "gaps": [
+    "The committed fault cases invoke the real Typer command through CliRunner and assert exact repeated stderr. Their restoration checks both Python APIs. Independent committed tests use the installed executable for healthy lifecycle, planning pin restoration, and explicit readiness. Archive-specific readiness parity and exact failure/recovery with an installed executable are attested by the implementation handoff direct-wheel probe. This specialist did not repeat that bespoke probe.",
+    "Independent V-005 across clean editable, direct-wheel and sdist-rebuilt-wheel installations remains separate. The hosted Ubuntu 26.04 cold-cache run, synthesis, final independent risk classification, human review artifact and human merge decision are outside this verdict."
+  ]
+}
