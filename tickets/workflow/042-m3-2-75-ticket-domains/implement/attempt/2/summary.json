@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "implement",
+    "attempt": 2,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "69767ad95f36c24740af91a4d970a02946018604",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      }
+    }
+  },
+  "implementer": {
+    "id": "01a284e8-438d-7990-8817-adc11546ee69",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "changedPaths": [
+    ".github/workflows/checks.yml",
+    "AGENTS.md",
+    "README.md",
+    "docs/design.md",
+    "docs/roadmap.md",
+    "docs/workflow.md",
+    "src/workflow_kit/_winfiles.py",
+    "src/workflow_kit/cli.py",
+    "src/workflow_kit/files.py",
+    "tests/test_cli.py",
+    "tests/test_ticket_validation.py",
+    "tests/test_windows_files.py",
+    "tickets/engine/003-cli-foundation",
+    "tickets/engine/005-workflow-readiness",
+    "tickets/engine/007-approver-attention",
+    "tickets/engine/027-validate-tickets",
+    "tickets/engine/031-schema-installation",
+    "tickets/engine/038-m3-2-5b-ticket-validation",
+    "tickets/moves.json",
+    "tickets/tooling/013-ci-checks",
+    "tickets/tooling/034-refactor-ruff-suppressions",
+    "tickets/tooling/035-enforce-python-lint",
+    "tickets/workflow/001-document-workflow",
+    "tickets/workflow/009-worker-role-assignments",
+    "tickets/workflow/010-roadmap",
+    "tickets/workflow/017-descriptive-ticket-directories",
+    "tickets/workflow/019-roadmap-priorities",
+    "tickets/workflow/021-proportional-review",
+    "tickets/workflow/023-post-review-classification",
+    "tickets/workflow/025-version-contracts",
+    "tickets/workflow/029-m325-research",
+    "tickets/workflow/040-review-overview-skill",
+    "tickets/workflow/042-m3-2-75-ticket-domains",
+    "workflows/software-development/README.md",
+    "workflows/software-development/schemas/v1/README.md",
+    "workflows/software-development/ticket_context.py",
+    "workflows/software-development/ticket_find.py",
+    "workflows/software-development/ticket_moves.py"
+  ],
+  "completedTaskIds": [
+    "TASK-001",
+    "TASK-002",
+    "TASK-003",
+    "TASK-004",
+    "TASK-005",
+    "TASK-006"
+  ],
+  "decisions": [
+    "Correct the frozen #005 companion destinations and link numbered test citations to their actual reviewed implementation.",
+    "Validate the legacy issue URL before accepting the binding, including its original controls and parsed authority.",
+    "Use handle-relative no-follow traversal on Windows while keeping the POSIX descriptor route and the exact move authorization.",
+    "Publish #40 under workflow, preserve its 41 files and authorize only the additional missing flat pin from its merge approval.",
+    "Retain the refreshed flat source by an explicit merge commit on canonical main."
+  ],
+  "deviations": [],
+  "gaps": [
+    "The publication worker must verify AC-016 in a fresh full clone of the canonical remote after the actual merge.",
+    "The issue 31 evidence archive cited in a frozen record was already absent from inspected Git history. The frozen link companion identifies the tracked verification report.",
+    "The canonical post-merge procedure also checks the original #40 overview digest covered by the refreshed map."
+  ]
+}

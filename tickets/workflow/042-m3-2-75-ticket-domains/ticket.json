@@ -17,8 +17,7 @@
     "technical-plan",
     "plan-approval",
     "implementation",
-    "self-review",
-    "dispatch-reviews"
+    "self-review"
   ],
   "decisions": [
     {

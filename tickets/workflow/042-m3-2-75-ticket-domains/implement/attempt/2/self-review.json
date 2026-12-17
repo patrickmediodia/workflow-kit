@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "implement",
+    "attempt": 2,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "69767ad95f36c24740af91a4d970a02946018604",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/2/summary.json",
+        "sha256": "0653b13bfa1591390a817a31616b8e332563bc89b29bbb4201eed2527f6ca0f9"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a284e8-438d-7990-8817-adc11546ee69",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "reproduction": "Repeat the original publication fixture. Reconcile #40 as workflow because the skill guides review. The numbered slug, ID and complete record still match the flat source.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-ledger.json",
+          "sha256": "02da8eb2478eab24b999f74e303d7213406eb2b8efc38032e1b4d5468d4312de"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "reproduction": "Compare the refreshed ledger in both directions and run offline find for all 20 issues before and after the move, without retaining flat aliases.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-ledger.json",
+          "sha256": "02da8eb2478eab24b999f74e303d7213406eb2b8efc38032e1b4d5468d4312de"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "reproduction": "Run the installed CLI in flat and grouped full clones offline. The hosted Windows wheel also finds both layouts with absent, legacy and v1 draft-ID metadata.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/hosted-ci.md",
+          "sha256": "236afce2c97ef5e7b2bd8c211e5f7f2e03d6a28ac99ca8b957b747b905a84e42"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "reproduction": "Repeat the CLI name and nesting cases. The hosted Windows junction test confirms reparse entries cannot supply false candidates.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/hosted-ci.md",
+          "sha256": "236afce2c97ef5e7b2bd8c211e5f7f2e03d6a28ac99ca8b957b747b905a84e42"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "reproduction": "Run V-003 usage and absent-issue cases. Require requested exit codes, a diagnostic on stderr and empty stdout.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "reproduction": "Run same-domain, cross-domain and mixed-layout collision cases and check the complete lexical path list before metadata is read.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "pass",
+      "reproduction": "Run the original root and binding cases and newer malformed legacy URL port, authority and control cases. Check exit 1, an issueUrl diagnostic and empty stdout.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-008",
+      "outcome": "pass",
+      "reproduction": "Compare explicit next, status and graph output to the refreshed trusted base, validate both ticket layouts directly, and verify the Windows wheel still reads the literal repository pin without a map.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/hosted-ci.md",
+          "sha256": "236afce2c97ef5e7b2bd8c211e5f7f2e03d6a28ac99ca8b957b747b905a84e42"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-009",
+      "outcome": "pass",
+      "reproduction": "Compare both inventories by mode and bytes, including all 41 #40 files. The migration ticket state and subsequent implementation and review records are accounted for separately.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-ledger.json",
+          "sha256": "02da8eb2478eab24b999f74e303d7213406eb2b8efc38032e1b4d5468d4312de"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-010",
+      "outcome": "pass",
+      "reproduction": "Follow companion paths and anchors. Match all 14 numbered #005 citations by function identity to the actual reviewed source and the live files. Inspect the unchanged #40 links and their added companion destinations.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-links.md",
+          "sha256": "c3bdb2914d173328782e38dac162841e5e4d061711fa332c52d72c7a1dd9bddd"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "reproduction": "Follow both #17 maps and the domain map. Compare the original and grouped #005 second implementation summary blob ID.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-links.md",
+          "sha256": "c3bdb2914d173328782e38dac162841e5e4d061711fa332c52d72c7a1dd9bddd"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "reproduction": "Validate #38, #40 and #42 offline before and after the move. Compare frozen bytes and both original flat SHA-256 pins. A trial digest mismatch fails at each original citation.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-ledger.json",
+          "sha256": "02da8eb2478eab24b999f74e303d7213406eb2b8efc38032e1b4d5468d4312de"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "pass",
+      "reproduction": "Repeat literal precedence, absent-source fallback and changed-original cases across Linux and hosted Windows. A ticket reached by a junction cannot authorize relocation.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/hosted-ci.md",
+          "sha256": "236afce2c97ef5e7b2bd8c211e5f7f2e03d6a28ac99ca8b957b747b905a84e42"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "reproduction": "Check the original strict-map and symlink cases on Linux. The Windows wheel rejects linked map and target entries and changed target bytes.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/hosted-ci.md",
+          "sha256": "236afce2c97ef5e7b2bd8c211e5f7f2e03d6a28ac99ca8b957b747b905a84e42"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "reproduction": "Run V-006 and the historical validation matrix for exact commit paths and stable IDs. Cover missing commits and paths, ambiguous historical IDs, and retained byte mismatches.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-016",
+      "outcome": "unverified",
+      "reproduction": "Repeat the full-clone retention rehearsal using the refreshed source. Run the approved fresh canonical clone procedure after the actual GitHub merge commit.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ],
+      "gap": "The actual merge and post-merge clone are pending."
+    }
+  ],
+  "checks": [
+    "V-001",
+    "V-002",
+    "V-003",
+    "V-004",
+    "V-005",
+    "V-006",
+    "V-007",
+    "V-008",
+    "V-009",
+    "V-010",
+    "V-011",
+    "V-012"
+  ],
+  "findings": [],
+  "gaps": [
+    "The publication worker must verify AC-016 in a fresh full clone of the canonical remote after the actual merge.",
+    "The issue 31 evidence archive cited in a frozen record was already absent from inspected Git history. The frozen link companion identifies the tracked verification report.",
+    "The canonical post-merge procedure also checks the original #40 overview digest covered by the refreshed map."
+  ]
+}
