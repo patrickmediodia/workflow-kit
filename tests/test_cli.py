@@ -559,6 +559,50 @@ def test_find_distinguishes_binding_failures(
     )
 
 
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.test:word/org/repo/issues/7",
+        "https://example.test:65536/org/repo/issues/7",
+        "https://example.test:/org/repo/issues/7",
+        "https://[2001:db8::1]extra/org/repo/issues/7",
+        "\x00https://example.test/org/repo/issues/7",
+        "https://example.test/org/repo/issues/\t7",
+        "https://example.test/org/repo/issues/7?note=\x7f",
+    ],
+)
+def test_find_rejects_malformed_legacy_issue_url(
+    tmp_path: Path, url: str
+) -> None:
+    """Validate the literal URL before accepting the issue binding."""
+    metadata = json.dumps({"issueUrl": url}).encode()
+    _numbered_ticket(tmp_path, "007-example", metadata)
+    result = _run(tmp_path, "find", "7")
+    assert (result.returncode, result.stdout) == (1, "")
+    assert "malformed metadata field issueUrl" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.test:8443/org/repo/issues/7",
+        "https://[2001:db8::1]:8443/org/repo/issues/7",
+    ],
+)
+def test_find_accepts_valid_legacy_issue_url_port(
+    tmp_path: Path, url: str
+) -> None:
+    """Accept explicit valid ports for DNS and IPv6 hosts."""
+    metadata = json.dumps({"issueUrl": url}).encode()
+    _numbered_ticket(tmp_path, "007-example", metadata)
+    result = _run(tmp_path, "find", "7")
+    assert (result.returncode, result.stdout, result.stderr) == (
+        0,
+        "tickets/007-example\n",
+        "",
+    )
+
+
 @pytest.mark.parametrize("parent", ["", "workflow/"])
 def test_validate_still_checks_explicit_paths(
     tmp_path: Path, parent: str

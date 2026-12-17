@@ -17,6 +17,10 @@ _SLUG_PATTERN = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 _DOMAIN_PATTERN = re.compile(rf"(?=[a-z]){_SLUG_PATTERN}")
 _SLUG = re.compile(_SLUG_PATTERN)
 _ISSUE_URL_PATH = re.compile(r"/[^/]+/[^/]+/issues/([0-9]+)/?")
+_URL_CONTROLS = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+_URL_AUTHORITY = re.compile(
+    r"(?:[^@\[\]\\]*@)?(?:\[[^\[\]\\]+\]|[^@:\[\]\\]+)(?::[0-9]+)?"
+)
 
 
 class TicketLookupError(ValueError):
@@ -81,9 +85,16 @@ def _number_text(value: object) -> str:
 
 
 def _url_number(value: object) -> str:
-    if not isinstance(value, str) or any(char.isspace() for char in value):
+    if (
+        not isinstance(value, str)
+        or _URL_CONTROLS.search(value)
+        or any(char.isspace() for char in value)
+    ):
         raise TicketLookupError("expected an absolute issue URL")
     url = urlsplit(value)
+    port = url.port
+    if not _URL_AUTHORITY.fullmatch(url.netloc) or port == 0:
+        raise TicketLookupError("expected a valid URL authority and port")
     match = _ISSUE_URL_PATH.fullmatch(url.path)
     if url.scheme not in {"http", "https"} or not url.hostname or not match:
         raise TicketLookupError(
