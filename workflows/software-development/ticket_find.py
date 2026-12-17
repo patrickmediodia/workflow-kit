@@ -6,6 +6,8 @@ import re
 from typing import Protocol
 from urllib.parse import urlsplit
 
+from jsonschema import FormatChecker
+
 from workflow_kit.schema_registry import JsonError
 from workflow_kit.schema_registry import strict_json
 
@@ -18,9 +20,8 @@ _DOMAIN_PATTERN = re.compile(rf"(?=[a-z]){_SLUG_PATTERN}")
 _SLUG = re.compile(_SLUG_PATTERN)
 _ISSUE_URL_PATH = re.compile(r"/[^/]+/[^/]+/issues/([0-9]+)/?")
 _URL_CONTROLS = re.compile(r"[\x00-\x1f\x7f-\x9f]")
-_URL_AUTHORITY = re.compile(
-    r"(?:[^@\[\]\\]*@)?(?:\[[^\[\]\\]+\]|[^@:\[\]\\]+)(?::[0-9]+)?"
-)
+_URI_FORMAT = "uri"
+_URI_FORMAT_CHECKER = FormatChecker(formats=(_URI_FORMAT,))
 
 
 class TicketLookupError(ValueError):
@@ -48,9 +49,10 @@ def issue_number(argument: str) -> str:
 def _scan(directories: _Directories, *, root: Path, path: Path) -> list[str]:
     try:
         return directories(root=root, path=path)
-    except OSError as error:
+    except (OSError, ValueError) as error:
+        reason = error.strerror if isinstance(error, OSError) else None
         raise TicketLookupError(
-            f"cannot scan {path.as_posix()}: {error.strerror or error}"
+            f"cannot scan {path.as_posix()}: {reason or error}"
         ) from error
 
 
@@ -91,9 +93,11 @@ def _url_number(value: object) -> str:
         or any(char.isspace() for char in value)
     ):
         raise TicketLookupError("expected an absolute issue URL")
+    if not _URI_FORMAT_CHECKER.conforms(value, _URI_FORMAT):
+        raise TicketLookupError("expected a valid URI")
     url = urlsplit(value)
     port = url.port
-    if not _URL_AUTHORITY.fullmatch(url.netloc) or port == 0:
+    if url.netloc.endswith(":") or port == 0:
         raise TicketLookupError("expected a valid URL authority and port")
     match = _ISSUE_URL_PATH.fullmatch(url.path)
     if url.scheme not in {"http", "https"} or not url.hostname or not match:

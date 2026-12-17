@@ -444,10 +444,15 @@ def test_find_reports_unavailable_root(tmp_path: Path, root_kind: str) -> None:
     assert "cannot scan tickets:" in result.stderr
 
 
+@pytest.mark.parametrize(
+    "error",
+    [PermissionError("enumeration denied"), ValueError("expected a directory")],
+    ids=["unreadable", "wrong-kind"],
+)
 def test_find_requires_complete_enumeration(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: Exception
 ) -> None:
-    """Report an unreadable domain even when another location yielded a match."""
+    """Report a failed domain scan even when another location has a match."""
     _numbered_ticket(tmp_path, "engine/007-example", None)
     (tmp_path / "tickets" / "workflow").mkdir()
     monkeypatch.chdir(tmp_path)
@@ -457,7 +462,7 @@ def test_find_requires_complete_enumeration(
     def enumerate_directories(*, root: Path, path: Path) -> list[str]:
         scans.append(path)
         if path.as_posix() == "tickets/workflow":
-            raise PermissionError("enumeration denied")
+            raise error
         return sorted(original(root=root, path=path))
 
     monkeypatch.setattr(files, "real_directories", enumerate_directories)
@@ -468,7 +473,7 @@ def test_find_requires_complete_enumeration(
         "tickets/workflow",
     ]
     assert (result.exit_code, result.stdout) == (1, "")
-    assert "cannot scan tickets/workflow: enumeration denied" in result.stderr
+    assert f"cannot scan tickets/workflow: {error}" in result.stderr
 
 
 @pytest.mark.parametrize(
@@ -569,6 +574,12 @@ def test_find_distinguishes_binding_failures(
         "\x00https://example.test/org/repo/issues/7",
         "https://example.test/org/repo/issues/\t7",
         "https://example.test/org/repo/issues/7?note=\x7f",
+        "https://exam%ple.test/org/repo/issues/7",
+        "https://example.test/org/repo%/issues/7",
+        "https://example.test/org/repo%XY/issues/7",
+        "https://example.test/org/repo|name/issues/7",
+        "https://example.test/org/repo/issues/7?tag=%7",
+        "https://example.test/org/repo/issues/7#%ZZ",
     ],
 )
 def test_find_rejects_malformed_legacy_issue_url(
@@ -587,12 +598,11 @@ def test_find_rejects_malformed_legacy_issue_url(
     [
         "https://example.test:8443/org/repo/issues/7",
         "https://[2001:db8::1]:8443/org/repo/issues/7",
+        "https://example.test/org/repo%2Dname/issues/7?q=in%20review#note%2D1",
     ],
 )
-def test_find_accepts_valid_legacy_issue_url_port(
-    tmp_path: Path, url: str
-) -> None:
-    """Accept explicit valid ports for DNS and IPv6 hosts."""
+def test_find_accepts_valid_legacy_issue_url(tmp_path: Path, url: str) -> None:
+    """Accept explicit valid ports and percent-encoded URI components."""
     metadata = json.dumps({"issueUrl": url}).encode()
     _numbered_ticket(tmp_path, "007-example", metadata)
     result = _run(tmp_path, "find", "7")

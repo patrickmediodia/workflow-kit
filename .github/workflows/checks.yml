@@ -82,6 +82,8 @@ jobs:
           uv run --no-sync pytest -q
           tests/test_windows_files.py
           tests/test_cli.py::test_find_numbered_ticket
+          tests/test_cli.py::test_find_reports_unavailable_root
+          tests/test_cli.py::test_find_requires_complete_enumeration
           tests/test_cli.py::test_find_reports_inaccessible_metadata[link]
           tests/test_cli.py::test_find_reports_inaccessible_metadata[broken-link]
           tests/test_cli.py::test_find_reports_inaccessible_metadata[directory]

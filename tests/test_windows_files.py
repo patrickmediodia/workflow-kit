@@ -53,4 +53,6 @@ def test_windows_junctions_do_not_supply_lookup_or_evidence(
     _junction(tmp_path / "actual-tickets", tickets)
     result = runner.invoke(app, ["find", "7"])
     assert (result.exit_code, result.stdout) == (1, "")
-    assert "reparse point" in result.stderr
+    assert "cannot scan tickets: symbolic link or other reparse point" in (
+        result.stderr
+    )
