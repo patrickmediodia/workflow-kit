@@ -1,6 +1,5 @@
 """Focused runtime checks for v1 planning, provenance and offline resolution."""
 
-from collections.abc import Mapping
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -8,12 +7,9 @@ import shutil
 import subprocess
 from typing import Any
 
-from jsonschema import Draft202012Validator
 import pytest
-from referencing import Registry
 from typer.testing import CliRunner
 
-from workflow_kit import ticket_schemas
 from workflow_kit.cli import app
 from workflow_kit.ticket_validation import validate_planning
 from workflow_kit.ticket_validation import validate_ticket
@@ -88,26 +84,6 @@ def test_strict_json_at_cli(  # noqa: PLR0917
     assert reason in first.stderr
     assert runner.invoke(app, ["validate"]).exit_code == 2
     assert _files(draft) == snapshot
-
-
-def test_schema_resolution_is_offline(monkeypatch: pytest.MonkeyPatch) -> None:
-    """An unresolved ref is reported instead of making a network request."""
-    registry: Registry[bool | Mapping[str, Any]] = Registry()
-    schema = {
-        "$ref": "https://example.invalid/unavailable.json",
-    }
-    validator = Draft202012Validator(schema, registry=registry)
-    monkeypatch.setattr(
-        ticket_schemas, "_validators", lambda: {"test": validator}
-    )
-
-    def denied(*_args: object, **_kwargs: object) -> None:
-        pytest.fail("schema validation tried to open a socket")
-
-    monkeypatch.setattr("socket.socket", denied)
-    result = ticket_schemas.schema_diagnostics("test", "test.json", {})
-    assert len(result) == 1
-    assert "unresolved schema reference" in result[0].message
 
 
 def test_symlink_escape_is_reported(draft: Path, tmp_path: Path) -> None:

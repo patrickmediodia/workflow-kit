@@ -1,0 +1,35 @@
+{
+  "issue": 31,
+  "attempt": 6,
+  "planRevision": 1,
+  "candidate": "567d3df0560c9be0cd7452a90079038c5cc0a152",
+  "reviewerRole": "Implementation self-review",
+  "verdict": "ready for independent review",
+  "findings": [],
+  "checks": [
+    {
+      "scope": "AC-003 and attempt 5 blocker",
+      "result": "pass",
+      "evidence": "Only registry-generated working IDs and references use the new private string type. Its native string contents, equality, hash and inherited URI operations use the same opaque key and fragment as before. repr returns the public resolved URI with the same fragment. This applies where jsonschema displays nested branch dictionaries for oneOf and not. Strict preflight, lookup, validator selection and final Diagnostic assembly follow their existing code paths."
+    },
+    {
+      "scope": "Public messages, URI controls and input data",
+      "result": "pass",
+      "evidence": "Final tests reproduce ten exact diagnostic failures on 698ff34 with the literal control passing. On the candidate, all eleven pass. Tests cover both reference keywords, external resources, local pointers, scope with file authorities, matching branch order, zero and one match, escaped pointer, adjacent failures, and unchanged files and data. On 9fdb761, nine controls pass. The 24-scenario independent-process diagnostic outputs are byte-identical to 9fdb761."
+    },
+    {
+      "scope": "Change boundaries and preserved evidence",
+      "result": "pass",
+      "evidence": "The correction touches schema_registry.py and test_schema_registry.py. The source and tests diff from 698ff34 equals the fix commit diff. Canonical main integration is a conflict-free, two-parent, documentation-only merge. Approved plan bytes, approval and earlier attempt originals are unchanged. The new editable #27 compatibility capture matches the already frozen 166 CLI and API observations byte for byte."
+    },
+    {
+      "scope": "Locked checks and direct build",
+      "result": "pass",
+      "evidence": "On the exact source freeze, locked sync, Ruff format, both lint invocations, strict mypy, direct wheel build and inventory, 43 focused prior cases, 120 registry and installation cases, and all 489 tests pass."
+    }
+  ],
+  "pending": [
+    "Three fresh council reviews and both current specialist reviews, then independent synthesis.",
+    "Independent installed V-005, four hosted cold-cache jobs, final full-diff classification, human review artifact and separate designated owner merge decision."
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "role": "independent council reviewer C",
+  "issue": 31,
+  "pullRequest": 33,
+  "attempt": 6,
+  "reviewer": {
+    "identity": "/root/schema_attempt6_council_c",
+    "provider": "OpenAI",
+    "model": "gpt-6.2-sol",
+    "reasoningEffort": "high",
+    "sessionId": "01a28398-ca13-7de0-ad37-31c2e474be4d",
+    "turnId": "01a28398-cca8-78f1-83f6-f8344c9f97fa",
+    "settingsVerification": "The host verified the provider, model, effort, session and turn."
+  },
+  "focus": "Installed package, diagnostic ordering and compatibility, and preflight",
+  "reviewedBase": "ac310bfd1b976bf5c64672bb23585b602c56d7e3",
+  "reviewedHead": "567d3df0560c9be0cd7452a90079038c5cc0a152",
+  "reviewedTree": "3e70c05baa097ef12ea9ea7456c5979cca1c892d",
+  "deltaBase": "698ff340bdb7154d9f1f204b1f7ab2fdc301a2e4",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "inputSha256": {
+    "sharedBrief": "75c6f9928a2410038d9ac073dd7a7d0d654b87bcf9591c60a3025ad1e3cb635e",
+    "trustedDiff": "149602e85642973508360b8042704394450528a82b6ea322074b9d90995aacc4",
+    "priorSourceToCandidateDiff": "014588df7d9a9eb1ec264668c93281481a2b98a5358066b1f2a0fd43050a152c",
+    "integrationDiff": "01d55506eb89abbe36222b82cab5034a25e98ab54296af520574eaad87b2963d",
+    "correctionDiff": "a2544153f8a0e3edeaa7b91fe6ec829c1e389ed3f1c0cc64737e301ed3db6e87",
+    "trustedAgents": "6f0a3e5b6aeb9f6e833d9b6ff8aeabe7a2e5c887be9d5eb30d6d9eb1f2527420",
+    "trustedWorkflow": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e",
+    "attempt5Synthesis": "82c1a55ff22c7527229d0e7e1abe1787987da9f9b691aee77ca59beb968d6652",
+    "candidateRegistryTests": "4872af605911f5c5d8c5dbd7f3c1e0a2646f572e91194fafd2bf506d05b98a61",
+    "trustedAndImplementationCompatibilityCapture": "720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5"
+  },
+  "integration": {
+    "commit": "3ea067a029f8556c3b1cd8d95c697e437d235981",
+    "parents": [
+      "0fc5ee4001614a6e5b4b38a914aa69dc0926d8fc",
+      "ac310bfd1b976bf5c64672bb23585b602c56d7e3"
+    ],
+    "evidence": "The six imported paths are backlog, roadmap and ticket 029 documentation and byte-match trusted main. Trusted AGENTS.md and docs/workflow.md match the prior trusted base. The src and tests delta since attempt 5 hashes to the correction alone. The trusted-base AGENTS.md change updates local check instructions in line with the plan. Reviewed the trusted-base diff and prior-source delta. git diff --check passed."
+  },
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Independently built a direct wheel from the exact frozen archive. Its 37 unique entries include all 17 canonical schemas with identical bytes, IDs and 80 relative references as the frozen #27 inventory. The trusted canonical tree and uv.lock are unchanged and the candidate has no tracked symlinks. The backend, package mapping, package data and workflow package marker match the inputs of attempt 3's editable and sdist-rebuild evidence.",
+      "reproduction": "Archive 567d3df into a disposable directory, sync locked CPython 3.14.10 in uv 0.13.12 and run uv build --wheel --python 3.14. Compare wheel members and decoded schema metadata with the frozen inventory and canonical tree.",
+      "gaps": [
+        "Fresh symlink-disabled three-mode installed verification is V-005."
+      ]
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "The exact mapping from the workflow package import name to the canonical source directory is unchanged from attempt 3's verified edit, restore and prior-wheel isolation experiment. My fresh editable and direct wheel imports pointed to their respective environments. The direct wheel executed from a separate working directory and resolved both package imports and resources in its own site-packages.",
+      "reproduction": "Compare [build-system] and all tool.setuptools sections at 733d451 and the candidate, then compare the mapped package marker, canonical schema paths, bytes and lock. Install the candidate wheel with --no-deps over a separately synced locked environment and verify package import and resource paths from outside the source.",
+      "gaps": [
+        "A fresh edit and restore plus rebuilt-wheel isolation experiment is V-005."
+      ]
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "The exact candidate regression file yields 10 diagnostic failures and one unaffected literal control on the previous source archive, with independently confirmed import origin. All 11 pass on the candidate. The working string value, equality and hashing still select opaque resource keys. Its repr displays the resolved public URI without replacing user-supplied strings. Exact assertions cover both reference keywords, local and separate resources, embedded IDs, mixed-case schemes, distinct authorities, percent-encoded fragments, escaped data pointers, nonmatching branches, literal preservation and ordering. A direct-wheel CLI probe also produced exact ordered public oneOf and not messages through both APIs and the executable. The two prior selectors pass all 43 cases. Registry tests and guarded runtime checks cover formats, strict numbers, unused references and no fetching.",
+      "reproduction": "Run tests/test_schema_registry.py -k reference_diagnostic against the isolated 698ff34 src and frozen candidate, run both prior selectors, then put optional local schema constraints in the disposable wheel install and compare exact stderr with both API results.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "Both schema test modules pass all 120 cases, including strict preflight order for the full fixed inventory, mixed-case and unused references, interruption and directory failures under ZIP resources, relative diagnostics, and recovery through both APIs and CLI. I also removed synthesis.schema.json and added an unexpected schema in the installed wheel copy. The real CLI repeatedly returned exit 1 with empty stdout and stderr containing exactly the two expected relative diagnostics in order. Both APIs matched. An audit hook blocked all reads under a malformed ticket's directory during those runs. The recovered wheel copy validated normally.",
+      "reproduction": "Run tests/test_schema_registry.py and tests/test_schema_installation.py in the frozen tree. In a disposable installed wheel, add extra.schema.json, remove synthesis.schema.json, run both APIs and the binary on malformed data with an audit hook denying ticket reads, then restore the package.",
+      "gaps": [
+        "Independent three-mode package fault and recovery verification is V-005."
+      ]
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "I verified the implementation's 166-observation capture against the byte-identical frozen #27 artifact. Exact installed CLI/API comparisons independently matched that artifact for 10 observations across planning-only and review retry stages, multiple ordered structural and semantic diagnostics, and real historical decision pins. The installed CLI preserved 0/1/2 exits, streams, status, next and graph during the damage and restoration probe. Draft bytes remained unchanged. Both full-suite runs passed the planning/full, schemaVersion and workflowVersion, history and explicit readiness tests.",
+      "reproduction": "Compare the two 166-observation JSON captures by cmp and their SHA-256. Exercise frozen fixture matrix stages 1 and 9, structural case 12, semantic case 5 and decision-pin case 5 with the installed workflow executable and APIs. Repeat installed readiness outputs around the malformed-package run and verify they match the frozen control.",
+      "gaps": [
+        "The reviewer selected a focused installed sample. The full independent installed comparison is V-005."
+      ]
+    }
+  ],
+  "checks": [
+    "CPython 3.14.10 and uv 0.13.12, locked setup and fresh direct build with the existing prewarmed offline cache",
+    "Ruff format passed for 97 files. Stable Ruff lint, preview PLR1702 and strict mypy across 27 sources passed.",
+    "Candidate diagnostic selection 11 passed. Prior source with the identical test file 10 failed and 1 passed as expected.",
+    "Prior case selectors 43 passed. Combined schema modules 120 passed. Full suite 489 passed in 59.53s.",
+    "Guarded full suite 489 passed in 59.07s.",
+    "The installed probe ran from a disposable working directory outside the checkout and audited socket access. Git network transports and lazy fetching were disabled.",
+    "Exact-source hosted run 50033773644 is recorded in the host handoff. My review relied on the independent local checks for its review verdict."
+  ],
+  "localEvidence": {
+    "directWheelSha256": "84294b756b83a4717a693b60d6755e122d1ca80861ff37fbfa69b50b17ba5049",
+    "priorRedLogSha256": "d5d16d4ccfc5eb753268fbfe1130c5e988798486e8e01c99308add820cf36c50",
+    "installedProbeSourceSha256": "1b46230a04ba6262212919876283dafe2d2dc844b2b644df225eb48fe4e3a56c",
+    "installedProbeLogSha256": "6b5690921f42a9dcbaa7dc610104d809761c6815e46ecce68779f74fe69c4766",
+    "guardedFullSuiteLogSha256": "a7176e53b5690a3c36d1b21259492e2dfc1c32fc3e4bd40d91f19a2514b36824"
+  },
+  "findings": [],
+  "resolvedPriorFindings": [
+    "C1-A5-001",
+    "C2-A5-001",
+    "C3-A5-001"
+  ],
+  "verdict": "approved",
+  "remainingGates": [
+    "Independent synthesis and current separate packaging and offline validation specialist verdicts",
+    "Independent V-005 final installed verification",
+    "Fresh final classification, separate human review artifact and designated product owner merge decision"
+  ],
+  "measurement": {
+    "elapsedSeconds": 227,
+    "elapsedScope": "Wall-clock seconds from the start of frozen archive verification to report creation.",
+    "reportedTokenUsage": "unavailable",
+    "reportedCost": "unavailable"
+  }
+}

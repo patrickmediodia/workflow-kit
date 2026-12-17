@@ -1,0 +1,213 @@
+{
+  "issue": 31,
+  "attempt": 1,
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "baseCommit": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "branch": "31-m325a-schema-installation",
+  "reviewedHead": "The commit introducing this implementation handoff and the review brief.",
+  "plan": "tickets/031-m325a-schema-installation/plan.md",
+  "approval": "tickets/031-m325a-schema-installation/plan-approval.md",
+  "selfReview": "tickets/031-m325a-schema-installation/implement/attempt/1/self-review.json",
+  "reviewBrief": "tickets/031-m325a-schema-installation/review/attempt/1/brief.md",
+  "workers": [
+    {
+      "role": "Implementation integration",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "session": "01a27e29-dbe0-79f1-bd36-406d690d3886",
+      "verification": "Provider read from session_meta. Model and effort read from turn_context before editing.",
+      "elapsedSecondsAtCheckpoint": 849.583,
+      "tokenUsageAtCheckpoint": {
+        "input": 6888010,
+        "cachedInput": 6781877,
+        "output": 31930,
+        "reasoningOutput": 10166,
+        "total": 6919940
+      },
+      "cost": "unavailable"
+    },
+    {
+      "role": "Packaging implementation",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "session": "01a27e29-b654-7b62-b984-98a548709233",
+      "elapsedSecondsAtCheckpoint": 364,
+      "tokenUsage": "unavailable",
+      "cost": "unavailable"
+    },
+    {
+      "role": "Registry implementation",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "session": "01a27e29-9449-71c0-8e2b-9a4a95c30e68",
+      "elapsedSecondsAtCheckpoint": 411.598,
+      "tokenUsageAtCheckpoint": {
+        "input": 1841701,
+        "cachedInput": 1773744,
+        "output": 17232,
+        "reasoningOutput": 6238,
+        "total": 1858933
+      },
+      "cost": "unavailable"
+    },
+    {
+      "role": "Test implementation",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "session": "01a27e2f-e9d2-7890-8e6e-9cf5489054fc",
+      "elapsedSecondsAtCheckpoint": 360.84,
+      "tokenUsageAtCheckpoint": {
+        "input": 1375546,
+        "cachedInput": 1330964,
+        "output": 12242,
+        "reasoningOutput": 2034,
+        "total": 1387788
+      },
+      "cost": "unavailable",
+      "checks": "Ruff format and lint, strict mypy (27 source files) and focused pytest (46 passed in 10.06 seconds); local log /tmp/wk31-tests-verification.log."
+    }
+  ],
+  "changes": [
+    {
+      "task": "TASK-001",
+      "paths": [
+        ".gitignore",
+        "pyproject.toml",
+        "src/workflow_kit/schemas/v1/",
+        "workflows/software-development/__init__.py"
+      ],
+      "result": "Pinned setuptools 84.2.1, mapped the two packages, declared the canonical schema data and removed the 17 engine symlinks. The existing lockfile passes uv lock --check --offline."
+    },
+    {
+      "task": "TASK-002",
+      "paths": [
+        "src/workflow_kit/schema_registry.py",
+        "tests/test_schema_registry.py"
+      ],
+      "result": "Implemented strict local parsing, complete inventory and reference validation, required formats and sorted diagnostics."
+    },
+    {
+      "task": "TASK-003",
+      "paths": [
+        "workflows/software-development/contracts.py",
+        "src/workflow_kit/ticket_schemas.py",
+        "src/workflow_kit/ticket_validation.py",
+        "src/workflow_kit/ticket_context.py",
+        "src/workflow_kit/ticket_git.py",
+        "src/workflow_kit/ticket_approvals.py",
+        "tests/test_ticket_validation.py",
+        "tests/test_schema_installation.py"
+      ],
+      "result": "Added the workflow inventory and success-only process cache. Both entry points preflight the whole registry before opening a ticket. Live and retained records share the bridge."
+    },
+    {
+      "task": "TASK-004",
+      "paths": [
+        "README.md",
+        "docs/design.md",
+        ".github/workflows/checks.yml",
+        "scripts/check_types.py"
+      ],
+      "result": "Documented build cache preparation and package declarations. The strict mypy runner stages Python sources under the importable package name and checks both packages, tests and itself."
+    }
+  ],
+  "decisions": [
+    "Use the opt-in manual ticket handoff used for issue 27 because revision 1 was approved as exact Markdown bytes. The reviewed examples continue to exercise the structured contract.",
+    "Use an isolated temporary name for mypy only. Direct mypy on the mapped directory rejects its hyphenated Python package name.",
+    "Prep the pytest wheel builder explicitly in local contributor instructions and the pytest CI job. The pinned CI uv also appears on PATH for subprocess wheel builds."
+  ],
+  "verification": [
+    {
+      "check": "V-001",
+      "result": "pass",
+      "evidence": "The packaging worker used a clean symlink-disabled checkout and ran editable installation, direct wheel build, sdist build and a rebuild from unpacked sdist with the original source moved away. Canonical SHA-256, names, IDs, 17 JSON schemas and 80 references matched the base inventory in all artifacts. Separate locked environments used the proper import origins. The canonical edit and restore affected new editable processes while wheels stayed frozen.",
+      "seconds": {
+        "editable": 1.34,
+        "directWheel": 1.09,
+        "sdist": 1.08,
+        "rebuiltWheel": 0.8
+      }
+    },
+    {
+      "check": "V-002",
+      "result": "pass",
+      "evidence": "Direct registry tests exercised unrelated schema sets, local and nested references and offline failures. The registry worker separately probed filesystem and ZIP resources with sockets denied and ran both APIs against all nine overlays.",
+      "registrySha256": "f913e73c31973a23a44ee1829ce73ba76b30021d0a6369b317931279b6c8a8ac"
+    },
+    {
+      "check": "V-003",
+      "result": "pass",
+      "evidence": "Inventory fault tests exercise both APIs and the CLI. The direct-wheel manual probe removed synthesis while invalid JSON was present in the ticket and made TicketContext raise if called. Both APIs and CLI reported only the missing schema. CLI status, next and graph succeeded. Restoring synthesis recovered validation to the ticket JSON failure."
+    },
+    {
+      "check": "V-004",
+      "result": "pass locally",
+      "evidence": "All four locked checks passed. Strict mypy failed with exit 1 and the expected assignment diagnostic for an unimported mapped Python module in a disposable copy. The CI file parses with all four check names, Ubuntu 26.04, a ten-minute timeout, uv 0.13.12 and pytest-only wheel priming. The integrator's empty local cache took 12.171 seconds for locked sync and 0.821 seconds to build an offline wheel afterward. The packaging worker independently measured 18.41 seconds and 0.85 seconds.",
+      "unverified": "Hosted Ubuntu 26.04 cold-cache execution and independent verification."
+    },
+    {
+      "check": "V-005 compatibility portion",
+      "result": "pass in implementation verification",
+      "evidence": "Base tests passed 370/370. Byte-for-byte baseline, implementation checkout and installed direct-wheel captures matched for nine stages, 43 structural failures, 13 semantic failures, eight planning-pin cases and one absent rendered plan. Each capture preserved CLI exit/stdout/stderr and both ordered API diagnostic tuples. The matrix preserved input bytes. Status, next, graph and usage also matched. Local fixture Git commits used frozen base inputs. Audit guard denied socket traffic, and Git transport was disabled.",
+      "baselineAndComparisonSha256": "720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5",
+      "baseInventorySha256": "47859af2772fd06839a7a18917f96b918bbc9242f5b5256213311e76823cea27",
+      "stageAndFaultCaptureCount": 154,
+      "wallSeconds": {
+        "basePytest": 41.868,
+        "baseComparison": 68.651,
+        "checkoutComparison": 88.796,
+        "installedDirectWheelComparison": 89.543
+      },
+      "unverified": "Fresh independent installed verification, including the full flow from clean inputs in each of the three install modes."
+    }
+  ],
+  "environment": "Fedora Linux 42 x86_64, CPython 3.14.10, uv 0.13.12",
+  "untestedPlatforms": [
+    "Hosted Ubuntu 26.04",
+    "Windows",
+    "macOS"
+  ],
+  "lockedChecks": [
+    {
+      "command": "uv run --locked ruff format --check .",
+      "result": "pass",
+      "output": "72 files already formatted",
+      "elapsedSeconds": 0.044,
+      "logSha256": "c8bf6766c984c3183f03aec09127576d5031ac761fe6102ae7ccc3f606827a4c"
+    },
+    {
+      "command": "uv run --locked ruff check .",
+      "result": "pass",
+      "output": "All checks passed!",
+      "elapsedSeconds": 0.042,
+      "logSha256": "f4c20a32bc3bceee0dbe8e8b9c36f4f46fe74e0740c897e59d7cd7e01f891ea4"
+    },
+    {
+      "command": "uv run --locked python scripts/check_types.py",
+      "result": "pass",
+      "output": "Success: no issues found in 27 source files",
+      "elapsedSeconds": 0.481,
+      "logSha256": "d1a149feda2cc631ac981f35cd29ce12b117c06b683be201985948235cc2acc0"
+    },
+    {
+      "command": "uv run --locked pytest",
+      "result": "pass",
+      "output": "401 passed in 53.36s",
+      "elapsedSeconds": 53.893,
+      "logSha256": "c5dbdbaf5823a939b0ac0e039e0b59c9929a162cae35b72257a1acc2be77bb13"
+    }
+  ],
+  "localEvidence": "Disposable files in /tmp/workflow-kit-base.MZCb06 and /tmp/workflow-kit31-packaging.pZ3fjz. The review brief records the reproduction from a clean clone.",
+  "pending": [
+    "Fresh independent V-005 for all three installation modes.",
+    "Hosted Ubuntu 26.04 cold-cache checks.",
+    "Three independent council reviewers and separate packaging and offline validation specialist approvals.",
+    "Independent synthesis and final classification using trusted base policy.",
+    "Prepared human review, linked pull request, current GitHub CI and the designated product owner's separate merge decision."
+  ]
+}

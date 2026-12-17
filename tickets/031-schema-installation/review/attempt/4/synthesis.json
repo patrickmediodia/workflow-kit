@@ -1,0 +1,201 @@
+{
+  "issue": 31,
+  "attempt": 4,
+  "role": "Independent synthesis",
+  "synthesizer": {
+    "session": "01a2817c-5b39-7c63-8864-a23918a05acb",
+    "turn": "01a2817c-60d2-7892-b131-8947986b0a3d",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "verifiedFrom": "Live session_meta and active turn_context",
+    "checkpointUtc": "2026-12-17T00:54:41.375472+00:00",
+    "elapsedSecondsAtCheckpoint": 139.396472,
+    "tokenCheckpointUtc": "2026-12-17T00:54:00.208Z",
+    "tokenUsageAtCheckpoint": {
+      "input_tokens": 374445,
+      "cached_input_tokens": 331294,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3397,
+      "reasoning_output_tokens": 33,
+      "total_tokens": 377842
+    },
+    "cost": "unavailable"
+  },
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "deltaBase": "0c812af5809507829348decced4b26a17c6b9b4f",
+  "reviewedHead": "be3ed1a94db24f18c097e060baca5b99badb6013",
+  "deltaSha256": "04713755f12d94c3d2ca7554ddbd1797327a22697e498423146fbb84427a5888",
+  "inputSha256": {
+    "plan.md": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "implement/attempt/4/summary.json": "04df6cd133607cae851f72ffcc479cfdbd6961544570e524e148257222fb87cc",
+    "implement/attempt/4/self-review.json": "3e3ea803182c825a429595f132a1fe8c56e16160e4f25b68b4b1f408b1c38e63",
+    "review/attempt/4/brief.md": "21d42f7c1aa516bbfaaa9f79830548f451f094f7965661a2d897b49c6eb194aa",
+    "review/attempt/3/synthesis.json": "9cc4e533d5e05f7653251581fc36dd05283c3ccc01536ec5c898f84305b92802",
+    "review/attempt/3/owner-decision.md": "55ac2b210a122e79703d35fe78d46661e0931fc1cf5addfe4ea02ab46ba0cee9",
+    "review/attempt/3/escalation.md": "ba74fcd454067a43838156611f4187f75acaf9db52847c40b7ecd1fa40fee792",
+    "review/attempt/3/specialist-offline-validation.json": "bfe6a4c047cfa0398a273b01e464b3046b30bd74964197d70e98b45da520fddc",
+    "review/attempt/3/specialist-packaging.json": "957180c17044c3c11cc9d1b38913c3a57789e90bc1c1201e0cf602fc786a1f0a"
+  },
+  "reports": [
+    {
+      "path": "council-a.json",
+      "role": "Independent council reviewer 1",
+      "session": "01a28028-ea16-7b72-b483-be8a18d6cbca",
+      "turns": [
+        "01a28028-ebd0-73d1-b85c-fff1821ec18b",
+        "01a28171-6cbc-7210-9653-32cc56d4eae6"
+      ],
+      "verdict": "changes requested",
+      "sha256": "97687ce23d98ebf5adf2dfe876b762e14b82d90d6182e8e65e131ac8e5804cb3"
+    },
+    {
+      "path": "council-c.json",
+      "role": "Independent council reviewer 3",
+      "session": "01a28173-da52-7db0-a133-43f8b6d8db8f",
+      "turns": [
+        "01a28173-dc7c-7302-a5d9-faedf0917542"
+      ],
+      "verdict": "changes requested",
+      "sha256": "4bdbffb4e1fab640f8564a3fc2e8a2cdf354c0d3b98c7108574e13dc2ab86b0c"
+    },
+    {
+      "path": "specialist-offline-validation.json",
+      "role": "Offline validation specialist",
+      "session": "01a28179-1b7a-7c10-a3d1-23019bba507e",
+      "turns": [
+        "01a28179-1e35-7a62-bb57-fd9c8fba1e6a"
+      ],
+      "verdict": "approved",
+      "sha256": "043a39903a2d7b9803350ad8dc61fdfb718bed95765ce78c4ac5f6bf2729d9d2"
+    },
+    {
+      "path": "specialist-packaging.json",
+      "role": "Packaging specialist",
+      "session": "01a28177-3414-79c3-9de1-3b05b697c148",
+      "turns": [
+        "01a28177-38de-7fd1-a42a-67c6b0f62d36"
+      ],
+      "verdict": "approved",
+      "sha256": "845b7297e8b5ec18e62c71dc014c53f3a2a91ff88a0f1d24eb03882134c24f65"
+    },
+    {
+      "path": "council-b.json",
+      "role": "Independent council reviewer 2",
+      "session": "01a28029-0e50-70a0-963a-870ef3fe33e7",
+      "turns": [
+        "01a28171-e4ab-7d32-b556-37e4809e3d9b"
+      ],
+      "verdict": "changes requested",
+      "sha256": "d6316f0015513b917765709072af3002630504637429366e13f3dae81e2548c4"
+    }
+  ],
+  "verdict": "changes requested",
+  "binding": [
+    "All five final reports identify the same plan, policy base, published revision and candidate. Compared ticket input hashes to the frozen files, including the shared brief and implementation summary. Verified five distinct reviewer sessions against session_meta and their reported turn_context records, including both Council A segments. All five used OpenAI gpt-6.2-sol high. Individual reports retain measured usage, time and gaps.",
+    "Input paths are relative to tickets/031-m325a-schema-installation at the candidate. Verified PR #33 follow-up 39550459ff625a5464200af2aa3a2f3f441e0611 has the candidate as parent and only 35 R100 moves to tickets/031-schema-installation plus directory-move.md. Source and frozen evidence are unchanged. This verdict applies to the reviewed delta."
+  ],
+  "decision": "The original three reproductions pass. Two additional confirmed defects in the changed URI behavior block AC-003. Council approvals 0/3. Specialist approvals 2/2 for their reviewed scopes. The automatic limit and the single manual authorization are exhausted. Escalate to the owner and keep the draft open with approvals pending.",
+  "checks": [
+    "Synthesis exported the two commits with git archive and used CPython 3.14.10 in the prepared implementation environment, loading each export via PYTHONPATH. The workflow import used a temporary package mapping. Ran python -m pytest -q tests/test_schema_registry.py tests/test_schema_installation.py on the candidate. All 81 passed. This is a focused source check.",
+    "Independently compared both URI cases below in both exports with socket creation, DNS and connections blocked. Replayed Council A’s copied workflow fixture through both APIs and Typer CliRunner. CLI here means in-process for that probe. Independent installed checks are attributed to reviewers.",
+    "The offline specialist reports the 15 new regression cases failed on the published implementation and passed on the candidate. The locked suite passed all 450 tests with uv 0.13.12 first on PATH. Locked Ruff formatting, lint and strict typing passed. These checks do not include the two newly confirmed cases."
+  ],
+  "previousFindings": [
+    {
+      "sources": [
+        "C1-A3-001",
+        "Council 2 F-001",
+        "C3-A3-001",
+        "OV3-001"
+      ],
+      "outcome": "fixed for reported examples",
+      "evidence": "test_uri_references_select_the_exact_local_resource, test_relative_ids_use_the_same_uri_resolution and test_unused_reference_does_not_fall_back_to_similar_id pass. Relative values//number#slot switched from the string neighbor to the integer for both keywords in my comparison. Empty base segments, absolute dotted paths, custom rootless bases, query distinctions, dynamic scope, static anchors and missing unused targets pass the focused suite."
+    },
+    {
+      "sources": [
+        "C3-A3-002"
+      ],
+      "outcome": "fixed",
+      "evidence": "test_interrupted_zip_member_read_precedes_ticket_reads passes. Both APIs report synthesis.schema.json#: cannot read schema file before ticket access. Installed checks confirm exit 1 and stderr without traceback, then recovery on retry."
+    },
+    {
+      "sources": [
+        "Council 2 F-002"
+      ],
+      "outcome": "fixed",
+      "evidence": "test_unavailable_zip_directory_precedes_ticket_reads passes for missing and invalid archives after import. Both APIs return workflow_kit_software_development/schemas/v1#: cannot access schema directory. Installed checks confirm clean CLI errors, readiness and recovery."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Retained attempt-3 symlink-disabled editable, wheel and sdist rebuild evidence. No build configuration, lockfile or canonical inventory changes. Packaging specialist confirms direct wheel inventory of 17 unchanged schemas and 80 references."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Retained attempt-3 editable edit and restore and old wheel isolation. No source mapping changes. Fresh three-mode verification remains pending."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "fail",
+      "evidence": "Both findings below reproduce in independent unrelated local sets. One rejects a resolvable reference and the other can silently select a different resource."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "The fixed v1 inventory and required fault controls pass, including recovery and preflight precedence. Council A demonstrates a false installation error in a modified valid schema. This is a conditional impact of the AC-003 defect outside the unchanged 17-file inventory."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "The unchanged #27 scenarios and readiness controls pass. The implementation handoff reports 166 guarded observations matching the trusted digest 720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5. The modified schema reproduction does change draft results. No canonical #27 regression demonstrated."
+    }
+  ],
+  "findings": [
+    {
+      "sources": [
+        "C1-A4-001"
+      ],
+      "criteria": [
+        "AC-003"
+      ],
+      "conditionalImpact": [
+        "AC-004",
+        "AC-005"
+      ],
+      "disposition": "confirmed, blocking",
+      "location": "src/workflow_kit/schema_registry.py:352-359, 557-573",
+      "title": "Mixed-case scheme rejects a valid local target",
+      "reproduction": "Use Draft 2020-12 root https://schemas.example.invalid/r and two resources with dynamic anchor slot, integer at https://schemas.example.invalid/values//number and string at https://schemas.example.invalid/values/number. With separate or embedded resources, use $ref and $dynamicRef to HtTpS://schemas.example.invalid/values//number#slot. The published version accepts 1 and rejects \"1\". The candidate reports unresolved schema reference at preflight. Lowercase https succeeds on both. The splitter retains the raw scheme for exact lookup.",
+      "workflowImpact": "In a private synthesis.schema.json add a $defs target with lowercase sibling ID values//item and dynamic anchor caseProbe and a $defs/caseProbe/$ref with the equivalent absolute HtTpS spelling and #caseProbe. Both APIs and CLI pass a draft on the published revision. Candidate APIs and CLI report synthesis.schema.json#/$defs/caseProbe/$ref: unresolved schema reference and the CLI exits 1 with empty stdout.",
+      "requiredOutcome": "Honor equivalent scheme spelling throughout local resolution while preserving path segments and fragment identity."
+    },
+    {
+      "sources": [
+        "C2-A4-001",
+        "C3-A4-001"
+      ],
+      "criteria": [
+        "AC-003"
+      ],
+      "disposition": "confirmed, blocking",
+      "location": "src/workflow_kit/schema_registry.py:557-573, 585-588, 634-638",
+      "title": "Empty authority can select the named-authority neighbor",
+      "reproduction": "Use Draft 2020-12 root file://remote.invalid/root and integer file:///shared/number and string file://remote.invalid/shared/number, both with dynamic anchor slot. Use $ref then $dynamicRef to file:///shared/number#slot and ///shared/number#slot. With separate resources preflight succeeds but both revisions reject 1 and accept \"1\". With both resources embedded in $defs, the absolute case fails preflight on both revisions. The relative case correctly selects integer on the published revision and newly fails preflight on the candidate. These are local identifiers only.",
+      "requiredOutcome": "Carry the same URI identity through discovery, preflight and evaluation. The candidate preserves the empty authority lexically but the downstream join can reintroduce the parent authority."
+    }
+  ],
+  "dissent": [
+    "Both specialists approved the scoped fixes. Their passing cases and the new failures can coexist. Council B and C identify the same authority issue. The independent application-level tests confirm Council C’s dependency trace. Council A alone raised the scheme regression and marked AC-004 and AC-005 failed as well. I confirm that behavior on its modified package and count the blocker under reusable local resolution. The approved compatibility baseline and fixed inventory pass their tested cases. A broader requirement for equivalent modified inventories would also fail AC-004 and AC-005. No interpretation resolves AC-003."
+  ],
+  "nextSteps": [
+    "Owner may authorize another bounded correction covering both findings with paired regressions and fresh review, defer with the PR in draft, or reopen planning for any scope change. No further automatic rework or reclassification is authorized.",
+    "Before approval refresh affected verdicts and checks, complete independent V-005 across all three install modes, hosted cold-cache Ubuntu 26.04 CI, independent full-change classification under trusted policy, separate review artifact and designated human merge decision."
+  ]
+}

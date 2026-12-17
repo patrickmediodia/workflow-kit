@@ -7,9 +7,9 @@ import re
 import subprocess
 from typing import Any
 
-from workflow_kit.ticket_schemas import JsonError
+from workflow_kit.schema_registry import JsonError
+from workflow_kit.schema_registry import strict_json
 from workflow_kit.ticket_schemas import schema_diagnostics
-from workflow_kit.ticket_schemas import strict_json
 
 
 class GitInputError(ValueError):

@@ -1,0 +1,51 @@
+{
+  "issue": 31,
+  "attempt": 1,
+  "planRevision": 1,
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "reviewedHead": "The implementation tree committed with this record.",
+  "reviewer": "Implementation integration worker, openai gpt-6.2-sol medium",
+  "verdict": "ready for independent review",
+  "openImplementationFindings": [],
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass in implementation verification",
+      "evidence": "Clean symlink-disabled editable, direct wheel and unpacked sdist paths contain the canonical inventory. The source has only the documented schema files."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass in implementation verification",
+      "evidence": "Canonical edits and restoration change new editable processes. Installed wheels retain original bytes and outcomes in environments outside the source."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass in implementation verification",
+      "evidence": "Unrelated registry, offline reference and fragment tests, required format, strict number and JSON Pointer checks pass."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass in implementation verification",
+      "evidence": "Fault injection and invalid ticket alongside missing synthesis cover package-first rejection. Both API entry points return sorted deduplicated results. Removing and restoring the file reproduces failure and recovery without a traceback."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass in implementation verification",
+      "evidence": "Golden comparisons match #27 results, including live, retained and planning-pin cases. CLI status, next and graph match and work with the damaged wheel. Locked pytest exercises the installed wheel through plan edit and retry."
+    }
+  ],
+  "scope": "The diff preserves #25 schema bytes, existing ticket and history paths, the uv lock, the CLI entry point and publication boundaries.",
+  "reruns": [
+    "An initial comparison overlapped registry edits. Restarted after the registry was ready, then repeated against the final direct-wheel installation.",
+    "A provisional local cold-copy test run lacked the docs and examples needed by fixture materialization. The locked checks were rerun in the complete checkout.",
+    "The first provisional pytest wrapper resolved an older uv in the wheel subprocess. Repeated with uv 0.13.12 on PATH for the parent and subprocess.",
+    "Reran the four locked checks for the final integrated test input."
+  ],
+  "gaps": [
+    "Fresh independent V-005 for all three installation modes.",
+    "Hosted Ubuntu 26.04 cold-cache checks.",
+    "Three independent council reviewers and separate packaging and offline validation specialist approvals.",
+    "Independent synthesis and final classification using trusted base policy.",
+    "Prepared human review, linked pull request, current GitHub CI and the designated product owner's separate merge decision."
+  ]
+}

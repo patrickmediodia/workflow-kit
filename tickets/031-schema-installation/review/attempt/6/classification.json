@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "031-schema-installation",
+    "stage": "review",
+    "attempt": 6,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "567d3df0560c9be0cd7452a90079038c5cc0a152",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/6/summary.json",
+        "commit": "9462d550c7b224e173c206ec5d22cb44647f79bd"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/6/brief.md",
+        "commit": "9462d550c7b224e173c206ec5d22cb44647f79bd"
+      }
+    }
+  },
+  "classifier": {
+    "id": "01a283ad-a559-73e0-9d84-175d597dc313",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low"
+  },
+  "baseCommit": "ac310bfd1b976bf5c64672bb23585b602c56d7e3",
+  "headCommit": "567d3df0560c9be0cd7452a90079038c5cc0a152",
+  "approvedProfile": "elevated",
+  "assessedProfile": "elevated",
+  "route": "council",
+  "outcome": "classified",
+  "rationale": "Elevated governs. Changing the distribution backend and package layout, preflighting every v1 schema before ticket reads, and changing how the required CI jobs run has operational impact across all v1 validators and installation modes. A damaged installation can reject both validation entry points. Healthy behavior, published contracts, Git-pinned historical evidence, and readiness were verified. The change has no release, irreversible migration, permission or merge-authority change. Revert the backend, package mapping, registry and CI integration together through review, resync and recheck installation. If a later change depends on this one, revert that dependent change first. Keep the last known-good distribution artifacts. The owner-directed ticket directory move is limited to #31 and records the immutable pre-move tree for historical paths. Trusted base policy controls and the proposed contributor check adjustments do not change that policy. The approved plan's full checks, council, separate specialists, synthesis, independent V-005 and human decision therefore remain required. Frozen source tree 3e70c05baa097ef12ea9ea7456c5979cca1c892d. Full base-to-head diff SHA-256 149602e85642973508360b8042704394450528a82b6ea322074b9d90995aacc4 (git diff --no-ext-diff --no-renames --full-index --binary BASE HEAD).",
+  "requiredWork": [
+    "Approved plan revision 1 and owner-authorized bounded attempt 6 are recorded. The automatic retry allowance was exhausted at attempt 3. Escalate any new blocker or rework to the owner.",
+    "Implementation self-review, four source CI jobs and the independent V-005 suite passed on the frozen source. Hosted run 50033773644 checked a merge tree identical to the frozen source tree. V-005 passed in editable, direct-wheel and sdist-rebuilt-wheel modes with locked dependencies and offline guards.",
+    "All three council reviewers and both separately required specialists approved the same frozen source. Independent synthesis found no open finding or dissent. The attempt 5 public diagnostic issue was independently reproduced and resolved; all five acceptance criteria passed.",
+    "The initial V-005 driver reached the end of all three installed runs and exited at the final Git-clean assertion because of a zero-byte untracked PanGPA.log. The verifier preserved the incidental file, independently matched all 382 tracked bytes and modes to Git, and confirmed clean index and worktree with untracked paths included.",
+    "A separate worker prepares the human review artifact from verified synthesis. Publish evidence via the draft and verify its current hosted CI. Compare any advanced head and base to the frozen source before reusing classification and approvals.",
+    "Obtain the designated human's separate merge decision for current evidence in the desktop handoff. Deployment is outside this change."
+  ],
+  "gaps": [
+    "Current hosted checks on the eventual evidence-only PR head remain to be confirmed after publication.",
+    "Separate human review artifact and designated human merge decision remain pending."
+  ],
+  "policy": [
+    {
+      "scope": "repository",
+      "path": "AGENTS.md",
+      "commit": "ac310bfd1b976bf5c64672bb23585b602c56d7e3"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/workflow.md",
+      "commit": "ac310bfd1b976bf5c64672bb23585b602c56d7e3"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan-approval.md",
+      "commit": "567d3df0560c9be0cd7452a90079038c5cc0a152"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/6/authorization.md",
+      "commit": "9462d550c7b224e173c206ec5d22cb44647f79bd"
+    }
+  ],
+  "reviewEvidence": [
+    {
+      "scope": "ticket",
+      "path": "review/attempt/5/synthesis.json",
+      "commit": "567d3df0560c9be0cd7452a90079038c5cc0a152"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/6/self-review.json",
+      "commit": "9462d550c7b224e173c206ec5d22cb44647f79bd"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/6/synthesis.json",
+      "sha256": "65ffb4b538ef34ceb3f88f66a73fdaa17c88ac0d06361a83b8a921bd29793c10"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/6/v005-verification.json",
+      "sha256": "b0bed1e95606990174f08fc85c9abb2357c33907459f04a86ab1c39558e3de21"
+    }
+  ],
+  "metrics": {
+    "elapsedSeconds": 132.495,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

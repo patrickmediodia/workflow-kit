@@ -1,0 +1,205 @@
+{
+  "issue": 31,
+  "attempt": 4,
+  "role": "Independent council reviewer 1",
+  "reviewer": {
+    "session": "01a28028-ea16-7b72-b483-be8a18d6cbca",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verifiedFrom": "Live rollout session_meta and original and resumed turn_context for this reviewer session.",
+    "metrics": {
+      "segments": [
+        {
+          "turn": "01a28028-ebd0-73d1-b85c-fff1821ec18b",
+          "startedUtc": "2026-12-16T18:41:35.774Z",
+          "checkpointUtc": "2026-12-16T18:45:05.555Z",
+          "elapsedSecondsAtTokenCheckpoint": 209.781,
+          "reportedCumulativeSessionTokenUsage": {
+            "input_tokens": 1308565,
+            "cached_input_tokens": 1255511,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 7998,
+            "reasoning_output_tokens": 1730,
+            "total_tokens": 1316563
+          }
+        },
+        {
+          "turn": "01a28171-6cbc-7210-9653-32cc56d4eae6",
+          "startedUtc": "2026-12-17T00:40:25.558Z",
+          "checkpointUtc": "2026-12-17T00:41:31.096Z",
+          "elapsedSecondsAtTokenCheckpoint": 65.538,
+          "reportedCumulativeSessionTokenUsage": {
+            "input_tokens": 1998793,
+            "cached_input_tokens": 1878219,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 10055,
+            "reasoning_output_tokens": 2189,
+            "total_tokens": 2008848
+          }
+        }
+      ],
+      "elapsedSeconds": "unavailable at final completion",
+      "tokenAccounting": "Each checkpoint gives the reported cumulative session totals. Do not sum cumulative totals across segments. Elapsed checkpoints exclude the break between the two turns.",
+      "cost": "unavailable"
+    }
+  },
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "deltaBase": "0c812af5809507829348decced4b26a17c6b9b4f",
+  "reviewedHead": "be3ed1a94db24f18c097e060baca5b99badb6013",
+  "frozenDeltaSha256": "04713755f12d94c3d2ca7554ddbd1797327a22697e498423146fbb84427a5888",
+  "binding": "Reviewed the exact brief-introducing detached commit, its frozen published-head delta, the trusted base policy, approved plan and exact plan approval and manual rework records. Independently reviewed the three changed behaviors, retained permitted prior scope evidence and kept this report private.",
+  "inputSha256": {
+    "plan.md": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "implement/attempt/4/summary.json": "04df6cd133607cae851f72ffcc479cfdbd6961544570e524e148257222fb87cc",
+    "implement/attempt/4/self-review.json": "3e3ea803182c825a429595f132a1fe8c56e16160e4f25b68b4b1f408b1c38e63",
+    "review/attempt/4/brief.md": "21d42f7c1aa516bbfaaa9f79830548f451f094f7965661a2d897b49c6eb194aa",
+    "review/attempt/3/synthesis.json": "9cc4e533d5e05f7653251581fc36dd05283c3ccc01536ec5c898f84305b92802",
+    "review/attempt/3/owner-decision.md": "55ac2b210a122e79703d35fe78d46661e0931fc1cf5addfe4ea02ab46ba0cee9",
+    "review/attempt/3/escalation.md": "ba74fcd454067a43838156611f4187f75acaf9db52847c40b7ecd1fa40fee792"
+  },
+  "verdict": "changes requested",
+  "criteria": {
+    "AC-001": {
+      "outcome": "pass",
+      "evidence": "Attempt 3 council synthesis passes symlink-disabled editable, direct-wheel and sdist-rebuilt wheel inventory checks. No canonical schemas, build configuration, dependency lock or package-data mapping changed in the frozen delta. Current full tests also exercised locked wheel build, install and use.",
+      "reproduction": "Compare git diff --name-status between deltaBase and reviewedHead under pyproject.toml, uv.lock and workflows/software-development/schemas. Compare attempt 3 synthesis AC-001 and the attempt 4 direct wheel evidence.",
+      "gaps": "The full refreshed symlink-disabled editable, wheel and sdist matrix remains separate V-005."
+    },
+    "AC-002": {
+      "outcome": "pass",
+      "evidence": "Attempt 3 council synthesis attests editable schema modification and restoration plus wheel source independence. Editable-resource mapping and canonical schema bytes are identical across the frozen delta.",
+      "reproduction": "Inspect the same empty path-limited delta and verify prior synthesis AC-002. The candidate tests additionally pass private package fault and restoration controls.",
+      "gaps": "The original editable edit-and-restore and prior-wheel independence experiment was reused within unchanged scope."
+    },
+    "AC-003": {
+      "outcome": "fail",
+      "evidence": "The committed matrix resolves empty segments in the reference path and base, absolute dot segments, a custom rootless scheme with an empty query, and a new authority for both keywords. Relative embedded IDs, local formats, escaped pointers, strict numbers, dynamic caller selection and static anchor controls also passed. A mixed-case HTTPS scheme newly rejects an otherwise valid reference to the exact same local double-slash target.",
+      "reproduction": "Run uri-exact.py with the locked editable Python in both frozen clones. For both keywords, a lower-case ID with an integer anchor at https://schemas.example.invalid/values//number accepts 1 and rejects \"1\" at the published head for either scheme spelling in the ref. The candidate gives unresolved schema reference for HtTpS on both values and passes the lowercase control.",
+      "gaps": "Committed URI cases do not cover scheme spelling equivalence. See C1-A4-001."
+    },
+    "AC-004": {
+      "outcome": "fail",
+      "evidence": "The exact absent target now fails before ticket reads for both keywords. The interrupted ZIP member and missing or unreadable archive correctly diagnose the schema basename or the package-relative directory, with retry on restoration. A valid unused mixed-case reference newly causes the same missing-target diagnostic and blocks complete preflight.",
+      "reproduction": "Run the committed three preflight regressions, then uri-missing.py, zip-cli.py and uri-exact.py. The guarded fixture probes prove preflight order and stable relative diagnostics. In uri-exact.py both APIs succeed at the published head but report synthesis.schema.json#/$defs/caseProbe/$ref: unresolved schema reference at the candidate.",
+      "gaps": "No full independent V-005 replay. The narrow false failure is reproducible with all local targets installed."
+    },
+    "AC-005": {
+      "outcome": "fail",
+      "evidence": "The frozen healthy package passes the full suite, including the validation matrix and installed edit/retry. Actual editable executable tests return exit 1 with the expected stderr for ZIP faults and keep status, next and graph output byte-identical. Equivalent scheme spelling can turn a valid draft into exit 1 without a missing resource.",
+      "reproduction": "Run uri-exact.py. The workflow CLI command through CliRunner returns (0, empty stdout, empty stderr) for the lower-case target and mixed-case reference on the published head. The candidate returns (1, empty stdout, unresolved-schema-reference stderr). The ZIP probes check both APIs, exact CLI results, readiness and unchanged draft bytes.",
+      "gaps": "The full independent installed golden comparison, cross-artifact package recovery and hosted cold-cache CI remain pending."
+    }
+  },
+  "fixes": [
+    {
+      "priorSources": [
+        "C1-A3-001",
+        "Council 2 F-001",
+        "C3-A3-001",
+        "OV3-001"
+      ],
+      "criteria": [
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ],
+      "outcome": "original reproductions corrected; regression blocks approval",
+      "testMapping": [
+        "test_uri_references_select_the_exact_local_resource (ten cases) tests valid and invalid records for both reference keywords against distinct local IDs. It tests empty segments in the reference and base, absolute dotted paths, a custom rootless scheme, authority selection and empty/absent queries.",
+        "test_relative_ids_use_the_same_uri_resolution tests selection against a relative embedded ID with a dot segment and double slash.",
+        "test_unused_reference_does_not_fall_back_to_similar_id tests both public APIs and the CLI for stable rejection of an unused reference when a similar single-slash target is installed, preflight before any draft reads and recovery. uri-missing.py adds the same case for the other reference keyword.",
+        "test_dynamic_reference_uses_local_scope and test_dynamic_override_keeps_its_own_lexical_base pass caller-selected validation. test_static_reference_to_dynamic_anchor verifies exact anchor selection even with the same caller anchor and a percent-sensitive pointer."
+      ],
+      "redGreen": "All 12 new cases in this group fail on the exact published source and pass on the candidate with identical candidate-authored test files. Separate scheme spelling probe passes on the published head and fails on the candidate."
+    },
+    {
+      "priorSources": [
+        "C3-A3-002"
+      ],
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "outcome": "corrected",
+      "testMapping": [
+        "test_interrupted_zip_member_read_precedes_ticket_reads interrupts the synthesis bytes after a successful ZIP open and local header read. Both APIs and the CLI command report synthesis.schema.json#: cannot read schema file before opening the draft; the APIs succeed after restoring reads.",
+        "zip-cli.py independently checks the real editable executable from outside the source checkout twice, byte-identical readiness commands, both APIs recovering in the same process and the distinct malformed JSON control."
+      ],
+      "redGreen": "The committed test fails with EOFError at the published revision and passes on the candidate."
+    },
+    {
+      "priorSources": [
+        "Council 2 F-002"
+      ],
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "outcome": "corrected",
+      "testMapping": [
+        "test_unavailable_zip_directory_precedes_ticket_reads has separate archive disappearance and invalid ZIP cases after obtaining the resource reader. Both APIs and CLI report workflow_kit_software_development/schemas/v1#: cannot access schema directory before reading the draft and APIs recover within the process.",
+        "zip-cli.py checks the exact real executable outputs twice, unchanged status, next and graph, and both APIs after restoration without resetting their cache."
+      ],
+      "redGreen": "Both committed cases fail on the published revision with an unhandled FileNotFoundError or BadZipFile, respectively. Both pass on the candidate."
+    }
+  ],
+  "findings": [
+    {
+      "id": "C1-A4-001",
+      "priority": "blocking",
+      "location": "src/workflow_kit/schema_registry.py:352-359",
+      "criteria": [
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ],
+      "title": "Mixed-case URI schemes make valid local references fail preflight",
+      "explanation": "The new parsing code replaces the parsed lowercase scheme with the raw spelling and uses it for exact registry lookup. URI schemes are case-insensitive. The previous fragmented absolute reference path accepted the equivalent spelling. The failure is within the changed exact-reference behavior and also makes a healthy draft appear to have broken installation data when its package contains the valid unused reference.",
+      "reproduction": "Use one private Draft 2020-12 resource with ID https://schemas.example.invalid/r. Register integer anchor slot at https://schemas.example.invalid/values//number and a string neighbor at https://schemas.example.invalid/values/number. Set the root keyword to HtTpS://schemas.example.invalid/values//number#slot and exercise both $ref and $dynamicRef. The baseline preflight succeeds and validates 1 while rejecting \"1\". The candidate rejects the set at preflight for both keywords. Use the identical URI with lowercase https as a candidate control. Add the analogous unused definition and absolute target to a disposable copy of the workflow package to reproduce the false installation diagnostic through both APIs and the CLI. Socket calls are guarded.",
+      "requiredOutcome": "Use equivalent URI scheme spelling consistently through registration, preflight and evaluation. Add a pre-fix failing regression for both keywords while retaining distinct empty path segments and exact anchor selection.",
+      "normativeSource": "https://www.rfc-editor.org/rfc/rfc3986.html#section-3.1",
+      "evidence": [
+        "uri-exact.py",
+        "uri-baseline.log",
+        "uri-source.log"
+      ]
+    }
+  ],
+  "checks": [
+    "Private detached clones at the published head and candidate. Confirmed baseline schema_registry.py and workflow contracts imports point into the baseline clone. Kept candidate regression tests identical in both clones.",
+    "Linux x86_64, CPython 3.14.10, uv 0.13.12, prepared lock cache with UV_OFFLINE=1. uv sync --locked --python 3.14 passed in both clones.",
+    "Git diff --check passed against the trusted policy base and published head. Tracked canonical schema bytes, pyproject.toml, uv.lock and mapping paths did not change.",
+    "Ruff format check and lint passed. Strict type check passed for 27 files. Focused registry, installation and ticket-validation suite passed 95 tests in 19.47 s. Full pytest passed 450 in 57.18 s.",
+    "Initial full run inherited uv 0.13.6 on PATH for the nested wheel-build subprocess, which could not resolve the backend from the prepared offline cache. Put uv 0.13.12 on PATH and reran the entire full suite successfully.",
+    "All 15 candidate regression cases failed on the published baseline and passed on the candidate. URI and ZIP custom probes used the same offline locked candidate environment."
+  ],
+  "gaps": [
+    "Renewed independent full V-005 and hosted Ubuntu 26.04 cold-cache CI are separate pending checks.",
+    "The committed new URI test matrix leaves scheme-case compatibility uncovered and the custom red/green comparison identifies a regression.",
+    "Further rework depends on the owner decision under the approved single manual attempt. Fresh applicable specialist verdicts and synthesis, final classification, human review artifact and separate merge approval remain their own steps."
+  ],
+  "localEvidence": {
+    "directory": "/tmp/wk31-a4-council1.1te986",
+    "sha256": {
+      "format.log": "23a3bc5c9e3797a6ac9cb556929633bb0fc18b35f6dbd99fec30d282a4b7bde0",
+      "lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "types.log": "843649a0230c7553c8b57e66c604afb1635f102a7f73c9dd914713d9f01fff0f",
+      "pytest-locked-uv.log": "6d97b5f3f52ee350d01c0658436df0b2dc08af056b3f62292328b1e19aeb6c79",
+      "focused.log": "88d018107b8370d3006cb6c52a79bfb6a47808b1c4efab0044bc107393ca66e3",
+      "baseline-red.log": "bd4fff39768499eaedfb275066c2eb87416970f37ea87b8cbbe7ab577f4f613e",
+      "candidate-green.log": "aeb4c034f564c9a9cdb5b2e5c46cf9fd226235fd74c12cc999854c894dfe533e",
+      "uri-exact.py": "d025bdb3704c073c7425c6d83f637f9b2e67b6491d99c4e32a8777c3ad15e5b0",
+      "uri-baseline.log": "cc471ad51ba92841ce83fb162d2ebd670f89f30e9050ffa30b50d1bcaeedf487",
+      "uri-source.log": "c80884e93f7e46cee212829ac236f55917663bb8749b6afc11251ad60d77196b",
+      "uri-missing.py": "74f6b5695c0d0359b6fb1a5b9a34784a68c2779879ff4b5f46df913eb0cd530a",
+      "uri-missing.log": "716f7f8ed925b2e4369e8e419cfc32df4d6545926198e0a35823db8e0749aa50",
+      "zip-cli.py": "c4a5edf74a1bffa0d28454816a89167e8806035dcff4953714c904a137ffc5c8",
+      "probe/sitecustomize.py": "61d2ba29646077ff635e2cbfe4993a7aa214a3301fbc28ffa781cdcc9cb7b7dd",
+      "zip-cli-final.log": "9fce5db721ee05576fc1926f38393178b38399442d9cda2fbbc0229c6321696f"
+    }
+  }
+}

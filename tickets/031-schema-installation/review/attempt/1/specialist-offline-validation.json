@@ -1,0 +1,149 @@
+{
+  "issue": 31,
+  "attempt": 1,
+  "role": "Offline validation specialist",
+  "scope": "AC-003, AC-004 and AC-005 on the frozen candidate. Offline resolution, installation preflight, diagnostics and backward compatibility.",
+  "baseCommit": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "reviewedCommit": "b56d5158d815dcc09a6b1e8e0fd153217702c651",
+  "planRevision": 1,
+  "planPath": "tickets/031-m325a-schema-installation/plan.md",
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "verdict": "changes requested",
+  "settings": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "session": "01a27eef-9a95-7682-93f4-974cdc1c50c5",
+    "verification": "Provider and session verified in this worker's session_meta. Model and effort verified in this worker's turn_context."
+  },
+  "elapsedSecondsAtReport": 350.58,
+  "reportedTokenUsageAtCheckpoint": {
+    "input_tokens": 1047754,
+    "cached_input_tokens": 988908,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 11974,
+    "reasoning_output_tokens": 3932,
+    "total_tokens": 1059728
+  },
+  "cost": "unavailable",
+  "environment": {
+    "reviewDirectory": "/tmp/wk31-review-offline.sKactw7r",
+    "python": "CPython 3.14.10",
+    "uv": "0.13.12",
+    "jsonschema": "4.26.0",
+    "referencing": "0.37.0",
+    "setup": "Two private detached full clones with separately synced locked editable environments. Used the primed cache for offline dependency setup.",
+    "offlineGuards": "Python audit hooks denied all socket events in independent probes and CLI subprocesses. Git transport was disabled with GIT_ALLOW_PROTOCOL set to an empty value. The focused tests also exercised their own socket guards."
+  },
+  "criteria": [
+    {
+      "id": "AC-003",
+      "outcome": "fail",
+      "evidence": [
+        "Standalone schema use imported no ticket or software-development module. A nested ID redirected to a sibling resource, an encoded pointer found its schema, and escaped instance pointers located URI and date-time errors.",
+        "The registry rejected unused external and missing local targets and a boolean example value outside a schema position before validation. Socket access remained denied.",
+        "Invalid UTF-8, malformed JSON, nonfinite values and duplicate keys were reported with useful locations. Ordinary exact fractions and integral exponent forms were preserved. F-001 reproduces failures of schema arithmetic on otherwise valid exact numbers.",
+        {
+          "path": "/tmp/wk31-review-offline.sKactw7r/registry.log",
+          "sha256": "0ebb894b7c9df7f94324e95e49438fbdc36798bcdc3c01651129ed2f7dad66d6"
+        }
+      ],
+      "reproduction": "From the private review directory run GIT_ALLOW_PROTOCOL= candidate/.venv/bin/python probe_registry.py.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "outcome": "fail",
+      "evidence": [
+        "The focused installation tests cover missing, extra, duplicate and unreadable resources, decoding, dialect, schema, ID, reference and format faults. Both APIs and repeat CLI diagnostics matched while ticket file reads were guarded.",
+        "In a separate real-process test, missing synthesis in a package on disk produced only synthesis.schema.json#: missing schema file for both APIs and the CLI against an invalid ticket. The APIs had an additional audit guard for ticket file access.",
+        "One unreadable synthesized schema in an otherwise importable ZIP package instead raised from both APIs. The real CLI emitted a traceback with private filesystem paths. F-002 covers two archive failure mechanisms.",
+        {
+          "path": "/tmp/wk31-review-offline.sKactw7r/corrupt-deflate.log",
+          "sha256": "dc578a64e0447755967ef133a1413915b732d0c64b5b5b71e6b335c317512c61"
+        },
+        {
+          "path": "/tmp/wk31-review-offline.sKactw7r/package.log",
+          "sha256": "fe5ad7c5ecb177ac585723ba86b9a3780826bfc6698ce0aef6394ae46a098b0c"
+        }
+      ],
+      "reproduction": "From the private review directory run candidate/.venv/bin/python probe_corrupt_deflate.py and candidate/.venv/bin/python probe_package.py.",
+      "gaps": []
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": [
+        "Byte-identical base and candidate captures for live draft, publication and rename, review retry with retained history, removed retained plan, absent unpinned active plan, and independent schema and workflow version probes. The trusted base fixture materializer created actual local Git commit pins. Both APIs and CLI exit/stdout/stderr matched. Every probe compared file bytes including Git storage before and after validation.",
+        "The unpinned plan passed planning validation and full validation reported plan.md as required. A healthy retry with schemaVersion 1 and workflowVersion 3 passed. Changing schemaVersion to 700 failed at the expected pointer, while workflowVersion 700 alone produced the same silent success as the base.",
+        "CLI status, next, graph and usage matched the base. Healthy, missing-schema and unreadable-schema package variants produced identical readiness outputs. Focused installed-wheel validation covered plan edit, retry and removing and restoring retained history.",
+        {
+          "path": "/tmp/wk31-review-offline.sKactw7r/base-compat.json",
+          "sha256": "785650bee5641332626d078c7d332726f4b7f27c81d2033cd9c9def09f49944a"
+        },
+        {
+          "path": "/tmp/wk31-review-offline.sKactw7r/candidate-compat.json",
+          "sha256": "785650bee5641332626d078c7d332726f4b7f27c81d2033cd9c9def09f49944a"
+        },
+        {
+          "path": "/tmp/wk31-review-offline.sKactw7r/targeted-pytest.log",
+          "sha256": "ba8f91b53e74e9e735865c012891a6755c80a0cdae2cd7771932a0e57b42c7b9"
+        }
+      ],
+      "reproduction": "From a fresh private review directory, place the base and candidate clones and locked environments at base/ and candidate/. Copy guard/sitecustomize.py and probe_compat.py, then run PYTHONPATH=\"$PWD/guard\" GIT_ALLOW_PROTOCOL= base/.venv/bin/python probe_compat.py base > base-compat.json and the corresponding candidate command with mode candidate. Compare with cmp base-compat.json candidate-compat.json. Run the package probes above for damaged-package readiness.",
+      "gaps": [
+        "Representative independent base comparison. Final combined installed verification V-005 belongs to the designated independent verifier."
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "severity": "medium",
+      "criterion": "AC-003",
+      "title": "Decimal multipleOf validation raises for finite, exactly decoded numbers",
+      "location": "src/workflow_kit/schema_registry.py:423",
+      "details": "An unrelated Draft 2020-12 schema with multipleOf 0.1 loads cleanly. Checking exact decoded 10000000000000000000000000000 and 10000000000000000000000000000.1 raises decimal.InvalidOperation with DivisionImpossible. Both values are exact multiples and should pass. Checking 10000000000000000000000000000.01 raises the same exception instead of returning a multipleOf diagnostic. The decoder accepts these 29-digit finite values within its supported bounds. The validator's Decimal remainder depends on active decimal context precision. A native float 0.3 also raises TypeError with the Decimal schema divisor. Current v1 schemas do not use multipleOf.",
+      "reproduction": "Run probe_registry.py, or load a widget.schema.json containing the correct Draft 2020-12 dialect, expected ID and multipleOf 0.1. Pass strict_json(b'10000000000000000000000000000.1') to check().",
+      "expected": "Return exact validation results for supported JSON numbers. Cover valid and invalid multiples that exceed the default decimal context's precision.",
+      "evidence": {
+        "path": "/tmp/wk31-review-offline.sKactw7r/registry.log",
+        "sha256": "0ebb894b7c9df7f94324e95e49438fbdc36798bcdc3c01651129ed2f7dad66d6"
+      }
+    },
+    {
+      "id": "F-002",
+      "severity": "medium",
+      "criterion": "AC-004",
+      "title": "Unreadable ZIP resources escape schema installation preflight",
+      "location": "src/workflow_kit/schema_registry.py:189",
+      "details": "A ZIP-imported workflow package with one corrupt deflate stream for synthesis.schema.json leaves imports and the other 16 schemas working. Path.read_bytes raises zlib.error and _read_schema lets it propagate past both APIs. workflow validate exits 1 with a rich traceback and machine paths. A separate unsupported-compression probe raises NotImplementedError through the same path. The same faults were reproduced with a direct ZIP Traversable and/or the CLI's real importlib.resources path. The test uses disposable archives.",
+      "reproduction": "Run candidate/.venv/bin/python probe_corrupt_deflate.py. The script makes a normally deflated package and changes only the first compression byte in synthesis.schema.json to an invalid deflate block type. It imports the package from the ZIP in actual CLI/API processes. probe_package.py demonstrates the unsupported-compression variant.",
+      "expected": "Return one sorted resource-relative installation diagnostic for the unreadable schema, without ticket reads, traceback or machine paths.",
+      "evidence": {
+        "path": "/tmp/wk31-review-offline.sKactw7r/corrupt-deflate.log",
+        "sha256": "dc578a64e0447755967ef133a1413915b732d0c64b5b5b71e6b335c317512c61"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "command": "uv run --offline --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py tests/test_validation_matrix.py",
+      "result": "106 passed in 29.72s",
+      "evidence": {
+        "path": "/tmp/wk31-review-offline.sKactw7r/targeted-pytest.log",
+        "sha256": "ba8f91b53e74e9e735865c012891a6755c80a0cdae2cd7771932a0e57b42c7b9"
+      }
+    },
+    {
+      "command": "cmp base-compat.json candidate-compat.json",
+      "result": "Byte-identical capture",
+      "sha256": "785650bee5641332626d078c7d332726f4b7f27c81d2033cd9c9def09f49944a"
+    }
+  ],
+  "gaps": [
+    "AC-001 and AC-002 were outside specialist scope. Routine focused wheel tests and ZIP resource probes do not establish distribution equivalence.",
+    "Independent V-005 across editable, direct wheel and source-distribution rebuilt wheel remains separate.",
+    "Hosted Ubuntu 26.04 cold-cache execution was outside scope."
+  ]
+}

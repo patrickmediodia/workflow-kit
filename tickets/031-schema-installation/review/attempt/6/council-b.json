@@ -1,0 +1,159 @@
+{
+  "issue": 31,
+  "pullRequest": 33,
+  "attempt": 6,
+  "role": "Independent council reviewer B",
+  "focus": "URI and fragment identity, lookup, mixed-case schemes, authority boundaries and nested dynamic scope. Assessed all criteria.",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "ac310bfd1b976bf5c64672bb23585b602c56d7e3",
+  "previousTrustedBase": "82f0cf937a2ac2a4412e68013cdd0acbdcd9430f",
+  "deltaBase": "698ff340bdb7154d9f1f204b1f7ab2fdc301a2e4",
+  "publishedStart": "0fc5ee4001614a6e5b4b38a914aa69dc0926d8fc",
+  "integration": "3ea067a029f8556c3b1cd8d95c697e437d235981",
+  "reviewedHead": "567d3df0560c9be0cd7452a90079038c5cc0a152",
+  "reviewedTree": "3e70c05baa097ef12ea9ea7456c5979cca1c892d",
+  "inputSha256": {
+    "brief": "75c6f9928a2410038d9ac073dd7a7d0d654b87bcf9591c60a3025ad1e3cb635e",
+    "trustedMainDiff": "149602e85642973508360b8042704394450528a82b6ea322074b9d90995aacc4",
+    "previousSourceDiff": "014588df7d9a9eb1ec264668c93281481a2b98a5358066b1f2a0fd43050a152c",
+    "integrationDiff": "01d55506eb89abbe36222b82cab5034a25e98ab54296af520574eaad87b2963d",
+    "correctionDiff": "a2544153f8a0e3edeaa7b91fe6ec829c1e389ed3f1c0cc64737e301ed3db6e87",
+    "trustedAgents": "6f0a3e5b6aeb9f6e833d9b6ff8aeabe7a2e5c887be9d5eb30d6d9eb1f2527420",
+    "trustedWorkflow": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e",
+    "previousSynthesis": "82c1a55ff22c7527229d0e7e1abe1787987da9f9b691aee77ca59beb968d6652",
+    "registryTests": "4872af605911f5c5d8c5dbd7f3c1e0a2646f572e91194fafd2bf506d05b98a61",
+    "planApproval": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "manualAuthorization": "a8501cac76067b8a3752692bcfcf4b64592c8b701757c10b579ac3000c953f8d",
+    "implementationSummary": "96af4440f162c082d8c528abff5872c5dd87e41cfc10aa0b768fbbc81e00743b",
+    "implementationIntegration": "c44539fcba221aef0c7c9025065c3e4d7b7eec9bbeab68c1548537e16d67e6de",
+    "selfReview": "0f26e0c7e6eabd507c57ccada49796a41df862830b0c1b2df6db1e9665352029",
+    "attempt3Packaging": "957180c17044c3c11cc9d1b38913c3a57789e90bc1c1201e0cf602fc786a1f0a",
+    "attempt3Synthesis": "9cc4e533d5e05f7653251581fc36dd05283c3ccc01536ec5c898f84305b92802"
+  },
+  "verdict": "approved",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "The candidate tracks no symlinks and preserves the canonical schema tree byte-for-byte from trusted main. The build and mapping sections and lock are identical to the attempt-3 packaging revision 733d451fbf9d6a369f4066ab9c96c83eadc07eb4. Its pinned specialist report and synthesis establish the symlink-disabled editable, direct wheel and unpacked-sdist rebuild paths. My clean direct wheel had 37 unique members, including all 17 canonical schema names, byte sequences and IDs with 80 relative references. No duplicate schema copy appears in the archive.",
+      "reproduction": "Run locked uv sync and uv build --wheel --python 3.14 from the archived candidate. From the evidence directory run candidate/.venv/bin/python wheel_inventory.py. Compare package mapping and canonical inputs to attempt 3, including uv.lock and the mapped workflow package marker.",
+      "gaps": [
+        "Independent repetition of all three current installation modes is V-005."
+      ]
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "The pinned attempt-3 edit/restore experiment confirmed a canonical ticket schema edit reaches a fresh editable process without reinstalling, restoration reverses the effect, and both built wheels retain their original contents and behavior with the sources moved aside. The checked build mapping, schema path, lock and canonical data used by that experiment are identical here. The installed wheel smoke used both mappings from site-packages outside the checkout. Removing the wheel-only unused synthesis schema failed even with the checkout's intact canonical copy available elsewhere.",
+      "reproduction": "Use attempt 3 packaging report's V-001 procedure for the mapped edit and isolation evidence. For current candidate wheel isolation, use outside/smoke.py with the separate locked wheel install and socket guard.",
+      "gaps": [
+        "The repeated current cross-mode edit and restore experiment remains part of V-005."
+      ]
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "Both reference keywords now yield exact public oneOf and not diagnostics for separate resources, local pointers and nested public IDs. The isolated 698ff34 replay failed ten cases on diagnostic representation, and passed the opaque caller-literal control. All eleven pass on the candidate. The new subtype keeps inherited string contents, equality and hashing; locked referencing uses that content for URI joins, key lookup and dynamic selection. The independent socket-denied URI probe verified 24 distinct key/fragment values under joins, hashes and lookups. A mixed-case URI switched from a named file authority to an explicitly empty one. In the nested resource the dynamic override still used its own lexical base and escaped pointer, and the static reference selected the local anchor despite an outer dynamic override. The candidate displayed the normalized public dynamic anchor. The locked registry suite also checked strict numbers, date-time and URI checks, unresolved and non-schema targets, unused definitions, pointer escaping, stable result order, and unchanged opaque-looking caller literals.",
+      "reproduction": "Run tests/test_schema_registry.py, including -k reference_diagnostic, with the locked candidate. Run the same frozen test file from outside an archive of 698ff34 with PYTHONPATH set to that archive's src and check module origin first. Run uri_focus.py with the candidate's locked interpreter and repeat with 698ff34 src as PYTHONPATH.",
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "The installation suite's 35 tests passed within the 120-test combined module run. The tests exercise both APIs and CLI with a ticket file read guard, exact sorted relative installation diagnostics, repeated failures, repair and recovery, both mixed-case unused target controls and ZIP member interruption or directory failures. My independently installed wheel emitted the exact missing-synthesis error through both APIs and real CLI under the socket and transport guards, then recovered after restoring identical bytes.",
+      "reproduction": "Run tests/test_schema_installation.py from the candidate. In a separate locked direct-wheel environment run outside/smoke.py under the provided socket audit guard with GIT_ALLOW_PROTOCOL empty.",
+      "gaps": [
+        "Independent damage/repair across each supported installed mode remains in V-005."
+      ]
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "All 489 tests passed, including installed wheel plan editing, retries, historical pin failure and recovery, and v1 validation that is separate from workflow version. I compared the frozen candidate and #27 reference capture bytes and counted 166 observations. Both have SHA-256 720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5. My current direct-wheel smoke checked both APIs, real CLI exits 0, 1 and 2 and the silent success and exact stderr failure. Status, next, graph and ticket bytes stayed identical through package damage and repair. Existing focused tests additionally compare the explicit readiness evaluation on damaged and healthy input.",
+      "reproduction": "Run the locked full suite and separate wheel smoke. Compare the supplied guarded capture candidate.json to the frozen #27 base.json and verify the 166 observation count with jq '[.[] | length] | add'.",
+      "gaps": [
+        "I compared the supplied captured corpus files directly and independently reran focused installed probes. Fresh full installed cross-mode parity and guarded retained-history verification remain in V-005."
+      ]
+    }
+  ],
+  "priorFindingDispositions": [
+    {
+      "ids": [
+        "C1-A5-001",
+        "C2-A5-001",
+        "C3-A5-001"
+      ],
+      "disposition": "resolved on the frozen candidate",
+      "evidence": "The red/green replay isolated the repr-only difference while the direct string and independent scope controls preserved URI and fragment behavior. Verified exact public oneOf and not outputs."
+    }
+  ],
+  "findings": [],
+  "checks": [
+    {
+      "name": "Frozen input and integration review",
+      "outcome": "pass",
+      "evidence": "Recomputed the brief hashes using exact Git object contents and the specified binary diffs. Both trusted-policy blobs match the previous trusted base. The ordinary merge brought in the six documentation paths already committed to main via #30. Those paths match main byte-for-byte. The source and tests delta from attempt 5 is byte-identical to the standalone two-file correction diff. Git diff --check passed for all four pinned comparisons. Reviewed the base diff with prior evidence for unchanged areas and treated AGENTS.md edits as proposed."
+    },
+    {
+      "name": "Locked build and quality checks",
+      "outcome": "pass",
+      "evidence": "Used Fedora Linux x86_64, uv 0.13.12, CPython 3.14.10, jsonschema 4.26.0 and referencing 0.37.0 with the prepared uv cache and UV_OFFLINE=1. Sync, Ruff format over 97 files, Ruff lint, the dedicated PLR1702 pass, strict mypy over 27 sources and an isolated direct wheel build passed."
+    },
+    {
+      "name": "Current and prior regression checks",
+      "outcome": "pass",
+      "evidence": "11 current diagnostic cases passed. The prior source replay imported the archive and produced ten expected diagnostic failures and one passing literal control. Both previous URI and ZIP selectors passed all 43 cases. The combined registry and installation modules passed 120 cases. The full test run passed all 489 in 59.70 seconds."
+    },
+    {
+      "name": "Installed wheel validation",
+      "outcome": "pass",
+      "evidence": "Built a fresh wheel, installed it over locked dependencies without re-resolution and executed the installed workflows from the separate fixture directory. Used socket audit and Git transport guards. Verified both module origins, exact public diagnostics and command behavior, readiness streams and preservation of caller bytes."
+    }
+  ],
+  "pendingReleaseGates": [
+    "Remaining current independent council and specialist verdicts, followed by separate synthesis.",
+    "Independent current V-005 with all three installations and guarded historical parity.",
+    "Four current hosted cold-cache Ubuntu 26.04 jobs.",
+    "Fresh independent classification against the full trusted-base diff.",
+    "Separate human review artifact and designated product owner merge decision."
+  ],
+  "reviewer": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "reasoningEffort": "high",
+    "session": "01a28397-d18c-7420-a037-c478dfa176fb",
+    "turn": "01a28397-d45b-7a91-a37e-50a4ba04f547",
+    "settingsVerification": "Host verified actual provider, model, effort, session and turn.",
+    "startedUtc": "2026-12-17T10:41:34.625000+00:00",
+    "finalizedUtc": "2026-12-17T10:47:08.743237+00:00",
+    "elapsedSeconds": 334.118,
+    "elapsedScope": "Wall time from host-verified session start to report finalization.",
+    "reportedTokens": "unavailable",
+    "cost": "unavailable"
+  },
+  "evidenceSha256": {
+    "uv-version.log": "276b73e0218ad619e28edc3d8a6ad9065b68bdb564586ac755142c0b825e7b9c",
+    "python-version.log": "8fca179ec6689be606a9386237f2c3b771c5880c0739f1be0fcf982b6ea8c631",
+    "sync.log": "cd734c91677a3244a6bf95c2216dc565f28c2decc58350aeedb88e1e9cc9f868",
+    "format.log": "c0e5e25bab31b3d55ca20587ad32a798a72f9d0cca80c542239bf4d1472695fc",
+    "lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "complexity.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "mypy.log": "843649a0230c7553c8b57e66c604afb1635f102a7f73c9dd914713d9f01fff0f",
+    "wheel.log": "560bfcd36c490f9b80764be8eb406ba41308a341b19819388e3b8219207b0b10",
+    "wheel_inventory.py": "671c6b978dd6e842bb801dfd3cc0ef7deba1e9a5d37c3bae4f674b61bee0572f",
+    "wheel-inventory.log": "e83097e49ba2b3e45b430fe9d9779d475995ee42b964a26e57bc38ceda9bc863",
+    "focused.log": "baf683d6e98d32f4ba6aa5c94ba4193a49d213710eb37fb8211365475e0081c9",
+    "red.log": "8f14c97cf53613270324b7735e66c770ef53ff40137ff10f40460dd95ade7d50",
+    "previous.log": "b4e95449c6e9a52d91b7474da6f1dd8f32a7ce5c8fc4e7720bec993aecf7ea2d",
+    "schema.log": "5b85410f9f24afb50fe9e176e4e1c24cc7d78b7fd35b96906658aa2c96f501c2",
+    "full.log": "d5e7a56fdca2f9bf9e599f9b3abbba1852603d79a33eb271fb88b33bc088c19e",
+    "uri_focus.py": "2df8bb03d16bf8aa36bd7802b02cb6619c02ac044e75dc31c293c1ba2ec50ade",
+    "uri-prior.log": "61fb5f44d39f9e35a623346c68fa9a86c651525caa5d47f8690f17126d09919f",
+    "uri-candidate.log": "6bf9bb9c59650710e341298db51ab6433c6997d98b8a7b110a595301c4401048",
+    "install-wheel.log": "c1de71e0a5646541bba1624018eaf727eed6d18dc542df2fe4607ce2510c5fde",
+    "outside/guard/sitecustomize.py": "dafa94e028c8da15760b1c07d345a334442c6c089994a4be34fe5ca5af7cc29c",
+    "outside/smoke.py": "36100977258c0953d4272bafff6a853a38d3b4aa21e7a6186acad64b71c33532",
+    "installed-smoke.log": "3f2f263655a2b4ec08896805c588430e1d8870e835e82922364033845e6a92ea"
+  }
+}

@@ -41,22 +41,28 @@ workflow, ticket and diagram unchanged.
 
 ## Check a change
 
+Use the locked Python 3.14 environment from the fresh-clone steps. Prepare
+the isolated wheel builder cache before running pytest, which builds a wheel
+offline. The type check covers the engine, the mapped software development
+package, tests and the check script.
+
 ```sh
 uv run --locked ruff format --check .
 uv run --locked ruff check .
 uv run --locked ruff check --config lint.preview=true --select PLR1702 .
-uv run --locked mypy src tests
+uv run --locked python scripts/check_types.py
+uv build --wheel --python 3.14
 uv run --locked pytest
 ```
 
 CI runs these four checks on every pull request and on every push to `main`,
-as `Ruff format`, `Ruff lint`, `mypy` and `pytest`. Each check first runs
-`uv sync --locked --python 3.14`, then runs its commands above. The Ruff lint
-job runs stable lint first, then checks the nesting limit with `PLR1702`
-in preview. A failed, cancelled, unfinished or missing check blocks
-merging into `main` for everyone, including the owner. A pull request can
-change the workflow in `.github/`, and with it its own checks, so review
-any change there.
+as `Ruff format`, `Ruff lint`, `mypy` and `pytest`. Each job first installs
+the locked environment. The Ruff lint job runs stable lint first, then
+checks `PLR1702` in preview. The pytest job also primes the isolated wheel
+builder cache before running the suite. A failed, cancelled, unfinished or
+missing check blocks merging into `main` for everyone, including the owner.
+A pull request can change the workflow in `.github/` and its own checks, so
+review any change there.
 
 The merge rule is a GitHub ruleset, kept in
 [.github/rulesets/main.json](.github/rulesets/main.json). GitHub does not read

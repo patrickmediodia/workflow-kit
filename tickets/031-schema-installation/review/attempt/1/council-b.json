@@ -1,0 +1,164 @@
+{
+  "issue": 31,
+  "attempt": 1,
+  "planRevision": 1,
+  "role": "Independent council reviewer 2",
+  "reviewer": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "reasoningEffort": "high",
+    "session": "01a27e37-7e2b-7b62-987b-49244ccb35c5",
+    "turns": [
+      "01a27e37-8170-7482-8140-2c939ad53eca",
+      "01a27eec-dba6-7f80-b8a7-6b85717d0e5e"
+    ],
+    "verification": "Live rollout session_meta and the turn_context for each active turn. Report compiled after the same reviewer session resumed."
+  },
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "reviewedHead": "b56d5158d815dcc09a6b1e8e0fd153217702c651",
+  "frozenPlanSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "frozenInputs": [
+    "AGENTS.md, docs/workflow.md, and docs/design.md from the trusted base",
+    "tickets/031-m325a-schema-installation/plan.md, plan-approval.md, plan/attempt/1/summary.md, implement/attempt/1/summary.json, implement/attempt/1/self-review.json, and review/attempt/1/brief.md from the reviewed head",
+    "Full base-to-head diff, with the head verified as the commit introducing the review brief and the base verified as the merge base"
+  ],
+  "verdict": "changes requested",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        "Clean checkout at the frozen head with core.symlinks=false. Offline locked editable sync, isolated direct wheel, isolated sdist and isolated rebuild from a fresh extraction all succeeded on Python 3.14.10 with uv 0.13.12 and setuptools 84.2.1.",
+        "Baseline inventory came from git show at the trusted base. Editable sources, direct wheel, sdist, and both sdist-rebuilt wheels each contain 17 canonical files exactly once with byte-identical contents, 17 unique IDs and 80 relative references. git ls-files confirms a single tracked ordinary source for each schema.",
+        "Tested engine and workflow resource origins in initialized environments. Wheel environments were provisioned with locked runtime dependencies and the local artifacts installed using --offline --no-deps."
+      ],
+      "reproduction": [
+        "git -c core.symlinks=false checkout --detach b56d5158d815dcc09a6b1e8e0fd153217702c651; uv sync --offline --locked --python 3.14; uv build --offline --wheel --python 3.14; uv build --offline --sdist --python 3.14",
+        "Use installed.py to rebuild the unpacked sdist with the original checkout path unavailable. Run inventory.py for exact archive and Git snapshot verification."
+      ],
+      "gaps": [
+        "Windows and macOS were outside this local review."
+      ]
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        "Set not to an empty schema in the canonical ticket.schema.json. A fresh external process using the existing editable environment exited 1 with a ticket schema diagnostic. The direct and rebuilt wheels still exited 0 and held the original byte sequence.",
+        "Restoring canonical bytes restored the editable process to exit 0. Both wheel executables also succeeded while the original checkout path was unavailable."
+      ],
+      "reproduction": [
+        "./direct-venv/bin/python -I installed.py; see installed.log."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC-003",
+      "outcome": "fail",
+      "evidence": [
+        "The unrelated-schema tests pass with the network guard, including no ticket imports, local references and anchors, nested resource bases, dynamic references, broken unused fragments, non-schema targets, URI and date-time formats, escaped pointers and selected strict numeric cases.",
+        "F-001 reproduces an uncaught Decimal InvalidOperation on valid finite numbers using a tiny unrelated schema with multipleOf: 1e-29."
+      ],
+      "reproduction": [
+        "uv run --offline --locked pytest tests/test_schema_registry.py",
+        "./direct-venv/bin/python -I decimal-probe.py; see decimal-probe.log."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "outcome": "fail",
+      "evidence": [
+        "The committed tests pass for isolated missing, extra and duplicate files, denied schema reads, UTF-8, malformed JSON, duplicate keys, nonfinite numbers, wrong dialect, invalid schemas, missing, duplicate or unexpected IDs, broken unused references and unavailable required formats. The test suite verifies no ticket reads, stable sorting and consistent API/CLI results for those faults.",
+        "An actual missing synthesis resource in each of the editable, direct-wheel and rebuilt-wheel environments took precedence over invalid ticket bytes. Both APIs agreed and two CLI processes each returned exit 1 with exactly the same relative schema diagnostic. The resource and commands recovered after restoration.",
+        "F-002 reproduces an uncaught decompression error for an unreadable ZIP-backed synthesis resource. The registry and public v1 entry points already support ZIP-backed resources, as exercised by the duplicate-entry integration test."
+      ],
+      "reproduction": [
+        "uv run --offline --locked pytest tests/test_schema_installation.py",
+        "./direct-venv/bin/python -I installed.py; see installed.log.",
+        "./direct-venv/bin/python -I zip-probe.py; see zip-probe.log."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": [
+        "Using frozen base fixtures, docs and examples, independent baseline, editable, direct wheel, rebuilt wheel and source-free rebuilt wheel captures were byte-identical. Each capture has 158 rows covering all nine stages, 43 structural and 13 semantic faults, all eight planning-pin scenarios, an absent unpinned plan, and status, next, graph and validate usage. Captures include ordered diagnostics from both APIs, CLI exit and streams, and input snapshots. Fixtures used real local Git commit pins and denied Python socket events and Git transports.",
+        "Preserves absent unpinned plan.md for planning only, validation of supplied attempts, and explicit readiness with schemaVersion 1 and workflowVersion 3. The base wheel matrix's installed end-to-end test passed when invoked with each editable and wheel executable, including plan edit, retry, retained plan removal and recovery. Source version, CLI entry point, original contract bytes and historical ticket paths are unchanged in Git.",
+        "Actual CLIs in all three target modes returned silent exit 0 on the healthy draft, exit 1 with a stable stderr installation diagnostic on the missing-schema case and exit 2 on usage error. Status, next and graph responded identically around package damage. F-002 records a separate malformed ZIP resource failure in the installation contract."
+      ],
+      "reproduction": [
+        "From the private workspace run ./<environment>/bin/python -I compare.py base comparison-<id>.json for base/.venv, head/.venv, direct-venv, rebuilt-venv and source-free-venv, then cmp the outputs.",
+        "Invoke test_installed_wheel_through_plan_edit_and_retry in the trusted base tests/test_validation_matrix.py using the absolute path to each environment's bin/workflow and a separate temporary directory.",
+        "./direct-venv/bin/python -I installed.py; see installed.log."
+      ],
+      "evidenceSha256": "580a874d686f0aab4e3be6670df73296a33d1c936d76ca67e6f60bdd612e7b56",
+      "gaps": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "severity": "P2",
+      "criterion": "AC-003",
+      "title": "Valid finite numbers can crash a reusable registry check",
+      "location": "src/workflow_kit/schema_registry.py:431",
+      "relatedLocation": "src/workflow_kit/schema_registry.py:59",
+      "reproduction": "Run ./direct-venv/bin/python -I decimal-probe.py. The standalone schema specifies type number and multipleOf 1e-29. SchemaRegistry.load returns no diagnostics. A validation of strict_json(b'1') or strict_json(b'1e1') raises decimal.InvalidOperation with DivisionImpossible. The smaller value 2e-29 passes.",
+      "expected": "Both integers are exact multiples of 1e-29 and should produce an empty diagnostic tuple.",
+      "cause": "strict_json keeps fractional constraints as Decimal. The jsonschema multipleOf implementation applies the ambient Decimal remainder operation. A quotient beyond the current context precision raises even when the mathematical answer is exact.",
+      "requestedChange": "Use exact context-independent arithmetic for Decimal constraints during validation. Cover valid and invalid inputs at a quotient beyond the default context precision."
+    },
+    {
+      "id": "F-002",
+      "severity": "P3",
+      "criterion": "AC-004",
+      "title": "Unreadable compressed schema bypasses installation diagnostics",
+      "location": "src/workflow_kit/schema_registry.py:189",
+      "relatedLocation": "tests/test_schema_installation.py:198",
+      "reproduction": "Run ./direct-venv/bin/python -I zip-probe.py. Import both project packages from a ZIP-backed copy of the direct wheel using the installed interpreter. Damage only the DEFLATE data for synthesis.schema.json and run against a draft with invalid ticket bytes. Both API calls raise zlib.error. The CLI returns exit 1 with a traceback and local paths.",
+      "expected": "Both APIs return a relative synthesis.schema.json# diagnostic and the CLI prints that diagnostic without a traceback.",
+      "cause": "zipfile.Path.read_bytes can propagate zlib.error from decompression. _read_schema handles OSError and BadZipFile, so the decompression failure escapes the preflight.",
+      "requestedChange": "Normalize decompression failures to the same resource-relative unreadable-schema diagnostic and add a ZIP corruption case alongside the existing ZIP duplicate case."
+    }
+  ],
+  "checks": {
+    "toolchain": "Fedora Linux 42 x86_64, CPython 3.14.10, uv 0.13.12, setuptools 84.2.1 and primed offline cache.",
+    "local": [
+      "git diff --check passed",
+      "uv run --offline --locked ruff format --check . passed with 72 files",
+      "uv run --offline --locked ruff check . passed",
+      "uv run --offline --locked python scripts/check_types.py passed with 27 source files",
+      "An unimported mapped workflow module with should_be_text: str = 17 in a disposable tree failed strict mypy with exit 1 and the expected assignment error",
+      "uv run --offline --locked pytest passed 401 tests in 55.31 seconds",
+      "Verified CI still defines the four required job names, Ubuntu 26.04, ten-minute job timeout, Python 3.14 and uv 0.13.12. The pytest job primes the wheel builder."
+    ],
+    "independentFinalV005": "pending on the revision that addresses the findings",
+    "hostedUbuntuColdCache": "pending",
+    "productOwnerMergeApproval": "pending",
+    "reviewGaps": [
+      "The independent council report covers the frozen source. The separately routed final V-005, specialist reviews, synthesis, classification, hosted CI and human merge approval remain separate gates.",
+      "Local verification reused a primed cache. Hosted Ubuntu cold-cache jobs and other OS platforms remain unverified."
+    ]
+  },
+  "evidenceDirectory": "/tmp/workflow-kit31-council2.l1tBu5",
+  "metrics": {
+    "measurementCheckpoint": "2026-12-16T12:58:58.920992+00:00",
+    "activeElapsedSecondsAtCheckpoint": 537.041,
+    "firstTurnActiveSeconds": 379.824,
+    "resumedTurnActiveSecondsAtCheckpoint": 157.217,
+    "elapsedMeasurement": "Sum of the interrupted turn's context-to-task-complete interval and the resumed turn's context-to-checkpoint interval. Idle time between turns is excluded.",
+    "tokenUsageTelemetryTimestamp": "2026-12-16T12:58:39.676Z",
+    "tokenUsageAtCheckpoint": {
+      "input_tokens": 2258618,
+      "cached_input_tokens": 2090085,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 21841,
+      "reasoning_output_tokens": 7485,
+      "total_tokens": 2280459
+    },
+    "tokenUsageScope": "Cumulative reviewer-session telemetry from the last available token count before writing this report.",
+    "cost": "unavailable"
+  }
+}

@@ -30,6 +30,33 @@ Use uv with `pyproject.toml` and a committed `uv.lock`. Configure Ruff for
 formatting, Google docstrings, imports and naming. Run strict mypy and pytest
 on the implementation as it lands. See [contributor guidance](../AGENTS.md).
 
+## Distribution and v1 schema validation
+
+The `workflow-kit` distribution maps `workflow_kit` to `src/workflow_kit` and
+`workflow_kit_software_development` to `workflows/software-development` with
+setuptools. Keep authoritative v1 schemas in
+[`workflows/software-development/schemas/v1/`](../workflows/software-development/schemas/v1/README.md).
+Editable installs use those files in place. Wheels and source distributions
+carry the same schema bytes. List any future Python subpackage explicitly in
+`pyproject.toml` and declare any new package data there.
+
+Build release artifacts from a clean checkout. Setuptools can reuse staged
+files in an existing `build/` directory, including schema files removed from
+the source between builds.
+
+The workflow package owns the expected v1 schema inventory. On first ticket
+validation, the engine checks the whole inventory, including schema references
+and required formats, before reading the ticket. Validation resolves
+references offline from package resources and caches only a successful load
+within each process. Installation errors identify the resource to repair.
+Readiness and diagram rendering use explicit workflow state and do not load
+ticket schemas.
+
+The strict type check stages only the workflow's Python sources under their
+import package name because mypy cannot analyze the hyphenated directory as a
+Python package. Build and test instructions are in the
+[contributor check commands](../README.md#check-a-change).
+
 ## From a step to a readable plan
 
 Stages group steps. A step can produce multiple artifacts, or only a decision.

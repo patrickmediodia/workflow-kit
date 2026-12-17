@@ -1,0 +1,302 @@
+{
+  "issue": 31,
+  "pullRequest": 33,
+  "attempt": 6,
+  "planRevision": 1,
+  "role": "Offline validation specialist",
+  "verdict": "approved",
+  "scope": "Independent offline review of the attempt 6 working URI diagnostic correction and its impact on validation. Verified retained evidence for unchanged inputs and applicable installation and public API/CLI regressions.",
+  "reviewedCommit": "567d3df0560c9be0cd7452a90079038c5cc0a152",
+  "reviewedTree": "3e70c05baa097ef12ea9ea7456c5979cca1c892d",
+  "baseCommit": "ac310bfd1b976bf5c64672bb23585b602c56d7e3",
+  "deltaBase": "698ff340bdb7154d9f1f204b1f7ab2fdc301a2e4",
+  "integrationCommit": "3ea067a029f8556c3b1cd8d95c697e437d235981",
+  "binding": {
+    "trustedPolicy": [
+      "AGENTS.md",
+      "docs/workflow.md"
+    ],
+    "trustedPolicySha256": {
+      "AGENTS.md": "6f0a3e5b6aeb9f6e833d9b6ff8aeabe7a2e5c887be9d5eb30d6d9eb1f2527420",
+      "docs/workflow.md": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e"
+    },
+    "inputSha256": {
+      "plan.md": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+      "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+      "review/attempt/6/brief.md": "75c6f9928a2410038d9ac073dd7a7d0d654b87bcf9591c60a3025ad1e3cb635e",
+      "implement/attempt/6/authorization.md": "a8501cac76067b8a3752692bcfcf4b64592c8b701757c10b579ac3000c953f8d",
+      "implement/attempt/6/integration.md": "c44539fcba221aef0c7c9025065c3e4d7b7eec9bbeab68c1548537e16d67e6de",
+      "implement/attempt/6/summary.json": "96af4440f162c082d8c528abff5872c5dd87e41cfc10aa0b768fbbc81e00743b",
+      "implement/attempt/6/self-review.json": "0f26e0c7e6eabd507c57ccada49796a41df862830b0c1b2df6db1e9665352029",
+      "review/attempt/3/synthesis.json": "9cc4e533d5e05f7653251581fc36dd05283c3ccc01536ec5c898f84305b92802",
+      "review/attempt/5/synthesis.json": "82c1a55ff22c7527229d0e7e1abe1787987da9f9b691aee77ca59beb968d6652"
+    },
+    "diffSha256": {
+      "trustedToCandidate": "149602e85642973508360b8042704394450528a82b6ea322074b9d90995aacc4",
+      "priorSourceToCandidate": "014588df7d9a9eb1ec264668c93281481a2b98a5358066b1f2a0fd43050a152c",
+      "publishedToIntegrated": "01d55506eb89abbe36222b82cab5034a25e98ab54296af520574eaad87b2963d",
+      "integrationToCandidate": "a2544153f8a0e3edeaa7b91fe6ec829c1e389ed3f1c0cc64737e301ed3db6e87"
+    },
+    "candidateTestFileSha256": "4872af605911f5c5d8c5dbd7f3c1e0a2646f572e91194fafd2bf506d05b98a61",
+    "boundary": "Verified both trusted policy files had identical bytes on previous trusted main. The first-parent integration has six documentation paths. The source-and-tests diff from the attempt 5 source freeze was byte-identical to the two-file correction diff. The private test checkout's Git tree matched the candidate exactly.",
+    "artifacts": [
+      {
+        "path": "/tmp/wk31-a6-offline.rC6CA78U/input-binding.log",
+        "sha256": "b1b8f2326334c42ba2397aea751759a764bda8c1ba0e23d1b020b7fb79289168"
+      }
+    ]
+  },
+  "settings": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "session": "01a2839d-b251-7693-a109-4b804a1f9c47",
+    "turn": "01a2839d-b4c4-77c1-ad3e-84d587cc52d0",
+    "verification": "Matched CODEX_THREAD_ID to the worker's live session_meta and verified model and effort from its active turn_context. The specialist operated independently from the current council and packaging specialist."
+  },
+  "metrics": {
+    "startedUtc": "2026-12-17T10:48:01.403Z",
+    "checkpointUtc": "2026-12-17T10:53:00.062468+00:00",
+    "elapsedSecondsAtReport": 298.659,
+    "elapsedMeasurement": "Wall clock from active turn_context to report creation.",
+    "tokenCheckpointUtc": "2026-12-17T10:52:55.883Z",
+    "reportedCumulativeSessionUsageAtCheckpoint": {
+      "input_tokens": 1097773,
+      "cached_input_tokens": 1035397,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 12269,
+      "reasoning_output_tokens": 827,
+      "total_tokens": 1110042
+    },
+    "finalTurnUsage": "unavailable",
+    "costUsd": "unavailable"
+  },
+  "environment": {
+    "platform": "Fedora Linux 42 x86_64",
+    "python": "CPython 3.14.10",
+    "uv": "0.13.12",
+    "jsonschema": "4.26.0",
+    "referencing": "0.37.0",
+    "setup": "Archived the exact candidate and prior source in disposable directories. Initialized the candidate as a symlink-disabled local Git checkout for the full suite. Used uv sync --locked --offline --python 3.14.10 and the prewarmed shared uv cache.",
+    "guards": "UV_OFFLINE=1 and GIT_ALLOW_PROTOCOL='' for suites. Committed registry and installation fixtures deny sockets. The compatibility replay installed its socket audit guard and disabled Git transport and lazy fetch. The extra probe denied socket audit events, URL opening, unexpected Path.open and unknown registry lookups."
+  },
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        "The direct wheel contained 37 unique entries. Each of the 17 canonical #25 schemas was present exactly once with exact trusted-main bytes, 17 distinct IDs and 80 relative references. The frozen candidate has zero tracked symlinks.",
+        "The attempt 3 editable and sdist-rebuild evidence applies to unchanged package mapping, lockfile and canonical schema bytes. The current full suite also exercised the installed direct wheel lifecycle."
+      ],
+      "reproduction": "uv build --wheel --python 3.14.10 --out-dir <scratch>/dist. Compare wheel entries to the canonical files at trusted main and verify the attempt 3 synthesis for prior install-mode coverage.",
+      "artifacts": [
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/input-binding.log",
+          "sha256": "b1b8f2326334c42ba2397aea751759a764bda8c1ba0e23d1b020b7fb79289168"
+        },
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/wheel-inventory.log",
+          "sha256": "7c32b994f8b981b61d903946f14fd5dc6acc4b00165c8cd68179b6b278146d6f"
+        },
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/entire-suite.log",
+          "sha256": "8ba956de54fb1bc99a09328391ef634f22add9f377be7688484d07a4632990f7"
+        }
+      ],
+      "gaps": [
+        "Fresh all-mode build, installation and inventory re-verification belongs to independent V-005."
+      ]
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        "The attempt 3 canonical edit and restore experiment verified that a fresh editable process reflects a schema edit without reinstalling and that an already-built wheel stays independent. The package/data mapping, lock and canonical sources have not changed in this correction or docs integration."
+      ],
+      "reproduction": "Verify the source-and-tests correction boundary, compare pyproject.toml, uv.lock and workflows/software-development across source freezes, and verify the bound attempt 3 synthesis.",
+      "artifacts": [
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/input-binding.log",
+          "sha256": "b1b8f2326334c42ba2397aea751759a764bda8c1ba0e23d1b020b7fb79289168"
+        }
+      ],
+      "gaps": [
+        "A fresh editable edit/restore and prior-wheel isolation experiment belongs to independent V-005."
+      ]
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        "Exact candidate tests passed 11/11. The same frozen tests against independently archived attempt 5 source produced 10 failures due to the private URI repr and one passing caller-literal control. The prior module import resolved to the isolated attempt 5 archive.",
+        "Verified exact public oneOf and not messages through both reference keywords, local pointers, separate resources, nested IDs, schemes/authorities, percent/escaped pointers, ordering, and literal preservation. The 43 historical URI and ZIP selectors and the complete registry suite passed. The suite also covers dynamic lexical/caller selection, format checks, strict numbers, missing and non-schema targets, and unused definitions.",
+        "The original probe confirmed dynamic caller selection while not shows the public target anchor. Its two file URI neighbors selected their own targets via opaque resource keys for distinct authorities. A literal object with data keys $ref and $id in const, examples and caller record retained its exact private-looking text while generated references showed public URIs. All nine custom reference lookups used exact registered resources. Only the two declared schema resource files were read, once each. No network was used and file and caller bytes were preserved.",
+        "Only the working schema's generated IDs and references receive the string subtype. The native string value and hash remain the resolver's opaque content and the display override only affects the repr used in these diagnostics."
+      ],
+      "reproduction": "Run the frozen diagnostic and historical selector commands in the scratch artifacts, then run the exact candidate diagnostic pytest file against the isolated prior source through PYTHONPATH. Run current/.venv/bin/python probe-offline.py from the scratch root for the independent follow-up.",
+      "artifacts": [
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/diagnostics.log",
+          "sha256": "79ab1d5e750041410650cabd3edaab12c86c4a7986e42cd245bb42784ac63643"
+        },
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/red-origin.log",
+          "sha256": "d33570cd21f74dac3ab8aa61ed6ef74afebdfac3864974ca306312daef9cd92a"
+        },
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/red-diagnostics.log",
+          "sha256": "29d9aa077b0babe470c7ca279c63db5d12a251ca268189a34d119c2ce9c940df"
+        },
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/historical-regressions.log",
+          "sha256": "85f4c929f22c75c94389fb680a3482e41bdb5c1115fdec28f4c62de46f459030"
+        },
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/schema-suites.log",
+          "sha256": "df8acf9424f34128d7432b5937b9c8f19308fa702e6cda69eb6ca2fece5fcd76"
+        },
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/probe-offline.py",
+          "sha256": "81da0361a65d78c1ed785015d55de9a890c3e395ee3c72ad69a1137003761e70"
+        },
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/probe-offline.log",
+          "sha256": "3679771fdf78ae1beef39b6565fcb9a477f84e57589960080f9791d2ee6cbb45"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        "All 120 registry and installation tests passed. The package fault matrix covered unreadable and malformed inventory, format and dialect errors, missing/duplicate/unexpected IDs, sorted and repeatable diagnostics, both APIs and CLI and schema preflight before any ticket reads. Unused reference, mixed-case and ZIP interruption/directory history was green.",
+        "Restoration invalidated any failed preflight and permitted normal validation in the same process, with healthy API and CLI output verified by the dedicated recovery test."
+      ],
+      "reproduction": "uv run --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py and rerun the prior two selectors. Read the committed _broken_results guard and exact diagnostics assertions.",
+      "artifacts": [
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/schema-suites.log",
+          "sha256": "df8acf9424f34128d7432b5937b9c8f19308fa702e6cda69eb6ca2fece5fcd76"
+        },
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/historical-regressions.log",
+          "sha256": "85f4c929f22c75c94389fb680a3482e41bdb5c1115fdec28f4c62de46f459030"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": [
+        "All 489 locked tests passed. The CLI matched both API results for package damage and invalid tickets, stayed silent on success and returned exit 2 on usage error. Status, next, graph and readiness from explicit completedSteps were unchanged through package damage and recovery. The installed wheel lifecycle used live and historical records.",
+        "Replayed the guarded 166-observation #27 harness with the verified candidate import origin and the frozen #27 fixture checkout. Compared the captured JSON byte for byte against the frozen #27 result. The capture includes nine stage overlays, 43 structural faults, 13 semantic faults, eight decision-pin cases, missing unpinned plan.md, and status, next, graph and usage observations."
+      ],
+      "reproduction": "uv run --locked pytest. Use the scratch corpus/compare.py with the frozen 908d87d721f754d09f78ff7a9e10ff742b0a77f3 source and guard paths and verified candidate environment, then cmp the resulting candidate.json against /tmp/workflow-kit-base.MZCb06/base.json.",
+      "artifacts": [
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/entire-suite.log",
+          "sha256": "8ba956de54fb1bc99a09328391ef634f22add9f377be7688484d07a4632990f7"
+        },
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/schema-suites.log",
+          "sha256": "df8acf9424f34128d7432b5937b9c8f19308fa702e6cda69eb6ca2fece5fcd76"
+        },
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/corpus/compare.py",
+          "sha256": "9385a0ce55b9b1c76ff04ce67afc0787923f6c7459fda67807b340b8d60f59c3"
+        },
+        {
+          "path": "/tmp/wk31-a6-offline.rC6CA78U/corpus/candidate.json",
+          "sha256": "720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5"
+        }
+      ],
+      "gaps": [
+        "The three-mode cold/clean, source-isolated installed comparison remains independent V-005."
+      ]
+    }
+  ],
+  "lockedChecks": [
+    {
+      "command": "uv sync --locked --offline --python 3.14.10",
+      "result": "pass"
+    },
+    {
+      "command": "uv run --locked ruff format --check .",
+      "result": "pass",
+      "artifact": {
+        "path": "/tmp/wk31-a6-offline.rC6CA78U/format.log",
+        "sha256": "c0e5e25bab31b3d55ca20587ad32a798a72f9d0cca80c542239bf4d1472695fc"
+      }
+    },
+    {
+      "command": "uv run --locked ruff check .",
+      "result": "pass",
+      "artifact": {
+        "path": "/tmp/wk31-a6-offline.rC6CA78U/lint.log",
+        "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+      }
+    },
+    {
+      "command": "uv run --locked ruff check --config lint.preview=true --select PLR1702 .",
+      "result": "pass",
+      "artifact": {
+        "path": "/tmp/wk31-a6-offline.rC6CA78U/complexity.log",
+        "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+      }
+    },
+    {
+      "command": "uv run --locked python scripts/check_types.py",
+      "result": "pass",
+      "artifact": {
+        "path": "/tmp/wk31-a6-offline.rC6CA78U/strict-types.log",
+        "sha256": "843649a0230c7553c8b57e66c604afb1635f102a7f73c9dd914713d9f01fff0f"
+      }
+    },
+    {
+      "command": "uv build --wheel --python 3.14.10 --out-dir /tmp/wk31-a6-offline.rC6CA78U/dist",
+      "result": "pass",
+      "artifact": {
+        "path": "/tmp/wk31-a6-offline.rC6CA78U/wheel.log",
+        "sha256": "d73e0e58f21a44cb8afbf20c53c02a84b5c8a5df01db827e093349da93ae8651"
+      }
+    },
+    {
+      "command": "uv run --locked pytest -q tests/test_schema_registry.py -k reference_diagnostic --basetemp /tmp/wk31-a6-offline.rC6CA78U/pytest-diagnostic",
+      "result": "pass",
+      "artifact": {
+        "path": "/tmp/wk31-a6-offline.rC6CA78U/diagnostics.log",
+        "sha256": "79ab1d5e750041410650cabd3edaab12c86c4a7986e42cd245bb42784ac63643"
+      }
+    },
+    {
+      "command": "uv run --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py -k reference_resource_identity\\ or\\ missing_empty_authority_target\\ or\\ unused_mixed_case_reference\\ or\\ uri_references_select_the_exact_local_resource\\ or\\ relative_ids_use_the_same_uri_resolution\\ or\\ unused_reference_does_not_fall_back_to_similar_id\\ or\\ interrupted_zip_member_read_precedes_ticket_reads\\ or\\ unavailable_zip_directory_precedes_ticket_reads --basetemp /tmp/wk31-a6-offline.rC6CA78U/pytest-historical",
+      "result": "pass",
+      "artifact": {
+        "path": "/tmp/wk31-a6-offline.rC6CA78U/historical-regressions.log",
+        "sha256": "85f4c929f22c75c94389fb680a3482e41bdb5c1115fdec28f4c62de46f459030"
+      }
+    },
+    {
+      "command": "uv run --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py --basetemp /tmp/wk31-a6-offline.rC6CA78U/pytest-schema",
+      "result": "pass",
+      "artifact": {
+        "path": "/tmp/wk31-a6-offline.rC6CA78U/schema-suites.log",
+        "sha256": "df8acf9424f34128d7432b5937b9c8f19308fa702e6cda69eb6ca2fece5fcd76"
+      }
+    },
+    {
+      "command": "uv run --locked pytest --basetemp /tmp/wk31-a6-offline.rC6CA78U/pytest-full",
+      "result": "pass",
+      "artifact": {
+        "path": "/tmp/wk31-a6-offline.rC6CA78U/entire-suite.log",
+        "sha256": "8ba956de54fb1bc99a09328391ef634f22add9f377be7688484d07a4632990f7"
+      }
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "The offline specialist verdict applies to the frozen candidate. Independent V-005, four current hosted cold-cache Ubuntu 26.04 jobs, final classification, a separate human review artifact and the designated owner's merge decision remain required by the approved route."
+  ]
+}

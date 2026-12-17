@@ -1,0 +1,108 @@
+{
+  "issue": 31,
+  "attempt": 5,
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "previousTrustedPolicyBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "deltaBase": "9fdb761e8db810130badb3851a8d107d58d32451",
+  "implementationCommit": "e5355ea1d89d251904fd6589cf24462e266c545c",
+  "implementationDeltaSha256": "11d39a38002b45667ced3ef4926e80fbcd93e925b0ae4f4e99eb9ec335b58e3d",
+  "authorization": "authorization.md",
+  "previousSynthesis": {
+    "path": "review/attempt/4/synthesis.json",
+    "sha256": "1a50033575d0bd0cd09e634e96832022528509f5b352a1a7c4a9bc4eae377f39"
+  },
+  "scope": "Local implementation of the two bounded findings. This evidence covers the pre-integration commit and precedes the integration of #36.",
+  "worker": {
+    "role": "Implementation rework",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "session": "01a2818c-3ed4-7492-ad29-5df285a545f0",
+    "turn": "01a2818c-40fa-7942-94f2-59a996dc8663",
+    "verification": "Provider from session_meta. Model and effort from the active turn_context.",
+    "startedUtc": "2026-12-17T01:09:42.973Z",
+    "checkpointUtc": "2026-12-17T01:13:30.285Z",
+    "elapsedSecondsAtCheckpoint": 227.312,
+    "reportedCumulativeSessionUsageAtCheckpoint": {
+      "input_tokens": 1359902,
+      "cached_input_tokens": 1309924,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 8727,
+      "reasoning_output_tokens": 1581,
+      "total_tokens": 1368629
+    },
+    "tokenAccounting": "Reported cumulative session checkpoint during handoff preparation. The host has no separately reported final turn totals.",
+    "cost": "unavailable"
+  },
+  "changes": [
+    {
+      "finding": "C1-A4-001",
+      "resolution": "Use the parsed lowercase scheme in both resource ID and reference comparison while retaining exact paths, authorities, queries, fragments and inventory ID checks."
+    },
+    {
+      "finding": "C2-A4-001 and C3-A4-001",
+      "resolution": "Translate already-resolved URI identities into injective opaque URN keys at the referencing dependency boundary. Separate fragment processing and lexical URI resolution preserve local selection, including explicit empty authorities. Keep deterministic public diagnostics free of private keys."
+    }
+  ],
+  "environment": {
+    "system": "Fedora Linux 42 x86_64",
+    "python": "CPython 3.14.10",
+    "uv": "0.13.12",
+    "referencing": "0.37.0",
+    "sync": "uv sync --locked --offline --python 3.14",
+    "offline": "UV_OFFLINE=1 during checks with the prepared dependency and build cache. Put locked uv on PATH for nested build checks."
+  },
+  "lockedChecks": [
+    {
+      "command": "uv run --locked ruff format --check .",
+      "result": "pass",
+      "output": "80 files already formatted",
+      "logSha256": "a328027180fa010c3af4de8aadac727ab6a16b458b7b5e462759ad9c8030561d"
+    },
+    {
+      "command": "uv run --locked ruff check .",
+      "result": "pass",
+      "output": "All checks passed",
+      "logSha256": "50a90d162a3d39471da782033326c737130cb333c8887d6e7edffa8cd2602cfb"
+    },
+    {
+      "command": "uv run --locked python scripts/check_types.py",
+      "result": "pass",
+      "output": "No issues in 27 source files",
+      "logSha256": "8cd126203336951b643baefa0ed474cdecc19abae70930939f02ddfdd5f21e8a"
+    },
+    {
+      "command": "uv run --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py -k 'reference_resource_identity or missing_empty_authority_target or unused_mixed_case_reference or uri_references_select_the_exact_local_resource or relative_ids_use_the_same_uri_resolution or unused_reference_does_not_fall_back_to_similar_id or interrupted_zip_member_read_precedes_ticket_reads or unavailable_zip_directory_precedes_ticket_reads'",
+      "result": "pass",
+      "output": "43 passed in 2.68s",
+      "logSha256": "7324e66f3418dd0e4a053c5b2b2cb98f038ca13bb19cbd4211fe901ca1977484"
+    },
+    {
+      "command": "uv run --locked pytest -q",
+      "result": "pass",
+      "output": "478 passed in 56.53s",
+      "logSha256": "e40e3f79f2987bde64dd7258538409dc1876a9d1ff244cca33a6cc6594df9ab4"
+    }
+  ],
+  "redGreen": {
+    "baseline": "Detached local clone at the exact published head. Application, package and dependency inputs match that commit. Copied the two final candidate test files and verified their hashes and the loaded module path.",
+    "selection": "reference_resource_identity or missing_empty_authority_target or unused_mixed_case_reference",
+    "baselineResult": "18 failed and 10 controls passed. Mixed-case references or IDs failed preflight. Embedded empty-authority targets failed preflight. Separate empty-authority targets accepted the named-authority neighbor and rejected integer 1. Both package entry-point tests failed preflight.",
+    "candidateResult": "All 28 cases plus 15 prior URI and ZIP regressions passed.",
+    "baselineLogSha256": "f27aa0f72cfe00d705e7db24812811ce58d308b0ca2a0c4ed37957e6578334af",
+    "candidateLogSha256": "7324e66f3418dd0e4a053c5b2b2cb98f038ca13bb19cbd4211fe901ca1977484",
+    "testFileSha256": {
+      "test_schema_registry.py": "b5b7e0039b1d53148adee1359062ad42889a76f2a3358024d60bc7a791c2b1d0",
+      "test_schema_installation.py": "74bff451fa544faa4b5fb099fefe04740e41234301406adb7198362107ce4c04"
+    }
+  },
+  "reruns": [
+    "Strict mypy caught a test fixture dict-invariance error. After adding the type annotation, reran all locked checks and the baseline test selection with the final test files."
+  ],
+  "pending": [
+    "Integrate merged #36 and check its actual policy and baseline separately. Freeze the integrated revision, deltas and common brief.",
+    "Fresh three-member council, separate packaging and offline validation specialist reviews, and independent synthesis with current approvals.",
+    "Independent installed V-005, hosted Ubuntu 26.04 cold-cache CI, fresh independent final classification on the full change, separate human review artifact, and separate human merge decision."
+  ]
+}

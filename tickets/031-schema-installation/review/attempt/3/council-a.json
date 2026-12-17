@@ -1,0 +1,116 @@
+{
+  "issue": 31,
+  "attempt": 3,
+  "role": "Independent council reviewer 1",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousReviewedHead": "466c6f5a5b2db1882aeffa051869acd06fd0b214",
+  "reviewedHead": "733d451fbf9d6a369f4066ab9c96c83eadc07eb4",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "inputSha256": {
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "review/attempt/2/synthesis.json": "dadda8116b14e3377b751cc264133faa66d4586d966490c45b95db78da3be2ec",
+    "review/attempt/3/brief.md": "44b73d0352b48f613315aacf40324ec6bd9a11b8696c18f7094d6bc9c39c1baa",
+    "implement/attempt/3/summary.json": "92076245fff29343b68b000b9a4746691d47af79fa945ccdbe491a07a0ff6252",
+    "implement/attempt/3/self-review.json": "0a1434437d28266df04aedb32efd5eff3f414741cbb8f77fd3cc4109efa92ee5"
+  },
+  "verdict": "changes requested",
+  "reviewScope": "Read trusted-base AGENTS.md, workflow and design policy, the exact approved plan and approval, attempt 3 brief, implementation handoff and self-review, and attempt 2 synthesis. Confirmed merge base, commit introducing the attempt 3 brief, all six authentic attempt 2 report digests, and production and test changes in the base-to-head and attempt 2-to-3 diffs. Ran committed and ordinary local QA in private checkouts. Independent V-005 and hosted CI were outside this review.",
+  "environment": "Fedora Linux 42 x86_64, CPython 3.14.10, uv 0.13.12, locked jsonschema 4.26.0 and referencing 0.37.0, isolated setuptools 84.2.1. Locked setup and builds used the prepopulated cache offline. Compatibility and manual runtime checks blocked socket access and Git transport.",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Editable install and direct wheel build passed from a symlink-disabled detached clone. Built an sdist, unpacked it and rebuilt a wheel after relocating its donor checkout. Both wheels and the sdist contain exactly 17 schema files. Compared all names, bytes, IDs and 80 relative references to trusted-base Git objects. The relocated-donor rebuild has byte-identical schema members. The candidate tracks a single regular source per schema. The canonical schema directory and uv.lock match the base.",
+      "reproduction": "Clone with --no-checkout, set core.symlinks=false, detach at the reviewed commit, then use uv sync --offline --locked --python 3.14 and uv build --offline --python 3.14 with --wheel or --sdist. Unpack the sdist, relocate the donor and rebuild from the extracted directory. Compare file counts and bytes with the archived base blobs using inventory-probe.py."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Fresh editable CLI processes outside the checkout passed on the draft, failed with ticket.json#/title on a private canonical title-const edit, and passed after byte-for-byte restoration without reinstalling. Direct and sdist-rebuilt wheel executables both passed during the edit. Independently resolved both wheel package imports from their own site-packages.",
+      "reproduction": "In three separate locked environments, install editable and each wheel. Use uv sync --offline --locked --no-dev --no-install-project and uv pip install --offline --no-deps for each wheel. Run editable-check.py against a copy of the committed draft. It uses fresh executable processes and restores schema bytes in a finally block."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "fail",
+      "evidence": "The committed suites pass standalone imports, lexical bases through contains and allOf annotation traversal, selected dynamic anchors with internal fragment and sibling references, the exact static anchor and astral controls, HTTPS/CoAP/S3 controls, required formats, unused absent targets, escaped pointers and exact numbers. A legal relative HTTPS path with an empty interior segment silently resolves to a different local resource for both reference keywords. The equivalent absolute reference resolves to the intended resource.",
+      "reproduction": "Run relative-uri-check.py with the private reviewed Python environment. This offline reproduction demonstrates both incorrect acceptance and incorrect rejection for each keyword. See C1-A3-001."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "fail",
+      "evidence": "All committed isolated package fault cases passed, including strict JSON diagnostics, required formats, ZIP read errors, the lone-surrogate reference error and precedence before guarded draft reads. Independently exercised DEFLATE, LZMA, Zstandard, unsupported compression, password-required members and the lone-surrogate case against a real installed executable and both APIs. A broken unused relative reference to an absent resource containing an empty path segment nevertheless passes preflight when a different single-slash ID is present. The APIs read the malformed draft and return its JSON error instead of reporting synthesis.schema.json.",
+      "reproduction": "Run relative-installation-check.py in the direct-wheel environment from outside the source. It mutates the private installed synthesis schema, runs both APIs and the CLI against healthy and malformed drafts, compares the equivalent absolute control, and restores the resource. See C1-A3-001."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "fail",
+      "evidence": "The 166-observation guarded comparison matches the trusted baseline byte for byte, SHA-256 720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5. A second capture matched the base across the editable, direct wheel and sdist-rebuilt wheel, including diagnostics, exit codes and unchanged inputs. The committed installed publication, plan edit, retry, retained input removal and restoration, and explicit readiness flow passed in those environments. For the broken installation in C1-A3-001, the real installed CLI exits 0 silently when passed a valid draft. With a malformed draft it emits a misleading ticket error. The equivalent absolute reference correctly produces only the relative installation diagnostic and exits 1.",
+      "reproduction": "Use the retained guarded capture against the trusted-base matrix to compare the 9 staged, 43 structural, 13 semantic and 8 planning-pin cases, absent unpinned render, status, next, graph and usage. For the remaining CLI failure, run relative-installation-check.py."
+    }
+  ],
+  "findings": [
+    {
+      "id": "C1-A3-001",
+      "severity": "blocking",
+      "criteria": [
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ],
+      "location": {
+        "path": "src/workflow_kit/schema_registry.py",
+        "line": 354
+      },
+      "title": "Relative reference joins collapse empty path segments and select the wrong local schema",
+      "detail": "The scheme-neutral join passes the relative path to urllib.parse.urljoin, which removes the empty segment of values//number. Under https://schemas.example.invalid/test/root.schema.json, values//number resolves to https://schemas.example.invalid/test/values//number, distinct from https://schemas.example.invalid/test/values/number. The loader silently binds the latter and preflight accepts it. This behavior affects both static and dynamic reference keywords and bypasses installation preflight for a missing target.",
+      "reproduction": [
+        "Create a Draft 2020-12 root at https://schemas.example.invalid/test/root.schema.json. Give one $defs schema the absolute $id https://schemas.example.invalid/test/values//number, $dynamicAnchor slot and type integer. Give another $defs schema the absolute $id https://schemas.example.invalid/test/values/number, $dynamicAnchor slot and type string. Set root $ref or $dynamicRef to values//number#slot.",
+        "Call SchemaRegistry.load and check instances 1 and the string '1' under a socket guard. For both keywords, the registry reports no installation diagnostics, rejects 1 as non-string and accepts '1'. Change only the reference to the equivalent absolute URI ending in values//number#slot. Both keywords then accept 1 and reject '1' as non-integer.",
+        "In the private installed synthesis.schema.json, add two unused $defs: wrong with the absolute $id obtained by replacing synthesis.schema.json in the root ID with values/item, and probe with $ref values//item. Leave the double-slash resource absent. A healthy draft still validates silently with exit 0 and empty diagnostics in both APIs. A malformed draft is opened and both APIs and CLI report only ticket.json#: invalid JSON: Expecting value: line 1 column 1 (char 0). Change the relative reference to the equivalent absolute URI ending in values//item. Both APIs instead report exactly synthesis.schema.json#/$defs/probe/$ref: unresolved schema reference and the real CLI reports the same diagnostic on stderr with exit 1 for both drafts. Restore the original installed bytes and confirm the healthy draft validates silently."
+      ],
+      "requiredOutcome": "Preserve empty path segments when resolving relative references and embedded IDs. Equivalent absolute and relative references must select the same local resource, and absence must trigger preflight even if another registered URI differs only by an empty segment. Verify both reference keywords with two distinct resources and verify the unused missing-target case through both APIs and the installed CLI."
+    }
+  ],
+  "confirmedAttempt2Fixes": [
+    "C1-A2-002 and Council 2 F-001. The three committed contains and allOf annotation controls pass for accepted and rejected records.",
+    "C1-A2-001 and Council 2 F-002. Both caller override controls and the exact static target control pass, including the valid astral schema key.",
+    "OV2-001. Committed HTTPS, CoAP and S3 hierarchical relative-ID and reference controls pass, as do the offline unused absent references. C1-A3-001 identifies an independent ordinary path form.",
+    "Council 2 F-003, C3-A2-001, OV2-002 and PKG2-001. All five archive failure forms produce the same path-relative read diagnostic through both APIs and the real CLI before ticket access. Malformed JSON keeps its distinct diagnostic in the committed controls. Readiness and restoration passed.",
+    "C3-A2-002. The escaped lone-surrogate static-reference case returns an exact diagnostic at the referring keyword through both APIs and the real CLI. The valid astral control succeeds."
+  ],
+  "checks": [
+    "git diff --check from the trusted base passed. The source checkout was detached at the freeze and kept read-only. No tracked changes in the private candidate checkout.",
+    "uv 0.13.12. uv sync --offline --locked --python 3.14, direct wheel, sdist and offline wheel rebuild passed with Python 3.14.10.",
+    "uv run --offline --locked ruff format --check . reported 74 formatted files. uv run --offline --locked ruff check . passed. uv run --offline --locked python scripts/check_types.py passed 27 source files. An unimported mapped workflow module declaring should_be_text: str = 17 in a second private worktree produced the intended assignment error and exit 1.",
+    "uv run --offline --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py tests/test_ticket_validation.py passed 80 tests in 16.13 seconds. Full pytest passed 435 tests in 57.89 seconds when the wheel fixture inherited pinned uv 0.13.12 on PATH. An initial full invocation omitted the pinned uv directory from PATH and the fixture could not resolve the cached build dependency with its inherited uv. Restoring the required PATH corrected the setup and the full rerun passed.",
+    "Guarded capture using trusted-base cases and previous serialization yielded 166 observations with the expected SHA-256. A separate harness measured 158 observations and identical captures across base, editable, direct wheel and rebuilt wheel encoding SHA-256 0df2159c5116b18a1f604bc251ede6c8e5b37e5a70de8e2f2d7a7c8ec70ae0ce. That second harness also ran the real installed publication, edit and retry lifecycle in each environment.",
+    "Re-ran the archive and surrogate resource controls against installed executables and both APIs in a guarded environment, with schema inventory, restoration and readiness comparisons.",
+    "relative-uri-check.py and relative-installation-check.py independently reproduced C1-A3-001. Evidence logs sha256 8b535f0c955717973943d2c616a294180fd4bee606d822ea273e34e1130569e1 and 466e83007d9e79f7b810eda877a5fef2baa7fc964ee2d33bebb577a29c4de6c7, respectively."
+  ],
+  "gaps": [
+    "C1-A3-001 remains open at the reviewed revision. This is the third attempt. Escalate the finding to the designated human under the approved max-attempts rule.",
+    "Separate final V-005 and hosted Ubuntu 26.04 cold-cache CI remain pending. This review did not run Windows or macOS.",
+    "Fresh synthesis, classification and the separate human merge decision remain pending."
+  ],
+  "reviewer": {
+    "session": "01a2800f-970c-7440-a3fb-e2cd233e3326",
+    "turn": "01a2800f-9931-7150-a835-167da7625768",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verifiedFrom": "Own live rollout session_meta and active turn_context records.",
+    "checkpointUtc": "2026-12-16T18:20:50.638517+00:00",
+    "elapsedSecondsAtCheckpoint": 415.49,
+    "reportedCumulativeTokenUsageAtCheckpoint": {
+      "timestamp": "2026-12-16T18:19:30.083Z",
+      "input_tokens": 2044613,
+      "cached_input_tokens": 1953111,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 12801,
+      "reasoning_output_tokens": 2664,
+      "total_tokens": 2057414
+    },
+    "cost": "unavailable"
+  }
+}

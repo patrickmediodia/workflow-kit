@@ -1,0 +1,140 @@
+{
+  "issue": 31,
+  "role": "independent council reviewer 3",
+  "attempt": 1,
+  "planRevision": 1,
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "reviewedHead": "b56d5158d815dcc09a6b1e8e0fd153217702c651",
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "inputs": [
+    "AGENTS.md and docs/workflow.md at trusted base",
+    "Entire trusted-base-to-frozen-head diff",
+    "tickets/031-m325a-schema-installation/plan.md",
+    "tickets/031-m325a-schema-installation/plan-approval.md",
+    "tickets/031-m325a-schema-installation/review/attempt/1/brief.md",
+    "tickets/031-m325a-schema-installation/implement/attempt/1/summary.json",
+    "tickets/031-m325a-schema-installation/implement/attempt/1/self-review.json"
+  ],
+  "verdict": "changes requested",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "In separate local clones checked out with git -c core.symlinks=false, locked editable sync and three builds succeeded. Read all canonical JSON schema bytes from trusted base using git show. The editable resource directory, direct wheel, sdist and sdist-rebuilt wheel each had 17 schema entries with the same distinct filenames, exact bytes, 17 unique IDs and 80 relative references. The wheel rebuild ran after unpacking the sdist and renaming the source installation checkout aside. Frozen head has 17 tracked schema blobs and zero mode-120000 schema entries."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Provisioned wheel installs separately over dependency-only locked environments using uv pip install --offline --no-deps. Verified the editable contracts import came from the mapped source and the wheel imports came from each environment's site-packages. From an external working directory with socket audit and Git transport guards, added councilProbeOnly to required in editable ticket.schema.json. The next editable command exited 1 with the expected property diagnostic while the two previously built wheels continued silent exit 0. Restoring exact canonical bytes restored the editable command's silent exit 0."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "fail",
+      "evidence": "The unrelated set imports without ticket or workflow modules. The direct registry tests passed for nested local bases, dynamic anchors, escaped pointers, missing or non-schema targets including unused definitions, offline guards, URI and date-time assertions, precision and nonfinite input. Finding C3-002 demonstrates two finite strictly decoded inputs to a valid unrelated numeric schema that raise instead of validating, and a native numeric input that raises."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "fail",
+      "evidence": "The fault-injection suite passed for a single missing schema, extra files, duplicate ZIP resources, unreadable files, UTF-8, JSON, duplicate keys, nonfinite numbers, dialect, metaschema, IDs, references and required formats. Both entry points rejected an actual installed-wheel missing synthesis resource before reading an invalid ticket, with identical output. The command returned exactly synthesis.schema.json#: missing schema file on stderr and recovered after restoration. Finding C3-001 covers a missing workflow package, which removes the whole schema set and escapes the preflight diagnostic path."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "fail",
+      "evidence": "Healthy behavior passed locally. All 401 tests passed, including the unchanged #27 validation matrix and the installed-wheel plan edit, retry and retained-history scenario. Independent exact smoke comparisons of frozen base, editable head and both wheel modes matched exit, stdout, stderr and ordered API messages. Schema version 1 with workflow version 4 and an absent unpinned plan matched base, including successful planning validation and a plan.md failure for full validation. Valid drafts were silent at exit 0, usage exited 2 and input bytes were preserved. Healthy versus damaged wheel status, next and graph had identical output. The validation CLI's damaged-installation reporting fails for C3-001. These checks cover council source review. The prescribed independent V-005 compatibility verification remains pending."
+    }
+  ],
+  "findings": [
+    {
+      "id": "C3-001",
+      "severity": "medium",
+      "blocking": true,
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "location": "src/workflow_kit/ticket_schemas.py:7; src/workflow_kit/ticket_validation.py:13; src/workflow_kit/ticket_validation.py:27; src/workflow_kit/cli.py:118",
+      "title": "Losing the workflow package raises through the public validation entry points",
+      "description": "The lazy import at the bridge runs before resource inspection and has no diagnostic path for the absent mapped workflow package. The CLI prints a traceback containing local paths. Both Python APIs raise ModuleNotFoundError instead of returning installation diagnostics. A missing package removes the entire v1 schema set.",
+      "reproduction": [
+        "Build the frozen wheel, install it over locked runtime dependencies in a disposable virtual environment and run its CLI from outside the source checkout.",
+        "With the engine package and executable untouched, rename site-packages/workflow_kit_software_development out of its import name. A draft with intentionally invalid ticket.json exercises the preflight boundary.",
+        "In separate fresh processes, invoke validate_planning(Path('ticket')), validate_ticket(Path('ticket')) and workflow validate ticket. Each exits the process with ModuleNotFoundError and a traceback containing the local checkout or environment path. The CLI has exit 1 and empty stdout but no stable package diagnostic.",
+        "Restore the package and original ticket bytes. A fresh CLI invocation succeeds silently. The status, next and graph commands produce their previous outputs under the same damage."
+      ],
+      "expected": "Both Python entry points return the same stable, relative installation diagnostic before touching the ticket. The CLI emits that diagnosis on stderr with exit 1."
+    },
+    {
+      "id": "C3-002",
+      "severity": "medium",
+      "blocking": true,
+      "criteria": [
+        "AC-003"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:88; src/workflow_kit/schema_registry.py:423; src/workflow_kit/schema_registry.py:437",
+      "title": "Valid Decimal instances can raise in the generic registry",
+      "description": "Loading schema fractions as Decimal passes them to the locked jsonschema multipleOf implementation, which uses modulo under the ambient decimal context for Decimal divisors. It raises on finite values allowed by strict_json. A native float record also raises on modulo against a Decimal divisor.",
+      "reproduction": [
+        "Create sample.schema.json containing a Draft 2020-12 root with $id https://schemas.example.invalid/sample.schema.json, type number, and multipleOf 0.1. Load it with SchemaRegistry.load(directory, {'sample': ('sample.schema.json', identifier)}, ()). Preflight diagnostics are empty.",
+        "Call registry.check('sample', 'record.json', strict_json(b'12345678901234567890123456789.1')). This exact multiple of 0.1 raises decimal.InvalidOperation with DivisionImpossible.",
+        "Repeat with strict_json(b'12345678901234567890123456789.15'). This nonmultiple raises the same exception instead of returning a multipleOf diagnostic. Passing native 0.9 raises TypeError."
+      ],
+      "expected": "The exact multiple succeeds and the nonmultiple produces a sorted multipleOf diagnostic. Supported JSON numbers should validate without an unhandled arithmetic exception."
+    }
+  ],
+  "checks": [
+    {
+      "command": "git diff --check <trusted-base> <frozen-head>",
+      "result": "pass"
+    },
+    {
+      "command": "uv sync --locked --offline --python 3.14; uv run --locked --offline ruff format --check .; uv run --locked --offline ruff check .; uv run --locked --offline python scripts/check_types.py",
+      "result": "pass. 72 formatted files, clean lint, 27 type-checked source files."
+    },
+    {
+      "command": "uv build --wheel --offline --python 3.14; uv run --locked --offline pytest",
+      "result": "pass. 401 passed in 54.73 seconds."
+    },
+    {
+      "command": "uv run --locked --offline python scripts/check_types.py with an unimported workflow module defining should_be_text: str = 17",
+      "result": "expected exit 1. The error names the staged workflow module and reports the incompatible assignment."
+    },
+    {
+      "command": "uv build --sdist --offline --python 3.14; uv build --wheel --offline --python 3.14 from the unpacked sdist with the source checkout renamed",
+      "result": "pass. Archive member inventory matched the base bytes across all artifacts."
+    },
+    {
+      "command": "Offline standalone CLI and public API probes from an external working directory using checkout, editable and both built wheels",
+      "result": "Canonical edit, frozen wheels, healthy exact smoke compatibility and single-file damage recovery passed. Whole-workflow-package loss reproduces C3-001."
+    }
+  ],
+  "gaps": [
+    "The prescribed separate fresh independent V-005 run after review fixes remains pending, including full baseline/current stage and fault captures, publication/edit/retry and package damage across all three install modes.",
+    "Hosted Ubuntu 26.04 cold-cache ten-minute jobs remain pending. The committed CI retains four names, the ten-minute timeout, pinned uv 0.13.12 and Python 3.14 plus the pytest-only builder cache priming step. Local council checks used Fedora Linux 42 x86_64, CPython 3.14.10 and a primed dependency/build cache.",
+    "Windows and macOS were untested.",
+    "The frozen plan attempt summary records unavailable verified planning worker settings. The trusted base requires verified role settings, a verified manual handoff or a recorded human exception. The reviewed inputs do not establish separate evidence of that planning setting or exception.",
+    "Required specialist verdicts, synthesis, final classification and the separate product-owner merge decision are outside this council verdict."
+  ],
+  "reviewer": {
+    "session": "01a27e3a-ffc0-7e30-b7b3-80fd40d0fe4e",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "settingsEvidence": "Provider from local rollout session_meta. Actual model/effort from live initial and resumed turn_context records.",
+    "initialContextUtc": "2026-12-16T09:42:06.939Z",
+    "resumedContextUtc": "2026-12-16T12:56:25.509Z",
+    "elapsedCheckpointUtc": "2026-12-16T12:59:00.854451+00:00",
+    "elapsedActiveSecondsAtCheckpoint": 361.279,
+    "elapsedWallSecondsAtCheckpoint": 11813.862,
+    "elapsedNote": "Active elapsed excludes the recorded task completion to resumed task start interval after the reported usage limit. Wall elapsed includes it.",
+    "tokenCheckpointUtc": "2026-12-16T12:57:53.260Z",
+    "tokenUsageAtCheckpoint": {
+      "input_tokens": 1301225,
+      "cached_input_tokens": 1172612,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 11994,
+      "reasoning_output_tokens": 3313,
+      "total_tokens": 1313219
+    },
+    "cost": "unavailable"
+  }
+}

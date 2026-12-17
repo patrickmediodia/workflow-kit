@@ -1,0 +1,145 @@
+{
+  "issue": 31,
+  "attempt": 2,
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "baseCommit": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousImplementation": "b56d5158d815dcc09a6b1e8e0fd153217702c651",
+  "reviewedHead": "The commit introducing this handoff and the attempt 2 review brief.",
+  "reason": "Attempt 1 synthesis confirmed five blocking validation defects and one packaging advisory.",
+  "approval": "tickets/031-m325a-schema-installation/plan-approval.md",
+  "worker": {
+    "role": "Implementation integration and review rework",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "session": "01a27e29-dbe0-79f1-bd36-406d690d3886",
+    "turn": "01a27ef3-6881-7342-b692-6ffd715cf7fe",
+    "verification": "Live rollout session_meta and active turn_context verified before edits.",
+    "elapsedSecondsAtCheckpoint": 507.683,
+    "reportedTokenUsageDeltaAtCheckpoint": {
+      "input_tokens": 5222487,
+      "cached_input_tokens": 5063094,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 21124,
+      "reasoning_output_tokens": 7793,
+      "total_tokens": 5243611
+    },
+    "tokenBaseline": "Last reported cumulative session checkpoint before rework turn started.",
+    "cost": "unavailable"
+  },
+  "attempt1Review": {
+    "directory": "tickets/031-m325a-schema-installation/review/attempt/1",
+    "sha256": {
+      "council-a.json": "a14a80e92a216e80a4464135a28540d82707a30a84d484ad7c5eacbd65399290",
+      "council-b.json": "192c4d43988fa5a61dcbf04ecf4092585fe0771962cb94210816748c503410a2",
+      "council-c.json": "bc99a442a0e620f3a5deb42304d5de282e88f4d425adbc5d49a092dbfe987c24",
+      "specialist-packaging.json": "86e69c125492664d28eacb318b7b285a6e6fb6fc87a9278722d9c19888366269",
+      "specialist-offline-validation.json": "08c040ec155fb1d3a1a2dc3d5fd260b5ea2c68b5abb967979ce6e33c6cd5b56b",
+      "synthesis.json": "33c57e379d8b893fbb6eb1c5f2a719ea86f7aa63862b815fb725aa127fbeb16d"
+    },
+    "archivalCheck": "Each copy compared byte-for-byte to the original.",
+    "planningEvidenceCorrection": "The planning attempt now records verified original worker settings, elapsed time and checkpoint usage. The plan bytes and approval digest match the approved revision."
+  },
+  "files": [
+    "docs/design.md",
+    "src/workflow_kit/schema_registry.py",
+    "src/workflow_kit/ticket_schemas.py",
+    "tests/test_schema_installation.py",
+    "tests/test_schema_registry.py"
+  ],
+  "changes": [
+    {
+      "finding": "R1-1",
+      "resolution": "Address static references to dynamic anchors by their exact JSON Pointer in the loaded registry. Keep dynamic references on the normal resolver path. Test a nested, escaped target, evaluated properties and the existing dynamic override."
+    },
+    {
+      "finding": "R1-2, Council 2 F-001, C3-002, Offline F-001",
+      "resolution": "Use exact coefficient and exponent reduction for multipleOf, with modular exponentiation bounded by coefficient size. Use the JSON decimal spelling for native floats. Use the exact validator throughout the already verified dialect, including embedded resources."
+    },
+    {
+      "finding": "R1-3",
+      "resolution": "Require $schema on resource roots and $vocabulary on document roots. Cover both nested placement faults and retain support for embedded resources with $id and $schema."
+    },
+    {
+      "finding": "Council 2 F-002, Offline F-002",
+      "resolution": "Normalize failed ZIP inflation and unsupported compression to an unreadable schema diagnostic at the resource filename. Test actual corrupted DEFLATE and unsupported compression headers."
+    },
+    {
+      "finding": "C3-001, PKG-001",
+      "resolution": "Handle exact missing workflow package and contract module import paths at the lazy boundary. Return installation diagnostics before ticket reads and allow recovery after restoration. Missing unrelated imports still raise."
+    },
+    {
+      "finding": "PKG-002 advisory",
+      "resolution": "Document clean checkout builds to prevent stale setuptools staging data from entering a release wheel."
+    }
+  ],
+  "environment": "Fedora Linux 42 x86_64, CPython 3.14.10, uv 0.13.12.",
+  "lockedChecks": [
+    {
+      "command": "uv run --locked ruff format --check .",
+      "result": "pass",
+      "output": "72 files already formatted",
+      "wallSeconds": 0.038,
+      "logSha256": "a785fc9d0c93737dd597bb9f49041b12a2a95a0e7198625143c5dc0151621942"
+    },
+    {
+      "command": "uv run --locked ruff check .",
+      "result": "pass",
+      "output": "All checks passed!",
+      "wallSeconds": 0.034,
+      "logSha256": "97ed1200e5ff8f4b3c1724dd47c17ff7990fa9e01a648ecb9ab8c1d11ae36125"
+    },
+    {
+      "command": "uv run --locked python scripts/check_types.py",
+      "result": "pass",
+      "output": "Success: no issues found in 27 source files",
+      "wallSeconds": 0.348,
+      "logSha256": "0631f9e695f4ade518db6f6a9869a32b17bfa4d3c3d44a90fc4a8a699c551e7c"
+    },
+    {
+      "command": "uv run --locked pytest",
+      "result": "pass",
+      "output": "423 passed in 54.16s",
+      "wallSeconds": 54.571,
+      "logSha256": "c2139af50adefb540ad93001fbf0e0df897eefd100d3497722aa46c431aa4f9a"
+    },
+    {
+      "command": "uv run --locked pytest -q tests/test_schema_registry.py tests/test_schema_installation.py tests/test_ticket_validation.py",
+      "result": "pass",
+      "output": "68 passed in 12.46s",
+      "wallSeconds": 12.897,
+      "logSha256": "b0918a6d1e2d1670eae5a13b23892c648f7310ca1e6063d0b53923d569df5cf7"
+    }
+  ],
+  "additionalEvidence": [
+    {
+      "check": "Guarded base comparison for both APIs and CLI",
+      "baseAndAttempt2Sha256": "720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5",
+      "result": "Exact equality across nine stages, 43 structural, 13 semantic, eight planning-pin cases, absent render, and the status, next, graph and usage outputs."
+    },
+    {
+      "check": "Clean direct wheel with the original source moved aside",
+      "result": "All 17 frozen schema filenames, bytes and IDs match. Removing the mapped package and contracts.py separately produced matching stable diagnostics from both APIs and stderr with exit 1. Status, next and graph worked during damage, inputs matched, and normal validation recovered after restoration.",
+      "installedErrorSha256": {
+        "package": "27446578070bc8d008d17086b2c1d9dace7508e269b291f39ca87d4dd5424b90",
+        "contracts": "b2326ab1be60d933588aed001d7f2abab65da1a938fcfa9321a107d3174c768e"
+      }
+    },
+    {
+      "check": "Exact numeric comparison against fractions.Fraction",
+      "result": "All 12,000 deterministic integer-coefficient and exponent pairs matched in a restrictive Decimal context."
+    }
+  ],
+  "reruns": [
+    "The pre-fix targeted tests reproduced 17 failures. The final focused run includes the additional unsupported ZIP compression and unrelated import cases.",
+    "An initial in-process missing-package simulation produced Python's missing-child error because of the sys.modules sentinel. Replaced it with an import finder matching the missing module and verified physical removal in a fresh direct-wheel process. Repeated all four locked checks against the final source."
+  ],
+  "reviewBrief": "tickets/031-m325a-schema-installation/review/attempt/2/brief.md",
+  "pending": [
+    "Renewed independent V-005 verification from clean editable, wheel and sdist-rebuilt wheel inputs.",
+    "Fresh council and packaging and offline validation specialist verdicts against attempt 2.",
+    "Hosted Ubuntu 26.04 cold-cache checks.",
+    "Independent synthesis, final classification, human review brief, linked pull request and separate human merge approval."
+  ]
+}

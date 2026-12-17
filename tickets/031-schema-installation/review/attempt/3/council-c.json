@@ -1,0 +1,163 @@
+{
+  "issue": 31,
+  "attempt": 3,
+  "role": "Independent council reviewer 3",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousImplementation": "466c6f5a5b2db1882aeffa051869acd06fd0b214",
+  "reviewedHead": "733d451fbf9d6a369f4066ab9c96c83eadc07eb4",
+  "verdict": "changes requested",
+  "reviewer": {
+    "session": "01a2800f-da56-7da0-83b0-8132e222fad5",
+    "turn": "01a2800f-dc5b-7fc2-89ea-de5701fbd114",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verifiedFrom": "Live rollout session_meta and active turn_context",
+    "elapsedStartUtc": "2026-12-16T18:14:12.832Z",
+    "checkpointUtc": "2026-12-16T18:20:07.315082+00:00",
+    "elapsedSecondsAtCheckpoint": 354.483,
+    "tokenCheckpointUtc": "2026-12-16T18:19:00.422Z",
+    "reportedTokenUsageAtCheckpoint": {
+      "input_tokens": 1374277,
+      "cached_input_tokens": 1306033,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 11789,
+      "reasoning_output_tokens": 3944,
+      "total_tokens": 1386066
+    },
+    "tokenBaseline": "Reported cumulative usage of this fresh reviewer session at the latest available checkpoint",
+    "cost": "unavailable"
+  },
+  "inputSha256": {
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "plan.md": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+    "review/attempt/3/brief.md": "44b73d0352b48f613315aacf40324ec6bd9a11b8696c18f7094d6bc9c39c1baa",
+    "implement/attempt/3/summary.json": "92076245fff29343b68b000b9a4746691d47af79fa945ccdbe491a07a0ff6252",
+    "implement/attempt/3/self-review.json": "0a1434437d28266df04aedb32efd5eff3f414741cbb8f77fd3cc4109efa92ee5",
+    "review/attempt/2/synthesis.json": "dadda8116b14e3377b751cc264133faa66d4586d966490c45b95db78da3be2ec"
+  },
+  "binding": "Verified the trusted merge base, the commit adding the attempt 3 brief, the exact approved plan, the attempt 3 implementation evidence, and the attempt 2 synthesis and original report hashes. Reviewed the full base-to-candidate product changes and prior-to-current rework against the trusted AGENTS.md, workflow and design.",
+  "criteria": {
+    "AC-001": {
+      "outcome": "pass",
+      "evidence": [
+        "A private clean checkout with core.symlinks=false set before checkout synced a locked editable install and built a wheel and source distribution offline from the primed cache. There are no tracked symlinks in the candidate and no tracked changes to the canonical schema directory or uv.lock.",
+        "The editable resources, direct wheel, source distribution and isolated source-distribution rebuilt wheel each matched the 17 trusted canonical bytes and names exactly once. Every set contained 17 distinct IDs and 80 relative references. Archive inventory checks included expected location and unique member counts. Installed-wheel imports came from each separate environment.",
+        "Moved the private source checkout out of its original path for the rebuilt-wheel build and invoked both installed executables outside the checkout without access through the original source path. Both validated the copied draft silently."
+      ],
+      "reproduction": "Clone with core.symlinks=false configured before checkout. Run uv sync --offline --locked --python 3.14 and uv build --offline --wheel --sdist --python 3.14. Unpack only the sdist into a sibling directory and rebuild it with the original checkout moved aside. Compare all schema member bytes by basename to the trusted base via git show. Provision wheel environments using uv sync --offline --locked --no-dev --no-install-project and install each wheel offline without dependencies.",
+      "gaps": [
+        "Hosted Ubuntu 26.04 cold-cache verification and the separate V-005 run remain pending."
+      ]
+    },
+    "AC-002": {
+      "outcome": "pass",
+      "evidence": "Adding a title const to the private canonical ticket schema made the next fresh editable CLI process report the new ticket.json#/title diagnostic with exit 1. Both prebuilt standalone wheels still returned silent exit 0. Restoring the original bytes restored editable exit 0. The ticket file snapshot remained equal throughout.",
+      "reproduction": "Outside the checkout, run each installed workflow executable against the same copy of tests/fixtures/contracts/v1/draft. Add a nonmatching const to properties.title in the checkout schema, rerun all executables in new processes, restore the schema and rerun editable validation.",
+      "gaps": []
+    },
+    "AC-003": {
+      "outcome": "fail",
+      "evidence": "The committed ticket-independent tests passed for exact numbers, formats, escaped pointers, unused references, dynamic scope, Unicode and simple HTTPS, CoAP and S3 paths. A valid hierarchical base containing two interior slashes resolves its relative reference to a different path. This rejects an available local resource or silently uses a different local contract.",
+      "reproduction": [
+        "Create UTF-8 Draft 2020-12 root.schema.json with $id https://schemas.example.invalid/a//root.json and $ref child.json.",
+        "Create target.schema.json with $id https://schemas.example.invalid/a//child.json and type integer. Supply both local filenames and exact IDs to SchemaRegistry.load with uri and date-time required. The URL produced by the independent local control new URL(\"child.json\", \"https://schemas.example.invalid/a//root.json\") retains /a//.",
+        "Observed with these two resources: root.schema.json#/$ref: unresolved schema reference. As a second control add a third local schema with ID https://schemas.example.invalid/a/child.json and type string.",
+        "Observed with the third resource: preflight succeeds, check rejects 3 with type: 3 is not of type string and accepts \"3\". Correct resolution accepts 3 and rejects \"3\". The three socket entry points remained guarded."
+      ],
+      "gaps": []
+    },
+    "AC-004": {
+      "outcome": "fail",
+      "evidence": [
+        "Committed tests passed the isolated inventory, format, parse, omitted package, surrogate anchor and five ZIP codec or password checks. A missing synthesis schema returned its relative diagnostic before malformed ticket input in both APIs and real CLIs for all three modes. Repeated output was stable.",
+        "Python zipfile emits EOFError when a member read has bytes remaining but the underlying stream returns EOF. The new read-error list omits that exception. Both public APIs raise on the unused synthesis file and the CLI emits an abort instead of the required schema diagnostic. No ticket files were opened."
+      ],
+      "reproduction": [
+        "Create an intact ZIP in memory from all 17 bundled schema resources and open it using zipfile.ZipFile. Put a small BytesIO subclass beneath ZipFile that returns b\"\" from read only when tell() equals the data offset of schemas/v1/synthesis.schema.json. Obtain that offset from the backing stream after opening the intact member. Keep header reads intact.",
+        "Confirm ZipPath.read_bytes raises EOFError from zipfile on the simulated interrupted member read. Point contracts.files at the intact archive directory through ZipPath, matching the checked-in ZIP tests. Use a copied draft with a malformed ticket.json and track opens under the ticket directory.",
+        "Call validate_planning and validate_ticket twice, then invoke validate with the Typer runner. Both APIs propagate EOFError on both calls. The command exits 1 with empty stdout and stderr equal to a blank line followed by Aborted!, without the schema resource or read reason. There are zero ticket opens, and the ticket snapshots remain byte-identical.",
+        "Restore stream reads and the draft bytes. Both APIs return an empty tuple and validate exits 0 with empty stdout and stderr."
+      ],
+      "gaps": [
+        "The specific EOFError case used the actual zipfile reader with a controlled short read and Typer CliRunner. Real installed CLI invocations covered the missing resource and recovery controls."
+      ]
+    },
+    "AC-005": {
+      "outcome": "fail",
+      "evidence": [
+        "All committed tests passed, including #27 planning, historical pins, fixture overlays, publication, retry and installed-wheel history. Healthy editable, direct-wheel and rebuilt-wheel CLIs validated silently. Missing synthesis diagnostics exited 1, usage exited 2, and status, next and graph matched healthy output byte for byte during damage. Restoring the resource recovered silent success and ticket bytes remained unchanged.",
+        "The EOFError path meets the exit 1 code but only emits an abort on stderr, so it fails the promised installation diagnostic."
+      ],
+      "reproduction": [
+        "Create an intact ZIP in memory from all 17 bundled schema resources and open it using zipfile.ZipFile. Put a small BytesIO subclass beneath ZipFile that returns b\"\" from read only when tell() equals the data offset of schemas/v1/synthesis.schema.json. Obtain that offset from the backing stream after opening the intact member. Keep header reads intact.",
+        "Confirm ZipPath.read_bytes raises EOFError from zipfile on the simulated interrupted member read. Point contracts.files at the intact archive directory through ZipPath, matching the checked-in ZIP tests. Use a copied draft with a malformed ticket.json and track opens under the ticket directory.",
+        "Call validate_planning and validate_ticket twice, then invoke validate with the Typer runner. Both APIs propagate EOFError on both calls. The command exits 1 with empty stdout and stderr equal to a blank line followed by Aborted!, without the schema resource or read reason. There are zero ticket opens, and the ticket snapshots remain byte-identical.",
+        "Restore stream reads and the draft bytes. Both APIs return an empty tuple and validate exits 0 with empty stdout and stderr."
+      ],
+      "gaps": [
+        "The self-review reports exact guarded base parity. This council review independently ran the committed matrix and three-mode smoke and damage checks. The complete independent V-005 parity and history rerun and hosted CI are tracked separately."
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "C3-A3-001",
+      "severity": "blocking",
+      "criteria": [
+        "AC-003"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:346",
+      "summary": "Hierarchical joins collapse distinct empty path segments and can bind a reference to another installed schema.",
+      "cause": "The placeholder scheme shares urllib.parse.urljoin path merging, which discards empty interior segments when merging relative paths. Absolutizing the result makes the normalized alias look like the intended registered ID during both preflight and validation.",
+      "reproduction": [
+        "Create UTF-8 Draft 2020-12 root.schema.json with $id https://schemas.example.invalid/a//root.json and $ref child.json.",
+        "Create target.schema.json with $id https://schemas.example.invalid/a//child.json and type integer. Supply both local filenames and exact IDs to SchemaRegistry.load with uri and date-time required. The URL produced by the independent local control new URL(\"child.json\", \"https://schemas.example.invalid/a//root.json\") retains /a//.",
+        "Observed with these two resources: root.schema.json#/$ref: unresolved schema reference. As a second control add a third local schema with ID https://schemas.example.invalid/a/child.json and type string.",
+        "Observed with the third resource: preflight succeeds, check rejects 3 with type: 3 is not of type string and accepts \"3\". Correct resolution accepts 3 and rejects \"3\". The three socket entry points remained guarded."
+      ],
+      "requiredOutcome": "Keep empty path segments during local hierarchical resolution so a sibling reference selects its intended installed resource. Test healthy resolution with and without a different single-slash sibling registered."
+    },
+    {
+      "id": "C3-A3-002",
+      "severity": "blocking",
+      "criteria": [
+        "AC-004",
+        "AC-005"
+      ],
+      "location": "src/workflow_kit/schema_registry.py:272",
+      "summary": "An interrupted ZIP member read escapes both API preflights and leaves the CLI without a relative resource diagnostic.",
+      "cause": "CPython zipfile.ZipExtFile._read2 raises EOFError after an unexpected empty stream read. EOFError falls outside the resource I/O handlers. Typer treats the escaped EOF as a user abort.",
+      "reproduction": [
+        "Create an intact ZIP in memory from all 17 bundled schema resources and open it using zipfile.ZipFile. Put a small BytesIO subclass beneath ZipFile that returns b\"\" from read only when tell() equals the data offset of schemas/v1/synthesis.schema.json. Obtain that offset from the backing stream after opening the intact member. Keep header reads intact.",
+        "Confirm ZipPath.read_bytes raises EOFError from zipfile on the simulated interrupted member read. Point contracts.files at the intact archive directory through ZipPath, matching the checked-in ZIP tests. Use a copied draft with a malformed ticket.json and track opens under the ticket directory.",
+        "Call validate_planning and validate_ticket twice, then invoke validate with the Typer runner. Both APIs propagate EOFError on both calls. The command exits 1 with empty stdout and stderr equal to a blank line followed by Aborted!, without the schema resource or read reason. There are zero ticket opens, and the ticket snapshots remain byte-identical.",
+        "Restore stream reads and the draft bytes. Both APIs return an empty tuple and validate exits 0 with empty stdout and stderr."
+      ],
+      "requiredOutcome": "Translate ZIP member EOFError to synthesis.schema.json#: cannot read schema file. Preserve distinct parsing diagnostics, the pre-ticket read guarantee and recovery."
+    }
+  ],
+  "priorFindingControls": [
+    "Lexical-base tests for contains and both allOf annotation paths passed valid and invalid instances.",
+    "Caller dynamic override selects its own fragment or sibling resource, while the same-named static anchor selects its original target.",
+    "HTTPS, CoAP and S3 controls passed ordinary hierarchical paths. The double-slash case extends the URI regression beyond those controls.",
+    "Corrupt DEFLATE, LZMA and Zstandard, unsupported compression and password-required resources passed with relative diagnostics and recovery. Interrupted reads remain outstanding.",
+    "The lone-surrogate static pointer fault and valid astral anchor position passed."
+  ],
+  "checks": [
+    "Fedora 42 x86_64, CPython 3.14.10, uv 0.13.12, primed isolated build cache and offline uv.",
+    "git diff --check 908d87d 733d451 passed.",
+    "Locked Ruff format and lint passed. Strict mypy passed over 27 sources.",
+    "A temporary, unimported module with an invalid assignment in the mapped package independently produced mypy exit 1. The file was removed and no tracked changes remained.",
+    "Locked full pytest passed 435 cases in 60.73 seconds. This includes all committed targeted schema, installation and ticket-validation tests.",
+    "Symlink-disabled editable, direct wheel, sdist and separate rebuilt wheel completed locally. Canonical edit, recovery, archived inventory, readiness and real CLI checks passed as recorded."
+  ],
+  "remaining": [
+    "Both confirmed blockers remain open at the third attempt.",
+    "Separate specialist verdicts and synthesis must reconcile the routed coverage. Escalate remaining blockers under the approved attempt limit.",
+    "Independent V-005, hosted Ubuntu 26.04 cold-cache CI, classification, human review artifact and separate merge approval remain pending.",
+    "Windows and macOS were not exercised."
+  ]
+}

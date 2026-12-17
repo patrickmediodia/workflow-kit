@@ -1,0 +1,15 @@
+{
+  "session": "01a283ad-a559-73e0-9d84-175d597dc313",
+  "turn": "01a283ad-ac34-79a1-ab3f-93b0ac43b8ae",
+  "provider": "openai",
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "verifiedFrom": "Host-verified live session_meta and matching turn_context",
+  "sessionStartedUtc": "2026-12-17T11:05:25.115000+00:00",
+  "reportCheckpointUtc": "2026-12-17T11:07:37.610039+00:00",
+  "metrics": {
+    "elapsedSeconds": 132.495,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

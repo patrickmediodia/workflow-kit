@@ -1,0 +1,104 @@
+{
+  "issue": 31,
+  "pullRequest": 33,
+  "attempt": 6,
+  "role": "Independent council reviewer A",
+  "focus": "Public diagnostic fidelity and preservation of caller literals",
+  "reviewer": {
+    "identity": "/root/schema_attempt6_council_a",
+    "session": "01a28397-9942-7a23-abb4-eb206776085e",
+    "turn": "01a28397-9c49-7553-9288-b3fe0278af1d",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "verifiedFrom": "Active rollout session_meta and turn_context, independently confirmed by the host.",
+    "metrics": {
+      "startedUtc": "2026-12-17T10:41:21.816Z",
+      "reportCheckpointUtc": "2026-12-17T10:45:50.829973+00:00",
+      "elapsedSecondsAtReportCheckpoint": 269.014,
+      "tokenCheckpointUtc": "2026-12-17T10:44:47.324Z",
+      "reportedCumulativeSessionTokenUsageAtCheckpoint": {
+        "input_tokens": 1336782,
+        "cached_input_tokens": 1282153,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 7935,
+        "reasoning_output_tokens": 750,
+        "total_tokens": 1344717
+      },
+      "finalTurnTokenUsage": "unavailable at report checkpoint",
+      "cost": "unavailable"
+    }
+  },
+  "planRevision": 1,
+  "reviewedBase": "ac310bfd1b976bf5c64672bb23585b602c56d7e3",
+  "candidate": "567d3df0560c9be0cd7452a90079038c5cc0a152",
+  "candidateTree": "3e70c05baa097ef12ea9ea7456c5979cca1c892d",
+  "deltaBase": "698ff340bdb7154d9f1f204b1f7ab2fdc301a2e4",
+  "inputs": {
+    "briefSha256": "75c6f9928a2410038d9ac073dd7a7d0d654b87bcf9591c60a3025ad1e3cb635e",
+    "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+    "trustedPolicySha256": {
+      "AGENTS.md": "6f0a3e5b6aeb9f6e833d9b6ff8aeabe7a2e5c887be9d5eb30d6d9eb1f2527420",
+      "docs/workflow.md": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e"
+    },
+    "trustedToCandidateDiffSha256": "149602e85642973508360b8042704394450528a82b6ea322074b9d90995aacc4",
+    "attempt5SourceToCandidateDiffSha256": "014588df7d9a9eb1ec264668c93281481a2b98a5358066b1f2a0fd43050a152c",
+    "integrationDiffSha256": "01d55506eb89abbe36222b82cab5034a25e98ab54296af520574eaad87b2963d",
+    "correctionDiffSha256": "a2544153f8a0e3edeaa7b91fe6ec829c1e389ed3f1c0cc64737e301ed3db6e87",
+    "attempt5SynthesisSha256": "82c1a55ff22c7527229d0e7e1abe1787987da9f9b691aee77ca59beb968d6652",
+    "implementationSummarySha256": "96af4440f162c082d8c528abff5872c5dd87e41cfc10aa0b768fbbc81e00743b",
+    "implementationSelfReviewSha256": "0f26e0c7e6eabd507c57ccada49796a41df862830b0c1b2df6db1e9665352029"
+  },
+  "integration": [
+    "Verified both parent commits and all four binary diffs in the brief. Trusted policy is identical to 82f0cf9. Applied trusted-base policy to the proposed build and lint documentation changes.",
+    "Reviewed the trusted-base change inventory and substantive sections. Main integration affected six documentation paths only. The backlog, roadmap and ticket 029 trees equal trusted main; the plan, approval and attempt 5 ticket evidence equal published 0fc5ee4. The path-limited src and tests diff from the attempt 5 freeze equals the separate correction.",
+    "Both git diff --check invocations passed for the trusted-base and attempt-5-base views."
+  ],
+  "environment": "Isolated git archives, CPython 3.14.10, uv 0.13.12, jsonschema 4.26.0 and referencing 0.37.0, the prewarmed shared cache and UV_OFFLINE=1. Used the committed registry and installation network guards and a socket, DNS and urlopen guard for the private diagnostic probe.",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Fresh direct wheel has 37 unique entries and exactly 17 schema files that byte-match the candidate canonical files, trusted main and reviewed attempt 3. All 80 references are relative and exact schema IDs follow from the byte comparison. The candidate has no tracked symlinks. The parsed package mapping, build settings and lock match attempt 3.",
+      "reproduction": "From a clean candidate archive, run uv sync --locked --offline --python 3.14 and uv build --wheel --python 3.14. Compare ZIP members with git show ac310bf:<path> and git show 733d451:<path>. Verify git ls-tree -r 567d3df contains no mode 120000 entries. Attempt 3 specialist packaging report pinned at SHA-256 957180c17044c3c11cc9d1b38913c3a57789e90bc1c1201e0cf602fc786a1f0a covers no-symlink checkout, editable, sdist and wheel rebuilt outside its checkout.",
+      "gaps": "The unchanged-scope editable and sdist experiment transfers as criterion evidence. Fresh three-mode independent installed verification belongs to V-005."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "The editable package origins use the canonical workflow directory and the direct wheel carries the original exact schema bytes. Attempt 3 packaging specialist changed the canonical ticket schema, observed both APIs and the executable change without reinstalling, restored editable success and confirmed stable old installed wheel behavior with the checkout moved aside. Parsed source mapping and packaged paths are identical now. Since attempt 3, the workflow package's relevant loader edit only diagnoses resource directory access failures. The attempt 6 change affects how already-resolved keys render.",
+      "reproduction": "Compare [project], [build-system], [tool.setuptools] and uv.lock between 733d451 and 567d3df. Inspect workflow contracts diff and apply verified attempt 3 installation and edit/restore evidence to the corresponding unchanged settings.",
+      "gaps": "Fresh outside-checkout isolation and the edit and restore experiment across all three modes remain part of V-005."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "Attempt 5 reports C1-A5-001, C2-A5-001 and C3-A5-001 are resolved. Identical test inputs show ten repr-only failures and one passing literal control on isolated 698ff34, and 11 passing cases on 567d3df. The locked jsonschema oneOf and not messages repr their matching structures. Generated strings now repr resolved public URIs, including nested IDs and fragments. Their underlying native values, hash and equality still select the exact key. One-match, zero-match and matching branch order remain correct. The focused suite covers both keywords, static and dynamic scope, separate and embedded resources, authority distinctions, mixed-case schemes, escaped JSON pointers, strict numbers, formats, unused targets and sorting. A private probe also checked that title, enum, example strings, and literal example dictionary entries whose keys are named $id, $ref or $dynamicRef still display exactly as supplied, including strings equal to generated opaque keys. Exact public oneOf and not diagnostics use the intended resource with an empty file authority instead of a named neighbor, and the caller record and on-disk resource remain identical after repeated requests. No network calls occurred.",
+      "reproduction": "Check candidate and prior imports from their isolated src directories. Run pytest tests/test_schema_registry.py -k reference_diagnostic in candidate and run the byte-identical test file with the prior archive src on PYTHONPATH. Run public_probe.py with the isolated candidate interpreter and the two attempt 5 selectors in the shared brief. Check repr, str, hash, equality and dict lookup for _WorkingSchemaUri with file authorities, fragments and quotes.",
+      "gaps": "The current offline-validation specialist verdict remains independently required."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "pass",
+      "evidence": "Installation tests pass the two public Python entry points and CLI checks, resource-specific sorted diagnostics before any ticket read, repaired resource recovery and unused mixed-case targets. Prior interrupted ZIP member reads and the ZIP directory access failure run under the focused selectors and pass. The canonical inventory is unchanged.",
+      "reproduction": "Run locked pytest tests/test_schema_installation.py alongside test_schema_registry.py and the 43-case prior selector suite. Inspect test_each_schema_fault_precedes_ticket_reads, test_unavailable_format_is_recoverable and the ZIP and mixed-case cases for exact preflight and matching error assertions.",
+      "gaps": "A fresh installed damage and recovery run across all three modes remains under V-005."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "pass",
+      "evidence": "Verified exact byte equality between the current guarded candidate capture and frozen #27 baseline, SHA-256 720dc4e34254fde10eb3b361a32e555c5956f01df4902fbe173c074456af2ab5, independently carried in attempt 3 evidence. This captures 166 CLI and API observations. The independently run locked validation matrix, ticket validation and installation suites passed, covering both APIs, absent unpinned render in planning, supplied attempts, CLI exit/stderr/stdout and unchanged explicit readiness, status, next and graph with missing and restored resources. The implementer's exact-candidate full suite reports 489 passes.",
+      "reproduction": "Compare the attempt 6 corpus candidate.json to the frozen base.json with cmp and sha256sum. Run locked pytest for test_ticket_validation.py, test_validation_matrix.py and test_schema_installation.py, including test_missing_unused_schema_recovery_preserves_explicit_readiness.",
+      "gaps": "The complete independent three-mode installed compatibility comparison belongs to V-005."
+    }
+  ],
+  "independentChecks": [
+    "Locked offline sync and direct wheel build passed. Ruff format reports 97 files formatted; stable lint and preview nesting lint passed; mapped strict mypy reports 27 sources without issues.",
+    "208 passed in the four focused registry, installation, ticket-validation, and compatibility matrix modules in 38.57 seconds.",
+    "11 passed on current diagnostic selector, compared with 10 failed and 1 passed using the same test bytes and an isolated attempt 5 src import. Both prior selectors combined produced 43 passed.",
+    "Private additional probe SHA-256 a6e6afde44460c4792c2f8ecc0438739ae735e83ba15019f6107fd7a834db8c9 passed for both reference keywords. It exercises nested oneOf and not with caller literals, a named file-authority neighbor, URI normalization, escaped pointers and stable repeated sorting."
+  ],
+  "findings": [],
+  "verdict": "approved",
+  "remainingRoute": "Other council and specialist reviews and independent synthesis remain required. Independent V-005, four current hosted cold-cache Ubuntu 26.04 jobs, fresh final full-diff classification, a separate human review artifact and the designated owner's merge decision remain pending under the brief."
+}

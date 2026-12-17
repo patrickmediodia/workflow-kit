@@ -1,0 +1,197 @@
+{
+  "issue": 31,
+  "reviewAttempt": 1,
+  "role": "Packaging specialist",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "reviewedHead": "b56d5158d815dcc09a6b1e8e0fd153217702c651",
+  "verdict": "changes requested",
+  "scope": "Clean editable, direct-wheel and unpacked-sdist wheel builds, wheel isolation, fixed inventory, build cache, strict type coverage, installed package damage, and relevant validator and CLI regressions. Reviewed the whole frozen diff against the trusted base policy and exact approved plan. The separate final V-005 run was outside this assignment.",
+  "environment": "Fedora Linux 42 x86_64, CPython 3.14.10, uv 0.13.12, setuptools 84.2.1 in isolated PEP 517 environments. Used a private copy of the supplied uv cache, UV_OFFLINE=1, and UV_LINK_MODE=copy. Installed checks denied Python socket operations and Git transports.",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "pass",
+      "evidence": "Fresh private clone used core.symlinks=false and contained no tracked Git link. The canonical source at the trusted base, editable path, direct wheel, sdist, rebuilt wheel, and both wheel installations matched byte for byte across 17 unique schema names and IDs and 80 relative references. The sdist wheel was built solely from the extracted tarball with its original checkout moved aside. Both wheels used the installed package resources while the checkout was still moved aside. The clean direct and rebuilt wheels each had 37 archive members at 48,932 bytes including package modules, schema files and metadata. The sdist had 52 regular files and 64,694 bytes. A previous local build can leave obsolete files, recorded separately as PKG-002."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "pass",
+      "evidence": "Added probeRequiredProperty to the canonical ticket schema. A fresh editable process and both APIs reported that required property, independently of installation. Both separate wheel environments kept the original ticket schema digest and validated the same draft. Restored the canonical bytes and repeated all three probes successfully. Checked the engine and package resource origins directly."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "pass",
+      "evidence": "The locked suite ran 14 generic registry tests including separate-process import isolation, local references and reusable nested scopes, invalid unused targets, numeric precision, URI and date-time constraints and escaped pointers. The generic registry source imports no ticket or workflow package."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "fail",
+      "evidence": "The 18 locked preflight tests and both installed probes passed for a missing synthesis resource, package-first ordering, deterministic diagnostics and failure recovery. Removing the installed workflow package removes all 17 schemas and causes both APIs to raise and the CLI to print a traceback. Removing contracts.py with the schema files still present also produces an ImportError and local installation paths. See PKG-001."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "unverified",
+      "evidence": "Pass for this review's healthy draft and CLI scope. Both isolated wheels were silent on success, returned exit 2 on missing arguments, and kept status, next and graph output equal during missing-file and missing-package probes. The 401-test suite passed, including the installed direct-wheel retained-history scenario, published, edited and retried fixture cases, and input byte checks. The complete fresh external comparison across all modes against the pinned base belongs to V-005. Package tracebacks on one installation fault are covered under AC-004."
+    }
+  ],
+  "findings": [
+    {
+      "id": "PKG-001",
+      "blocking": true,
+      "severity": "medium",
+      "criteria": [
+        "AC-004"
+      ],
+      "location": "src/workflow_kit/ticket_schemas.py:9",
+      "summary": "The validation entry points can crash before schema preflight when the mapped workflow package is incomplete.",
+      "evidence": "With either installed wheel, temporarily rename site-packages/workflow_kit_software_development and validate a draft containing malformed ticket JSON. Both validate_planning and validate_ticket raise ModuleNotFoundError and the CLI exits 1 with a traceback. Renaming only workflow_kit_software_development/contracts.py raises ImportError in both APIs and exposes the site-packages path. Explicit state commands remain usable in each case. Restoring the package repairs validation.",
+      "expected": "Both public Python APIs return a stable, relative installation diagnostic before accessing ticket data. The CLI prints the same failure on stderr without an exception traceback or machine path. Recover on the next call once the package is repaired.",
+      "suggestedRemediation": "Handle missing workflow package or loader resources at the lazy binding boundary and feed the diagnostic into the existing preflight return path. Test a fresh installed invocation with the whole secondary package absent."
+    },
+    {
+      "id": "PKG-002",
+      "blocking": false,
+      "severity": "low",
+      "criteria": [
+        "AC-001",
+        "V-001"
+      ],
+      "location": "pyproject.toml:20",
+      "summary": "Repeated in-place setuptools builds can copy a removed schema from build/lib into a later wheel.",
+      "evidence": "In a separate symlink-disabled clone, added probe-extra.schema.json, built a wheel, and moved the extra source file away. Building the restored tracked source in the same tree still yielded 18 schema members with the probe. Moving build/ aside and building the same tracked inputs yielded 17. The stale file was present at build/lib/workflow_kit_software_development/schemas/v1/probe-extra.schema.json. The two approved clean build routes passed.",
+      "expected": "Artifact verification and instructions for release builds should use fresh output or a clean source tree so previously generated files cannot enter a new wheel."
+    }
+  ],
+  "verification": [
+    {
+      "id": "V-001",
+      "outcome": "pass",
+      "commands": [
+        "git clone --no-local --no-checkout SOURCE PRIVATE_CLONE",
+        "git config core.symlinks false",
+        "git checkout --detach b56d5158d815dcc09a6b1e8e0fd153217702c651",
+        "uv sync --locked --python 3.14",
+        "uv build --wheel --python 3.14 --out-dir DIRECT",
+        "uv build --sdist --python 3.14 --out-dir SDIST",
+        "tar -xf SDIST/*.tar.gz",
+        "uv build --wheel --python 3.14 --out-dir REBUILT from the unpacked sdist with the checkout moved",
+        "UV_PROJECT_ENVIRONMENT=ENV uv sync --locked --python 3.14 --no-dev --no-install-project",
+        "uv pip install --offline --no-deps --python ENV/bin/python WHEEL",
+        "python3 inventory.py",
+        "python3 edit_and_restore.py"
+      ],
+      "evidence": [
+        "inventory.py",
+        "inventory.json",
+        "envs.log",
+        "rebuilt.log",
+        "edit.log",
+        "stale.log",
+        "stale-recovery.log"
+      ]
+    },
+    {
+      "id": "V-004",
+      "outcome": "local pass; hosted cold-cache execution unverified",
+      "commands": [
+        "uv --version",
+        "uv lock --check --offline",
+        "uv run --locked python --version",
+        "uv run --locked ruff format --check .",
+        "uv run --locked ruff check .",
+        "uv run --locked python scripts/check_types.py",
+        "uv build --wheel --python 3.14 --out-dir DIRECT",
+        "uv run --locked pytest"
+      ],
+      "evidence": [
+        "checks.log",
+        "type-negative.log"
+      ],
+      "results": "72 files already formatted, lint clean, strict mypy clean across 27 source files, and 401 tests passed in 53.05 seconds. Separate clean clone with unimported probe_unimported_type_error.py containing should_be_text: str = 17 produced exit 1 and the expected assignment diagnostic across 28 source files. Parsed CI configuration retained the four check names, Ubuntu 26.04, ten-minute job timeout, disabled persisted uv cache, uv 0.13.12, and pytest-only isolated wheel priming. Verbose rebuilt wheel log shows the project explicitly uses setuptools.build_meta and resolves only pinned setuptools 84.2.1 as an isolated build requirement."
+    },
+    {
+      "id": "V-005",
+      "outcome": "unverified",
+      "evidence": "Separate final verification required after review findings are resolved. This packaging review independently repeated the production of all three install modes and ran focused suitable smoke and damage probes."
+    }
+  ],
+  "sourceReview": "Trusted-root and candidate inputs were attested locally. Git showed no changes to uv.lock, canonical contract files, docs/workflow.md, examples, existing validation matrix or its fixtures across the frozen diff. Existing package identity, Python floor, runtime requirements, and CLI entry point are unchanged. No changes were made to shared files.",
+  "gaps": [
+    "Final independent V-005 including all cross-revision compatibility and retained-history scenarios in all three modes.",
+    "Actual hosted Ubuntu 26.04 downloads and cold-cache job execution. No verification on Windows or macOS."
+  ],
+  "reproductionFiles": [
+    "/tmp/workflow-kit31-pack-review.oWFaWw/inventory.py",
+    "/tmp/workflow-kit31-pack-review.oWFaWw/functional.py",
+    "/tmp/workflow-kit31-pack-review.oWFaWw/edit_and_restore.py",
+    "/tmp/workflow-kit31-pack-review.oWFaWw/damage.py"
+  ],
+  "reviewer": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "reasoningEffort": "high",
+    "sessionId": "01a27eed-2b99-7fb2-8d99-806e9f5da9fa",
+    "turnId": "01a27eed-3022-7d22-b5fb-27fe455bf572",
+    "verification": "Provider from the session JSONL session_meta. Model and effort from this turn's turn_context, verified before running the checks.",
+    "turnStartedAt": "2026-12-16T12:56:44.271Z",
+    "reportFreezeAt": "2026-12-16T13:03:01.394031+00:00",
+    "elapsedSecondsAtReportFreeze": 377.123,
+    "tokenUsageCheckpointAt": "2026-12-16T13:02:01.280Z",
+    "tokenUsageAtLastRecordedCheckpoint": {
+      "input_tokens": 1095557,
+      "cached_input_tokens": 1023625,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 13819,
+      "reasoning_output_tokens": 4585,
+      "total_tokens": 1109376
+    },
+    "cost": "unavailable"
+  },
+  "artifactEvidence": {
+    "checks.log": "e8b553298772313b40ebcf27f851b021099ae0abf06cee021df9bdfd87aa4a99",
+    "type-negative.log": "3acc1454f89563e2a67acf3a4fcd8b494d92e2709442aaa8e43d18d39e346782",
+    "envs.log": "c95f277ec073d2fb750750a0c91e3004fa0e72ab095606dc87276b4c25ad5da4",
+    "rebuilt.log": "c899a205fe5bb09600d39c105802d9e2b3047d1f0f920ab04af8d01b6f409104",
+    "inventory.json": "1d1188c622a895b9037097510071d5cf54cd674ac4e8043f75a0bd3c53a5dd09",
+    "edit.log": "41a1db5e5af80cde79390fbb6500dccba8d8465266a058f2ffc138b24b7ed127",
+    "stale.log": "2dc3ad5ac3d92b67dbe437db65764368e7608f36480037327220388061db7a50",
+    "stale-recovery.log": "f2dda6e730f4d79e846f145d143a0ec01224e03cd0cc02891ee1060b9864fd57"
+  },
+  "distributionEvidence": {
+    "direct": {
+      "schemaBytes": 39178,
+      "schemaCount": 17,
+      "distinctIds": 17,
+      "relativeRefCount": 80,
+      "archiveBytes": 48932,
+      "archiveSha256": "c29bb73d6cc0f03982e2a1929c5564e6800ce43cb7cba41f4e8cb3a4b94375fe",
+      "archiveFiles": 37
+    },
+    "rebuilt": {
+      "schemaBytes": 39178,
+      "schemaCount": 17,
+      "distinctIds": 17,
+      "relativeRefCount": 80,
+      "archiveBytes": 48932,
+      "archiveSha256": "8aae9cccb1d2a5a73694bc80e416ae0a6348f32daa895f2b6473168a75586e57",
+      "archiveFiles": 37
+    },
+    "sdist": {
+      "schemaBytes": 39178,
+      "schemaCount": 17,
+      "distinctIds": 17,
+      "relativeRefCount": 80,
+      "archiveBytes": 64694,
+      "archiveSha256": "f0a8162172b10ab83aae6faeb2d9582ba8d8cb500a46d6ca0136030e5731cce3",
+      "archiveFiles": 52
+    },
+    "editable": {
+      "schemaBytes": 39178,
+      "schemaCount": 17,
+      "distinctIds": 17,
+      "relativeRefCount": 80
+    }
+  }
+}

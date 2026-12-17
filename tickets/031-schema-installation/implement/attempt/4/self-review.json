@@ -1,0 +1,42 @@
+{
+  "issue": 31,
+  "attempt": 4,
+  "planRevision": 1,
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "deltaBase": "0c812af5809507829348decced4b26a17c6b9b4f",
+  "reviewedHead": "The commit introducing the manual rework and review brief.",
+  "reviewer": "Implementation worker, OpenAI gpt-6.2-sol medium",
+  "verdict": "ready for independent delta review",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "prior coverage retained",
+      "evidence": "No canonical schema, dependency or build configuration changes. The local clean direct wheel matches all 17 names, bytes and IDs and 80 references. The original approved packaging scope remains evidence for its reviewed inputs."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "prior coverage retained",
+      "evidence": "Canonical sources and install mapping retain their prior bytes. Attempt 3 verifies edits and restoration from clean editable and isolated wheel environments."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "delta verified locally",
+      "evidence": "Both reference keywords select the correct local URI for empty segments, absolute dot segments, custom rootless bases, query distinctions and relative IDs. RFC controls and the earlier dynamic and static cases passed without retrieval."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "delta verified locally",
+      "evidence": "The missing unused target, interrupted ZIP member and missing or unreadable archive acquisition produce relative diagnostics before ticket access through both APIs and the real CLI. Restoring the resource recovers."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "delta verified locally",
+      "evidence": "The guarded comparison matched the trusted baseline exactly. Fresh installed CLI readiness commands matched healthy controls for the resource failures. The install probe and full suite passed."
+    }
+  ],
+  "gaps": [
+    "Fresh independent reviewers and applicable specialists assess the three confirmed findings against the draft PR revision. Synthesis reconciles the delta verdicts and earlier scope evidence.",
+    "Renewed independent V-005 across clean editable, direct-wheel and sdist-rebuilt-wheel inputs. The implementation worker reran the guarded golden and a direct-wheel probe.",
+    "Hosted Ubuntu 26.04 cold-cache CI, final independent classification from the full trusted-base diff, human review artifact and separate human merge decision."
+  ]
+}

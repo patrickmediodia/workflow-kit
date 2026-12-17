@@ -1,0 +1,33 @@
+{
+  "issue": 31,
+  "attempt": 5,
+  "role": "Implementation self-review",
+  "result": "Ready for integration and fresh independent delta review",
+  "deltaBase": "9fdb761e8db810130badb3851a8d107d58d32451",
+  "implementationCommit": "e5355ea1d89d251904fd6589cf24462e266c545c",
+  "findings": [
+    {
+      "id": "C1-A4-001",
+      "assessment": "The parsed lowercase scheme takes effect for ID registration, reference preflight and evaluation. The tests vary scheme spelling on both sides and maintain distinct double-slash and single-slash IDs. The package fixture validates an unused mixed-case reference through both public APIs and the CLI.",
+      "criteria": [
+        "AC-003",
+        "AC-004",
+        "AC-005"
+      ]
+    },
+    {
+      "id": "C2-A4-001 and C3-A4-001",
+      "assessment": "The canonical URI resolution retains a defined empty authority and ordinary named-authority inheritance. Opaque per-resource registry keys protect the already resolved identity from a second join during crawl, lookup and subresource entry. Both reference keywords now select the expected integer resource with separate or embedded targets, while named authority controls still select the named resource. Missing unused references still receive a file-and-pointer diagnostic.",
+      "criteria": [
+        "AC-003"
+      ]
+    }
+  ],
+  "reviewNotes": [
+    "Encoding every resolved resource ID into the private key namespace prevents collisions with caller-supplied URNs. Only IDs and actual reference keywords in working schemas are rewritten. Lexical bases, anchors, static pointer conversion and inventory comparison continue to use real URIs or their existing source locations.",
+    "Fragments are separate from resource keys. The previous static and dynamic anchor controls, scope and pointer tests pass. No public interface, package source, trusted inventory or dependency changed.",
+    "The defensive runtime unresolved-reference diagnostic keeps the instance path and a stable reason. It omits the dependency exception, which can include the private resource key. Preflight diagnoses a missing target at the referring schema keyword.",
+    "The tests guard socket and DNS creation, and the reusable registry fixture rejects urllib URL opening. The implementation uses the existing retrieval-disabled registry and has no file-URI transport.",
+    "Prior review verdicts do not approve this fix. Final integration, independent reviews and verification use the integrated revision."
+  ]
+}

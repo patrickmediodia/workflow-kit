@@ -1,0 +1,43 @@
+{
+  "issue": 31,
+  "attempt": 3,
+  "planRevision": 1,
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "previousImplementation": "466c6f5a5b2db1882aeffa051869acd06fd0b214",
+  "reviewedHead": "The commit introducing this rework and review brief.",
+  "reviewer": "Implementation integration worker, OpenAI gpt-6.2-sol medium",
+  "verdict": "ready for independent review",
+  "criteria": [
+    {
+      "id": "AC-001",
+      "outcome": "verified in implementation",
+      "evidence": "A clean direct wheel built with uv 0.13.12 matched the 17 frozen schema filenames, digests, IDs and 80 reference literals. Independent editable and rebuilt wheel verification remains pending."
+    },
+    {
+      "id": "AC-002",
+      "outcome": "prior evidence retained",
+      "evidence": "Verified the approved plan and canonical schema bytes. The package mapping and version have the same tracked bytes as attempt 2. The existing installed-wheel pytest case also passed."
+    },
+    {
+      "id": "AC-003",
+      "outcome": "verified in implementation",
+      "evidence": "Regression tests cover lexical scoping in three applicator and annotation paths, two caller-override references, CoAP and S3 relative URI resolution, HTTPS, escaped pointers and the astral Unicode static-anchor control. The offline guard and previous dynamic and exact numeric behavior passed."
+    },
+    {
+      "id": "AC-004",
+      "outcome": "verified in implementation",
+      "evidence": "Both APIs and the CLI return filename-relative diagnostics before ticket reads for invalid resource cases. A fresh installed process exercised all five archive failure modes and the lone-surrogate reference fault. The full suite preserves distinct strict JSON diagnostics."
+    },
+    {
+      "id": "AC-005",
+      "outcome": "verified in implementation",
+      "evidence": "The guarded raw compatibility capture matched the baseline exactly. The installed CLI's status, next and graph outputs matched across healthy and failed preflight inputs, and each restored archive validated successfully. Full locked pytest passed."
+    }
+  ],
+  "gaps": [
+    "Renewed independent V-005 verification from clean editable, wheel and sdist-rebuilt wheel inputs.",
+    "Fresh council verdicts and separate packaging and offline validation specialist verdicts against attempt 3.",
+    "Hosted Ubuntu 26.04 cold-cache jobs.",
+    "Independent synthesis, final classification, human review artifact, linked pull request and separate human merge approval."
+  ]
+}

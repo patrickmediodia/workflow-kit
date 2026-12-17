@@ -1,0 +1,148 @@
+{
+  "issue": 31,
+  "attempt": 4,
+  "role": "Independent council reviewer 2",
+  "focus": "Package resource acquisition, ZIP member recovery, and installed CLI compatibility. Every criterion considered against the shared manual rework brief.",
+  "planRevision": 1,
+  "planSha256": "e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647",
+  "reviewedBase": "908d87d721f754d09f78ff7a9e10ff742b0a77f3",
+  "deltaBase": "0c812af5809507829348decced4b26a17c6b9b4f",
+  "reviewedHead": "be3ed1a94db24f18c097e060baca5b99badb6013",
+  "inputSha256": {
+    "plan-approval.md": "65eac21e8b3e8b03cc96567aa3ce3d23b6face341800884a10bbad9a0972d9e1",
+    "review/attempt/3/owner-decision.md": "55ac2b210a122e79703d35fe78d46661e0931fc1cf5addfe4ea02ab46ba0cee9",
+    "review/attempt/3/synthesis.json": "9cc4e533d5e05f7653251581fc36dd05283c3ccc01536ec5c898f84305b92802",
+    "review/attempt/4/brief.md": "21d42f7c1aa516bbfaaa9f79830548f451f094f7965661a2d897b49c6eb194aa",
+    "implement/attempt/4/summary.json": "04df6cd133607cae851f72ffcc479cfdbd6961544570e524e148257222fb87cc",
+    "implement/attempt/4/self-review.json": "3e3ea803182c825a429595f132a1fe8c56e16160e4f25b68b4b1f408b1c38e63",
+    "trusted policy AGENTS.md": "0a2e8a614ea15824de56c1ca9f2cfbf96ebb989403a48886c9585961d5b5dd49",
+    "trusted policy docs/workflow.md": "c3dee877d4a71749b31799e59568085e72a3146cc3e8129ce1b167d4c49c918e"
+  },
+  "binding": "Verified the plan bytes against the approval, handoff and common brief, verified the prior synthesis digest against the handoff and checked out the exact commit that introduced the common brief. Read the trusted policy from the base commit and reviewed only the authorized delta. Tests and wheel used a private checkout. No other attempt 4 report was read.",
+  "verdict": "changes requested",
+  "criteria": {
+    "AC-001": {
+      "outcome": "pass",
+      "evidence": "Retain attempt 3's editable/direct-wheel/sdist-rebuilt-wheel evidence. No inventory, build metadata, dependency lock or CI diff from the draft PR or earlier attempt 3 candidate. Independently built the current direct wheel and checked 17 unique schema files with exact trusted Git object bytes and 80 reference keywords. Wheel is the only distribution mode repeated here."
+    },
+    "AC-002": {
+      "outcome": "pass",
+      "evidence": "Retain attempt 3's edit, restore and old-wheel independence evidence. The package mapping and canonical schema paths and bytes are unchanged. No editable mutation experiment repeated during this bounded review."
+    },
+    "AC-003": {
+      "outcome": "fail",
+      "evidence": "Ten focused registry cases cover both reference keywords with an empty path segment in the base or target, absolute dot paths, custom rootless scheme and query components, plus an independent relative embedded ID case. Existing dynamic override, static anchor, formats, escaped pointer and parsing controls pass in the full suite. A public registry correctness check still selects the wrong installed resource when file URI authorities differ, as documented in C2-A4-001."
+    },
+    "AC-004": {
+      "outcome": "pass",
+      "evidence": "For the fixed v1 package inventory, committed focused regressions detect the previously missed unused target, the member interruption, and both archive lookup failures before reading ticket content. The installed wheel confirms the ZIP diagnostics against both entry points, including retry in the same process and an independent malformed-schema JSON diagnostic. The unresolved general URI case is recorded under AC-003. Its effect on the unchanged fixed inventory was not observed."
+    },
+    "AC-005": {
+      "outcome": "pass",
+      "evidence": "Ran the real wheel executable outside the checkout over locked dependencies. Clean draft success was silent, normal invalid data and the short/missing/bad ZIP conditions exited 1 with exact stderr and empty stdout, and missing required CLI argument exited 2. Two validation invocations per draft/fault matched, and status, next and graph outputs matched healthy controls byte-for-byte. Retry with restored ZIP resources kept the normal parse result and input bytes. Full local tests passed. The complete historical compatibility capture is handoff evidence reused for the owner's scoped review."
+    }
+  },
+  "fixes": [
+    {
+      "finding": "URI path and reference identity (attempt 3 C1-A3-001, Council 2 F-001, C3-A3-001 and OV3-001)",
+      "outcome": "prior examples fixed, changes requested on remaining reference identity failure",
+      "focusedTests": [
+        "tests/test_schema_registry.py::test_uri_references_select_the_exact_local_resource (10 cases)",
+        "tests/test_schema_registry.py::test_relative_ids_use_the_same_uri_resolution",
+        "tests/test_schema_installation.py::test_unused_reference_does_not_fall_back_to_similar_id"
+      ],
+      "evidence": "All 12 focused cases above fail against the exact published source and pass on the candidate. Generic lookup still disagrees with the preflight identity for the empty-authority file URI case in C2-A4-001."
+    },
+    {
+      "finding": "ZIP member EOF (attempt 3 C3-A3-002)",
+      "outcome": "pass",
+      "focusedTests": [
+        "tests/test_schema_installation.py::test_interrupted_zip_member_read_precedes_ticket_reads"
+      ],
+      "evidence": "Pre-fix case raises EOFError. Candidate test passes. Independent wheel smoke reproduces a stream interruption at the valid synthesis entry member boundary. Both APIs and the installed CLI emit synthesis.schema.json#: cannot read schema file before ticket reads. Restoring stream reads in-process restores both APIs. Normal parse diagnostics remain distinct."
+    },
+    {
+      "finding": "ZIP resource acquisition (attempt 3 Council 2 F-002)",
+      "outcome": "pass",
+      "focusedTests": [
+        "tests/test_schema_installation.py::test_unavailable_zip_directory_precedes_ticket_reads[missing]",
+        "tests/test_schema_installation.py::test_unavailable_zip_directory_precedes_ticket_reads[unreadable]"
+      ],
+      "evidence": "The exact published source raises FileNotFoundError or BadZipFile in these tests. Candidate cases pass. The independent wheel check imports contracts through a real ZIP resource provider before moving the archive or replacing it with non-ZIP content. Both APIs and the executable report workflow_kit_software_development/schemas/v1#: cannot access schema directory, prior to ticket reads. Restoring the archive recovers both APIs in the same process."
+    }
+  ],
+  "findings": [
+    {
+      "id": "C2-A4-001",
+      "criterion": "AC-003",
+      "priority": "blocking",
+      "location": "src/workflow_kit/schema_registry.py:557 and src/workflow_kit/schema_registry.py:634",
+      "summary": "Preflight and validation resolve an empty file URI authority differently. With same-path resources registered at file:///shared/number and file://remote.invalid/shared/number, a reference from file://remote.invalid/root to the former validates against the latter despite successful preflight. An embedded resource can instead fail preflight as unresolved.",
+      "reproduction": [
+        "Use ordinary local Draft 2020-12 registry fixtures. Give the source schema the ID file://remote.invalid/root and give two local schemas the IDs file:///shared/number (integer) and file://remote.invalid/shared/number (string), each with a dynamic anchor named slot. No filesystem download or socket access is needed for these identifiers.",
+        "Load all three with SchemaRegistry.load. Independently test $ref and $dynamicRef from the source using file:///shared/number#slot or the equivalent relative reference ///shared/number#slot. Preflight has no diagnostics. SchemaRegistry.check reports that integer 1 is not of type string and accepts string '1'. Expected acceptance is the reverse. When both target schemas are embedded under $defs instead of supplied separately, preflight rejects the otherwise valid target as unresolved.",
+        "The current splitter preserves the empty authority in the lexical URI, but the locked referencing library still uses urllib.parse.urljoin in Registry.crawl and Resolver.lookup. In CPython 3.14.10, urljoin('file://remote.invalid/root', 'file:///shared/number#slot') inserts the source authority. Preflight's fragment-only lookup avoids that second join for a separately registered resource, while validation hands the rewritten absolute URI back to the join."
+      ],
+      "requiredOutcome": "Preserve the same URI identity through indexing, preflight and validation. A separately registered resource and an embedded resource with an empty authority should both select the requested local schema. Retain the passing path, query and anchor cases. The committed parameterization currently exercises no empty authority."
+    }
+  ],
+  "checks": [
+    "uv 0.13.12 and CPython 3.14.10 on Fedora Linux 42 x86_64. UV_OFFLINE=1 with the prepared cache. uv sync --locked --python 3.14 passed.",
+    "git diff --check passed for both the manual delta and the trusted-base comparison.",
+    "uv run --locked ruff format --check . passed for 77 files, uv run --locked ruff check . passed, and uv run --locked python scripts/check_types.py passed for 27 source files.",
+    "uv run --locked pytest passed all 450 cases in 60.66 seconds.",
+    "Copied only candidate versions of the two test modules to a private checkout of the published commit and used the same selector and locked runtime for both runs. `pytest -q tests/test_schema_registry.py tests/test_schema_installation.py -k 'exact_local_resource or relative_ids_use_the_same or unused_reference_does_not_fall_back or interrupted_zip_member_read or unavailable_zip_directory'` yielded 15 failed and 66 deselected on published source, versus 15 passed and 66 deselected on candidate source.",
+    "Built a clean direct wheel with uv build --wheel --python 3.14, installed into a separate environment using uv sync --locked --python 3.14 --no-dev --no-install-project then uv pip install --no-deps. Exercised the installed console script from a separate directory. Socket audit guard and Git transport restrictions were active during installed tests."
+  ],
+  "evidence": {
+    "candidateRegressions": {
+      "file": "candidate-regressions.log",
+      "sha256": "ff08efd371263e02d1be7f85c83f04f68e797d577c59350410807136b5f7c930"
+    },
+    "publishedRegressions": {
+      "file": "published-regressions.log",
+      "sha256": "2ed995024f4d5c3a1b5dfad4478e79fc4ac76af6693597dbac4264565fe92f2a"
+    },
+    "installedControls": {
+      "file": "wheel-check.log",
+      "sha256": "2222bfe22da03f059d93ec9ed2d53f55525b3a196387d1b621c8df2267b1d601"
+    },
+    "authorityControl": {
+      "file": "uri-authority.log",
+      "sha256": "35d2a0129ffe1c0ebbe1fe784bea44a7a22546aa3cebd7c7bfe3c2f4d129f611",
+      "description": "Shows the static reference result and stops at a failed embedded named-authority control, where the registry selected the empty-authority integer resource. A distinct interactive run also confirmed the dynamic-reference observations in C2-A4-001."
+    }
+  },
+  "gaps": [
+    "Full independent V-005 and hosted Ubuntu 26.04 cold-cache CI remain separate. This report does not supply either check.",
+    "Only the direct wheel was built and run as an installed distribution for this review. The prior editable and sdist-rebuilt-wheel evidence is retained from the previous synthesis.",
+    "Did not independently repeat every compatibility capture or exercise the empty-authority case in the shipped v1 installation. The confirmed failure is in the generic registry."
+  ],
+  "reviewer": {
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "session": "01a28029-0e50-70a0-963a-870ef3fe33e7",
+    "turn": "01a28171-e4ab-7d32-b556-37e4809e3d9b",
+    "allReviewTurns": [
+      "01a28029-1004-7aa2-aaa7-b7d5390fdf1d",
+      "01a28171-60fa-7a62-a57a-b4391796f728",
+      "01a28171-e4ab-7d32-b556-37e4809e3d9b"
+    ],
+    "verifiedFrom": "Live rollout session_meta and turn_context for the review and resumed turns",
+    "checkpointUtc": "2026-12-17T00:42:58.629053+00:00",
+    "activeElapsedSecondsAtCheckpoint": 351.228,
+    "elapsedMeasurement": "Sum of recorded turn durations through the checkpoint, excluding the gap while the owner had paused work",
+    "tokenCheckpointUtc": "2026-12-17T00:41:36.736Z",
+    "reportedTokenUsageAtCheckpoint": {
+      "input_tokens": 1173885,
+      "cached_input_tokens": 1071503,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 9821,
+      "reasoning_output_tokens": 1698,
+      "total_tokens": 1183706
+    },
+    "cost": "unavailable"
+  },
+  "deltaSha256": "04713755f12d94c3d2ca7554ddbd1797327a22697e498423146fbb84427a5888"
+}
