@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "publication": "published",
+  "id": "draft-review-overview-skill",
+  "slug": "review-overview-skill",
+  "title": "Give reviewers a short explanation of why a ticket matters",
+  "planRevision": 1,
+  "workflow": "software-development",
+  "workflowVersion": 1,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "acceptance-criteria",
+    "technical-exploration",
+    "risk-assessment",
+    "technical-plan",
+    "plan-approval"
+  ],
+  "decisions": [
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T15:14:51.326Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "81f36e284c81792aad961d90a59b43e0d0b8cf728e0f174985c3fc79e5e6f4e4"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/SKILL-preview.md",
+          "sha256": "4afbef29b498ae5e584954993e366aff5999313ba87a4e8ecc2ffde8154e59c1"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T15:38:26.666Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "42c5536626e8ca1ad4c7faa8048d829ae403c649f444f3c24be1b1100aa45def"
+        }
+      ]
+    }
+  ],
+  "issue": {
+    "repository": "patrickmediodia/workflow-kit",
+    "number": 40,
+    "directory": "040-review-overview-skill",
+    "draftId": "draft-review-overview-skill",
+    "approvedPlanRevision": 1,
+    "approvedPlan": {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "42c5536626e8ca1ad4c7faa8048d829ae403c649f444f3c24be1b1100aa45def"
+    }
+  }
+}

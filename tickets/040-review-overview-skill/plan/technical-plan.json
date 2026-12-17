@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-review-overview-skill",
+  "planRevision": 1,
+  "scope": "Add one optional guide the host can supply directly. After product-owner approval of the rendered plan, publish and bind the issue, then branch from current main. To roll back, stop supplying the guide and revert its file.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": ["AC-001"],
+      "checkIds": ["V-001"],
+      "description": "Copy the approved plan/SKILL-preview.md to skills/review-overview/SKILL.md. Keep the existing review-artifact skill and workflow definitions intact."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": ["AC-002", "AC-003", "AC-004"],
+      "checkIds": ["V-002", "V-003"],
+      "description": "Try the guide with a pinned ticket and record a short introduction and the failure-case results in the implementation handoff."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": ["AC-001", "AC-002", "AC-003", "AC-004"],
+      "checkIds": ["V-004"],
+      "description": "Self-review all criteria, obtain one fresh independent Standard review and dispatch a separate fresh final classifier after fixes. Satisfy any stronger route before requesting human merge approval."
+    }
+  ],
+  "plannedChecks": [
+    {
+      "id": "V-001",
+      "criteriaIds": ["AC-001"],
+      "method": "Compare the guide byte for byte with the pinned preview. Validate its front matter, name, description and Markdown with the skill validator. Check the diff outside ticket records contains only the new guide."
+    },
+    {
+      "id": "V-002",
+      "criteriaIds": ["AC-002", "AC-003"],
+      "method": "Check that a few sentences identify the affected person, problem and cost, benefit, behavior to preserve and one review question. Follow plan and evidence links to the reviewed revision and check that material risks and advisories are visible."
+    },
+    {
+      "id": "V-003",
+      "criteriaIds": ["AC-003", "AC-004"],
+      "method": "Omit one check, substitute a stale result and make a prior verdict available to the author. Require both gaps to be explicit. Inspect text and links for leaked verdicts. Confirm assigned reviewers retain their reports and designated humans retain approvals."
+    },
+    {
+      "id": "V-004",
+      "criteriaIds": ["AC-001", "AC-002", "AC-003", "AC-004"],
+      "method": "Validate the ticket, run git diff --check and the locked AGENTS.md checks in order, including the wheel build before pytest. Publish a PR to main with the closing reference, results and gaps. Verify hosted checks on its current head before the merge decision."
+    }
+  ]
+}
