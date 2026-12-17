@@ -3,8 +3,10 @@
 Use the CLI to inspect [explicit ticket state](examples/README.md) and generate
 workflow diagrams. The host coordinates work and records decisions manually.
 
-1. Read the current issue and its matching `tickets/<number>-<slug>/` directory.
-   Follow the [ticket file conventions](docs/workflow.md#ticket-files). Use
+1. Read the current issue and its matching ticket directory. Use the flat
+   `tickets/<number>-<slug>/` layout until cutover. After cutover, publish
+   numbered drafts under the primary domain responsible for the outcome.
+   Follow the [publication rules](docs/workflow.md#publish-a-ticket). Use
    [ticket 001](tickets/001-document-workflow/plan.md) as a worked example.
 2. Consult [the workflow](docs/workflow.md) for the current stage and
    [Workflow Kit risk defaults](docs/workflow.md#risk-changes-which-steps-are-required).

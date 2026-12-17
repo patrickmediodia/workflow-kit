@@ -6,11 +6,10 @@ profiles, dispatch, approvals and ticket updates.
 
 ## Ticket files
 
-Use one directory per issue, `tickets/<number>-<slug>/`. Pad the GitHub issue
-number to at least three digits, such as `007` or `1000`. Choose a short, lowercase,
-hyphenated slug when creating the ticket and keep it and the ticket ID through
-title changes. Pull requests share the GitHub number sequence, so issue numbers
-can have gaps. See [ticket 003](../tickets/003-cli-foundation/plan.md).
+Use one directory per issue. The flat convention
+`tickets/<number>-<slug>/` applies until the ticket domain cutover.
+See [ticket 003](../tickets/003-cli-foundation/plan.md) for a flat example.
+Pull requests share the GitHub number sequence, so issue numbers can have gaps.
 
 Keep ticket-level documents such as `ticket.json`, `plan.md` and `review.md`
 at the ticket root. Keep shared artifacts directly under their stage. Use
@@ -21,6 +20,29 @@ earlier attempts. A plan revision alone does not start a new attempt.
 
 New tickets can opt into the [structured ticket contract v1](../workflows/software-development/schemas/v1/README.md)
 for stage inputs and evidence formats.
+
+### Publish a ticket
+
+Start an unnumbered draft at `tickets/draft-<slug>/`. Choose a short, lowercase,
+hyphenated slug and a stable ticket ID when creating the draft. After plan
+approval, open the GitHub issue and pad the assigned issue number to at least
+three digits, such as `007` or `1000`. Until the domain cutover, publish at
+`tickets/<padded-number>-<stable-slug>/`.
+
+After cutover, publish the numbered draft directly at
+`tickets/<primary-domain>/<padded-number>-<stable-slug>/`. Choose one primary
+domain based on which area owns the outcome.
+
+| Domain | Responsibility |
+| --- | --- |
+| `workflow` | Process, policy, ticket contracts and roadmap |
+| `engine` | CLI, readiness, validation and runtime distribution |
+| `tooling` | CI, lint and development checks |
+
+For a change to ticket organization that also adds a CLI command, choose
+`workflow` for the ticket directory and label `engine` as a secondary domain.
+Use labels for work type as well. Keep the directory path, stable ticket ID,
+slug and `issue.directory` basename through title and label changes.
 
 ### Validate one structured ticket
 
@@ -237,7 +259,7 @@ and next options. Outstanding approvals remain pending.
 
 At `prepare-review`, a separate worker follows the
 [review-artifact skill](../skills/review-artifact/SKILL.md) to write
-`tickets/<number>-<slug>/review.md` for the person deciding whether to merge.
+`review.md` at the ticket root for the person deciding whether to merge.
 The host passes the skill to the worker directly. The CLI only evaluates
 dependencies and renders the workflow diagram.
 
