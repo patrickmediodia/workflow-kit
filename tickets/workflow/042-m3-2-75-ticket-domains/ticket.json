@@ -14,7 +14,8 @@
     "technical-exploration",
     "acceptance-criteria",
     "risk-assessment",
-    "technical-plan"
+    "technical-plan",
+    "plan-approval"
   ],
   "decisions": [
     {
@@ -47,6 +48,20 @@
           "scope": "ticket",
           "path": "plan.md",
           "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-18T01:31:11Z",
+      "planRevision": 3,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "c55e7e63a19926eb37e0bafacc0ef7fe0dbf573c8f1df52a53e423681b91fd4e"
         }
       ]
     }
