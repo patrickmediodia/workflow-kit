@@ -1,0 +1,435 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 4,
+    "planRevision": 4,
+    "inputs": {
+      "sourceCommit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/4/summary.json",
+        "sha256": "421bcc36d131a750e9c1b71d0a17842b52494c59d6eaddfb4a61cd3eef7105ef"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/4/brief.json",
+        "sha256": "4b4bc521f44ca9f2a48dd32518f0cad4110d7ad48aef60914dc5446531da170e"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a28701-8840-7fa3-b417-944b955b7436",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "specialist",
+  "specialty": "migration-integrity",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "AGENTS.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/ticket.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan-approval-4.md",
+          "sha256": "04b6a88f16da39bf9507d4d3281e26250fe8cd2ddc9f89417c4926ca25bbcce0"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-migration-integrity.json",
+          "sha256": "8179a4cbca428a19614f62a69dece3cfd25e6f163b2bd551a711b8c5e022fba7"
+        }
+      ],
+      "reproduction": "Read the publication guide at the exact candidate: flat unnumbered drafts, the three domains, the cross-domain example and label rule are unchanged since the approved attempt 3. The owner explicitly approved the one-time basename exception before its ordinary child commit. Compared the complete published metadata object at the approval parent and reviewed candidate; only slug and issue.directory differ. The publication commit and current record retain the original stable ID, draftId, issue number, approved plan revision and digest. Prior publication fixture evidence remains applicable and the current guidance documents the exception."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/ticket.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/implement/attempt/3/migration-ledger.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-migration-integrity.json",
+          "sha256": "8179a4cbca428a19614f62a69dece3cfd25e6f163b2bd551a711b8c5e022fba7"
+        }
+      ],
+      "reproduction": "Enumerated exact flat source, original grouped cutover, approved rename parent and current Git trees. The original map has 21 distinct rows; current roots match all mapped destinations after applying only the documented #42 onward address, with 12 workflow, 6 engine and 3 tooling roots and no duplicate, flat or draft roots. In a clean disposable local clone, workflow find returned exactly all 21 current paths and 042 returned the same path as 42; no stdout or stderr extras. The isolated wheel and hosted Windows verification remain pinned current evidence. Confirmed the same number inventory after inverse rename and inverse cutover."
+    },
+    {
+      "criterionId": "AC-009",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "e6ba1dae6edcca4cbee669ecaf2dd9e31bc46b8a"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/3/migration-ledger.json",
+          "commit": "e6ba1dae6edcca4cbee669ecaf2dd9e31bc46b8a"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/implement/attempt/3/migration-ledger.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/inventory-delta.txt",
+          "sha256": "2680da0c592e49f71a411cbe6d871a6434cb6f14c853dc34fbbfc644e3081450"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/implement/attempt/4/rename-links.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-migration-integrity.json",
+          "sha256": "8179a4cbca428a19614f62a69dece3cfd25e6f163b2bd551a711b8c5e022fba7"
+        }
+      ],
+      "reproduction": "Carried forward the independent attempt 3 exhaustive 407-path mapped-source ledger audit because the historical source and cutover commits, map and ledger blobs are identical. The current exact candidate is an ordinary child of the revision 4 approval. Cross-joined its full recursive tree and the approved parent by exact suffix and Git mode: all 100 old-root paths appear in the new root, 99 retain identical blobs and the sole changed file ticket.json retains its mode and differs only in slug and issue.directory. The sole additional file is rename-links.md. The sole change outside the ticket is docs/workflow.md, also the only outside-tree difference against revision 3. Every prior cutover ticket file except the deliberately evolved ticket.json and history/reuse.json retains its Git mode and blob at the same suffix or history/3. Clean clone had no untracked or ignored ticket files. Rehearsed inverse rename followed by original map reversal, retaining 480 current ticket files with exact disk mode and SHA-256 and removing only the map after intentionally restoring pre-rename metadata and live guides. No actual rollback occurred."
+    },
+    {
+      "criterionId": "AC-010",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/implement/attempt/4/rename-links.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/implement/attempt/3/migration-links.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/history/3/plan.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-migration-integrity.json",
+          "sha256": "8179a4cbca428a19614f62a69dece3cfd25e6f163b2bd551a711b8c5e022fba7"
+        }
+      ],
+      "reproduction": "Independently parsed every Markdown document in both the approved parent and candidate trees, resolving local links, directories, explicit HTML anchors, Markdown heading anchors and line references. Parent has 1256 local link occurrences, candidate 1297; the normalized set of 137 preexisting broken link pairs is exactly identical, with zero new broken pairs. All 42 links in the rename companion resolve to current targets or available original Git trees; all 12 archived revision-3 broken pairs are individually represented there. Rechecked every local link in the unchanged attempt 3 companion at the onward root; all resolve, including the approved research brief workflow anchor and the explicit roadmap anchors. The original flat and first grouped trees are present at their documented exact commits. The retained revision 3 plan and artifacts are byte-identical to their original approved contents. The known historically unavailable #31 and four #40 destinations remain documented in the unchanged companion. Current V-008/V-011/V-013 verification covers the intentional broken-link rejection and both inverse guidance audits."
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/005/implement/attempt-2.json",
+          "commit": "18b357bfaae07b7376e1d00ce89dcf6214721e91"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/005-workflow-readiness/implement/attempt/2/summary.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/038-m3-2-5b-ticket-validation/review/attempt/1/human-overview.md",
+          "commit": "99dba52a95ed27e10c46e6d3038a7f7010fbaeba"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/040-review-overview-skill/review/attempt/3/human-overview.md",
+          "commit": "99dba52a95ed27e10c46e6d3038a7f7010fbaeba"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-migration-integrity.json",
+          "sha256": "8179a4cbca428a19614f62a69dece3cfd25e6f163b2bd551a711b8c5e022fba7"
+        }
+      ],
+      "reproduction": "Followed the directory, attempt and domain map chain for #005; literal historical and grouped current bytes are identical with Git blob 20c299483c61c060d1e8e5f8c0e2c5ece011e2ed and SHA-256 9633c962ec4215adb428181c16b42ca4b68bcdeaa1220012a738339975d7766e. The unchanged map carries full exact source 99dba52a95ed27e10c46e6d3038a7f7010fbaeba; git merge-base --is-ancestor of that source, prior grouped cutover, trusted main and approved parent against the exact candidate all exited 0. Both and only approved originally flat pin files have the expected original SHA-256 at the exact retained source and at the current grouped targets: #38 14dfe206c876f6c6cca2e8833793a161282bcb33eb1d6cb3d6dc058852f750eb; #40 2d53721797738bf7abacf586ef78d9549afb8ee35b53fd5ba2b913017011a500. The separate canonical remote fresh-clone check necessarily follows actual merge and human approval."
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/ticket.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/ticket.json",
+          "commit": "eab03c6f75d4a398b4cfc901fec50d748de05546"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/042-m3-2-75-ticket-domains/ticket.json",
+          "commit": "3f81bffa47f708f55bfab17f817f747fddebd8fe"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/038-m3-2-5b-ticket-validation/ticket.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/040-review-overview-skill/ticket.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "history/3/plan.md",
+          "sha256": "c55e7e63a19926eb37e0bafacc0ef7fe0dbf573c8f1df52a53e423681b91fd4e"
+        },
+        {
+          "scope": "ticket",
+          "path": "history/reuse.json",
+          "sha256": "3792056385a0a72e98e661f354fe21eeb06cca8bd98052725d028fbf3e33b639"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-migration-integrity.json",
+          "sha256": "8179a4cbca428a19614f62a69dece3cfd25e6f163b2bd551a711b8c5e022fba7"
+        }
+      ],
+      "reproduction": "Compared the entire metadata object on either side of the rename after accounting for exactly two field substitutions. All four decisions are identical, the first three match prior approved metadata, the original issue object matches the publication record after accounting for the new basename, and all five decision input SHA-256 values plus the original publication approval pin match their active or retained revision bytes. All prior cutover ticket files except live evolved metadata and reuse record retain exact Git mode/blob. The original #38/#40 approvals and grouped pin data remain untouched; recomputed original approved pin SHA-256 at source and current trees. Independently validated #38, #40 and #42 offline in an exact-current disposable clone, again after reversing the rename and after reversing grouping. The current V-009 reruns the installed-wheel and pin-digest-failure cases; unchanged prior migration evidence covers original literal approval history."
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_git.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/local_git.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/plan.md",
+          "commit": "eab03c6f75d4a398b4cfc901fec50d748de05546"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/plan.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/042-m3-2-75-ticket-domains/plan.md",
+          "commit": "99dba52a95ed27e10c46e6d3038a7f7010fbaeba"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/checks.json",
+          "sha256": "1c1ea50214400d8eeeba4902b0bd52da7952e729590f69c5b14025c98a182d1f"
+        }
+      ],
+      "reproduction": "In a clean disposable clone of the current candidate, directly called the unchanged TicketGit read_pin API for ticket-scoped stable-ID and exact repository-scoped plan reads in the retained flat source, reviewed prior grouped cutover, revision 4 approval parent and current renamed commit. Both scopes returned the exact literal Git bytes. The four SHA-256 values are respectively 7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b, c55e7e63a19926eb37e0bafacc0ef7fe0dbf573c8f1df52a53e423681b91fd4e, and twice ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40. Exact Git tree inventories confirm no old-root alias in the current tree and no new-root alias in the historical tree. Git pin implementation, map and regression fixtures are unchanged from previous approvals; V-006 and current locked CI verify unavailable-object/path, ambiguity and digest mismatch rejection."
+    },
+    {
+      "criterionId": "AC-017",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/ticket.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/ticket.json",
+          "commit": "eab03c6f75d4a398b4cfc901fec50d748de05546"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan-approval-4.md",
+          "sha256": "04b6a88f16da39bf9507d4d3281e26250fe8cd2ddc9f89417c4926ca25bbcce0"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/implement/attempt/4/rename-links.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/implement/attempt/3/migration-ledger.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-migration-integrity.json",
+          "sha256": "8179a4cbca428a19614f62a69dece3cfd25e6f163b2bd551a711b8c5e022fba7"
+        }
+      ],
+      "reproduction": "Independently verified the exact targeted delta and approval binding. The only basename change is #42, moving 100 paths with precise internal suffix and mode, 99 unchanged Git blobs. All other numbered roots, the original map and historical ledger, original approved pin bytes and revision 3 snapshot remain unchanged; only live slug and issue.directory are substituted. All four decisions and five input hashes plus the earlier publication pin verified against exact retained/current bytes. The exact reviewed checkout returned the sole new path with newline for 42 and 042 and all 21 numbers, and #38/#40/#42 passed validation. In a disposable copy a second grouped #42 root failed with both paths while a contradictory slug failed lookup and validation with actionable metadata and basename diagnostics. The old addresses trace through the workflow guide and companion; the whole-tree Markdown audit found no new failing pairs, every current rename companion link and all 12 archived link exceptions resolve as documented. Reversed the rename with approved metadata and live guide, then the original domain grouping while preserving 480 current files by mode and digest; all lookup and three validation runs and original pin hashes passed. Current V-013 includes the independent implementation broken-link negative and fresh installed-wheel/hosted checks. The brief and frozen handoff digests match, and all twelve current required checks passed."
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "The actual fresh full clone of the canonical repository is a mandatory separate post-merge completion gate. After human merge approval and the actual merge commit for PR #43, verify the exact original source is retained on origin/main and both original approved pin digests; record canonical remote, merge commit and main tip. Keep completion pending until verified.",
+    "The #31 historical archive and four legacy #40 destinations were unavailable before grouping and remain documented. A future actual inverse migration must preserve all later frozen #42 records and supply corresponding companion links.",
+    "Independent targeted CLI validation used the unchanged source installation in disposable local clones. The pinned current implementation verification and hosted records cover the separately installed wheel and native Windows checks. No actual rollback was performed."
+  ],
+  "metrics": {
+    "elapsedSeconds": "unavailable",
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

@@ -17,7 +17,11 @@
     "technical-plan",
     "plan-approval",
     "implementation",
-    "self-review"
+    "self-review",
+    "dispatch-reviews",
+    "council-review",
+    "security-review",
+    "synthesis"
   ],
   "decisions": [
     {
