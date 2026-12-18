@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "publication": "published",
   "id": "draft-m3-2-75-ticket-domains",
-  "slug": "m3-2-75-ticket-domains",
+  "slug": "ticket-domains",
   "title": "M3-2.75 \u00b7 Group tickets by primary domain and find them by issue number",
   "planRevision": 4,
   "workflow": "software-development",
@@ -83,7 +83,7 @@
   "issue": {
     "repository": "patrickmediodia/workflow-kit",
     "number": 42,
-    "directory": "042-m3-2-75-ticket-domains",
+    "directory": "042-ticket-domains",
     "draftId": "draft-m3-2-75-ticket-domains",
     "approvedPlanRevision": 2,
     "approvedPlan": {

@@ -306,8 +306,15 @@ evidence can still cite those paths.
 
 The [domain move map](../tickets/moves.json) pairs each former flat directory
 with its primary domain. The [tree before grouping](https://github.com/patrickmediodia/workflow-kit/tree/99dba52a95ed27e10c46e6d3038a7f7010fbaeba/tickets)
-preserves the flat paths and bytes. The [link companion](../tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/3/migration-links.md)
+preserves the flat paths and bytes. The [link companion](../tickets/workflow/042-ticket-domains/implement/attempt/3/migration-links.md)
 gives current destinations and original views for links in frozen records.
+
+Ticket #42 subsequently received a one-time owner-approved basename change.
+Its first grouped path, `tickets/workflow/042-m3-2-75-ticket-domains`, now
+leads to [tickets/workflow/042-ticket-domains](../tickets/workflow/042-ticket-domains).
+The move map records the original domain cutover. See the
+[rename and archive link companion](../tickets/workflow/042-ticket-domains/implement/attempt/4/rename-links.md)
+for the original flat and grouped Git trees and current destinations.
 
 For an older path, first apply the ticket directory map, then the attempt
 map using the original attempt number for `N`, and then the domain move
