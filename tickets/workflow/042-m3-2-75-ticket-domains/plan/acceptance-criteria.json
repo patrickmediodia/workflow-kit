@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "ticketId": "draft-m3-2-75-ticket-domains",
-  "planRevision": 3,
+  "planRevision": 4,
   "criteria": [
     {
       "id": "AC-001",
@@ -77,7 +77,7 @@
       "storyIds": [
         "US-005"
       ],
-      "description": "Current links and anchors resolve to the intended targets from outside tickets, between tickets and from moved tickets back to repository documents. The audit flags broken live links. For links in frozen records affected by the extra parent level, readers get a current link and an original commit view without edits to the record. This includes the approved research brief’s workflow link."
+      "description": "Current links and anchors resolve to the intended targets from outside tickets, between tickets and from moved tickets back to repository documents. The audit flags broken live links. For links in frozen records affected by the extra parent level, readers get a current link and an original commit view without edits to the record. This includes the approved research brief\u2019s workflow link."
     },
     {
       "id": "AC-011",
@@ -114,6 +114,15 @@
         "US-006"
       ],
       "description": "Commit pins resolve only in the named commit, before and after grouping. Repository pins use the recorded path and ticket pins use the unique valid ticket with the stable ID in that tree. Missing objects, missing paths, ambiguous ticket IDs and digest mismatches still fail even when a mapped working copy has matching bytes."
+    },
+    {
+      "id": "AC-017",
+      "storyIds": [
+        "US-003",
+        "US-005",
+        "US-006"
+      ],
+      "description": "After cutover, only #42 changes basename. Both workflow find 42 and workflow find 042 return only tickets/workflow/042-ticket-domains with a newline. The published slug is ticket-domains and issue.directory is 042-ticket-domains. The original identity, issue number, draftId, approved plan binding and earlier decisions remain verifiable. Readers can trace the flat and first grouped paths to the current ticket. A second root, stale live link, broken pin, changed snapshot or inconsistent binding blocks handoff."
     }
   ]
 }

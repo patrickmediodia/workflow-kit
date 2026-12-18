@@ -1,36 +1,50 @@
 # M3-2.75 · Group tickets by primary domain and find them by issue number
 
-**Revision 3 · Elevated · Awaiting product owner plan approval**
+**Revision 4 · Elevated · Awaiting product owner plan approval**
 
-Contributors need to browse related work. Reviewers often start with just an
-issue number. Moving tickets can break links and strand approved evidence.
-[Review attempt 2](review/attempt/2/synthesis.json) found that revision 2
-required a post-merge result to pass self-review before merge. Revision 3
-checks the original evidence at the reviewed head, uses a merge commit
-and verifies published history from a fresh clone after merge.
-The v1 approval gate stays unchanged.
+The owner requested a one-time shorter name for #42 after the
+[five approvals for revision 3](review/attempt/3/synthesis.md). They cover
+the previous candidate only. The stable-slug rule remains in force for
+ordinary publication, title and label changes.
 
-The [research decision](research-approval.md) approved one stable primary
-domain, flat drafts, secondary and type labels, standalone offline lookup
-and a reviewed map with limited recovery of missing digest pins. The choices
-below are proposed for this revision. No scope questions remain open.
+## Decision requested
 
-The host verified main at `602fbf74b5473132da468b89ccc28b386724b750`.
-Its 20 flat tickets include #40 and #44. With #42 on this branch, plan for
-21 published roots. The earlier cutover covered 20 roots including #42
-and omitted the later #44. Reconcile the candidate with current main and
-rebuild a clean flat baseline including #42 and #44, preserving all later
-work. Refresh the source commit, ledger, pin inventory, map, permalinks,
-link audit, rollback and retention proof. Recheck for new roots before
-merge and renew affected evidence and approvals on drift.
+Approve these exact revision 4 plan bytes and explicitly authorize **one
+additional review attempt (4)** for the owner-directed change. Attempt 3
+closed with approval. The three-attempt limit stops automatic retries.
+Keep all attempts and findings. Without both decisions pause here.
+Escalate any further rework to the designated human.
+
+After approval record the ticket-relative plan digest and authorization.
+Before implementation a publication worker must use `gh` to synchronize
+issue #42 with the stories and criteria including failure cases. Keep PR
+#43 in draft. Preserve the revision 2 publication binding in history.
+
+## Rename after the domain move
+
+In a new commit change `tickets/workflow/042-m3-2-75-ticket-domains`
+to `tickets/workflow/042-ticket-domains`. Keep the branch, stable ID
+`draft-m3-2-75-ticket-domains`, draftId, issue number and approved plan
+reference. Only the live slug and directory fields change for the rename.
+
+Keep `tickets/moves.json` and the attempt 3 ledger as historical records
+of the 21-root cutover at `e6ba1dae6edcca4cbee669ecaf2dd9e31bc46b8a`.
+The map requires equal basenames and #42 has no mapped pins. Document
+the next path in the workflow guide and update current links. Add no
+alias, map chain, parser change or general rename support.
+
+TASK-001 through TASK-005 describe the original work. Verify that cutover
+against its own source and destination commits. Apply TASK-006 separately
+and reconcile the final tree with both moves. Retain V-001 through V-011
+coverage, rerun affected checks and all locked checks, and document the
+basis for every unchanged result. Recheck main and inventory before merge.
+Stop on drift and renew affected evidence and decisions.
+
+Focus attempt 4 on the delta while requiring fresh independent assessment
+of every criterion on the new candidate and both specialist approvals.
+Keep the full classification and post-merge checks below.
 
 ## Publication and ownership
-
-Obtain product owner approval of these exact revision 3 bytes and record
-the ticket-relative `plan.md` digest. Before revised implementation, a
-publication worker must use `gh` to synchronize issue #42 with all stories
-and criteria, including failures. Preserve the original revision 2 issue
-binding, draft ID, slug, decisions and inputs.
 
 Future drafts stay at `tickets/draft-<slug>/` until assigned a number,
 then publish directly at
@@ -243,6 +257,15 @@ unique valid ticket with the stable ID in that tree. Missing objects, missing
 paths, ambiguous ticket IDs and digest mismatches still fail even when a mapped
 working copy has matching bytes.
 
+**AC-017** (US-003, US-005, US-006) After cutover, only #42 changes basename.
+Both workflow find 42 and workflow find 042 return only
+tickets/workflow/042-ticket-domains with a newline. The published slug is
+ticket-domains and issue.directory is 042-ticket-domains. The original
+identity, issue number, draftId, approved plan binding and earlier decisions
+remain verifiable. Readers can trace the flat and first grouped paths to the
+current ticket. A second root, stale live link, broken pin, changed snapshot
+or inconsistent binding blocks handoff.
+
 ## Implementation and verification
 
 ### TASK-001 · V-001
@@ -348,6 +371,23 @@ validate a grouped v1 fixture with the map and local history.
 disposable checkout with compatibility code present. Repeat inventories, link
 audit, historical replay, all number lookups and all validations against the
 baseline. Check literal pins before withdrawing support.
+
+### TASK-006 · V-013
+
+In one new commit move the entire grouped #42 directory, update its current
+slug and issue.directory, repair live links and add the explicit #42 path
+after the domain map in docs/workflow.md. Preserve the published branch
+history, map, ledger and frozen files. Stop on local conflicts or destination
+collisions.
+
+**V-013** (AC-017) Inventory both sides by path, mode and digest including
+ignored files. Explain every live edit and addition. Validate #38, #40 and #42
+offline and check all 21 lookups. Compare the three previous decisions and
+every input digest against the retained revisions. Exercise v1 stable-ID and
+literal Git references at the old and new commits. Test duplicate roots,
+mismatched metadata and a broken link in isolation. Follow both old paths,
+audit anchors and rehearse reversing the rename with its metadata and links
+before replaying the original rollback.
 
 ### Locked checks
 

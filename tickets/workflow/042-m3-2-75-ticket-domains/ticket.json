@@ -4,7 +4,7 @@
   "id": "draft-m3-2-75-ticket-domains",
   "slug": "m3-2-75-ticket-domains",
   "title": "M3-2.75 \u00b7 Group tickets by primary domain and find them by issue number",
-  "planRevision": 3,
+  "planRevision": 4,
   "workflow": "software-development",
   "workflowVersion": 1,
   "completedSteps": [
@@ -14,14 +14,7 @@
     "technical-exploration",
     "acceptance-criteria",
     "risk-assessment",
-    "technical-plan",
-    "plan-approval",
-    "implementation",
-    "self-review",
-    "dispatch-reviews",
-    "council-review",
-    "security-review",
-    "synthesis"
+    "technical-plan"
   ],
   "decisions": [
     {

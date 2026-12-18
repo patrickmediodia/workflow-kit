@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-m3-2-75-ticket-domains",
+  "planRevision": 3,
+  "scope": "Group every numbered ticket by primary domain, including this ticket after flat publication. Add offline workflow find from the repository root and preserve reviewed evidence through a single exact move map. Keep explicit commands, stable identities, v1 schemas, commit semantics and approval authority. Exclude automated publication, an index, archiving and general redirects. Elevated review applies. Obtain product owner approval of these exact revision 3 bytes and record the ticket-relative plan.md digest. Before revised implementation, a publication worker must use gh to synchronize issue #42 with all stories and criteria, including failures. Preserve the original revision 2 issue binding, draft ID, slug, decisions and inputs. The host verified main at 602fbf74b5473132da468b89ccc28b386724b750. Its 20 flat tickets include #40 and #44. With #42 on this branch, plan for 21 published roots. The earlier cutover covered 20 roots including #42 and omitted the later #44. Reconcile the candidate with current main and rebuild a clean flat baseline including #42 and #44, preserving all later work. Refresh the source commit, ledger, pin inventory, map, permalinks, link audit, rollback and retention proof. Recheck for new roots before merge and renew affected evidence and approvals on drift. Use a merge commit for PR #43. After merge the publication worker must make a fresh full clone of the canonical repository, confirm the merged map names the reviewed sourceCommit, verify that exact commit is reachable from origin/main and check all original flat paths against their approved SHA-256 values, including #38 and #40. Record results in the ticket. Keep completion pending on missing or failed evidence, escalate to the maintainer and repeat after repair.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002"
+      ],
+      "checkIds": [
+        "V-001"
+      ],
+      "description": "Document the publication transition in AGENTS.md and the workflow and contract guides. Keep this issue flat until cutover. Assign every numbered root one home using the proposed inventory. Capture baseline command results and evidence before changing behavior."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-008"
+      ],
+      "checkIds": [
+        "V-002",
+        "V-003",
+        "V-004"
+      ],
+      "description": "Add find in cli.py. Pass the root and contained filesystem operations by keyword to software-development workflow code for matching, ordering and binding checks. Keep no-follow operations in files.py and leave existing callers independent."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-013",
+        "AC-014",
+        "AC-015"
+      ],
+      "checkIds": [
+        "V-005",
+        "V-006"
+      ],
+      "description": "Implement exact move-map interpretation in the workflow package. In ticket_context.py restrict fallback to the eligible repository working-tree read. Preserve the original citation and digest comparison. Keep local_git.py and ticket_git.py history semantics intact."
+    },
+    {
+      "id": "TASK-004",
+      "criteriaIds": [
+        "AC-002",
+        "AC-009",
+        "AC-010",
+        "AC-011",
+        "AC-012"
+      ],
+      "checkIds": [
+        "V-007",
+        "V-008"
+      ],
+      "description": "After compatibility tests pass, freeze the clean pre-move commit. Generate and inspect the map and file ledger before moving any directory. Move once, preserve modes and evidence and update live references in the same cutover commit."
+    },
+    {
+      "id": "TASK-005",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003",
+        "AC-008",
+        "AC-009",
+        "AC-010",
+        "AC-011",
+        "AC-012",
+        "AC-013",
+        "AC-015"
+      ],
+      "checkIds": [
+        "V-009",
+        "V-010",
+        "V-011"
+      ],
+      "description": "Verify the candidate in a clean checkout with history, rehearse reversal in isolation and preserve results, deviations and self-review in the implementation attempt. Block handoff on any failed required check."
+    }
+  ],
+  "plannedChecks": [
+    {
+      "id": "V-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002"
+      ],
+      "method": "Walk a cross-domain draft through publication and title and label changes in a fixture. Check the draft stays flat until numbered, only the primary domain determines its parent and ID, slug and issue basename remain stable. Reconcile the proposed assignments with all actual roots."
+    },
+    {
+      "id": "V-002",
+      "criteriaIds": [
+        "AC-003",
+        "AC-004"
+      ],
+      "method": "In tests/test_cli.py exercise flat and grouped directories with absent, legacy and published draft-ID metadata. Assert exact stdout and exit 0. Distinguish 7 and 007 from 070 and 700, accept 1000 and skip invalid padding, malformed slugs, files, links, drafts, nested tickets and attempts."
+    },
+    {
+      "id": "V-003",
+      "criteriaIds": [
+        "AC-005",
+        "AC-006",
+        "AC-007"
+      ],
+      "method": "Check empty stdout and actionable stderr. Expect exit 2 for omitted, zero, signed, non-ASCII or nondecimal input. Expect 1 for no match, all sorted same-domain, cross-domain and mixed-layout collisions, missing root and injected enumeration errors even after a hit. Distinguish unreadable, linked and malformed metadata from conflicts in legacy ID or URL and v1 publication, number, basename or slug."
+    },
+    {
+      "id": "V-004",
+      "criteriaIds": [
+        "AC-008"
+      ],
+      "method": "Compare next, status and graph to the captured baseline on identical explicit inputs. Run validate directly on flat and grouped v1 fixtures and reject wrong basenames in both. Confirm a legacy lookup leaves files and validation eligibility unchanged."
+    },
+    {
+      "id": "V-005",
+      "criteriaIds": [
+        "AC-013",
+        "AC-014"
+      ],
+      "method": "Exercise files and validation tests with literal success without a map, genuine absence with one authorized target and matching bytes elsewhere. Require failure at the original path and pointer for changed, unreadable, linked, broken or non-file originals, missing or malformed maps, duplicate keys, conflicting rows, traversal, aliases, unlisted pins, wrong digests and missing, linked, unreadable or modified targets. Prove ticket and digest-free reads cannot relocate."
+    },
+    {
+      "id": "V-006",
+      "criteriaIds": [
+        "AC-015"
+      ],
+      "method": "In the validation matrix create pre- and post-move commits. Verify literal repository paths and unique valid stable-ID ticket roots within each tree. Fail missing objects or paths, duplicate valid IDs and digest mismatches even with a matching working copy."
+    },
+    {
+      "id": "V-007",
+      "criteriaIds": [
+        "AC-002",
+        "AC-009",
+        "AC-012"
+      ],
+      "method": "Compare Git and disk inventories in both directions by mapped path, mode and SHA-256. Check every number with find, including already grouped roots and this issue. Require no aliases, unchanged drafts and frozen bytes, enumerated additions and explained live edits. Trial deletions, collisions, local edits, extra files and mode drift must block cutover. Record the full pre-move commit ID in the ledger."
+    },
+    {
+      "id": "V-008",
+      "criteriaIds": [
+        "AC-010",
+        "AC-011"
+      ],
+      "method": "Resolve live inbound, cross-ticket and outbound links and anchors before and after. Inject a broken link to verify detection. Inspect companion links and original views for each frozen exception including plan/research.md. Follow both #17 maps and the new map to tickets/engine/005-workflow-readiness/implement/attempt/2/summary.json. Compare the original #005 blob ID at the documented commit across runs. Compare sourceCommit in tickets/moves.json with the full pre-move ID from V-007. Set source to that ID. At the reviewed head, require git merge-base --is-ancestor \"$source\" HEAD to exit 0. Read each approved flat path from the pre-move commit and compare its SHA-256 with the approval, including #38 and #40. Record the IDs, ancestry result and digests for migration-integrity review."
+    },
+    {
+      "id": "V-009",
+      "criteriaIds": [
+        "AC-012",
+        "AC-013",
+        "AC-015"
+      ],
+      "method": "Run workflow validate offline on #38, #40 and this published ticket before and after the move. Confirm each unchanged #38 and #40 merge input resolves from its flat citation to the mapped overview with the original SHA-256 despite sourceCommit. Corrupt the target in a fixture and require failure."
+    },
+    {
+      "id": "V-010",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003",
+        "AC-008",
+        "AC-012"
+      ],
+      "method": "Run the six locked checks in order and require green CI for the reviewed source. Install the fresh wheel in isolation. Outside the source tree, test offline find on both layouts and validate a grouped v1 fixture with the map and local history."
+    },
+    {
+      "id": "V-011",
+      "criteriaIds": [
+        "AC-002",
+        "AC-009",
+        "AC-010",
+        "AC-011",
+        "AC-012"
+      ],
+      "method": "Revert the cutover in a disposable checkout with compatibility code present. Repeat inventories, link audit, historical replay, all number lookups and all validations against the baseline. Check literal pins before withdrawing support."
+    }
+  ]
+}

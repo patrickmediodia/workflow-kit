@@ -16,6 +16,14 @@
       "targetRevision": 3,
       "sourceSha256": "2d3498ba3517874d21b6ec53a183f41106565ab84faeef3567293644031b7064",
       "targetSha256": "e71cee5a645d25fe2533e5604965a3ca4a635f4c0ba1e19d5f37241465f621b7"
+    },
+    {
+      "ticketId": "draft-m3-2-75-ticket-domains",
+      "path": "plan/research.json",
+      "sourceRevision": 1,
+      "targetRevision": 4,
+      "sourceSha256": "2d3498ba3517874d21b6ec53a183f41106565ab84faeef3567293644031b7064",
+      "targetSha256": "7df6f1bb380a1823fb86001c9e7539d2fc9354b79a2df53dced8ce77b32bed21"
     }
   ]
 }
