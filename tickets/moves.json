@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "61492ab2bcab0ad97cc03bdd08d493adbf69123b",
+  "sourceCommit": "99dba52a95ed27e10c46e6d3038a7f7010fbaeba",
   "moves": [
     {
       "from": "tickets/001-document-workflow",
@@ -110,6 +110,11 @@
     {
       "from": "tickets/042-m3-2-75-ticket-domains",
       "to": "tickets/workflow/042-m3-2-75-ticket-domains",
+      "pins": []
+    },
+    {
+      "from": "tickets/044-skills-readme",
+      "to": "tickets/workflow/044-skills-readme",
       "pins": []
     }
   ]

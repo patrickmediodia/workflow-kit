@@ -305,8 +305,8 @@ evidence can still cite those paths.
 ### Domain directory map
 
 The [domain move map](../tickets/moves.json) pairs each former flat directory
-with its primary domain. The [tree before grouping](https://github.com/patrickmediodia/workflow-kit/tree/61492ab2bcab0ad97cc03bdd08d493adbf69123b/tickets)
-preserves the flat paths and bytes. The [link companion](../tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/2/migration-links.md)
+with its primary domain. The [tree before grouping](https://github.com/patrickmediodia/workflow-kit/tree/99dba52a95ed27e10c46e6d3038a7f7010fbaeba/tickets)
+preserves the flat paths and bytes. The [link companion](../tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/3/migration-links.md)
 gives current destinations and original views for links in frozen records.
 
 For an older path, first apply the ticket directory map, then the attempt
