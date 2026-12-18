@@ -3,7 +3,7 @@
   "publication": "published",
   "id": "draft-m3-2-75-ticket-domains",
   "slug": "m3-2-75-ticket-domains",
-  "title": "M3-2.75 · Group tickets by primary domain and find them by issue number",
+  "title": "M3-2.75 \u00b7 Group tickets by primary domain and find them by issue number",
   "planRevision": 3,
   "workflow": "software-development",
   "workflowVersion": 1,
@@ -15,7 +15,8 @@
     "acceptance-criteria",
     "risk-assessment",
     "technical-plan",
-    "plan-approval"
+    "plan-approval",
+    "implementation"
   ],
   "decisions": [
     {
