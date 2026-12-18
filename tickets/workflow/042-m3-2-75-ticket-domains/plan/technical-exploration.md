@@ -24,7 +24,7 @@ records the original design and initial sample.
 [Review attempt 2](../review/attempt/2/synthesis.json) identified two
 AC-007 defects. Recheck [the fixes](../remediation.md) with malformed
 legacy URI escapes and failed domain scans after a hit, including Windows.
-Validate all current v1 tickets on both layouts. For AC-016, v1 requires
-passing evidence before merge. Simulate the selected method and check
-all approved original pins in isolation. Only a subsequent clone of the
-actual published result can establish completion.
+Validate all current v1 tickets on both layouts.
+For AC-011, V-008 checks the pre-move commit against the reviewed head
+and the approved flat paths before merge. A merge commit preserves that
+history on main. Verify it in a fresh full clone after merge.

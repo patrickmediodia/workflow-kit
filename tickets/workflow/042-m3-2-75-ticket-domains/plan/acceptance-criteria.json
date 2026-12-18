@@ -85,7 +85,7 @@
         "US-005",
         "US-006"
       ],
-      "description": "Readers can follow the earlier directory and attempt maps and then the new map from tickets/005/implement/attempt-2.json to its current file. The original path at commit 18b357bfaae07b7376e1d00ce89dcf6214721e91 still yields the same Git blob. Historical commands and quoted paths remain intact."
+      "description": "Readers can follow the earlier directory and attempt maps and then the new map from tickets/005/implement/attempt-2.json to its current file. The original path at commit 18b357bfaae07b7376e1d00ce89dcf6214721e91 still yields the same Git blob. Historical commands and quoted paths remain intact. Before merge, the full sourceCommit in the reviewed tickets/moves.json identifies the exact pre-move commit and is an ancestor of the reviewed head. Every approved flat path at that commit matches its original SHA-256. A missing commit, failed ancestry check, missing file or digest mismatch blocks merge."
     },
     {
       "id": "AC-012",
@@ -114,14 +114,6 @@
         "US-006"
       ],
       "description": "Commit pins resolve only in the named commit, before and after grouping. Repository pins use the recorded path and ticket pins use the unique valid ticket with the stable ID in that tree. Missing objects, missing paths, ambiguous ticket IDs and digest mismatches still fail even when a mapped working copy has matching bytes."
-    },
-    {
-      "id": "AC-016",
-      "storyIds": [
-        "US-005",
-        "US-006"
-      ],
-      "description": "Before merge, the exact full pre-move sourceCommit from the reviewed tickets/moves.json is an ancestor of the reviewed head. The selected, permitted merge method preserves this commit on main, or a separate durable branch on the canonical remote already retains it and is fetched by default. In an ordinary fresh full clone of the simulated result without the PR or its source branch, the exact commit is reachable from main or that durable branch. Every approved original flat pin at that commit matches its recorded SHA-256. Missing or rewritten commits, temporary-only reachability, missing files and changed bytes fail verification."
     }
   ]
 }

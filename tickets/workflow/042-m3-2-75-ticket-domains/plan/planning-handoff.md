@@ -1,13 +1,13 @@
 # M3-2.75 planning handoff · revision 3
 
 The host verified OpenAI `gpt-6.3-astra` at medium reasoning effort for
-planning session `01a2869e-7cb1-7993-8645-71137defdbf1`.
-The product owner authorized preparation only.
+planning session `01a286b5-6efb-7302-a055-4e9ee94073c4`. This update to
+the unapproved draft at `69fc74e` follows the owner's direction.
 
-> Yes, prepare revision 3 with the pre-merge retention proof and the mandatory post-merge fresh-clone check. Follow AGENTS.md, verify the planning worker’s settings, and show me the rendered plan for approval.
+> Update revision 3 as recommended. Fold AC-016 into AC-011, use a merge commit, and verify reachability from a fresh clone after merge. Follow AGENTS.md, verify the planning worker’s settings, and show me the revised plan.
 
 [Revision 3](../plan.md) awaits product owner approval of SHA-256
-`6fd29ef55449a44aa8abb09b9856c5e0966031449026797237ccc2d9ba52e23f`.
+`c55e7e63a19926eb37e0bafacc0ef7fe0dbf573c8f1df52a53e423681b91fd4e`.
 [Research reuse](../history/reuse.json) carries the original approved
 revision 1 inputs forward. The [original plan decision](../plan-approval.md)
 and [issue binding](../history/2/plan/issue-binding.md) refer to
@@ -24,9 +24,11 @@ both attempts. The next review is attempt 3. Escalate unresolved findings
 at the limit. Require independent final classification, a human review
 brief and separate human merge approval.
 
+Use a merge commit for PR #43 after approval. V-008 covers the pre-merge
+checks for AC-011.
+
 **Pending after merge.** The publication worker must
 [verify published history](../plan.md#verify-the-published-history-after-merge)
 in a fresh canonical clone and retain all results. Keep completion pending
 on failure or missing proof, escalate to the repository maintainer and
-repeat the full check after repair. Neither V-012 nor automatic issue
-closure completes this obligation.
+repeat the full check after repair.
