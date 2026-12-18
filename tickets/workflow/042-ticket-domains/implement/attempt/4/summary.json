@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "implement",
+    "attempt": 4,
+    "planRevision": 4,
+    "inputs": {
+      "sourceCommit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40"
+      }
+    }
+  },
+  "implementer": {
+    "id": "01a286f2-09f8-7e02-b9ec-58aceea437e2",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "changedPaths": [
+    ".github/workflows/checks.yml",
+    "AGENTS.md",
+    "README.md",
+    "docs/design.md",
+    "docs/roadmap.md",
+    "docs/workflow.md",
+    "src/workflow_kit/_winfiles.py",
+    "src/workflow_kit/cli.py",
+    "src/workflow_kit/files.py",
+    "tests/test_cli.py",
+    "tests/test_ticket_validation.py",
+    "tests/test_windows_files.py",
+    "tickets/engine/003-cli-foundation",
+    "tickets/engine/005-workflow-readiness",
+    "tickets/engine/007-approver-attention",
+    "tickets/engine/027-validate-tickets",
+    "tickets/engine/031-schema-installation",
+    "tickets/engine/038-m3-2-5b-ticket-validation",
+    "tickets/moves.json",
+    "tickets/tooling/013-ci-checks",
+    "tickets/tooling/034-refactor-ruff-suppressions",
+    "tickets/tooling/035-enforce-python-lint",
+    "tickets/workflow/001-document-workflow",
+    "tickets/workflow/009-worker-role-assignments",
+    "tickets/workflow/010-roadmap",
+    "tickets/workflow/017-descriptive-ticket-directories",
+    "tickets/workflow/019-roadmap-priorities",
+    "tickets/workflow/021-proportional-review",
+    "tickets/workflow/023-post-review-classification",
+    "tickets/workflow/025-version-contracts",
+    "tickets/workflow/029-m325-research",
+    "tickets/workflow/040-review-overview-skill",
+    "tickets/workflow/042-ticket-domains",
+    "tickets/workflow/044-skills-readme",
+    "workflows/software-development/README.md",
+    "workflows/software-development/schemas/v1/README.md",
+    "workflows/software-development/ticket_context.py",
+    "workflows/software-development/ticket_find.py",
+    "workflows/software-development/ticket_moves.py"
+  ],
+  "completedTaskIds": [
+    "TASK-001",
+    "TASK-002",
+    "TASK-003",
+    "TASK-004",
+    "TASK-005",
+    "TASK-006"
+  ],
+  "decisions": [
+    "Retain exact refreshed flat source 99dba52a95ed27e10c46e6d3038a7f7010fbaeba in candidate history through an ordinary merge, including canonical main 602fbf74b5473132da468b89ccc28b386724b750.",
+    "Assign #44 to workflow, preserve its three metadata-free ticket files and the separately published skills/README.md; authorize no further missing repository pin.",
+    "Use the reviewed move map and ledger with all 21 roots and 407 source file paths, preserve original decision inputs and identify later approved #42 revision changes separately.",
+    "Preserve frozen links through companion records, including revision 2 archival links and exact original views.",
+    "Validate complete legacy issue URLs and keep affected scan paths in failure diagnostics; retain native Windows and literal-first evidence semantics.",
+    "Require GitHub merge commit for PR #43 and complete the approved actual canonical fresh-clone procedure after separate human merge approval.",
+    "Apply the approved one-time #42 rename in a normal child commit, preserving the stable ticket ID, draftId, issue number, original issue binding, all prior decisions and every prior frozen record.",
+    "Preserve the move map and migration ledger as historical records of the original 21-root cutover; document the onward path and revision 3 archive navigation without alias or parser changes.",
+    "Carry V-001 through V-011 forward only where the unchanged source, check definitions and evidence support reuse. Recheck affected behaviors and the complete locked toolchain on the exact revision 4 source."
+  ],
+  "deviations": [],
+  "gaps": [
+    "The publication worker must perform the pending operational verification in a fresh full canonical clone after the actual merge, recording main ancestry of the reviewed source and the two original path digests.",
+    "The #31 historical evidence archive was already absent before grouping; its tracked verification report is linked in the frozen-link companion. An actual future inverse migration must preserve later #42 frozen records and supply companion links as approved."
+  ]
+}
