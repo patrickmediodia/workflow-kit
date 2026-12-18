@@ -22,7 +22,8 @@
     "council-review",
     "security-review",
     "synthesis",
-    "prepare-review"
+    "prepare-review",
+    "merge-approval"
   ],
   "decisions": [
     {
@@ -85,6 +86,56 @@
           "sha256": "ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40"
         }
       ]
+    },
+    {
+      "gate": "merge-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-18T02:53:56Z",
+      "planRevision": 4,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan-approval-4.md",
+          "sha256": "04b6a88f16da39bf9507d4d3281e26250fe8cd2ddc9f89417c4926ca25bbcce0"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/classification/1.json",
+          "sha256": "aad893f2b8a1989a27aef8c2c6299287b74e7f4a03927b0518dd2a10a4c3ec44"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/publication.json",
+          "sha256": "a489742e0527c5ee4452700e3d28d87071444d359c4bb0622736965a809ab459"
+        },
+        {
+          "scope": "ticket",
+          "path": "review.md",
+          "sha256": "df69b851025726ba40c536a6cd8a160979f3f0ab665b3ccab2d8c82a3bfcecd5"
+        },
+        {
+          "scope": "ticket",
+          "path": "merge-approval.md",
+          "sha256": "4e2fd2a6c0e766a58a3579bcf6f6cb6948f012f627621936db0131a23be8b686"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/review/attempt/4/publication.md",
+          "sha256": "96000540159a0836a3448c5d8aea76b4bfa7304d37735e1bc3f4be96f2e98850"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/review/attempt/4/human-overview.md",
+          "sha256": "70fc16f7d06ac42769445e3c4992332a158ad19285f2b08d6c694fa80cdcd564"
+        }
+      ],
+      "sourceCommit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
     }
   ],
   "issue": {
