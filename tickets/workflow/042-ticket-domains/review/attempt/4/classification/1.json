@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 4,
+    "planRevision": 4,
+    "inputs": {
+      "sourceCommit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/4/summary.json",
+        "sha256": "421bcc36d131a750e9c1b71d0a17842b52494c59d6eaddfb4a61cd3eef7105ef"
+      }
+    }
+  },
+  "classifier": {
+    "id": "01a28703-7507-7471-a2d8-153d7492724c",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low"
+  },
+  "baseCommit": "602fbf74b5473132da468b89ccc28b386724b750",
+  "headCommit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592",
+  "approvedProfile": "elevated",
+  "assessedProfile": "elevated",
+  "route": "council",
+  "outcome": "classified",
+  "rationale": "Elevated applies with high confidence under trusted base policy and the approved revision 4 risk assessment. The full change moves 21 published ticket roots, changes publication and lookup operations, adds offline discovery and digest-pinned compatibility for missing historical repository paths, extends native Windows/POSIX contained file reads, adds CI coverage, and alters documentation and live navigation. These affect path compatibility, historical evidence availability and operational integrity. The map and preserved Git source, byte-preserving moves, literal failure handling, restricted digest matches, pre-merge retention proof and rehearsed inverse migration keep the change reversible. No severe or irreversible action is identified. Proposed policy edits preserve review assignments and human approval authority. The owner explicitly approved revision 4 and one additional targeted review attempt before the rename. The delta from e6ba1dae6edcca4cbee669ecaf2dd9e31bc46b8a changes the live #42 basename, metadata and navigation, with unchanged executable source, schemas and move map; it does not extend fallback authority. All three fresh council reviewers passed all 16 criteria, both required specialists approved, separate synthesis found no findings or dissent, and 12 checks passed. Earlier native Windows, URI grammar, diagnostic and historical navigation findings are closed by amended code and verified companion material; older unavailable #31/#40 historical destinations are documented pre-existing limits, with current destinations supplied where available. Current self-review, unchanged coverage renewed by targeted assessment, and exact-source hosted run 50208773547 including native Windows satisfy the Elevated route. Source base-to-head binary diff SHA-256 is a82852fb1d8051004228c523f1bbdcc3a2d3838bac8279d19f4d1448538e4e5a. The full diff through synthesis tip bd33a7bdccfc13020414dd78f5c47216b6661c18 has SHA-256 162aa8e978a10c2510a6f85ca5578f71929cf0a87103a4c00876d022c8e70bea; changes from frozen source are confined to ticket state and implementation and review evidence. No additional review is required for current source. Reassess if base, source or substantive review inputs change, subject to the authorized attempt limit.",
+  "requiredWork": [
+    "Prepare the human review artifact in a separate assigned session.",
+    "Reconfirm trusted main, ticket inventory and merge strategy, obtain the designated human merge decision, and publish using a merge commit for PR #43.",
+    "After actual merge, use a fresh full canonical clone to verify merged move-map sourceCommit, exact source ancestry from origin/main, original flat paths and their approved digests including #38 and #40. Record evidence and keep ticket completion pending on missing or failed verification."
+  ],
+  "gaps": [
+    "Separate human review artifact and merge approval remain pending.",
+    "Actual canonical fresh-clone retention verification is necessarily pending merge and remains a mandatory completion condition."
+  ],
+  "policy": [
+    {
+      "scope": "repository",
+      "path": "AGENTS.md",
+      "commit": "602fbf74b5473132da468b89ccc28b386724b750"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/workflow.md",
+      "commit": "602fbf74b5473132da468b89ccc28b386724b750"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/design.md",
+      "commit": "602fbf74b5473132da468b89ccc28b386724b750"
+    },
+    {
+      "scope": "repository",
+      "path": ".github/workflows/checks.yml",
+      "commit": "602fbf74b5473132da468b89ccc28b386724b750"
+    }
+  ],
+  "reviewEvidence": [
+    {
+      "scope": "ticket",
+      "path": "review/attempt/4/synthesis.json",
+      "sha256": "b6bbc55b2ca3b8650b6119213d7c40ece9b38d6e3be9c86fbca2a6c057bd19fb"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/4/council-a.json",
+      "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/4/council-b.json",
+      "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/4/council-c.json",
+      "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/4/specialist-migration-integrity.json",
+      "sha256": "321480caf9ff31fe7072d8f79c74c08c1ebb778a6c6b215dd887d48dc7c4224a"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/4/specialist-security.json",
+      "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/4/checks.json",
+      "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/4/self-review.json",
+      "sha256": "9f4a9f7cc98dd0ebb30e867c1930eb120eabfef2346f84b8fefec630820c7ca6"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/risk-assessment.json",
+      "sha256": "1707b9a6e36aee0f05b0e305bd67c86f7e63727eeb3ecd75ff8c8a91825f8295"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/acceptance-criteria.json",
+      "sha256": "b4f41de3cda9837350737a7ee61629b67ee3a6a2a2d482c0d3bf15d02633209c"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan-approval-4.md",
+      "sha256": "04b6a88f16da39bf9507d4d3281e26250fe8cd2ddc9f89417c4926ca25bbcce0"
+    }
+  ],
+  "metrics": {
+    "elapsedSeconds": "unavailable",
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}
