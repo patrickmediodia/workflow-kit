@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "ticketId": "draft-m3-2-75-ticket-domains",
-  "planRevision": 2,
+  "planRevision": 3,
   "problem": "Contributors browse one flat list of tickets across unrelated areas. A reviewer starting with an issue number needs to locate the record even when metadata is absent. Moving directories can break working links and make approved evidence unverifiable.",
   "objective": "Group tickets by one stable, project-defined primary domain while keeping issue-number lookup independent of layout, title and labels. Preserve legacy records, current navigation and the ability to verify exactly what was reviewed at prior revisions."
 }

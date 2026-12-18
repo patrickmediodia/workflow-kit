@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "ticketId": "draft-m3-2-75-ticket-domains",
-  "planRevision": 2,
-  "scope": "Group every numbered ticket by primary domain, including this ticket after flat publication. Add offline workflow find from the repository root and preserve reviewed evidence through a single exact move map. Keep explicit commands, stable identities, v1 schemas, commit semantics and approval authority. Exclude automated publication, an index, archiving and general redirects. Elevated review applies. Require owner approval of revision 2 before issue creation and issue binding before implementation. After merge, the publication worker must repeat AC-016 in a new ordinary full clone of the canonical remote. Record the remote, merged revision, exact map ID, durable ref and tip, commit identity, ancestry and original file digest results in the ticket. Keep post-merge verification pending on failure or missing evidence. Escalate to the repository maintainer to restore reachability of the same commit and rerun in another fresh clone.",
+  "planRevision": 3,
+  "scope": "Group every numbered ticket by primary domain, including this ticket after flat publication. Add offline workflow find from the repository root and preserve reviewed evidence through a single exact move map. Keep explicit commands, stable identities, v1 schemas, commit semantics and approval authority. Exclude automated publication, an index, archiving and general redirects. Elevated review applies. Obtain product owner approval of these exact revision 3 bytes and record the ticket-relative plan.md digest. Before revised implementation, a publication worker must use gh to synchronize issue #42 with all stories and criteria, including failures. Preserve the original revision 2 issue binding, draft ID, slug, decisions and inputs. The host verified main at 602fbf74b5473132da468b89ccc28b386724b750. Its 20 flat tickets include #40 and #44. With #42 on this branch, plan for 21 published roots. The earlier cutover covered 20 roots including #42 and omitted the later #44. Reconcile the candidate with current main and rebuild a clean flat baseline including #42 and #44, preserving all later work. Refresh the source commit, ledger, pin inventory, map, permalinks, link audit, rollback and retention proof. Recheck for new roots before merge and renew affected evidence and approvals on drift. After actual merge the publication worker must separately verify a fresh full default clone from the canonical network remote with no shared objects or extra fetches. Confirm the merged revision on origin/main, the exact reviewed map source ID at that revision, its identity and ancestry to main or the independent durable branch, and every original flat path and approved SHA-256 including #38, #40 and any additional pins. Preserve remote, revision, both IDs, ref and tip, commands, outcomes, digests and failed attempts in the ticket. On missing proof or failure keep completion pending, escalate to the repository maintainer to restore the same commit and reachability and resolve discrepancies, then repeat in another fresh clone.",
   "tasks": [
     {
       "id": "TASK-001",
@@ -88,7 +88,7 @@
       "checkIds": [
         "V-012"
       ],
-      "description": "Before merge, document how the canonical repository will retain the exact pre-move commit. Give reviewers the rehearsal results and assign the publication worker to repeat the check after merge."
+      "description": "Document the retention choice and provide the rehearsal evidence for review. Assign the publication worker the mandatory post-merge verification below and record it as pending in the handoff."
     }
   ],
   "plannedChecks": [
@@ -163,7 +163,7 @@
         "AC-013",
         "AC-015"
       ],
-      "method": "Run workflow validate offline on #38 and this published ticket before and after the move. Confirm the unchanged #38 merge input resolves from its flat citation to the mapped overview with the original SHA-256 despite sourceCommit. Corrupt the target in a fixture and require failure."
+      "method": "Run workflow validate offline on #38, #40 and this published ticket before and after the move. Confirm each unchanged #38 and #40 merge input resolves from its flat citation to the mapped overview with the original SHA-256 despite sourceCommit. Corrupt the target in a fixture and require failure."
     },
     {
       "id": "V-010",
@@ -184,14 +184,14 @@
         "AC-011",
         "AC-012"
       ],
-      "method": "Revert the cutover in a disposable checkout with compatibility code present. Repeat inventories, link audit, historical replay, all number lookups and both validations against the baseline. Check literal pins before withdrawing support."
+      "method": "Revert the cutover in a disposable checkout with compatibility code present. Repeat inventories, link audit, historical replay, all number lookups and all validations against the baseline. Check literal pins before withdrawing support."
     },
     {
       "id": "V-012",
       "criteriaIds": [
         "AC-016"
       ],
-      "method": "Record the sourceCommit, reviewed head and retention choice. Prove ancestry to the head and confirm a merge commit is permitted and selected, or verify a separate durable branch on the canonical remote already contains the commit. Block squash or rebase without independent retention. Rehearse AC-016 in an isolated full clone of a simulated result without the source branch. Require failure for a squash that loses the commit and for a commit reachable only via a temporary branch. Block merge on missing proof or a changed strategy."
+      "method": "Record the reviewed base, head, full map source ID, retention choice and supporting evidence. Verify exact commit identity and ancestry to the head. Confirm a merge commit is permitted and selected, or verify the independent durable canonical branch, its tip, default fetch and ancestry. Block squash or rebase without independent retention. Simulate the selected result in isolation. Remove PR and source refs, then apply the clone, map, ancestry and original-pin checks in plan.md under “Verify the published history after merge” to the simulated remote and result. Demonstrate rejection of a squash that loses the commit and of retention solely through a temporary branch. Record negative checks for rewritten IDs and changed bytes. Reconfirm the reviewed inputs and method before merge. Missing proof or a changed strategy blocks merge until current evidence and approvals cover the result."
     }
   ]
 }

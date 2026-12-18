@@ -1,30 +1,32 @@
-# M3-2.75 planning handoff · revision 2
+# M3-2.75 planning handoff · revision 3
 
 The host verified OpenAI `gpt-6.3-astra` at medium reasoning effort for
-planning session `01a284bb-4c1b-7d03-81a2-bc8bde8209cb`.
+planning session `01a2869e-7cb1-7993-8645-71137defdbf1`.
+The product owner authorized preparation only.
 
-The [prior handoff](../history/1/plan/planning-handoff.md) records the
-original workers. Retain [revision 1](../history/1/plan.md) and its planning
-files unchanged. The [research decision](../research-approval.md) still
-pins the original [brief](../history/1/plan/research.md) and
-[JSON](../history/1/plan/research.json). The [reuse record](../history/reuse.json)
-carries that approval forward. Only the structured research revision changed.
+> Yes, prepare revision 3 with the pre-merge retention proof and the mandatory post-merge fresh-clone check. Follow AGENTS.md, verify the planning worker’s settings, and show me the rendered plan for approval.
 
-[Revision 2](../plan.md) adds AC-016 for US-005 and US-006. TASK-006 and
-V-012 require proof of retention and a rehearsal before merge. The publication
-worker must separately verify the exact commit in a fresh canonical clone
-after merge. Elevated review remains in force. The migration-integrity
-specialist checks the retention strategy.
+[Revision 3](../plan.md) awaits product owner approval of SHA-256
+`6fd29ef55449a44aa8abb09b9856c5e0966031449026797237ccc2d9ba52e23f`.
+[Research reuse](../history/reuse.json) carries the original approved
+revision 1 inputs forward. The [original plan decision](../plan-approval.md)
+and [issue binding](../history/2/plan/issue-binding.md) refer to
+[revision 2](../history/2/plan.md), SHA-256
+`7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b`.
+Read frozen relative links in their original context at
+`39de7b6aa81f1efeeb70c8db30f210c9a1c39c99`.
 
-The draft now has six stories, 16 criteria, six tasks and 12 planned checks.
-The [product owner approved revision 2](../plan-approval.md) with the plan
-SHA-256 `7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b`.
-The host verified OpenAI `gpt-6.2-sol` at low reasoning effort for publication
-session `01a284be-2ea7-7200-9d18-599d1f093e0d`.
+After approval, synchronize [#42](https://github.com/patrickmediodia/workflow-kit/issues/42)
+before revised implementation. Keep [PR #43](https://github.com/patrickmediodia/workflow-kit/pull/43)
+in draft. The [inventory update](technical-exploration.md) is planning only.
+All revised checks, self-review and Elevated review remain pending. Preserve
+both attempts. The next review is attempt 3. Escalate unresolved findings
+at the limit. Require independent final classification, a human review
+brief and separate human merge approval.
 
-The publication worker checked for duplicates, opened
-[GitHub issue #42](https://github.com/patrickmediodia/workflow-kit/issues/42)
-and verified its open state, title and complete body, including all six
-stories and 16 criteria. Before implementation, bind issue #42 and the
-approved revision on a branch from `main` under the current flat publication
-rule.
+**Pending after merge.** The publication worker must
+[verify published history](../plan.md#verify-the-published-history-after-merge)
+in a fresh canonical clone and retain all results. Keep completion pending
+on failure or missing proof, escalate to the repository maintainer and
+repeat the full check after repair. Neither V-012 nor automatic issue
+closure completes this obligation.

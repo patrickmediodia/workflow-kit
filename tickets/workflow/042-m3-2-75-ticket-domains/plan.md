@@ -1,27 +1,39 @@
 # M3-2.75 · Group tickets by primary domain and find them by issue number
 
-**Revision 2 · Elevated · Awaiting product owner plan approval**
+**Revision 3 · Elevated · Awaiting product owner plan approval**
 
 Contributors need to browse related work. Reviewers often start with just an
-issue number. The [exploration](plan/technical-exploration.md) counted 18
-numbered directories with 335 tracked files. Only #38 uses v1. Its merge
-approval cites a file that would disappear from its recorded path.
+issue number. Moving tickets can break links and strand approved evidence.
+[Review attempt 2](review/attempt/2/synthesis.json) found that revision 2
+required a post-merge result to pass self-review before merge. Revision 3
+requires retention proof before merge and a separate mandatory check of
+published history before closing out the work. The v1 approval gate stays
+unchanged.
 
 The [research decision](research-approval.md) approved one stable primary
 domain, flat drafts, secondary and type labels, standalone offline lookup
 and a reviewed map with limited recovery of missing digest pins. The choices
 below are proposed for this revision. No scope questions remain open.
-The actual cutover commit and refreshed inventory depend on publication.
+
+The host verified main at `602fbf74b5473132da468b89ccc28b386724b750`.
+Its 20 flat tickets include #40 and #44. With #42 on this branch, plan for
+21 published roots. The earlier cutover covered 20 roots including #42
+and omitted the later #44. Reconcile the candidate with current main and
+rebuild a clean flat baseline including #42 and #44, preserving all later
+work. Refresh the source commit, ledger, pin inventory, map, permalinks,
+link audit, rollback and retention proof. Recheck for new roots before
+merge and renew affected evidence and approvals on drift.
 
 ## Publication and ownership
 
-After owner approval, pin these exact bytes as ticket-relative `plan.md`.
-A publication worker uses `gh` to open an issue with all stories and criteria,
-including failures. Bind the assigned issue and approved revision on a branch
-from main before implementation. Preserve the draft ID, slug, decisions and
-inputs. Follow today's flat publication rule for this ticket and move it
-once at cutover. Future drafts stay at `tickets/draft-<slug>/` until assigned
-a number, then publish directly at
+Obtain product owner approval of these exact revision 3 bytes and record
+the ticket-relative `plan.md` digest. Before revised implementation, a
+publication worker must use `gh` to synchronize issue #42 with all stories
+and criteria, including failures. Preserve the original revision 2 issue
+binding, draft ID, slug, decisions and inputs.
+
+Future drafts stay at `tickets/draft-<slug>/` until assigned a number,
+then publish directly at
 `tickets/<primary-domain>/<padded-number>-<stable-slug>/`. Keep
 `issue.directory` as the basename. Title and label changes never move it.
 
@@ -31,7 +43,7 @@ Use labels for work type too. Reconcile this proposal at cutover.
 
 | Primary domain | Responsibility | Issues |
 | --- | --- | --- |
-| workflow | Process, policy, contracts and roadmap | 001, 009, 010, 017, 019, 021, 023, 025, 029 and this ticket |
+| workflow | Process, policy, contracts and roadmap | 001, 009, 010, 017, 019, 021, 023, 025, 029, 040, 042, 044 |
 | engine | CLI, readiness, validation and runtime distribution | 003, 005, 007, 027, 031, 038 |
 | tooling | CI, lint and development checks | 013, 034, 035 |
 
@@ -74,7 +86,9 @@ or readiness calculation is needed. Existing commands still take paths.
    file suffix and digest pairs using fields `path` and `sha256`. Default to
    an empty array. Include #38's `review/attempt/1/human-overview.md` with
    digest `14dfe206c876f6c6cca2e8833793a161282bcb33eb1d6cb3d6dc058852f750eb`.
-   Reconcile any additional entries with actual legacy pins before review.
+   Include #40's `review/attempt/3/human-overview.md` with digest
+   `2d53721797738bf7abacf586ef78d9549afb8ee35b53fd5ba2b913017011a500`.
+   Reconcile every additional approved flat pin before review.
    Account for already grouped roots separately. Reject unknown fields,
    duplicate keys, repeated numbers, paths or destinations, invalid digests,
    noncanonical paths, absolute paths, traversal and aliases.
@@ -124,7 +138,7 @@ records before reviewing the wrong work.
 moved tickets and trace old paths to their new locations so that I can resume
 work from either current documentation or a historical handoff.
 
-**US-006** As a approval reviewer, I want to verify the exact evidence cited by
+**US-006** As an approval reviewer, I want to verify the exact evidence cited by
 earlier decisions after tickets move so that I can distinguish a relocation from
 a change to the approved material while preserving the original decision and its
 references.
@@ -224,13 +238,16 @@ unique valid ticket with the stable ID in that tree. Missing objects, missing
 paths, ambiguous ticket IDs and digest mismatches still fail even when a mapped
 working copy has matching bytes.
 
-**AC-016** (US-005, US-006) After merge, an ordinary fresh full clone of the
-canonical repository contains the exact full sourceCommit from the reviewed
-and merged tickets/moves.json. That commit is reachable from main or a
-separately retained branch fetched by default, independent of the PR and its
-source branch. The original flat #38 overview matches its recorded SHA-256.
-Missing or rewritten commits, unreachable objects and changed bytes fail
-verification.
+**AC-016** (US-005, US-006) Before merge, the exact full
+pre-move `sourceCommit` from the reviewed
+`tickets/moves.json` is an ancestor of the reviewed head. The selected,
+permitted merge method preserves this commit on main, or a separate
+durable branch on the canonical remote already retains it and is fetched
+by default. In an ordinary fresh full clone of the simulated result without
+the PR or its source branch, the exact commit is reachable from main or
+that durable branch. Every approved original flat pin at that commit
+matches its recorded SHA-256. Missing or rewritten commits, temporary-only
+reachability, missing files and changed bytes fail verification.
 
 ## Implementation and verification
 
@@ -316,8 +333,8 @@ Verify the candidate in a clean checkout with history, rehearse reversal in
 isolation and preserve results, deviations and self-review in the implementation
 attempt. Block handoff on any failed required check.
 
-**V-009** (AC-012, AC-013, AC-015) Run workflow validate offline on #38 and this
-published ticket before and after the move. Confirm the unchanged #38 merge
+**V-009** (AC-012, AC-013, AC-015) Run workflow validate offline on #38, #40 and this
+published ticket before and after the move. Confirm each unchanged #38 and #40 merge
 input resolves from its flat citation to the mapped overview with the original
 SHA-256 despite sourceCommit. Corrupt the target in a fixture and require
 failure.
@@ -329,23 +346,28 @@ validate a grouped v1 fixture with the map and local history.
 
 **V-011** (AC-002, AC-009, AC-010, AC-011, AC-012) Revert the cutover in a
 disposable checkout with compatibility code present. Repeat inventories, link
-audit, historical replay, all number lookups and both validations against the
+audit, historical replay, all number lookups and all validations against the
 baseline. Check literal pins before withdrawing support.
 
 ### TASK-006 · V-012
 
-Before merge, document how the canonical repository will retain the exact
-pre-move commit. Give reviewers the rehearsal results and assign the
-publication worker to repeat the check after merge.
+Document the retention choice and provide the rehearsal
+evidence for review. Assign the publication worker the mandatory
+post-merge verification below and record it as pending in the handoff.
 
-**V-012** (AC-016) Record the sourceCommit, reviewed head and retention
-choice. Prove ancestry to the head and confirm a merge commit is permitted and
-selected, or verify a separate durable branch on the canonical remote already
-contains the commit. Block squash or rebase without independent retention.
-Rehearse AC-016 in an isolated full clone of a simulated result without the
-source branch. Require failure for a squash that loses the commit and for a
-commit reachable only via a temporary branch. Block merge on missing proof or
-a changed strategy.
+**V-012** (AC-016) Record the reviewed base, head, full map source ID,
+retention choice and supporting evidence. Verify exact commit identity and
+ancestry to the head. Confirm a merge commit is permitted and selected,
+or verify the independent durable canonical branch, its tip, default fetch
+and ancestry. Block squash or rebase without independent retention.
+Simulate the selected result in isolation. Remove PR and source refs,
+then apply the clone, map, ancestry and original-pin checks in plan.md under
+“Verify the published history after merge” to the
+simulated remote and result. Demonstrate rejection of a squash that loses
+the commit and of retention solely through a temporary branch. Record
+negative checks for rewritten IDs and changed bytes. Reconfirm the reviewed
+inputs and method before merge. Missing proof or a changed strategy blocks
+merge until current evidence and approvals cover the result.
 
 ### Locked checks
 
@@ -363,29 +385,35 @@ uv run --locked pytest
 
 ## Verify the published history after merge
 
-Reviewers use V-012 to assess AC-016 before merge. The rehearsal cannot
-establish the actual result. Leave the following check open until merge.
-
-After merge, the publication worker must repeat AC-016 in a new ordinary full
-clone of the canonical remote. Record the remote, merged revision, exact map
-ID, durable ref and tip, commit identity, ancestry and original file digest
-results in the ticket. Keep post-merge verification pending on failure or
-missing evidence. Escalate to the repository maintainer to restore
-reachability of the same commit and rerun in another fresh clone.
+The publication worker must complete this separate check after the actual
+merge. Keep it pending in the ticket handoff until the following steps pass.
+A passing rehearsal or a closed GitHub issue cannot establish completion.
 
 1. Clone the canonical network URL into an empty directory with default
    fetch settings. Exclude shallow or partial history, mirrors, object
    caches, alternates, shared stores, local copies and additional fetches.
-   Confirm the merged revision is on origin/main. Read sourceCommit from
-   tickets/moves.json at that revision and compare it to the reviewed ID.
-2. In the clone, set `source` to that full ID and `ref` to
-   `refs/remotes/origin/main` or the agreed durable remote-tracking branch.
-   Require `git rev-parse --verify "$source^{commit}"` to return the exact
-   ID and `git merge-base --is-ancestor "$source" "$ref"` to exit 0.
-3. Extract the blob with `git show` at that commit using the original
+   Confirm the merged revision is on `origin/main`. Read `sourceCommit` from
+   `tickets/moves.json` at that revision and require the exact reviewed ID.
+2. Set `source` to that full ID and `ref` to `refs/remotes/origin/main` or
+   the agreed durable remote-tracking branch independent of the PR and its
+   source branch. Require `git rev-parse --verify "$source^{commit}"` to
+   return the exact ID and `git merge-base --is-ancestor "$source" "$ref"`
+   to exit 0. An object present only through a temporary ref fails.
+3. Require `git show "$source:$path"` to succeed for each approved original
+   flat repository path. Compare the extracted bytes against the original
+   approved SHA-256 for each pin, including #38's
    `tickets/038-m3-2-5b-ticket-validation/review/attempt/1/human-overview.md`
-   path. Require success and compare its SHA-256 to the cutover digest above.
-   Preserve command results and any failed attempts with the handoff.
+   (`14dfe206c876f6c6cca2e8833793a161282bcb33eb1d6cb3d6dc058852f750eb`),
+   #40's
+   `tickets/040-review-overview-skill/review/attempt/3/human-overview.md`
+   (`2d53721797738bf7abacf586ef78d9549afb8ee35b53fd5ba2b913017011a500`)
+   and every further approved flat pin identified at cutover.
+4. Preserve the remote, merged revision, reviewed and merged map source IDs,
+   durable ref and tip, identity, ancestry, per-path digests, command results
+   and every failed attempt in the ticket. On missing evidence or failure,
+   keep completion pending, escalate to the repository maintainer to restore
+   the same commit and reachability and resolve any discrepancy, then repeat
+   the entire check in another fresh clone.
 
 ## Risk and decisions
 
@@ -414,9 +442,9 @@ record rerun reasons and renew stale checks and approvals. Escalate unresolved
 review rework or reclassification at three attempts.
 
 A separate worker prepares the human review from verified synthesis. Link it
-from the PR targeting main with `Closes #<issue-number>`, checks, gaps and
+from the PR targeting main with `Closes #42`, checks, gaps and
 disagreements. Require current CI and a separate human merge decision before
-merging through the PR. Research alone has approval. The next decision is
+merging through the PR. Research approval carries forward. The next decision is
 product owner approval of this exact plan.
 
 [Structured tasks and checks](plan/technical-plan.json) ·

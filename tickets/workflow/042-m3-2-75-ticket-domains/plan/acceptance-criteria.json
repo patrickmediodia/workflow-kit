@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "ticketId": "draft-m3-2-75-ticket-domains",
-  "planRevision": 2,
+  "planRevision": 3,
   "criteria": [
     {
       "id": "AC-001",
@@ -121,7 +121,7 @@
         "US-005",
         "US-006"
       ],
-      "description": "After merge, an ordinary fresh full clone of the canonical repository contains the exact full sourceCommit from the reviewed and merged tickets/moves.json. That commit is reachable from main or a separately retained branch fetched by default, independent of the PR and its source branch. The original flat #38 overview matches its recorded SHA-256. Missing or rewritten commits, unreachable objects and changed bytes fail verification."
+      "description": "Before merge, the exact full pre-move sourceCommit from the reviewed tickets/moves.json is an ancestor of the reviewed head. The selected, permitted merge method preserves this commit on main, or a separate durable branch on the canonical remote already retains it and is fetched by default. In an ordinary fresh full clone of the simulated result without the PR or its source branch, the exact commit is reachable from main or that durable branch. Every approved original flat pin at that commit matches its recorded SHA-256. Missing or rewritten commits, temporary-only reachability, missing files and changed bytes fail verification."
     }
   ]
 }
