@@ -65,7 +65,7 @@ The remaining work in M3 is next.
   policy and extract shared file and Git operations. Keep the public validation
   entry points stable. See the [original M3-2.5 research](../tickets/workflow/029-m325-research/research.md)
   for the evidence and questions at the time of research.
-- [ ] M3-2.75 · Group tickets by domain after M3-2.5A and M3-2.5B.
+- [x] M3-2.75 · Group tickets by domain after M3-2.5A and M3-2.5B.
   Assign each ticket one project-defined primary domain and store it at
   `tickets/<primary-domain>/<padded-number>-<stable-slug>/`. Keep paths
   stable through title and label changes. Record ticket type and secondary
@@ -77,6 +77,7 @@ The remaining work in M3 is next.
   Migrate every existing ticket, including legacy tickets. Audit links,
   verify frozen evidence and preserve references to old commits. Use
   the [domain move map](../tickets/moves.json) to recover moved links.
+  [PR #43](https://github.com/patrickmediodia/workflow-kit/pull/43)
 - [ ] M3-3 · Generate byte-identical `ticket.md` from identical validated
   ticket and plan JSON using a versioned template. Resolve v1 `plan.md` and
   approval pins before cutover.

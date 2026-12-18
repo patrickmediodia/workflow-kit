@@ -23,7 +23,8 @@
     "security-review",
     "synthesis",
     "prepare-review",
-    "merge-approval"
+    "merge-approval",
+    "merge"
   ],
   "decisions": [
     {
