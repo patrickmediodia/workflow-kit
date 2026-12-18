@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "publication": "draft",
+  "id": "draft-schedule-ticket-archiving",
+  "slug": "schedule-ticket-archiving",
+  "title": "Schedule resolved-ticket archiving on the roadmap",
+  "planRevision": 2,
+  "workflow": "software-development",
+  "workflowVersion": 1,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "acceptance-criteria",
+    "technical-exploration",
+    "risk-assessment"
+  ],
+  "decisions": [
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T13:02:55.580Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "d3bdfb784ae6087dad06c0398de8c03b85818488751c4587a05b4698d5ee90a9"
+        }
+      ]
+    },
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-18T02:30:53Z",
+      "planRevision": 2,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "bb2ac9a7c9de9537a201a9096e32fdd1513d6313ff092f90f248c5ba45f1c135"
+        }
+      ]
+    }
+  ]
+}

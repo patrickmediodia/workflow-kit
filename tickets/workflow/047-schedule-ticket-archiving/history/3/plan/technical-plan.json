@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 3,
+  "scope": "Limit shared edits to docs/roadmap.md and docs/backlog.md. Leave local notes, ticket evidence, workflows and code alone.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-006",
+        "AC-008"
+      ],
+      "checkIds": [
+        "V-001"
+      ],
+      "description": "Correct the two checkboxes and PR citations. Insert the linked M3-2.6 item and backlog backlink while preserving M3-2.75."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-007",
+        "AC-008"
+      ],
+      "checkIds": [
+        "V-002"
+      ],
+      "description": "Explain sequencing, evidence retention and cleanup conditions in the tracked backlog."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-006"
+      ],
+      "checkIds": [
+        "V-003"
+      ],
+      "description": "Confirm scheduling preserves authority and existing evidence."
+    }
+  ],
+  "plannedChecks": [
+    {
+      "id": "V-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-006",
+        "AC-008"
+      ],
+      "method": "Verify #33 and #39 are merged and correctly linked. Follow both proposal links and M9. Compare existing items and anchors including M8 against main. Reject changes to M3-2.75 or dependencies on rendering or M4."
+    },
+    {
+      "id": "V-002",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-007",
+        "AC-008"
+      ],
+      "method": "Walk legacy and structured tickets with and without archive support. Test merged, unmerged and abandoned cases, missing stop reason, no deployment, manual and M9 success, failed or incomplete deployment, unverified summary, squash-lost or altered reports, broken pins, failed validation and broken historical links. Trace a grouped ticket and the #42 rename back to their original trees. Compare outcomes to the criteria."
+    },
+    {
+      "id": "V-003",
+      "criteriaIds": [
+        "AC-006"
+      ],
+      "method": "Inspect the diff for unrelated paths and cleanup authority. Run git diff --check and all locked checks in AGENTS.md, priming the wheel cache before pytest."
+    }
+  ]
+}

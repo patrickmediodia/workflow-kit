@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 3,
+  "problem": "The roadmap still shows two merged validation milestones as open. The backlog describes retention but leaves the timing and prerequisites for legacy and structured archiving unclear.",
+  "objective": "Mark M3-2.5A and M3-2.5B complete. Schedule M3-2.6 between M3-2.5B and completed M3-2.75. Start with eligible legacy tickets. Add archive-aware validation before archiving structured tickets. Use the existing domain layout and protect historical evidence."
+}

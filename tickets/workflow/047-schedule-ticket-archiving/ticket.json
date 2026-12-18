@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "publication": "published",
+  "id": "draft-schedule-ticket-archiving",
+  "slug": "schedule-ticket-archiving",
+  "title": "Schedule resolved-ticket archiving on the roadmap",
+  "planRevision": 4,
+  "workflow": "software-development",
+  "workflowVersion": 1,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "acceptance-criteria",
+    "technical-exploration",
+    "risk-assessment",
+    "technical-plan",
+    "plan-approval"
+  ],
+  "decisions": [
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T13:02:55.580Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "d3bdfb784ae6087dad06c0398de8c03b85818488751c4587a05b4698d5ee90a9"
+        }
+      ]
+    },
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-18T02:30:53Z",
+      "planRevision": 2,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "bb2ac9a7c9de9537a201a9096e32fdd1513d6313ff092f90f248c5ba45f1c135"
+        }
+      ]
+    },
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-18T03:10:24Z",
+      "planRevision": 3,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "1067b981a803a4bb37bd9b82f13e3ecd5eb951f30f062081404c763bd4733826"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-18T03:14:04Z",
+      "planRevision": 3,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "d7aab5d04a52eb08e71b35be72144e9cddf85580aa2443a2568665c79a258ce3"
+        }
+      ]
+    },
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-18T03:20:49Z",
+      "planRevision": 4,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "6fadb71414fe3983b2887a3b4026cab7e4008cdccc9027df1d9f1749462d79ec"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-18T03:27:13Z",
+      "planRevision": 4,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "de6c4cb9e12afb23446154487a5d417e9c4e76887698a60592930144a0ab289a"
+        }
+      ]
+    }
+  ],
+  "issue": {
+    "repository": "patrickmediodia/workflow-kit",
+    "number": 47,
+    "directory": "047-schedule-ticket-archiving",
+    "draftId": "draft-schedule-ticket-archiving",
+    "approvedPlanRevision": 4,
+    "approvedPlan": {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "de6c4cb9e12afb23446154487a5d417e9c4e76887698a60592930144a0ab289a"
+    }
+  }
+}

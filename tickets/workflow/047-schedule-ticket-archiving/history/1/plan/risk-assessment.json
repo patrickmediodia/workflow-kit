@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 1,
+  "changeTypes": [
+    "Roadmap and backlog documentation"
+  ],
+  "impact": "Maintainers can schedule M3.5 after M3-5 alongside M4. Reviewers can see when the proposal would require M9 deployment evidence. A broken link could send readers to M8, and ambiguous wording could imply permission to remove evidence now.",
+  "affectedConsumers": [
+    "maintainers",
+    "ticket reviewers"
+  ],
+  "compatibility": "Existing milestones and links, ticket evidence, schemas, validation, workflow behavior and approval authority remain unchanged.",
+  "reversibility": "Revert the edits to docs/roadmap.md and docs/backlog.md. No evidence needs restoration.",
+  "profile": "lightweight",
+  "rationale": "Like issue #19, this change schedules future work in two documents and has no operational effect. Stop and reassess if the wording changes retention policy or grants cleanup authority. Archiving needs separate approval and risk assessment. Operational cleanup is at least Elevated because it could break evidence replay. Irreversible evidence loss or severe impact requires Critical safeguards, including explicit human approval before action and independent verification.",
+  "mitigation": "Check both links between M3.5 and the backlog, the M4 and M9 destinations and the historical M8 distribution anchor. Compare existing milestone order and status against the base. Check both documents for separate approval language and inspect the diff for unrelated edits. Walk AC-002 through AC-005 for merged and abandoned tickets, including a missing abandonment reason, a squash that loses a report, an unverified summary, broken pins and failed validation. Only merged work requiring deployment needs M9 target, result and successful verification evidence. Failed or incomplete deployment verification must block cleanup there. Run git diff --check and all locked checks. Verify worker assignments, self-review the diff and obtain fresh independent final classification after fixes. Honor stronger explicit requirements.",
+  "reviewRoute": "self",
+  "requiredSpecialists": [],
+  "humanGates": [
+    "research-approval",
+    "plan-approval",
+    "merge-approval"
+  ]
+}

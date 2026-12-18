@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 1,
+  "stories": [
+    {
+      "id": "US-001",
+      "role": "maintainer",
+      "goal": "to follow a link from the tracked archiving proposal to M3.5 on the roadmap and see that work can start after M3-5 alongside M4",
+      "benefit": "I can schedule archiving without changing the plans for M3-2.5B or other milestones"
+    },
+    {
+      "id": "US-002",
+      "role": "ticket reviewer",
+      "goal": "to see how the proposed archive would keep the plan, final review and verified summary in the working tree and preserve every raw report at an immutable commit reachable from main",
+      "benefit": "I can assess how reviewers would recover the evidence for completed or abandoned work"
+    },
+    {
+      "id": "US-003",
+      "role": "maintainer",
+      "goal": "to see that scheduling M3.5 leaves ticket evidence untouched and that cleanup would require a separate reviewed pull request after merge and verification or documented abandonment",
+      "benefit": "I can tell when cleanup would be eligible and which tickets would also need M9 deployment verification"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 2,
+  "problem": "The backlog proposes archiving resolved tickets, but the roadmap gives maintainers no way to tell when that work can start or how deployment verification affects cleanup.",
+  "objective": "Place M3-2.6 immediately after M3-2.5B. Schedule legacy archiving first, followed by validation and archiving for structured tickets. Explain how to protect evidence during domain migration and when deployment matters. Limit implementation to the roadmap and tracked backlog."
+}

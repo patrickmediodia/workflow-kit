@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 4,
+  "changeTypes": [
+    "Roadmap and backlog documentation"
+  ],
+  "impact": "Maintainers could mistake scheduling for permission to remove evidence or assume current paths also resolve in earlier commits.",
+  "affectedConsumers": [
+    "maintainers",
+    "ticket reviewers"
+  ],
+  "compatibility": "Only M3-2.5A and B change status. Existing links, ticket evidence, schemas, validation, workflow behavior and approval authority remain unchanged.",
+  "reversibility": "Revert the edits to docs/roadmap.md and docs/backlog.md. No evidence needs restoration.",
+  "profile": "lightweight",
+  "rationale": "Like issue #19, this change schedules future work in two documents and has no operational effect. Stop and reassess if the wording changes retention policy or grants cleanup authority. Archiving needs separate approval and risk assessment. Operational cleanup is at least Elevated because it could break evidence replay. Irreversible evidence loss or severe impact requires Critical safeguards, including explicit human approval before action and independent verification.",
+  "mitigation": "Compare the two documents with the latest main, check links and walk the failure cases in the technical plan. Verify worker assignments and all locked checks, self-review, then obtain fresh independent final classification after fixes.",
+  "reviewRoute": "self",
+  "requiredSpecialists": [],
+  "humanGates": [
+    "research-approval",
+    "plan-approval",
+    "merge-approval"
+  ]
+}

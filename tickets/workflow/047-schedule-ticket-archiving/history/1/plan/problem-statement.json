@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 1,
+  "problem": "The backlog proposes archiving resolved tickets, but the roadmap gives maintainers no way to tell when that work can start or how deployment verification affects cleanup.",
+  "objective": "Schedule resolved-ticket archiving as M3.5 after M3-5, alongside M4. Link the tracked backlog proposal to the milestone and identify the dependency on M9 for deployment verification where applicable. The proposal keeps the plan, final review and a verified summary in the working tree, preserves raw reports at immutable commits reachable from main and defers cleanup to a separate pull request after verification. This ticket changes planning documents only and leaves all ticket evidence and workflow behavior unchanged."
+}

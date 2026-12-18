@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 1,
+  "criteria": [
+    {
+      "id": "AC-001",
+      "storyIds": [
+        "US-001"
+      ],
+      "description": "The link under “Archive resolved tickets” in docs/backlog.md opens the M3.5 section of docs/roadmap.md. That section schedules archiving after M3-5 and allows work alongside M4. M3-2.5B and all other milestones retain their scope, order relative to one another and status."
+    },
+    {
+      "id": "AC-002",
+      "storyIds": [
+        "US-002"
+      ],
+      "description": "The proposal keeps the plan, final review and verified summary.md in the working tree. It requires checking the summary against the final verdict, findings and fixes for each attempt, approvals, verification results, applicable deployment results and immutable commit links to every raw report."
+    },
+    {
+      "id": "AC-003",
+      "storyIds": [
+        "US-002",
+        "US-003"
+      ],
+      "description": "For completed and abandoned tickets alike, the proposal blocks cleanup if the summary is unverified, any raw report is missing or unreachable from main at its linked commit, any pinned reference fails to resolve or validation fails."
+    },
+    {
+      "id": "AC-004",
+      "storyIds": [
+        "US-003"
+      ],
+      "description": "The proposal blocks cleanup of work intended for merge until it has merged and passed verification. It requires a recorded reason for stopping work before cleanup of an abandoned ticket. It favors merge commits and requires a separate reviewed cleanup pull request even after a squash merge."
+    },
+    {
+      "id": "AC-005",
+      "storyIds": [
+        "US-003"
+      ],
+      "description": "The proposal ties cleanup of merged tickets requiring deployment to M9 evidence of the deployment target, result and successful verification. Failed or incomplete deployment verification blocks cleanup. Tickets that require no deployment can proceed without M9 once the other conditions hold."
+    },
+    {
+      "id": "AC-006",
+      "storyIds": [
+        "US-003"
+      ],
+      "description": "The roadmap and tracked backlog describe future work requiring separate approval. Apart from this ticket’s planning records, the scheduling change touches only docs/roadmap.md and docs/backlog.md. It leaves existing ticket evidence, schemas and workflow behavior unchanged."
+    }
+  ]
+}
