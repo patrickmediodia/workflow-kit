@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 4,
+    "planRevision": 4,
+    "inputs": {
+      "sourceCommit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/4/summary.json",
+        "sha256": "421bcc36d131a750e9c1b71d0a17842b52494c59d6eaddfb4a61cd3eef7105ef"
+      }
+    }
+  },
+  "pullRequest": "https://github.com/patrickmediodia/workflow-kit/pull/43",
+  "headCommit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592",
+  "outcome": "published",
+  "at": "2026-12-18T02:48:18Z",
+  "gaps": [
+    "The v1 headCommit identifies the exact reviewed source. The literal PR evidence head observed when the review link was published was d6ad985b95d6bb14a7d3f9613f0fa4afa73e1998. See review/attempt/4/publication.md for the observed evidence head and immutable links.",
+    "The separate designated human merge decision and hosted checks on the subsequent publication-record head are pending. Actual canonical post-merge fresh-clone history and original pin verification remains mandatory."
+  ],
+  "artifact": {
+    "scope": "ticket",
+    "path": "review.md",
+    "sha256": "df69b851025726ba40c536a6cd8a160979f3f0ab665b3ccab2d8c82a3bfcecd5"
+  }
+}

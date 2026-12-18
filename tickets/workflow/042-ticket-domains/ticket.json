@@ -21,7 +21,8 @@
     "dispatch-reviews",
     "council-review",
     "security-review",
-    "synthesis"
+    "synthesis",
+    "prepare-review"
   ],
   "decisions": [
     {
