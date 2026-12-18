@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 3,
+    "planRevision": 3,
+    "inputs": {
+      "sourceCommit": "e6ba1dae6edcca4cbee669ecaf2dd9e31bc46b8a",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "c55e7e63a19926eb37e0bafacc0ef7fe0dbf573c8f1df52a53e423681b91fd4e"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/3/summary.json",
+        "sha256": "bc53bcf5c376165eb16bb1b0456c1f16aa36835beee9846a4572a0ead48ce715"
+      }
+    }
+  },
+  "route": "council",
+  "criteriaIds": [
+    "AC-001",
+    "AC-002",
+    "AC-003",
+    "AC-004",
+    "AC-005",
+    "AC-006",
+    "AC-007",
+    "AC-008",
+    "AC-009",
+    "AC-010",
+    "AC-011",
+    "AC-012",
+    "AC-013",
+    "AC-014",
+    "AC-015"
+  ],
+  "requiredCheckIds": [
+    "V-001",
+    "V-002",
+    "V-003",
+    "V-004",
+    "V-005",
+    "V-006",
+    "V-007",
+    "V-008",
+    "V-009",
+    "V-010",
+    "V-011"
+  ],
+  "requiredSpecialists": [
+    "migration-integrity",
+    "security"
+  ],
+  "diagramInputs": [
+    {
+      "scope": "repository",
+      "path": "examples/workflow.yaml",
+      "commit": "e6ba1dae6edcca4cbee669ecaf2dd9e31bc46b8a"
+    }
+  ],
+  "gaps": [
+    "The separately required operational fresh full-clone verification is pending the actual merge. The pre-merge AC-011 and V-008 cover source identity, ancestry and approved original pin digests. After separate human approval, the publication worker must use a merge commit for PR #43 and perform the approved canonical-clone procedure before completing the ticket.",
+    "The #31 historical evidence archive and the four legacy #40 link destinations were already unavailable before grouping. The migration links companion records the tracked verification report and the link audit. A future inverse migration must preserve later frozen #42 records and supply companion links."
+  ]
+}
