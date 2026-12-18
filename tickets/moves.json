@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "sourceCommit": "99dba52a95ed27e10c46e6d3038a7f7010fbaeba",
+  "moves": [
+    {
+      "from": "tickets/001-document-workflow",
+      "to": "tickets/workflow/001-document-workflow",
+      "pins": []
+    },
+    {
+      "from": "tickets/003-cli-foundation",
+      "to": "tickets/engine/003-cli-foundation",
+      "pins": []
+    },
+    {
+      "from": "tickets/005-workflow-readiness",
+      "to": "tickets/engine/005-workflow-readiness",
+      "pins": []
+    },
+    {
+      "from": "tickets/007-approver-attention",
+      "to": "tickets/engine/007-approver-attention",
+      "pins": []
+    },
+    {
+      "from": "tickets/009-worker-role-assignments",
+      "to": "tickets/workflow/009-worker-role-assignments",
+      "pins": []
+    },
+    {
+      "from": "tickets/010-roadmap",
+      "to": "tickets/workflow/010-roadmap",
+      "pins": []
+    },
+    {
+      "from": "tickets/013-ci-checks",
+      "to": "tickets/tooling/013-ci-checks",
+      "pins": []
+    },
+    {
+      "from": "tickets/017-descriptive-ticket-directories",
+      "to": "tickets/workflow/017-descriptive-ticket-directories",
+      "pins": []
+    },
+    {
+      "from": "tickets/019-roadmap-priorities",
+      "to": "tickets/workflow/019-roadmap-priorities",
+      "pins": []
+    },
+    {
+      "from": "tickets/021-proportional-review",
+      "to": "tickets/workflow/021-proportional-review",
+      "pins": []
+    },
+    {
+      "from": "tickets/023-post-review-classification",
+      "to": "tickets/workflow/023-post-review-classification",
+      "pins": []
+    },
+    {
+      "from": "tickets/025-version-contracts",
+      "to": "tickets/workflow/025-version-contracts",
+      "pins": []
+    },
+    {
+      "from": "tickets/027-validate-tickets",
+      "to": "tickets/engine/027-validate-tickets",
+      "pins": []
+    },
+    {
+      "from": "tickets/029-m325-research",
+      "to": "tickets/workflow/029-m325-research",
+      "pins": []
+    },
+    {
+      "from": "tickets/031-schema-installation",
+      "to": "tickets/engine/031-schema-installation",
+      "pins": []
+    },
+    {
+      "from": "tickets/034-refactor-ruff-suppressions",
+      "to": "tickets/tooling/034-refactor-ruff-suppressions",
+      "pins": []
+    },
+    {
+      "from": "tickets/035-enforce-python-lint",
+      "to": "tickets/tooling/035-enforce-python-lint",
+      "pins": []
+    },
+    {
+      "from": "tickets/038-m3-2-5b-ticket-validation",
+      "to": "tickets/engine/038-m3-2-5b-ticket-validation",
+      "pins": [
+        {
+          "path": "review/attempt/1/human-overview.md",
+          "sha256": "14dfe206c876f6c6cca2e8833793a161282bcb33eb1d6cb3d6dc058852f750eb"
+        }
+      ]
+    },
+    {
+      "from": "tickets/040-review-overview-skill",
+      "to": "tickets/workflow/040-review-overview-skill",
+      "pins": [
+        {
+          "path": "review/attempt/3/human-overview.md",
+          "sha256": "2d53721797738bf7abacf586ef78d9549afb8ee35b53fd5ba2b913017011a500"
+        }
+      ]
+    },
+    {
+      "from": "tickets/042-m3-2-75-ticket-domains",
+      "to": "tickets/workflow/042-m3-2-75-ticket-domains",
+      "pins": []
+    },
+    {
+      "from": "tickets/044-skills-readme",
+      "to": "tickets/workflow/044-skills-readme",
+      "pins": []
+    }
+  ]
+}

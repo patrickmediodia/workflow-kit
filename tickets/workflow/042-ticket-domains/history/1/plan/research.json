@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-m3-2-75-ticket-domains",
+  "planRevision": 1,
+  "sources": [
+    {
+      "name": "M3-2.75",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/bb7ad32d85fed47e1cd0e2484b5d83875c826ecd/docs/roadmap.md#L68-L79",
+      "finding": "The roadmap calls for both layouts during lookup and migration of all tickets, including legacy records."
+    },
+    {
+      "name": "Prior migration",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/bb7ad32d85fed47e1cd0e2484b5d83875c826ecd/docs/workflow.md#find-files-from-before-the-directory-move",
+      "finding": "The existing directory and attempt maps connect older paths to the flat layout. A third map can extend that chain."
+    },
+    {
+      "name": "Ticket 017",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/bb7ad32d85fed47e1cd0e2484b5d83875c826ecd/tickets/017-descriptive-ticket-directories/plan.md",
+      "finding": "The earlier move separated live references from frozen records and accounted for each source file once."
+    },
+    {
+      "name": "v1 ticket contract",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/bb7ad32d85fed47e1cd0e2484b5d83875c826ecd/workflows/software-development/schemas/v1/ticket.schema.json",
+      "finding": "The closed schema has no primary domain field. The issue directory is a basename, so grouping can preserve that binding."
+    },
+    {
+      "name": "Offline history",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/bb7ad32d85fed47e1cd0e2484b5d83875c826ecd/workflows/software-development/ticket_git.py",
+      "finding": "Historical ticket pins use valid metadata and stable ID at a specific commit. That lookup misses metadata-free tickets by design."
+    },
+    {
+      "name": "Working tree pins",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/bb7ad32d85fed47e1cd0e2484b5d83875c826ecd/workflows/software-development/ticket_context.py",
+      "finding": "Repository SHA-256 pins read a literal path from the checkout when the reference lacks a commit."
+    },
+    {
+      "name": "Issue 38 approval",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/bb7ad32d85fed47e1cd0e2484b5d83875c826ecd/tickets/038-m3-2-5b-ticket-validation/ticket.json#L89-L96",
+      "finding": "The merge approval names human-overview.md by flat repository path and digest. Its enclosing sourceCommit does not bind that individual reference to Git."
+    },
+    {
+      "name": "Ownership",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/bb7ad32d85fed47e1cd0e2484b5d83875c826ecd/docs/design.md#boundaries",
+      "finding": "The workflow owns development conventions. The engine provides reusable operations."
+    }
+  ],
+  "direction": "Choose the primary domain once from a project list and encode it in the parent directory. Use labels for type and secondary domains. Offer offline issue-number lookup over both layouts with explicit missing and ambiguous outcomes. Publish a reviewed move map and preserve frozen records, with narrowly scoped compatibility for old repository digest pins. Leave commit resolution unchanged."
+}

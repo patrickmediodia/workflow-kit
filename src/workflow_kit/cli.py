@@ -8,6 +8,7 @@ from typing import Never
 
 import typer
 
+from workflow_kit import files
 from workflow_kit import graph
 from workflow_kit import readiness
 from workflow_kit import ticket_validation
@@ -120,3 +121,24 @@ def validate(ticket_dir: Path) -> None:
         for diagnostic in diagnostics:
             typer.echo(str(diagnostic), err=True)
         raise typer.Exit(code=1)
+
+
+@app.command()
+def find(issue: Annotated[str, typer.Argument(metavar="ISSUE")]) -> None:
+    """Find a numbered ticket directory from the repository root."""
+    from workflow_kit_software_development import ticket_find
+
+    try:
+        number = ticket_find.issue_number(issue)
+    except ValueError as error:
+        raise typer.BadParameter(str(error), param_hint="ISSUE") from error
+    try:
+        directory = ticket_find.find_ticket(
+            number=number,
+            root=Path.cwd(),
+            directories=files.real_directories,
+            read_metadata=files.read_optional_regular_file,
+        )
+    except (OSError, ValueError) as error:
+        _fail(error)
+    typer.echo(directory.as_posix())

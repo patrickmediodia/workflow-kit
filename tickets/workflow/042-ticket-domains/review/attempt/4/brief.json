@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 4,
+    "planRevision": 4,
+    "inputs": {
+      "sourceCommit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/4/summary.json",
+        "sha256": "421bcc36d131a750e9c1b71d0a17842b52494c59d6eaddfb4a61cd3eef7105ef"
+      }
+    }
+  },
+  "route": "council",
+  "criteriaIds": [
+    "AC-001",
+    "AC-002",
+    "AC-003",
+    "AC-004",
+    "AC-005",
+    "AC-006",
+    "AC-007",
+    "AC-008",
+    "AC-009",
+    "AC-010",
+    "AC-011",
+    "AC-012",
+    "AC-013",
+    "AC-014",
+    "AC-015",
+    "AC-017"
+  ],
+  "requiredCheckIds": [
+    "V-001",
+    "V-002",
+    "V-003",
+    "V-004",
+    "V-005",
+    "V-006",
+    "V-007",
+    "V-008",
+    "V-009",
+    "V-010",
+    "V-011",
+    "V-013"
+  ],
+  "requiredSpecialists": [
+    "migration-integrity",
+    "security"
+  ],
+  "diagramInputs": [
+    {
+      "scope": "repository",
+      "path": "examples/workflow.yaml",
+      "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+    }
+  ],
+  "gaps": [
+    "The mandatory actual canonical fresh-clone verification is pending the actual merge. AC-011 and V-008 cover the pre-merge exact source, ancestry and approved original pin digests. The publication worker must perform the approved canonical-clone procedure after separate human merge approval and a merge commit for PR #43.",
+    "The #31 historical evidence archive and four legacy #40 link destinations were already unavailable before grouping and documented in the attempt 3 companion. Any actual future inverse migration must preserve later frozen #42 records and supply companion links."
+  ]
+}

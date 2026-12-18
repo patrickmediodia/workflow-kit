@@ -1,0 +1,303 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 2,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "69767ad95f36c24740af91a4d970a02946018604",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/2/summary.json",
+        "sha256": "0653b13bfa1591390a817a31616b8e332563bc89b29bbb4201eed2527f6ca0f9"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/2/brief.json",
+        "sha256": "f46e3ab8de9e3157773f0ca74cb2a780ca2dd07fff8196abafe7907a4d5f3c2f"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a28525-4268-71c2-b559-be99492aa90f",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "specialist",
+  "specialty": "security",
+  "verdict": "changes-requested",
+  "criteria": [
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "reproduction": "Trace the offline lookup from the CLI through the flat and grouped directory scan and the legacy and published metadata paths. Ran the existing test_find_numbered_ticket fixtures in the targeted Linux suite.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "reproduction": "Review directory gating, exact name filters and no-follow traversal. On POSIX, directories are opened relative to the checked directory descriptor and enumeration omits symlinks. On Windows, NtCreateFile opens single components relative to the preceding handle with FILE_OPEN_REPARSE_POINT, the handle is checked before use, and enumeration omits reparse entries. Ran the existing Linux lookup tests and reviewed the Windows junction and installed-wheel CI cases.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/_winfiles.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_windows_files.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": ".github/workflows/checks.yml",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "reproduction": "Trace usage and lookup errors to the Typer error paths and check the existing tests for invalid arguments, missing matches and empty stdout. Ran the targeted Linux suite.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "reproduction": "Verify that the scan completes before candidate evaluation, sorts all colliding paths and reports them before reading metadata. Ran the existing collision tests in the targeted Linux suite.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "fail",
+      "reproduction": "Inspect the accepted character classes in ticket_find.py at lines 18–22 and the tests in _url_number at lines 89–106 against RFC 3986 and Python's urlsplit validation contract. The passing fixtures cover malformed ports, whitespace, controls and bracketed hosts. Static review shows other syntactically malformed HTTP(S) issue URLs pass binding when the captured number matches. See F-001.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/plan.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "reproduction": "From tickets/moves.json, compare each non-empty allowlist row with the frozen approval in the matching candidate ticket.json and SHA-256 of the original source-commit and grouped candidate Git blobs. Both pins match exactly. Run workflow find 38, workflow find 40 and workflow validate for both grouped roots. All commands passed.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/038-m3-2-5b-ticket-validation/ticket.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/040-review-overview-skill/ticket.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "pass",
+      "reproduction": "Trace _read_repository_pin through literal no-follow lookup and inspect error classification before fallback. Windows narrows missing-component results to two name absence statuses and verifies regular files before reading from the same handle. POSIX rejects wrong types and checks the opened descriptor before reading. Ran the original-path precedence and failure fixtures in the targeted Linux suite.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/_winfiles.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_moves.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "reproduction": "Trace the strict table and exact source, suffix and digest lookup, the no-follow open of the mapped target and the independent final digest check at the original citation. Ran the strict-map, failed-fallback and relocated-pin fixtures in the targeted Linux suite.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/_winfiles.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_moves.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "reproduction": "Verify that the commit-bearing branch is taken before working-tree dispatch. Ran the unchanged commit-pin semantics fixture in the targeted Linux suite.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_git.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-016",
+      "outcome": "unverified",
+      "gap": "The approved ordinary full clone of the canonical remote must occur after the actual merge.",
+      "reproduction": "Used git merge-base --is-ancestor to verify the exact refreshed move source is an ancestor of the candidate and compared the original #38 overview blob digest. The later canonical clone is required by the frozen brief."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "criteriaIds": [
+        "AC-007"
+      ],
+      "description": "Legacy URL binding still accepts syntactically malformed HTTP(S) URLs. In ticket_find.py:18–22 and :89–106, the permissive unbracketed authority and owner/repository patterns admit characters outside URI component grammar, including malformed percent escapes. urlsplit only splits these components. A matching numeric suffix lets malformed metadata produce a successful lookup. Validate authority and path syntax before checking the suffix, preserving valid DNS and IPv6 URLs with explicit ports.",
+      "severity": "blocking",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/plan.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The targeted Linux command reported 153 passed and 1 Windows junction skip. Native Windows pass is recorded for candidate run 50117572331, job 154530789139, in implementation attempt 2 hosted-ci.md. This session could not retrieve the hosted job directly.",
+    "AC-016 remains pending until the post-merge ordinary full-clone verification from the canonical remote."
+  ],
+  "metrics": {
+    "elapsedSeconds": 148.71,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

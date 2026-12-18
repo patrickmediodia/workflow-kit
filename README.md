@@ -88,8 +88,11 @@ pushed commit must have passed.
 
 ## Explore the workflow
 
-- Follow [the first ticket](tickets/001-document-workflow/plan.md) to see a
-  human-readable plan alongside its [structured inputs](tickets/001-document-workflow/plan/).
+From the repository root, run `workflow find 38` to locate issue #38 offline.
+Pass the printed path to commands such as `workflow validate`.
+
+- Follow [the first ticket](tickets/workflow/001-document-workflow/plan.md) to see a
+  human-readable plan alongside its [structured inputs](tickets/workflow/001-document-workflow/plan).
 - Read [the workflow](docs/workflow.md) for stage responsibilities, risk,
   approvals and delegation to separate workers.
 - Read [the design](docs/design.md) for the engine, project configuration,

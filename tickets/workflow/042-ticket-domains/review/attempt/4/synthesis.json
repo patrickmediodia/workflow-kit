@@ -1,0 +1,804 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 4,
+    "planRevision": 4,
+    "inputs": {
+      "sourceCommit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/4/summary.json",
+        "sha256": "421bcc36d131a750e9c1b71d0a17842b52494c59d6eaddfb4a61cd3eef7105ef"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/4/brief.json",
+        "sha256": "4b4bc521f44ca9f2a48dd32518f0cad4110d7ad48aef60914dc5446531da170e"
+      }
+    }
+  },
+  "synthesizer": {
+    "id": "01a28702-41b7-7463-8110-42b0aa44a01c",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium"
+  },
+  "reports": [
+    {
+      "scope": "ticket",
+      "path": "review/attempt/4/council-a.json",
+      "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/4/council-b.json",
+      "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/4/council-c.json",
+      "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/4/specialist-migration-integrity.json",
+      "sha256": "321480caf9ff31fe7072d8f79c74c08c1ebb778a6c6b215dd887d48dc7c4224a"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/4/specialist-security.json",
+      "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+    }
+  ],
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-migration-integrity.json",
+          "sha256": "321480caf9ff31fe7072d8f79c74c08c1ebb778a6c6b215dd887d48dc7c4224a"
+        }
+      ],
+      "reproduction": "Compare the owner-approved #42 exception and ordinary publication rule with V-001 and V-013."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-migration-integrity.json",
+          "sha256": "321480caf9ff31fe7072d8f79c74c08c1ebb778a6c6b215dd887d48dc7c4224a"
+        }
+      ],
+      "reproduction": "Check all 21 assignments and the sole #42 root using padded and unpadded wheel lookup."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-security.json",
+          "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+        }
+      ],
+      "reproduction": "Compare flat and grouped lookup with and without metadata against V-002."
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-security.json",
+          "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+        }
+      ],
+      "reproduction": "Check scan depth and unrelated entries against unchanged lookup tests."
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-security.json",
+          "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+        }
+      ],
+      "reproduction": "Compare exit codes and diagnostics for usage errors and missing tickets."
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-security.json",
+          "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+        }
+      ],
+      "reproduction": "Check duplicate roots within and across layouts, including the new #42 name."
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-security.json",
+          "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+        }
+      ],
+      "reproduction": "Check stale slug rejection, malformed URI and scan failures with current Linux and hosted Windows results."
+    },
+    {
+      "criterionId": "AC-008",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-security.json",
+          "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+        }
+      ],
+      "reproduction": "Compare explicit next, status and graph output against trusted main."
+    },
+    {
+      "criterionId": "AC-009",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-migration-integrity.json",
+          "sha256": "321480caf9ff31fe7072d8f79c74c08c1ebb778a6c6b215dd887d48dc7c4224a"
+        }
+      ],
+      "reproduction": "Reconcile the original 407 ledger entries, then compare the 100 #42 paths by mode and digest and account for the new companion."
+    },
+    {
+      "criterionId": "AC-010",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-migration-integrity.json",
+          "sha256": "321480caf9ff31fe7072d8f79c74c08c1ebb778a6c6b215dd887d48dc7c4224a"
+        }
+      ],
+      "reproduction": "Resolve live links, historical anchors and 12 archive entries using both companions. Replay #005."
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-migration-integrity.json",
+          "sha256": "321480caf9ff31fe7072d8f79c74c08c1ebb778a6c6b215dd887d48dc7c4224a"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-security.json",
+          "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+        }
+      ],
+      "reproduction": "Check the exact flat source ancestor and both original digests under V-008. Confirm again after merge."
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-migration-integrity.json",
+          "sha256": "321480caf9ff31fe7072d8f79c74c08c1ebb778a6c6b215dd887d48dc7c4224a"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-security.json",
+          "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+        }
+      ],
+      "reproduction": "Compare four decisions, five inputs and the original issue binding. Validate #38, #40 and #42."
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-security.json",
+          "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+        }
+      ],
+      "reproduction": "Verify literal reads precede missing-path fallback under the unchanged map."
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-security.json",
+          "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+        }
+      ],
+      "reproduction": "Check only two authorized pins, containment, original-path diagnostics and rejection of corrupted grouped targets."
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-migration-integrity.json",
+          "sha256": "321480caf9ff31fe7072d8f79c74c08c1ebb778a6c6b215dd887d48dc7c4224a"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-security.json",
+          "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+        }
+      ],
+      "reproduction": "Resolve old and new literal Git paths at their own commits and check missing objects fail without remapping."
+    },
+    {
+      "criterionId": "AC-017",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-a.json",
+          "sha256": "33fcd30b8f84344e65e899e47b3ce67502a80b5ee800bf9d6038efda92bfd775"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-b.json",
+          "sha256": "1ded8f3fe00d018f09fce464436657d7ff10d2872b333c8d8ea8bd27123addb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/council-c.json",
+          "sha256": "a9be04fe46f156865ccb62706d685d39a6d35f204d82696998e00647a7763e39"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-migration-integrity.json",
+          "sha256": "321480caf9ff31fe7072d8f79c74c08c1ebb778a6c6b215dd887d48dc7c4224a"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/specialist-security.json",
+          "sha256": "11ee057425409babe6c7e43bc9e3aeb151ebd2129ed2996d2b148d9b24a889a8"
+        }
+      ],
+      "reproduction": "Compare the approved parent with the candidate for 99 unchanged blobs and two live field edits. Check duplicate, link, snapshot and binding failures and both inverse rehearsals."
+    }
+  ],
+  "checks": [
+    {
+      "checkId": "V-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-001.md",
+          "sha256": "f91987349edc558ba8ab998531afb072ff5d9464aa906ec6bb3007e28f2adf4d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/verification.md",
+          "sha256": "8bbb84c0e1683ad106ab87f2147fdef6232d150e78f6c8fdaf1be4158a3a8874"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        }
+      ]
+    },
+    {
+      "checkId": "V-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/verification.md",
+          "sha256": "8bbb84c0e1683ad106ab87f2147fdef6232d150e78f6c8fdaf1be4158a3a8874"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        }
+      ]
+    },
+    {
+      "checkId": "V-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/verification.md",
+          "sha256": "8bbb84c0e1683ad106ab87f2147fdef6232d150e78f6c8fdaf1be4158a3a8874"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        }
+      ]
+    },
+    {
+      "checkId": "V-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/verification.md",
+          "sha256": "8bbb84c0e1683ad106ab87f2147fdef6232d150e78f6c8fdaf1be4158a3a8874"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        }
+      ]
+    },
+    {
+      "checkId": "V-005",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/verification.md",
+          "sha256": "8bbb84c0e1683ad106ab87f2147fdef6232d150e78f6c8fdaf1be4158a3a8874"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        }
+      ]
+    },
+    {
+      "checkId": "V-006",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/verification.md",
+          "sha256": "8bbb84c0e1683ad106ab87f2147fdef6232d150e78f6c8fdaf1be4158a3a8874"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        }
+      ]
+    },
+    {
+      "checkId": "V-007",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/verification.md",
+          "sha256": "8bbb84c0e1683ad106ab87f2147fdef6232d150e78f6c8fdaf1be4158a3a8874"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/migration-ledger.json",
+          "sha256": "df5f556b2d76351d5f02ad42f55d219736152f38a67b00550e35f26a789f6e70"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/inventory-delta.txt",
+          "sha256": "2680da0c592e49f71a411cbe6d871a6434cb6f14c853dc34fbbfc644e3081450"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        }
+      ]
+    },
+    {
+      "checkId": "V-008",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/verification.md",
+          "sha256": "8bbb84c0e1683ad106ab87f2147fdef6232d150e78f6c8fdaf1be4158a3a8874"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/migration-links.md",
+          "sha256": "189771b5432b27e5f3651cd8fdfb69a8b57bcce2db683be8b2fdf43989c15cbd"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/migration-ledger.json",
+          "sha256": "df5f556b2d76351d5f02ad42f55d219736152f38a67b00550e35f26a789f6e70"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/rename-links.md",
+          "sha256": "ef7a2d38c53f411c8c1c90cce32a7c43d32bfecb20d0d50565711f2543169046"
+        }
+      ]
+    },
+    {
+      "checkId": "V-009",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/verification.md",
+          "sha256": "8bbb84c0e1683ad106ab87f2147fdef6232d150e78f6c8fdaf1be4158a3a8874"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        }
+      ]
+    },
+    {
+      "checkId": "V-010",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/verification.md",
+          "sha256": "8bbb84c0e1683ad106ab87f2147fdef6232d150e78f6c8fdaf1be4158a3a8874"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/hosted-ci.md",
+          "sha256": "dc66ec9c687697213b7821cfcf1b754e9dd09104c4f0c5443858bd1af16f2a29"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/hosted-ci.md",
+          "sha256": "eeffaa7967e16943c6c01bdf3c6f2459305020d71779838f32cc508f2a410e47"
+        }
+      ]
+    },
+    {
+      "checkId": "V-011",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/verification.md",
+          "sha256": "8bbb84c0e1683ad106ab87f2147fdef6232d150e78f6c8fdaf1be4158a3a8874"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/inventory-delta.txt",
+          "sha256": "2680da0c592e49f71a411cbe6d871a6434cb6f14c853dc34fbbfc644e3081450"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        }
+      ]
+    },
+    {
+      "checkId": "V-013",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/rename-links.md",
+          "sha256": "ef7a2d38c53f411c8c1c90cce32a7c43d32bfecb20d0d50565711f2543169046"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The mandatory actual canonical fresh-clone verification is pending the actual merge. AC-011 and V-008 cover the pre-merge exact source, ancestry and approved original pin digests. The publication worker must perform the approved canonical-clone procedure after separate human merge approval and a merge commit for PR #43.",
+    "The #31 historical evidence archive and four legacy #40 link destinations were already unavailable before grouping and documented in the attempt 3 companion. Any actual future inverse migration must preserve later frozen #42 records and supply companion links.",
+    "Council B could not reach GitHub to recheck the issue. The host confirmed synchronization before implementation in the pinned verification."
+  ],
+  "dissent": [],
+  "resolutions": [],
+  "recommendation": "merge",
+  "decisionNeeds": [
+    "Obtain separate human merge approval after classification, review preparation and confirmation of current checks and merge strategy."
+  ],
+  "risks": [
+    "Preserve the exact flat source via a merge commit and verify canonical history before completion.",
+    "Preserve subsequent frozen evidence and companion links during any inverse migration."
+  ],
+  "awareness": [
+    "Only #42 received a basename exception. The original map still authorizes only the #38 and #40 pins.",
+    "Hosted run 50208773547 covers native Windows on the reviewed source."
+  ],
+  "diagramInputs": [
+    {
+      "scope": "repository",
+      "path": "examples/workflow.yaml",
+      "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+    }
+  ]
+}

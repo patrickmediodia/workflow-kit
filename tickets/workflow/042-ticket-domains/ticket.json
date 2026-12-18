@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "publication": "published",
+  "id": "draft-m3-2-75-ticket-domains",
+  "slug": "ticket-domains",
+  "title": "M3-2.75 \u00b7 Group tickets by primary domain and find them by issue number",
+  "planRevision": 4,
+  "workflow": "software-development",
+  "workflowVersion": 1,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "technical-exploration",
+    "acceptance-criteria",
+    "risk-assessment",
+    "technical-plan",
+    "plan-approval",
+    "implementation",
+    "self-review",
+    "dispatch-reviews",
+    "council-review",
+    "security-review",
+    "synthesis",
+    "prepare-review",
+    "merge-approval"
+  ],
+  "decisions": [
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T15:43:51Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.md",
+          "sha256": "1a86ba1f6dd67012059e310a20784ab1807e35d0f747e15f7f4819b590780b78"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "2d3498ba3517874d21b6ec53a183f41106565ab84faeef3567293644031b7064"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-17T16:03:07Z",
+      "planRevision": 2,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-18T01:31:11Z",
+      "planRevision": 3,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "c55e7e63a19926eb37e0bafacc0ef7fe0dbf573c8f1df52a53e423681b91fd4e"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-18T02:19:36Z",
+      "planRevision": 4,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40"
+        }
+      ]
+    },
+    {
+      "gate": "merge-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-18T02:53:56Z",
+      "planRevision": 4,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan-approval-4.md",
+          "sha256": "04b6a88f16da39bf9507d4d3281e26250fe8cd2ddc9f89417c4926ca25bbcce0"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/classification/1.json",
+          "sha256": "aad893f2b8a1989a27aef8c2c6299287b74e7f4a03927b0518dd2a10a4c3ec44"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/4/publication.json",
+          "sha256": "a489742e0527c5ee4452700e3d28d87071444d359c4bb0622736965a809ab459"
+        },
+        {
+          "scope": "ticket",
+          "path": "review.md",
+          "sha256": "df69b851025726ba40c536a6cd8a160979f3f0ab665b3ccab2d8c82a3bfcecd5"
+        },
+        {
+          "scope": "ticket",
+          "path": "merge-approval.md",
+          "sha256": "4e2fd2a6c0e766a58a3579bcf6f6cb6948f012f627621936db0131a23be8b686"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/review/attempt/4/publication.md",
+          "sha256": "96000540159a0836a3448c5d8aea76b4bfa7304d37735e1bc3f4be96f2e98850"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/review/attempt/4/human-overview.md",
+          "sha256": "70fc16f7d06ac42769445e3c4992332a158ad19285f2b08d6c694fa80cdcd564"
+        }
+      ],
+      "sourceCommit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+    }
+  ],
+  "issue": {
+    "repository": "patrickmediodia/workflow-kit",
+    "number": 42,
+    "directory": "042-ticket-domains",
+    "draftId": "draft-m3-2-75-ticket-domains",
+    "approvedPlanRevision": 2,
+    "approvedPlan": {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+    }
+  }
+}

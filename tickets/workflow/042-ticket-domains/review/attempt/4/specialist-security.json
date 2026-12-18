@@ -1,0 +1,618 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 4,
+    "planRevision": 4,
+    "inputs": {
+      "sourceCommit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/4/summary.json",
+        "sha256": "421bcc36d131a750e9c1b71d0a17842b52494c59d6eaddfb4a61cd3eef7105ef"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/4/brief.json",
+        "sha256": "4b4bc521f44ca9f2a48dd32518f0cad4110d7ad48aef60914dc5446531da170e"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a28700-894e-7e20-8231-41e0673a94ff",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "specialist",
+  "specialty": "security",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "reproduction": "Compared complete repository tree entries outside the #42 roots and workflow guide at the previous approved source and current candidate. Runtime source and CLI tests are identical. Independently ran .venv/bin/workflow find 42, 042, 38 and 40 in the review checkout and confirmed exit 0, exact paths plus newline on stdout and empty stderr. The current implementation verification records the isolated installed-wheel lookup for all 21 roots. Earlier compatibility coverage for absent and legacy metadata remains applicable.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-security.json",
+          "sha256": "9d651a72461be02d85802459496e1fac65d567fa4d92dd2c5c067bcc338d7758"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "reproduction": "Verified unchanged native and POSIX lookup and containment implementations and their tests by comparing exact tree entries at the two reviewed sources. The prior specialist approved these implementations and its cited records are all intact. The same criterion remains in revision 4, and the current host-confirmed native Windows job and full locked test suite passed. Independently confirmed exact padded and unpadded lookup for #42 at the renamed path.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-security.json",
+          "sha256": "9d651a72461be02d85802459496e1fac65d567fa4d92dd2c5c067bcc338d7758"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/_winfiles.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_windows_files.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/hosted-ci.md",
+          "sha256": "eeffaa7967e16943c6c01bdf3c6f2459305020d71779838f32cc508f2a410e47"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "reproduction": "The number parser, error handling and regression tests are identical at both reviewed sources. Reverified the prior approved specialist report and its evidence for invalid queries, missing matches, stderr and exit behavior. Current V-003 and V-010 pass; no altered number grammar or diagnostic routing was introduced by the rename.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-security.json",
+          "sha256": "9d651a72461be02d85802459496e1fac65d567fa4d92dd2c5c067bcc338d7758"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "reproduction": "The collision detection and regression tests are unchanged. Independently enumerated exact current Git tree paths and found one #42 root, with both former roots absent; the current checkout also has neither former alias. V-013 and current verification record a disposable duplicate-root check, preserving failure and listing both paths; V-003 and V-010 passed.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-security.json",
+          "sha256": "9d651a72461be02d85802459496e1fac65d567fa4d92dd2c5c067bcc338d7758"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/ticket.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "pass",
+      "reproduction": "Verified that ticket lookup, contained filesystem reads, JSON and legacy URI parsing, dependencies and their tests are byte-identical to the prior approved source. The prior report covers the full URI grammar and scan/metadata failure handling. Current V-013 records a disposable stale-slug check that failed lookup and validation, and current V-003 and native Windows checks passed. Independent ordinary lookup and validation of the renamed ticket passed with exact output.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-security.json",
+          "sha256": "9d651a72461be02d85802459496e1fac65d567fa4d92dd2c5c067bcc338d7758"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/_winfiles.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "pyproject.toml",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "uv.lock",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/hosted-ci.md",
+          "sha256": "eeffaa7967e16943c6c01bdf3c6f2459305020d71779838f32cc508f2a410e47"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-008",
+      "outcome": "pass",
+      "reproduction": "Confirmed the CLI and compatibility tests are unchanged. Independently ran .venv/bin/workflow validate against #38, #40 and renamed #42 in the current review checkout; all three exited 0 with empty stdout and stderr. Current V-004 retains the previous next/status/graph byte-equivalence proof and current explicit validation; current locked and installed-wheel checks passed.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-security.json",
+          "sha256": "9d651a72461be02d85802459496e1fac65d567fa4d92dd2c5c067bcc338d7758"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/verification.md",
+          "sha256": "8bbb84c0e1683ad106ab87f2147fdef6232d150e78f6c8fdaf1be4158a3a8874"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "reproduction": "Read the candidate move map directly from Git and independently confirmed its original digest cc4ff2584838e5a69bb045fc1c82d24f638381a94f9037391632639b191f3cd7, its exact source commit 99dba52a95ed27e10c46e6d3038a7f7010fbaeba, and identical bytes at the prior reviewed source. git merge-base --is-ancestor succeeded for original source, trusted base, reviewed revision 3 and revision 4 approved parent against the candidate. Independently hashed both original flat Git blobs and matched the approved digests and their candidate grouped copies. Current V-008 records the historical #005 replay; the separate canonical fresh-clone procedure remains a post-merge publication obligation.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-security.json",
+          "sha256": "9d651a72461be02d85802459496e1fac65d567fa4d92dd2c5c067bcc338d7758"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/038-m3-2-5b-ticket-validation/review/attempt/1/human-overview.md",
+          "commit": "99dba52a95ed27e10c46e6d3038a7f7010fbaeba"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/040-review-overview-skill/review/attempt/3/human-overview.md",
+          "commit": "99dba52a95ed27e10c46e6d3038a7f7010fbaeba"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/3/migration-ledger.json",
+          "sha256": "df5f556b2d76351d5f02ad42f55d219736152f38a67b00550e35f26a789f6e70"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "reproduction": "Independently compared the immediate approved parent and candidate #42 trees. All 100 former files are represented, 99 with identical modes and blobs; only the live ticket.json content changed. All four decisions, five input digests and retained revision-2 issue approval digest matched exactly. The issue binding matches the original publication commit after the authorized directory substitution. Validations of #38, #40 and #42 passed; the two relocated pin bytes matched their original flat Git blobs. Verified the prior report and all cited prior evidence remains intact.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-security.json",
+          "sha256": "9d651a72461be02d85802459496e1fac65d567fa4d92dd2c5c067bcc338d7758"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/ticket.json",
+          "commit": "eab03c6f75d4a398b4cfc901fec50d748de05546"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/ticket.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/038-m3-2-5b-ticket-validation/ticket.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/040-review-overview-skill/ticket.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "history/2/plan.md",
+          "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+        },
+        {
+          "scope": "ticket",
+          "path": "history/3/plan.md",
+          "sha256": "c55e7e63a19926eb37e0bafacc0ef7fe0dbf573c8f1df52a53e423681b91fd4e"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "pass",
+      "reproduction": "The repository pin read and literal-first semantics are unchanged, including native filesystem implementation and regression tests, verified by exact Git tree equivalence. Current V-005 and V-009 record both approved original pin checks and that separately corrupted grouped targets failed at their original citations. Independently hashed both approved original and relocated blobs and validated the three affected tickets. Reuse the prior specialist approval and current full locked and native Windows evidence for unchanged failure behavior.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-security.json",
+          "sha256": "9d651a72461be02d85802459496e1fac65d567fa4d92dd2c5c067bcc338d7758"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/_winfiles.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_moves.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/hosted-ci.md",
+          "sha256": "eeffaa7967e16943c6c01bdf3c6f2459305020d71779838f32cc508f2a410e47"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "reproduction": "Independently parsed the unchanged 21-row map from the exact candidate. The authorized pin entries remain exactly #38 and #40 with their original digests; #42 has an empty pins list. The map and context implementations, scope handling, containment reads and regression tests were unchanged after the prior specialist approval. No new row, pin, chain interpretation or authorization enlargement occurred. Current V-005, V-009 and V-010 passed and the current verification records grouped-target failure behavior at the original citation.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-security.json",
+          "sha256": "9d651a72461be02d85802459496e1fac65d567fa4d92dd2c5c067bcc338d7758"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_moves.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/_winfiles.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/hosted-ci.md",
+          "sha256": "eeffaa7967e16943c6c01bdf3c6f2459305020d71779838f32cc508f2a410e47"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "reproduction": "Independently used TicketGit.read_pin from the renamed checkout with both ticket and repository commit scopes for plan.md at the flat source, prior grouped reviewed source, revision-4 grouped approval and renamed candidate. Each matched the literal Git blob at the corresponding recorded path, and literal repository pins to either alternate #42 path failed in each commit. The stable ticket ID resolved unambiguously throughout. The four plan digests were respectively 7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b, c55e7e63a19926eb37e0bafacc0ef7fe0dbf573c8f1df52a53e423681b91fd4e and ae2b76db4b4346f6f15574462704db5fa66887625c84f5b7436ff3a2ef930c40 for both revision-4 commits. Commit pin implementation and regression coverage are unchanged.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-security.json",
+          "sha256": "9d651a72461be02d85802459496e1fac65d567fa4d92dd2c5c067bcc338d7758"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/042-m3-2-75-ticket-domains/plan.md",
+          "commit": "99dba52a95ed27e10c46e6d3038a7f7010fbaeba"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/plan.md",
+          "commit": "e6ba1dae6edcca4cbee669ecaf2dd9e31bc46b8a"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/plan.md",
+          "commit": "eab03c6f75d4a398b4cfc901fec50d748de05546"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/plan.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_git.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/local_git.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-017",
+      "outcome": "pass",
+      "reproduction": "Independently compared candidate to its approved parent and prior fully reviewed source, including regions outside the ticket trees. The approved-parent tree comparison has 100 moved files, 99 identical Git blobs, unchanged regular-file modes, one new regular rename companion and the intentional workflow-guide edit. Candidate ticket metadata differs from the approved parent only in slug and issue.directory; stable ID, original draftId, number, approved plan revision 2 binding, all four decisions and five decision digests are preserved. Independently verified the exact current 42 and 042 lookup output, sole current Git root, former roots absent on disk, silent offline validation, four historical commit paths using both pin scopes, and unchanged map digest and authorization set. Reviewed current owner approval, navigation companion and V-013 evidence for binding/duplicate failure cases and inverse rehearsal. No alias, changed permission bits, widened fallback or runtime code change was introduced. Broader link and inventory audit belongs to the migration-integrity specialist.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/3/specialist-security.json",
+          "sha256": "9d651a72461be02d85802459496e1fac65d567fa4d92dd2c5c067bcc338d7758"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/checks.json",
+          "sha256": "acfedc16eb8a401638e99ef0cbe1f185099bdc4bb1453a5f7caaff0bdc1e6cac"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/verification.md",
+          "sha256": "b6852cbf5c4179202395068377b134eba3b02fb69dc2c4fd84238f5ca96d5aa8"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan-approval-4.md",
+          "sha256": "04b6a88f16da39bf9507d4d3281e26250fe8cd2ddc9f89417c4926ca25bbcce0"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/4/rename-links.md",
+          "sha256": "ef7a2d38c53f411c8c1c90cce32a7c43d32bfecb20d0d50565711f2543169046"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/ticket.json",
+          "commit": "eab03c6f75d4a398b4cfc901fec50d748de05546"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/ticket.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "ceaa457f616c4815fee70047b7f0a32ae9c9d592"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/042-m3-2-75-ticket-domains/ticket.json",
+          "commit": "3f81bffa47f708f55bfab17f817f747fddebd8fe"
+        }
+      ]
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "This was the owner-authorized targeted review of revision 4. Independent read-only Git object comparison and ordinary current lookup/validation were completed. All cited evidence in the original attempt-3 specialist approval was reverified against the candidate or retained digests; all 12 current check results and their cited artifact digests also matched. The unchanged full suite and native Windows outcomes are supported by the current implementation verification and host-confirmed run 50208773547 on the candidate, rather than an additional specialist test rerun.",
+    "The current implementation verification records the duplicate-root, stale-slug and grouped-pin corruption negative checks and both inverse rehearsals. This review relied on those current recorded results together with independent exact-source and identity verification and the prior unchanged security coverage.",
+    "The actual canonical fresh full clone after merge remains a distinct mandatory publication operation. Independent local pre-merge source ancestry and both original digest checks passed; ticket completion remains contingent upon the post-merge operation."
+  ],
+  "metrics": {
+    "elapsedSeconds": "unavailable",
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

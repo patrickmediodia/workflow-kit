@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "a5eeb9d3904526c56f150533e58ee86b7d93e6fbbe955ffbc174bdcc072fd1cf"
+      }
+    }
+  },
+  "route": "council",
+  "criteriaIds": [
+    "AC-001",
+    "AC-002",
+    "AC-003",
+    "AC-004",
+    "AC-005",
+    "AC-006",
+    "AC-007",
+    "AC-008",
+    "AC-009",
+    "AC-010",
+    "AC-011",
+    "AC-012",
+    "AC-013",
+    "AC-014",
+    "AC-015",
+    "AC-016"
+  ],
+  "requiredCheckIds": [
+    "V-001",
+    "V-002",
+    "V-003",
+    "V-004",
+    "V-005",
+    "V-006",
+    "V-007",
+    "V-008",
+    "V-009",
+    "V-010",
+    "V-011",
+    "V-012"
+  ],
+  "requiredSpecialists": [
+    "migration-integrity",
+    "security"
+  ],
+  "diagramInputs": [
+    {
+      "scope": "repository",
+      "path": "examples/workflow.yaml",
+      "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+    }
+  ],
+  "gaps": [
+    "AC-016 remains unverified pending the actual merge. The V-012 retention rehearsal passed. Review the retention evidence before merge and execute the approved procedure in an ordinary fresh full clone of the canonical network remote after merge.",
+    "The issue #31 archive link was already unavailable before cutover. The migration links companion identifies the tracked verification report."
+  ]
+}

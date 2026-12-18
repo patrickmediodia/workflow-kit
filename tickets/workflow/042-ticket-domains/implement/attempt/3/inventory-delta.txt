@@ -1,0 +1,78 @@
+PIN tickets/038-m3-2-5b-ticket-validation/review/attempt/1/human-overview.md 14dfe206c876f6c6cca2e8833793a161282bcb33eb1d6cb3d6dc058852f750eb
+PIN tickets/040-review-overview-skill/review/attempt/3/human-overview.md 2d53721797738bf7abacf586ef78d9549afb8ee35b53fd5ba2b913017011a500
+SOURCE 99dba52a95ed27e10c46e6d3038a7f7010fbaeba ancestor of e6ba1dae6edcca4cbee669ecaf2dd9e31bc46b8a base 602fbf74b5473132da468b89ccc28b386724b750 and prior source 61492ab2bcab0ad97cc03bdd08d493adbf69123b ancestors of source
+INVENTORY 407 baseline paths 395 unchanged mapped 9 archived revision-2 originals 3 evolving records
+ARCHIVE tickets/workflow/042-m3-2-75-ticket-domains/plan.md tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan.md
+ARCHIVE tickets/workflow/042-m3-2-75-ticket-domains/plan/acceptance-criteria.json tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/acceptance-criteria.json
+ARCHIVE tickets/workflow/042-m3-2-75-ticket-domains/plan/planning-handoff.md tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/planning-handoff.md
+ARCHIVE tickets/workflow/042-m3-2-75-ticket-domains/plan/problem-statement.json tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/problem-statement.json
+ARCHIVE tickets/workflow/042-m3-2-75-ticket-domains/plan/research.json tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/research.json
+ARCHIVE tickets/workflow/042-m3-2-75-ticket-domains/plan/risk-assessment.json tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/risk-assessment.json
+ARCHIVE tickets/workflow/042-m3-2-75-ticket-domains/plan/technical-exploration.md tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/technical-exploration.md
+ARCHIVE tickets/workflow/042-m3-2-75-ticket-domains/plan/technical-plan.json tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/technical-plan.json
+ARCHIVE tickets/workflow/042-m3-2-75-ticket-domains/plan/user-stories.json tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/user-stories.json
+MUTABLE tickets/workflow/042-m3-2-75-ticket-domains/history/reuse.json
+MUTABLE tickets/workflow/042-m3-2-75-ticket-domains/plan-approval.md
+MUTABLE tickets/workflow/042-m3-2-75-ticket-domains/ticket.json
+EXTRA TICKET PATHS
+tickets/moves.json
+tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan.md
+tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/acceptance-criteria.json
+tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/issue-binding.md
+tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/planning-handoff.md
+tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/problem-statement.json
+tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/research.json
+tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/research.md
+tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/risk-assessment.json
+tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/technical-exploration.md
+tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/technical-plan.json
+tickets/workflow/042-m3-2-75-ticket-domains/history/2/plan/user-stories.json
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/checks.json
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/hosted-ci.md
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-ledger.json
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-links.md
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/self-review.json
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/summary.json
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-004.md
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/verification.md
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/2/checks.json
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/2/hosted-ci.md
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/2/migration-ledger.json
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/2/migration-links.md
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/2/self-review.json
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/2/summary.json
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/2/verification.md
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/3/migration-ledger.json
+tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/3/migration-links.md
+tickets/workflow/042-m3-2-75-ticket-domains/remediation.md
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/1/brief.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/1/council-a.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/1/council-b.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/1/council-c.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/1/handoff.md
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/1/specialist-migration-integrity.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/1/specialist-security.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/1/synthesis.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/2/brief.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/2/council-a.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/2/council-b.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/2/council-c.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/2/handoff.md
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/2/specialist-migration-integrity.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/2/specialist-security.json
+tickets/workflow/042-m3-2-75-ticket-domains/review/attempt/2/synthesis.json
+ADDITIONAL NON-TICKET PATHS
+src/workflow_kit/_winfiles.py
+tests/test_windows_files.py
+CHANGED UNMOVED PATHS
+.github/workflows/checks.yml
+AGENTS.md
+README.md
+docs/design.md
+docs/roadmap.md
+docs/workflow.md
+src/workflow_kit/files.py
+tests/test_cli.py
+workflows/software-development/README.md
+workflows/software-development/schemas/v1/README.md
+workflows/software-development/ticket_find.py

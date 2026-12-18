@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "a5eeb9d3904526c56f150533e58ee86b7d93e6fbbe955ffbc174bdcc072fd1cf"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/1/brief.json",
+        "sha256": "601374697e271c07e1185bb3c64f34129b96b57ee83474eacda90df26e7bbd7f"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a284e3-a006-74a1-afd6-580a836f88cf",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "specialist",
+  "specialty": "migration-integrity",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "reproduction": "Read the Publish a ticket guidance and V-001 walkthrough. Match each approved primary domain to the map. The fixture walkthrough records flat draft validation, grouped publication and title/label edits with identical path, stable ID, basename and approval references.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-001.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "reproduction": "In separate full checkout states, compare numbered Git roots to all rows of tickets/moves.json. At the reviewed source, run workflow find for every issue in the map and require the exact grouped path, a trailing newline and empty stderr. All 19 matched, including #42, metadata-free and pre-v1 roots. The old tree contained no already-grouped roots and no tracked drafts. After reversal, all 19 returned their original flat paths.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-ledger.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/verification.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-009",
+      "outcome": "pass",
+      "reproduction": "Compare git ls-tree -r for sourceCommit and the reviewed commit against the ledger in both directions. Verify one reviewed destination per root and identical basename and suffix, Git blob ID, file mode and SHA-256 against the clean grouped clone and the source bytes. All 363 moved files matched exactly. The independent diff found seven added files and seven edited live documents after sourceCommit. The additions are the map and six #42 implementation files. Revert dbbb759210d9562d3a82b75fe2ace44940f42967 in a disposable clone and require git diff --exit-code between the reversed tree and sourceCommit. The reversal matched exactly, and the recorded inverse migration requires preserving later grouped-path dependencies.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-ledger.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-004.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/verification.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-010",
+      "outcome": "pass",
+      "reproduction": "Parse inline links, including tables, from all 123 tracked candidate Markdown files. Resolve repository-relative paths, repository GitHub blob/tree targets, generated heading fragments and explicit HTML anchors against the applicable Git tree. Compare moved Markdown to all 120 source documents and check companion entries for broken moved links. Current links and companion links resolved. The approved #42 plan/research.md companion opens the required workflow heading in both trees. The four legacy roadmap fragments resolve through explicit HTML anchors in both trees. Ten older unavailable links are listed separately in the companion.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/roadmap.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-links.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/task-004.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "reproduction": "Follow the directory map, attempt-file map and domain move map in docs/workflow.md. Compare git rev-parse for the documented tickets/005/implement/attempt-2.json in the historical commit and tickets/engine/005-workflow-readiness/implement/attempt/2/summary.json at the reviewed commit. Both returned blob 20c299483c61c060d1e8e5f8c0e2c5ece011e2ed. The literal historical command remains in the guide.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/005/implement/attempt-2.json",
+          "commit": "18b357bfaae07b7376e1d00ce89dcf6214721e91"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/005-workflow-readiness/implement/attempt/2/summary.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "reproduction": "Re-extract ten ticket bindings and 146 scoped references from the old JSON tree and compare them to the ledger. Every moved Git blob remained unchanged. Validate #38 and #42 in the clean grouped and reversed flat checkout. Compare the original #38 overview SHA-256 at sourceCommit to the only map pin. Append bytes to the grouped overview in a disposable clone and rerun validation. It failed at ticket.json#/decisions/2/inputs/5 with the original flat citation, despite the enclosing sourceCommit.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/migration-ledger.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/038-m3-2-5b-ticket-validation/ticket.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/038-m3-2-5b-ticket-validation/review/attempt/1/human-overview.md",
+          "commit": "11dd0d857e425dcab5728bd1c3b644c1b55719e3"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/verification.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-016",
+      "outcome": "unverified",
+      "reproduction": "For V-012 verify trusted base is an ancestor of sourceCommit and sourceCommit is an ancestor of the exact reviewed head. Use isolated bare remotes and ordinary file:// full clones. A main-only merge commit retained the exact source and original overview digest. The main-only squash lacked the object. A squash whose source arrived via a temporary branch failed ancestry against origin/main, and a new clone after deleting that branch lacked the object. The recorded host check permits merge commits and the approved procedure selects one. After merging, execute the approved fresh canonical-clone procedure and record the durable ref, exact source ancestry and original overview digest.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/plan.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/verification.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ],
+      "gap": "AC-016 requires verification after the actual merge in a fresh ordinary full clone of the canonical network remote. The local rehearsal completed before merge and the approved merge-commit strategy remains a condition of release."
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "AC-016 requires verification after the actual merge in a fresh ordinary full clone of the canonical network remote. The local rehearsal completed before merge and the approved merge-commit strategy remains a condition of release.",
+    "The original #31 v005-evidence.tar.gz link predates the cutover and the archive is absent from inspected Git history. The companion links the available verification JSON and identifies the absent archive."
+  ],
+  "metrics": {
+    "elapsedSeconds": 269,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

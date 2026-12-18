@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "implement",
+    "attempt": 2,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "69767ad95f36c24740af91a4d970a02946018604",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/2/summary.json",
+        "sha256": "0653b13bfa1591390a817a31616b8e332563bc89b29bbb4201eed2527f6ca0f9"
+      }
+    }
+  },
+  "results": [
+    {
+      "checkId": "V-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-001.md",
+          "sha256": "f91987349edc558ba8ab998531afb072ff5d9464aa906ec6bb3007e28f2adf4d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "checkId": "V-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "checkId": "V-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "checkId": "V-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "checkId": "V-005",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "checkId": "V-006",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "checkId": "V-007",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-ledger.json",
+          "sha256": "02da8eb2478eab24b999f74e303d7213406eb2b8efc38032e1b4d5468d4312de"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "checkId": "V-008",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-links.md",
+          "sha256": "c3bdb2914d173328782e38dac162841e5e4d061711fa332c52d72c7a1dd9bddd"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "checkId": "V-009",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "checkId": "V-010",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/hosted-ci.md",
+          "sha256": "236afce2c97ef5e7b2bd8c211e5f7f2e03d6a28ac99ca8b957b747b905a84e42"
+        }
+      ]
+    },
+    {
+      "checkId": "V-011",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    },
+    {
+      "checkId": "V-012",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ]
+    }
+  ]
+}

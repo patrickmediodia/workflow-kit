@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "a5eeb9d3904526c56f150533e58ee86b7d93e6fbbe955ffbc174bdcc072fd1cf"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/1/brief.json",
+        "sha256": "601374697e271c07e1185bb3c64f34129b96b57ee83474eacda90df26e7bbd7f"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a284e5-17cb-77c2-a862-4f231cd95c61",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "specialist",
+  "specialty": "security",
+  "verdict": "changes-requested",
+  "criteria": [
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "reproduction": "Run test_find_numbered_ticket for both layouts and each supported metadata form. Inspect the command entry point for the current-directory root and the stdout path.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "reproduction": "Run test_find_ignores_unrelated_entries and the issue-number cases. Inspect directory-descriptor traversal and the non-following enumeration for the two allowed depths.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "reproduction": "Run the existing CLI cases for usage errors and unsuccessful lookup. Check exit status and empty stdout.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "reproduction": "Run test_find_reports_all_collisions. Inspect the lexical ordering and the check before any metadata read.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "fail",
+      "reproduction": "Review _url_number at lines 83–92. It checks the split scheme, hostname and issue path. The authority port is unchecked and the original value is not checked for all raw control characters before splitting. The existing unavailable-root, incomplete enumeration, inaccessible metadata and binding-failure cases pass.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "pass",
+      "reproduction": "Run the existing test_move_pin_uses_literal_without_map, test_move_pin_recovers_absent_legacy_path and test_move_pin_preserves_literal_failures cases. The legacy literal read uses only absence to enable fallback and the original digest is always checked.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "reproduction": "Run test_move_pin_requires_strict_map, test_move_pin_reports_failed_fallback_at_citation and test_ticket_working_pin_does_not_relocate. Inspect exact authorization, canonical paths, descriptor-relative no-follow reads and diagnosis at the original reference.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_moves.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "reproduction": "Run test_move_map_does_not_change_commit_pins and the existing historical input checks. Inspect the early commit branch and local tree lookup for the named commit and unique stable-ID ticket root.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_git.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "criteriaIds": [
+        "AC-007"
+      ],
+      "description": "workflow find can accept malformed legacy issueUrl metadata when the extracted issue number agrees. In ticket_find.py:83–92 the code calls urlsplit, validates the scheme, hostname and path, and returns the number without checking the port. Python validates an explicit port when that property is read and removes leading control characters during splitting. Validate URI syntax and explicit port, reject raw control characters before parsing and keep errors attributed to issueUrl. Extend the metadata matrix to cover malformed authorities and raw control characters, with exit 1 and empty stdout. Lookup remains offline and this defect does not affect pin resolution. See https://docs.python.org/3.14/library/urllib.parse.html#url-parsing-security.",
+      "severity": "blocking",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "Security specialist coverage is limited to the listed criteria. The evidence integrity cross-check confirmed offline validation and lookup of grouped #38 and #42, and the authorized #38 overview digest matched both the original flat source blob and the reviewed grouped blob.",
+    "Ran the existing CLI and ticket-validation suites against candidate code on Linux. All 144 tests passed. The URL finding is based on static inspection and the documented Python parser behavior.",
+    "Published history retention under AC-016 still requires the post-merge check described by the frozen brief."
+  ],
+  "metrics": {
+    "elapsedSeconds": 175,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

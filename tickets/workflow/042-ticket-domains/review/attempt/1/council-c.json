@@ -1,0 +1,437 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "a5eeb9d3904526c56f150533e58ee86b7d93e6fbbe955ffbc174bdcc072fd1cf"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/1/brief.json",
+        "sha256": "601374697e271c07e1185bb3c64f34129b96b57ee83474eacda90df26e7bbd7f"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a284df-874e-7e70-ae60-27f813e0cbe4",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "council",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "reproduction": "V-001. Read Publish a ticket in docs/workflow.md and the v1 guide. Compare the draft, publication and title/label change fixture in task-001.md. The stable ID, basename and chosen single primary domain persist.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/schemas/v1/README.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-001.md",
+          "sha256": "f91987349edc558ba8ab998531afb072ff5d9464aa906ec6bb3007e28f2adf4d"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "reproduction": "V-001, V-007, V-010 and V-011. Compare git ls-tree at the move source and reviewed head. I found one mapped directory for each of 19 numbers, no flat aliases or duplicate roots and no tracked draft roots before or after. Run workflow find for each number from the flat and grouped roots using the fresh offline-installed wheel and match stdout to the map. All 38 lookups passed.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "reproduction": "V-002 and V-010. Run the lookup fixtures in tests/test_cli.py and build and install the wheel with cached locked dependencies. In the full-history flat and grouped trees, the installed command printed the exact relative path with a newline and empty stderr for all actual conditions. Those include absent and legacy metadata and v1 #38 and #42 with draft-prefixed stable IDs.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "reproduction": "V-002. Run the test_find matrix. It covers 7, 007, 070, 700 and 1000, canonical padding and slug, and rejection of files, symlinks, drafts and nested decoys. Compare the exact prefix and limited domain enumeration to the plan.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "reproduction": "V-003. Run invalid-argument and unavailable/no-match CLI tests. Check code 2 for usage errors, code 1 for missing tickets and empty stdout for failures, including the collision and metadata error fixtures.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "reproduction": "V-003. Run test_find_reports_all_collisions for same-domain, cross-domain and mixed layout collisions. The candidates are sorted lexically and reported before metadata is read.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "pass",
+      "reproduction": "V-003. Run the tests for unavailable root, complete enumeration, inaccessible metadata and binding failures. Read the scan and metadata checks for error precedence, access or parsing diagnostics, and field-specific conflicts.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_find.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-008",
+      "outcome": "pass",
+      "reproduction": "V-004 and V-010. Run explicit next, status and graph against identical example files and compare the reviewed outputs to the published baseline digests. I repeated all three and matched all digests. Run validate without lookup on both layouts and with wrong basenames, and run the legacy eligibility fixture. The installed wheel also validated #38 and #42 in both layouts.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-001.md",
+          "sha256": "f91987349edc558ba8ab998531afb072ff5d9464aa906ec6bb3007e28f2adf4d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-002.md",
+          "sha256": "4c7178bb972d2a7437d2c90f0987067b61a2f4a6fccece11c02e4a8cf635e2d3"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-m3-2-75-ticket-domains/implement/attempt/1/hosted-ci.md",
+          "commit": "644767fc4181adc49ec4e8b9eaf24c39cc88ac1e"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-009",
+      "outcome": "pass",
+      "reproduction": "V-007 and V-011. Compare git ls-tree under all 19 source roots at sourceCommit to corresponding destination suffixes at the candidate. I independently compared 363 paths, modes and blob IDs, checked disk SHA-256, and compared unmatched additions and live edits to the cutover record. Reversal gave the exact source tree ID. Review the documented rejection trials for missing/local files, collisions and mode drift.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/migration-ledger.json",
+          "sha256": "27cf8f4b8a106c3cbfeec2ea09f03d11ac8e8ffd607ff4b1d9c59dfec45ef5b8"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-010",
+      "outcome": "pass",
+      "reproduction": "V-008 and V-011. Parse Markdown links and headings including explicit HTML aliases. I found no unresolved live local links and checked the companion for the affected frozen targets, including the research brief. Review the recorded broken-link trial and link companion. The unavailable #31 archive predates this migration and the tracked verification report is linked.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/roadmap.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/migration-links.md",
+          "sha256": "f7ce669b9189a8fdd4d58849cd2e1db2648b6d1d1f155e131e8883c7ff10fbdd"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "reproduction": "V-008 and V-011. Follow the three maps into the grouped #005 implementation summary. I independently ran git rev-parse on 18b357bfaae07b7376e1d00ce89dcf6214721e91:tickets/005/implement/attempt-2.json and confirmed blob 20c299483c61c060d1e8e5f8c0e2c5ece011e2ed. Mapped files matched source bytes and reversal matched the original tree.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/005-workflow-readiness/implement/attempt/2/summary.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "reproduction": "V-007, V-009, V-010 and V-011. Compare the mapped blobs and SHA-256 values. Run installed workflow validate on #38 and #42 at sourceCommit and candidate with history. All four calls passed. Extract #38 overview from the exact source commit, verify SHA-256 and inspect the original flat citation and enclosing sourceCommit. The recorded target-change trial fails at the original decision input.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/migration-ledger.json",
+          "sha256": "27cf8f4b8a106c3cbfeec2ea09f03d11ac8e8ffd607ff4b1d9c59dfec45ef5b8"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/038-m3-2-5b-ticket-validation/ticket.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "pass",
+      "reproduction": "V-005 and V-009. Run test_move_pin_uses_literal_without_map, test_move_pin_recovers_absent_legacy_path and test_move_pin_preserves_literal_failures. Follow the no-follow literal read to the original digest comparison. An absent literal allows the map lookup.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "src/workflow_kit/files.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "reproduction": "V-005. Run the strict-map, failed-fallback-at-citation and ticket-scope matrices. The repository fallback requires the exact path and digest pair, reads a contained regular file and retains the original citation on failure. Commit references branch before this logic.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_moves.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_context.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "reproduction": "V-006 and V-009. Run test_move_map_does_not_change_commit_pins and the historical-ticket and missing-object cases. Confirm repository paths and unique valid stable-ID ticket paths come from the named Git tree. Inspect the v1 reference rule requiring exactly one of commit or SHA-256 and the existing retained-byte checks.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_git.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/schemas/v1/common.schema.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-003.md",
+          "sha256": "4e9a413648bb423702d8601e6e16c2936509733d8fc621eacab17f7c1842b252"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-016",
+      "outcome": "unverified",
+      "reproduction": "V-012 rehearsal passed. I independently simulated a merge commit and a squash, each with only main advertised, using fresh ordinary file:// clones. The merge contained the exact source on origin/main and the literal #38 overview matched the approved SHA-256. The squash lacked the source object. The implementation also rehearsed a temporary source ref. Follow the approved procedure in a fresh canonical network clone after the actual merge.",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "a6ce5e1cc9a6b1419f6f7afae7c1f1dda7188a67"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "8ca6039b32c3d3a5fadd7338743c7331cd450dcab7e70966fb08cc66f5237051"
+        }
+      ],
+      "gap": "AC-016 requires a fresh full clone of the canonical network repository after the actual merge. V-012 satisfies the planned pre-merge review requirement."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "criteriaIds": [
+        "AC-010"
+      ],
+      "description": "The frozen #31 verification record cites v005-evidence.tar.gz, absent from the tracked history inspected locally. The companion links the original record and tracked verification report. This gap predates grouping.",
+      "severity": "advisory",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/migration-links.md",
+          "sha256": "f7ce669b9189a8fdd4d58849cd2e1db2648b6d1d1f155e131e8883c7ff10fbdd"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/task-004.md",
+          "sha256": "6d3a8b79409716243a9bf8dc0a49e7d808839d9abc6fc3ab23eb38d2eb28f10d"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "AC-016 requires a fresh full clone of the canonical network repository after the actual merge. V-012 satisfies the planned pre-merge review requirement.",
+    "V-010 passed all six locked local checks on the frozen candidate (611 pytest cases) and the fresh-wheel checks. The host recorded successful GitHub checks for this exact head in hosted-ci.md after the candidate checks.json was written. The reviewer could not query GitHub directly and used the tracked issue binding, approved criteria and host evidence.",
+    "Local verification used Linux with CPython 3.14.10. The descriptor-relative operations require no-follow flags and directory descriptors. Other platforms were outside this run."
+  ],
+  "metrics": {
+    "elapsedSeconds": 313.6,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

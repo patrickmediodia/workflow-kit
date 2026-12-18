@@ -1,0 +1,369 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-m3-2-75-ticket-domains",
+    "stage": "review",
+    "attempt": 2,
+    "planRevision": 2,
+    "inputs": {
+      "sourceCommit": "69767ad95f36c24740af91a4d970a02946018604",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/2/summary.json",
+        "sha256": "0653b13bfa1591390a817a31616b8e332563bc89b29bbb4201eed2527f6ca0f9"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/2/brief.json",
+        "sha256": "f46e3ab8de9e3157773f0ca74cb2a780ca2dd07fff8196abafe7907a4d5f3c2f"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a28525-78ee-7983-8ecd-d20177227fe3",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "specialist",
+  "specialty": "migration-integrity",
+  "verdict": "changes-requested",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "AGENTS.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/schemas/v1/README.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ],
+      "reproduction": "Review Publish a ticket in docs/workflow.md and the v1 publication instructions. Trace an unnumbered flat draft through primary workflow publication with engine and work-type labels, preserving the draft ID and the issue basename after title and label changes."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-ledger.json",
+          "sha256": "02da8eb2478eab24b999f74e303d7213406eb2b8efc38032e1b4d5468d4312de"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ],
+      "reproduction": "Compare every flat ticket in Git source 61492ab2bcab0ad97cc03bdd08d493adbf69123b with frozen candidate 69767ad95f36c24740af91a4d970a02946018604. All 20 numbered roots, including #40 and #42, map to unique grouped roots. No flat aliases remain. No prior grouped roots or drafts were present. Run the isolated wheel on both trees and check the exact result for all 20 issue numbers on each."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ],
+      "reproduction": "Compare every packaged Workflow Kit file in the built wheel with the frozen source, install it into a disposable interpreter environment and run find across full local clones of both layouts with just each issue number. The 40 invocations returned their expected exact path on stdout. The suite covers metadata-free, legacy and published draft-prefixed IDs."
+    },
+    {
+      "criterionId": "AC-008",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_cli.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/checks.json",
+          "sha256": "3cbe5d8fa1ea7872c520a689a3eaab16e5e6d41a9f688b987052d7eaaf401023"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ],
+      "reproduction": "Run explicit workflow validate for #38, #40 and #42 on full clones at both retained source and candidate without first calling find. Exercise both basename fixtures and legacy eligibility in tests/test_cli.py. V-004 records that the next, status and graph outputs matched byte for byte between trusted-base and candidate wheels."
+    },
+    {
+      "criterionId": "AC-009",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-ledger.json",
+          "sha256": "02da8eb2478eab24b999f74e303d7213406eb2b8efc38032e1b4d5468d4312de"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ],
+      "reproduction": "Enumerate the flat roots and both path inventories with git ls-tree. Confirm all 404 ledger paths occur once in each direction with their suffixes, modes and original hashes, and that 403 moved blob IDs match. The sole modified mapped file is #42 ticket.json, whose live state advanced. All 41 #40 files are unchanged. All added ticket files outside the map belong to #42. In a disposable copy restore all 20 roots, prior live references and map absence, then check 404 flat paths and modes, 403 original hashes, 20 lookup results and the two literal pins."
+    },
+    {
+      "criterionId": "AC-010",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-links.md",
+          "sha256": "c3bdb2914d173328782e38dac162841e5e4d061711fa332c52d72c7a1dd9bddd"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "README.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/roadmap.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ],
+      "reproduction": "Compare relative links across all 133 Markdown files at the refreshed flat source and 139 at the candidate. Every migration-induced unresolved frozen link has a companion entry. Reopen 282 companion references against the live and original Git trees and check anchors, including the approved research brief. Compare the 14 numbered #005 citations by test function. The shifted current/original lines are test_next 146/141, test_status 186/181 and test_legacy_ticket 227/222. The four broken original #40 destinations and the missing #31 archive predate grouping and have tracked companion targets."
+    },
+    {
+      "criterionId": "AC-011",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/workflow.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/005/implement/attempt-2.json",
+          "commit": "18b357bfaae07b7376e1d00ce89dcf6214721e91"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/005-workflow-readiness/implement/attempt/2/summary.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-links.md",
+          "sha256": "c3bdb2914d173328782e38dac162841e5e4d061711fa332c52d72c7a1dd9bddd"
+        }
+      ],
+      "reproduction": "Follow the directory, attempt and domain maps. Compare git rev-parse for 18b357bfaae07b7376e1d00ce89dcf6214721e91:tickets/005/implement/attempt-2.json with the candidate summary path. Both resolve to blob 20c299483c61c060d1e8e5f8c0e2c5ece011e2ed. The documented git show keeps the original path."
+    },
+    {
+      "criterionId": "AC-012",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/migration-ledger.json",
+          "sha256": "02da8eb2478eab24b999f74e303d7213406eb2b8efc38032e1b4d5468d4312de"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/038-m3-2-5b-ticket-validation/ticket.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/040-review-overview-skill/ticket.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ],
+      "reproduction": "Compare the original and grouped bytes and modes for the frozen tickets and validate #38, #40 and #42 before, after and after inverse grouping. Replay #38 /decisions/2/inputs/5 at SHA-256 14dfe206c876f6c6cca2e8833793a161282bcb33eb1d6cb3d6dc058852f750eb and #40 /decisions/3/inputs/3 at 2d53721797738bf7abacf586ef78d9549afb8ee35b53fd5ba2b913017011a500. The original citation paths and decisions match the retained records while both original digests match the grouped overviews."
+    },
+    {
+      "criterionId": "AC-013",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ],
+      "reproduction": "Validate #38 and #40 against their originals on the flat tree and against the verified targets on the grouped tree. Restore both literal files with no map and validate again. In the grouped tree edit each overview in isolation and require the failure at its original repository decision citation. Run literal-overrides-map, literal failure and matching-digest fixture cases in tests/test_ticket_validation.py."
+    },
+    {
+      "criterionId": "AC-014",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/ticket_moves.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ],
+      "reproduction": "Run the move-pin fixture cases for invalid maps, alternate bytes, unsafe paths, unreadable and changed targets, and ticket-scoped or digest-free cases. Both corrupted grouped overviews failed on the original repository citation. Restore each file and confirm validation passes again."
+    },
+    {
+      "criterionId": "AC-015",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tests/test_ticket_validation.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        }
+      ],
+      "reproduction": "Run the historical and commit-pin validation tests, which require an exact tree and unique stable ticket identity and reject missing objects without consulting matching checkout content. Verify #38, #40 and #42 on full clones of both layouts and after inverse migration."
+    },
+    {
+      "criterionId": "AC-016",
+      "outcome": "unverified",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/verification.md",
+          "sha256": "d8a4e49dcb0856ab7272b60a74897ae971b07f4f171e4ad2c2d6e2fd76ed6bb1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/self-review.json",
+          "sha256": "a55a92032da29fb3aad706498e12330039bd17b1a21dd730dd710ef78becb3c2"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/attempts.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ],
+      "reproduction": "Check the exact map source and both its parents and assert ancestry through the candidate. GitHub reported that its default branch is main and merge commits are allowed. In ordinary file-protocol clones, the simulated merge b2167d45ff20b75122942d823a096173673b4abd retained both pre-move commits on origin/main and both original overview digests at the refreshed source. Squash 765bf8338d322796ba92e60f65bec9abe06a5818 lost the exact refreshed source. A temporary ref retained the object without main ancestry, and deletion removed it from a new full clone. Run the plan procedure on a fresh canonical network clone after the real merge.",
+      "gap": "The approved V-012 rehearsal passed. Actual AC-016 needs an actual merge and an ordinary fresh full clone from the canonical network remote. Before that merge, the required v1 approval record conflicts with the frozen unverified outcome."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "criteriaIds": [
+        "AC-016"
+      ],
+      "description": "The v1 merge approval cannot validate while the implementation self-review truthfully records AC-016 as unverified. The approved plan requires that outcome to stay open until the merge actually happens and the canonical clone is checked. The v1 contract requires the human merge decision before merging. In a disposable council-events-added fixture, append a valid explicit merge approval, then change only an approved self-review criterion to unverified and refresh its artifact pins. Validation changes from passing to a single failure at ticket.json#/decisions/2/inputs. Applying the candidate approval check to the exact frozen #42 self-review reproduces the same diagnostic for AC-016 in implement/attempt/2/self-review.json. This gate predates the migration and is unchanged from trusted main. The reproduced failure is independent of whether a specialist includes AC-016. V-012 proves the rehearsal result while the actual check remains pending.",
+      "severity": "blocking",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/attempts.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/2/self-review.json",
+          "sha256": "a55a92032da29fb3aad706498e12330039bd17b1a21dd730dd710ef78becb3c2"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "7570297d605e8a9d87c2f3624095e2b3a9a87017ed0b25310e515ac9a71b374b"
+        },
+        {
+          "scope": "repository",
+          "path": "tests/test_attempts.py",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        },
+        {
+          "scope": "repository",
+          "path": "workflows/software-development/schemas/v1/README.md",
+          "commit": "69767ad95f36c24740af91a4d970a02946018604"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The approved V-012 rehearsal passed. Actual AC-016 needs an actual merge and an ordinary fresh full clone from the canonical network remote. Before that merge, the required v1 approval record conflicts with the frozen unverified outcome.",
+    "The missing #31 archive and four missing #40 original link destinations predate grouping. The link companion identifies the tracked verification report and the current destinations."
+  ],
+  "metrics": {
+    "elapsedSeconds": 384,
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

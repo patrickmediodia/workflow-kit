@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-m3-2-75-ticket-domains",
+  "planRevision": 2,
+  "criteria": [
+    {
+      "id": "AC-001",
+      "storyIds": [
+        "US-001",
+        "US-002"
+      ],
+      "description": "The publication guide keeps unnumbered drafts directly under tickets/ and shows how to choose one primary domain from workflow, engine and tooling for cross-domain work. At publication the ticket lives at tickets/<primary-domain>/<padded-number>-<stable-slug>/. Work type and secondary domains use labels. Editing the title or labels leaves the path and ticket ID unchanged."
+    },
+    {
+      "id": "AC-002",
+      "storyIds": [
+        "US-001",
+        "US-003"
+      ],
+      "description": "At cutover, every published issue in the current inventory has exactly one grouped directory and lookup returns that directory. Include metadata-free and pre-v1 tickets, already grouped tickets and the published migration ticket. No flat aliases or duplicate roots remain. Unnumbered drafts stay in place."
+    },
+    {
+      "id": "AC-003",
+      "storyIds": [
+        "US-003"
+      ],
+      "description": "Given one matching directory in either layout, the installed standalone CLI lookup works offline with the issue number alone and prints only its repository-relative directory on success. It works with absent metadata, legacy metadata and a published v1 ticket whose stable ID still starts with draft-."
+    },
+    {
+      "id": "AC-004",
+      "storyIds": [
+        "US-003",
+        "US-004"
+      ],
+      "description": "Queries for 7 and 007 find 007-example and never 070-example or 700-example. Issue 1000 finds 1000-example. Only a whole, correctly padded issue number and valid slug at the flat or grouped level qualify. Files, symlinks, drafts and nested decoys under tickets or attempts cannot supply a match."
+    },
+    {
+      "id": "AC-005",
+      "storyIds": [
+        "US-004"
+      ],
+      "description": "Missing input, zero, negative numbers and non-decimal text produce a usage error. A complete search with no match identifies the missing issue. Every lookup failure exits unsuccessfully, sends the diagnostic to stderr and leaves stdout empty."
+    },
+    {
+      "id": "AC-006",
+      "storyIds": [
+        "US-004"
+      ],
+      "description": "When multiple directories share a number, the diagnostic lists every candidate path in a stable order, including different slugs in one domain, matches across domains and flat versus grouped collisions. Metadata cannot break a tie."
+    },
+    {
+      "id": "AC-007",
+      "storyIds": [
+        "US-004"
+      ],
+      "description": "An unavailable tickets root or unreadable search location identifies the affected path and prevents a success or no-match result, even if another directory yielded a candidate. For a sole match, unreadable, linked or malformed metadata and contradictory issue bindings produce distinct actionable errors. Examples include a conflicting legacy issue URL or a v1 number, directory, slug or publication state inconsistent with the directory."
+    },
+    {
+      "id": "AC-008",
+      "storyIds": [
+        "US-003",
+        "US-004"
+      ],
+      "description": "Existing path-based callers still work without a lookup. For equivalent flat and grouped inputs, validate accepts a valid v1 directory and still rejects an incorrect issue basename. Legacy lookup does not opt a ticket into v1. The same explicit workflow and state inputs yield the same next, status and graph results as before."
+    },
+    {
+      "id": "AC-009",
+      "storyIds": [
+        "US-001",
+        "US-005",
+        "US-006"
+      ],
+      "description": "The reviewed move map pairs each moved flat directory with one unique grouped destination and links readers to the pre-move tree. Comparing both inventories accounts for each moved file once with its basename, internal layout and mode intact. New files and deliberate live edits are identified separately. Missing files, collisions, overwritten local work or unexplained changes fail the migration check."
+    },
+    {
+      "id": "AC-010",
+      "storyIds": [
+        "US-005"
+      ],
+      "description": "Current links and anchors resolve to the intended targets from outside tickets, between tickets and from moved tickets back to repository documents. The audit flags broken live links. For links in frozen records affected by the extra parent level, readers get a current link and an original commit view without edits to the record. This includes the approved research brief’s workflow link."
+    },
+    {
+      "id": "AC-011",
+      "storyIds": [
+        "US-005",
+        "US-006"
+      ],
+      "description": "Readers can follow the earlier directory and attempt maps and then the new map from tickets/005/implement/attempt-2.json to its current file. The original path at commit 18b357bfaae07b7376e1d00ce89dcf6214721e91 still yields the same Git blob. Historical commands and quoted paths remain intact."
+    },
+    {
+      "id": "AC-012",
+      "storyIds": [
+        "US-006"
+      ],
+      "description": "Before and after relocation, frozen records have identical byte digests, including earlier decisions, their references and approved inputs. Ticket #38 and the published migration ticket pass offline validation with the required Git history. The original #38 merge approval still verifies its flat repository path for human-overview.md against the original SHA-256 despite the enclosing sourceCommit."
+    },
+    {
+      "id": "AC-013",
+      "storyIds": [
+        "US-006"
+      ],
+      "description": "A repository SHA-256 reference without its own commit reads the literal working-tree file first, even without a map. Only a genuinely missing legacy path may resolve through the reviewed map to one in-repository regular file with the original digest. A wrong digest at the original path, unreadable file, directory or broken link fails even with a correct mapped copy."
+    },
+    {
+      "id": "AC-014",
+      "storyIds": [
+        "US-006"
+      ],
+      "description": "For a missing legacy pin, an absent, invalid, ambiguous or conflicting mapping, an escaping or symlinked destination, or a missing, unreadable or modified target fails validation at the original citation. Matching bytes elsewhere cannot rescue it. Ticket-scoped working-tree pins and references without a SHA-256 gain no relocation fallback."
+    },
+    {
+      "id": "AC-015",
+      "storyIds": [
+        "US-006"
+      ],
+      "description": "Commit pins resolve only in the named commit, before and after grouping. Repository pins use the recorded path and ticket pins use the unique valid ticket with the stable ID in that tree. Missing objects, missing paths, ambiguous ticket IDs and digest mismatches still fail even when a mapped working copy has matching bytes."
+    },
+    {
+      "id": "AC-016",
+      "storyIds": [
+        "US-005",
+        "US-006"
+      ],
+      "description": "After merge, an ordinary fresh full clone of the canonical repository contains the exact full sourceCommit from the reviewed and merged tickets/moves.json. That commit is reachable from main or a separately retained branch fetched by default, independent of the PR and its source branch. The original flat #38 overview matches its recorded SHA-256. Missing or rewritten commits, unreachable objects and changed bytes fail verification."
+    }
+  ]
+}

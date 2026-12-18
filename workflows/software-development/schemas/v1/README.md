@@ -57,11 +57,13 @@ review, classification, CI or pull request artifacts.
 - Set a stable lowercase hyphenated draft ID and slug when starting the draft.
   The published `id` and `issue.draftId` retain that ID. Use
   `<number>-<slug>` as the stable `issue.directory` basename after publication,
-  padding the assigned issue number to at least three digits. The current
-  repository convention places that directory inside `tickets/`. A title
-  change preserves ID, slug and basename. The publication binding preserves
-  the repository, original draft ID, plan approval revision and the exact
-  ticket-relative reference to `plan.md` authorized before issue creation,
+  padding the assigned issue number to at least three digits. Drafts live at
+  `tickets/draft-<slug>/`. Publish under `tickets/<primary-domain>/` using the
+  [project publication rules](../../../../docs/workflow.md#publish-a-ticket).
+  Store the basename in `issue.directory`. Keep the path, ID,
+  slug and basename through title and label changes. The publication binding
+  preserves the repository, original draft ID, plan approval revision and the
+  exact ticket-relative reference to `plan.md` authorized before issue creation,
   even if the active plan changes.
 - Append human decisions to `ticket.json` in recorded order. Each gives the
   actor, gate, outcome, time, plan revision and pinned input references.
