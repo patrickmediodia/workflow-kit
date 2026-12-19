@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-schedule-ticket-archiving",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 4,
+    "inputs": {
+      "sourceCommit": "318f0e97b693c017660bf22e0cb2431967ddd1d1",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "de6c4cb9e12afb23446154487a5d417e9c4e76887698a60592930144a0ab289a"
+      }
+    }
+  },
+  "implementer": {
+    "id": "01a289c3-02af-7cd0-b934-62be88a5e5f5",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "changedPaths": [
+    "docs/backlog.md",
+    "docs/roadmap.md"
+  ],
+  "completedTaskIds": [
+    "TASK-001",
+    "TASK-002",
+    "TASK-003"
+  ],
+  "decisions": [
+    "Schedule M3-2.6 as future work, beginning with eligible legacy tickets and following with draft and structured closure validation.",
+    "Require separate approval, immutable evidence availability, summary verification and a separate reviewed cleanup PR; keep M3-2.75 and the move map intact.",
+    "Verify the source against approved plan revision 4 and carry forward the exact owner-authorized validation exception."
+  ],
+  "deviations": [],
+  "gaps": [
+    "workflow validate exits 1 with exactly history/1/plan.md and history/1/plan/technical-plan.json missing; this is the recorded publication exception in approved revision 4.",
+    "Self-review, fresh final classification, pull request checks and human merge approval remain pending."
+  ]
+}
