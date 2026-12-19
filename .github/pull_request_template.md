@@ -7,7 +7,7 @@ Refs #...
 ## Changes
 
 <!-- Summarize the implemented scope and deviations. Link material decisions
-in the issue. -->
+in the issue. Preserve behavior outside scope. -->
 
 ## Traceability
 
@@ -19,30 +19,35 @@ in the issue. -->
 
 Revision:
 
-<!-- Use pass, fail or unverified for every AC and applicable INV. Cite the
-actual check and result or evidence link. Missing or stale evidence is
-unverified. Remove the INV row if inapplicable. -->
+<!-- Self-review every AC and applicable INV. Use pass, fail or unverified.
+Cite the actual check and result or evidence link. Missing or stale evidence is
+unverified. Include successful behavior and relevant failure cases. Remove the
+INV row if inapplicable. -->
 
 | ID | Result | Evidence |
 | --- | --- | --- |
 | AC-1 | | |
 | INV-1 | | |
 
-<!-- Record other project check results as applicable. -->
+<!-- Record mandatory and other project check results as applicable. -->
 
 ## Review
 
 - Final risk (rationale if changed):
 - Required review (based on risk in AGENTS.md):
 
-| Review role / reviewer | Reviewed revision | Verdict | Evidence |
+| Review role / reviewer | Reviewed revision | Verdict | Report link |
 | --- | --- | --- | --- |
 | | | | |
 
-<!-- List each required review, including pending reviews. Use approved,
-changes requested, blocked or pending as the verdict and link evidence. -->
+<!-- List each required review and link its report, including synthesis when
+required. Use pending for reviews not yet complete. Renew checks, reviews and
+approvals affected by edits. Retain the agreed minimum requirements and meet
+additional requirements if risk changes. -->
 
-## Findings and gaps
+## Findings, gaps and decisions
 
-<!-- Record blocking and advisory findings, their dispositions, remaining
-unverified items and pending reviews or human decisions. Link evidence. -->
+<!-- Link findings and their dispositions from the review reports. Record
+unresolved blocking findings, unverified items, outstanding checks or reviews
+and pending human decisions. Keep work pending while required items remain open.
+Record human approvals, with approver and covered revision. -->

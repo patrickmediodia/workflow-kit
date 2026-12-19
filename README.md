@@ -2,8 +2,8 @@
 
 Workflow Kit provides reusable [AGENTS.md](AGENTS.md) guidance for planning,
 risk-based verification and review, handoff and human approval. It includes
-optional worker message templates and GitHub templates for tracking that
-workflow in issues and pull requests.
+optional worker message and review templates, plus GitHub templates for tracking
+that workflow in issues and pull requests.
 
 ## Setup
 
@@ -11,11 +11,12 @@ workflow in issues and pull requests.
    instructions and delegates work to sub-agents or separate worker sessions.
 2. Copy it into the project root or manually integrate it into existing
    instructions. Preserve project-specific rules, approvals and host controls.
-3. Optionally copy both worker message templates to the same paths in your
+3. Optionally copy the worker and review templates to the same paths in your
    project.
 
    - [Dispatch template](templates/dispatch.md) for orchestrator assignments.
    - [Handoff template](templates/handoff.md) for worker replies.
+   - [Review template](templates/review.md) for assessments and synthesis.
 4. If using GitHub, copy these optional templates to the same paths in your
    project's default branch.
 
@@ -26,13 +27,15 @@ workflow in issues and pull requests.
 5. Review the resulting instructions and templates with your team and commit
    them through your project's established process.
 
-Without GitHub, use your existing work record to follow AGENTS.md.
+Without GitHub, use your existing work record. AGENTS.md provides the
+minimum instructions when optional templates are absent. Without sub-agents,
+arrange manual handoffs to separate workers or keep the affected step pending.
 
 ## Use
 
 Try the workflow in a fresh agent session with a small, reversible change.
-Create an issue applying the template, then ask the orchestrator to run the
-workflow. Inspect the resulting diff and evidence.
+Create an issue or work record using the available templates, then ask the
+orchestrator to run the workflow. Inspect the resulting diff and evidence.
 
 Consider issue #12 as an example.
 

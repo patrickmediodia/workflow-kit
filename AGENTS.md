@@ -4,29 +4,25 @@ Follow project instructions, conventions and host requirements. Inspect existing
 work and, when resuming, check the latest handoff against the current revision.
 Answer questions directly when no change is requested.
 
-For changes, the main agent orchestrates. Delegate each step to a separate fresh
-sub-agent, including planning, implementation, verification, each required review,
-fixes, rechecks, synthesis when several reviews apply, and publication.
-Workers perform only their assigned step. The orchestrator coordinates
-handoffs, checks completion gates and presents decisions to designated humans
-for approval. If sub-agents are unavailable, arrange manual handoffs to
-separate workers or keep the affected step pending.
+For changes, the main agent orchestrates. Delegate planning, implementation,
+verification, each review, fixes, rechecks, synthesis and publication to
+separate fresh workers. Workers perform only their assigned step. The orchestrator
+checks gates and presents decisions to designated humans for approval. If
+sub-agents are unavailable, arrange manual separate-worker handoffs or keep the
+step pending.
 
-Use concise Markdown messages. For each dispatch, use `templates/dispatch.md`
-when present. Otherwise state the assigned role and task, inputs, constraints
-and completion criteria, including the expected output.
-
-For each worker reply, use `templates/handoff.md` when present. Otherwise
-report status (Completed, Blocked or Needs decision), summary, evidence for the
-current revision and any outstanding issues or decisions. Omit inapplicable
-details.
+Use concise Markdown. Dispatch with `templates/dispatch.md` or specify the role,
+task, inputs, constraints and completion criteria. Use `templates/handoff.md`
+for replies or require status (Completed, Blocked or Needs decision), results,
+current evidence and outstanding items.
 
 ## Plan
 
-Establish user stories, scope, testable acceptance criteria, relevant failure
-cases and any invariants. Assess impact, affected consumers, compatibility and
-reversibility. Select the highest applicable risk level and record its rationale,
-implementation steps, required checks, reviews and human decisions.
+Before implementation, record a plan in the issue or existing work record using
+`.github/ISSUE_TEMPLATE/task.md` when available. Include scope, stories (US),
+testable criteria (AC), relevant failure cases, applicable invariants (INV),
+stable IDs, risk rationale, steps, checks, reviews and human decisions.
+Assess impact and reversibility, and select the highest applicable risk level.
 
 | Risk | Change | Minimum verification and review |
 | --- | --- | --- |
@@ -40,46 +36,32 @@ at every level. Obtain human approval of the direction and plan before
 breaking, high-impact or hard-to-reverse changes. Pause for a human decision
 when scope or authority is unclear or materially changes.
 
-Record the plan in the issue before implementation, with stable IDs for stories
-(US), acceptance criteria (AC) and applicable invariants (INV). If the project
-has no issue tracker, use its existing work record. Use
-`.github/ISSUE_TEMPLATE/task.md` for the plan when available.
-
 ## Implement
 
 Preserve behavior outside scope. Verify successful behavior and relevant failure
-cases. The implementer self-reviews the change against every acceptance
-criterion and invariant. Record changes, deviations and verification results.
-Return to planning if scope or risk changes materially.
-
-For a pull request, reference the issue or equivalent work record and its IDs,
-map stories to criteria and report verification evidence for each criterion
-and invariant. Use `.github/pull_request_template.md` when available. Keep
-material scope changes and decisions in the plan.
+cases and self-review every AC and applicable INV against current evidence.
+Return to planning for material scope or risk changes. Link the plan and record
+changes, deviations, story-to-criterion mapping and verification in the pull
+request or existing work record using `.github/pull_request_template.md` when
+available. Record material decisions in the plan.
 
 ## Review and handoff
 
-Give fresh independent reviewers the agreed criteria, actual diff, revision and
-verification evidence. When several reviewers are required, obtain their
-assessments independently and reconcile findings against the evidence.
+Give reviewers the agreed criteria, actual diff, revision and evidence. Use
+`templates/review.md` or report the reviewed revision, verdict, current
+AC/INV evidence (pass, fail or unverified), blocking and advisory findings
+with remedies and dispositions. Keep independent reviews separate from
+implementer self-review and use a separate synthesis worker to reconcile
+findings when several reviewers are required.
 
-Record each criterion and invariant as pass, fail or unverified with current
-evidence. Treat missing or stale evidence as unverified. Classify findings with
-evidence, impact and proposed remedy.
+Reassess risk from the final diff. Record risk and rationale changes, required
+and completed reviews, verdicts, findings, gaps, decisions and approvals against
+the reviewed revision in the work record. Retain the agreed minimum checks and
+reviews, meet new risk requirements and renew checks, reviews and approvals
+affected by edits. Missing or stale evidence is unverified. Keep work pending
+until required evidence, checks, reviews, human decisions and blocking findings
+are resolved. Report the blocker and resolution.
 
-- **Blocking** — A defect, unmet requirement or required evidence gap that
-  prevents approval. Resolve before approval.
-- **Advisory** — A concern or improvement that can be deferred within the
-  agreed requirements. Record its disposition.
-
-Reassess and record risk and any change in rationale from the final diff. Retain
-the agreed minimum checks and reviews, complete additional requirements and
-renew evidence and approvals affected by edits. Record required and completed
-reviews, reviewer verdicts, decisions, approvals, findings and gaps with the
-revision covered in the work record. Preserve enough context to resume.
-
-Keep work pending while required evidence, checks, reviews, human decisions or
-blocking findings remain unresolved. Report the blocker and required resolution.
 Obtain explicit human approval before irreversible actions or publication.
-Merge through the project's established process after required checks and reviews
-pass and a human explicitly approves the current reviewed revision.
+Merge through the established process after required checks and reviews pass
+and a human explicitly approves the current reviewed revision.

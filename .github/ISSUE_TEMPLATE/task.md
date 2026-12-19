@@ -20,18 +20,22 @@ inapplicable. -->
 
 - [ ] **INV-1** ...
 
-<!-- Mark missing or stale evidence as unverified. Check off criteria and
-invariants only with current passing evidence, linked from the pull request. -->
+<!-- Check off criteria and invariants only with current passing evidence,
+linked from the work record. Missing or stale evidence is unverified. -->
 
 ## Scope and plan
 
 - In scope / out of scope:
-- Risk and rationale:
+- Impact, affected consumers, compatibility and reversibility:
+- Risk and rationale (highest applicable level in AGENTS.md):
 - Implementation steps:
-- Planned checks:
+- Planned checks (successful behavior, relevant failures and regressions):
 - Required review (based on risk in AGENTS.md):
-- Human decisions:
+- Migration and rollback assessment (when required):
+- Human decisions and approvals needed:
 
 ## Decisions
 
-<!-- Record material decisions, deviations and approvals as work progresses. -->
+<!-- Record material decisions, deviations and the approver and scope or
+revision for approvals as work progresses. Revisit the plan if scope or risk
+changes. -->
