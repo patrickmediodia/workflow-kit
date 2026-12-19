@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-archive-legacy-tickets",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "c0a8e0576464d1312676f02304bb27a75de968c3",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "c3197e224939d43d961bfbe95e4588670d7406935cc75469d5b0f94b44711f5f"
+      }
+    }
+  },
+  "route": "council",
+  "criteriaIds": [
+    "AC-001",
+    "AC-002",
+    "AC-003",
+    "AC-004"
+  ],
+  "requiredCheckIds": [
+    "V-001",
+    "V-002"
+  ],
+  "requiredSpecialists": [
+    "evidence-integrity"
+  ],
+  "diagramInputs": [],
+  "gaps": [
+    "Separate historical human merge approval for #31 is unavailable. The product owner accepted the verified merge under the archive-only exception in plan/legacy-approval.md. The raw V-005 bundle was already absent from Git history; retained verification reports record passing required outcomes.",
+    "Hosted Linux and Windows checks for #51 remain pending. All locked local checks passed with one Windows-only pytest skip. Separate human cleanup merge approval remains required."
+  ]
+}
