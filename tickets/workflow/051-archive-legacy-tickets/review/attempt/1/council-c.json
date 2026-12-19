@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-archive-legacy-tickets",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "c0a8e0576464d1312676f02304bb27a75de968c3",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "c3197e224939d43d961bfbe95e4588670d7406935cc75469d5b0f94b44711f5f"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/1/brief.json",
+        "sha256": "fd6ee892dea83314c02430e98935e50cb8a5a3e553fb8da60e8e8347ced89698"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a28ef6-d4c9-7822-9812-3434dca7ac6b",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "council",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review.md",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/plan-approval.md",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/6/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/6/v005-verification.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/legacy-approval.md",
+          "commit": "1201c74069cc05e476bf58c227f812378f85058b"
+        },
+        {
+          "scope": "ticket",
+          "path": "ticket.json",
+          "commit": "1201c74069cc05e476bf58c227f812378f85058b"
+        }
+      ],
+      "reproduction": "V-001: Independently queried gh issue view 31, gh pr view 33, gh run view 50033773644 and gh issue view 51. #31 closed 2026-12-17 11:18:32Z via #33, merged one second earlier at 13d437420e981e6aefd4d11f3bdfc4ce4f48481b; Ruff format, Ruff lint, mypy and pytest all SUCCESS on final head run 50038993302 and frozen-source run 50033773644. GitHub reported no PR reviews or review decision; original review.md still requests a merge decision. Verified original plan hash e0019a49764b6ec98f367b2b45cf418097dc29705b356770d687bf48939e8647, actual Elevated approval, V-005 pass and deployment outside scope. The #51 owner-approved exception hash and revision bind the missing separate historical approval; #51 issue was published before the summary/deletion commits."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/1/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/2/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/3/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/4/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/5/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/6/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/6/v005-verification.md",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        }
+      ],
+      "reproduction": "V-001: Compared all six syntheses, findings and following attempt implementation/authorization records with summary. Attempts 1–5 requested changes; attempt 6 has five criterion passes, three council and two specialist approvals, no finding or dissent. Earlier locked test counts 401/423/435/450/478 and final 489 match the six implementation handoffs. The V-005 retained JSON and Markdown document three installed modes and platform/log recovery limits; git log --all shows the raw archive was already absent and #42 ledger documents this. The summary digest d4a782e4869afa4417a5eecc4cec84a806dbc6e537efce15a0d8e4af36702103 matches raw-present 92d27577af81fdbabb64fc305df3b791ed5c83b8, pre-removal verification ac4f6f35abf123643ca95b120b75b1141d8faec7 and candidate. Both pinned directories resolve through GitHub contents API; each contains all five named reports. Independent pre-removal verification is an ancestor of the deletion."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/1/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/2/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "commit": "1b7fbf193617177185adcb2304ef2e583557232d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/checks.json",
+          "commit": "1b7fbf193617177185adcb2304ef2e583557232d"
+        }
+      ],
+      "reproduction": "V-002: Live git ls-remote origin main returned 73042aef4675454368b4b972f93349673bcc8d3f, ancestor of source. git show recovered all ten blobs; bytes matched original #33 merge at old path, 92d2757, ac4f6f3, and main. SHA-256 matched every distinct synthesis report and session (attempt 1 by role/session, attempt 2 by file/session). GitHub API tree blob IDs matched git ls-tree for both attempt directories. In a temporary directory, wrote all 126620 bytes and verified the ten digests; altered bytes, missing file, wrong source pin and changed summary independently failed checks and restored copies passed again. Scanned tracked Markdown links for deleted paths and resolved all 19 new ticket/summary local links. The three historical #42 migration ledgers each resolve the ten old paths and stored hashes at their own source commits."
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "commit": "1201c74069cc05e476bf58c227f812378f85058b"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/summary.json",
+          "commit": "1b7fbf193617177185adcb2304ef2e583557232d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "commit": "1b7fbf193617177185adcb2304ef2e583557232d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/checks.json",
+          "commit": "1b7fbf193617177185adcb2304ef2e583557232d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/self-review.json",
+          "commit": "1201c74069cc05e476bf58c227f812378f85058b"
+        }
+      ],
+      "reproduction": "V-002: Compared base/source/frozen Git path sets and every common blob: exactly ten legacy report removals; the only additions are summary and #51 records; all 60 other #31 files unchanged. The deletion commit follows the raw-present summary and independent verification. Restored all original bytes under scratch and removed scratch afterward. Checked source-bound V-001/V-002 passes, implementation self-review and locked-result record: Ruff format 227 files, Ruff lint, preview PLR1702, strict mypy 37 files, wheel built before pytest, 628 tests passed and one Windows-only skip. Independently executed workflow validate on frozen #51 ticket; silent exit 0 and clean tree. This separate council review applies to #51; hosted Linux/Windows checks and designated human cleanup merge approval remain pending."
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "Separate historical #31 human merge approval is unavailable under the product-owner authorized archive-only exception. The raw V-005 bundle was already absent from Git history; the retained reports document the required passing outcomes. Installed-mode verification was Fedora x86-64 and hosted checks Ubuntu.",
+    "Hosted Linux and Windows checks for #51 remain pending, and the separate human cleanup merge approval is required. Source-bound full locked results were inspected; only ticket validation and the independent archive recovery/link/negative controls were rerun by this reviewer."
+  ],
+  "metrics": {
+    "elapsedSeconds": "unavailable",
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

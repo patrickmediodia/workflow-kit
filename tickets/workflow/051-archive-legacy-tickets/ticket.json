@@ -18,7 +18,10 @@
     "plan-approval",
     "implementation",
     "self-review",
-    "dispatch-reviews"
+    "dispatch-reviews",
+    "council-review",
+    "security-review",
+    "synthesis"
   ],
   "decisions": [
     {
