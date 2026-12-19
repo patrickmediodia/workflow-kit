@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-schedule-ticket-archiving",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 4,
+    "inputs": {
+      "sourceCommit": "318f0e97b693c017660bf22e0cb2431967ddd1d1",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "de6c4cb9e12afb23446154487a5d417e9c4e76887698a60592930144a0ab289a"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "5b174e7f35bb57af4df1f342ba1d046332cc6b231969b106495fb41ac206221c"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a289c3-02af-7cd0-b934-62be88a5e5f5",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/roadmap.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/backlog.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "d21241e6f4e0c646df53099d4420f6d4cc3a5f961442e8541a2cb61944c051eb"
+        }
+      ],
+      "reproduction": "Compare roadmap against dfacf9a. Reverse only the two approved status changes, citations and M3-2.6 insertion; the original bytes are restored. Both merge commits are ancestors of main, cross-links and M9 work, and the existing M8 and M3-2.75 are intact. The wording explicitly permits proceeding before M3-3 through M3-5 and M4."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/backlog.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "d21241e6f4e0c646df53099d4420f6d4cc3a5f961442e8541a2cb61944c051eb"
+        }
+      ],
+      "reproduction": "Read the archive proposal paragraphs on active attempts and closure. They require Git-tracked attempts, final plan, final review where produced, approvals, verification, summary of outcome, findings/fixes, gaps and deployment results, and exact immutable commit and path links to reports."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/backlog.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "d21241e6f4e0c646df53099d4420f6d4cc3a5f961442e8541a2cb61944c051eb"
+        }
+      ],
+      "reproduction": "Walk the failure cases in V-002. The summary must be checked against the full evidence and every original report reachable from main at its cited commit and path with matching bytes. Missing or changed reports, mismatched or unverified summary, validation errors, broken links and unresolved pins block cleanup after squash or abandonment."
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/backlog.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "d21241e6f4e0c646df53099d4420f6d4cc3a5f961442e8541a2cb61944c051eb"
+        }
+      ],
+      "reproduction": "Walk unmerged work, merged work, abandonment with and without a stop reason, and squash merge. The text requires verified merge or recorded abandonment, preserves reports until separately reviewed cleanup, and prefers merge commits."
+    },
+    {
+      "criterionId": "AC-005",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/roadmap.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/backlog.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "d21241e6f4e0c646df53099d4420f6d4cc3a5f961442e8541a2cb61944c051eb"
+        }
+      ],
+      "reproduction": "Read the M9 link and deployment paragraph. Successful documented target, result and verification, either manual or M9, satisfies the requirement for merged work requiring deployment. Missing, incomplete or failed verification blocks that work; verified non-deployed merges and documented abandonment need no M9 record."
+    },
+    {
+      "criterionId": "AC-006",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/roadmap.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/backlog.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "d21241e6f4e0c646df53099d4420f6d4cc3a5f961442e8541a2cb61944c051eb"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/checks.json",
+          "sha256": "d041d9b3073b9d72d16907eabbd7dfab3142f7eec9845decbc0326455f962309"
+        }
+      ],
+      "reproduction": "Inspect git diff --name-status 7e28f80..318f0e9; only the approved two documentation paths changed. Compare the roadmap and backlog to main. The proposal requires separate approval; no evidence was removed and no runtime, schema or workflow change occurred. All six locked checks passed; ticket validator still exits 1 for the two expressly allowed missing files."
+    },
+    {
+      "criterionId": "AC-007",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/roadmap.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/backlog.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "d21241e6f4e0c646df53099d4420f6d4cc3a5f961442e8541a2cb61944c051eb"
+        }
+      ],
+      "reproduction": "Walk both legacy and future structured eligibility, including pre-render draft exception, single-file loss, plan decision/issue/gate/attempt binding, and closure evidence. Legacy phase uses manual checks without conversion; structured tickets stay intact until closure support exists. Full plans are mandatory for used revisions, and superseded drafts may omit only both unused unpinned final outputs. Full active validation precedes cleanup. Closed evidence binds final decision, ticket, plan revision, reviewed source, approvals, checks and immutable references; stale, wrong-source, missing approval or broken bindings are rejected without requiring all intermediate reports locally."
+    },
+    {
+      "criterionId": "AC-008",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "docs/roadmap.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "repository",
+          "path": "docs/backlog.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/implement/attempt/4/rename-links.md",
+          "commit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "d21241e6f4e0c646df53099d4420f6d4cc3a5f961442e8541a2cb61944c051eb"
+        }
+      ],
+      "reproduction": "Verify the existing path map and #42 companion resolve; compare historical and grouped ticket 005 bytes and trace #42 through its former flat and grouped paths to its current root. The proposal retains cited Git-tree paths and pins, allows exact mapped path and digest fallback for a missing flat repository SHA-256 pin, and blocks changed evidence or unresolved pins/links. M3-2.75 and moves.json are unchanged."
+    }
+  ],
+  "checks": [
+    "V-001",
+    "V-002",
+    "V-003"
+  ],
+  "findings": [],
+  "gaps": [
+    "Ticket validation exits 1 for history/1/plan.md and history/1/plan/technical-plan.json, exactly the approved revision 4 one-ticket exception. Neither file was fabricated; zero-error validation is unavailable until the future validation work lands.",
+    "Fresh final classification, hosted checks, pull request publication and designated human merge approval remain pending."
+  ]
+}
