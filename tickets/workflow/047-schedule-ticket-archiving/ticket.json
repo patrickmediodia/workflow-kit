@@ -17,7 +17,8 @@
     "technical-plan",
     "plan-approval",
     "implementation",
-    "self-review"
+    "self-review",
+    "merge-approval"
   ],
   "decisions": [
     {
@@ -103,6 +104,46 @@
           "sha256": "de6c4cb9e12afb23446154487a5d417e9c4e76887698a60592930144a0ab289a"
         }
       ]
+    },
+    {
+      "gate": "merge-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-19T15:12:07Z",
+      "planRevision": 4,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "de6c4cb9e12afb23446154487a5d417e9c4e76887698a60592930144a0ab289a"
+        },
+        {
+          "scope": "ticket",
+          "path": "review.md",
+          "sha256": "adbb57447fb8eb904104fa6034fe8edea9f9e4d5b15f8862c994a65e70ca2bc7"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/classification/1.json",
+          "sha256": "d076c9eed2068b3fbe9ef04b7b946d2160f2ec9f669156d80884f427275c960a"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/ci.json",
+          "sha256": "d91529e30027f14f5210edaeeebfcdc8ed3452bcfc64a510732b207abd729ccf"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/publication.json",
+          "sha256": "7d03c99301e07b12ca1cfab01e352ce015c33ddf4e2fbde09fb6cf4db2672c18"
+        },
+        {
+          "scope": "ticket",
+          "path": "merge-approval.md",
+          "sha256": "2a7e4607acb09545cbda31999f6409b05d9ade2f137fafbfa9fe477b92825e80"
+        }
+      ],
+      "sourceCommit": "318f0e97b693c017660bf22e0cb2431967ddd1d1"
     }
   ],
   "issue": {
