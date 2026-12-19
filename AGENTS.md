@@ -7,20 +7,19 @@ Answer questions directly when no change is requested.
 For changes, the main agent orchestrates. Delegate each step to a separate fresh
 sub-agent, including planning, implementation, verification, each required review,
 fixes, rechecks, synthesis when several reviews apply, and publication.
-The orchestrator coordinates handoffs, checks completion gates and presents
-decisions to designated humans for approval. If sub-agents are unavailable,
-arrange manual handoffs to separate workers or keep the affected step pending.
+Workers perform only their assigned step. The orchestrator coordinates
+handoffs, checks completion gates and presents decisions to designated humans
+for approval. If sub-agents are unavailable, arrange manual handoffs to
+separate workers or keep the affected step pending.
 
-Use concise Markdown handoffs with these fields.
+Use concise Markdown messages. For each dispatch, use `templates/dispatch.md`
+when present. Otherwise state the assigned role and task, inputs, constraints
+and completion criteria, including the expected output.
 
-- **Orchestrator → worker** — Task (scope), Context (inputs and links),
-  Constraints, Completion criteria (including expected output).
-- **Worker → orchestrator** — Status (Completed, Blocked or Needs decision),
-  Summary, Evidence (results and links), Outstanding (blocker or specific
-  decision needed).
-
-Omit inapplicable details. Always report status, evidence and any outstanding
-issues.
+For each worker reply, use `templates/handoff.md` when present. Otherwise
+report status (Completed, Blocked or Needs decision), summary, evidence for the
+current revision and any outstanding issues or decisions. Omit inapplicable
+details.
 
 ## Plan
 
@@ -43,7 +42,8 @@ when scope or authority is unclear or materially changes.
 
 Record the plan in the issue before implementation, with stable IDs for stories
 (US), acceptance criteria (AC) and applicable invariants (INV). If the project
-has no issue tracker, use its existing work record.
+has no issue tracker, use its existing work record. Use
+`.github/ISSUE_TEMPLATE/task.md` for the plan when available.
 
 ## Implement
 
@@ -54,7 +54,8 @@ Return to planning if scope or risk changes materially.
 
 For a pull request, reference the issue or equivalent work record and its IDs,
 map stories to criteria and report verification evidence for each criterion
-and invariant. Keep material scope changes and decisions in the plan.
+and invariant. Use `.github/pull_request_template.md` when available. Keep
+material scope changes and decisions in the plan.
 
 ## Review and handoff
 

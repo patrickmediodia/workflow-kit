@@ -2,8 +2,8 @@
 
 Workflow Kit provides reusable [AGENTS.md](AGENTS.md) guidance for planning,
 risk-based verification and review, handoff and human approval. It includes
-optional GitHub templates for tracking that workflow in issues and pull
-requests.
+optional worker message templates and GitHub templates for tracking that
+workflow in issues and pull requests.
 
 ## Setup
 
@@ -11,14 +11,19 @@ requests.
    instructions and delegates work to sub-agents or separate worker sessions.
 2. Copy it into the project root or manually integrate it into existing
    instructions. Preserve project-specific rules, approvals and host controls.
-3. If using GitHub, copy these optional templates to the same paths in your
+3. Optionally copy both worker message templates to the same paths in your
+   project.
+
+   - [Dispatch template](templates/dispatch.md) for orchestrator assignments.
+   - [Handoff template](templates/handoff.md) for worker replies.
+4. If using GitHub, copy these optional templates to the same paths in your
    project's default branch.
 
    - [Issue template](.github/ISSUE_TEMPLATE/task.md) for stories, acceptance
      criteria, planning and required review.
    - [Pull request template](.github/pull_request_template.md) for reporting
      implementation, verification and review against the issue.
-4. Review the resulting instructions and templates with your team and commit
+5. Review the resulting instructions and templates with your team and commit
    them through your project's established process.
 
 Without GitHub, use your existing work record to follow AGENTS.md.
