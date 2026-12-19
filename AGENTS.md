@@ -6,12 +6,21 @@ Answer questions directly when no change is requested.
 
 For changes, the main agent orchestrates. Delegate each step to a separate fresh
 sub-agent, including planning, implementation, verification, each required review,
-fixes, rechecks, synthesis when several reviews apply, and publication. Give
-workers scope, inputs and completion criteria. Request concise outcomes, evidence
-links and blockers. The orchestrator coordinates handoffs, checks completion
-gates and presents decisions to designated humans for approval. If sub-agents
-are unavailable, arrange manual handoffs to separate workers or keep the
-affected step pending.
+fixes, rechecks, synthesis when several reviews apply, and publication.
+The orchestrator coordinates handoffs, checks completion gates and presents
+decisions to designated humans for approval. If sub-agents are unavailable,
+arrange manual handoffs to separate workers or keep the affected step pending.
+
+Use concise Markdown handoffs with these fields.
+
+- **Orchestrator → worker** — Task (scope), Context (inputs and links),
+  Constraints, Completion criteria (including expected output).
+- **Worker → orchestrator** — Status (Completed, Blocked or Needs decision),
+  Summary, Evidence (results and links), Outstanding (blocker or specific
+  decision needed).
+
+Omit inapplicable details. Always report status, evidence and any outstanding
+issues.
 
 ## Plan
 
