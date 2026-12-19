@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-archive-legacy-tickets",
+  "planRevision": 1,
+  "changeTypes": [
+    "Legacy evidence cleanup"
+  ],
+  "impact": "Readers may lose access to earlier findings.",
+  "affectedConsumers": [
+    "maintainers",
+    "reviewers"
+  ],
+  "compatibility": "Reading ten reports requires Git history. No migration.",
+  "reversibility": "Revert the cleanup or restore the ten files from the pinned tree. Verify the synthesis hashes again.",
+  "profile": "elevated",
+  "rationale": "Removing local evidence affects review operations. Verified Git recovery makes the change reversible.",
+  "mitigation": "Run self-review, all locked checks with wheel build before pytest, three independent council reviews, evidence integrity specialist review, separate synthesis and fresh final classification after fixes.",
+  "reviewRoute": "council",
+  "requiredSpecialists": [
+    "evidence-integrity"
+  ],
+  "humanGates": [
+    "research-approval",
+    "plan-approval",
+    "merge-approval"
+  ]
+}

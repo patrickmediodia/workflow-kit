@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "publication": "published",
+  "id": "draft-archive-legacy-tickets",
+  "slug": "archive-legacy-tickets",
+  "title": "Archive ten early review reports from #31",
+  "planRevision": 1,
+  "workflow": "software-development",
+  "workflowVersion": 1,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "acceptance-criteria",
+    "technical-exploration",
+    "risk-assessment",
+    "technical-plan",
+    "plan-approval"
+  ],
+  "decisions": [
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-19T15:20:36Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "440a0a41ea0021186393a667e10368d5f06023bcf37b8941101844ecfeb34b1f"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-19T15:25:33Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/legacy-approval.md",
+          "sha256": "0668d1cef341152e70a6e9c4437606aa26e4bfaf8263d98194d17c2d1a345663"
+        }
+      ]
+    }
+  ],
+  "issue": {
+    "repository": "patrickmediodia/workflow-kit",
+    "number": 51,
+    "directory": "051-archive-legacy-tickets",
+    "draftId": "draft-archive-legacy-tickets",
+    "approvedPlanRevision": 1,
+    "approvedPlan": {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+    }
+  }
+}
