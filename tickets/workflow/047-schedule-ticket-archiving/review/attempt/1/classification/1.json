@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-schedule-ticket-archiving",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 4,
+    "inputs": {
+      "sourceCommit": "318f0e97b693c017660bf22e0cb2431967ddd1d1",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "de6c4cb9e12afb23446154487a5d417e9c4e76887698a60592930144a0ab289a"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "5b174e7f35bb57af4df1f342ba1d046332cc6b231969b106495fb41ac206221c"
+      }
+    }
+  },
+  "classifier": {
+    "id": "/root/classify_47_final",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low"
+  },
+  "baseCommit": "dfacf9aaf1981a9b60f8a08c6e988654e075376b",
+  "headCommit": "318f0e97b693c017660bf22e0cb2431967ddd1d1",
+  "approvedProfile": "lightweight",
+  "assessedProfile": "lightweight",
+  "route": "self",
+  "outcome": "classified",
+  "rationale": "The full base-to-head diff through a14f414059d1935d0988ff1c777698cb6f99e9e9 (SHA-256 af99635c1d5eec22735a166a8d5dae55a5eaa251794e800aed551f49fcfe3244) was assessed. The reviewed source is 318f0e97b693c017660bf22e0cb2431967ddd1d1; subsequent commits append implementation and self-review records and advance ticket state. The only shared source changes are the roadmap and backlog, correcting two completed milestones and describing future M3-2.6 work. The new proposal explicitly requires separate approval, retains evidence until verification and a separately reviewed cleanup PR, and preserves existing approval authority and runtime behavior. Reverting the documents reverses the scheduling change without restoring evidence. Future archive implementation and cleanup require their own risk assessment and approval. Trusted base policy and approved revision 4 both select Lightweight with self-review. All eight acceptance criteria are covered and pass in the pinned self-review; there are no findings. V-001 and V-002 passed source and failure-case checks, and V-003 passed its expressly scoped check with the recorded owner exception. All six locked checks passed on the pinned source, including 628 tests passed and one skipped. Effective research and plan approvals are recorded for revision 4 before issue publication and implementation. No additional reviewer, specialist or synthesis is required.",
+  "requiredWork": [
+    "Publish a pull request targeting main with the current review, checks and documented exception; verify required hosted checks on the PR head.",
+    "Present classification and current evidence for the designated human merge approval and obtain that approval before merging."
+  ],
+  "gaps": [
+    "Ticket validation exits 1 with exactly history/1/plan.md#: required file is missing and history/1/plan/technical-plan.json#: required file is missing. Both outputs were never created in revision 1. The product owner explicitly authorized this one-ticket publication exception in approved revision 4. Report the failed validation; any other failure blocks publication.",
+    "Pull request publication and hosted checks are pending.",
+    "Designated human merge approval is pending."
+  ],
+  "policy": [
+    {
+      "scope": "repository",
+      "path": "AGENTS.md",
+      "commit": "dfacf9aaf1981a9b60f8a08c6e988654e075376b"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/workflow.md",
+      "commit": "dfacf9aaf1981a9b60f8a08c6e988654e075376b"
+    }
+  ],
+  "reviewEvidence": [
+    {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "de6c4cb9e12afb23446154487a5d417e9c4e76887698a60592930144a0ab289a"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/risk-assessment.json",
+      "sha256": "6b3b75622df99e68ea9f1d74c836132ca7306d17f22cd3db6fcf3d9221d21ee6"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/acceptance-criteria.json",
+      "sha256": "fb365e9a08cbf79802d48c3b83d242db74cf12c75ce9d45c2f96d8e322ce9f2a"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/technical-plan.json",
+      "sha256": "5045f5c1351b5bc335f72914af951241a4cfe3c7ae932d938a3bf43a73a7b7e6"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/1/checks.json",
+      "sha256": "d041d9b3073b9d72d16907eabbd7dfab3142f7eec9845decbc0326455f962309"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/1/self-review.json",
+      "sha256": "869d6a7765e1ca1b7ec64108cd52440785ff1aaec5ab523309303dc0c9fe6588"
+    },
+    {
+      "scope": "repository",
+      "path": "tickets/workflow/047-schedule-ticket-archiving/ticket.json",
+      "commit": "a14f414059d1935d0988ff1c777698cb6f99e9e9"
+    }
+  ],
+  "metrics": {
+    "elapsedSeconds": "unavailable",
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

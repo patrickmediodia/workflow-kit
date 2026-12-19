@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-schedule-ticket-archiving",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 4,
+    "inputs": {
+      "sourceCommit": "318f0e97b693c017660bf22e0cb2431967ddd1d1",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "de6c4cb9e12afb23446154487a5d417e9c4e76887698a60592930144a0ab289a"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "5b174e7f35bb57af4df1f342ba1d046332cc6b231969b106495fb41ac206221c"
+      }
+    }
+  },
+  "pullRequest": "https://github.com/patrickmediodia/workflow-kit/pull/49",
+  "headCommit": "318f0e97b693c017660bf22e0cb2431967ddd1d1",
+  "outcome": "published",
+  "at": "2026-12-19T15:08:29Z",
+  "gaps": [
+    "The literal PR head at verification was 8674ed5b6aba5c56aae224c00fdb6e5579992129; this evidence-only record advances the PR head. See review/attempt/1/hosted-ci.md for exact observed head, base and successful checks. Subsequent-head hosted checks and designated human merge approval are pending.",
+    "Ticket validation exits 1 with exactly the product-owner-authorized omissions: history/1/plan.md and history/1/plan/technical-plan.json. Any additional diagnostic blocks publication."
+  ],
+  "artifact": {
+    "scope": "ticket",
+    "path": "review.md",
+    "sha256": "adbb57447fb8eb904104fa6034fe8edea9f9e4d5b15f8862c994a65e70ca2bc7"
+  }
+}

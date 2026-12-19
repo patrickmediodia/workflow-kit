@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 4,
+  "criteria": [
+    {
+      "id": "AC-001",
+      "storyIds": [
+        "US-001"
+      ],
+      "description": "Mark M3-2.5A and M3-2.5B complete with merged PRs #33 and #39. Remove the stale open label. Link the backlog proposal and unchecked M3-2.6 in both directions. Place it directly between M3-2.5B and checked M3-2.75. Explain how A and B help without requiring M3-3 through M3-5 or M4. Preserve all other statuses, order, scope and historical anchors."
+    },
+    {
+      "id": "AC-002",
+      "storyIds": [
+        "US-002"
+      ],
+      "description": "Track raw attempts in Git while active. At closure keep the final plan, final review, approvals, verification and summary.md in the ticket. Summarize the outcome, significant findings and fixes, remaining gaps and applicable deployment results. Link to the raw reports by immutable commit and path."
+    },
+    {
+      "id": "AC-003",
+      "storyIds": [
+        "US-002",
+        "US-003"
+      ],
+      "description": "Before removing raw attempts from the working tree, check the summary against the actual evidence. Block cleanup for a mismatch, failed validation, broken pin or any missing or altered report. Verify every report at a commit reachable from main, including after squash or abandonment."
+    },
+    {
+      "id": "AC-004",
+      "storyIds": [
+        "US-003"
+      ],
+      "description": "The proposal blocks cleanup of work intended for merge until it has merged and passed verification. It requires a recorded reason for stopping work before cleanup of an abandoned ticket. It favors merge commits and requires a separate reviewed cleanup pull request even after a squash merge."
+    },
+    {
+      "id": "AC-005",
+      "storyIds": [
+        "US-003"
+      ],
+      "description": "Only merged work requiring deployment needs M9 evidence or equivalent documented manual evidence of target, result and successful verification. Missing, incomplete or failed verification blocks those tickets. A verified merge with no deployment and documented abandonment each require no M9 evidence."
+    },
+    {
+      "id": "AC-006",
+      "storyIds": [
+        "US-003"
+      ],
+      "description": "The roadmap and tracked backlog describe future work requiring separate approval. Apart from this ticket’s planning records, the scheduling change touches only docs/roadmap.md and docs/backlog.md. It leaves existing ticket evidence, schemas and workflow behavior unchanged."
+    },
+    {
+      "id": "AC-007",
+      "storyIds": [
+        "US-001",
+        "US-002"
+      ],
+      "description": "Start with manual checks for eligible legacy tickets without conversion. Then simplify validation within M3-2.6. Allow both unused final outputs to be absent together on superseded drafts. Keep complete plans mandatory for active handoffs and any revision ever used by a plan decision, issue, later gate or bound attempt. Structured tickets require full validation before cleanup. After closure validate the verified summary against the final decision, ticket, plan revision, reviewed source, approvals, verification and immutable evidence references. Reject stale or broken bindings without rerunning each intermediate review."
+    },
+    {
+      "id": "AC-008",
+      "storyIds": [
+        "US-001",
+        "US-003"
+      ],
+      "description": "Use existing grouped ticket paths, tickets/moves.json and the #42 rename companion. Preserve original commit links and pins. Block cleanup on broken links, unresolved pins or changed evidence. Leave completed M3-2.75 and its move map unchanged."
+    }
+  ]
+}

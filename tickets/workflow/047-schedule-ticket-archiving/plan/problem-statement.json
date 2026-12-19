@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 4,
+  "problem": "The roadmap still shows two merged validation milestones as open. The backlog describes retention but leaves the timing and prerequisites for legacy and structured archiving unclear.",
+  "objective": "Schedule M3-2.6 for legacy and then structured tickets. Keep the final outcome easy to read and the underlying attempts recoverable in Git."
+}

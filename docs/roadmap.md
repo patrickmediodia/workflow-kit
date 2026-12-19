@@ -57,14 +57,24 @@ The remaining work in M3 is next.
 - [x] M3-2 · Validate structured tickets offline and report invalid records,
   dangling references and traceability gaps.
   [PR #28](https://github.com/patrickmediodia/workflow-kit/pull/28)
-- [ ] M3-2.5A · Package the workflow-owned schemas from their canonical
+- [x] M3-2.5A · Package the workflow-owned schemas from their canonical
   source paths without tracked symlinks, including offline validation from
   the installed package. See [issue #31](https://github.com/patrickmediodia/workflow-kit/issues/31) and the
-  [open PR #33](https://github.com/patrickmediodia/workflow-kit/pull/33).
-- [ ] M3-2.5B · Separate reusable validation from workflow-owned validation
+  [PR #33](https://github.com/patrickmediodia/workflow-kit/pull/33).
+- [x] M3-2.5B · Separate reusable validation from workflow-owned validation
   policy and extract shared file and Git operations. Keep the public validation
   entry points stable. See the [original M3-2.5 research](../tickets/workflow/029-m325-research/research.md)
   for the evidence and questions at the time of research.
+  [PR #39](https://github.com/patrickmediodia/workflow-kit/pull/39)
+- [ ] <a name="m3-2-6-archive-resolved-tickets"></a>M3-2.6 · [Archive resolved tickets](backlog.md#archive-resolved-tickets).
+  First, archive eligible legacy tickets after manual evidence checks.
+  Then simplify draft validation and check closure evidence before archiving
+  structured tickets. M3-2.5A supplies packaged schemas and M3-2.5B
+  separates validation policy and shared Git operations. Neither phase
+  needs to wait for M3-3 through M3-5 or M4.
+  Require separate approval and a reviewed cleanup PR. For required
+  deployments, use [M9](#m9--coordinate-remediation-and-deployment)
+  evidence or equivalent documented manual verification.
 - [x] M3-2.75 · Group tickets by domain after M3-2.5A and M3-2.5B.
   Assign each ticket one project-defined primary domain and store it at
   `tickets/<primary-domain>/<padded-number>-<stable-slug>/`. Keep paths

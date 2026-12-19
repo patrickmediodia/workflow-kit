@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 1,
+  "sources": [
+    {
+      "name": "Archive resolved tickets in the tracked and local backlogs",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/docs/backlog.md#L14-L32",
+      "finding": "The proposal in docs/backlog.local.md lines 33–51 matches this tracked section byte for byte. Keep the plan, final review and verified summary in the working tree. Preserve every raw report at an immutable commit reachable from main, including reports for abandoned tickets. Record why abandoned work stopped."
+    },
+    {
+      "name": "M3 rendering checks and M4 state tracking",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/docs/roadmap.md#L80-L100",
+      "finding": "M3-3 and M3-4 define the generated plan and review. M3-5 checks for stale, edited or missing output. Scheduling archiving after those checks avoids designing around a temporary plan filename. M4 can track state and approval freshness in parallel."
+    },
+    {
+      "name": "M9 deployment verification",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/5474d50749cb1cc1e7695b69e0c3b5baa01b2245/docs/roadmap.md#L182-L187",
+      "finding": "M9 records the deployment target, result and verification evidence. Only tickets requiring deployment need this additional evidence before cleanup. Waiting for M9 to start all archiving work would delay tickets with no deployment."
+    }
+  ],
+  "direction": "Propose M3.5 after M3-5, alongside M4, in docs/roadmap.md. Link the proposal in docs/backlog.md to M3.5. This change schedules work only. Future archiving needs separate approval. Keep raw reports until merge and verification, including M9 deployment verification where applicable, or documented abandonment. Retain the plan and final review. Verify summary.md against the verdict, each attempt’s findings and fixes, approvals, checks, applicable deployment results and immutable report links. Prefer merge commits to preserve evidence. Require a separate reviewed cleanup pull request, even after a squash merge. Before removal, verify every report is reachable from main, all pins resolve and validation passes."
+}

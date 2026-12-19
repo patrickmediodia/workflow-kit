@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 2,
+  "stories": [
+    {
+      "id": "US-001",
+      "role": "maintainer",
+      "goal": "to follow the backlog link to M3-2.6 and see which tickets can be archived first",
+      "benefit": "I can schedule archiving around validation work and domain migration"
+    },
+    {
+      "id": "US-002",
+      "role": "ticket reviewer",
+      "goal": "to see how the proposed archive would keep the plan, final review and verified summary in the working tree and preserve every raw report at an immutable commit reachable from main",
+      "benefit": "I can assess how reviewers would recover the evidence for completed or abandoned work"
+    },
+    {
+      "id": "US-003",
+      "role": "maintainer",
+      "goal": "to see the approval, verification and cleanup conditions for each ticket",
+      "benefit": "I can identify blockers without waiting for unrelated milestones"
+    }
+  ]
+}

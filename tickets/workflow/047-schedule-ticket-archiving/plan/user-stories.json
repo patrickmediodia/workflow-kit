@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 4,
+  "stories": [
+    {
+      "id": "US-001",
+      "role": "maintainer",
+      "goal": "to follow the backlog link to M3-2.6 and see which tickets can be archived first",
+      "benefit": "I can distinguish completed validation work from future archive support"
+    },
+    {
+      "id": "US-002",
+      "role": "ticket reviewer",
+      "goal": "to read one closure summary and follow its Git links",
+      "benefit": "I can understand the decision and inspect individual attempts when needed"
+    },
+    {
+      "id": "US-003",
+      "role": "maintainer",
+      "goal": "to see the approval, verification and cleanup conditions for each ticket",
+      "benefit": "I can identify blockers without waiting for unrelated milestones"
+    }
+  ]
+}

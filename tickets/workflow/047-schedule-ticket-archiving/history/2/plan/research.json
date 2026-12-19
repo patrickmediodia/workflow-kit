@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 2,
+  "sources": [
+    {
+      "name": "Validation and domain migration",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/6a1906dbe90c593e8c9e1ba6ef09a5767c261680/docs/roadmap.md#L60-L86",
+      "finding": "M3-2.5A packages schemas and M3-2.5B separates validation policy and shared Git operations. These changes simplify structured support. Legacy reports can be checked manually before M3-3 through M3-5 or M4. M3-2.75 moves the same files."
+    },
+    {
+      "name": "Evidence retention",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/6a1906dbe90c593e8c9e1ba6ef09a5767c261680/docs/backlog.md#archive-resolved-tickets",
+      "finding": "A commit link must still resolve from main after squash or abandonment. A separate cleanup review can check the actual merged history."
+    },
+    {
+      "name": "Structured ticket validation",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/6a1906dbe90c593e8c9e1ba6ef09a5767c261680/docs/workflow.md#validate-one-structured-ticket",
+      "finding": "The validator checks local evidence and pins. Removing required files before it understands archives could invalidate tickets. Passing validation alone does not establish successful checks."
+    },
+    {
+      "name": "Deployment",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/6a1906dbe90c593e8c9e1ba6ef09a5767c261680/docs/roadmap.md#m9--coordinate-remediation-and-deployment",
+      "finding": "M9 provides a model for deployment evidence. A documented manual check can supply the same target, result and verification before automation exists."
+    }
+  ],
+  "direction": "Schedule M3-2.6 immediately after M3-2.5B. Archive eligible legacy tickets first. Then add archive-aware validation before archiving structured tickets. Coordinate with M3-2.75 to preserve historical links and avoid concurrent moves and cleanup. M3-3 through M3-5 and M4 are not prerequisites. Require M9 or equivalent documented manual verification only where deployment is required. Preserve the plan, final review and verified summary, prove raw reports reachable from main, and require separate approval and a reviewed cleanup PR. Scheduling grants no cleanup authority."
+}

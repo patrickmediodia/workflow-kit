@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 2,
+  "scope": "Limit shared edits to docs/roadmap.md and docs/backlog.md. Leave local notes, ticket evidence, workflows and code alone.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-006",
+        "AC-008"
+      ],
+      "checkIds": [
+        "V-001"
+      ],
+      "description": "Insert the linked M3-2.6 item and backlog backlink. Coordinate with the M3-2.75 author before editing shared files."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-007",
+        "AC-008"
+      ],
+      "checkIds": [
+        "V-002"
+      ],
+      "description": "Explain sequencing, evidence retention and cleanup conditions in the tracked backlog."
+    },
+    {
+      "id": "TASK-003",
+      "criteriaIds": [
+        "AC-006"
+      ],
+      "checkIds": [
+        "V-003"
+      ],
+      "description": "Confirm scheduling preserves authority and existing evidence."
+    }
+  ],
+  "plannedChecks": [
+    {
+      "id": "V-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-006",
+        "AC-008"
+      ],
+      "method": "Follow both links and the M9 link. Compare existing items and anchors including M8 against main. Reject edits to M3-2.75 or any new dependency on rendering or M4."
+    },
+    {
+      "id": "V-002",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-007",
+        "AC-008"
+      ],
+      "method": "Walk legacy and structured tickets with and without archive support. Test merged, unmerged and abandoned cases, missing stop reason, no deployment, manual and M9 success, failed or incomplete deployment, unverified summary, squash-lost or altered reports, broken pins, failed validation and moves in either order. Compare outcomes to the criteria."
+    },
+    {
+      "id": "V-003",
+      "criteriaIds": [
+        "AC-006"
+      ],
+      "method": "Inspect the diff for unrelated paths and cleanup authority. Run git diff --check and all locked checks in AGENTS.md, priming the wheel cache before pytest."
+    }
+  ]
+}

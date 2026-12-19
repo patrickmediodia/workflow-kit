@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-schedule-ticket-archiving",
+  "planRevision": 3,
+  "sources": [
+    {
+      "name": "Validation and domain migration",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/dfacf9aaf1981a9b60f8a08c6e988654e075376b/docs/roadmap.md#L60-L86",
+      "finding": "The roadmap still lists M3-2.5A and B as open. M3-2.75 is complete. Legacy evidence can be checked manually before rendering or M4."
+    },
+    {
+      "name": "Evidence retention",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/dfacf9aaf1981a9b60f8a08c6e988654e075376b/docs/backlog.md#archive-resolved-tickets",
+      "finding": "A commit link must still resolve from main after squash or abandonment. A separate cleanup review can check the actual merged history."
+    },
+    {
+      "name": "Structured ticket validation",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/dfacf9aaf1981a9b60f8a08c6e988654e075376b/docs/workflow.md#validate-one-structured-ticket",
+      "finding": "The validator checks local evidence and pins. Removing required files before it understands archives could invalidate tickets. Passing validation alone does not establish successful checks."
+    },
+    {
+      "name": "Deployment",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/dfacf9aaf1981a9b60f8a08c6e988654e075376b/docs/roadmap.md#m9--coordinate-remediation-and-deployment",
+      "finding": "M9 provides a model for deployment evidence. A documented manual check can supply the same target, result and verification before automation exists."
+    },
+    {
+      "name": "M3-2.5A",
+      "url": "https://github.com/patrickmediodia/workflow-kit/pull/33",
+      "finding": "Merged. Packaged schemas support installed offline validation."
+    },
+    {
+      "name": "M3-2.5B",
+      "url": "https://github.com/patrickmediodia/workflow-kit/pull/39",
+      "finding": "Merged. Separated validation policy and shared Git operations simplify structured archive support."
+    },
+    {
+      "name": "M3-2.75",
+      "url": "https://github.com/patrickmediodia/workflow-kit/pull/43",
+      "finding": "Merged. Existing tickets now use primary domain directories."
+    },
+    {
+      "name": "Ticket #42 follow-up",
+      "url": "https://github.com/patrickmediodia/workflow-kit/pull/46",
+      "finding": "Merged. Use the current ticket #42 directory and retain links to its earlier names."
+    },
+    {
+      "name": "Domain move map and rename companions",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/dfacf9aaf1981a9b60f8a08c6e988654e075376b/docs/workflow.md#domain-directory-map",
+      "finding": "Use tickets/moves.json for the original cutover and the rename companion for #42. Resolve commit pins in their cited trees. Only exact mapped path and digest matches permit fallback for missing flat repository SHA-256 pins."
+    }
+  ],
+  "direction": "Refresh the roadmap against main. Mark M3-2.5A and B complete with PRs #33 and #39. Schedule unchecked M3-2.6 before completed M3-2.75. Start with eligible legacy tickets, then add archive-aware validation before structured archiving. Use grouped paths and preserve historical links and pins. M3-3 through M3-5 and M4 are not prerequisites. Require M9 or equivalent documented manual verification only where deployment is required. Preserve the plan, final review and verified summary, prove raw reports reachable from main, and require separate approval and a reviewed cleanup PR. Scheduling grants no cleanup authority."
+}

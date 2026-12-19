@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-schedule-ticket-archiving",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 4,
+    "inputs": {
+      "sourceCommit": "318f0e97b693c017660bf22e0cb2431967ddd1d1",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "de6c4cb9e12afb23446154487a5d417e9c4e76887698a60592930144a0ab289a"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "5b174e7f35bb57af4df1f342ba1d046332cc6b231969b106495fb41ac206221c"
+      }
+    }
+  },
+  "provider": "github-actions",
+  "run": "https://github.com/patrickmediodia/workflow-kit/actions/runs/50502560913",
+  "results": [
+    {
+      "checkId": "V-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/hosted-ci.md",
+          "sha256": "eb6915e9264987b6c100ff0c57bb47c1101e51e25c2da97e8df6f7cbb7c104d6"
+        }
+      ]
+    }
+  ]
+}
