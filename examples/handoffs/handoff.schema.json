@@ -1,0 +1,464 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Illustrative stage handoff",
+  "description": "Optional teaching schema for example records only; cannot establish evidence truth or authorize actions.",
+  "type": "object",
+  "required": [
+    "stage",
+    "status",
+    "evidence"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "stage": {
+      "enum": [
+        "dispatch",
+        "planning",
+        "implementation",
+        "verification",
+        "independent-review",
+        "specialist-review",
+        "fix",
+        "recheck",
+        "synthesis",
+        "final-gate",
+        "publication",
+        "post-merge"
+      ]
+    },
+    "status": {
+      "enum": [
+        "Completed",
+        "Blocked",
+        "Needs decision"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/text"
+        },
+        "scope": {
+          "$ref": "#/$defs/text"
+        },
+        "inputs": {
+          "$ref": "#/$defs/textList"
+        },
+        "constraints": {
+          "$ref": "#/$defs/textList"
+        },
+        "completion_criteria": {
+          "$ref": "#/$defs/textList"
+        },
+        "requested_settings": {
+          "$ref": "#/$defs/text"
+        },
+        "verified_settings": {
+          "$ref": "#/$defs/text"
+        },
+        "base": {
+          "$ref": "#/$defs/text"
+        },
+        "sources": {
+          "$ref": "#/$defs/textList"
+        },
+        "research_and_rationale": {
+          "$ref": "#/$defs/text"
+        },
+        "story_mapping": {
+          "$ref": "#/$defs/textList"
+        },
+        "check_mapping": {
+          "$ref": "#/$defs/textList"
+        },
+        "risk": {
+          "$ref": "#/$defs/text"
+        },
+        "reviews": {
+          "$ref": "#/$defs/textList"
+        },
+        "publication_record": {
+          "$ref": "#/$defs/text"
+        },
+        "revision": {
+          "$ref": "#/$defs/text"
+        },
+        "actual_diff": {
+          "$ref": "#/$defs/text"
+        },
+        "results": {
+          "$ref": "#/$defs/textList"
+        },
+        "outstanding": {
+          "$ref": "#/$defs/textList"
+        },
+        "check_output": {
+          "$ref": "#/$defs/textList"
+        },
+        "mode": {
+          "enum": [
+            "full",
+            "recheck"
+          ]
+        },
+        "verdict": {
+          "enum": [
+            "approved",
+            "changes requested",
+            "blocked",
+            "pending"
+          ]
+        },
+        "findings": {
+          "$ref": "#/$defs/textList"
+        },
+        "prior_head": {
+          "$ref": "#/$defs/text"
+        },
+        "baseline_verification": {
+          "$ref": "#/$defs/text"
+        },
+        "reconciliation": {
+          "$ref": "#/$defs/text"
+        },
+        "human_decision": {
+          "$ref": "#/$defs/text"
+        },
+        "work_record": {
+          "$ref": "#/$defs/text"
+        },
+        "default_branch": {
+          "$ref": "#/$defs/text"
+        },
+        "pr_base": {
+          "$ref": "#/$defs/text"
+        },
+        "intended_closures": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "uniqueItems": true
+        },
+        "recognized_closures": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "uniqueItems": true
+        },
+        "closure_confirmation": {
+          "$ref": "#/$defs/textList"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "dispatch"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "required": [
+              "role",
+              "scope",
+              "inputs",
+              "constraints",
+              "completion_criteria",
+              "requested_settings",
+              "verified_settings"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "planning"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "required": [
+              "base",
+              "sources",
+              "research_and_rationale",
+              "story_mapping",
+              "check_mapping",
+              "risk",
+              "reviews",
+              "publication_record"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "implementation"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "required": [
+              "revision",
+              "actual_diff",
+              "results",
+              "outstanding"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "verification"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "required": [
+              "revision",
+              "actual_diff",
+              "story_mapping",
+              "results",
+              "check_output",
+              "outstanding"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "independent-review"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "required": [
+              "revision",
+              "base",
+              "mode",
+              "actual_diff",
+              "inputs",
+              "risk",
+              "verdict",
+              "results",
+              "findings"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "specialist-review"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "required": [
+              "revision",
+              "base",
+              "mode",
+              "actual_diff",
+              "inputs",
+              "risk",
+              "verdict",
+              "results",
+              "findings"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "fix"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "required": [
+              "revision",
+              "actual_diff",
+              "results",
+              "findings",
+              "check_output"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "recheck"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "required": [
+              "revision",
+              "base",
+              "prior_head",
+              "baseline_verification",
+              "mode",
+              "actual_diff",
+              "inputs",
+              "risk",
+              "verdict",
+              "results",
+              "findings"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "synthesis"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "required": [
+              "revision",
+              "inputs",
+              "risk",
+              "verdict",
+              "results",
+              "findings",
+              "reconciliation"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "final-gate"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "required": [
+              "revision",
+              "actual_diff",
+              "risk",
+              "check_output",
+              "reviews",
+              "findings",
+              "human_decision"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "publication"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "required": [
+              "revision",
+              "human_decision",
+              "work_record",
+              "default_branch",
+              "pr_base",
+              "intended_closures",
+              "recognized_closures",
+              "check_output"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "stage": {
+            "const": "post-merge"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "required": [
+              "revision",
+              "work_record",
+              "intended_closures",
+              "closure_confirmation"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "textList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    }
+  }
+}

@@ -1,0 +1,262 @@
+[
+  {
+    "case": "configuration-only",
+    "handoff": {
+      "stage": "dispatch",
+      "status": "Completed",
+      "evidence": {
+        "role": "planner",
+        "scope": "Issue 12: help for existing --format choices",
+        "inputs": [
+          "B",
+          "parser and test files",
+          "project decisions"
+        ],
+        "constraints": [
+          "Research authoritative official guidance before proposing every plan",
+          "Standard minimum review plus CLI specialist rule"
+        ],
+        "completion_criteria": [
+          "Research and rationale",
+          "US/AC/INV and planned checks",
+          "risk and review requirements"
+        ],
+        "requested_settings": "Provider P / model X / medium, project role record",
+        "verified_settings": "Copied from configured role file; no host execution attestation"
+      }
+    }
+  },
+  {
+    "case": "missing-research-requirement",
+    "handoff": {
+      "stage": "dispatch",
+      "status": "Completed",
+      "evidence": {
+        "role": "planner",
+        "scope": "Issue 12: help for existing --format choices",
+        "inputs": [
+          "B",
+          "parser and test files",
+          "project decisions"
+        ],
+        "constraints": [
+          "Project CLI specialist rule"
+        ],
+        "completion_criteria": [
+          "Research and rationale",
+          "US/AC/INV and planned checks",
+          "risk and review requirements"
+        ],
+        "requested_settings": "Provider P / model X / medium, project role record",
+        "verified_settings": "Provider P / model X / medium, host execution record planner-01 for this dispatch"
+      }
+    }
+  },
+  {
+    "case": "unmapped-criterion",
+    "handoff": {
+      "stage": "planning",
+      "status": "Completed",
+      "evidence": {
+        "base": "B",
+        "sources": [
+          "https://docs.python.org/3.14/library/argparse.html#choices"
+        ],
+        "research_and_rationale": "Python 3.14 choices validate accepted values and generate help. At B custom metavar obscures choices. Use built-in generated choices over a duplicated list. No gaps identified for this example.",
+        "story_mapping": [
+          "US-1 -> AC-1, AC-2"
+        ],
+        "check_mapping": [
+          "AC-1 -> help option",
+          "INV-1 -> defaults"
+        ],
+        "risk": "Standard: compatible change to help, needs new regression tests",
+        "reviews": [
+          "independent",
+          "CLI specialist under fictional project rule"
+        ],
+        "publication_record": "Illustrative issue 12 plan publication after designated human authorization"
+      }
+    }
+  },
+  {
+    "case": "stale-verification",
+    "handoff": {
+      "stage": "verification",
+      "status": "Completed",
+      "evidence": {
+        "revision": "R1",
+        "actual_diff": "B..R1",
+        "story_mapping": [
+          "US-1 -> AC-1, AC-2"
+        ],
+        "results": [
+          "AC-1 pass: help output",
+          "AC-2 unverified: missing rejection check",
+          "INV-1 unverified: only ordinary configuration checked"
+        ],
+        "check_output": [
+          "B checks pass (not R1)"
+        ],
+        "outstanding": [
+          "Obtain regression tests for rejection and second configuration default"
+        ]
+      }
+    }
+  },
+  {
+    "case": "missing-actual-diff",
+    "handoff": {
+      "stage": "independent-review",
+      "status": "Completed",
+      "evidence": {
+        "revision": "R1",
+        "base": "B",
+        "mode": "full",
+        "actual_diff": "Unavailable",
+        "inputs": [
+          "Issue 12 requirements",
+          "verify-01 at R1"
+        ],
+        "risk": "Standard unchanged, CLI specialist required by project",
+        "verdict": "changes requested",
+        "results": [
+          "AC-1 pass: R1 help output",
+          "AC-2 unverified: absent unsupported-choice test",
+          "INV-1 unverified: missing second configuration evidence"
+        ],
+        "findings": [
+          "F-1 blocking: add rejection and advertised/accepted test; open",
+          "F-2 blocking: test both defaults; open"
+        ]
+      }
+    }
+  },
+  {
+    "case": "stale-review-baseline",
+    "handoff": {
+      "stage": "recheck",
+      "status": "Completed",
+      "evidence": {
+        "revision": "R3",
+        "base": "B",
+        "prior_head": "R1",
+        "baseline_verification": "Prior report unverified; base now B2 and ancestry unknown",
+        "mode": "recheck",
+        "actual_diff": "R2..R3 only",
+        "inputs": [
+          "Independent prior review-01",
+          "Specialist prior cli-01",
+          "R3 verification report"
+        ],
+        "risk": "Standard unchanged after whole proposed change assessment",
+        "verdict": "approved",
+        "results": [
+          "AC-1 pass: R1 help unchanged and current R3 check",
+          "AC-2 pass: R2 changes and R3 regression checks",
+          "INV-1 pass: R3 changes and both default checks"
+        ],
+        "findings": [
+          "F-1 resolved, F-2 resolved by separate fixes and current checks",
+          "S-1 resolved by specialist recheck"
+        ]
+      }
+    }
+  },
+  {
+    "case": "unrelated-blocker",
+    "handoff": {
+      "stage": "recheck",
+      "status": "Completed",
+      "evidence": {
+        "revision": "R3",
+        "base": "B",
+        "prior_head": "R1",
+        "baseline_verification": "Prior verified full B..R1 reports for same scopes; current base B, requirements unchanged; R1 ancestor of R3",
+        "mode": "recheck",
+        "actual_diff": "R1..R3 entire intervening diff (R2 and R3), affected context and full B..R3 inspected for risk",
+        "inputs": [
+          "Independent prior review-01",
+          "Specialist prior cli-01",
+          "R3 verification report"
+        ],
+        "risk": "Standard unchanged after whole proposed change assessment",
+        "verdict": "approved",
+        "results": [
+          "AC-1 pass: R1 help unchanged and current R3 check",
+          "AC-2 pass: R2 changes and R3 regression checks",
+          "INV-1 pass: R3 changes and both default checks"
+        ],
+        "findings": [
+          "F-1 resolved",
+          "F-2 open: second configuration default not checked",
+          "S-1 open"
+        ]
+      }
+    }
+  },
+  {
+    "case": "stale-human-approval",
+    "handoff": {
+      "stage": "final-gate",
+      "status": "Completed",
+      "evidence": {
+        "revision": "R3",
+        "actual_diff": "B..R3 full proposed change",
+        "risk": "Standard: help change only, compatible behavior",
+        "check_output": [
+          "R3 planned checks and project suite pass"
+        ],
+        "reviews": [
+          "Independent and specialist R3 reports approved",
+          "R3 synthesis"
+        ],
+        "findings": [
+          "All F-1, F-2, S-1 resolved at R3"
+        ],
+        "human_decision": "Illustrative approval concerned R1, not R3"
+      }
+    }
+  },
+  {
+    "case": "unexpected-closing-issue",
+    "handoff": {
+      "stage": "publication",
+      "status": "Completed",
+      "evidence": {
+        "revision": "R3",
+        "human_decision": "Fictional publication authorization; actual separate R3 merge approval required",
+        "work_record": "Issue 12 and PR 34 cross-linked with checks and dispositions",
+        "default_branch": "main",
+        "pr_base": "main",
+        "intended_closures": [
+          12
+        ],
+        "recognized_closures": [
+          12,
+          13
+        ],
+        "check_output": [
+          "Illustrative live observations: PR 34 head R3, base main, current default main, recognized closure set {12}; live CI passes"
+        ]
+      }
+    }
+  },
+  {
+    "case": "unverifiable-closure",
+    "handoff": {
+      "stage": "post-merge",
+      "status": "Completed",
+      "evidence": {
+        "revision": "M",
+        "work_record": "PR 34 merged at M; issue 12",
+        "intended_closures": [
+          12
+        ],
+        "closure_confirmation": [
+          "GitHub unavailable; issue 12 state unknown"
+        ]
+      }
+    }
+  }
+]

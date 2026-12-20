@@ -7,10 +7,12 @@ dependencies = []
 [dependency-groups]
 dev = [
     "astroid>=4.4,<5",
+    "jsonschema>=4.26,<5",
     "mypy>=2.5,<3",
     "pylint>=4.2,<5",
     "pytest>=9,<10",
     "ruff>=0.15,<1",
+    "types-jsonschema>=4.26,<5",
 ]
 
 [tool.uv]
