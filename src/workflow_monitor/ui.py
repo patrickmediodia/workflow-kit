@@ -8,6 +8,8 @@ from typing import cast
 from rich import text
 from textual import app
 from textual import containers
+from textual import events
+from textual import geometry
 from textual import message
 from textual import widgets
 
@@ -16,20 +18,26 @@ from workflow_monitor import state
 
 AGE_REFRESH_SECONDS = 1.0
 AGE_BUCKET_SECONDS = 5
-ID_COLUMN_WIDTH = 32
-OWNER_COLUMN_WIDTH = 32
+WIDE_TERMINAL_WIDTH = 118
+COMPACT_TERMINAL_HEIGHT = 20  # Room for 17 pane rows and wrapped help.
+MIN_TABLE_WIDTH = 80
+MAX_TABLE_WIDTH = 106
+MAX_RUN_COLUMN_WIDTH = 48
+TABLE_FRAME_WIDTH = 3  # Two border cells and a scrollbar.
+DETAIL_FRAME_WIDTH = 5  # Borders, padding and a scrollbar.
+CELL_PADDING_WIDTH = 2
 HANDOFF_COLUMN_WIDTH = 14
 RUN_COLUMNS = ("Run", "Planned", "Running", "Blocked", "Done")
 TASK_COLUMNS = ("Task", "Progress", "Owner", "Handoff")
 PROGRESS_STYLES = {
     state.Progress.PLANNED: "bold dim",
     state.Progress.RUNNING: "bold cyan",
-    state.Progress.BLOCKED: "bold red",
+    state.Progress.BLOCKED: "bold #ff667f",
     state.Progress.DONE: "bold green",
 }
 HANDOFF_STYLES = {
     state.Handoff.COMPLETED: "bold green",
-    state.Handoff.BLOCKED: "bold red",
+    state.Handoff.BLOCKED: "bold #ff667f",
     state.Handoff.NEEDS_DECISION: "bold yellow",
 }
 
@@ -73,32 +81,41 @@ def _empty_details() -> text.Text:
     )
 
 
-def _details(run_id: str, task: monitor.TaskSnapshot, *, age: str) -> text.Text:
+def _metadata_line(width: int, *fields: text.Text) -> text.Text:
+    """Keep related fields together when they fit, otherwise wrap by field."""
+    separator = text.Text("  │  ", style="dim")
+    joined = separator.join(fields)
+    if joined.cell_len <= width:
+        return joined
+    return text.Text("\n").join(fields)
+
+
+def _details(
+    run_id: str, task: monitor.TaskSnapshot, *, age: str, width: int
+) -> text.Text:
     report = task.report
     updated = f"{age} ({report.updated_at})" if report else "Unknown"
     event = report.event.value if report else "Unknown"
     handoff = report.handoff if report else None
-    separator = text.Text.assemble(("  │  ", "dim"))
-    identity = separator.join(
-        (
-            _field("Task", task.task_id, style="bold"),
-            _field(
-                "Progress", task.progress, style=PROGRESS_STYLES[task.progress]
-            ),
-        )
+    identity = _metadata_line(
+        width,
+        _field("Task", task.task_id, style="bold"),
+        _field("Progress", task.progress, style=PROGRESS_STYLES[task.progress]),
     )
-    assignment = separator.join(
-        (_field("Run", run_id), _field("Attempt", task.assignment_id))
+    assignment = _metadata_line(
+        width, _field("Run", run_id), _field("Attempt", task.assignment_id)
     )
-    metadata = separator.join(
-        (
-            _field("Owner", task.owner or "Unknown"),
-            _field("Latest event", event),
-        )
+    metadata = _metadata_line(
+        width,
+        _field("Owner", task.owner or "Unknown"),
+        _field("Latest event", event),
     )
-    gates = separator.join(
-        _field(label, "unknown", style="dim")
-        for label in ("Acceptance", "Review", "Human approval")
+    gates = _metadata_line(
+        width,
+        *(
+            _field(label, "unknown", style="dim")
+            for label in ("Acceptance", "Review", "Human approval")
+        ),
     )
     return text.Text("\n").join(
         (
@@ -139,7 +156,7 @@ def _navigation_hint() -> text.Text:
 
 def _run_cells(run: monitor.RunSnapshot) -> tuple[text.Text, ...]:
     return tuple(
-        text.Text(str(value))
+        text.Text(str(value), overflow="ellipsis")
         for value in (
             run.run_id,
             run.counts.planned,
@@ -153,7 +170,7 @@ def _run_cells(run: monitor.RunSnapshot) -> tuple[text.Text, ...]:
 def _task_cells(task: monitor.TaskSnapshot) -> tuple[text.Text, ...]:
     handoff = task.report.handoff if task.report else None
     return tuple(
-        text.Text(str(value))
+        text.Text(str(value), overflow="ellipsis")
         for value in (
             task.task_id,
             task.progress,
@@ -161,6 +178,19 @@ def _task_cells(task: monitor.TaskSnapshot) -> tuple[text.Text, ...]:
             handoff or "Unknown",
         )
     )
+
+
+class _SelectionTable(widgets.DataTable[text.Text]):
+    """Keep the highlighted row visible when the table viewport changes."""
+
+    _viewport_size: geometry.Size | None = None
+
+    def on_resize(self, event: events.Resize) -> None:
+        """Scroll after Textual has updated the table's own dimensions."""
+        previous = self._viewport_size
+        self._viewport_size = event.size
+        if previous is not None and previous != event.size and self.row_count:
+            self.call_after_refresh(self.move_cursor)
 
 
 class MonitorUpdate(message.Message):
@@ -178,6 +208,18 @@ class MonitorApp(app.App[None]):
     TITLE = "Workflow monitor"
     CSS = """
     Screen { layout: vertical; }
+    #workspace { height: 1fr; layout: vertical; }
+    #tables { height: 3fr; width: 100%; min-height: 11; }
+    #workspace.wide { layout: horizontal; }
+    #workspace.wide #tables { height: 100%; min-height: 0; }
+    #workspace.compact #tables { min-height: 8; }
+    #workspace.compact #run-table { height: 4; }
+    #workspace.compact #detail-pane { min-height: 4; }
+    /* Keep a visible data row in short tables. Arrow keys still pan. */
+    #workspace.compact #run-table, #workspace.compact #task-table {
+        scrollbar-size-horizontal: 0;
+    }
+    #workspace.wide #detail-pane { height: 100%; width: 1fr; }
     #run-table { height: 7; border: solid $surface-lighten-2; }
     #task-table {
         height: 2fr;
@@ -185,12 +227,15 @@ class MonitorApp(app.App[None]):
         border: solid $surface-lighten-2;
     }
     #detail-pane {
-        height: 3fr;
+        height: 2fr;
         min-height: 6;
         border: solid $surface-lighten-2;
         padding: 0 1;
     }
-    #run-table, #task-table, #detail-pane { border-title-color: $text-muted; }
+    #run-table, #task-table, #detail-pane {
+        border-title-color: $text-muted;
+        scrollbar-size-vertical: 1;
+    }
     #run-table:focus, #task-table:focus, #detail-pane:focus {
         border: solid $accent;
         border-title-color: $accent;
@@ -214,15 +259,21 @@ class MonitorApp(app.App[None]):
         self._selected_run: str | None = None
         self._selected_task: str | None = None
         self._detail_selection: (
-            tuple[str | None, monitor.TaskSnapshot | None, str] | None
+            tuple[str | None, monitor.TaskSnapshot | None, str, int] | None
         ) = None
+        self._table_width = 0
+        self._detail_width = 0
 
     def compose(self) -> app.ComposeResult:
         """Create the run, task and detail views."""
-        yield widgets.DataTable[text.Text](id="run-table", cursor_type="row")
-        yield widgets.DataTable[text.Text](id="task-table", cursor_type="row")
-        with containers.VerticalScroll(id="detail-pane"):
-            yield widgets.Static(_empty_details(), id="details", markup=False)
+        with containers.Container(id="workspace"):
+            with containers.Vertical(id="tables"):
+                yield _SelectionTable(id="run-table", cursor_type="row")
+                yield _SelectionTable(id="task-table", cursor_type="row")
+            with containers.VerticalScroll(id="detail-pane"):
+                yield widgets.Static(
+                    _empty_details(), id="details", markup=False
+                )
         yield widgets.Static(_navigation_hint(), id="navigation", markup=False)
 
     @property
@@ -243,23 +294,7 @@ class MonitorApp(app.App[None]):
 
     def on_mount(self) -> None:
         """Start the background reader after mounting the read-only view."""
-        for column in RUN_COLUMNS:
-            self.run_table.add_column(
-                column,
-                key=column,
-                width=ID_COLUMN_WIDTH if column == "Run" else None,
-            )
-        widths = {
-            "Task": ID_COLUMN_WIDTH,
-            "Owner": OWNER_COLUMN_WIDTH,
-            "Handoff": HANDOFF_COLUMN_WIDTH,
-        }
-        for column in TASK_COLUMNS:
-            self.task_table.add_column(
-                column,
-                key=column,
-                width=widths.get(column),
-            )
+        self._layout(self.size)
         self.run_table.border_title = "Runs"
         self.task_table.border_title = "Tasks"
         pane = self.query_one("#detail-pane", containers.VerticalScroll)
@@ -267,6 +302,80 @@ class MonitorApp(app.App[None]):
         self.run_table.focus()
         self.set_interval(AGE_REFRESH_SECONDS, self._refresh_details)
         self._reader.start()
+
+    def on_resize(self, event: events.Resize) -> None:
+        """Reflow the workspace without changing keyboard focus or selection."""
+        if self._table_width:
+            self._layout(event.size)
+
+    def _layout(self, size: geometry.Size) -> None:
+        width, height = size
+        wide = width >= WIDE_TERMINAL_WIDTH
+        table_width = (
+            min(MAX_TABLE_WIDTH, max(MIN_TABLE_WIDTH, width * 3 // 5))
+            if wide
+            else width
+        )
+        pane = self.query_one("#detail-pane", containers.VerticalScroll)
+        scroll_y = pane.scroll_offset.y
+        workspace = self.query_one("#workspace")
+        workspace.set_class(wide, "wide")
+        workspace.set_class(
+            not wide and height < COMPACT_TERMINAL_HEIGHT, "compact"
+        )
+        tables = self.query_one("#tables")
+        tables.styles.width = table_width if wide else "100%"
+        self._detail_width = max(
+            1, (width - table_width if wide else width) - DETAIL_FRAME_WIDTH
+        )
+        if table_width != self._table_width:
+            self._table_width = table_width
+            self._resize_tables()
+        self._refresh_details()
+        # During a reflow the scrollable content can briefly be shorter.
+        # Restore the reader's offset after the new dimensions settle.
+        pane.call_after_refresh(pane.scroll_to, y=scroll_y, animate=False)
+
+    def _resize_tables(self) -> None:
+        # Keep enough width for the count/progress labels and handoff outcomes.
+        # Split the remaining task width between the identifier and the owner.
+        width = max(MIN_TABLE_WIDTH, self._table_width) - TABLE_FRAME_WIDTH
+        run_width = width - len(RUN_COLUMNS) * CELL_PADDING_WIDTH
+        count_widths = [len(column) for column in RUN_COLUMNS[1:]]
+        task_width = width - len(TASK_COLUMNS) * CELL_PADDING_WIDTH
+        flexible_width = task_width - len("Progress") - HANDOFF_COLUMN_WIDTH
+        task_id_width = flexible_width // 2
+        layouts = (
+            (
+                self.run_table,
+                RUN_COLUMNS,
+                (
+                    min(MAX_RUN_COLUMN_WIDTH, run_width - sum(count_widths)),
+                    *count_widths,
+                ),
+            ),
+            (
+                self.task_table,
+                TASK_COLUMNS,
+                (
+                    task_id_width,
+                    len("Progress"),
+                    flexible_width - task_id_width,
+                    HANDOFF_COLUMN_WIDTH,
+                ),
+            ),
+        )
+        for table, labels, widths in layouts:
+            offset = table.scroll_offset
+            with table.prevent(widgets.DataTable.RowHighlighted):
+                table.clear(columns=True)
+                for label, column_width in zip(labels, widths, strict=True):
+                    table.add_column(label, key=label, width=column_width)
+                if table is self.run_table:
+                    self._replace_run_rows()
+                else:
+                    self._replace_task_rows(tuple(self._tasks.values()))
+            table.scroll_to(x=offset.x, y=offset.y, animate=False)
 
     def on_unmount(self) -> None:
         """Request shutdown of filesystem watching."""
@@ -369,13 +478,15 @@ class MonitorApp(app.App[None]):
         age = (
             _age(task.report.updated_at) if task and task.report else "Unknown"
         )
-        selection = (self._selected_run, task, age)
+        selection = (self._selected_run, task, age, self._detail_width)
         previous = self._detail_selection
         if previous == selection:
             return
         self._detail_selection = selection
         detail = (
-            _details(self._selected_run, task, age=age)
+            _details(
+                self._selected_run, task, age=age, width=self._detail_width
+            )
             if task and self._selected_run is not None
             else _empty_details()
         )

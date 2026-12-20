@@ -349,9 +349,11 @@ class Observation:
 
     def _selected_task_matches(self, report: state.Report) -> bool:
         expected = (
-            f"Task: {report.task_id}  │  Progress: {report.progress}",
+            f"Task: {report.task_id}",
+            f"Progress: {report.progress}",
             f"Attempt: {report.assignment_id}",
-            f"Owner: worker  │  Latest event: {report.event}",
+            "Owner: worker",
+            f"Latest event: {report.event}",
             f"Handoff: {report.handoff or 'Unknown'}",
         )
         return all(

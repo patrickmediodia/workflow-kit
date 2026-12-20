@@ -234,7 +234,7 @@ def test_navigation_help_and_scroll(tmp_path: pathlib.Path) -> None:
                 for span in details.spans
             }
             assert styles["task-one"] == "bold"
-            assert styles["blocked"] == "bold red"
+            assert styles["blocked"] == "bold #ff667f"
             assert styles["Needs decision"] == "bold yellow"
             assert "  • Evidence entry one\n  • Evidence entry two [bold]" in (
                 details.plain
@@ -403,3 +403,125 @@ def test_age_buckets() -> None:
     ):
         timestamp = (now - datetime.timedelta(seconds=seconds)).isoformat()
         assert ui._age(timestamp) == expected
+
+
+def test_responsive_layout_and_resize(tmp_path: pathlib.Path) -> None:
+    """Reflow the workspace at runtime with the same selection and focus."""
+    store = storage.StateStore(tmp_path)
+    tasks = tuple(
+        state.Assignment(
+            f"verify-results-{index:02}",
+            f"attempt-{index:02}",
+            1,
+            "verification-worker",
+        )
+        for index in range(60)
+    )
+    store.write_manifest(state.Manifest("demo-report-recovery", 1, tasks))
+    report = state.Report(
+        run_id="demo-report-recovery",
+        task_id=tasks[-1].task_id,
+        assignment_id=tasks[-1].assignment_id,
+        revision=1,
+        sequence=1,
+        progress=state.Progress.BLOCKED,
+        event=state.Event.HANDOFF,
+        updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        evidence=tuple(
+            f"Evidence {index:02} from independent verification"
+            for index in range(50)
+        ),
+        next_steps=("Resume after reviewing the long evidence list",),
+        blockers=("Waiting for approval",),
+        handoff=state.Handoff.NEEDS_DECISION,
+    )
+    store.write_report(report)
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            for _ in range(30):
+                if app.task_table.row_count == len(tasks):
+                    break
+                await pilot.pause(0.1)
+            assert app.task_table.row_count == len(tasks)
+            pane = app.query_one("#detail-pane", containers.VerticalScroll)
+            navigation = app.query_one("#navigation", widgets.Static)
+
+            for width, height in ((120, 40), (150, 36), (200, 42), (240, 42)):
+                await pilot.resize_terminal(width, height)
+                await pilot.pause(0.1)
+                assert app.run_table.region.y == pane.region.y
+                assert app.run_table.region.bottom == app.task_table.region.y
+                assert app.run_table.region.right == pane.region.x
+                assert app.task_table.region.right == pane.region.x
+                assert app.task_table.region.bottom == pane.region.bottom
+                assert pane.region.bottom == navigation.region.y
+                assert navigation.region.bottom == height
+                assert app.run_table.max_scroll_x == 0
+                assert app.task_table.max_scroll_x == 0
+
+            await pilot.press("enter", "ctrl+end", "enter")
+            assert app.focused is pane
+            assert app.task_table.cursor_row == len(tasks) - 1
+            assert f"Task: {report.task_id}" in _detail_text(app)
+            await pilot.press("pagedown")
+            await pilot.pause(0.3)
+            assert pane.scroll_offset.y > 0
+
+            for width, height in (
+                (200, 42),
+                (200, 24),
+                (200, 42),
+                (117, 24),
+                (118, 40),
+                (80, 40),
+                (80, 24),
+                (80, 18),
+                (80, 15),
+                (42, 15),
+                (42, 24),
+                (200, 42),
+            ):
+                await pilot.resize_terminal(width, height)
+                await pilot.pause(0.1)
+                assert navigation.region.bottom == height
+                table = app.task_table
+                assert table.cursor_row == len(tasks) - 1
+                first_visible = table.scroll_offset.y
+                visible_rows = (
+                    table.scrollable_content_region.height - table.header_height
+                )
+                assert (
+                    first_visible
+                    <= table.cursor_row
+                    < (first_visible + visible_rows)
+                )
+                assert report.task_id in app.export_screenshot()
+                assert app.focused is pane
+                assert pane.scroll_offset.y > 0
+                assert f"Task: {report.task_id}" in _detail_text(app)
+                if width < ui.WIDE_TERMINAL_WIDTH:
+                    assert app.run_table.region.bottom == table.region.y
+                    assert pane.region.y == table.region.bottom
+                    assert pane.region.width == width
+                    assert pane.region.bottom == navigation.region.y
+                    if (width, height) == (42, 15):
+                        await pilot.press("shift+tab", "right")
+                        await pilot.pause(0.3)
+                        assert table.scroll_offset.x > 0
+                        await pilot.press("left", "tab")
+                        await pilot.pause(0.3)
+                        assert app.focused is pane
+                else:
+                    assert pane.region.x == app.task_table.region.right
+                    assert pane.region.y == app.run_table.region.y
+
+            await pilot.press("end")
+            await pilot.pause(0.3)
+            assert "Evidence&#160;49" in app.export_screenshot()
+            await pilot.press("shift+tab", "up")
+            assert app.task_table.cursor_row == len(tasks) - 2
+            assert pane.scroll_offset.y == 0
+
+    asyncio.run(inspect())

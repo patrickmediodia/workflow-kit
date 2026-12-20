@@ -32,6 +32,14 @@ Down or Page Up and Page Down to scroll details, Left and Right to pan wide
 tables, Tab or Shift-Tab to cycle focus, and Ctrl+Q to exit. Ctrl+C displays a
 quit hint. The navigation bar stays visible, and an accented border identifies
 the pane with keyboard focus.
+
+On terminals at least 118 columns wide, the run and task tables share the
+left side, and the selected task's scrollable details fill the right side.
+On narrower terminals, all three panes stack vertically. Resizing reflows
+the layout and retains the selected run and task. Table columns adapt to
+the available width, with longer identifiers and owners visible in the
+task details.
+
 The viewer shows each run's planned, running, blocked and done counts. Task
 details highlight the task identity, progress and latest handoff, with compact
 owner, assignment, last update and event fields. Blockers, next steps and
