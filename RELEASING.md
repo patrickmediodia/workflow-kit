@@ -5,18 +5,33 @@ Obtain explicit human approval before tagging or publishing.
 ## Development checks
 
 Install [uv](https://docs.astral.sh/uv/) and run the locked checks from the
-repository root. The project selects Python 3.14.x and uses Ruff, strict mypy
-and the standard-library unittest suite. Git is required by the tests.
+repository root. The [contributor workflow](.github/workflows/checks.yml)
+runs the same checks on pull requests and pushes to `main`, using uv 0.13.6
+and Python 3.14.x. Git is required by the tests.
 
 ```sh
+uv lock --check
+uv sync --locked --python 3.14
 uv run --locked ruff format --check .
 uv run --locked ruff check .
+uv run --locked ruff check --config lint.preview=true --select PLR1702 .
 uv run --locked mypy
-uv run --locked python -m unittest discover -s tests
+uv run --locked python -m pylint scripts tests tools
+uv run --locked python -m pytest
 ```
 
-Resolve all failures before handoff. Adopters and users of the release scripts
-can run the commands directly with Python 3.14.x, without development tools.
+Ruff checks formatting, lint and nested code complexity. Strict mypy checks
+types, and Pylint's configured
+[`direct-symbol-import` rule](tools/check_imports.py) (C9001) flags absolute
+`from` imports of uniquely resolved nonmodule symbols outside its exemptions.
+Review aliases, exceptions and uncertain imports manually as required by the
+[Python coding conventions](AGENTS.md#python-coding-conventions).
+Pytest runs the existing unittest tests and the Pylint CLI tests.
+
+Resolve all failures before handoff. These tools are development dependencies.
+Run the adoption and release scripts directly with Python 3.14.x, without
+development tools. Candidate and tag verification use the standard-library
+unittest suite.
 
 ## Check the candidate
 
@@ -78,8 +93,9 @@ skips deletions. It requires a full version tag of the form
 lightweight or annotated tag resolves to the event commit and that the commit
 is reachable from fetched `origin/main` before executing project code.
 
-After verifying provenance, the workflow selects Python 3.14.x, runs the tests,
-builds and verifies a temporary candidate, then downloads both the tag and
+After verifying provenance, the workflow selects Python 3.14.x, runs
+standard-library unittest discovery from `tests/`, builds and verifies a
+temporary candidate, then downloads both the tag and
 full-SHA GitHub source ZIPs and checks each against the event commit. It
 requires exact relative file paths and bytes, allows
 different enclosing directory names and ZIP encoding, and validates any

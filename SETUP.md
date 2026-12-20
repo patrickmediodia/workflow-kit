@@ -74,6 +74,7 @@ release, use its own approved file list.
 ```text
 .github/ISSUE_TEMPLATE/task.md
 .github/pull_request_template.md
+.github/workflows/checks.yml
 .github/workflows/release.yml
 AGENTS.md
 LICENSE
@@ -98,6 +99,10 @@ templates/review.md
 tests/test_init.py
 tests/test_package.py
 tests/test_release.py
+tools/__init__.py
+tools/check_imports.py
+tools/tests/__init__.py
+tools/tests/test_imports.py
 uv.lock
 ```
 
@@ -152,7 +157,8 @@ Create the project directory if needed and initialize Git if desired.
   and [review](templates/review.md) templates at their original paths.
 - For GitHub, add the [issue](.github/ISSUE_TEMPLATE/task.md) and
   [pull request](.github/pull_request_template.md) templates on your project's
-  default branch. Leave the kit's release workflow in the source kit.
+  default branch. Leave the kit's contributor and release workflows in the
+  source kit. Use your project's configured checks.
 
 ## Review adoption
 

@@ -1,0 +1,53 @@
+name: Contributor checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv and select Python 3.14
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.6'
+          python-version: '3.14'
+          enable-cache: false
+
+      - name: Verify lockfile and install dependencies
+        run: |
+          uv lock --check
+          uv sync --locked --python 3.14
+
+      - name: Check formatting
+        run: uv run --locked ruff format --check .
+
+      - name: Lint
+        run: uv run --locked ruff check .
+
+      - name: Check nested blocks
+        run: uv run --locked ruff check --config lint.preview=true --select PLR1702 .
+
+      - name: Check types
+        run: uv run --locked mypy
+
+      - name: Check imports
+        run: uv run --locked python -m pylint scripts tests tools
+
+      - name: Run tests
+        run: uv run --locked python -m pytest
