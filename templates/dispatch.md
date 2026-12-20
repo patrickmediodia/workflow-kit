@@ -29,6 +29,8 @@ human decisions. Reviewers produce their assessments independently. -->
 
 ## Live reporting (when adopted)
 
+- Reporting guide (`docs/monitor.md` in the approved Workflow Kit checkout or
+  verified extracted archive):
 - State root:
 - Run ID, task ID, assignment ID and assignment revision:
 - Last saved sequence (0 for a new attempt):
@@ -41,8 +43,8 @@ closed. Include full evidence, next steps, blockers and latest handoff in each
 snapshot. Confirm each save. A read-only worker supplies these updates to the
 host proxy for publishing; require a report identity and sequence in the reply.
 If a save fails or a report is missing, report the blocker and keep acceptance
-pending until the matching report and its evidence are verified. See
-../docs/monitor.md. Apply the same instructions to direct dispatch. -->
+pending until the matching report and its evidence are verified. Supply the
+guide location and apply the same instructions to direct dispatch. -->
 
 ## Completion criteria
 

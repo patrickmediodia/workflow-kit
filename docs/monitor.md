@@ -7,7 +7,10 @@ gates. A worker or its host proxy publishes progress only for its assignment.
 
 ## Setup and use
 
-Install uv and Python 3.14. From the Workflow Kit checkout:
+Install uv and Python 3.14. When adopting the guidance in another project,
+keep the approved Workflow Kit checkout or verified extracted archive outside
+that project. Record the location of its `docs/monitor.md` and provide it to
+reporters. From that checkout or archive:
 
 ```sh
 uv python install 3.14
@@ -174,12 +177,12 @@ failures before claiming a saved report.
 ## Dispatch and reporting example
 
 Both direct and [template-based dispatch](../templates/dispatch.md) carry the
-same reporting obligations. The orchestrator sends the root and exact
-run/task/attempt identities and revision, initial or last saved sequence, and
-the reporting method. Require start before beginning, progress after meaningful
-updates, block as soon as a blocker arises, resume on its resolution, handoff
-before returning and early-exit for interrupted work. These obligations hold
-with the viewer closed.
+same reporting obligations. The orchestrator sends the reporting guide location,
+the root and exact run/task/attempt identities and revision, initial or last
+saved sequence, and the reporting method. Require start before beginning,
+progress after meaningful updates, block as soon as a blocker arises, resume on
+its resolution, handoff before returning and early-exit for interrupted work.
+These obligations hold with the viewer closed.
 
 A worker having permission to write publishes its own reports. A read-only
 worker sends the complete proposed JSON payload after every applicable event
@@ -289,6 +292,14 @@ mismatched report, failed save or missing evidence keeps acceptance pending.
 
 - Restart the viewer at the same root. Reporting can continue without the
   viewer. A startup scan reconstructs the view of valid current reports.
+- If the authoritative manifest is lost, keep acceptance pending while the
+  orchestrator recovers it. Restore the latest known run revision with all
+  planned tasks and current assignments, preserving retirement markers and
+  report freshness metadata. Increment the revision for subsequent updates.
+  Without the manifest, the publisher cannot check its previous revision. A
+  regressed replacement may be rejected by an existing viewer but accepted
+  at startup. If the latest manifest history cannot be verified, start a new
+  run ID and carry forward the outstanding tasks and evidence for verification.
 - If an update is absent, wait for periodic reconciliation, request a rescan
   (SIGUSR1), or inspect with `--once`. Inspect the source manifest and report
   identity, revision and sequence, access permissions and CLI save result.

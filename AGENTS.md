@@ -18,10 +18,12 @@ current evidence and outstanding items.
 
 ## Live reporting
 
-When adopting the [local reporting contract](docs/monitor.md), the orchestrator
-publishes the run manifest with every planned task and current assignment before
-dispatch. Keep existing tasks in manifest updates and use a fresh assignment ID
-and increased revision for retries. Only the orchestrator assigns work.
+When adopting local reporting, follow `docs/monitor.md` in the approved
+Workflow Kit checkout or verified extracted archive. Record the guide location
+for the adopting project and give it to reporters. The orchestrator publishes
+the run manifest with every planned task and current assignment before dispatch.
+Keep existing tasks in manifest updates and use a fresh assignment ID and
+increased revision for retries. Only the orchestrator assigns work.
 
 For both direct dispatch and `templates/dispatch.md`, give the worker the state
 root, run ID, task ID, assignment ID, assignment revision and saved sequence.
