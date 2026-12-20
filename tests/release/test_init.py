@@ -1,0 +1,497 @@
+"""Exercise the offline init command against extracted source trees."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator, Sequence
+import contextlib
+import io
+import os
+import pathlib
+import runpy
+import shutil
+import subprocess
+import sys
+import tempfile
+from typing import BinaryIO, Literal, cast
+import unittest
+from unittest import mock
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+BASE = {"AGENTS.md": "AGENTS.md", "LICENSE.workflow-kit": "LICENSE"}
+TEMPLATES = {
+    "templates/dispatch.md": "templates/dispatch.md",
+    "templates/handoff.md": "templates/handoff.md",
+    "templates/review.md": "templates/review.md",
+}
+GITHUB = {
+    ".github/ISSUE_TEMPLATE/task.md": ".github/ISSUE_TEMPLATE/task.md",
+    ".github/pull_request_template.md": ".github/pull_request_template.md",
+}
+
+
+class InitTest(unittest.TestCase):
+    """Isolate each scenario from the checkout and other projects."""
+
+    def setUp(self) -> None:
+        """Copy the selected kit files into a temporary extracted tree."""
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = pathlib.Path(temp.name).resolve()
+        self.kit = self.root / "renamed extracted kit"
+        for relative in [
+            *BASE.values(),
+            *TEMPLATES.values(),
+            *GITHUB.values(),
+            "scripts/init.py",
+        ]:
+            destination = self.kit / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / relative, destination)
+        # Even when the source contains a workflow, it is never selected.
+        workflow = self.kit / ".github/workflows/release.yml"
+        workflow.parent.mkdir()
+        workflow.write_text("name: release", encoding="utf-8")
+        self.project = self.root / "new project"
+
+    def run_init(
+        self, *flags: str, project: pathlib.Path | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        """Run the extracted script with no Git or Python tools on PATH."""
+        return subprocess.run(
+            [
+                sys.executable,
+                str(self.kit / "scripts/init.py"),
+                str(self.project if project is None else project),
+                *flags,
+            ],
+            cwd=self.root,
+            env={**os.environ, "PATH": ""},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def assert_selection(self, expected: dict[str, str]) -> None:
+        """Check the entire project file set and each file's bytes."""
+        actual = {
+            path.relative_to(self.project).as_posix()
+            for path in self.project.rglob("*")
+            if path.is_file()
+        }
+        self.assertEqual(actual, set(expected))
+        for destination, source in expected.items():
+            self.assertEqual(
+                (self.project / destination).read_bytes(),
+                (self.kit / source).read_bytes(),
+            )
+
+    def test_preview_then_default_apply_and_repeat(self) -> None:
+        """Preview writes nothing; repeat application skips identical files."""
+        before = set(self.root.rglob("*"))
+        preview = self.run_init()
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        for path in BASE:
+            self.assertIn(f"Add: {self.project / path}", preview.stdout)
+        self.assertEqual(set(self.root.rglob("*")), before)
+
+        applied = self.run_init("--apply", project=pathlib.Path("new project"))
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        self.assert_selection(BASE)
+        metadata = {
+            path: path.stat().st_mtime_ns for path in self.project.iterdir()
+        }
+        repeated = self.run_init("--apply")
+        self.assertEqual(repeated.returncode, 0, repeated.stderr)
+        for path in BASE:
+            self.assertIn(f"Identical: {self.project / path}", repeated.stdout)
+        self.assertEqual(
+            {path: path.stat().st_mtime_ns for path in self.project.iterdir()},
+            metadata,
+        )
+        self.assert_selection(BASE)
+        self.assertFalse((self.kit / "scripts/__pycache__").exists())
+
+    def test_optional_flags(self) -> None:
+        """Each flag selects its own templates and no other files."""
+        cases = (
+            (("--templates",), {**BASE, **TEMPLATES}),
+            (("--github",), {**BASE, **GITHUB}),
+            (("--templates", "--github"), {**BASE, **TEMPLATES, **GITHUB}),
+        )
+        for index, (flags, expected) in enumerate(cases):
+            with self.subTest(flags=flags):
+                self.project = self.root / f"project {index}"
+                preview = self.run_init(*flags)
+                self.assertEqual(preview.returncode, 0, preview.stderr)
+                self.assertFalse(self.project.exists())
+                for destination, source in expected.items():
+                    self.assertIn(
+                        f"{self.project / destination} <- {self.kit / source}",
+                        preview.stdout,
+                    )
+                result = self.run_init(*flags, "--apply")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assert_selection(expected)
+
+    def test_multiple_conflicts_block_all_additions(self) -> None:
+        """Existing custom files block preview and apply, even after merging."""
+        self.project.mkdir()
+        custom = {
+            "AGENTS.md": b"Existing guidance",
+            "LICENSE.workflow-kit": b"Existing notice",
+            "templates/handoff.md": b"Local handoff",
+        }
+        for name, contents in custom.items():
+            path = self.project / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(contents)
+        existing_license = self.project / "LICENSE"
+        existing_license.write_bytes(b"Project license")
+        identical = self.project / "templates/dispatch.md"
+        shutil.copyfile(self.kit / "templates/dispatch.md", identical)
+        before = set(self.project.rglob("*"))
+        for flags in ((), ("--apply",)):
+            result = self.run_init("--templates", "--github", *flags)
+            self.assertNotEqual(result.returncode, 0)
+            for name in custom:
+                source = {**BASE, **TEMPLATES}[name]
+                self.assertIn(
+                    f"Conflict: {self.project / name} <- {self.kit / source}",
+                    result.stdout,
+                )
+            self.assertIn(f"Identical: {identical}", result.stdout)
+            self.assertIn("manually", result.stderr)
+            self.assertIn("docs/SETUP.md", result.stderr)
+            self.assertEqual(set(self.project.rglob("*")), before)
+            for name, contents in custom.items():
+                self.assertEqual((self.project / name).read_bytes(), contents)
+            self.assertEqual(existing_license.read_bytes(), b"Project license")
+        merged = self.project / "AGENTS.md"
+        merged.write_bytes(
+            custom["AGENTS.md"] + (self.kit / "AGENTS.md").read_bytes()
+        )
+        result = self.run_init("--apply")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"Conflict: {merged}", result.stdout)
+
+    def test_existing_unselected_files_are_preserved(self) -> None:
+        """Custom project files outside the selected paths remain untouched."""
+        self.project.mkdir()
+        (self.project / "LICENSE").write_bytes(b"Project license")
+        (self.project / "other.txt").write_bytes(b"Other")
+        shutil.copyfile(self.kit / "AGENTS.md", self.project / "AGENTS.md")
+        result = self.run_init("--apply")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"Identical: {self.project / 'AGENTS.md'}", result.stdout)
+        self.assertEqual(
+            (self.project / "LICENSE").read_bytes(), b"Project license"
+        )
+        self.assertEqual((self.project / "other.txt").read_bytes(), b"Other")
+        for destination, source in BASE.items():
+            self.assertEqual(
+                (self.project / destination).read_bytes(),
+                (self.kit / source).read_bytes(),
+            )
+
+    def test_missing_sources_prevent_creation(self) -> None:
+        """Require all selected sources even for identical destinations."""
+        license_bytes = (self.kit / "LICENSE").read_bytes()
+        (self.kit / "templates/review.md").unlink()
+        (self.kit / "LICENSE").unlink()
+        for flags in ((), ("--apply",)):
+            result = self.run_init("--templates", *flags)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Missing kit source", result.stderr)
+            self.assertIn(str(self.kit / "templates/review.md"), result.stderr)
+            self.assertIn(str(self.kit / "LICENSE"), result.stderr)
+            self.assertFalse(self.project.exists())
+
+        self.project.mkdir()
+        (self.project / "LICENSE.workflow-kit").write_bytes(license_bytes)
+        result = self.run_init("--apply")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Missing kit source", result.stderr)
+        self.assertFalse((self.project / "AGENTS.md").exists())
+
+    def test_invalid_source_type(self) -> None:
+        """A selected directory is not a valid source file."""
+        source = self.kit / "AGENTS.md"
+        source.unlink()
+        source.mkdir()
+        result = self.run_init("--apply")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Expected a regular file", result.stderr)
+        self.assertFalse(self.project.exists())
+
+    def test_conflicting_destination_types(self) -> None:
+        """Reject a file in a directory position and a directory file target."""
+        self.project.mkdir()
+        (self.project / "templates").write_bytes(b"File")
+        (self.project / "AGENTS.md").mkdir()
+        result = self.run_init("--templates", "--apply")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Expected a directory", result.stderr)
+        self.assertIn("Expected a regular file", result.stderr)
+        self.assertFalse((self.project / "LICENSE.workflow-kit").exists())
+
+    def test_invalid_project_parent(self) -> None:
+        """A project path cannot descend through an existing regular file."""
+        self.project.write_bytes(b"File")
+        result = self.run_init("--apply", project=self.project / "child")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Expected a directory", result.stderr)
+        self.assertEqual(self.project.read_bytes(), b"File")
+
+    def make_symlink(
+        self, path: pathlib.Path, target: pathlib.Path, *, directory: bool
+    ) -> None:
+        """Create links where the platform permits unprivileged symlinks."""
+        try:
+            path.symlink_to(target, target_is_directory=directory)
+        except (NotImplementedError, OSError) as error:
+            self.skipTest(f"Symlinks unavailable: {error}")
+
+    def test_source_symlink_and_linked_directory(self) -> None:
+        """Reject selected symlinks in leaf and directory components."""
+        source = self.kit / "AGENTS.md"
+        reference = self.root / "reference"
+        source.rename(reference)
+        self.make_symlink(source, reference, directory=False)
+        templates = self.kit / "templates"
+        external = self.root / "external templates"
+        templates.rename(external)
+        self.make_symlink(templates, external, directory=True)
+        result = self.run_init("--templates", "--apply")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"Symlink is not allowed: {source}", result.stderr)
+        self.assertIn(f"Symlink is not allowed: {templates}", result.stderr)
+        self.assertFalse(self.project.exists())
+
+    def test_destination_symlinks_including_dangling_links(self) -> None:
+        """Reject identical, dangling and directory links without writes."""
+        self.project.mkdir()
+        self.make_symlink(
+            self.project / "AGENTS.md", self.kit / "AGENTS.md", directory=False
+        )
+        dangling = self.root / "absent target"
+        self.make_symlink(
+            self.project / "LICENSE.workflow-kit", dangling, directory=False
+        )
+        outside = self.root / "outside"
+        outside.mkdir()
+        self.make_symlink(self.project / "templates", outside, directory=True)
+        before = set(self.root.rglob("*"))
+        for flags in ((), ("--apply",)):
+            result = self.run_init("--templates", "--github", *flags)
+            self.assertNotEqual(result.returncode, 0)
+            for name in ("AGENTS.md", "LICENSE.workflow-kit", "templates"):
+                self.assertIn(
+                    f"Symlink is not allowed: {self.project / name}",
+                    result.stderr,
+                )
+            self.assertEqual(set(self.root.rglob("*")), before)
+            self.assertFalse(dangling.exists())
+
+    def test_symlink_project_and_ancestor(self) -> None:
+        """Reject a linked project root and paths descending through links."""
+        outside = self.root / "outside"
+        outside.mkdir()
+        self.make_symlink(self.project, outside, directory=True)
+        for target in (
+            self.project,
+            self.project / "nested",
+            self.project / ".." / "other",
+        ):
+            with self.subTest(target=target):
+                result = self.run_init("--apply", project=target)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Symlink is not allowed", result.stderr)
+        self.assertEqual(list(outside.iterdir()), [])
+        self.assertFalse((self.root / "other").exists())
+
+    def test_inside_kit_targets(self) -> None:
+        """Reject the kit root and its existing or future descendants."""
+        before = set(self.kit.rglob("*"))
+        for target in (
+            self.kit,
+            self.kit / "new project",
+            self.kit / "scripts" / ".." / "new project",
+        ):
+            with self.subTest(target=target):
+                result = self.run_init("--apply", project=target)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("outside the kit", result.stderr)
+        self.assertEqual(set(self.kit.rglob("*")), before)
+
+    def test_selected_destination_inside_kit(self) -> None:
+        """Reject overlapping destinations when the kit has a template name."""
+        renamed = self.root / "templates"
+        self.kit.rename(renamed)
+        self.kit = renamed
+        result = self.run_init("--templates", "--apply", project=self.root)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("outside the kit", result.stderr)
+        self.assertFalse((self.root / "AGENTS.md").exists())
+        self.assertFalse((self.kit / "dispatch.md").exists())
+
+    def load_main(self) -> Callable[[Sequence[str]], int]:
+        """Load the extracted script for deterministic fault injection."""
+        return cast(
+            Callable[[Sequence[str]], int],
+            runpy.run_path(str(self.kit / "scripts/init.py"))["main"],
+        )
+
+    def test_preflight_lstat_error(self) -> None:
+        """Reject inaccessible selected paths before writing."""
+        main = self.load_main()
+        real_lstat = pathlib.Path.lstat
+        self.project.mkdir()
+        for failed in (
+            self.kit / "LICENSE",
+            self.project / "LICENSE.workflow-kit",
+        ):
+            with self.subTest(path=failed):
+
+                def failing_lstat(
+                    path: pathlib.Path, blocked: pathlib.Path = failed
+                ) -> os.stat_result:
+                    if path == blocked:
+                        raise PermissionError("Injected lstat failure")
+                    return real_lstat(path)
+
+                out, err = io.StringIO(), io.StringIO()
+                with (
+                    mock.patch.object(pathlib.Path, "lstat", failing_lstat),
+                    contextlib.redirect_stdout(out),
+                    contextlib.redirect_stderr(err),
+                ):
+                    result = main([str(self.project), "--apply"])
+                self.assertNotEqual(result, 0)
+                self.assertIn("Injected lstat failure", err.getvalue())
+                self.assertEqual(list(self.project.iterdir()), [])
+
+    def test_preflight_stat_error(self) -> None:
+        """An inaccessible path during the alias check blocks application."""
+        main = self.load_main()
+        real_stat = pathlib.Path.stat
+        self.project.mkdir()
+
+        def failing_stat(
+            path: pathlib.Path, *, follow_symlinks: bool = True
+        ) -> os.stat_result:
+            if path == self.project:
+                raise PermissionError("Injected stat failure")
+            return real_stat(path, follow_symlinks=follow_symlinks)
+
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            mock.patch.object(pathlib.Path, "stat", failing_stat),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+        ):
+            result = main([str(self.project), "--apply"])
+        self.assertNotEqual(result, 0)
+        self.assertIn("Injected stat failure", err.getvalue())
+        self.assertEqual(list(self.project.iterdir()), [])
+
+    def test_file_appearing_during_application(self) -> None:
+        """Exclusive creation preserves a file appearing after all checks."""
+        main = self.load_main()
+        real_open = pathlib.Path.open
+        raced = self.project / "LICENSE.workflow-kit"
+
+        def racing_open(
+            path: pathlib.Path, mode: Literal["rb", "xb"], buffering: int = -1
+        ) -> BinaryIO:
+            if path == raced and mode == "xb":
+                with real_open(path, "wb") as file:
+                    file.write(b"Concurrent addition")
+            return real_open(path, mode, buffering)
+
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            mock.patch.object(pathlib.Path, "open", racing_open),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+        ):
+            result = main([str(self.project), "--templates", "--apply"])
+        self.assertNotEqual(result, 0)
+        self.assertEqual(raced.read_bytes(), b"Concurrent addition")
+        self.assertIn(f"Added: {self.project / 'AGENTS.md'}", out.getvalue())
+        self.assertNotIn(f"Added: {raced}", out.getvalue())
+        self.assertIn("Application stopped", err.getvalue())
+        self.assertFalse((self.project / "templates").exists())
+
+    def test_partial_write_failure(self) -> None:
+        """Report a created file that may contain incomplete bytes."""
+        main = self.load_main()
+        real_open = pathlib.Path.open
+        failed = self.project / "LICENSE.workflow-kit"
+
+        @contextlib.contextmanager
+        def partial_file() -> Iterator[BinaryIO]:
+            with real_open(failed, "xb") as file:
+                real_write = file.write
+
+                def fail_write(contents: bytes) -> int:
+                    real_write(contents[:1])
+                    raise OSError("Injected partial write")
+
+                with mock.patch.object(file, "write", side_effect=fail_write):
+                    yield file
+
+        def partial_open(
+            path: pathlib.Path, mode: Literal["rb", "xb"], buffering: int = -1
+        ) -> contextlib.AbstractContextManager[BinaryIO]:
+            if path == failed and mode == "xb":
+                return partial_file()
+            return real_open(path, mode, buffering)
+
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            mock.patch.object(pathlib.Path, "open", partial_open),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+        ):
+            result = main([str(self.project), "--templates", "--apply"])
+        self.assertNotEqual(result, 0)
+        self.assertEqual(
+            failed.read_bytes(), (self.kit / "LICENSE").read_bytes()[:1]
+        )
+        self.assertIn(f"Added: {self.project / 'AGENTS.md'}", out.getvalue())
+        self.assertIn(f"Added (may be incomplete): {failed}", out.getvalue())
+        self.assertFalse((self.project / "templates").exists())
+
+    def test_io_failure_after_first_addition(self) -> None:
+        """Stop after an I/O failure and report files already written."""
+        main = self.load_main()
+        real_open = pathlib.Path.open
+        failed = self.project / "LICENSE.workflow-kit"
+
+        def failing_open(
+            path: pathlib.Path, mode: Literal["rb", "xb"], buffering: int = -1
+        ) -> BinaryIO:
+            if path == failed and mode == "xb":
+                raise OSError("Injected write failure")
+            return real_open(path, mode, buffering)
+
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            mock.patch.object(pathlib.Path, "open", failing_open),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+        ):
+            result = main([str(self.project), "--templates", "--apply"])
+        self.assertNotEqual(result, 0)
+        self.assertEqual(
+            (self.project / "AGENTS.md").read_bytes(),
+            (self.kit / "AGENTS.md").read_bytes(),
+        )
+        self.assertIn(f"Added: {self.project / 'AGENTS.md'}", out.getvalue())
+        self.assertIn("Injected write failure", err.getvalue())
+        self.assertFalse(failed.exists())
+        self.assertFalse((self.project / "templates").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

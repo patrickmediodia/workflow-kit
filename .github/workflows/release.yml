@@ -1,0 +1,86 @@
+name: Verify release archives
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Validate version tag
+        env:
+          EVENT_AFTER: ${{ github.event.after }}
+        run: |
+          if [[ ! "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Expected a tag in vMAJOR.MINOR.PATCH format.' >&2
+            exit 1
+          fi
+          if [[ ! "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ||
+                ! "$EVENT_AFTER" =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'Expected full event object IDs.' >&2
+            exit 1
+          fi
+
+      - name: Fetch tag and full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify tag provenance
+        id: provenance
+        env:
+          EVENT_AFTER: ${{ github.event.after }}
+        run: |
+          if [[ "$(git rev-parse --is-shallow-repository)" != false ]]; then
+            echo 'Full Git history is required.' >&2
+            exit 1
+          fi
+          tag_object=$(git show-ref --verify --hash "$GITHUB_REF")
+          commit=$(git rev-parse --verify "$tag_object^{commit}")
+          if [[ "$EVENT_AFTER" != "$tag_object" &&
+                "$EVENT_AFTER" != "$commit" ]]; then
+            echo 'The fetched tag differs from the event object.' >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_SHA" != "$tag_object" &&
+                "$GITHUB_SHA" != "$commit" ]]; then
+            echo 'The fetched tag differs from the event revision.' >&2
+            exit 1
+          fi
+          if [[ "$(git rev-parse --verify HEAD)" != "$commit" ]]; then
+            echo 'The checkout differs from the event commit.' >&2
+            exit 1
+          fi
+          main=$(git show-ref --verify --hash refs/remotes/origin/main)
+          if ! git merge-base --is-ancestor "$commit" "$main"; then
+            echo 'The event commit must be reachable from origin/main.' >&2
+            exit 1
+          fi
+          echo "Verified tag $GITHUB_REF at $commit"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Select Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Run tests
+        run: python3 -m unittest discover -s tests/release
+
+      - name: Verify candidate and GitHub downloads
+        env:
+          COMMIT_SHA: ${{ steps.provenance.outputs.commit }}
+        run: |
+          python3 scripts/verify_release.py \
+            "$GITHUB_REPOSITORY" "${GITHUB_REF#refs/tags/}" "$COMMIT_SHA"

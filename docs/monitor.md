@@ -310,11 +310,11 @@ record.
 Run the locked [CI checks](../.github/workflows/checks.yml):
 
 ```sh
-uv run --locked --all-extras ruff format --check .
-uv run --locked --all-extras ruff check .
-uv run --locked --all-extras mypy src tests benchmarks
-uv run --locked --all-extras pytest
-uv run --locked pytest tests/test_state.py tests/test_monitor.py
+uv lock --check
+bash scripts/ci/check-static.sh
+uv run --locked --extra ui python -m pytest
+uv sync --locked --python 3.14
+uv run --locked python -m pytest tests/test_state.py tests/test_monitor.py
 ```
 
 Run the benchmark from the repository on Linux with local SSD storage and a

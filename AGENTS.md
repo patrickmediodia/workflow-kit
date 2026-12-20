@@ -39,19 +39,21 @@ handoff outcome cannot authorize acceptance, review, publication or approval.
 
 ## Python coding conventions
 
-For Workflow Kit’s Python package, follow the
-[Google Python Style Guide](https://google.github.io/styleguide/pyguide.html).
-Use four-space indentation, an 80-column target, function type annotations and
-Google-style docstrings. Import modules using absolute imports and qualify
-members, applying the guide's exceptions for typing imports. Explain nonobvious
-behavior in comments. Treat unvalidated JSON as `object` and validate its shape
-and values before use. Maintain strict typing, including `disallow_any_explicit`
-and `ignore-without-code`.
+Follow the [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html).
+Use four spaces, an 80-column target, type annotations, Google-style docstrings
+and absolute module imports with qualified member references. Manually review
+aliases, permitted exceptions and ambiguous or unresolved imports even when
+lint passes. Check that aliases aid readability and exemptions for `typing`,
+`typing_extensions` and `collections.abc` serve type checking. Maintain strict
+typing, treat unvalidated JSON as `object` and validate its shape and values
+before use. Explain nonobvious behavior and targeted lint and type suppressions.
+Recheck affected behavior after edits.
 
-Use Python 3.14 and uv with the committed lockfile. Run the locked Ruff format
-and lint, strict mypy and pytest commands in
-[CI](.github/workflows/checks.yml) before handoff. Give each targeted lint or type
-suppression a reason. Recheck affected behavior after edits.
+Before handoff, run the project's required formatting, lint, type and test
+checks with its configured tools and locked dependencies where available.
+When contributing to Workflow Kit itself, use Python 3.14, uv, the committed
+lockfile and the development checks in `docs/RELEASING.md`. Keep
+`disallow_any_explicit` and `ignore-without-code` enabled.
 
 ## Documentation and work records
 

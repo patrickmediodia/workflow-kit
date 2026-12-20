@@ -7,15 +7,15 @@ rules and agent host.
 
 ## Setup
 
-[Follow the setup guide](SETUP.md) to download, verify and adopt the files you
-need in a new or existing project. No installer or Python toolchain is required.
+[Follow the quick start](docs/SETUP.md#quick-start) to verify and adopt the
+files in a new or existing project, using Python 3.14.x or manual adoption.
+Both methods work offline after the kit is verified.
 
 ## Workflow
 
-The orchestrator dispatches each step to a fresh worker and checks the evidence
-before advancing, including any required plan approval. Follow the
-[planning and risk rules](AGENTS.md#plan) and
-[review and handoff rules](AGENTS.md#review-and-handoff).
+The orchestrator dispatches fresh workers and checks the evidence at each
+gate. Follow the [planning and risk rules](AGENTS.md#plan) and
+[review and human approval rules](AGENTS.md#review-and-handoff).
 
 ```mermaid
 flowchart LR
@@ -27,25 +27,11 @@ flowchart LR
     Merge --> Outcome["Confirm and<br/>record outcome"]
 ```
 
-- Risk determines required checks and reviews. Retain agreed check and review
-  minimums and meet new risk requirements. Standard and higher risk changes
-  require independent review, with separate synthesis when several reviewers
-  are required.
-- Plan edits require explicit human publication approval and a confirmed update
-  to the existing remote GitHub issue (or existing work record without GitHub).
-  Replan material scope or risk changes and renew affected checks, reviews and
-  approvals.
-- Resolve failures and recheck failed or stale evidence. Keep work pending while
-  evidence, blockers or required decisions remain unresolved. Obtain explicit
-  human approval before publication, irreversible action and merge of the
-  current reviewed revision. Follow the issue-closure checks before and after a
-  GitHub PR merge.
-
 ## First use
 
-Try a small, reversible change in a fresh agent session. Open a task using the
+Try a small, reversible change using the
 [issue template](.github/ISSUE_TEMPLATE/task.md) or your existing work record.
-For example, a hypothetical issue #12 could use branch `12-document-cli-help`.
+For example, issue #12 might use branch `12-document-cli-help`.
 
 - US-1 — As a CLI user, I want help to describe the supported output formats so
   I can select a valid format.
@@ -54,13 +40,8 @@ For example, a hypothetical issue #12 could use branch `12-document-cli-help`.
 - INV-1 — In every valid CLI configuration, the default output format is
   supported.
 
-Ask the orchestrator to follow `AGENTS.md`. A verification worker for AC-2
-compares help output with the CLI's accepted formats at the reviewed revision.
-If the parser or runnable CLI is unavailable, the worker reports AC-2 as
-unverified and the orchestrator keeps the review pending.
-
-Inspect the resulting diff and evidence using the
-[pull request template](.github/pull_request_template.md).
+Ask the orchestrator to follow `AGENTS.md` and inspect the resulting diff
+and evidence using the [pull request template](.github/pull_request_template.md).
 
 ## Optional live terminal monitor
 
@@ -89,8 +70,9 @@ independently of the monitor package.
 - [Worker dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
   [review](templates/review.md) templates
 - [Optional Codex role adapter](adapters/codex/README.md) and
-  [acceptance-verification skill](SETUP.md#optional-acceptance-verification-skill)
-- [Maintainer release checks](RELEASING.md)
+  [acceptance-verification skill](docs/SETUP.md#optional-acceptance-verification-skill)
+- [Contributor checks](docs/RELEASING.md#development-checks) and
+  [maintainer release checks](docs/RELEASING.md)
 
 ## License
 

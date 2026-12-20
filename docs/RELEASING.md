@@ -1,0 +1,120 @@
+# Release Workflow Kit
+
+Obtain explicit human approval before tagging and separate approval before
+publishing a release.
+
+## Development checks
+
+Install [uv](https://docs.astral.sh/uv/) 0.13.6, Git and Bash. From the
+repository root, set up Python 3.14.x and run the locked checks.
+
+```sh
+uv lock --check
+uv sync --locked --python 3.14
+bash scripts/ci/check-static.sh
+uv run --locked --extra ui python -m pytest
+```
+
+The [static script](../scripts/ci/check-static.sh) rejects unassigned tracked
+Python tests and runs Ruff formatting, lint and nested-block checks, strict
+mypy and Pylint's
+[C9001 import rule](../scripts/ci/pylint_imports.py). Follow the
+[Python conventions](../AGENTS.md#python-coding-conventions) for manual
+import review. Resolve failures before handoff.
+
+The [contributor workflow](../.github/workflows/checks.yml) runs the static
+and separate release, tooling and monitor test jobs. Run any scope or an
+individual file locally.
+
+```sh
+uv run --locked python -m pytest tests/release
+uv run --locked python -m pytest tests/tooling
+uv run --locked --extra ui python -m pytest \
+  tests/test_monitor.py tests/test_state.py tests/test_ui.py
+uv run --locked python -m pytest tests/release/test_init.py
+```
+
+Assign new tests to a covered scope or add CI coverage. Keep release tests flat
+or use package markers in nested directories for unittest discovery.
+
+Development Python dependencies are contributor-only. The optional monitor
+uses its own runtime dependencies. The [monitor guide](monitor.md) includes
+checks for the headless installation. The adoption and release scripts run
+without Bash using the Python 3.14 standard library.
+Packaging and release verification also require Git.
+
+## Check the candidate
+
+Use Git and Bash for the candidate checks, which include tests of the
+workflow's provenance gates. From the root of a clean checkout of the approved
+`main` commit, confirm `python3 --version` reports Python 3.14.x, then substitute
+the approved full SHA.
+
+```sh
+set -eu
+revision='<approved full commit SHA>'
+check_dir=$(mktemp -d)
+python3 -m unittest discover -s tests/release
+python3 scripts/package.py "$revision" "$check_dir/candidate.zip"
+```
+
+[Package](../scripts/package.py) verifies an archive of the exact commit,
+including hidden files, independently of dirty or untracked files. It checks
+regular file paths, bytes, readability and the required SHA comment against
+Git. The output parent must exist and support hard links. Success prints the
+SHA and output path. Failure exits nonzero and cleans temporary files.
+Existing files and dangling links block creation. Keep the output directory
+stable and choose a new output path when retrying.
+
+Compare the [inventory](SETUP.md#expected-source-files) and exercise
+[setup](SETUP.md#adopt-selected-files) in a new project and one with local
+guidance, license, settings and conflicting paths. Check that a missing
+hidden file and a ZIP containing the wrong commit's bytes fail verification.
+Record the SHA and results and resolve failures before tagging.
+
+For a manual alternative using Git and ZIP tools, create the candidate in a
+new temporary directory.
+
+```sh
+revision='<approved full commit SHA>'
+check_dir=$(mktemp -d)
+git archive --format=zip --prefix=workflow-kit/ \
+  --output="$check_dir/candidate.zip" "$revision"
+```
+
+Follow the [archive checks](SETUP.md#download-and-check-the-archive) before
+extraction and require the SHA comment. Compare its relative file list with
+`git ls-tree -r --name-only "$revision"` and each file with
+`git show "$revision:<path>"`. Use the verified candidate as the adoption
+and published-download reference. Delete unwanted candidates separately.
+
+## Check the published downloads
+
+Before an approved tag push, confirm the target contains the intended
+[release workflow](../.github/workflows/release.yml). It runs on `v*` tag
+pushes and skips deletions. It requires `vMAJOR.MINOR.PATCH` (decimal
+components), checks lightweight or annotated tag provenance against the
+event and fetched `origin/main`, selects Python 3.14 and runs the release
+unittest suite before verifying the candidate and both GitHub ZIPs.
+
+The workflow has read-only repository access, checks ZIPs as data and
+leaves tag creation, asset uploads and publication to humans. It runs after
+tagging. Require a successful hosted run.
+
+From the reviewed checkout with Python 3.14.x, Git and network access,
+confirm the intended tag resolves to the approved SHA and run the live
+comparison, substituting the tag and SHA.
+
+```sh
+revision='<approved full commit SHA>'
+python3 scripts/verify_release.py patrickmediodia/workflow-kit v0.1.0 "$revision"
+```
+
+[Verification](../scripts/verify_release.py) checks both the tag and full-SHA
+ZIPs against Git, allowing variations in root names and encoding. It reports
+each result and exits nonzero on any failure. Alternatively, repeat the
+[manual archive checks](SETUP.md#download-and-check-the-archive) for both URLs
+and compare each extracted root with the verified candidate using `diff -r`.
+
+Record the hosted run and live comparison results against the approved SHA.
+Resolve failures before announcing the release.

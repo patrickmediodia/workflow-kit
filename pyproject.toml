@@ -19,18 +19,30 @@ workflow-monitor-report = "workflow_monitor.report:main"
 
 [dependency-groups]
 dev = [
+    "astroid>=4.4,<5",
     "mypy>=2.5,<3",
+    "pylint>=4.2,<5",
+    "pyte>=0.8,<1",
     "pytest>=9,<10",
     "ruff>=0.15,<1",
-    "pyte>=0.8,<1",
 ]
 
 [tool.mypy]
+python_version = "3.14"
+files = ["scripts", "src", "tests", "benchmarks"]
+mypy_path = ["src", "benchmarks"]
+explicit_package_bases = true
 strict = true
 disallow_any_explicit = true
 enable_error_code = ["ignore-without-code"]
 
+[[tool.mypy.overrides]]
+# Astroid has annotations but its wheel does not include a py.typed marker.
+module = ["astroid", "astroid.*"]
+follow_untyped_imports = true
+
 [tool.ruff]
+target-version = "py314"
 line-length = 80
 indent-width = 4
 
@@ -56,3 +68,27 @@ convention = "google"
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
+
+[tool.pylint.main]
+init-hook = "import os; import sys; sys.path.insert(0, os.getcwd())"
+load-plugins = ["scripts.ci.pylint_imports"]
+recursive = true
+persistent = false
+# Configuration diagnostics can otherwise be emitted before the final status.
+fail-on = ["bad-plugin-value", "unknown-option-value", "unrecognized-option"]
+
+[tool.pylint.messages_control]
+disable = ["all"]
+enable = [
+    "direct-symbol-import",
+    "F",
+    "bad-plugin-value",
+    "unknown-option-value",
+    "unrecognized-option",
+]
+
+[tool.pylint.reports]
+score = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
