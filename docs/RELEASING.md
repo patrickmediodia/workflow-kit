@@ -34,14 +34,16 @@ uv run --locked python -m pytest tests/release/test_init.py
 Assign new tests to a covered scope or add CI coverage. Keep release tests flat
 or use package markers in nested directories for unittest discovery.
 
-Bash and development dependencies are contributor-only. The adoption and
-release scripts use the Python 3.14 standard library, with Git required for
-release checks.
+Development Python dependencies are contributor-only. The adoption and
+release scripts run without Bash using the Python 3.14 standard library.
+Packaging and release verification also require Git.
 
 ## Check the candidate
 
-From the root of a clean checkout of the approved `main` commit, confirm
-`python3 --version` reports Python 3.14.x, then substitute the approved full SHA.
+Use Git and Bash for the candidate checks, which include tests of the
+workflow's provenance gates. From the root of a clean checkout of the approved
+`main` commit, confirm `python3 --version` reports Python 3.14.x, then substitute
+the approved full SHA.
 
 ```sh
 set -eu
