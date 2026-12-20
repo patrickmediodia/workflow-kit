@@ -462,6 +462,62 @@ def test_dropped_notifications_and_explicit_rescan(
     assert not monitor.scan().changed
 
 
+def test_reconciliation_reuses_only_current_report_paths(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Reuse bounded path objects while still observing fresh file metadata."""
+    store = storage.StateStore(tmp_path / "state")
+    manifest = _manifest()
+    store.write_manifest(manifest)
+    report = _report()
+    store.write_report(report)
+    reader = monitor_module.Monitor(store.root)
+    initial = reader.scan().snapshot
+    directory = store.root / "one"
+    path = directory / "first-v1.json"
+    paths = reader._runs["one"].report_paths["first-v1"]
+    assert not reader.scan().changed
+    assert reader._runs["one"].report_paths["first-v1"] is paths
+
+    # A direct same-size edit without a directory change must be detected
+    # through fresh file stats even without a watch notification.
+    original = path.read_bytes()
+    directory_mtime = directory.stat().st_mtime_ns
+    path.write_bytes(b" " * len(original))
+    assert directory.stat().st_mtime_ns == directory_mtime
+    assert reader.scan().snapshot.runs[0].tasks[0].report is None
+    path.write_bytes(original)
+    assert reader.scan().snapshot == initial
+
+    retry = state.Assignment("first", "first-v2", 2, "Carol")
+    store.write_manifest(
+        dataclasses.replace(
+            manifest, revision=2, tasks=(retry, manifest.tasks[1])
+        )
+    )
+    new_report = dataclasses.replace(
+        report, assignment_id="first-v2", revision=2
+    )
+    store.write_report(new_report)
+    assert reader.scan().snapshot.runs[0].tasks[0].report == new_report
+    assert set(reader._runs["one"].report_paths) == {"first-v2", "second-v1"}
+    assert all(path not in reader._fingerprints for path in paths)
+
+    # A removed run releases its cache. A new run at the same path uses its
+    # own manifest and reports, even if it has a different assignment list.
+    directory.rename(tmp_path / "old-run")
+    assert reader.scan().snapshot == monitor_module.Snapshot()
+    assert not reader._runs
+    assert not reader._fingerprints
+    store.write_manifest(state.Manifest("one", 1, (manifest.tasks[1],)))
+    second = _report(task_id="second")
+    store.write_report(second)
+    snapshot = reader.scan().snapshot
+    assert snapshot.runs[0].tasks[0].report == second
+    assert snapshot == monitor_module.Monitor(store.root).scan().snapshot
+    assert set(reader._runs["one"].report_paths) == {"second-v1"}
+
+
 def test_live_watch_observes_atomic_replacement(tmp_path: pathlib.Path) -> None:
     """The watcher reads current reports published as sibling replacements."""
     store = storage.StateStore(tmp_path)

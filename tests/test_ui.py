@@ -1,6 +1,7 @@
 """Exercise the read-only terminal's navigation and live data rendering."""
 
 import asyncio
+import dataclasses
 import datetime
 import pathlib
 
@@ -8,6 +9,7 @@ import pytest
 from rich import text
 from textual import containers
 from textual import widgets
+from textual.widgets import data_table
 
 from workflow_monitor import state
 from workflow_monitor import storage
@@ -173,6 +175,97 @@ def test_navigation_and_live_updates(tmp_path: pathlib.Path) -> None:
 
     asyncio.run(navigate())
     assert store.read_report("two", "c1") == report
+
+
+def test_live_cell_updates_keep_layout_and_selection(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Update shorter values and retry owners with fixed-width columns."""
+    store = storage.StateStore(tmp_path)
+    tasks = (
+        state.Assignment("first", "a1", 1, "Alice"),
+        state.Assignment("second", "a2", 1, "A-long-worker-name"),
+    )
+    manifest = state.Manifest("run", 1, tasks)
+    store.write_manifest(manifest)
+    report = state.Report(
+        run_id="run",
+        task_id="second",
+        assignment_id="a2",
+        revision=1,
+        sequence=1,
+        progress=state.Progress.RUNNING,
+        event=state.Event.START,
+        updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+    )
+    store.write_report(report)
+
+    async def navigate() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            for _ in range(30):
+                if app.task_table.row_count == 2:
+                    break
+                await pilot.pause(0.1)
+            assert app.task_table.row_count == 2
+            await pilot.press("enter", "down", "enter")
+            assert app.task_table.cursor_row == 1
+            assert app.task_table.get_row("second")[1].plain == "running"
+            # The columns belong to the layout. A content update must not
+            # request Textual's potentially whole-column remeasurement.
+            update_cell = widgets.DataTable.update_cell
+
+            def fixed_width_update(
+                table: widgets.DataTable[text.Text],
+                row_key: data_table.RowKey | str,
+                column_key: data_table.ColumnKey | str,
+                value: text.Text,
+                *,
+                update_width: bool = False,
+            ) -> None:
+                assert not update_width
+                update_cell(table, row_key, column_key, value)
+
+            monkeypatch.setattr(
+                widgets.DataTable, "update_cell", fixed_width_update
+            )
+            store.write_report(
+                dataclasses.replace(
+                    report,
+                    sequence=2,
+                    progress=state.Progress.DONE,
+                    event=state.Event.HANDOFF,
+                    handoff=state.Handoff.COMPLETED,
+                )
+            )
+            for _ in range(30):
+                if app.task_table.get_row("second")[1].plain == "done":
+                    break
+                await pilot.pause(0.1)
+            assert app.task_table.get_row("second")[1].plain == "done"
+            assert app.task_table.get_row("second")[3].plain == "Completed"
+            assert app.run_table.get_row("run")[4].plain == "1"
+            assert "Handoff: Completed" in _detail_text(app)
+
+            await pilot.resize_terminal(80, 24)
+            retry = state.Assignment("second", "a3", 2, "Bob")
+            store.write_manifest(
+                dataclasses.replace(
+                    manifest, revision=2, tasks=(tasks[0], retry)
+                )
+            )
+            for _ in range(30):
+                if app.task_table.get_row("second")[2].plain == "Bob":
+                    break
+                await pilot.pause(0.1)
+            assert app.task_table.get_row("second")[1].plain == "planned"
+            assert app.task_table.get_row("second")[3].plain == "Unknown"
+            assert app.run_table.get_row("run")[1].plain == "2"
+            assert app.task_table.cursor_row == 1
+            assert "Task: second" in _detail_text(app)
+            assert "Owner: Bob" in _detail_text(app)
+
+    asyncio.run(navigate())
 
 
 def test_navigation_help_and_scroll(tmp_path: pathlib.Path) -> None:

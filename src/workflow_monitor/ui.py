@@ -425,10 +425,10 @@ class MonitorApp(app.App[None]):
                 table.move_cursor(row=row)
 
     def _update_run_row(self, run: monitor.RunSnapshot) -> None:
+        # The layout sets fixed widths, so incremental updates need no
+        # content width measurement.
         for column, value in zip(RUN_COLUMNS, _run_cells(run), strict=True):
-            self.run_table.update_cell(
-                run.run_id, column, value, update_width=True
-            )
+            self.run_table.update_cell(run.run_id, column, value)
 
     def _update_tasks(
         self, run: monitor.RunSnapshot, delta: monitor.Delta
@@ -444,9 +444,7 @@ class MonitorApp(app.App[None]):
             for column, value in zip(
                 TASK_COLUMNS, _task_cells(tasks[task_id]), strict=True
             ):
-                self.task_table.update_cell(
-                    task_id, column, value, update_width=True
-                )
+                self.task_table.update_cell(task_id, column, value)
 
     def _replace_task_rows(
         self, tasks: tuple[monitor.TaskSnapshot, ...]

@@ -65,7 +65,9 @@ and new snapshots on state changes, one per line. Applications can also consume
 immutable snapshots and changed run/task identities from the Python
 `workflow_monitor.monitor.Monitor` service without importing the UI. The service
 scans at startup, processes coalesced directory events and reconciles regularly
-(every five seconds). On Linux, sending SIGUSR1 to the viewer or headless
+(every five seconds). Native watching uses a 50 ms step and debounce. The
+reader reuses file paths only for current assignments and checks fresh metadata
+during reconciliation. On Linux, sending SIGUSR1 to the viewer or headless
 process requests an immediate full reconciliation.
 
 ## Version 1 JSON contract

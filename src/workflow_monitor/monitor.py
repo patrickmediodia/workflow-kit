@@ -16,7 +16,7 @@ from workflow_monitor import storage
 RECONCILE_SECONDS = 5.0
 WATCH_TIMEOUT_MS = 500
 WATCH_DEBOUNCE_MS = 50
-WATCH_STEP_MS = 20
+WATCH_STEP_MS = 50
 
 
 @dataclasses.dataclass(frozen=True)
@@ -92,12 +92,33 @@ class _RunState:
     """Reader state, including sequence high-water marks for assignments."""
 
     manifest: state.Manifest
+    directory: pathlib.Path
     available: bool = True
     reports: dict[str, state.Report] = dataclasses.field(default_factory=dict)
     pending_reports: set[str] = dataclasses.field(default_factory=set)
     high_water: dict[str, state.Report] = dataclasses.field(
         default_factory=dict
     )
+
+    report_paths: dict[str, tuple[pathlib.Path, ...]] = dataclasses.field(
+        init=False
+    )
+
+    def __post_init__(self) -> None:
+        """Build paths for the initial manifest."""
+        self._refresh_paths()
+
+    def _refresh_paths(self) -> None:
+        # Cache only immutable paths for current assignments. Reconciliation
+        # must still retrieve fresh metadata for every file.
+        self.report_paths = {
+            key: (
+                self.directory / f"{key}.json",
+                self.directory / f"{storage.WATERMARK_PREFIX}{key}",
+                self.directory / f"{storage.WATERMARK_REQUIRED_PREFIX}{key}",
+            )
+            for key in (task.assignment_id for task in self.manifest.tasks)
+        }
 
     def replace_manifest(self, manifest: state.Manifest) -> None:
         """Keep sequence history only for surviving identical assignments."""
@@ -115,6 +136,7 @@ class _RunState:
         }
         self.pending_reports.intersection_update(retained_ids)
         self.manifest = manifest
+        self._refresh_paths()
 
     def update(
         self, assignment: state.Assignment, report: state.Report | None
@@ -218,7 +240,7 @@ class Monitor:
                 self._remove_run(run_id)
             return True
         if previous is None:
-            self._runs[run_id] = _RunState(manifest)
+            self._runs[run_id] = _RunState(manifest, path.parent)
             return True
         if manifest == previous.manifest:
             restored = not previous.available
@@ -233,19 +255,8 @@ class Monitor:
         previous_ids = {task.assignment_id for task in previous.manifest.tasks}
         current_ids = {task.assignment_id for task in manifest.tasks}
         for assignment_id in previous_ids - current_ids:
-            self._fingerprints.pop(
-                path.with_name(f"{assignment_id}.json"), None
-            )
-            self._fingerprints.pop(
-                path.with_name(f"{storage.WATERMARK_PREFIX}{assignment_id}"),
-                None,
-            )
-            self._fingerprints.pop(
-                path.with_name(
-                    f"{storage.WATERMARK_REQUIRED_PREFIX}{assignment_id}"
-                ),
-                None,
-            )
+            for report_path in previous.report_paths[assignment_id]:
+                self._fingerprints.pop(report_path, None)
         previous.replace_manifest(manifest)
         previous.available = True
         return True
@@ -271,15 +282,9 @@ class Monitor:
             key = assignment.assignment_id
             if assignment_ids is not None and key not in assignment_ids:
                 continue
-            path = self.root / run_id / f"{key}.json"
-            watermark = path.with_name(f"{storage.WATERMARK_PREFIX}{key}")
-            required = path.with_name(
-                f"{storage.WATERMARK_REQUIRED_PREFIX}{key}"
-            )
-            report_changed = self._changed(path, force=False)
-            watermark_changed = self._changed(watermark, force=False)
-            required_changed = self._changed(required, force=False)
-            changed = report_changed or watermark_changed or required_changed
+            changed = False
+            for path in run.report_paths[key]:
+                changed |= self._changed(path, force=False)
             if force or changed or key in run.pending_reports:
                 try:
                     report = self._store.read_report(run_id, key)
