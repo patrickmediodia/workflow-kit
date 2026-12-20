@@ -12,6 +12,7 @@ from textual import message
 from textual import widgets
 
 from workflow_monitor import monitor
+from workflow_monitor import state
 
 AGE_REFRESH_SECONDS = 1.0
 AGE_BUCKET_SECONDS = 5
@@ -20,6 +21,17 @@ OWNER_COLUMN_WIDTH = 32
 HANDOFF_COLUMN_WIDTH = 14
 RUN_COLUMNS = ("Run", "Planned", "Running", "Blocked", "Done")
 TASK_COLUMNS = ("Task", "Progress", "Owner", "Handoff")
+PROGRESS_STYLES = {
+    state.Progress.PLANNED: "bold dim",
+    state.Progress.RUNNING: "bold cyan",
+    state.Progress.BLOCKED: "bold red",
+    state.Progress.DONE: "bold green",
+}
+HANDOFF_STYLES = {
+    state.Handoff.COMPLETED: "bold green",
+    state.Handoff.BLOCKED: "bold red",
+    state.Handoff.NEEDS_DECISION: "bold yellow",
+}
 
 
 def _age(timestamp: str) -> str:
@@ -40,30 +52,88 @@ def _age(timestamp: str) -> str:
     return f"{int(age // 3600)}h ago"
 
 
-def _details(run_id: str, task: monitor.TaskSnapshot) -> str:
-    report = task.report
-    updated = (
-        f"{_age(report.updated_at)} ({report.updated_at})"
-        if report
-        else "Unknown"
+def _field(label: str, value: str, *, style: str = "") -> text.Text:
+    return text.Text.assemble((f"{label}: ", "dim"), (value, style))
+
+
+def _section(label: str, items: tuple[str, ...], color: str) -> text.Text:
+    section = text.Text.assemble((label, f"bold {color}"))
+    if not items:
+        section.append("  None reported", style="dim")
+    for item in items:
+        section.append("\n  • ", style=color)
+        section.append(item)
+    return section
+
+
+def _empty_details() -> text.Text:
+    return text.Text.assemble(
+        ("No tasks available\n", "bold"),
+        ("Waiting for tasks in a run manifest.", "dim"),
     )
+
+
+def _details(run_id: str, task: monitor.TaskSnapshot, *, age: str) -> text.Text:
+    report = task.report
+    updated = f"{age} ({report.updated_at})" if report else "Unknown"
     event = report.event.value if report else "Unknown"
-    handoff = report.handoff.value if report and report.handoff else "Unknown"
-    evidence = ", ".join(report.evidence) if report else ""
-    steps = ", ".join(report.next_steps) if report else ""
-    blockers = ", ".join(report.blockers) if report else ""
-    return "\n".join(
+    handoff = report.handoff if report else None
+    separator = text.Text.assemble(("  │  ", "dim"))
+    identity = separator.join(
         (
-            f"Run: {run_id}",
-            f"Task: {task.task_id}  |  Attempt: {task.assignment_id}",
-            f"Owner: {task.owner or 'Unknown'}  |  Progress: {task.progress}",
-            f"Last update: {updated}  |  Latest event: {event}",
-            f"Handoff: {handoff}",
-            f"Evidence: {evidence or 'None reported'}",
-            f"Next steps: {steps or 'None reported'}",
-            f"Blockers: {blockers or 'None reported'}",
-            "Acceptance: unknown | Review: unknown | Human approval: unknown",
+            _field("Task", task.task_id, style="bold"),
+            _field(
+                "Progress", task.progress, style=PROGRESS_STYLES[task.progress]
+            ),
         )
+    )
+    assignment = separator.join(
+        (_field("Run", run_id), _field("Attempt", task.assignment_id))
+    )
+    metadata = separator.join(
+        (
+            _field("Owner", task.owner or "Unknown"),
+            _field("Latest event", event),
+        )
+    )
+    gates = separator.join(
+        _field(label, "unknown", style="dim")
+        for label in ("Acceptance", "Review", "Human approval")
+    )
+    return text.Text("\n").join(
+        (
+            identity,
+            assignment,
+            metadata,
+            _field("Last update", updated),
+            _field(
+                "Handoff",
+                handoff or "Unknown",
+                style=HANDOFF_STYLES[handoff] if handoff else "dim",
+            ),
+            gates,
+            text.Text(),
+            _section("Blockers", report.blockers if report else (), "yellow"),
+            _section("Next steps", report.next_steps if report else (), "cyan"),
+            _section("Evidence", report.evidence if report else (), "cyan"),
+        )
+    )
+
+
+def _navigation_hint() -> text.Text:
+    return text.Text.assemble(
+        ("↑↓", "bold cyan"),
+        " Move  ",
+        ("←→", "bold cyan"),
+        " Pan  ",
+        ("Enter", "bold cyan"),
+        " Open  ",
+        ("Tab/Shift+Tab", "bold cyan"),
+        " Focus  ",
+        ("PgUp/Dn", "bold cyan"),
+        " Scroll  ",
+        ("Ctrl+Q", "bold cyan"),
+        " Quit",
     )
 
 
@@ -108,10 +178,25 @@ class MonitorApp(app.App[None]):
     TITLE = "Workflow monitor"
     CSS = """
     Screen { layout: vertical; }
-    #run-table { height: 8; border-bottom: solid $primary; }
-    #task-table { height: 1fr; border-bottom: solid $primary; }
-    #detail-pane { height: 11; padding: 0 1; }
+    #run-table { height: 7; border: solid $surface-lighten-2; }
+    #task-table {
+        height: 2fr;
+        min-height: 4;
+        border: solid $surface-lighten-2;
+    }
+    #detail-pane {
+        height: 3fr;
+        min-height: 6;
+        border: solid $surface-lighten-2;
+        padding: 0 1;
+    }
+    #run-table, #task-table, #detail-pane { border-title-color: $text-muted; }
+    #run-table:focus, #task-table:focus, #detail-pane:focus {
+        border: solid $accent;
+        border-title-color: $accent;
+    }
     #details { height: auto; }
+    #navigation { height: auto; padding: 0 1; background: $panel; }
     """
 
     def __init__(
@@ -128,17 +213,17 @@ class MonitorApp(app.App[None]):
         self._tasks: dict[str, monitor.TaskSnapshot] = {}
         self._selected_run: str | None = None
         self._selected_task: str | None = None
-        self._detail_text = ""
+        self._detail_selection: (
+            tuple[str | None, monitor.TaskSnapshot | None, str] | None
+        ) = None
 
     def compose(self) -> app.ComposeResult:
         """Create the run, task and detail views."""
         yield widgets.DataTable[text.Text](id="run-table", cursor_type="row")
         yield widgets.DataTable[text.Text](id="task-table", cursor_type="row")
         with containers.VerticalScroll(id="detail-pane"):
-            yield widgets.Static(
-                "No tasks available", id="details", markup=False
-            )
-        yield widgets.Footer()
+            yield widgets.Static(_empty_details(), id="details", markup=False)
+        yield widgets.Static(_navigation_hint(), id="navigation", markup=False)
 
     @property
     def run_table(self) -> widgets.DataTable[text.Text]:
@@ -175,6 +260,10 @@ class MonitorApp(app.App[None]):
                 key=column,
                 width=widths.get(column),
             )
+        self.run_table.border_title = "Runs"
+        self.task_table.border_title = "Tasks"
+        pane = self.query_one("#detail-pane", containers.VerticalScroll)
+        pane.border_title = "Task details"
         self.run_table.focus()
         self.set_interval(AGE_REFRESH_SECONDS, self._refresh_details)
         self._reader.start()
@@ -277,20 +366,42 @@ class MonitorApp(app.App[None]):
         if not self.is_running:
             return
         task = self._tasks.get(self._selected_task or "")
-        detail = (
-            _details(self._selected_run, task)
-            if task and self._selected_run is not None
-            else "No tasks available"
+        age = (
+            _age(task.report.updated_at) if task and task.report else "Unknown"
         )
-        if self._detail_text != detail:
-            self._detail_text = detail
-            self.query_one("#details", widgets.Static).update(text.Text(detail))
+        selection = (self._selected_run, task, age)
+        previous = self._detail_selection
+        if previous == selection:
+            return
+        self._detail_selection = selection
+        detail = (
+            _details(self._selected_run, task, age=age)
+            if task and self._selected_run is not None
+            else _empty_details()
+        )
+        self.query_one("#details", widgets.Static).update(detail)
+        # Return to the identity when switching tasks. Live updates to the
+        # same assignment preserve the reader's scroll position.
+        if (
+            previous is None
+            or previous[0] != self._selected_run
+            or (previous[1] is None) != (task is None)
+            or (
+                task is not None
+                and previous[1] is not None
+                and task.assignment_id != previous[1].assignment_id
+            )
+        ):
+            self.query_one(
+                "#detail-pane", containers.VerticalScroll
+            ).scroll_home(animate=False)
 
     def on_data_table_row_highlighted(
         self, event: widgets.DataTable.RowHighlighted
     ) -> None:
         """Follow the keyboard cursor across runs and tasks."""
-        if not self.is_running:
+        # Textual can emit a highlight with no row key for an empty table.
+        if not self.is_running or event.row_key is None:
             return
         key = event.row_key.value
         if event.data_table.id == "run-table" and key in self._runs:
@@ -303,9 +414,10 @@ class MonitorApp(app.App[None]):
         self, event: widgets.DataTable.RowSelected
     ) -> None:
         """Enter navigates from a run into its tasks, then to task details."""
-        if not self.is_running:
+        if not self.is_running or event.row_key is None:
             return
-        if event.data_table.id == "run-table":
+        key = event.row_key.value
+        if event.data_table.id == "run-table" and key in self._runs:
             self.task_table.focus()
-        else:
+        elif event.data_table.id == "task-table" and key in self._tasks:
             self.query_one("#detail-pane", containers.VerticalScroll).focus()

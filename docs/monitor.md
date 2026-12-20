@@ -27,13 +27,17 @@ control. Same-account filesystem access is trusted. Route read-only or otherwise
 restricted workers through the host proxy.
 
 Use the arrow keys to select a run, Enter to focus its task table and the arrow
-keys to select a task. Enter focuses the scrollable task details. Use Tab or
-Shift-Tab to cycle focus, and Ctrl+Q to exit. Ctrl+C displays a quit hint.
+keys to select a task. Enter focuses the scrollable task details. Use Up and
+Down or Page Up and Page Down to scroll details, Left and Right to pan wide
+tables, Tab or Shift-Tab to cycle focus, and Ctrl+Q to exit. Ctrl+C displays a
+quit hint. The navigation bar stays visible, and an accented border identifies
+the pane with keyboard focus.
 The viewer shows each run's planned, running, blocked and done counts. Task
-details show owner, age of last update, event, evidence, next steps, blockers
-and handoff. The last update shows the exact saved timestamp and an age
-rounded to five-second ranges during the first minute, then whole minutes or
-hours. A task without a matching report has planned progress and unknown report
+details highlight the task identity, progress and latest handoff, with compact
+owner, assignment, last update and event fields. Blockers, next steps and
+evidence are shown as separate lists, with explicit empty states. The last update
+shows the exact saved timestamp and an age rounded to five-second ranges during
+the first minute, then whole minutes or hours. A task without a matching report has planned progress and unknown report
 details. Age is informational and a quiet worker's status never changes merely
 through elapsed time.
 

@@ -348,13 +348,15 @@ class Observation:
         return True
 
     def _selected_task_matches(self, report: state.Report) -> bool:
-        identity = f"Task: {report.task_id}  |  Attempt: {report.assignment_id}"
-        progress = f"Owner: worker  |  Progress: {report.progress}"
-        event = f"Latest event: {report.event}"
-        handoff = f"Handoff: {report.handoff or 'Unknown'}"
+        expected = (
+            f"Task: {report.task_id}  │  Progress: {report.progress}",
+            f"Attempt: {report.assignment_id}",
+            f"Owner: worker  │  Latest event: {report.event}",
+            f"Handoff: {report.handoff or 'Unknown'}",
+        )
         return all(
             any(value in line for line in self.screen.display)
-            for value in (identity, progress, event, handoff)
+            for value in expected
         )
 
     def suppress_notifications(self) -> None:

@@ -6,6 +6,7 @@ import pathlib
 
 import pytest
 from rich import text
+from textual import containers
 from textual import widgets
 
 from workflow_monitor import state
@@ -15,8 +16,91 @@ from workflow_monitor import ui
 
 def _detail_text(app: ui.MonitorApp) -> str:
     content = app.query_one("#details", widgets.Static).content
+    if isinstance(content, str):
+        return content
     assert isinstance(content, text.Text)
     return content.plain
+
+
+def test_empty_state_navigation(tmp_path: pathlib.Path) -> None:
+    """Navigate either table before any workflow has been reported."""
+
+    async def navigate() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            assert app.focused is app.run_table
+            await pilot.press("up", "down", "enter")
+            assert app.focused is app.run_table
+            assert app.run_table.row_count == 0
+
+            await pilot.press("tab")
+            assert app.focused is app.task_table
+            await pilot.press("up", "down", "enter")
+            assert app.focused is app.task_table
+            assert app.task_table.row_count == 0
+            assert _detail_text(app).startswith("No tasks available\n")
+
+    asyncio.run(navigate())
+
+
+def test_navigation_recovers_after_runs_removed(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Navigate after losing selected rows and again when runs reappear."""
+    store = storage.StateStore(tmp_path)
+    tasks = (
+        state.Assignment("first", "a1", 1, "Alice"),
+        state.Assignment("second", "a2", 1, "Bob"),
+    )
+    store.write_manifest(state.Manifest("initial", 1, tasks))
+
+    async def navigate() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            for _ in range(30):
+                if app.task_table.row_count == 2:
+                    break
+                await pilot.pause(0.1)
+            assert app.task_table.row_count == 2
+            await pilot.press("enter", "down")
+            assert "Task: second" in _detail_text(app)
+
+            (tmp_path / "initial" / state.MANIFEST_NAME).unlink()
+            for _ in range(30):
+                if app.run_table.row_count == 0:
+                    break
+                await pilot.pause(0.1)
+            assert app.run_table.row_count == 0
+            assert app.task_table.row_count == 0
+            assert _detail_text(app).startswith("No tasks available\n")
+            await pilot.press("up", "down", "enter")
+            assert app.focused is app.task_table
+            await pilot.press("shift+tab", "up", "down", "enter")
+            assert app.focused is app.run_table
+
+            store.write_manifest(state.Manifest("restored", 1, ()))
+            for _ in range(30):
+                if app.run_table.row_count == 1:
+                    break
+                await pilot.pause(0.1)
+            assert app.run_table.row_count == 1
+            assert app.task_table.row_count == 0
+            await pilot.press("enter", "up", "down", "enter")
+            assert app.focused is app.task_table
+            assert _detail_text(app).startswith("No tasks available\n")
+
+            store.write_manifest(state.Manifest("restored", 2, tasks))
+            for _ in range(30):
+                if app.task_table.row_count == 2:
+                    break
+                await pilot.pause(0.1)
+            assert app.task_table.row_count == 2
+            assert "Task: first" in _detail_text(app)
+            await pilot.press("down", "enter")
+            assert "Run: restored" in _detail_text(app)
+            assert "Task: second" in _detail_text(app)
+
+    asyncio.run(navigate())
 
 
 def test_navigation_and_live_updates(tmp_path: pathlib.Path) -> None:
@@ -65,7 +149,7 @@ def test_navigation_and_live_updates(tmp_path: pathlib.Path) -> None:
             await pilot.press("down", "enter", "down", "enter")
             assert "Task: third" in _detail_text(app)
             assert "Owner: [red]Carol�]0;" in _detail_text(app)
-            assert "Evidence: None reported" in _detail_text(app)
+            assert "Evidence  None reported" in _detail_text(app)
             assert "Handoff: Unknown" in _detail_text(app)
             store.write_report(report)
             for _ in range(30):
@@ -79,9 +163,9 @@ def test_navigation_and_live_updates(tmp_path: pathlib.Path) -> None:
             detail = _detail_text(app)
             assert "ago" in detail
             assert report.updated_at in detail
-            assert "Evidence: checks passed [bold]" in detail
-            assert "Next steps: Review independently" in detail
-            assert "Blockers: Waiting for approval" in detail
+            assert "Evidence\n  • checks passed [bold]" in detail
+            assert "Next steps\n  • Review independently" in detail
+            assert "Blockers\n  • Waiting for approval" in detail
             assert "Acceptance: unknown" in detail
             assert "Review: unknown" in detail
             assert "Human approval: unknown" in detail
@@ -89,6 +173,99 @@ def test_navigation_and_live_updates(tmp_path: pathlib.Path) -> None:
 
     asyncio.run(navigate())
     assert store.read_report("two", "c1") == report
+
+
+def test_navigation_help_and_scroll(tmp_path: pathlib.Path) -> None:
+    """Keep keyboard help visible and task detail scroll positions useful."""
+    store = storage.StateStore(tmp_path)
+    store.write_manifest(
+        state.Manifest(
+            "run",
+            1,
+            (
+                state.Assignment("task-one", "a1", 1, "Alice"),
+                state.Assignment("task-two", "a2", 1, "Bob"),
+            ),
+        )
+    )
+    store.write_report(
+        state.Report(
+            run_id="run",
+            task_id="task-one",
+            assignment_id="a1",
+            revision=1,
+            sequence=1,
+            progress=state.Progress.BLOCKED,
+            event=state.Event.HANDOFF,
+            updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+            evidence=("Evidence entry one", "Evidence entry two [bold]"),
+            next_steps=("Run checks", "Review results"),
+            blockers=("Waiting for approval",),
+            handoff=state.Handoff.NEEDS_DECISION,
+        )
+    )
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(80, 24)) as pilot:
+            for _ in range(30):
+                if app.task_table.row_count == 2:
+                    break
+                await pilot.pause(0.1)
+            navigation = app.query_one("#navigation", widgets.Static)
+            assert navigation.region.bottom == app.size.height
+            assert navigation.region.height == 1
+            hint = navigation.content
+            assert isinstance(hint, text.Text)
+            for key in (
+                "↑↓",
+                "←→",
+                "Enter",
+                "Tab/Shift+Tab",
+                "PgUp/Dn",
+                "Ctrl+Q",
+            ):
+                assert key in hint.plain
+
+            details = app.query_one("#details", widgets.Static).content
+            assert isinstance(details, text.Text)
+            styles = {
+                details.plain[span.start : span.end]: str(span.style)
+                for span in details.spans
+            }
+            assert styles["task-one"] == "bold"
+            assert styles["blocked"] == "bold red"
+            assert styles["Needs decision"] == "bold yellow"
+            assert "  • Evidence entry one\n  • Evidence entry two [bold]" in (
+                details.plain
+            )
+
+            pane = app.query_one("#detail-pane", containers.VerticalScroll)
+            await pilot.press("enter", "enter", "pagedown")
+            await pilot.pause(0.3)
+            assert app.focused is not None
+            assert app.focused.id == pane.id
+            assert pane.scroll_offset.y > 0
+            await pilot.press("end")
+            await pilot.pause(0.3)
+            assert "Evidence&#160;entry&#160;two" in app.export_screenshot()
+            assert navigation.region.bottom == app.size.height
+
+            await pilot.press("shift+tab", "down")
+            await pilot.pause(0.1)
+            assert app.focused is not None
+            assert app.focused.id == app.task_table.id
+            assert pane.scroll_offset.y == 0
+            assert "Task: task-two" in _detail_text(app)
+            await pilot.press("tab")
+            assert app.focused is not None
+            assert app.focused.id == pane.id
+            await pilot.resize_terminal(42, 24)
+            assert navigation.region.height > 1
+            assert navigation.region.bottom == app.size.height
+            assert "Ctrl+Q" in app.export_screenshot()
+
+    asyncio.run(inspect())
 
 
 def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
