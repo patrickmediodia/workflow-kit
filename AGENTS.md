@@ -18,6 +18,23 @@ current evidence and outstanding items.
 
 ## Plan
 
+Whether using the dispatch template or dispatching directly, explicitly instruct
+every planning sub-agent to search for relevant industry best practices and
+consult official documentation or other relevant resources before proposing a
+plan. Prefer primary sources, especially official documentation and
+specifications for the versions in use. Scale research depth to complexity, risk
+and uncertainty. A focused check of one authoritative source may suffice for
+routine changes.
+
+Require the planning handoff to identify sources consulted, explain how findings
+apply to the project and distinguish documented findings, local experimental
+evidence (if any) and recommendations. For material decisions, the handoff must
+compare reasonable alternatives and explain trade-offs, compatibility
+constraints and the rationale for the recommendation. If research is blocked or
+no relevant guidance is found, the handoff must report the gap and flag
+unsupported assumptions as unverified. Project rules, host restrictions and
+human approval requirements still apply.
+
 Before implementation, record a plan in the remote GitHub issue or, without
 GitHub, the existing work record. Use `.github/ISSUE_TEMPLATE/task.md` when
 available. Include scope, stories (US), testable criteria (AC), relevant failure
