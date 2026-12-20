@@ -3,7 +3,10 @@
 from collections.abc import Generator
 import dataclasses
 import datetime
+import fcntl
+import hashlib
 import json
+import os
 import pathlib
 import threading
 import time
@@ -267,6 +270,152 @@ def test_interrupted_publication_reconciles_watermark_only(
     assert monitor_module.Monitor(tmp_path).scan().snapshot == reader.snapshot()
 
 
+def test_lost_watermark_cannot_revive_completed_handoff(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Loss of the reserved sequence leaves completion unavailable."""
+    store = storage.StateStore(tmp_path)
+    manifest = _manifest()
+    store.write_manifest(manifest)
+    completed = dataclasses.replace(
+        _report(sequence=2),
+        event=state.Event.HANDOFF,
+        progress=state.Progress.DONE,
+        handoff=state.Handoff.COMPLETED,
+        evidence=("old evidence",),
+    )
+    store.write_report(completed)
+    blocked = dataclasses.replace(
+        completed,
+        sequence=3,
+        progress=state.Progress.BLOCKED,
+        event=state.Event.BLOCK,
+        handoff=None,
+    )
+    reader = monitor_module.Monitor(tmp_path)
+    assert reader.scan().snapshot.runs[0].tasks[0].report == completed
+    original = storage._write_json
+
+    def fail_snapshot(directory: int, name: str, raw: bytes) -> None:
+        if name == "first-v1.json":
+            raise OSError("injected snapshot failure")
+        original(directory, name, raw)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(storage, "_write_json", fail_snapshot)
+        with pytest.raises(OSError, match="injected"):
+            store.write_report(blocked)
+    watermark = tmp_path / "one" / ".watermark-first-v1"
+    missing = reader.apply_changes([watermark]).snapshot
+    assert missing.runs[0].tasks[0].report is None
+    watermark.unlink()
+    assert reader.apply_changes([watermark]).snapshot == missing
+    assert monitor_module.Monitor(tmp_path).scan().snapshot == missing
+    with pytest.raises(state.InvalidRecordError, match="unavailable"):
+        report_module.verify_handoff(
+            store,
+            run_id="one",
+            task_id="first",
+            assignment_id="first-v1",
+            revision=1,
+            sequence=2,
+        )
+    for report in (blocked, dataclasses.replace(blocked, sequence=4)):
+        with pytest.raises(state.InvalidRecordError, match="watermark"):
+            store.write_report(report)
+    (tmp_path / "one" / "first-v1.json").unlink()
+    with pytest.raises(state.InvalidRecordError, match="watermark"):
+        store.write_report(blocked)
+
+    retry = state.Assignment("first", "first-v2", 2, "Carol")
+    store.write_manifest(
+        dataclasses.replace(
+            manifest, revision=2, tasks=(retry, manifest.tasks[1])
+        )
+    )
+    fresh = dataclasses.replace(_report(), assignment_id="first-v2", revision=2)
+    store.write_report(fresh)
+    assert reader.scan().snapshot.runs[0].tasks[0].report == fresh
+    assert monitor_module.Monitor(tmp_path).scan().snapshot == reader.snapshot()
+
+
+def test_held_writer_lock_does_not_stall_unrelated_runs(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A busy report read is deferred without marking its files as read."""
+    store = storage.StateStore(tmp_path)
+    store.write_manifest(_manifest())
+    store.write_manifest(_manifest("two"))
+    first = _report()
+    store.write_report(first)
+    reader = monitor_module.Monitor(tmp_path)
+    assert reader.scan().snapshot.runs[0].tasks[0].report == first
+    fd = os.open(tmp_path / "one", os.O_RDONLY | os.O_DIRECTORY)
+    updates: list[monitor_module.Delta] = []
+    thread = threading.Thread(
+        target=lambda: updates.append(reader.scan(force=True)),
+    )
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        other = _report(run_id="two")
+        store.write_report(other)
+        thread.start()
+        thread.join(timeout=1)
+        assert not thread.is_alive()
+        snapshot = updates[0].snapshot
+        assert snapshot.runs[0].tasks[0].report == first
+        assert snapshot.runs[1].tasks[0].report == other
+        assert store.read_current_report("one", "first-v1") is None
+        # A reservation without its snapshot cannot leave the old report valid.
+        watermark = tmp_path / "one" / ".watermark-first-v1"
+        latest = dataclasses.replace(first, sequence=2)
+        raw = json.dumps(state.report_data(latest), ensure_ascii=True).encode(
+            "ascii"
+        )
+        watermark.write_text(
+            json.dumps(
+                {"sequence": 2, "digest": hashlib.sha256(raw).hexdigest()}
+            )
+        )
+        assert (
+            reader.apply_changes([watermark]).snapshot.runs[0].tasks[0].report
+            is None
+        )
+        path = tmp_path / "one" / "first-v1.json"
+        _replace_record(path, latest)
+        assert (
+            reader.apply_changes([path]).snapshot.runs[0].tasks[0].report
+            is None
+        )
+    finally:
+        os.close(fd)
+        if thread.is_alive():
+            thread.join(timeout=1)
+    # The last fingerprint observation happened during contention.
+    assert reader.scan().snapshot.runs[0].tasks[0].report == latest
+
+
+def test_required_marker_event_reconciles_legacy_snapshot(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A marker-only change makes a formerly legacy report unavailable."""
+    store = storage.StateStore(tmp_path)
+    store.write_manifest(_manifest())
+    report = _report()
+    path = tmp_path / "one" / "first-v1.json"
+    _replace_record(path, report)
+    reader = monitor_module.Monitor(tmp_path)
+    polling = monitor_module.Monitor(tmp_path)
+    assert reader.scan().snapshot.runs[0].tasks[0].report == report
+    assert polling.scan().snapshot == reader.snapshot()
+    marker = path.with_name(".required-first-v1")
+    marker.touch(mode=0o600)
+    missing = reader.apply_changes([marker]).snapshot
+    assert missing.runs[0].tasks[0].report is None
+    assert polling.scan().snapshot == missing
+    assert monitor_module.Monitor(tmp_path).scan().snapshot == missing
+
+
 def test_invalid_and_missing_records(tmp_path: pathlib.Path) -> None:
     """Unreadable records remain unknown without affecting valid siblings."""
     store = storage.StateStore(tmp_path)
@@ -341,6 +490,39 @@ def test_live_watch_observes_atomic_replacement(tmp_path: pathlib.Path) -> None:
     finally:
         stop.set()
         updates.close()
+
+
+def test_watch_retries_busy_report_without_another_file_event(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A timeout retries a deferred, unchanged fingerprint after unlock."""
+    store = storage.StateStore(tmp_path)
+    store.write_manifest(_manifest())
+    first = _report()
+    store.write_report(first)
+    latest = dataclasses.replace(first, sequence=2)
+    fd = os.open(tmp_path / "one", os.O_RDONLY | os.O_DIRECTORY)
+    path = tmp_path / "one" / "first-v1.json"
+
+    def busy(*_args: object, **_kwargs: object) -> Generator[set[object]]:
+        store.write_report(latest)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield {(watchfiles.Change.modified, str(path))}
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        yield set()
+
+    monkeypatch.setattr(watchfiles, "watch", busy)
+    stop = threading.Event()
+    updates = monitor_module.Monitor(tmp_path).updates(stop=stop)
+    try:
+        assert next(updates).snapshot.runs[0].tasks[0].report == first
+        assert next(updates).snapshot.runs[0].tasks[0].report is None
+        assert not next(updates).changed
+        assert next(updates).snapshot.runs[0].tasks[0].report == latest
+    finally:
+        stop.set()
+        updates.close()
+        os.close(fd)
 
 
 def test_watch_failure_and_polling_recovery(

@@ -70,6 +70,7 @@ def test_restart_and_lifecycle(store: storage.StateStore) -> None:
         assert restarted.read_manifest("run1") == _MANIFEST
         assert restarted.read_report("run1", "attempt1") == report
     assert sorted(path.name for path in (store.root / "run1").iterdir()) == [
+        ".required-attempt1",
         ".watermark-attempt1",
         "attempt1.json",
         "manifest.json",
@@ -79,6 +80,9 @@ def test_restart_and_lifecycle(store: storage.StateStore) -> None:
     assert ((store.root / "run1/attempt1.json").stat().st_mode & 0o777) == 0o600
     watermark = store.root / "run1/.watermark-attempt1"
     assert (watermark.stat().st_mode & 0o777) == 0o600
+    marker = store.root / "run1/.required-attempt1"
+    assert (marker.stat().st_mode & 0o777) == 0o600
+    assert marker.read_bytes() == b""
 
 
 def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
@@ -157,6 +161,49 @@ def test_legacy_snapshot_seeds_watermark_on_next_publication(
     path.unlink()
     with pytest.raises(state.InvalidRecordError, match="sequence"):
         store.write_report(_START)
+
+
+def test_watermark_survives_missing_requirement_marker(
+    store: storage.StateStore,
+) -> None:
+    """A retained watermark protects freshness and reseeds the marker."""
+    store.write_report(_START)
+    marker = store.root / "run1/.required-attempt1"
+    marker.unlink()
+    assert store.read_report("run1", "attempt1") == _START
+    with pytest.raises(state.InvalidRecordError, match="sequence"):
+        store.write_report(_START)
+    latest = dataclasses.replace(_START, sequence=2)
+    store.write_report(latest)
+    assert marker.is_file()
+    assert store.read_report("run1", "attempt1") == latest
+
+
+def test_first_watermark_failure_requires_fresh_attempt(
+    store: storage.StateStore,
+) -> None:
+    """An interrupted initialization with uncertain freshness fails closed."""
+    with (
+        mock.patch(
+            "workflow_monitor.storage.os.replace",
+            side_effect=OSError("injected replacement failure"),
+        ),
+        pytest.raises(OSError, match="injected"),
+    ):
+        store.write_report(_START)
+    assert (store.root / "run1/.required-attempt1").is_file()
+    assert not (store.root / "run1/.watermark-attempt1").exists()
+    assert store.read_report("run1", "attempt1") is None
+    assert store.read_current_report("run1", "attempt1") is None
+    with pytest.raises(state.InvalidRecordError, match="watermark"):
+        store.write_report(_START)
+    retry = dataclasses.replace(
+        _ASSIGNMENT, assignment_id="attempt2", revision=2
+    )
+    store.write_manifest(state.Manifest("run1", 2, (retry,)))
+    latest = dataclasses.replace(_START, assignment_id="attempt2", revision=2)
+    store.write_report(latest)
+    assert store.read_current_report("run1", "attempt2") == latest
 
 
 @pytest.mark.parametrize(

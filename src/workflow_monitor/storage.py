@@ -20,6 +20,7 @@ _DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 _READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 _RETIRED_PREFIX = ".retired-"
 WATERMARK_PREFIX = ".watermark-"
+WATERMARK_REQUIRED_PREFIX = ".required-"
 _MAX_WATERMARK_BYTES = 256
 
 
@@ -160,11 +161,44 @@ def _report(
     return value
 
 
+def _watermark_required(directory: int, assignment_id: str) -> bool:
+    # The existence of any marker requires a watermark. Like retirement
+    # markers, these markers have no payload and are never followed.
+    try:
+        os.stat(
+            f"{WATERMARK_REQUIRED_PREFIX}{assignment_id}",
+            dir_fd=directory,
+            follow_symlinks=False,
+        )
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def _require_watermark(directory: int, assignment_id: str) -> None:
+    try:
+        fd = os.open(
+            f"{WATERMARK_REQUIRED_PREFIX}{assignment_id}",
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+            _FILE_MODE,
+            dir_fd=directory,
+        )
+    except FileExistsError:
+        return
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.fsync(directory)
+
+
 def _watermark(directory: int, assignment_id: str) -> tuple[int, str] | None:
     record = _read_json(
         directory, f"{WATERMARK_PREFIX}{assignment_id}", _MAX_WATERMARK_BYTES
     )
     if record is None:
+        if _watermark_required(directory, assignment_id):
+            raise state.InvalidRecordError("Required report watermark missing")
         return None
     if not isinstance(record, dict) or record.keys() != {"sequence", "digest"}:
         raise state.InvalidRecordError("Invalid report watermark")
@@ -227,6 +261,10 @@ def _reserve_retired(directory: int, assignment_ids: set[str]) -> None:
             os.close(fd)
     if assignment_ids:
         os.fsync(directory)
+
+
+class ReportBusyError(RuntimeError):
+    """An active writer prevented a consistent report read."""
 
 
 class StateStore:
@@ -295,12 +333,21 @@ class StateStore:
     def read_report(
         self, run_id: str, assignment_id: str
     ) -> state.Report | None:
-        """Read an identity-checked report or return unavailable."""
+        """Read an identity-checked report or return unavailable.
+
+        Raises:
+            ReportBusyError: A writer holds the run lock; retry the read later.
+        """
         if not state.valid_id(assignment_id):
             return None
         try:
             with self._run(run_id) as fd:
-                fcntl.flock(fd, fcntl.LOCK_SH)
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                except BlockingIOError as error:
+                    raise ReportBusyError(
+                        "Report publication in progress"
+                    ) from error
                 return _committed_report(fd, run_id, assignment_id)
         except state.InvalidRecordError, OSError:
             return None
@@ -313,7 +360,7 @@ class StateStore:
             return None
         try:
             with self._run(run_id) as fd:
-                fcntl.flock(fd, fcntl.LOCK_SH)
+                fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
                 manifest = _manifest(fd, run_id)
                 report = _committed_report(fd, run_id, assignment_id)
                 if manifest is not None and any(
@@ -342,6 +389,7 @@ class StateStore:
             for assignment_id in current - existing:
                 if (
                     _is_retired(fd, assignment_id)
+                    or _watermark_required(fd, assignment_id)
                     or _report(fd, value.run_id, assignment_id) is not None
                     or _watermark(fd, assignment_id) is not None
                 ):
@@ -385,6 +433,9 @@ class StateStore:
             if watermark is not None and watermark[0] >= value.sequence:
                 raise state.InvalidRecordError("Report sequence mismatch")
             raw = _encode_json(state.report_data(value), state.MAX_REPORT_BYTES)
+            # Retain independent evidence that a watermark must exist even
+            # if the watermark or snapshot subsequently disappears.
+            _require_watermark(fd, value.assignment_id)
             # Reserve the sequence before exposing its snapshot. If publication
             # is interrupted, a lower sequence cannot revive an obsolete report.
             _write_json(

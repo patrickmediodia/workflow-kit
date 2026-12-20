@@ -94,6 +94,7 @@ class _RunState:
     manifest: state.Manifest
     available: bool = True
     reports: dict[str, state.Report] = dataclasses.field(default_factory=dict)
+    pending_reports: set[str] = dataclasses.field(default_factory=set)
     high_water: dict[str, state.Report] = dataclasses.field(
         default_factory=dict
     )
@@ -112,6 +113,7 @@ class _RunState:
             for key, value in self.high_water.items()
             if key in retained_ids
         }
+        self.pending_reports.intersection_update(retained_ids)
         self.manifest = manifest
 
     def update(
@@ -238,6 +240,12 @@ class Monitor:
                 path.with_name(f"{storage.WATERMARK_PREFIX}{assignment_id}"),
                 None,
             )
+            self._fingerprints.pop(
+                path.with_name(
+                    f"{storage.WATERMARK_REQUIRED_PREFIX}{assignment_id}"
+                ),
+                None,
+            )
         previous.replace_manifest(manifest)
         previous.available = True
         return True
@@ -265,10 +273,25 @@ class Monitor:
                 continue
             path = self.root / run_id / f"{key}.json"
             watermark = path.with_name(f"{storage.WATERMARK_PREFIX}{key}")
-            report_changed = self._changed(path, force=force)
-            watermark_changed = self._changed(watermark, force=force)
-            if report_changed or watermark_changed:
-                run.update(assignment, self._store.read_report(run_id, key))
+            required = path.with_name(
+                f"{storage.WATERMARK_REQUIRED_PREFIX}{key}"
+            )
+            report_changed = self._changed(path, force=False)
+            watermark_changed = self._changed(watermark, force=False)
+            required_changed = self._changed(required, force=False)
+            changed = report_changed or watermark_changed or required_changed
+            if force or changed or key in run.pending_reports:
+                try:
+                    report = self._store.read_report(run_id, key)
+                except storage.ReportBusyError:
+                    # Keep a previously validated view only while its files
+                    # appear unchanged. Retry even if no further event arrives.
+                    if changed:
+                        run.update(assignment, None)
+                    run.pending_reports.add(key)
+                    continue
+                run.pending_reports.discard(key)
+                run.update(assignment, report)
 
     def _publish(self, run_ids: Iterable[str]) -> Delta:
         changed_runs = []
@@ -337,12 +360,15 @@ class Monitor:
                 changed_manifests.add(parts[0])
             elif len(parts) == 2 and path.suffix == ".json":
                 changed_reports.setdefault(parts[0], set()).add(path.stem)
-            elif len(parts) == 2 and path.name.startswith(
-                storage.WATERMARK_PREFIX
-            ):
-                changed_reports.setdefault(parts[0], set()).add(
-                    path.name.removeprefix(storage.WATERMARK_PREFIX)
-                )
+            elif len(parts) == 2:
+                for prefix in (
+                    storage.WATERMARK_PREFIX,
+                    storage.WATERMARK_REQUIRED_PREFIX,
+                ):
+                    if path.name.startswith(prefix):
+                        changed_reports.setdefault(parts[0], set()).add(
+                            path.name.removeprefix(prefix)
+                        )
         run_ids = changed_manifests | changed_reports.keys()
         for run_id in run_ids:
             if (
@@ -353,6 +379,14 @@ class Monitor:
             self._refresh_reports(
                 run_id, changed_reports.get(run_id, set()), force=True
             )
+        return self._publish(run_ids)
+
+    def _retry_pending_reports(self) -> Delta:
+        run_ids = set()
+        for run_id, run in self._runs.items():
+            if run.available and run.pending_reports:
+                self._refresh_reports(run_id, run.pending_reports, force=False)
+                run_ids.add(run_id)
         return self._publish(run_ids)
 
     def updates(
@@ -409,3 +443,8 @@ class Monitor:
                 yield self.apply_changes(
                     pathlib.Path(path) for _, path in changes
                 )
+            if any(
+                run.available and run.pending_reports
+                for run in self._runs.values()
+            ):
+                yield self._retry_pending_reports()

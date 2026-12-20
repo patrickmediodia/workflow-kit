@@ -127,9 +127,9 @@ files for recovery. Only the current assignment counts.
   attempt at sequence 1. Every published update increases the sequence. Delayed,
   conflicting, duplicate or superseded writes are rejected by the publisher.
   The reader also rejects stale or conflicting snapshots it observes during
-  its lifetime. Direct edits to persisted files bypass publishing checks. After
-  restart the reader can validate the current files but has no independent
-  history of earlier report sequences.
+  its lifetime. Direct edits to persisted files bypass publishing checks.
+  Retained freshness metadata provides independent sequence history for the
+  reader after restart. Legacy snapshots have only their own sequence.
 - `updated_at` is an ISO 8601 timestamp with a UTC offset. Set it to the
   actual time of the update.
 - `evidence`, `next_steps` and `blockers` are optional arrays of strings,
@@ -157,16 +157,19 @@ remain orchestrator-owned and the UI shows them as unknown.
 Publish with `workflow-monitor-report manifest FILE` (orchestrator) or
 `workflow-monitor-report publish FILE` (worker/proxy). These validate records,
 match current assignment identity and revision, and replace complete snapshots
-using private sibling temporary files, locks and atomic rename. Each report
-publication first atomically reserves its sequence in a private
-`.watermark-<assignment_id>` file beside the snapshot. The bounded watermark
-contains the highest reserved sequence and a digest of the validated report.
-It preserves freshness checks if a snapshot disappears. Readers check the
-snapshot against this watermark when present. Prepare input JSON separately
-from the persisted files and publish via the CLI. Retain watermarks along with
-snapshots and retirement markers. The CLI reports errors with a
-nonzero exit status. Inspect and resolve failures before claiming a saved
-report.
+using private sibling temporary files, locks and atomic rename. The first report
+publication also durably creates an empty private `.required-<assignment_id>`
+marker under the same run lock. Each publication atomically reserves its
+sequence in a private `.watermark-<assignment_id>` file before replacing
+the snapshot. The bounded watermark contains the highest reserved sequence
+and a digest of the validated report. It preserves freshness checks if a
+snapshot disappears, and the separate marker requires the watermark to
+exist even if it is lost. Readers check the snapshot against the watermark
+when present and treat a missing required watermark as unavailable. Prepare
+input JSON separately from the persisted files and publish via the CLI.
+Retain requirement markers, watermarks, snapshots and retirement markers.
+The CLI reports errors with a nonzero exit status. Inspect and resolve
+failures before claiming a saved report.
 
 ## Dispatch and reporting example
 
@@ -294,6 +297,9 @@ mismatched report, failed save or missing evidence keeps acceptance pending.
   details even when its watermark is available. Never infer success from
   missing information. An obsolete sequence or a snapshot differing from its
   watermark remains unavailable to both the viewer and handoff verification.
+  An active writer lock defers a consistent report read while other runs
+  remain usable. The viewer retries deferred reads; handoff verification
+  during that time remains pending.
 - If saving fails, inspect whether the intended report is already persisted.
   Correct the cause and retry only with a fresh sequence if necessary. A failure
   after the watermark is advanced but before the snapshot is replaced reserves
@@ -302,18 +308,25 @@ mismatched report, failed save or missing evidence keeps acceptance pending.
   If the current assignment was superseded, relay the failure to the orchestrator
   and use the current assignment only when authorized. Preserve valid data and
   repair invalid records with an orchestrator-coordinated recovery or a fresh
-  assignment. Restore backups with their matching watermarks. If freshness
-  cannot be established, coordinate a fresh assignment. Keep work pending
-  until matching evidence can be verified.
-- Version 1 is the supported schema. Existing version 1 snapshots without a
-  watermark remain readable and acquire a watermark on their next publication
-  with the updated CLI. Protection against lost snapshots begins with that
-  publication. Losing the watermark discards the independently retained
-  sequence history. If both snapshot and watermark are missing, the store
-  cannot reconstruct prior sequences. Keep the private state directory intact
-  and upgrade all reporters and readers together; older versions do not enforce
-  watermarks. Other schema versions remain unavailable to this reader. Back up
-  reports before any schema migration, validate a converted
+  assignment. Restore backups with matching watermarks and requirement
+  markers, preserving the newest independently known sequence floor. Even an
+  internally matching older backup may be stale. A missing required watermark
+  leaves reads and writes unavailable because the reserved sequence cannot be
+  reconstructed. This may also occur if the initial publication is interrupted
+  after the requirement marker is installed but before the first watermark is
+  installed. When freshness cannot be established, coordinate a fresh
+  assignment. Keep work pending until matching evidence can be verified.
+- Version 1 is the supported public schema. Legacy snapshots without a
+  requirement marker or watermark remain readable and acquire both on their
+  next publication with the updated CLI. A retained watermark is checked even
+  if its requirement marker is missing. If all independent freshness
+  metadata disappears, the store cannot distinguish the remaining or restored
+  snapshot from a legacy record, or reconstruct a lost sequence when no
+  snapshot remains. Keep the private state directory intact and upgrade all
+  reporters and readers together. Older versions ignore requirements and may
+  ignore or fail to update watermarks, so an in-place package downgrade on an
+  active root is unsafe. Other schema versions remain unavailable to this
+  reader. Back up reports before any schema migration, validate a converted
   copy in a separate private root, and switch reporters and viewers together.
   Never overwrite an incompatible record to force a reader to accept it.
 
@@ -350,13 +363,19 @@ uv run --locked --extra ui python benchmarks/run.py --parent "$bench" \
 The default workload runs three trials at each of 100 and 1,000 tasks, in
 headless and terminal modes. It uses a warm filesystem cache, seeded 2 KiB
 reports, a 120×40 PTY, 100 isolated updates, 60 seconds idle sampling and 500
-writes over two seconds. The burst uses progress-preserving updates followed
-by completions of distinct tasks, so the final aggregate requires every
-progress transition. The benchmark launcher
+writes over two seconds. Seed reports use the production publisher. Paced
+fixture updates use validated canonical report encoding, the run writer lock
+and atomic watermark and snapshot replacement in publication order. Fixtures
+omit per-save manifest validation and filesystem syncs to measure monitor
+latency at the specified pace. The final state comparison validates manifest
+identity, assignments and committed snapshot/watermark pairs. The burst uses
+progress-preserving updates followed by completions of distinct tasks, so
+the final aggregate requires every progress transition. The benchmark launcher
 holds native notifications while saving the recovery workload, then releases
 an empty notification batch on SIGUSR1 to exercise the full reconciliation
-path. It simulates an overflow signal without filling the kernel queue. The output records environment,
-measurements, final state comparison and per-budget results. Store results
+path. It simulates an overflow signal without filling the kernel queue. The
+output records environment, measurements, final state comparison and
+per-budget results. Store results
 for the tested revision with the work record.
 
 | Proposed budget | 100 tasks | 1,000 tasks |
