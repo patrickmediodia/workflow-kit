@@ -60,6 +60,9 @@ importing the kit's Git history.
 Without GitHub, use your existing work record. Without sub-agents, arrange
 manual handoffs to separate workers or keep affected steps pending.
 
+For Codex, the [optional role adapter](adapters/codex/README.md) can be adopted
+selectively alongside the shared workflow.
+
 ## Use
 
 Try the workflow in a fresh agent session with a small, reversible change.
