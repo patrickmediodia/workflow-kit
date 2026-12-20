@@ -34,6 +34,7 @@ class PackageTest(unittest.TestCase):
         self.git("config", "user.email", "tester@example.com")
         self.git("config", "user.name", "Tester")
         self.git("config", "commit.gpgsign", "false")
+        self.git("config", "tag.gpgsign", "false")
         self.files = {
             "README.md": b"Original readme\n",
             ".github/ISSUE_TEMPLATE/task.md": b"Issue template\n",
