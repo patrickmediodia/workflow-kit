@@ -47,6 +47,8 @@ class ReleaseTest(unittest.TestCase):
         git(self.repo, "init", "-b", "main")
         git(self.repo, "config", "user.name", "Release Test")
         git(self.repo, "config", "user.email", "release@example.test")
+        git(self.repo, "config", "commit.gpgsign", "false")
+        git(self.repo, "config", "tag.gpgsign", "false")
         self.files = {
             "README.md": b"original bytes\n",
             ".github/ISSUE_TEMPLATE/task.md": b"hidden template\n",
@@ -194,9 +196,12 @@ class ReleaseTest(unittest.TestCase):
         arguments = ["verify_release.py", "owner/repo", "v1.2.3", self.commit]
         os.chdir(self.repo)
         try:
-            with patch.object(sys, "argv", arguments), patch.object(
-                verify_release, "urlopen", side_effect=inputs
-            ) as opener:
+            with (
+                patch.object(sys, "argv", arguments),
+                patch.object(
+                    verify_release, "urlopen", side_effect=inputs
+                ) as opener,
+            ):
                 status = verify_release.main()
         finally:
             os.chdir(original_cwd)

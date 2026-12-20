@@ -6,8 +6,9 @@ Check how your coding agent uses [AGENTS.md](AGENTS.md) and delegates work.
 
 1. [Download and verify](#download-and-check-the-archive) the approved source
    ZIP or use a verified local candidate. Extract it outside your project.
-2. With Python 3, run the following commands from any directory, substituting
-   the verified kit and project paths. Review the preview before applying.
+2. With Python 3.10 or later, run the following commands from any directory,
+   substituting the verified kit and project paths. Review the preview before
+   applying.
 
    ```sh
    python3 "/path/to/kit/scripts/init.py" "/path/to/project" --templates --github
@@ -21,7 +22,7 @@ Check how your coding agent uses [AGENTS.md](AGENTS.md) and delegates work.
 3. [Review the resulting changes](#review-adoption) and commit through your
    established process.
 
-The command requires only the Python 3 standard library and works offline,
+The command requires only the Python 3.10+ standard library and works offline,
 including from a renamed extracted kit directory and without Git.
 Manual adoption uses standard file tools and ZIP utilities.
 

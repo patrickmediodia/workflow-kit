@@ -8,8 +8,8 @@ rules and agent host.
 ## Setup
 
 [Follow the quick start](SETUP.md#quick-start) to verify and adopt the files you
-need in a new or existing project. Use the optional Python 3 preview and apply
-command or copy and merge files manually.
+need in a new or existing project. Use the optional Python 3.10+ preview and
+apply command or copy and merge files manually.
 
 ## Workflow
 

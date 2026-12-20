@@ -5,7 +5,8 @@ Obtain explicit human approval before tagging or publishing.
 ## Check the candidate
 
 From a clean checkout of the approved `main` commit, replace `revision` with its
-full SHA and run the checks from the repository root.
+full SHA and run the checks from the repository root. The release tools and
+test suite require Python 3.10 or later.
 
 ```sh
 set -eu
@@ -15,7 +16,7 @@ python3 -m unittest discover -s tests
 python3 scripts/package.py "$revision" "$check_dir/candidate.zip"
 ```
 
-The package command uses Python 3 standard library and Git. The output's
+The package command uses Python 3.10+ standard library and Git. The output's
 parent directory must exist and support hard links. The command checks the
 full commit SHA, archives exactly that commit (including hidden files), then
 verifies ZIP readability, revision comment, relative paths and file bytes
@@ -79,7 +80,7 @@ after verifying that the tag resolves to the approved commit.
 python3 scripts/verify_release.py patrickmediodia/workflow-kit v0.1.0 "$revision"
 ```
 
-Substitute the intended tag and SHA. The command needs Python 3, Git and
+Substitute the intended tag and SHA. The command needs Python 3.10+, Git and
 network access. It prints each result and exits nonzero if any check fails.
 Alternatively, repeat the [manual archive checks](SETUP.md#download-and-check-the-archive)
 with both GitHub URLs and compare both extracted roots to the verified
