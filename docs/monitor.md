@@ -31,9 +31,11 @@ keys to select a task. Enter focuses the scrollable task details. Use Tab or
 Shift-Tab to cycle focus, and Ctrl+Q to exit. Ctrl+C displays a quit hint.
 The viewer shows each run's planned, running, blocked and done counts. Task
 details show owner, age of last update, event, evidence, next steps, blockers
-and handoff. A task without a matching report has planned progress and unknown
-report details. Age is informational and a quiet worker's status never changes
-merely through elapsed time.
+and handoff. The last update shows the exact saved timestamp and an age
+rounded to five-second ranges during the first minute, then whole minutes or
+hours. A task without a matching report has planned progress and unknown report
+details. Age is informational and a quiet worker's status never changes merely
+through elapsed time.
 
 For a headless installation, use `uv sync --locked` and omit `--extra ui`.
 Headless use does not require Textual:

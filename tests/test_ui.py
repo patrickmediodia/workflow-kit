@@ -4,6 +4,7 @@ import asyncio
 import datetime
 import pathlib
 
+import pytest
 from rich import text
 from textual import widgets
 
@@ -77,6 +78,7 @@ def test_navigation_and_live_updates(tmp_path: pathlib.Path) -> None:
             assert app.task_table.get_row("third")[3].plain == "Completed"
             detail = _detail_text(app)
             assert "ago" in detail
+            assert report.updated_at in detail
             assert "Evidence: checks passed [bold]" in detail
             assert "Next steps: Review independently" in detail
             assert "Blockers: Waiting for approval" in detail
@@ -160,3 +162,67 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
             app.run_table.move_cursor(row=0)
 
     asyncio.run(navigate())
+
+
+def test_age_clock_repaints_visible_details(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Refresh age buckets at both equal and different display widths."""
+    store = storage.StateStore(tmp_path)
+    store.write_manifest(
+        state.Manifest("run", 1, (state.Assignment("task", "a1", 1, "Bob"),))
+    )
+    store.write_report(
+        state.Report(
+            run_id="run",
+            task_id="task",
+            assignment_id="a1",
+            revision=1,
+            sequence=1,
+            progress=state.Progress.RUNNING,
+            event=state.Event.START,
+            updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        )
+    )
+    age = "<5s ago"
+    monkeypatch.setattr(ui, "_age", lambda _timestamp: age)
+
+    async def inspect() -> None:
+        nonlocal age
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(42, 40)) as pilot:
+            for _ in range(30):
+                if app.run_table.row_count == 1:
+                    break
+                await pilot.pause(0.05)
+            assert "<5s ago" in _detail_text(app)
+            for next_age in ("5–9s ago", "10–14s ago", "1m ago"):
+                age = next_age
+                for _ in range(30):
+                    if age in _detail_text(app):
+                        break
+                    await pilot.pause(0.05)
+                await pilot.pause(0.1)
+                assert f"Last update: {age}" in _detail_text(app)
+                assert (
+                    age.split()[0].replace("<", "&lt;")
+                    in app.export_screenshot()
+                )
+
+    asyncio.run(inspect())
+
+
+def test_age_buckets() -> None:
+    """Represent elapsed time truthfully at the displayed granularity."""
+    now = datetime.datetime.now(datetime.UTC)
+    for seconds, expected in (
+        (-5, "Unknown (future timestamp)"),
+        (2, "<5s ago"),
+        (7, "5–9s ago"),
+        (12, "10–14s ago"),
+        (57, "55–59s ago"),
+        (65, "1m ago"),
+        (3650, "1h ago"),
+    ):
+        timestamp = (now - datetime.timedelta(seconds=seconds)).isoformat()
+        assert ui._age(timestamp) == expected

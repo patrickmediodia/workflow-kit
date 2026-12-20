@@ -14,6 +14,7 @@ from textual import widgets
 from workflow_monitor import monitor
 
 AGE_REFRESH_SECONDS = 1.0
+AGE_BUCKET_SECONDS = 5
 ID_COLUMN_WIDTH = 32
 OWNER_COLUMN_WIDTH = 32
 HANDOFF_COLUMN_WIDTH = 14
@@ -28,8 +29,12 @@ def _age(timestamp: str) -> str:
     ).total_seconds()
     if age < 0:
         return "Unknown (future timestamp)"
+    if age < AGE_BUCKET_SECONDS:
+        return f"<{AGE_BUCKET_SECONDS}s ago"
     if age < 60:
-        return f"{int(age)}s ago"
+        lower = int(age // AGE_BUCKET_SECONDS) * AGE_BUCKET_SECONDS
+        upper = lower + AGE_BUCKET_SECONDS - 1
+        return f"{lower}–{upper}s ago"
     if age < 3600:
         return f"{int(age // 60)}m ago"
     return f"{int(age // 3600)}h ago"
@@ -37,7 +42,11 @@ def _age(timestamp: str) -> str:
 
 def _details(run_id: str, task: monitor.TaskSnapshot) -> str:
     report = task.report
-    updated = _age(report.updated_at) if report else "Unknown"
+    updated = (
+        f"{_age(report.updated_at)} ({report.updated_at})"
+        if report
+        else "Unknown"
+    )
     event = report.event.value if report else "Unknown"
     handoff = report.handoff.value if report and report.handoff else "Unknown"
     evidence = ", ".join(report.evidence) if report else ""
