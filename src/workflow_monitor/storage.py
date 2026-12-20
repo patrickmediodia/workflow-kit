@@ -3,9 +3,11 @@
 from collections.abc import Iterator
 import contextlib
 import fcntl
+import hashlib
 import json
 import os
 import pathlib
+import re
 import stat
 import uuid
 
@@ -17,6 +19,8 @@ _FILE_MODE = 0o600
 _DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 _READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 _RETIRED_PREFIX = ".retired-"
+WATERMARK_PREFIX = ".watermark-"
+_MAX_WATERMARK_BYTES = 256
 
 
 def default_root() -> pathlib.Path:
@@ -97,12 +101,14 @@ def _read_json(directory: int, name: str, limit: int) -> object | None:
     return value
 
 
-def _write_json(
-    directory: int, name: str, value: dict[str, object], limit: int
-) -> None:
+def _encode_json(value: dict[str, object], limit: int) -> bytes:
     raw = json.dumps(value, ensure_ascii=True).encode("ascii")
     if len(raw) > limit:
         raise state.InvalidRecordError("Record exceeds the size limit")
+    return raw
+
+
+def _write_json(directory: int, name: str, raw: bytes) -> None:
     temporary = f".{uuid.uuid4().hex}.tmp"
     fd = os.open(
         temporary,
@@ -152,6 +158,40 @@ def _report(
             "Report identity does not match its path"
         )
     return value
+
+
+def _watermark(directory: int, assignment_id: str) -> tuple[int, str] | None:
+    record = _read_json(
+        directory, f"{WATERMARK_PREFIX}{assignment_id}", _MAX_WATERMARK_BYTES
+    )
+    if record is None:
+        return None
+    if not isinstance(record, dict) or record.keys() != {"sequence", "digest"}:
+        raise state.InvalidRecordError("Invalid report watermark")
+    sequence: object = record["sequence"]
+    digest: object = record["digest"]
+    if (
+        type(sequence) is not int
+        or not 1 <= sequence <= state.MAX_NUMBER
+        or not isinstance(digest, str)
+        or re.fullmatch(r"[0-9a-f]{64}", digest) is None
+    ):
+        raise state.InvalidRecordError("Invalid report watermark")
+    return sequence, digest
+
+
+def _committed_report(
+    directory: int, run_id: str, assignment_id: str
+) -> state.Report | None:
+    report = _report(directory, run_id, assignment_id)
+    if report is None:
+        return None
+    watermark = _watermark(directory, assignment_id)
+    if watermark is not None:
+        raw = _encode_json(state.report_data(report), state.MAX_REPORT_BYTES)
+        if watermark != (report.sequence, hashlib.sha256(raw).hexdigest()):
+            return None
+    return report
 
 
 def _is_retired(directory: int, assignment_id: str) -> bool:
@@ -260,7 +300,8 @@ class StateStore:
             return None
         try:
             with self._run(run_id) as fd:
-                return _report(fd, run_id, assignment_id)
+                fcntl.flock(fd, fcntl.LOCK_SH)
+                return _committed_report(fd, run_id, assignment_id)
         except state.InvalidRecordError, OSError:
             return None
 
@@ -274,7 +315,7 @@ class StateStore:
             with self._run(run_id) as fd:
                 fcntl.flock(fd, fcntl.LOCK_SH)
                 manifest = _manifest(fd, run_id)
-                report = _report(fd, run_id, assignment_id)
+                report = _committed_report(fd, run_id, assignment_id)
                 if manifest is not None and any(
                     state.match_report(manifest, task, report)
                     for task in manifest.tasks
@@ -302,6 +343,7 @@ class StateStore:
                 if (
                     _is_retired(fd, assignment_id)
                     or _report(fd, value.run_id, assignment_id) is not None
+                    or _watermark(fd, assignment_id) is not None
                 ):
                     raise state.InvalidRecordError(
                         "Assignment ID already published"
@@ -310,8 +352,9 @@ class StateStore:
             _write_json(
                 fd,
                 state.MANIFEST_NAME,
-                state.manifest_data(value),
-                state.MAX_MANIFEST_BYTES,
+                _encode_json(
+                    state.manifest_data(value), state.MAX_MANIFEST_BYTES
+                ),
             )
 
     def write_report(self, report: state.Report) -> None:
@@ -338,9 +381,21 @@ class StateStore:
                 raise state.InvalidRecordError(
                     "Report identity or sequence mismatch"
                 )
+            watermark = _watermark(fd, value.assignment_id)
+            if watermark is not None and watermark[0] >= value.sequence:
+                raise state.InvalidRecordError("Report sequence mismatch")
+            raw = _encode_json(state.report_data(value), state.MAX_REPORT_BYTES)
+            # Reserve the sequence before exposing its snapshot. If publication
+            # is interrupted, a lower sequence cannot revive an obsolete report.
             _write_json(
                 fd,
-                f"{value.assignment_id}.json",
-                state.report_data(value),
-                state.MAX_REPORT_BYTES,
+                f"{WATERMARK_PREFIX}{value.assignment_id}",
+                _encode_json(
+                    {
+                        "sequence": value.sequence,
+                        "digest": hashlib.sha256(raw).hexdigest(),
+                    },
+                    _MAX_WATERMARK_BYTES,
+                ),
             )
+            _write_json(fd, f"{value.assignment_id}.json", raw)

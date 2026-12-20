@@ -12,6 +12,7 @@ import pytest
 import watchfiles
 
 from workflow_monitor import monitor as monitor_module
+from workflow_monitor import report as report_module
 from workflow_monitor import state
 from workflow_monitor import storage
 
@@ -151,6 +152,119 @@ def test_incremental_and_monotonic_reader(tmp_path: pathlib.Path) -> None:
     )
     store.write_report(new_report)
     assert monitor.apply_changes([path.parent / "first-v2.json"]).changed
+
+
+def test_snapshot_loss_rejects_replayed_reports(tmp_path: pathlib.Path) -> None:
+    """Missing snapshots cannot reset sequence checks across reader restarts."""
+    store = storage.StateStore(tmp_path / "state")
+    store.write_manifest(_manifest())
+    previous = dataclasses.replace(
+        _report(sequence=2),
+        event=state.Event.HANDOFF,
+        progress=state.Progress.DONE,
+        handoff=state.Handoff.COMPLETED,
+        evidence=("earlier evidence",),
+    )
+    current = dataclasses.replace(
+        previous,
+        sequence=3,
+        event=state.Event.BLOCK,
+        progress=state.Progress.BLOCKED,
+        handoff=None,
+        blockers=("Missing input",),
+    )
+    store.write_report(previous)
+    store.write_report(current)
+    reader = monitor_module.Monitor(store.root)
+    assert reader.scan().snapshot.runs[0].tasks[0].report == current
+    path = store.root / "one" / "first-v1.json"
+    path.unlink()
+    missing = reader.apply_changes([path]).snapshot
+    assert missing.runs[0].tasks[0].report is None
+    assert monitor_module.Monitor(store.root).scan().snapshot == missing
+    input_path = tmp_path / "input.json"
+    for replay in (previous, current):
+        input_path.write_text(json.dumps(state.report_data(replay)))
+        assert (
+            report_module.main(
+                ["--root", str(store.root), "publish", str(input_path)]
+            )
+            == 1
+        )
+    assert not path.exists()
+    _replace_record(path, previous)
+    assert reader.scan(force=True).snapshot == missing
+    assert monitor_module.Monitor(store.root).scan().snapshot == missing
+    with pytest.raises(state.InvalidRecordError, match="unavailable"):
+        report_module.verify_handoff(
+            store,
+            run_id="one",
+            task_id="first",
+            assignment_id="first-v1",
+            revision=1,
+            sequence=2,
+        )
+    _replace_record(path, dataclasses.replace(current, blockers=("Different",)))
+    assert reader.apply_changes([path]).snapshot == missing
+    assert monitor_module.Monitor(store.root).scan().snapshot == missing
+    _replace_record(path, current)
+    assert (
+        reader.apply_changes([path]).snapshot.runs[0].tasks[0].report == current
+    )
+    assert (
+        monitor_module.Monitor(store.root).scan().snapshot == reader.snapshot()
+    )
+    path.unlink()
+    resumed = dataclasses.replace(
+        current,
+        sequence=4,
+        blockers=(),
+        event=state.Event.RESUME,
+        progress=state.Progress.RUNNING,
+    )
+    store.write_report(resumed)
+    final = reader.apply_changes([path]).snapshot
+    assert final.runs[0].tasks[0].report == resumed
+    assert monitor_module.Monitor(store.root).scan().snapshot == final
+
+
+def test_interrupted_publication_reconciles_watermark_only(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Advance the durable floor before replacing the report snapshot."""
+    store = storage.StateStore(tmp_path)
+    store.write_manifest(_manifest())
+    report = _report()
+    store.write_report(report)
+    reader = monitor_module.Monitor(tmp_path)
+    saved = reader.scan().snapshot
+    polling_reader = monitor_module.Monitor(tmp_path)
+    assert polling_reader.scan().snapshot == saved
+    path = tmp_path / "one" / "first-v1.json"
+    watermark = path.with_name(f"{storage.WATERMARK_PREFIX}first-v1")
+    original = storage._write_json
+
+    def fail_snapshot(directory: int, name: str, raw: bytes) -> None:
+        if name == path.name:
+            raise OSError("injected report replacement failure")
+        original(directory, name, raw)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(storage, "_write_json", fail_snapshot)
+        with pytest.raises(OSError, match="injected"):
+            store.write_report(dataclasses.replace(report, sequence=2))
+    assert state.parse_report(json.loads(path.read_text())) == report
+    missing = reader.apply_changes([watermark]).snapshot
+    assert missing != saved
+    assert missing.runs[0].tasks[0].report is None
+    assert polling_reader.scan().snapshot == missing
+    assert monitor_module.Monitor(tmp_path).scan().snapshot == missing
+    with pytest.raises(state.InvalidRecordError, match="sequence"):
+        store.write_report(dataclasses.replace(report, sequence=2))
+    latest = dataclasses.replace(report, sequence=3)
+    store.write_report(latest)
+    assert reader.scan().snapshot.runs[0].tasks[0].report == latest
+    assert monitor_module.Monitor(tmp_path).scan().snapshot == reader.snapshot()
 
 
 def test_invalid_and_missing_records(tmp_path: pathlib.Path) -> None:

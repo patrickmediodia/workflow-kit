@@ -234,6 +234,10 @@ class Monitor:
             self._fingerprints.pop(
                 path.with_name(f"{assignment_id}.json"), None
             )
+            self._fingerprints.pop(
+                path.with_name(f"{storage.WATERMARK_PREFIX}{assignment_id}"),
+                None,
+            )
         previous.replace_manifest(manifest)
         previous.available = True
         return True
@@ -260,7 +264,10 @@ class Monitor:
             if assignment_ids is not None and key not in assignment_ids:
                 continue
             path = self.root / run_id / f"{key}.json"
-            if self._changed(path, force=force):
+            watermark = path.with_name(f"{storage.WATERMARK_PREFIX}{key}")
+            report_changed = self._changed(path, force=force)
+            watermark_changed = self._changed(watermark, force=force)
+            if report_changed or watermark_changed:
                 run.update(assignment, self._store.read_report(run_id, key))
 
     def _publish(self, run_ids: Iterable[str]) -> Delta:
@@ -330,6 +337,12 @@ class Monitor:
                 changed_manifests.add(parts[0])
             elif len(parts) == 2 and path.suffix == ".json":
                 changed_reports.setdefault(parts[0], set()).add(path.stem)
+            elif len(parts) == 2 and path.name.startswith(
+                storage.WATERMARK_PREFIX
+            ):
+                changed_reports.setdefault(parts[0], set()).add(
+                    path.name.removeprefix(storage.WATERMARK_PREFIX)
+                )
         run_ids = changed_manifests | changed_reports.keys()
         for run_id in run_ids:
             if (

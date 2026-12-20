@@ -157,8 +157,14 @@ remain orchestrator-owned and the UI shows them as unknown.
 Publish with `workflow-monitor-report manifest FILE` (orchestrator) or
 `workflow-monitor-report publish FILE` (worker/proxy). These validate records,
 match current assignment identity and revision, and replace complete snapshots
-using private sibling temporary files, locks and atomic rename. Prepare input
-JSON separately from the persisted files. The CLI reports errors with a
+using private sibling temporary files, locks and atomic rename. Each report
+publication first atomically reserves its sequence in a private
+`.watermark-<assignment_id>` file beside the snapshot. The bounded watermark
+contains the highest reserved sequence and a digest of the validated report.
+It preserves freshness checks if a snapshot disappears. Readers check the
+snapshot against this watermark when present. Prepare input JSON separately
+from the persisted files and publish via the CLI. Retain watermarks along with
+snapshots and retirement markers. The CLI reports errors with a
 nonzero exit status. Inspect and resolve failures before claiming a saved
 report.
 
@@ -284,15 +290,30 @@ mismatched report, failed save or missing evidence keeps acceptance pending.
   (SIGUSR1), or inspect with `--once`. Inspect the source manifest and report
   identity, revision and sequence, access permissions and CLI save result.
   Malformed, oversized, inaccessible or mismatched reports may leave task
-  details unavailable. Never infer success from missing information.
+  details unavailable. A missing snapshot retains planned progress and unknown
+  details even when its watermark is available. Never infer success from
+  missing information. An obsolete sequence or a snapshot differing from its
+  watermark remains unavailable to both the viewer and handoff verification.
 - If saving fails, inspect whether the intended report is already persisted.
-  Correct the cause and retry only with a fresh sequence if necessary. If the
-  current assignment was superseded, relay the failure to the orchestrator
+  Correct the cause and retry only with a fresh sequence if necessary. A failure
+  after the watermark is advanced but before the snapshot is replaced reserves
+  the attempted sequence and leaves details unavailable. A fresh publication
+  must exceed the reserved sequence as well as any remaining snapshot sequence.
+  If the current assignment was superseded, relay the failure to the orchestrator
   and use the current assignment only when authorized. Preserve valid data and
   repair invalid records with an orchestrator-coordinated recovery or a fresh
-  assignment. Keep work pending until matching evidence can be verified.
-- Version 1 is the supported schema. Other versions remain unavailable to this
-  reader. Back up reports before any schema migration, validate a converted
+  assignment. Restore backups with their matching watermarks. If freshness
+  cannot be established, coordinate a fresh assignment. Keep work pending
+  until matching evidence can be verified.
+- Version 1 is the supported schema. Existing version 1 snapshots without a
+  watermark remain readable and acquire a watermark on their next publication
+  with the updated CLI. Protection against lost snapshots begins with that
+  publication. Losing the watermark discards the independently retained
+  sequence history. If both snapshot and watermark are missing, the store
+  cannot reconstruct prior sequences. Keep the private state directory intact
+  and upgrade all reporters and readers together; older versions do not enforce
+  watermarks. Other schema versions remain unavailable to this reader. Back up
+  reports before any schema migration, validate a converted
   copy in a separate private root, and switch reporters and viewers together.
   Never overwrite an incompatible record to force a reader to accept it.
 

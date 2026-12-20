@@ -70,12 +70,15 @@ def test_restart_and_lifecycle(store: storage.StateStore) -> None:
         assert restarted.read_manifest("run1") == _MANIFEST
         assert restarted.read_report("run1", "attempt1") == report
     assert sorted(path.name for path in (store.root / "run1").iterdir()) == [
+        ".watermark-attempt1",
         "attempt1.json",
         "manifest.json",
     ]
     assert (store.root.stat().st_mode & 0o777) == 0o700
     assert ((store.root / "run1").stat().st_mode & 0o777) == 0o700
     assert ((store.root / "run1/attempt1.json").stat().st_mode & 0o777) == 0o600
+    watermark = store.root / "run1/.watermark-attempt1"
+    assert (watermark.stat().st_mode & 0o777) == 0o600
 
 
 def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
@@ -135,6 +138,81 @@ def test_failed_replacement_preserves_previous(
         store.write_report(dataclasses.replace(_START, sequence=2))
     assert store.read_report("run1", "attempt1") == _START
     assert not list((store.root / "run1").glob("*.tmp"))
+
+
+def test_legacy_snapshot_seeds_watermark_on_next_publication(
+    store: storage.StateStore,
+) -> None:
+    """Version 1 records written before watermarks remain readable."""
+    path = store.root / "run1/attempt1.json"
+    path.write_text(json.dumps(state.report_data(_START)))
+    path.chmod(0o600)
+    assert store.read_report("run1", "attempt1") == _START
+    assert store.read_current_report("run1", "attempt1") == _START
+    with pytest.raises(state.InvalidRecordError, match="sequence"):
+        store.write_report(_START)
+    latest = dataclasses.replace(_START, sequence=2)
+    store.write_report(latest)
+    assert store.read_report("run1", "attempt1") == latest
+    path.unlink()
+    with pytest.raises(state.InvalidRecordError, match="sequence"):
+        store.write_report(_START)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b"{bad json",
+        b"x" * state.MAX_REPORT_BYTES,
+        b'{"sequence":true,"digest":"wrong"}',
+        b'{"sequence":2,"digest":"not SHA256"}',
+    ],
+)
+def test_invalid_watermarks_are_unavailable(
+    store: storage.StateStore, raw: bytes
+) -> None:
+    """Malformed freshness metadata cannot authorize a report or update."""
+    store.write_report(_START)
+    watermark = store.root / "run1/.watermark-attempt1"
+    watermark.write_bytes(raw)
+    assert store.read_report("run1", "attempt1") is None
+    assert store.read_current_report("run1", "attempt1") is None
+    with pytest.raises(state.InvalidRecordError):
+        store.write_report(dataclasses.replace(_START, sequence=2))
+
+
+def test_watermark_symlink_does_not_redirect(
+    store: storage.StateStore, tmp_path: pathlib.Path
+) -> None:
+    """Use the existing private no-follow file checks for watermarks."""
+    store.write_report(_START)
+    watermark = store.root / "run1/.watermark-attempt1"
+    outside = tmp_path / "outside"
+    original = watermark.read_bytes()
+    watermark.rename(outside)
+    watermark.symlink_to(outside)
+    assert store.read_report("run1", "attempt1") is None
+    assert store.read_current_report("run1", "attempt1") is None
+    with pytest.raises(OSError):
+        store.write_report(dataclasses.replace(_START, sequence=2))
+    assert outside.read_bytes() == original
+
+
+def test_oversized_update_does_not_advance_watermark(
+    store: storage.StateStore,
+) -> None:
+    """Check canonical report bounds before reserving the sequence."""
+    store.write_report(_START)
+    with pytest.raises(state.InvalidRecordError, match="size limit"):
+        store.write_report(
+            dataclasses.replace(
+                _START, sequence=2, evidence=("x" * state.MAX_REPORT_BYTES,)
+            )
+        )
+    assert store.read_report("run1", "attempt1") == _START
+    latest = dataclasses.replace(_START, sequence=2)
+    store.write_report(latest)
+    assert store.read_report("run1", "attempt1") == latest
 
 
 @pytest.mark.parametrize(
