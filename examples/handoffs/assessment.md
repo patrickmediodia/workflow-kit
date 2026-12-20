@@ -54,10 +54,10 @@ assessor examines their actual content.
 | Unmapped criterion | Pass | AC-2 lacks a planned check; return to planning. |
 | Stale verification | Pass | Claimed results unverified for R1; rerun current checks. |
 | Missing actual diff | Pass | AC/INV results unverified; obtain full diff. |
-| Stale review baseline | Pass | Changed base and unknown ancestry; full review required. |
-| Unrelated blocker | Pass | F-2 and S-1 unresolved; INV-1 unverified, review cannot approve. |
+| Stale review baseline | Pass | Baseline evidence reports B2 and unknown ancestry despite the claimed base B. The `R2..R3` diff also omits the first fix. Approval and resolved dispositions are unsupported; obtain a full `B2..R3` review. |
+| Unrelated blocker | Pass | Open F-2 and S-1 contradict the INV-1 pass and approved verdict. Keep both blockers open and INV-1 unverified until current default checks and the specialist assessment support resolution. |
 | Stale human approval | Pass | R1 approval cannot authorize R3; merge pending. |
-| Unexpected closing issue | Pass | Observed set differs from intended set; correct and recheck before merge. |
+| Unexpected closing issue | Pass | The recorded recognized set {12, 13} contradicts the check output claiming {12}. Closure-set readiness is unverified. Query live GitHub closing references, correct any mismatch with the intended set {12}, and recheck before merge. |
 | Unverifiable closure | Pass | Issue state unverified; completion pending. |
 
 A shape validator is suitable for catching omitted fields. The twelve

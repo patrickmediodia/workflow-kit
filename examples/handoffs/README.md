@@ -221,6 +221,7 @@ F-1 and F-2 resolved by the corresponding current tests and diff. Independent
 verdict approved. The specialist's own recheck of the same baseline,
 comparison and relevant context confirms S-1 resolved, with all applicable
 criteria passing, CLI compatibility preserved and its own approved verdict.
+The combined recheck fixture summarizes these two separate reviewer reports.
 
 **Incomplete recheck** — a comparison of only `R2..R3` would miss the first
 fix. If the prior report or endpoints are stale or unverifiable, the base
@@ -251,8 +252,9 @@ Standard risk and originally agreed review requirements remain applicable.
 The record lists the current verified settings, mandatory checks, passing
 criteria, reviewed revision, and resolved blockers with both reviews and
 synthesis linked. Publication and merge authorization are separate human
-decisions. A fictional approval record would identify the designated human,
-PR #34, head `R3` and merge authorization. In a real workflow the designated human must explicitly approve
+decisions. PR #34 already exists as a draft opened with publication authority.
+A fictional approval record would identify the designated human, PR #34, head
+`R3` and merge authorization. In a real workflow the designated human must explicitly approve
 the current reviewed revision for merge; no command shown here grants that
 approval.
 
@@ -264,7 +266,7 @@ affected by later edits.
 ## 11. Publication and merge
 
 The fictional publication worker, acting on explicit publication authority,
-opens or updates PR #34 against the default branch `main`. Its body links
+updates draft PR #34 against the default branch `main`. Its body links
 issue #12 with `Closes #12`, check results, findings, dispositions and gaps.
 The issue links back to the PR. The worker records the current head and
 observes live GitHub-recognized closing references, for example:
