@@ -6,8 +6,9 @@ Obtain explicit human approval before tagging or publishing.
 
 Install [uv](https://docs.astral.sh/uv/) and run the locked checks from the
 repository root. The [contributor workflow](.github/workflows/checks.yml)
-runs the same checks on pull requests and pushes to `main`, using uv 0.13.6
-and Python 3.14.x. Git is required by the tests.
+runs three independent jobs (`static`, `release-tests` and `tooling-tests`)
+on pull requests and pushes to `main`, using uv 0.13.6 and Python 3.14.x.
+Git is required by the tests.
 
 ```sh
 uv lock --check
@@ -26,7 +27,31 @@ types, and Pylint's configured
 `from` imports of uniquely resolved nonmodule symbols outside its exemptions.
 Review aliases, exceptions and uncertain imports manually as required by the
 [Python coding conventions](AGENTS.md#python-coding-conventions).
-Pytest runs the existing unittest tests and the Pylint CLI tests.
+The `static` job also checks that every tracked Python file under `tests/`
+belongs to one of the two test scopes. Assign new tests to the appropriate
+directory or add CI coverage for any new scope. This command must succeed and
+return no paths.
+
+```sh
+git ls-files -- ':(top,glob)tests/**/*.py' \
+  ':(top,exclude,glob)tests/release/**' \
+  ':(top,exclude,glob)tests/tooling/**'
+```
+
+The full local pytest command above runs both scopes. To run either scope
+independently, use the same commands as the `release-tests` and `tooling-tests`
+jobs, respectively.
+
+```sh
+uv run --locked python -m pytest tests/release
+uv run --locked python -m pytest tests/tooling
+```
+
+`tests/release/` contains the standard-library unittest cases for the init,
+package and release verification scripts. Keep these tests in a flat directory
+or add package markers (`__init__.py`) to nested test directories so unittest
+discovery finds them. `tests/tooling/` contains the Pylint CLI tests for the
+contributor checks. For a focused check, pass an individual test file to pytest.
 
 Resolve all failures before handoff. These tools are development dependencies.
 Run the adoption and release scripts directly with Python 3.14.x, without
@@ -44,7 +69,7 @@ version before running the commands.
 set -eu
 revision='<approved full commit SHA>'
 check_dir=$(mktemp -d)
-python3 -m unittest discover -s tests
+python3 -m unittest discover -s tests/release
 python3 scripts/package.py "$revision" "$check_dir/candidate.zip"
 ```
 
@@ -94,8 +119,8 @@ lightweight or annotated tag resolves to the event commit and that the commit
 is reachable from fetched `origin/main` before executing project code.
 
 After verifying provenance, the workflow selects Python 3.14.x, runs
-standard-library unittest discovery from `tests/`, builds and verifies a
-temporary candidate, then downloads both the tag and
+standard-library unittest discovery from `tests/release/`, builds and verifies
+a temporary candidate, then downloads both the tag and
 full-SHA GitHub source ZIPs and checks each against the event commit. It
 requires exact relative file paths and bytes, allows
 different enclosing directory names and ZIP encoding, and validates any

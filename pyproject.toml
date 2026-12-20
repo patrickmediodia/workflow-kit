@@ -79,4 +79,4 @@ enable = [
 score = false
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "tools/tests"]
+testpaths = ["tests"]

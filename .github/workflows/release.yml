@@ -76,7 +76,7 @@ jobs:
           python-version: '3.14'
 
       - name: Run tests
-        run: python3 -m unittest discover -s tests
+        run: python3 -m unittest discover -s tests/release
 
       - name: Verify candidate and GitHub downloads
         env:

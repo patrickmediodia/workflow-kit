@@ -96,13 +96,12 @@ skills/verify-acceptance/agents/openai.yaml
 templates/dispatch.md
 templates/handoff.md
 templates/review.md
-tests/test_init.py
-tests/test_package.py
-tests/test_release.py
+tests/release/test_init.py
+tests/release/test_package.py
+tests/release/test_release.py
+tests/tooling/test_imports.py
 tools/__init__.py
 tools/check_imports.py
-tools/tests/__init__.py
-tools/tests/test_imports.py
 uv.lock
 ```
 

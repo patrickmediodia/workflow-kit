@@ -14,7 +14,7 @@ import zipfile
 
 from scripts import package
 
-SCRIPTS = pathlib.Path(__file__).resolve().parents[1] / "scripts"
+SCRIPTS = pathlib.Path(__file__).resolve().parents[2] / "scripts"
 
 
 class PackageTest(unittest.TestCase):
