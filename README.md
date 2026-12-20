@@ -31,40 +31,27 @@ flowchart LR
 ## Setup
 
 Check how your coding agent uses [AGENTS.md](AGENTS.md) and delegates work.
-Use the prompt below and specify any optional templates you want.
+Get the files from the [minimal branch](https://github.com/patrickmediodia/workflow-kit/tree/minimal)
+in a separate directory and bring over only the selected files, without
+importing the kit's Git history.
 
-```text
-Set up Workflow Kit in the current project. Check out the minimal branch from
-this source in a separate directory:
-https://github.com/patrickmediodia/workflow-kit.git
-Copy only the files needed, without importing the source's Git history.
+1. Initialize Git only if the project has no repository. Copy `AGENTS.md` into
+   a new or existing project if absent. Otherwise merge its guidance by hand.
+   Preserve project-specific rules, host controls, CI, human approvals and
+   review policies.
+2. Preserve the project's license. Copy the kit's `LICENSE` as
+   `LICENSE.workflow-kit` if absent. If it already exists, keep its contents and
+   add any missing MIT copyright and permission notice.
+3. Add any optional templates you need at their original paths.
+   - [Dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
+     [review](templates/review.md) for coordinating workers.
+   - [Issue](.github/ISSUE_TEMPLATE/task.md) and
+     [pull request](.github/pull_request_template.md) templates for GitHub,
+     which should be added to your project's default branch.
+4. Resolve file conflicts by hand and limit changes to the selected files.
+   Verify the changes, review the diff with your team and report changes,
+   conflicts and unresolved checks. Commit through your established process.
 
-Initialize a repository only if the project has none. Copy AGENTS.md if absent.
-Otherwise, manually merge the guidance into the existing file. Preserve
-project-specific rules, host controls, CI, human approvals and review policies.
-
-Preserve the project's own license. Copy the kit's LICENSE to
-LICENSE.workflow-kit only if absent. Otherwise add any missing MIT copyright
-and permission notice without removing existing text.
-
-Add only requested optional templates at their original paths:
-templates/dispatch.md, templates/handoff.md, templates/review.md,
-.github/ISSUE_TEMPLATE/task.md, .github/pull_request_template.md.
-
-Resolve conflicts manually without overwriting existing files. Limit project
-changes to the selected files, verify them, review the diff and report changes,
-conflicts and any unresolved checks.
-```
-
-### Optional templates
-
-- [Dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
-  [review](templates/review.md) for coordinating workers.
-- [Issue](.github/ISSUE_TEMPLATE/task.md) and
-  [pull request](.github/pull_request_template.md) templates for GitHub,
-  which should be added to your project's default branch.
-
-Review the changes with your team and commit through your established process.
 Without GitHub, use your existing work record. Without sub-agents, arrange
 manual handoffs to separate workers or keep affected steps pending.
 
