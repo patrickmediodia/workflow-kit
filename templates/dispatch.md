@@ -12,7 +12,8 @@
 <!-- For implementation, supply the agreed plan and requirements. For review
 or verification, supply the criteria and invariants, actual diff, revision and
 current verification evidence. For synthesis, supply the independent reports
-and their evidence. -->
+and their evidence. Include the issue or existing work record for the
+findings. -->
 
 ## Constraints
 
@@ -40,4 +41,7 @@ Include these instructions when dispatching directly without this template. -->
 - Expected output:
 
 <!-- Request templates/review.md for review or synthesis and
-templates/handoff.md for the worker's reply, when available. -->
+templates/handoff.md for the worker's reply, when available. Ask for the commit
+SHA and supporting evidence links where applicable. For documentation changes,
+include the check for stale snapshots, broken references and accessible evidence
+before a historical report is removed. -->
