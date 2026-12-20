@@ -62,9 +62,15 @@ If the expected SHA is unknown or the commit archive cannot be obtained and
 verified, stop. A branch tip may change between downloads.
 
 Before changing your project, test the ZIP for readability (for example,
-`unzip -t archive.zip`) and extract it in a new directory outside your project.
-Check that the extracted directory contains exactly these files, including the
-hidden `.github/` paths.
+`unzip -t archive.zip`). Display its archive comment with
+`unzip -z archive.zip` and compare the comment with the approved full commit
+SHA, including when downloading directly by commit SHA. If a comment is
+present and differs from the approved SHA, stop. This comment can be changed
+independently of the contents and therefore cannot guarantee their integrity.
+
+Extract the ZIP in a new directory outside your project. Check that the
+extracted directory contains exactly these files, including the hidden
+`.github/` paths.
 
 ```text
 .github/ISSUE_TEMPLATE/task.md
@@ -86,9 +92,14 @@ templates/review.md
 
 List the files including hidden paths with `find . -type f | sort` from inside
 the extracted directory. The source ZIP includes no Git history or engine
-files. If using the tag ZIP, also download and extract the commit-pinned ZIP
-in a separate directory, check it using the same steps, and compare the two
-extracted roots with `diff -r`. Check file contents rather than ZIP bytes;
+files. If the archive has no revision comment, obtain a reference copy of the
+source files that the maintainer has verified against the approved commit.
+Compare the extracted root with the reference root using `diff -r`. Stop if
+that reference is unavailable or the contents differ.
+
+If using the tag ZIP, also download and extract the commit-pinned ZIP in a
+separate directory, check it using the same steps, and compare the two
+extracted roots with `diff -r`. Compare extracted file contents because
 GitHub's compression and archive directory names can change. If a check fails,
 a required file is missing or the revision does not match, stop until you have
 verified the intended archive. Use only the verified files for adoption.
@@ -137,6 +148,7 @@ check_dir=$(mktemp -d)
 git archive --format=zip --prefix=workflow-kit/ \
   --output="$check_dir/candidate.zip" "$revision"
 unzip -t "$check_dir/candidate.zip"
+unzip -z "$check_dir/candidate.zip"
 unzip -q "$check_dir/candidate.zip" -d "$check_dir"
 git ls-tree -r --name-only "$revision" | LC_ALL=C sort > "$check_dir/expected"
 (cd "$check_dir/workflow-kit" && find . -type f | \
@@ -147,18 +159,21 @@ while IFS= read -r path; do
 done < "$check_dir/expected"
 ```
 
-Compare the file list with the required paths above. Exercise setup in a new
-project and in a project with existing guidance, license, settings and a
-conflicting destination. Repeat the archive check with a missing hidden
-GitHub template to confirm that adoption stops. Record the commit SHA, checks
-and failures in the release work record and resolve failures before tagging.
+Compare the archive comment with the approved SHA and the file list with the
+required paths above. Exercise setup in a new project and in a project with
+existing guidance, license, settings and a conflicting destination. Repeat the
+archive check with a missing hidden GitHub template and with a readable ZIP of
+a different commit containing the same paths to confirm that adoption stops.
+Record the commit SHA, checks and failures in the release work record and
+resolve failures before tagging.
 
 After publication, verify the tag resolves to the approved commit and repeat
-the download, readability and file-list checks with both GitHub URLs. Compare
-each extracted root with the candidate using `diff -r`. Stop if the tag,
-paths or contents differ from the approved revision. A local candidate check
-alone cannot establish that the live GitHub ZIP is correct. Record the live
-checks against the same SHA before announcing the release.
+the download, readability, revision comment and file-list checks with both
+GitHub URLs. Compare each extracted root with the candidate using `diff -r`.
+Stop if the tag, revision comments, paths or contents differ from the approved
+revision. A local candidate check alone cannot establish that the live GitHub
+ZIP is correct. Record the live checks against the same SHA before announcing
+the release.
 
 ## Use
 
