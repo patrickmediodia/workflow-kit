@@ -7,32 +7,26 @@ that workflow in issues and pull requests.
 
 ## Workflow
 
-The orchestrator dispatches each step to a separate fresh worker, checks the
-handoffs and obtains required human decisions. Risk determines the minimum checks
-and reviews in [AGENTS.md](AGENTS.md).
+The orchestrator dispatches each step to a fresh worker, checks handoffs and
+obtains human decisions, including any required plan approval.
 
 ```mermaid
 flowchart TD
-    Start[Issue or work record] --> Plan["Plan scope, criteria and risk<br/>Obtain plan approval when required"]
-    Plan --> Implement[Implement and self-review]
-    Implement --> Verify["Verify against criteria and risk<br/>Critical: independent verification"]
-    Verify --> RiskReview{Risk-based review}
-    RiskReview -->|Lightweight| Gate
-    RiskReview -->|Standard or above| Review["Independent review<br/>Elevated/Critical: relevant specialists"]
-    Review --> Synthesis[Synthesize if several reviewers]
-    Synthesis --> Gate{"Reassess final risk<br/>Current evidence and requirements met?"}
-    Gate -->|Material scope or risk change| Plan
-    Gate -->|Fix and recheck| Implement
-    Gate -->|Blocked| Pending[Pending until resolved]
-    Pending --> Gate
-    Gate -->|Yes| Approval{"Human approves current<br/>reviewed revision?"}
-    Approval -->|Pending| Pending
-    Approval -->|Yes| Merge[Merge through established process]
+    Plan[Plan and assess risk] --> Implement[Implement and self-review]
+    Implement --> Verify[Verify the change]
+    Verify --> Review[Run required reviews]
+    Review --> Gate[Confirm final risk and evidence]
+    Gate --> Merge[Human approval and merge]
 ```
 
-Return to planning whenever scope or risk materially changes. Renew checks,
-reviews and approvals affected by edits, and retain agreed minimum requirements.
-Obtain explicit human approval before publication or any irreversible action.
+- Follow the [risk requirements](AGENTS.md#plan) for verification and review.
+  Standard and higher risk changes require independent review. Synthesize
+  findings with a separate worker when several reviewers are required.
+- Replan material changes to scope or risk. Recheck failed or stale evidence
+  and renew affected checks, reviews and approvals, retaining agreed minimums.
+- Keep work pending while requirements or blockers remain unresolved. Obtain
+  explicit human approval before publication or irreversible action and for
+  the current reviewed revision before merging through the established process.
 
 ## Setup
 
