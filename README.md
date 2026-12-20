@@ -22,6 +22,11 @@ flowchart LR
 - Follow the [risk requirements](AGENTS.md#plan) for verification and review.
   Standard and higher risk changes require independent review. Synthesize
   findings with a separate worker when several reviewers are required.
+- After every agreed change to the plan, scope, user stories or acceptance
+  criteria, including minor edits, obtain explicit human publication approval
+  and confirm the existing remote GitHub issue is updated before proceeding.
+  Keep work pending and report missing approval or an unconfirmed update. Without
+  GitHub, update the existing work record before proceeding.
 - Replan material changes to scope or risk. Recheck failed or stale evidence
   and renew affected checks, reviews and approvals, retaining agreed minimums.
 - Keep work pending while requirements or blockers remain unresolved. Obtain
@@ -66,7 +71,10 @@ expresses a role, goal and benefit. [Acceptance criteria](https://www.atlassian.
 (AC) define observable pass or fail outcomes. An [invariant](https://lamport.azurewebsites.net/tla/tutorial/session6.html)
 (INV) is a condition true in every reachable state within scope.
 
-Consider a hypothetical issue #12.
+Consider a hypothetical issue #12. Name its branch `12-document-cli-help`,
+following `<issue-id>-<issue-slug>` with an unpadded numeric issue ID and a
+lowercase kebab-case slug. Invalid names include `012-document-cli-help`,
+`12-Document-Cli-Help`, `12-document_cli_help` and `codex/12-document-cli-help`.
 
 - US-1 — As a CLI user, I want help to describe the supported output formats so
   I can select a valid format without guessing.
