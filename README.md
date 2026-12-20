@@ -110,6 +110,25 @@ the default branch should close the completed issue.
 AGENTS.md provides guidance to agents. Your project's permissions, checks,
 review requirements and approval mechanisms provide enforcement.
 
+## Optional acceptance-verification skill
+
+To opt in with Codex, manually copy [skills/verify-acceptance](skills/verify-acceptance/)
+into your project's `.agents/skills/verify-acceptance/`, including its
+`agents/openai.yaml`. Preserve existing skill files and settings when resolving
+conflicts. See the [Codex skill documentation](https://developers.openai.com/codex/skills)
+for discovery and invocation support.
+
+In a Codex session, explicitly request `$verify-acceptance` with the agreed
+issue or work record, change and verification evidence. The skill reports
+story mappings, criterion and invariant results, and outstanding checks. Its
+invocation policy disables implicit selection where supported. Custom agent
+roles are optional.
+
+To remove the skill, remove the files added during adoption and restore any
+prior files or settings changed for it. The workflow, templates, independent
+reviews and approval requirements continue to apply whether the skill is
+available or absent.
+
 ## License
 
 Workflow Kit is distributed under the [MIT License](LICENSE).
