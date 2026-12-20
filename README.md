@@ -30,25 +30,91 @@ flowchart TD
 
 ## Setup
 
-1. Read [AGENTS.md](AGENTS.md) and check how your coding agent discovers project
-   instructions and delegates work to sub-agents or separate worker sessions.
-2. Copy it into the project root or manually integrate it into existing
-   instructions. Preserve project-specific rules, approvals and host controls.
-3. Optionally copy the worker and review templates to the same paths in your
-   project.
+Read [AGENTS.md](AGENTS.md) and check how your coding agent discovers project
+instructions and delegates work to separate workers. From a directory outside
+your project, clone the `minimal` branch once. Keep the checkout separate
+and copy only the files you need.
 
-   - [Dispatch template](templates/dispatch.md) for orchestrator assignments.
-   - [Handoff template](templates/handoff.md) for worker replies.
-   - [Review template](templates/review.md) for assessments and synthesis.
-4. If using GitHub, copy these optional templates to the same paths in your
-   project's default branch.
+```sh
+git clone --depth 1 --branch minimal https://github.com/patrickmediodia/workflow-kit.git workflow-kit-source
+kit="$PWD/workflow-kit-source"
+```
 
-   - [Issue template](.github/ISSUE_TEMPLATE/task.md) for stories, acceptance
-     criteria, planning and required review.
-   - [Pull request template](.github/pull_request_template.md) for reporting
-     implementation, verification and review against the issue.
-5. Review the resulting instructions and templates with your team and commit
-   them through your project's established process.
+### Fresh project
+
+Choose a new, unused project directory. Create your own repository and copy
+the portable agent instructions and MIT license notice into it.
+
+```sh
+mkdir my-project && cd my-project && git init &&
+  cp "$kit/AGENTS.md" AGENTS.md &&
+  cp "$kit/LICENSE" LICENSE.workflow-kit
+```
+
+Add your project's own conventions, mandatory checks and approval policies.
+
+### Existing project
+
+Work from your project root. If you already have an `AGENTS.md`, compare it
+with the kit before editing.
+
+```sh
+cd /path/to/your/project
+git status --short
+if [ -f AGENTS.md ]; then
+  diff -u AGENTS.md "$kit/AGENTS.md"
+fi
+```
+
+A `diff` exit status of 1 means the files differ. Manually integrate the
+relevant guidance into your existing instructions. Keep
+project-specific rules, human approvals, host controls, CI and review policies.
+Copy the root instructions and MIT notice if those destination files are absent.
+
+```sh
+cp -n "$kit/AGENTS.md" .
+if [ ! -e LICENSE.workflow-kit ] && [ ! -L LICENSE.workflow-kit ]; then
+  cp -n "$kit/LICENSE" LICENSE.workflow-kit
+fi
+```
+
+If you already have `LICENSE.workflow-kit`, ensure it includes Workflow Kit's
+copyright and permission notice. Preserve your project's own license.
+
+### Optional templates
+
+From the project root, copy any missing templates you want. The `-n` option
+skips existing files. Compare existing instruction and template files with
+those in the kit and integrate applicable changes manually.
+
+Choose from these worker templates.
+
+```sh
+mkdir -p templates
+cp -n "$kit/templates/dispatch.md" "$kit/templates/handoff.md" \
+  "$kit/templates/review.md" templates/
+```
+
+- [Dispatch template](templates/dispatch.md) for orchestrator assignments.
+- [Handoff template](templates/handoff.md) for worker replies.
+- [Review template](templates/review.md) for assessments and synthesis.
+
+When using GitHub, copy the templates and add them to your project's default
+branch.
+
+```sh
+mkdir -p .github/ISSUE_TEMPLATE
+cp -n "$kit/.github/ISSUE_TEMPLATE/task.md" .github/ISSUE_TEMPLATE/
+cp -n "$kit/.github/pull_request_template.md" .github/
+```
+
+- [Issue template](.github/ISSUE_TEMPLATE/task.md) for stories, acceptance
+  criteria, planning and required review.
+- [Pull request template](.github/pull_request_template.md) for implementation,
+  verification and review against the issue.
+
+Review the resulting instructions and templates with your team and commit
+through your project's established process.
 
 Without GitHub, use your existing work record. AGENTS.md provides the
 minimum instructions when optional templates are absent. Without sub-agents,
