@@ -18,7 +18,7 @@ package = false
 
 [tool.mypy]
 python_version = "3.14"
-files = ["scripts", "tests", "tools"]
+files = ["scripts", "tests"]
 explicit_package_bases = true
 strict = true
 disallow_any_explicit = true
@@ -59,7 +59,7 @@ ban-relative-imports = "all"
 
 [tool.pylint.main]
 init-hook = "import os; import sys; sys.path.insert(0, os.getcwd())"
-load-plugins = ["tools.check_imports"]
+load-plugins = ["scripts.ci.pylint_imports"]
 recursive = true
 persistent = false
 # Configuration diagnostics can otherwise be emitted before the final status.

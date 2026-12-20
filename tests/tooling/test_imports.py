@@ -18,7 +18,7 @@ def _lint(
             "-m",
             "pylint",
             f"--rcfile={os.devnull}",
-            "--load-plugins=tools.check_imports",
+            "--load-plugins=scripts.ci.pylint_imports",
             "--disable=all",
             "--enable=direct-symbol-import",
             "--score=no",

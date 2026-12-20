@@ -37,31 +37,8 @@ jobs:
           uv lock --check
           uv sync --locked --python 3.14
 
-      - name: Check test scopes
-        run: |
-          unassigned=$(git ls-files -- ':(top,glob)tests/**/*.py' \
-            ':(top,exclude,glob)tests/release/**' \
-            ':(top,exclude,glob)tests/tooling/**')
-          if [[ -n "$unassigned" ]]; then
-            echo 'Assign these Python files to tests/release or tests/tooling, or add CI coverage for their scope:' >&2
-            printf '%s\n' "$unassigned" >&2
-            exit 1
-          fi
-
-      - name: Check formatting
-        run: uv run --locked ruff format --check .
-
-      - name: Lint
-        run: uv run --locked ruff check .
-
-      - name: Check nested blocks
-        run: uv run --locked ruff check --config lint.preview=true --select PLR1702 .
-
-      - name: Check types
-        run: uv run --locked mypy
-
-      - name: Check imports
-        run: uv run --locked python -m pylint scripts tests tools
+      - name: Run static checks
+        run: bash scripts/ci/check-static.sh
 
   release-tests:
     if: ${{ !github.event.deleted }}
