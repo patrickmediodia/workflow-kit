@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-archive-legacy-tickets",
+  "planRevision": 1,
+  "criteria": [
+    {
+      "id": "AC-001",
+      "storyIds": [
+        "US-001"
+      ],
+      "description": "Confirm #31 closed, PR #33 merged and checks passed. Verify approvals and deployment applicability. Stop on missing required evidence, failed verification or unresolved deployment. Distinguish the pending decision in review.md from the actual merge."
+    },
+    {
+      "id": "AC-002",
+      "storyIds": [
+        "US-001"
+      ],
+      "description": "Add summary.md to #31 covering the outcome, significant findings and fixes, gaps, approvals, verification and applicable deployment. Link the two pinned directories and name all five files in each. Require independent comparison with the full evidence before removal."
+    },
+    {
+      "id": "AC-003",
+      "storyIds": [
+        "US-001"
+      ],
+      "description": "Require all ten files to match main, the reachable pinned tree and their synthesis hashes. A stale summary, broken link, unresolved pin, missing or altered file or failed validation blocks cleanup."
+    },
+    {
+      "id": "AC-004",
+      "storyIds": [
+        "US-001"
+      ],
+      "description": "Only a separate reviewed cleanup PR may remove those ten files. Keep every other existing file unchanged, including syntheses, checks, approvals, plan, final review and move records. Restore the ten files from the pin and verify identical bytes in a temporary directory."
+    }
+  ]
+}

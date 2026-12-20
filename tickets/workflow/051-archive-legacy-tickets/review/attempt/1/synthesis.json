@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-archive-legacy-tickets",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "c0a8e0576464d1312676f02304bb27a75de968c3",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "c3197e224939d43d961bfbe95e4588670d7406935cc75469d5b0f94b44711f5f"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/1/brief.json",
+        "sha256": "fd6ee892dea83314c02430e98935e50cb8a5a3e553fb8da60e8e8347ced89698"
+      }
+    }
+  },
+  "synthesizer": {
+    "id": "01a28efd-0067-7a82-82b3-026e22e3e2c6",
+    "provider": "openai",
+    "model": "gpt-6.3-astra",
+    "effort": "medium"
+  },
+  "reports": [
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/council-a.json",
+      "sha256": "14953d6a24e7a3b955db916dce4cd15b55260bd4f1e707e22400f65755ad7f8e"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/council-b.json",
+      "sha256": "5873a890b43a2dfc0db27bec6862c625e81af076ec221071be1c614df1430e70"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/council-c.json",
+      "sha256": "4ea153ff5f22a407ddb09ddd5dd8e2be10d08379b3f719802af1edeeb8ffe99d"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/specialist-evidence-integrity.json",
+      "sha256": "8e029190a0e8d3682430d5f5de012f68bea6dd0da39b0f717a678ed0d3632500"
+    }
+  ],
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "reproduction": "Compare #31 closure, PR #33 merge and hosted checks with the retained review and archive exception. No deployment applied.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "ff16f8d64b98a44886cd1ec68a843299afb1361dfbbb0c3c2ce86f264010efd1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "reproduction": "Compare all six syntheses and V-005 with the summary verified before deletion at ac4f6f3. Its bytes are unchanged.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "ff16f8d64b98a44886cd1ec68a843299afb1361dfbbb0c3c2ce86f264010efd1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "reproduction": "Restore both sets from 73042ae and compare SHA-256 with the retained syntheses. All ten match. Negative controls rejected altered or missing reports, a wrong pin and a stale summary.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "ff16f8d64b98a44886cd1ec68a843299afb1361dfbbb0c3c2ce86f264010efd1"
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "reproduction": "Compare the tree with main outside #51. Only the summary and ten deletions differ. Scratch recovery reproduced all 126,620 bytes. Local checks passed with one Windows-only skip.",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "ff16f8d64b98a44886cd1ec68a843299afb1361dfbbb0c3c2ce86f264010efd1"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "checkId": "V-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "ff16f8d64b98a44886cd1ec68a843299afb1361dfbbb0c3c2ce86f264010efd1"
+        }
+      ]
+    },
+    {
+      "checkId": "V-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "ff16f8d64b98a44886cd1ec68a843299afb1361dfbbb0c3c2ce86f264010efd1"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "Separate historical human merge approval for #31 is unavailable. The product owner accepted the verified merge under the archive-only exception in plan/legacy-approval.md. The raw V-005 bundle was already absent from Git history; retained verification reports record passing required outcomes.",
+    "Hosted Linux and Windows checks for #51 remain pending. All locked local checks passed with one Windows-only pytest skip. Separate human cleanup merge approval remains required."
+  ],
+  "dissent": [],
+  "resolutions": [],
+  "recommendation": "merge",
+  "decisionNeeds": [
+    "Complete final classification and separate cleanup PR review. Require passing hosted Linux and Windows checks and product-owner approval before merge."
+  ],
+  "risks": [
+    "Recovery requires the pinned Git history. Restore both sets and recheck the retained hashes to roll back."
+  ],
+  "awareness": [
+    "Three council reviewers and the evidence-integrity specialist independently approved the same revision with no findings. Historical installed-mode verification covered Fedora x86-64 only."
+  ],
+  "diagramInputs": []
+}

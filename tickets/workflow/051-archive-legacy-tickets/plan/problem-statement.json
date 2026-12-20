@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-archive-legacy-tickets",
+  "planRevision": 1,
+  "problem": "The 65 implementation and review files for closed issue #31 mix early feedback with final evidence.",
+  "objective": "Remove ten superseded reports from the checkout while keeping decisions readable and every report recoverable."
+}

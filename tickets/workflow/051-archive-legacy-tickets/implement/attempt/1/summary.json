@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-archive-legacy-tickets",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "c0a8e0576464d1312676f02304bb27a75de968c3",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+      }
+    }
+  },
+  "implementer": {
+    "id": "01a28eea-795a-7300-bc37-ec3f8c710d46",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "changedPaths": [
+    "tickets/engine/031-schema-installation/summary.md",
+    "tickets/engine/031-schema-installation/review/attempt/1/council-a.json",
+    "tickets/engine/031-schema-installation/review/attempt/1/council-b.json",
+    "tickets/engine/031-schema-installation/review/attempt/1/council-c.json",
+    "tickets/engine/031-schema-installation/review/attempt/1/specialist-offline-validation.json",
+    "tickets/engine/031-schema-installation/review/attempt/1/specialist-packaging.json",
+    "tickets/engine/031-schema-installation/review/attempt/2/council-a.json",
+    "tickets/engine/031-schema-installation/review/attempt/2/council-b.json",
+    "tickets/engine/031-schema-installation/review/attempt/2/council-c.json",
+    "tickets/engine/031-schema-installation/review/attempt/2/specialist-offline-validation.json",
+    "tickets/engine/031-schema-installation/review/attempt/2/specialist-packaging.json"
+  ],
+  "completedTaskIds": [
+    "TASK-001",
+    "TASK-002"
+  ],
+  "decisions": [
+    "Committed summary 92d27577af81fdbabb64fc305df3b791ed5c83b8 with all ten reports present. The independent pre-removal verification is retained at ac4f6f35abf123643ca95b120b75b1141d8faec7; the host verified verifier 01a28eed-0527-7e92-9d4f-a4285e3e18e2 (openai gpt-6.2-sol high).",
+    "Deleted exactly ten reports (126,620 bytes) in the bound source; preserved all other existing ticket evidence and retained the approved scoped archive exception.",
+    "Restored all ten reports in scratch storage from reachable remote main, verified synthesis SHA-256 and rejected altered bytes, missing report, wrong pin and stale summary."
+  ],
+  "deviations": [],
+  "gaps": [
+    "Original #31 merge approval remains unavailable under the approved archive-only exception; its raw V-005 archive was already absent from Git history.",
+    "Independent cleanup review, synthesis, classification, hosted checks and separate human merge approval remain pending."
+  ]
+}

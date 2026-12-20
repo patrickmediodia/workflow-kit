@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-archive-legacy-tickets",
+  "planRevision": 1,
+  "scope": "Only #31 summary.md, the ten listed reports and this ticket’s own records. No conversion, tooling, workflow changes or deployment.",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002"
+      ],
+      "checkIds": [
+        "V-001"
+      ],
+      "description": "Check closure and write the summary with raw files present."
+    },
+    {
+      "id": "TASK-002",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "checkIds": [
+        "V-002"
+      ],
+      "description": "Independently verify the summary and recover the reports. Prepare the exact deletion diff for separate review only after verification."
+    }
+  ],
+  "plannedChecks": [
+    {
+      "id": "V-001",
+      "criteriaIds": [
+        "AC-001",
+        "AC-002"
+      ],
+      "method": "Compare #31, PR #33 and all six attempts with the summary. Check approval and verification records. Reject missing evidence, incorrect outcomes and unmet deployment requirements."
+    },
+    {
+      "id": "V-002",
+      "criteriaIds": [
+        "AC-002",
+        "AC-003",
+        "AC-004"
+      ],
+      "method": "Check ancestry, restore each blob with git show, compare bytes and SHA-256 against the retained syntheses, and follow links. Test changed bytes, missing file, wrong pin and stale summary in scratch copies. Check the exact diff, validate this ticket and run all locked checks before merge."
+    }
+  ]
+}

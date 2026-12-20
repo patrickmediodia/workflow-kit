@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-archive-legacy-tickets",
+  "planRevision": 1,
+  "stories": [
+    {
+      "id": "US-001",
+      "role": "maintainer",
+      "goal": "to read the outcome of #31 and recover earlier feedback on demand",
+      "benefit": "I can review the decision without keeping every report in my checkout"
+    }
+  ]
+}

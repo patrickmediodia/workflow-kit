@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-archive-legacy-tickets",
+    "stage": "implement",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "c0a8e0576464d1312676f02304bb27a75de968c3",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "c3197e224939d43d961bfbe95e4588670d7406935cc75469d5b0f94b44711f5f"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a28eea-795a-7300-bc37-ec3f8c710d46",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/legacy-approval.md",
+          "commit": "1b7fbf193617177185adcb2304ef2e583557232d"
+        }
+      ],
+      "reproduction": "Compare #31 and #33 closure, four passing hosted checks, original plan approval, final review and V-005. Separate original human merge approval is unavailable and the product owner explicitly approved the archive-only exception. No deployment required."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        }
+      ],
+      "reproduction": "Compare all six review syntheses with the summary and independent pre-removal verification. The summary digest is unchanged since its raw-present commit; both immutable directory links resolve and each names the exact five report files. Final outcomes, fixes, approvals and historical limits agree."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "commit": "1b7fbf193617177185adcb2304ef2e583557232d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/checks.json",
+          "commit": "1b7fbf193617177185adcb2304ef2e583557232d"
+        }
+      ],
+      "reproduction": "Verify the reachable main pin, original pre-removal bytes and retained synthesis hashes for each of the ten reports. V-002 restored all 126,620 bytes in scratch and rejected altered bytes, missing report, wrong pin and stale summary; current scope and links rechecked."
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "commit": "1b7fbf193617177185adcb2304ef2e583557232d"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/checks.json",
+          "commit": "1b7fbf193617177185adcb2304ef2e583557232d"
+        }
+      ],
+      "reproduction": "Compare the pre-removal commit with the source for exactly the ten deletions; compare the source to main for only those deletions, the new summary and #51 records. All 60 other original #31 files match main; no live report links break. All local locked checks and validation passed. Branch is ready for separate cleanup review and human merge approval."
+    }
+  ],
+  "checks": [
+    "V-001",
+    "V-002"
+  ],
+  "findings": [],
+  "gaps": [
+    "The authorized historical merge-approval gap and pre-existing absence of the raw V-005 archive remain documented.",
+    "Independent cleanup council and evidence integrity specialist reviews, synthesis, final classification, current hosted Linux and Windows checks and separate human merge approval remain required. Local pytest skipped one Windows-only test."
+  ]
+}

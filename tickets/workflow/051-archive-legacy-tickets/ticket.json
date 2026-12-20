@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "publication": "published",
+  "id": "draft-archive-legacy-tickets",
+  "slug": "archive-legacy-tickets",
+  "title": "Archive ten early review reports from #31",
+  "planRevision": 1,
+  "workflow": "software-development",
+  "workflowVersion": 1,
+  "completedSteps": [
+    "research",
+    "research-approval",
+    "user-stories",
+    "acceptance-criteria",
+    "technical-exploration",
+    "risk-assessment",
+    "technical-plan",
+    "plan-approval",
+    "implementation",
+    "self-review",
+    "dispatch-reviews",
+    "council-review",
+    "security-review",
+    "synthesis",
+    "prepare-review",
+    "merge-approval"
+  ],
+  "decisions": [
+    {
+      "gate": "research-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-19T15:20:36Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan/research.json",
+          "sha256": "440a0a41ea0021186393a667e10368d5f06023bcf37b8941101844ecfeb34b1f"
+        }
+      ]
+    },
+    {
+      "gate": "plan-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-19T15:25:33Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/legacy-approval.md",
+          "sha256": "0668d1cef341152e70a6e9c4437606aa26e4bfaf8263d98194d17c2d1a345663"
+        }
+      ]
+    },
+    {
+      "gate": "merge-approval",
+      "decision": "approved",
+      "actor": "product owner",
+      "at": "2026-12-20T00:37:47Z",
+      "planRevision": 1,
+      "inputs": [
+        {
+          "scope": "ticket",
+          "path": "plan.md",
+          "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+        },
+        {
+          "scope": "ticket",
+          "path": "review.md",
+          "sha256": "2230e3beeba04b3ec61d048923bb321f599720a6626de76d4e2a3fe8cacf369e"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/classification/1.json",
+          "sha256": "730c94d46be4cb9144d39ea4d5c8590d7a361d507477bda205f181a614acc653"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/ci.json",
+          "sha256": "ca6346662f4268083bd568b5848fb710cecaa038e44cd59d2407a904240fef37"
+        },
+        {
+          "scope": "ticket",
+          "path": "review/attempt/1/publication.json",
+          "sha256": "c9db9ffaaf46f67f4e95a527460fe0cf5391c8d26b4f7e260c70020fc05052b2"
+        },
+        {
+          "scope": "ticket",
+          "path": "merge-approval.md",
+          "sha256": "9c317da2be1c79e0b8612fa2abb493d9a99143ba7f0be67e2266063f457a16a3"
+        }
+      ],
+      "sourceCommit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+    }
+  ],
+  "issue": {
+    "repository": "patrickmediodia/workflow-kit",
+    "number": 51,
+    "directory": "051-archive-legacy-tickets",
+    "draftId": "draft-archive-legacy-tickets",
+    "approvedPlanRevision": 1,
+    "approvedPlan": {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+    }
+  }
+}

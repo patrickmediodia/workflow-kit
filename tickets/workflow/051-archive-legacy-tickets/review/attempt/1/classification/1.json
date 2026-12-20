@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-archive-legacy-tickets",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "c0a8e0576464d1312676f02304bb27a75de968c3",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "c3197e224939d43d961bfbe95e4588670d7406935cc75469d5b0f94b44711f5f"
+      }
+    }
+  },
+  "classifier": {
+    "id": "01a28efe-7d3c-7240-b5c3-20c27dc6d2b2",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "low"
+  },
+  "baseCommit": "73042aef4675454368b4b972f93349673bcc8d3f",
+  "headCommit": "c0a8e0576464d1312676f02304bb27a75de968c3",
+  "approvedProfile": "elevated",
+  "assessedProfile": "elevated",
+  "route": "council",
+  "outcome": "classified",
+  "rationale": "The full base-to-head diff through 7889e57a3877cf79dd47d72278f89191fc5f3c1c (SHA-256 7a0da16de95c4f42ca8826c8f4c6f96776bb51407da628266593daef4f61126e) was assessed. The reviewed source is c0a8e0576464d1312676f02304bb27a75de968c3; subsequent additions are #51 implementation and review evidence and ticket state. Operational access to legacy review evidence changes: ten reports leave the checkout, requiring Git history for recovery. The summary, retained syntheses, pinned ancestry and all 126,620 bytes provide reversible recovery; independent restoration and negative controls demonstrate rollback. No deployment, migration, runtime or approval-authority change occurs. Trusted base policy and approved revision 1 both require Elevated. The product owner approved research and plan before implementation, with a scoped historical #31 approval exception. All four acceptance criteria and both checks pass in the self-review, three separate council reviews and evidence-integrity specialist review. The four independent reports have approved verdicts and no findings; separate synthesis reconciles matching input pins and recommends merge subject to remaining gates. The full locked local suite passed, including 628 tests and one Windows-only skip; council A reran it independently. No further risk-driven review or remediation is required.",
+  "requiredWork": [
+    "Publish the separate cleanup pull request targeting main and verify required hosted Linux and Windows checks on its head.",
+    "Present classification and current evidence to the designated product owner and obtain separate cleanup merge approval before merging."
+  ],
+  "gaps": [
+    "Original #31 separate human merge approval remains unavailable, covered by the explicit product-owner archive-only exception. The raw historical V-005 bundle was already absent from history; retained verification reports document passing required outcomes and Fedora x86-64 installed-mode limits.",
+    "Cleanup PR publication and hosted Linux and Windows checks remain pending; local pytest skipped one Windows-only test.",
+    "Designated product-owner cleanup merge approval remains pending."
+  ],
+  "policy": [
+    {
+      "scope": "repository",
+      "path": "AGENTS.md",
+      "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+    },
+    {
+      "scope": "repository",
+      "path": "docs/workflow.md",
+      "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+    }
+  ],
+  "reviewEvidence": [
+    {
+      "scope": "ticket",
+      "path": "plan.md",
+      "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/risk-assessment.json",
+      "sha256": "81977c7c5ada54062a8197dfefd3fc63f7b1ae1d808c0c66765eb8febaa51d7d"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/acceptance-criteria.json",
+      "sha256": "14e59b1641b53201a8ee9f2642ba05aabf9128bbc469b608e4c6011d6fd22bf3"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/technical-plan.json",
+      "sha256": "8b16be37bdbc9a523bfc56ef613d8c588d1dc1195da6d8fb0512da30b230a92e"
+    },
+    {
+      "scope": "ticket",
+      "path": "plan/legacy-approval.md",
+      "sha256": "0668d1cef341152e70a6e9c4437606aa26e4bfaf8263d98194d17c2d1a345663"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/1/checks.json",
+      "sha256": "fd035acf2be37cc8bcf6f7e441ab63e7b4368f0bba7221ff2c12da7646cf564e"
+    },
+    {
+      "scope": "ticket",
+      "path": "implement/attempt/1/self-review.json",
+      "sha256": "4fde3ba7095b4cf2e8b9ee6f63e5953fe7eca89c8a0311141c56c195bd6e103e"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/council-a.json",
+      "sha256": "14953d6a24e7a3b955db916dce4cd15b55260bd4f1e707e22400f65755ad7f8e"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/council-b.json",
+      "sha256": "5873a890b43a2dfc0db27bec6862c625e81af076ec221071be1c614df1430e70"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/council-c.json",
+      "sha256": "4ea153ff5f22a407ddb09ddd5dd8e2be10d08379b3f719802af1edeeb8ffe99d"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/specialist-evidence-integrity.json",
+      "sha256": "8e029190a0e8d3682430d5f5de012f68bea6dd0da39b0f717a678ed0d3632500"
+    },
+    {
+      "scope": "ticket",
+      "path": "review/attempt/1/synthesis.json",
+      "sha256": "a8e1883670ebd5c95381c21e05579afa5e3cb7adafff4490839c8f742267c950"
+    },
+    {
+      "scope": "repository",
+      "path": "tickets/workflow/051-archive-legacy-tickets/ticket.json",
+      "commit": "7889e57a3877cf79dd47d72278f89191fc5f3c1c"
+    },
+    {
+      "scope": "repository",
+      "path": "tickets/engine/031-schema-installation/summary.md",
+      "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+    }
+  ],
+  "metrics": {
+    "elapsedSeconds": "unavailable",
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

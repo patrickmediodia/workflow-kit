@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-archive-legacy-tickets",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "c0a8e0576464d1312676f02304bb27a75de968c3",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "c3197e224939d43d961bfbe95e4588670d7406935cc75469d5b0f94b44711f5f"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/1/brief.json",
+        "sha256": "fd6ee892dea83314c02430e98935e50cb8a5a3e553fb8da60e8e8347ced89698"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a28ef6-ac5c-7ff3-9ea3-f69b292340cc",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "council",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/legacy-approval.md",
+          "sha256": "0668d1cef341152e70a6e9c4437606aa26e4bfaf8263d98194d17c2d1a345663"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review.md",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/6/v005-verification.md",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        }
+      ],
+      "reproduction": "V-001: independently queried live GitHub. #31 is CLOSED/COMPLETED by #33, merged 2026-12-17 at 13d437420e981e6aefd4d11f3bdfc4ce4f48481b. Runs 50033773644 (frozen 567d3df) and 50038993302 (final PR head 19e48c3) and final PR check rollup each report four successful jobs. Reviewed original plan approval, attempt 4–6 authorities, all six syntheses, V-005 and final review; classification excludes deployment. The separate historical human approval gap is explicitly owner-authorized only for this archive and also stated in open #51. The V-005 raw bundle was already absent from all available Git history; retained reports state PASS and document its coverage/limitations."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/1/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/2/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/6/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        }
+      ],
+      "reproduction": "Compared the summary against all six syntheses, implementation test counts, original plan and owner rework approvals, final review/classification and V-005 Markdown/JSON. All significant blockers and later fixes, dissent disposition, 3 council + 2 specialist approvals, five passed criteria, earlier check counts, final 489 tests, both CI runs, Fedora installed-mode limits, incident/recovery, historical approval gap and deployment applicability agree. Summary bytes SHA-256 d4a782e4869afa4417a5eecc4cec84a806dbc6e537efce15a0d8e4af36702103 are identical at creation 92d2757, independent raw-present verification ac4f6f3, and deletion source. GitHub contents API returned both pinned directories and the five named files in each; local links resolve. This independent comparison reconfirms V-001."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "ff16f8d64b98a44886cd1ec68a843299afb1361dfbbb0c3c2ce86f264010efd1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/checks.json",
+          "sha256": "fd035acf2be37cc8bcf6f7e441ab63e7b4368f0bba7221ff2c12da7646cf564e"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/1/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/2/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        }
+      ],
+      "reproduction": "V-002: verified remote origin/main via git ls-remote equals 73042aef4675454368b4b972f93349673bcc8d3f and confirmed ancestry to source. Independently git show recovered ten reports, 126620 bytes, in scratch. Compared bytes to raw-present commits 92d2757/ac4f6f3 and #33 merge tree at old paths, and each SHA-256 to the correct individual role in the retained synthesis. A scratch checker rejected altered bytes, missing report, wrong pin and stale summary; original restored inputs pass again. Scanned current tracked Markdown links: none target deleted paths; #42 three historical ledgers still resolve all ten source pins and hashes. Older #31 implementation summaries retain historical hashes and directory paths. Current ticket CLI validate exited 0."
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "sha256": "ff16f8d64b98a44886cd1ec68a843299afb1361dfbbb0c3c2ce86f264010efd1"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/checks.json",
+          "sha256": "fd035acf2be37cc8bcf6f7e441ab63e7b4368f0bba7221ff2c12da7646cf564e"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/risk-assessment.json",
+          "sha256": "81977c7c5ada54062a8197dfefd3fc63f7b1ae1d808c0c66765eb8febaa51d7d"
+        }
+      ],
+      "reproduction": "git diff of ac4f6f3 to c0a8e05 is exactly ten report deletions. Base-to-source and base-to-review-head tree comparisons found all 60 other original #31 files identical in blob and mode; only #31 summary and #51 own records added. Diff check clean. Scratch restoration matches all ten original bytes and synthesis SHA-256, demonstrating rollback. Bound implementation verification records all locked commands exiting 0 in order: Ruff format (227 files), lint, PLR1702, strict types (37 files), wheel build before pytest (628 passed, one Windows-only skip), and ticket validation. Independently repeated read-only ticket validation at the frozen review head. The separate cleanup review is in progress; publication, hosted Linux/Windows CI and designated human merge decision remain pending."
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "Historical #31 separate human merge decision unavailable under scoped product-owner exception. Raw V-005 bundle was absent before this change; retained verification reports preserve outcomes and limits.",
+    "#51 separate cleanup PR publication, hosted Linux/Windows checks, remaining independent specialist/council reviews, synthesis, final classification and separate human cleanup merge decision are pending. The locked local results record one Windows-only skip."
+  ],
+  "metrics": {
+    "elapsedSeconds": "unavailable",
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}

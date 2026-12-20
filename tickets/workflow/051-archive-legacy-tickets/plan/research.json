@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "ticketId": "draft-archive-legacy-tickets",
+  "planRevision": 1,
+  "sources": [
+    {
+      "name": "M3-2.6",
+      "url": "https://github.com/patrickmediodia/workflow-kit/blob/73042aef4675454368b4b972f93349673bcc8d3f/docs/backlog.md#archive-resolved-tickets",
+      "finding": "Legacy tickets can use manual checks, a verified summary and immutable directory links before separate reviewed cleanup."
+    },
+    {
+      "name": "Review evidence",
+      "url": "https://github.com/patrickmediodia/workflow-kit/tree/73042aef4675454368b4b972f93349673bcc8d3f/tickets/engine/031-schema-installation/review/attempt",
+      "finding": "Attempts 1 and 2 each have five report hashes in synthesis. Later reports have direct links from escalation records and the final review."
+    },
+    {
+      "name": "Merged work",
+      "url": "https://github.com/patrickmediodia/workflow-kit/pull/33",
+      "finding": "PR #33 merged with four successful checks. Its original review still describes merge as pending."
+    }
+  ],
+  "direction": "Start M3-2.6 with legacy tickets and keep archival as simple as possible. Use manual Git checks. Batch selection and cleanup await approval."
+}

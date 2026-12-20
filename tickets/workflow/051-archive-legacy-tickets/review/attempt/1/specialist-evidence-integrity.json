@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "binding": {
+    "ticketId": "draft-archive-legacy-tickets",
+    "stage": "review",
+    "attempt": 1,
+    "planRevision": 1,
+    "inputs": {
+      "sourceCommit": "c0a8e0576464d1312676f02304bb27a75de968c3",
+      "plan": {
+        "scope": "ticket",
+        "path": "plan.md",
+        "sha256": "56155ae96eafcc2957ede6136fa9cc0f921738876b0ba4e561ba5d93624c994e"
+      },
+      "implementation": {
+        "scope": "ticket",
+        "path": "implement/attempt/1/summary.json",
+        "sha256": "c3197e224939d43d961bfbe95e4588670d7406935cc75469d5b0f94b44711f5f"
+      },
+      "brief": {
+        "scope": "ticket",
+        "path": "review/attempt/1/brief.json",
+        "sha256": "fd6ee892dea83314c02430e98935e50cb8a5a3e553fb8da60e8e8347ced89698"
+      }
+    }
+  },
+  "reviewer": {
+    "id": "01a28ef9-e89f-7b21-805d-75c7be93c1e1",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "role": "specialist",
+  "specialty": "evidence-integrity",
+  "verdict": "approved",
+  "criteria": [
+    {
+      "criterionId": "AC-001",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review.md",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/6/v005-verification.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "ticket",
+          "path": "plan/legacy-approval.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "ticket.json",
+          "commit": "1201c74069cc05e476bf58c227f812378f85058b"
+        }
+      ],
+      "reproduction": "V-001: GitHub issue #31 is CLOSED through merged PR #33 (merge 13d437420e981e6aefd4d11f3bdfc4ce4f48481b, 2026-12-17); both runs 50033773644 and 50038993302 have four successful jobs. GH showed no separate reviews/comments and final review explicitly awaited approval. Owner archive-only exception and exact plan digest are bound in #51 ticket decisions. The approved #31 work included no deployment. V-005 retained report and final synthesis verify all five original criteria."
+    },
+    {
+      "criterionId": "AC-002",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/1/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/2/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/3/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/4/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/5/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/6/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        }
+      ],
+      "reproduction": "V-001: Read all six syntheses, implementation records, authorizations, final review/classification and V-005. Findings, corrections, suite counts (401, 423, 435, 450, 478, 489), approvals and known gaps agree; attempt 3 deferral and later manual corrections and final 3+2 approvals are correctly distinguished. GH contents API independently lists both immutable report directories. At 92d27577 the summary and all ten reports coexist; pre-removal verification is its descendant and precedes deletion. Summary SHA-256 d4a782e4869afa4417a5eecc4cec84a806dbc6e537efce15a0d8e4af36702103 matches current source. All relative summary links resolve."
+    },
+    {
+      "criterionId": "AC-003",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "commit": "1201c74069cc05e476bf58c227f812378f85058b"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/1/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/review/attempt/2/synthesis.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/workflow/042-ticket-domains/implement/attempt/3/migration-ledger.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        }
+      ],
+      "reproduction": "V-002: GH main SHA equals 73042aef4675454368b4b972f93349673bcc8d3f; local merge-base establishes historical merge, summary, pre-removal, source and freeze ancestry. Recovered each git-show blob in scratch, 126,620 bytes total, equal byte-for-byte to historical old path at merge, summary and pre-removal commit and exactly one recorded synthesis SHA-256. Verified the three #42 migration ledgers each resolve all ten old-path files at their own source pin with matching digests. Scan of tracked Markdown found no relative links targeting removed reports. Independent negative controls reject modified bytes, missing file, incorrect historical pin, and summary with changed final criterion count. #51 CLI validation exits 0."
+    },
+    {
+      "criterionId": "AC-004",
+      "outcome": "pass",
+      "evidence": [
+        {
+          "scope": "repository",
+          "path": "tickets/engine/031-schema-installation/summary.md",
+          "commit": "c0a8e0576464d1312676f02304bb27a75de968c3"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/pre-removal-verification.md",
+          "commit": "ac4f6f35abf123643ca95b120b75b1141d8faec7"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/verification.md",
+          "commit": "1201c74069cc05e476bf58c227f812378f85058b"
+        },
+        {
+          "scope": "ticket",
+          "path": "implement/attempt/1/checks.json",
+          "commit": "1201c74069cc05e476bf58c227f812378f85058b"
+        },
+        {
+          "scope": "repository",
+          "path": "tickets/moves.json",
+          "commit": "73042aef4675454368b4b972f93349673bcc8d3f"
+        }
+      ],
+      "reproduction": "V-002: Diff ac4f6f3..c0a8e05 deletes exactly ten specified reports. Base to source adds only summary and #51 records; no unrelated edits. All 60 remaining #31 files match base bytes, and the diff preserves move records, syntheses, approvals, checks, all later attempts and final review. Scratch restoration establishes reversible recovery. Locked checks are recorded as successful (628 passed, one Windows-only skip); independently reran ticket validation and git diff --check, both passed. GH issue #51 is OPEN and no cleanup PR yet exists for this branch, consistent with pending separate review, publication checks and human approval before merge."
+    }
+  ],
+  "findings": [],
+  "gaps": [
+    "Historical #31 separate human merge approval is unavailable; the product owner approved a scoped archive-only exception, retaining the original pending-decision record.",
+    "The raw #31 V-005 archive was already absent from reachable Git history (confirmed by git log --all for its filename); installed-mode verification is Fedora x86-64 only, with hosted Ubuntu coverage, and the retained records document passing outcomes.",
+    "At this review checkpoint the #51 separate cleanup PR has yet to open, hosted Linux and Windows checks and designated human merge approval are pending. Approval here covers the frozen source and recovery evidence; those gates remain mandatory."
+  ],
+  "metrics": {
+    "elapsedSeconds": "unavailable",
+    "tokens": "unavailable",
+    "costUsd": "unavailable"
+  }
+}
