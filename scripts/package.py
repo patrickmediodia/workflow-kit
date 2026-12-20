@@ -15,9 +15,11 @@ import zlib
 
 
 def git(*args: str) -> bytes:
-    """Read Git objects without applying local replacement refs."""
+    """Read local Git objects without fetching or applying replacement refs."""
     result = subprocess.run(
         ["git", "--no-replace-objects", *args],
+        # Block all transports even on Git versions without GIT_NO_LAZY_FETCH.
+        env={**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""},
         capture_output=True,
         check=False,
     )

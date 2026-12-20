@@ -134,6 +134,51 @@ class PackageTest(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(self.output.exists())
 
+    def test_partial_clone_rejects_missing_objects(self) -> None:
+        """Neither packaging nor verification fetches missing Git objects."""
+        self.git("config", "uploadpack.allowFilter", "true")
+        self.git("config", "uploadpack.allowAnySHA1InWant", "true")
+        missing_blob = self.git("rev-parse", "HEAD:README.md").strip()
+        clone = self.directory / "partial clone"
+        with mock.patch.dict(
+            os.environ, {"GIT_NO_LAZY_FETCH": "0", "GIT_ALLOW_PROTOCOL": "file"}
+        ):
+            self.git(
+                "clone",
+                "--no-checkout",
+                "--filter=blob:none",
+                self.repo.as_uri(),
+                str(clone),
+            )
+            os.chdir(clone)
+            missing = self.git(
+                "rev-list", "--objects", "--missing=print", self.commit
+            )
+            self.assertIn(f"?{missing_blob}", missing.splitlines())
+
+            result = self.run_package(self.commit)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(self.output.exists())
+            self.assertCountEqual(self.directory.iterdir(), [self.repo, clone])
+            self.assertEqual(
+                missing,
+                self.git(
+                    "rev-list", "--objects", "--missing=print", self.commit
+                ),
+            )
+
+            self.write_archive(self.valid_entries())
+            contents = self.output.read_bytes()
+            with self.assertRaises(ValueError):
+                package.verify_archive(self.output, self.commit)
+            self.assertEqual(self.output.read_bytes(), contents)
+            self.assertEqual(
+                missing,
+                self.git(
+                    "rev-list", "--objects", "--missing=print", self.commit
+                ),
+            )
+
     def test_existing_output_remains(self) -> None:
         """An existing file, directory or dangling symlink is preserved."""
         self.output.write_bytes(b"Keep this")
