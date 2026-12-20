@@ -20,20 +20,12 @@ findings. -->
 <!-- Include applicable project rules, risk requirements, scope boundaries and
 human decisions. Reviewers produce their assessments independently. -->
 
-<!-- For planning, explicitly instruct the worker to search for relevant
-industry best practices and consult official documentation or other relevant
-resources before proposing a plan, within project rules, host restrictions and
-human approval requirements. Prefer primary sources, especially official
-documentation and specifications for the versions in use. Scale research depth
-to complexity, risk and uncertainty. A focused check of one authoritative source
-may suffice for routine changes. Require the handoff to identify consulted
-sources, explain how findings apply to the project and distinguish documented
-findings, local experimental evidence (if any) and recommendations. For
-material decisions, the handoff must compare reasonable alternatives and
-explain trade-offs, compatibility constraints and the rationale for the
-recommendation. If research is blocked or no relevant guidance is found, the
-handoff must report the gap and flag unsupported assumptions as unverified.
-Include these instructions when dispatching directly without this template. -->
+- Planning only: Before proposing every plan, research best practices in
+  relevant industry leaders' official documentation. Consult authoritative
+  guidance for the versions in use, supplement official sources as needed and
+  scale research to complexity, risk and uncertainty. One authoritative
+  official source may suffice for routine changes. Follow project rules, host
+  restrictions and human approval requirements.
 
 ## Live reporting (when adopted)
 
@@ -55,6 +47,15 @@ pending until the matching report and its evidence are verified. See
 ## Completion criteria
 
 - [ ] ...
+- [ ] Planning only: Provide a handoff with linked guidance, applicable
+  versions, relevance, decisions and rationale. Distinguish documented
+  findings, local evidence and recommendations. Compare viable alternatives
+  for material decisions, explaining trade-offs, compatibility and why
+  guidance was adopted, adapted or declined. If access is blocked or no
+  applicable guidance is found, record attempted lookups, gaps and unverified
+  assumptions. The orchestrator checks this evidence before implementation,
+  returns incomplete plans to the planner and keeps implementation pending
+  while required evidence or decisions remain unresolved.
 - Expected output:
 
 <!-- Request templates/review.md for review or synthesis and

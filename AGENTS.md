@@ -76,27 +76,36 @@ Flag the proposed removal and keep it pending if the evidence is inaccessible.
 ## Plan
 
 Whether using the dispatch template or dispatching directly, explicitly instruct
-every planning sub-agent to search for relevant industry best practices and
-consult official documentation or other relevant resources before proposing a
-plan. Prefer primary sources, especially official documentation and
-specifications for the versions in use. Scale research depth to complexity, risk
-and uncertainty. A focused check of one authoritative source may suffice for
-routine changes.
+every planning sub-agent to research best practices in relevant industry leaders'
+official documentation before proposing every plan. Choose sources with
+authority over the technology or practice, such as maintainers or standards
+bodies, and consult guidance for the versions in use. Supplement official
+sources as needed. Scale research depth to complexity, risk and uncertainty.
+A focused check of one authoritative official source may suffice for routine
+changes.
 
-Require the planning handoff to identify sources consulted, explain how findings
-apply to the project and distinguish documented findings, local experimental
-evidence (if any) and recommendations. For material decisions, the handoff must
-compare reasonable alternatives and explain trade-offs, compatibility
-constraints and the rationale for the recommendation. If research is blocked or
-no relevant guidance is found, the handoff must report the gap and flag
-unsupported assumptions as unverified. Project rules, host restrictions and
-human approval requirements still apply.
+Require the planning handoff and work record to link consulted guidance,
+identify applicable versions where relevant, explain how findings apply to the
+project and record decisions and rationale. Distinguish documented findings,
+local evidence (if any) and recommendations. For material decisions, compare
+viable alternatives, explain trade-offs and compatibility constraints, and
+explain why guidance was adopted, adapted or declined, including guidance for
+incompatible versions. If research is blocked or no relevant guidance is found,
+record attempted lookups and gaps and flag unsupported assumptions as
+unverified. Project rules, host restrictions and human approval requirements
+still apply.
 
 Before implementation, record a plan in the remote GitHub issue or, without
 GitHub, the existing work record. Use `.github/ISSUE_TEMPLATE/task.md` when
 available. Include scope, stories (US), testable criteria (AC), relevant failure
 cases, applicable invariants (INV), stable IDs, risk rationale, steps, checks,
 reviews and human decisions.
+
+The orchestrator checks the research evidence and decisions before implementation,
+returns incomplete plans to the planner and keeps implementation pending while
+required evidence or decisions remain unresolved. Reporting a gap leaves
+unsupported claims unverified.
+
 Assess impact and reversibility, and select the highest applicable risk level.
 
 | Risk | Change | Minimum verification and review |
