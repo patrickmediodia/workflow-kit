@@ -30,21 +30,22 @@ flowchart LR
 
 ## Setup
 
-Read [AGENTS.md](AGENTS.md) and check how your coding agent discovers project
-instructions and delegates work. Ask your agent to set up Workflow Kit in
-your project.
+Check how your coding agent uses [AGENTS.md](AGENTS.md) and delegates work.
+Use the prompt below and specify any optional templates you want.
 
 ```text
-Set up Workflow Kit in the current project using the minimal branch of
-https://github.com/patrickmediodia/workflow-kit.git. Use a separate checkout
-and copy only the files needed, without importing the source's Git history.
+Set up Workflow Kit in the current project. Check out the minimal branch from
+this source in a separate directory:
+https://github.com/patrickmediodia/workflow-kit.git
+Copy only the files needed, without importing the source's Git history.
 
-For a fresh project, initialize its own repository. Copy AGENTS.md if absent;
-otherwise, manually merge the guidance into the existing file. Preserve
+Initialize a repository only if the project has none. Copy AGENTS.md if absent.
+Otherwise, manually merge the guidance into the existing file. Preserve
 project-specific rules, host controls, CI, human approvals and review policies.
 
-Copy LICENSE to LICENSE.workflow-kit. If present, merge the kit's MIT copyright
-and permission notice into that file. Preserve the project's own license.
+Preserve the project's own license. Copy the kit's LICENSE to
+LICENSE.workflow-kit only if absent. Otherwise add any missing MIT copyright
+and permission notice without removing existing text.
 
 Add only requested optional templates at their original paths:
 templates/dispatch.md, templates/handoff.md, templates/review.md,
