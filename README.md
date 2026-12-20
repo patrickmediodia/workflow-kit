@@ -66,19 +66,26 @@ Try the workflow in a fresh agent session with a small, reversible change.
 Create an issue or work record using the available templates, then ask the
 orchestrator to run the workflow. Inspect the resulting diff and evidence.
 
-Consider issue #12 as an example.
+A [user story](https://www.atlassian.com/agile/project-management/user-stories) (US)
+expresses a role, goal and benefit. [Acceptance criteria](https://www.atlassian.com/work-management/project-management/acceptance-criteria)
+(AC) define observable pass or fail outcomes. An [invariant](https://lamport.azurewebsites.net/tla/tutorial/session6.html)
+(INV) is a condition true in every reachable state within scope.
 
-- US-1 — As a CLI user, I want help to describe the supported output formats.
+Consider a hypothetical issue #12.
+
+- US-1 — As a CLI user, I want help to describe the supported output formats so
+  I can select a valid format without guessing.
 - AC-1 — Help lists text and JSON as supported formats.
 - AC-2 — Help lists only formats the CLI accepts.
-- INV-1 — Default CLI output remains text.
+- INV-1 — In every valid CLI configuration, the default output format is one
+  of the supported formats.
 
 The PR can reference `Refs #12` and map US-1 to AC-1 and AC-2. Its verification
 might record AC-1 as pass with a current CLI help check and AC-2 as unverified
-pending a check against the actual supported formats, and INV-1 as pass with a
-current default-output regression test. For a Lightweight change, the review
-section would identify self-review as required and report a pending verdict
-while AC-2 remains unverified.
+pending a check against the actual supported formats, and INV-1 as pass with
+current checks that each valid configuration selects a supported default format.
+For a Lightweight change, the review section would identify self-review as
+required and report a pending verdict while AC-2 remains unverified.
 
 Use `Refs #12` for related or partial work and `Closes #12` when merging into
 the default branch should close the completed issue.
