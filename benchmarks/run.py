@@ -9,6 +9,7 @@ import dataclasses
 import datetime
 import fcntl
 import functools
+import hashlib
 import importlib.metadata
 import json
 import math
@@ -67,9 +68,7 @@ def _counts(reports: list[state.Report]) -> tuple[int, ...]:
 
 
 def _timestamp() -> str:
-    return datetime.datetime.now(datetime.UTC).isoformat(
-        timespec="microseconds"
-    )
+    return datetime.datetime.now(datetime.UTC).isoformat()
 
 
 def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
@@ -92,11 +91,15 @@ def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
             _timestamp(),
             evidence=("",),
         )
-        unpadded_size = len(json.dumps(state.report_data(report)).encode())
+        unpadded_size = len(
+            storage._encode_json(
+                state.report_data(report), state.MAX_REPORT_BYTES
+            )
+        )
         report = dataclasses.replace(
             report, evidence=("x" * (SNAPSHOT_BYTES - unpadded_size),)
         )
-        _publish_fixture(root, report)
+        store.write_report(report)
         reports.append(report)
     sizes = {
         (root / RUN_ID / f"{report.assignment_id}.json").stat().st_size
@@ -111,19 +114,38 @@ def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
 
 
 def _publish_fixture(root: pathlib.Path, report: state.Report) -> None:
-    # The workload generator publishes known-valid report fixtures directly.
-    # This isolates monitor timing from manifest validation on every save.
-    directory = root / report.run_id
-    destination = directory / f"{report.assignment_id}.json"
-    with tempfile.NamedTemporaryFile(
-        dir=directory, prefix=".", suffix=".tmp", delete=False
-    ) as output:
-        temporary = pathlib.Path(output.name)
-        output.write(json.dumps(state.report_data(report)).encode("ascii"))
-    try:
-        temporary.replace(destination)
-    finally:
-        temporary.unlink(missing_ok=True)
+    """Publish a validated synthetic update using the production disk format.
+
+    The private benchmark run has one writer, a fixed manifest and seeded
+    watermark markers. The caller generates strictly increasing sequences.
+    Avoid repeated manifest validation and fsync to isolate monitor latency,
+    while preserving the real writer's lock and atomic replacement order.
+    """
+    value = state.parse_report(state.report_data(report))
+    raw = storage._encode_json(state.report_data(value), state.MAX_REPORT_BYTES)
+    watermark = storage._encode_json(
+        {"sequence": value.sequence, "digest": hashlib.sha256(raw).hexdigest()},
+        storage._MAX_WATERMARK_BYTES,
+    )
+    directory = root / value.run_id
+    records = (
+        (f"{storage.WATERMARK_PREFIX}{value.assignment_id}", watermark),
+        (f"{value.assignment_id}.json", raw),
+    )
+    # Reuse the production directory lock, so the reader cannot observe the
+    # watermark and snapshot during the interval between replacements.
+    with storage.StateStore(root)._run(value.run_id) as fd:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        for name, data in records:
+            with tempfile.NamedTemporaryFile(
+                dir=directory, prefix=".", suffix=".tmp", delete=False
+            ) as output:
+                temporary = pathlib.Path(output.name)
+                output.write(data)
+            try:
+                temporary.replace(directory / name)
+            finally:
+                temporary.unlink(missing_ok=True)
 
 
 def _write_next(
@@ -178,9 +200,17 @@ def _finish(
 
 def _disk_matches(root: pathlib.Path, reports: list[state.Report]) -> bool:
     store = storage.StateStore(root)
+    manifest = store.read_manifest(RUN_ID)
+    if manifest is None or len(manifest.tasks) != len(reports):
+        return False
+    expected = {report.assignment_id: report for report in reports}
+    # The manifest is fixed, and the only writer is idle at final comparison.
+    # Check the assignments and committed snapshot/watermark pairs in one pass.
     return all(
-        store.read_report(RUN_ID, report.assignment_id) == report
-        for report in reports
+        state.match_report(manifest, task, expected.get(task.assignment_id))
+        and store.read_report(RUN_ID, task.assignment_id)
+        == expected[task.assignment_id]
+        for task in manifest.tasks
     )
 
 
@@ -515,7 +545,11 @@ def _environment(parent: pathlib.Path) -> dict[str, object]:
         "target_burst_seconds": BURST_SECONDS,
         "recovery_writes": RECOVERY_WRITES,
         "recovery_method": "SIGUSR1 rescan with native notifications held",
-        "writer_method": "Validated synthetic fixtures, sibling atomic replace",
+        "writer_method": (
+            "StateStore.write_report seed; validated synthetic watermark then "
+            "snapshot sibling atomic replacements under the production "
+            "writer lock (no per-update manifest validation or fsync)"
+        ),
     }
 
 
