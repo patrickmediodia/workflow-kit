@@ -1,8 +1,29 @@
 # Set up Workflow Kit
 
 Check how your coding agent uses [AGENTS.md](AGENTS.md) and delegates work.
-You need Git, `unzip` and standard file tools. No installer, Python toolchain or
-active Codex configuration is required.
+
+## Quick start
+
+1. [Download and verify](#download-and-check-the-archive) the approved source
+   ZIP or use a verified local candidate. Extract it outside your project.
+2. With Python 3, run the following commands from any directory, substituting
+   the verified kit and project paths. Review the preview before applying.
+
+   ```sh
+   python3 "/path/to/kit/scripts/init.py" "/path/to/project" --templates --github
+   python3 "/path/to/kit/scripts/init.py" "/path/to/project" --templates --github --apply
+   ```
+
+   Omit either optional flag to skip those templates. See
+   [command behavior](#adopt-selected-files). Use
+   [manual adoption](#manual-adoption) if conflicts arise, Python is unavailable
+   or your platform cannot support the path checks.
+3. [Review the resulting changes](#review-adoption) and commit through your
+   established process.
+
+The command requires only the Python 3 standard library and works offline,
+including from a renamed extracted kit directory and without Git.
+Manual adoption uses standard file tools and ZIP utilities.
 
 ## Download and check the archive
 
@@ -24,23 +45,35 @@ Use this commit URL directly if the tag is unavailable or points elsewhere.
 If the expected SHA is unknown or the commit archive cannot be obtained and
 verified, stop. A branch tip may change between downloads.
 
-Before changing your project, test the ZIP for readability (for example,
-`unzip -t archive.zip`). Display its archive comment with
-`unzip -z archive.zip` and compare the comment with the approved full commit
-SHA, including when downloading directly by commit SHA. If a comment is
-present and differs from the approved SHA, stop. This comment can be changed
-independently of the contents and therefore cannot guarantee their integrity.
+Before changing your project or running any extracted scripts, check the ZIP
+using standard tools such as `unzip -t archive.zip` for readability and
+`unzip -z archive.zip` for its comment. Any comment must match the approved SHA.
+A matching comment alone cannot establish file integrity. A local candidate
+from [package.py](RELEASING.md#check-the-candidate) must have that comment.
 
-Extract the ZIP in a new directory outside your project. Check that the
-extracted directory contains exactly the expected files, including the hidden
-`.github/` paths. This inventory applies to the source revision containing this
-guide. For another release, use its own approved file list.
+Inspect member names and types (for example, `unzip -Z1 archive.zip` and
+`unzip -Z -l archive.zip`). Require one enclosing directory with exactly the
+expected regular files. Reject duplicate paths, unexpected directories, links,
+and unsafe paths such as absolute paths or traversal components (`..`).
+Extract into a new directory outside the project. Compare the extracted root
+with a reference copy that the maintainer has verified against the approved
+commit, using `diff -r`. Stop if verification is unavailable or the contents
+differ.
+
+If using the tag ZIP, also download and extract the commit-pinned ZIP in a
+separate directory, check it using the same steps and compare the extracted
+roots with `diff -r`. Compare contents because enclosing directory names and
+ZIP encoding can vary.
 
 ### Expected source files
+
+Use this inventory for the source revision containing this guide. For another
+release, use its own approved file list.
 
 ```text
 .github/ISSUE_TEMPLATE/task.md
 .github/pull_request_template.md
+.github/workflows/release.yml
 AGENTS.md
 LICENSE
 README.md
@@ -51,53 +84,83 @@ adapters/codex/agents/implementer.toml
 adapters/codex/agents/planner.toml
 adapters/codex/agents/reviewer.toml
 adapters/codex/config.example.toml
+scripts/init.py
+scripts/package.py
+scripts/verify_release.py
 skills/verify-acceptance/SKILL.md
 skills/verify-acceptance/agents/openai.yaml
 templates/dispatch.md
 templates/handoff.md
 templates/review.md
+tests/test_init.py
+tests/test_package.py
+tests/test_release.py
 ```
 
-List the files including hidden paths with `find . -type f | sort` from inside
-the extracted directory. The source ZIP includes no Git history or engine
-files. If the archive has no revision comment, obtain a reference copy of the
-source files that the maintainer has verified against the approved commit.
-Compare the extracted root with the reference root using `diff -r`. Stop if
-that reference is unavailable or the contents differ.
-
-If using the tag ZIP, also download and extract the commit-pinned ZIP in a
-separate directory, check it using the same steps, and compare the two
-extracted roots with `diff -r`. Compare extracted file contents because
-GitHub's compression and archive directory names can change. If a check fails,
-a required file is missing or the revision does not match, stop until you have
-verified the intended archive. Use only the verified files for adoption.
+List extracted files including hidden paths with `find . -type f | sort` from
+inside the extracted directory. The source ZIP includes no Git history.
 
 ## Adopt selected files
 
-1. Initialize Git only if the project has no repository. Copy `AGENTS.md` into
-   a new or existing project if absent. Otherwise merge its guidance by hand.
-   Preserve project-specific rules, host controls, CI, human approvals and
-   review policies.
-2. Preserve the project's license. Copy the kit's `LICENSE` as
-   `LICENSE.workflow-kit` if absent. If it already exists, keep its contents and
-   add any missing MIT copyright and permission notice.
-3. Add any optional templates you need at their original paths.
-   - [Dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
-     [review](templates/review.md) for coordinating workers.
-   - [Issue](.github/ISSUE_TEMPLATE/task.md) and
-     [pull request](.github/pull_request_template.md) templates for GitHub,
-     which should be added to your project's default branch.
-4. For Codex, optionally follow the [role adapter](adapters/codex/README.md) or
-   [acceptance-verification skill](#optional-acceptance-verification-skill)
-   instructions. Use the files from the same verified archive. Preserve
-   existing role names, skill files and project settings when integrating
-   them.
-5. Inspect each destination before copying. Resolve conflicts by hand and
-   limit changes to the selected files. Run `git status --short` and `git diff`
-   to inspect tracked changes, and review the contents of each new file.
-   Record the revision, selected files, local adaptations, conflicts and
-   unresolved checks. Review the changes with your team and commit through
-   your established process.
+The init command previews or adds `AGENTS.md` and `LICENSE.workflow-kit`
+(copied from the kit's LICENSE). The `--templates` flag includes the three
+worker templates. The `--github` flag includes only the issue and pull request
+templates for adoption on the project's default branch.
+
+Each invocation checks selected sources and destinations. It reports missing
+destinations as additions and skips byte-identical files successfully.
+Preview writes nothing. With `--apply`, it creates missing directories and
+files exclusively after a clean preflight. Repeating a successful run
+changes nothing.
+
+Any differing file blocks the entire selection in both preview and apply.
+Missing sources, incompatible path types, symbolic links along selected paths
+and destinations inside the kit also cause failures. The command exits nonzero
+and reports the problems. Resolve conflicts by hand using the listed sources.
+A hand-merged file that still differs remains a conflict, so complete the
+selection manually if you retain local adaptations.
+
+Use literal paths without symlinks, including every ancestor directory of the
+kit and project. The checks inspect current filesystem state. Keep the kit and
+target stable while the command runs. Avoid concurrent edits or directory moves.
+If a new destination appears after preflight or an I/O error interrupts
+application, the command stops with a nonzero exit and lists
+additions already made, including any potentially incomplete file. Inspect
+these files and newly created directories. Keep correct additions and retry
+after resolving the problem, or undo only reviewed additions that remain
+unchanged. Remove a confirmed incomplete new file before retrying.
+
+The command does not initialize Git, stage changes, install skills, activate
+roles, download files or publish anything.
+
+## Manual adoption
+
+Inspect the source and destination paths before copying, including links,
+parent directories and matching files. Keep the project stable during adoption.
+Create the project directory if needed and initialize Git if desired.
+
+- Copy `AGENTS.md` if absent. Otherwise merge its guidance by hand, preserving
+  project-specific rules, host controls, CI, human approvals and review policies.
+- Copy the kit's `LICENSE` as `LICENSE.workflow-kit` if absent. Preserve the
+  project's license. If `LICENSE.workflow-kit` exists, keep its contents and
+  add any missing MIT copyright and permission notice.
+- Add selected [dispatch](templates/dispatch.md), [handoff](templates/handoff.md)
+  and [review](templates/review.md) templates at their original paths.
+- For GitHub, add the [issue](.github/ISSUE_TEMPLATE/task.md) and
+  [pull request](.github/pull_request_template.md) templates on your project's
+  default branch. Leave the kit's release workflow in the source kit.
+
+## Review adoption
+
+Optionally follow the [Codex role adapter](adapters/codex/README.md) or
+[acceptance-verification skill](#optional-acceptance-verification-skill)
+instructions. Preserve local role names, skill files and settings. Use the
+files from the same verified archive.
+
+Run `git status --short` and `git diff` in a Git project and review the contents
+of each new file. Record the revision, selected files, local adaptations,
+conflicts and outstanding checks. Review the changes with your team and
+commit through your established process.
 
 Without GitHub, use your existing work record. Without sub-agents, arrange
 manual handoffs to separate workers or keep affected steps pending.

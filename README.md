@@ -7,8 +7,9 @@ rules and agent host.
 
 ## Setup
 
-[Follow the setup guide](SETUP.md) to download, verify and adopt the files you
-need in a new or existing project. No installer or Python toolchain is required.
+[Follow the quick start](SETUP.md#quick-start) to verify and adopt the files you
+need in a new or existing project. Use the optional Python 3 preview and apply
+command or copy and merge files manually.
 
 ## Workflow
 

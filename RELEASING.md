@@ -4,44 +4,87 @@ Obtain explicit human approval before tagging or publishing.
 
 ## Check the candidate
 
-Before tagging, use a checkout containing the approved `main` commit and set
-`revision` to its full SHA. Create an isolated source archive and verify its
-contents against that commit. From the repository root in a shell with Git,
-`unzip` and standard file tools:
+From a clean checkout of the approved `main` commit, replace `revision` with its
+full SHA and run the checks from the repository root.
 
 ```sh
 set -eu
 revision='<approved full commit SHA>'
 check_dir=$(mktemp -d)
-git archive --format=zip --prefix=workflow-kit/ \
-  --output="$check_dir/candidate.zip" "$revision"
-unzip -t "$check_dir/candidate.zip"
-unzip -z "$check_dir/candidate.zip"
-unzip -q "$check_dir/candidate.zip" -d "$check_dir"
-git ls-tree -r --name-only "$revision" | LC_ALL=C sort > "$check_dir/expected"
-(cd "$check_dir/workflow-kit" && find . -type f | \
-  sed 's|^./||' | LC_ALL=C sort) > "$check_dir/actual"
-diff "$check_dir/expected" "$check_dir/actual"
-while IFS= read -r path; do
-  git show "$revision:$path" | cmp - "$check_dir/workflow-kit/$path"
-done < "$check_dir/expected"
+python3 -m unittest discover -s tests
+python3 scripts/package.py "$revision" "$check_dir/candidate.zip"
 ```
 
-Compare the archive comment with the approved SHA and the file list with the
-[expected source files](SETUP.md#expected-source-files) for this revision.
-Exercise [setup](SETUP.md#adopt-selected-files) in a new project and in a project
-with existing guidance, license, settings and a conflicting destination. Repeat
-the archive check with a missing hidden GitHub template and with a readable ZIP of
-a different commit containing the same paths to confirm that adoption stops.
-Record the commit SHA, checks and failures in the release work record and
-resolve failures before tagging.
+The package command uses Python 3 standard library and Git. The output's
+parent directory must exist and support hard links. The command checks the
+full commit SHA, archives exactly that commit (including hidden files), then
+verifies ZIP readability, revision comment, relative paths and file bytes
+against Git. It ignores dirty and untracked changes. It supports regular
+tracked files and rejects unsupported tree entries.
+
+Success prints the SHA and output path. Failure exits nonzero and cleans up
+temporary files. The verified ZIP is placed at the requested path exclusively.
+An existing file or dangling link causes failure. Choose a new output path on
+retry. Keep the output directory stable during the check.
+
+Compare the candidate with the [source inventory](SETUP.md#expected-source-files).
+Exercise [setup](SETUP.md#adopt-selected-files) in a new project and in a
+project with local guidance, license, settings and a conflicting destination.
+Check that a missing hidden file and a readable ZIP with the wrong commit's
+contents fail verification. Record the SHA, checks and failures in the release
+work record and resolve failures before tagging. Delete unwanted candidates
+separately.
+
+For a manual package check, use Git, ZIP utilities and standard file tools.
+Create a candidate in a new temporary directory.
+
+```sh
+check_dir=$(mktemp -d)
+git archive --format=zip --prefix=workflow-kit/ \
+  --output="$check_dir/candidate.zip" "$revision"
+```
+
+Use the [archive checks](SETUP.md#download-and-check-the-archive) for
+readability and ZIP entry names and types before extraction. Require its SHA
+comment. Compare the extracted relative file list against
+`git ls-tree -r --name-only "$revision"` and each file's bytes against
+`git show "$revision:<path>"`. Use the verified candidate as the reference for
+manual adoption and live download checks.
 
 ## Check the published downloads
 
-After publication, verify the tag resolves to the approved commit and repeat
-the download, readability, revision comment and file-list checks with both
-GitHub URLs in the [setup guide](SETUP.md#download-and-check-the-archive).
-Compare each extracted root with the candidate using `diff -r`. Stop if the tag,
-revision comments, paths or contents differ from the approved revision. A local
-candidate check alone cannot establish that the live GitHub ZIP is correct.
-Record the live checks against the same SHA before announcing the release.
+The release verification workflow runs on pushes of tags matching `v*` and
+skips deletions. It requires a full version tag of the form
+`vMAJOR.MINOR.PATCH` with decimal components. It verifies that the fetched
+lightweight or annotated tag resolves to the event commit and that the commit
+is reachable from fetched `origin/main` before executing project code.
+
+The workflow runs the tests, builds and verifies a temporary candidate, then
+downloads both the tag and full-SHA GitHub source ZIPs and checks each against
+the event commit. It requires exact relative file paths and bytes, allows
+different enclosing directory names and ZIP encoding, and validates any
+revision comment. It fails on missing or altered files, unsafe or duplicate
+paths, unreadable archives, incorrect comments or failed downloads.
+
+The workflow uses read-only repository access and does not execute downloaded
+code, upload assets, create tags or publish a release. A tag supplies its own
+workflow revision. Confirm the approved tag target includes the intended
+workflow before tagging. Checks run after a tag push and cannot establish
+prior human approval or prevent a tag push. Require a successful hosted run.
+
+You can run the same archive comparisons locally from the reviewed checkout
+after verifying that the tag resolves to the approved commit.
+
+```sh
+python3 scripts/verify_release.py patrickmediodia/workflow-kit v0.1.0 "$revision"
+```
+
+Substitute the intended tag and SHA. The command needs Python 3, Git and
+network access. It prints each result and exits nonzero if any check fails.
+Alternatively, repeat the [manual archive checks](SETUP.md#download-and-check-the-archive)
+with both GitHub URLs and compare both extracted roots to the verified
+candidate using `diff -r`.
+
+Resolve failures before announcing the release. Record the hosted run and live
+download results against the approved SHA. Local tests and candidate checks
+cannot establish that the live GitHub downloads are correct.
