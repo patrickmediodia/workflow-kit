@@ -1,8 +1,9 @@
 # Set up Workflow Kit
 
 Check how your coding agent uses [AGENTS.md](AGENTS.md) and delegates work.
-You need Git, `unzip` and standard file tools. No installer, Python toolchain or
-active Codex configuration is required.
+To adopt the guidance and templates, you need Git, `unzip` and standard file
+tools. No installer, Python toolchain or active Codex configuration is required.
+The local monitor is optional and has its own setup requirements.
 
 ## Download and check the archive
 
@@ -41,6 +42,9 @@ guide. For another release, use its own approved file list.
 ```text
 .github/ISSUE_TEMPLATE/task.md
 .github/pull_request_template.md
+.github/workflows/checks.yml
+.gitignore
+.python-version
 AGENTS.md
 LICENSE
 README.md
@@ -51,17 +55,35 @@ adapters/codex/agents/implementer.toml
 adapters/codex/agents/planner.toml
 adapters/codex/agents/reviewer.toml
 adapters/codex/config.example.toml
+benchmarks/observe.py
+benchmarks/run.py
+docs/monitor.md
+pyproject.toml
 skills/verify-acceptance/SKILL.md
 skills/verify-acceptance/agents/openai.yaml
+src/workflow_monitor/__init__.py
+src/workflow_monitor/__main__.py
+src/workflow_monitor/monitor.py
+src/workflow_monitor/py.typed
+src/workflow_monitor/report.py
+src/workflow_monitor/state.py
+src/workflow_monitor/storage.py
+src/workflow_monitor/ui.py
 templates/dispatch.md
 templates/handoff.md
 templates/review.md
+tests/test_monitor.py
+tests/test_state.py
+tests/test_ui.py
+uv.lock
 ```
 
 List the files including hidden paths with `find . -type f | sort` from inside
-the extracted directory. The source ZIP includes no Git history or engine
-files. If the archive has no revision comment, obtain a reference copy of the
-source files that the maintainer has verified against the approved commit.
+the extracted directory. The source ZIP includes the guidance, templates,
+optional monitor package, dependency configuration, tests, benchmarks and CI
+checks. It includes no Git history. If the archive has no revision comment,
+obtain a reference copy of the source files that the maintainer has verified
+against the approved commit.
 Compare the extracted root with the reference root using `diff -r`. Stop if
 that reference is unavailable or the contents differ.
 
@@ -100,7 +122,18 @@ verified the intended archive. Use only the verified files for adoption.
    your established process.
 
 Without GitHub, use your existing work record. Without sub-agents, arrange
-manual handoffs to separate workers or keep affected steps pending.
+manual handoffs to separate workers or keep affected steps pending. Adopting
+the guidance alone does not require installing the monitor or adopting the
+local reporting contract.
+
+## Optional local monitor
+
+To adopt live reporting and the read-only terminal viewer on Linux, use a
+separate Workflow Kit checkout pinned to the approved revision, or keep the
+verified source archive extracted outside your project. The monitor requires
+uv and Python 3.14. Follow the [monitor guide](docs/monitor.md) for installation,
+state-root configuration, the reporting contract and worker dispatch. Keep
+the monitor package and its state outside the project adopting the guidance.
 
 ## Optional acceptance-verification skill
 
