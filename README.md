@@ -40,9 +40,60 @@ flowchart LR
 ## Setup
 
 Check how your coding agent uses [AGENTS.md](AGENTS.md) and delegates work.
-Get the files from the [minimal branch](https://github.com/patrickmediodia/workflow-kit/tree/minimal)
-in a separate directory and bring over only the selected files, without
-importing the kit's Git history.
+No installer, Python toolchain or active Codex configuration is required.
+
+### Download and check the archive
+
+Workflow Kit v0.1.0 is a planned release. Once published, download its [source
+ZIP](https://github.com/patrickmediodia/workflow-kit/archive/refs/tags/v0.1.0.zip)
+from GitHub.
+
+Obtain the full 40-character release commit SHA from the maintainer's approved
+release record and record it in your project's work record. Check that the tag
+on GitHub resolves to this commit. You can download that exact revision by
+replacing `<SHA>` in the following URL with the recorded full commit SHA.
+
+```text
+https://github.com/patrickmediodia/workflow-kit/archive/<SHA>.zip
+```
+
+Use this commit URL directly if the tag is unavailable or points elsewhere.
+If the expected SHA is unknown or the commit archive cannot be obtained and
+verified, stop. A branch tip may change between downloads.
+
+Before changing your project, test the ZIP for readability (for example,
+`unzip -t archive.zip`) and extract it in a new directory outside your project.
+Check that the extracted directory contains exactly these files, including the
+hidden `.github/` paths.
+
+```text
+.github/ISSUE_TEMPLATE/task.md
+.github/pull_request_template.md
+AGENTS.md
+LICENSE
+README.md
+adapters/codex/README.md
+adapters/codex/agents/implementer.toml
+adapters/codex/agents/planner.toml
+adapters/codex/agents/reviewer.toml
+adapters/codex/config.example.toml
+skills/verify-acceptance/SKILL.md
+skills/verify-acceptance/agents/openai.yaml
+templates/dispatch.md
+templates/handoff.md
+templates/review.md
+```
+
+List the files including hidden paths with `find . -type f | sort` from inside
+the extracted directory. The source ZIP includes no Git history or engine
+files. If using the tag ZIP, also download and extract the commit-pinned ZIP
+in a separate directory, check it using the same steps, and compare the two
+extracted roots with `diff -r`. Check file contents rather than ZIP bytes;
+GitHub's compression and archive directory names can change. If a check fails,
+a required file is missing or the revision does not match, stop until you have
+verified the intended archive. Use only the verified files for adoption.
+
+### Adopt selected files
 
 1. Initialize Git only if the project has no repository. Copy `AGENTS.md` into
    a new or existing project if absent. Otherwise merge its guidance by hand.
@@ -57,15 +108,57 @@ importing the kit's Git history.
    - [Issue](.github/ISSUE_TEMPLATE/task.md) and
      [pull request](.github/pull_request_template.md) templates for GitHub,
      which should be added to your project's default branch.
-4. Resolve file conflicts by hand and limit changes to the selected files.
-   Verify the changes, review the diff with your team and report changes,
-   conflicts and unresolved checks. Commit through your established process.
+4. For Codex, optionally follow the [role adapter](adapters/codex/README.md) or
+   [acceptance-verification skill](#optional-acceptance-verification-skill)
+   instructions. Use the files from the same verified archive. Preserve
+   existing role names, skill files and project settings when integrating
+   them.
+5. Inspect each destination before copying. Resolve conflicts by hand and
+   limit changes to the selected files. Run `git status --short` and `git diff`
+   to inspect tracked changes, and review the contents of each new file.
+   Record the revision, selected files, local adaptations, conflicts and
+   unresolved checks. Review the changes with your team and commit through
+   your established process.
 
 Without GitHub, use your existing work record. Without sub-agents, arrange
 manual handoffs to separate workers or keep affected steps pending.
 
-For Codex, the [optional role adapter](adapters/codex/README.md) can be adopted
-selectively alongside the shared workflow.
+### Check a release (maintainers)
+
+Before tagging, use a checkout containing the approved `main` commit and set
+`revision` to its full SHA. Create an isolated source archive and verify its
+contents against that commit. From the repository root in a shell with Git,
+`unzip` and standard file tools:
+
+```sh
+set -eu
+revision='<approved full commit SHA>'
+check_dir=$(mktemp -d)
+git archive --format=zip --prefix=workflow-kit/ \
+  --output="$check_dir/candidate.zip" "$revision"
+unzip -t "$check_dir/candidate.zip"
+unzip -q "$check_dir/candidate.zip" -d "$check_dir"
+git ls-tree -r --name-only "$revision" | LC_ALL=C sort > "$check_dir/expected"
+(cd "$check_dir/workflow-kit" && find . -type f | \
+  sed 's|^./||' | LC_ALL=C sort) > "$check_dir/actual"
+diff "$check_dir/expected" "$check_dir/actual"
+while IFS= read -r path; do
+  git show "$revision:$path" | cmp - "$check_dir/workflow-kit/$path"
+done < "$check_dir/expected"
+```
+
+Compare the file list with the required paths above. Exercise setup in a new
+project and in a project with existing guidance, license, settings and a
+conflicting destination. Repeat the archive check with a missing hidden
+GitHub template to confirm that adoption stops. Record the commit SHA, checks
+and failures in the release work record and resolve failures before tagging.
+
+After publication, verify the tag resolves to the approved commit and repeat
+the download, readability and file-list checks with both GitHub URLs. Compare
+each extracted root with the candidate using `diff -r`. Stop if the tag,
+paths or contents differ from the approved revision. A local candidate check
+alone cannot establish that the live GitHub ZIP is correct. Record the live
+checks against the same SHA before announcing the release.
 
 ## Use
 
