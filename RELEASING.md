@@ -41,7 +41,7 @@ resolve failures before tagging.
 After publication, verify the tag resolves to the approved commit and repeat
 the download, readability, revision comment and file-list checks with both
 GitHub URLs in the [setup guide](SETUP.md#download-and-check-the-archive).
-Compare each extracted root with the candidate using `diff -r`. Stop if the tag, revision comments, paths or contents differ from the approved
-revision. A local candidate check alone cannot establish that the live GitHub
-ZIP is correct. Record the live checks against the same SHA before announcing
-the release.
+Compare each extracted root with the candidate using `diff -r`. Stop if the tag,
+revision comments, paths or contents differ from the approved revision. A local
+candidate check alone cannot establish that the live GitHub ZIP is correct.
+Record the live checks against the same SHA before announcing the release.

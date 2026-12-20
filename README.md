@@ -27,16 +27,19 @@ flowchart LR
     Merge --> Outcome["Confirm and<br/>record outcome"]
 ```
 
-- Risk determines required checks and reviews. Standard and higher risk
-  changes require independent review, with separate synthesis when several
-  reviewers are required.
-- Plan changes require human publication approval and a confirmed work-record
-  update. Replan material scope or risk changes and renew affected checks,
-  reviews and approvals.
-- Keep work pending while evidence, blockers or required decisions remain
-  unresolved. Obtain explicit human approval before publication, irreversible
-  action and merge of the current reviewed revision. Follow the issue-closure
-  checks before and after a GitHub PR merge.
+- Risk determines required checks and reviews. Retain agreed check and review
+  minimums and meet new risk requirements. Standard and higher risk changes
+  require independent review, with separate synthesis when several reviewers
+  are required.
+- Plan edits require explicit human publication approval and a confirmed update
+  to the existing remote GitHub issue (or existing work record without GitHub).
+  Replan material scope or risk changes and renew affected checks, reviews and
+  approvals.
+- Resolve failures and recheck failed or stale evidence. Keep work pending while
+  evidence, blockers or required decisions remain unresolved. Obtain explicit
+  human approval before publication, irreversible action and merge of the
+  current reviewed revision. Follow the issue-closure checks before and after a
+  GitHub PR merge.
 
 ## First use
 
