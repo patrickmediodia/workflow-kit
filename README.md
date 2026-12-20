@@ -5,6 +5,35 @@ risk-based verification and review, handoff and human approval. It includes
 optional worker message and review templates, plus GitHub templates for tracking
 that workflow in issues and pull requests.
 
+## Workflow
+
+The orchestrator dispatches each step to a separate fresh worker, checks the
+handoffs and obtains required human decisions. Risk determines the minimum checks
+and reviews in [AGENTS.md](AGENTS.md).
+
+```mermaid
+flowchart TD
+    Start[Issue or work record] --> Plan["Plan scope, criteria and risk<br/>Obtain plan approval when required"]
+    Plan --> Implement[Implement and self-review]
+    Implement --> Verify["Verify against criteria and risk<br/>Critical: independent verification"]
+    Verify --> RiskReview{Risk-based review}
+    RiskReview -->|Lightweight| Gate
+    RiskReview -->|Standard or above| Review["Independent review<br/>Elevated/Critical: relevant specialists"]
+    Review --> Synthesis[Synthesize if several reviewers]
+    Synthesis --> Gate{"Reassess final risk<br/>Current evidence and requirements met?"}
+    Gate -->|Material scope or risk change| Plan
+    Gate -->|Fix and recheck| Implement
+    Gate -->|Blocked| Pending[Pending until resolved]
+    Pending --> Gate
+    Gate -->|Yes| Approval{"Human approves current<br/>reviewed revision?"}
+    Approval -->|Pending| Pending
+    Approval -->|Yes| Merge[Merge through established process]
+```
+
+Return to planning whenever scope or risk materially changes. Renew checks,
+reviews and approvals affected by edits, and retain agreed minimum requirements.
+Obtain explicit human approval before publication or any irreversible action.
+
 ## Setup
 
 1. Read [AGENTS.md](AGENTS.md) and check how your coding agent discovers project
