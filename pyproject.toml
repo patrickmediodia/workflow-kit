@@ -1,0 +1,58 @@
+[build-system]
+requires = ["uv_build>=0.11,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "workflow-monitor"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "watchfiles>=1,<2",
+]
+
+[project.optional-dependencies]
+ui = ["textual>=8,<9"]
+
+[project.scripts]
+workflow-monitor = "workflow_monitor.__main__:main"
+workflow-monitor-report = "workflow_monitor.report:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5,<3",
+    "pytest>=9,<10",
+    "ruff>=0.15,<1",
+    "pyte>=0.8,<1",
+]
+
+[tool.mypy]
+strict = true
+disallow_any_explicit = true
+enable_error_code = ["ignore-without-code"]
+
+[tool.ruff]
+line-length = 80
+indent-width = 4
+
+[tool.ruff.lint]
+extend-select = [
+    "ANN",     # Function annotations
+    "B006",    # Mutable argument defaults
+    "BLE001",  # Catching overly broad exceptions
+    "D",       # Docstrings
+    "E501",    # Line length
+    "I",       # Import order
+    "N",       # Naming
+    "TID252",  # Absolute imports
+]
+
+[tool.ruff.lint.isort]
+force-single-line = true
+force-sort-within-sections = true
+single-line-exclusions = ["typing", "typing_extensions", "collections.abc"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"

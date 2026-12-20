@@ -54,6 +54,8 @@ importing the kit's Git history.
 3. Add any optional templates you need at their original paths.
    - [Dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
      [review](templates/review.md) for coordinating workers.
+   - [Monitor guide](docs/monitor.md) when adopting local reporting. The
+     monitor package can run from its own checkout.
    - [Issue](.github/ISSUE_TEMPLATE/task.md) and
      [pull request](.github/pull_request_template.md) templates for GitHub,
      which should be added to your project's default branch.
@@ -119,6 +121,26 @@ when the PR should close no issues.
 
 AGENTS.md provides guidance to agents. Your project's permissions, checks,
 review requirements and approval mechanisms provide enforcement.
+
+## Optional live terminal monitor
+
+Use the monitor on Linux to follow multiple local workflow runs. It shows task
+counts, assignment details and the latest worker-reported evidence and handoff.
+The orchestrator maintains the manifest and verifies the existing workflow gates.
+The monitor is read-only and reports persist while it is closed.
+
+From a separate Workflow Kit checkout with uv installed, run:
+
+```sh
+uv python install 3.14
+uv sync --locked --extra ui
+uv run --locked --extra ui workflow-monitor
+```
+
+Use `--once` for a JSON snapshot or `--headless` for a stream. See the [monitor guide](docs/monitor.md) for state-root
+configuration, the JSON reporting contract, a dispatch example, host proxies,
+recovery, rollback and benchmark reproduction. The shared guidance and templates
+can still be adopted independently of the monitor package.
 
 ## Optional acceptance-verification skill
 

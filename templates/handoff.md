@@ -19,6 +19,16 @@ or records. -->
 Include research findings, rationale and audit results as applicable for the
 issue or existing work record. Flag missing or stale evidence as unverified. -->
 
+## Live reporting (when adopted)
+
+- Run ID, task ID, assignment ID and assignment revision:
+- Latest handoff report sequence and save result:
+
+<!-- Publish the handoff report before replying or provide its payload to the
+host proxy. Report failed or pending saves and early exits explicitly. The
+orchestrator verifies the matching report and its evidence independently.
+Existing handoff status, acceptance, reviews and approvals remain distinct. -->
+
 ## Outstanding
 
 - Outstanding work, blocker or decision needed:

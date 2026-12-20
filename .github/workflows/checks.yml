@@ -1,0 +1,24 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.14
+      - run: uv sync --locked --all-extras
+      - run: uv run --locked --all-extras ruff format --check .
+      - run: uv run --locked --all-extras ruff check .
+      - run: uv run --locked --all-extras mypy src tests benchmarks
+      - run: uv run --locked --all-extras pytest
+      - run: uv sync --locked
+      - run: uv run --locked pytest tests/test_state.py tests/test_monitor.py
+      - run: >-
+          uv run --locked python -c 'import importlib.util;
+          import workflow_monitor.monitor;
+          assert importlib.util.find_spec("textual") is None'

@@ -35,6 +35,23 @@ recommendation. If research is blocked or no relevant guidance is found, the
 handoff must report the gap and flag unsupported assumptions as unverified.
 Include these instructions when dispatching directly without this template. -->
 
+## Live reporting (when adopted)
+
+- State root:
+- Run ID, task ID, assignment ID and assignment revision:
+- Last saved sequence (0 for a new attempt):
+- Reporter (worker or host proxy):
+
+<!-- Publish the manifest before dispatch with every planned task and current
+assignment. Require the assigned reporter to publish start, progress, block,
+resume, handoff and early-exit snapshots as applicable, even while the viewer is
+closed. Include full evidence, next steps, blockers and latest handoff in each
+snapshot. Confirm each save. A read-only worker supplies these updates to the
+host proxy for publishing; require a report identity and sequence in the reply.
+If a save fails or a report is missing, report the blocker and keep acceptance
+pending until the matching report and its evidence are verified. See
+../docs/monitor.md. Apply the same instructions to direct dispatch. -->
+
 ## Completion criteria
 
 - [ ] ...

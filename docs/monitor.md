@@ -1,0 +1,338 @@
+# Local workflow monitor
+
+The monitor is an optional Linux terminal view and framework-independent
+reporting service. Reporting, coordination and the viewer have independent
+lifecycles. The orchestrator owns the planned tasks, assignments and workflow
+gates. A worker or its host proxy publishes progress only for its assignment.
+
+## Setup and use
+
+Install uv and Python 3.14. From the Workflow Kit checkout:
+
+```sh
+uv python install 3.14
+uv sync --locked --extra ui
+export WORKFLOW_MONITOR_ROOT="$HOME/.local/state/workflow-monitor"
+uv run --locked --extra ui workflow-monitor
+```
+
+The state root defaults to the path above. Both CLI tools accept
+`--root /absolute/private/path` before subcommands and honor
+`WORKFLOW_MONITOR_ROOT`. Choose a directory outside all Git checkouts on local
+storage, shared by the orchestrator and its reporters under the same Unix
+account. The store creates private directories and files and rejects
+symlink paths. It requires owner-only access to the root, run directories and
+state files (normally modes 0700 and 0600). Keep this directory out of version
+control. Same-account filesystem access is trusted. Route read-only or otherwise
+restricted workers through the host proxy.
+
+Use the arrow keys to select a run, Enter to focus its task table and the arrow
+keys to select a task. Enter focuses the scrollable task details. Use Tab or
+Shift-Tab to cycle focus, and Ctrl+Q to exit. Ctrl+C displays a quit hint.
+The viewer shows each run's planned, running, blocked and done counts. Task
+details show owner, age of last update, event, evidence, next steps, blockers
+and handoff. A task without a matching report has planned progress and unknown
+report details. Age is informational and a quiet worker's status never changes
+merely through elapsed time.
+
+For a headless installation, use `uv sync --locked` and omit `--extra ui`.
+Headless use does not require Textual:
+
+```sh
+uv run --locked workflow-monitor --once
+uv run --locked workflow-monitor --headless
+```
+
+The first command emits one JSON snapshot. The second emits an initial snapshot
+and new snapshots on state changes, one per line. Applications can also consume
+immutable snapshots and changed run/task identities from the Python
+`workflow_monitor.monitor.Monitor` service without importing the UI. The service
+scans at startup, processes coalesced directory events and reconciles regularly
+(every five seconds). On Linux, sending SIGUSR1 to the viewer or headless
+process requests an immediate full reconciliation.
+
+## Version 1 JSON contract
+
+The orchestrator publishes a manifest at
+`<root>/<run_id>/manifest.json`; reporters publish one current snapshot at
+`<root>/<run_id>/<assignment_id>.json` per attempt. Use UTF-8 JSON objects with
+unique keys and the fields below. Unknown fields or schema versions are
+rejected.
+
+**Manifest example**
+
+```json
+{
+  "schema_version": 1,
+  "run_id": "issue-12",
+  "revision": 1,
+  "tasks": [
+    {"task_id": "verify", "assignment_id": "verify-a1", "revision": 1,
+     "owner": "verifier"},
+    {"task_id": "review", "assignment_id": "review-a1", "revision": 1,
+     "owner": "reviewer"}
+  ]
+}
+```
+
+All fields are required. The manifest lists all planned tasks before dispatch,
+including later steps. Task and assignment IDs must each be unique within a run.
+Increment the manifest revision with every update. Keep every existing task in
+the new manifest. Add new tasks if the agreed plan changes. Changing an
+assignment (including its owner) requires increasing that task's assignment
+revision and issuing a fresh assignment ID. Never recycle an assignment ID or
+remove tasks to hide outstanding work. The store durably reserves superseded
+IDs in private `.retired-<assignment_id>` marker files beside the manifest,
+including attempts without a report. Keep these markers and previous attempt
+files for recovery. Only the current assignment counts.
+
+**Report example**
+
+```json
+{
+  "schema_version": 1,
+  "run_id": "issue-12",
+  "task_id": "verify",
+  "assignment_id": "verify-a1",
+  "revision": 1,
+  "sequence": 1,
+  "progress": "running",
+  "event": "start",
+  "updated_at": "2026-12-20T12:00:00+00:00",
+  "evidence": [],
+  "next_steps": ["Compare CLI formats with parser"],
+  "blockers": [],
+  "handoff": null
+}
+```
+
+- IDs are 1–64 ASCII letters, digits, underscores or hyphens, starting with a
+  letter or digit. The ID `manifest` is reserved.
+- Revisions and sequences are integers from 1 through 2^63−1. The report's
+  revision is the current assignment revision from the manifest. Start each
+  attempt at sequence 1. Every published update increases the sequence. Delayed,
+  conflicting, duplicate or superseded writes are rejected by the publisher.
+  The reader also rejects stale or conflicting snapshots it observes during
+  its lifetime. Direct edits to persisted files bypass publishing checks. After
+  restart the reader can validate the current files but has no independent
+  history of earlier report sequences.
+- `updated_at` is an ISO 8601 timestamp with a UTC offset. Set it to the
+  actual time of the update.
+- `evidence`, `next_steps` and `blockers` are optional arrays of strings,
+  defaulting to empty. Carry forward all applicable current details because a
+  report replaces the prior snapshot. `handoff` is optional, defaults to null,
+  and otherwise is `Completed`, `Blocked` or `Needs decision`. All other
+  report fields are required. A handoff event requires a handoff outcome.
+- Manifest files are limited to 4 MiB, report files to 64 KiB. Display strings
+  are sanitized of terminal and other control characters.
+
+| Event | Progress to publish |
+| --- | --- |
+| `start` | `running` |
+| `progress` | Current progress, normally `running` |
+| `block` | `blocked` |
+| `resume` | `running` |
+| `handoff` | Current progress, e.g. `done` when completed, `blocked` when unresolved |
+| `early-exit` | `blocked` |
+
+Planned progress comes from the manifest. For a handoff, maintain the existing
+three outcomes independently of progress. Report review verdicts and human
+decisions in the established work record. Acceptance, review and approval
+remain orchestrator-owned and the UI shows them as unknown.
+
+Publish with `workflow-monitor-report manifest FILE` (orchestrator) or
+`workflow-monitor-report publish FILE` (worker/proxy). These validate records,
+match current assignment identity and revision, and replace complete snapshots
+using private sibling temporary files, locks and atomic rename. Prepare input
+JSON separately from the persisted files. The CLI reports errors with a
+nonzero exit status. Inspect and resolve failures before claiming a saved
+report.
+
+## Dispatch and reporting example
+
+Both direct and [template-based dispatch](../templates/dispatch.md) carry the
+same reporting obligations. The orchestrator sends the root and exact
+run/task/attempt identities and revision, initial or last saved sequence, and
+the reporting method. Require start before beginning, progress after meaningful
+updates, block as soon as a blocker arises, resume on its resolution, handoff
+before returning and early-exit for interrupted work. These obligations hold
+with the viewer closed.
+
+A worker having permission to write publishes its own reports. A read-only
+worker sends the complete proposed JSON payload after every applicable event
+to the host proxy, which validates the assignment and runs the same publishing
+command. The host acknowledges the saved sequence or returns the failure.
+Coordinate one publisher per attempt. If a worker exits unexpectedly, the host
+can report observed termination as early-exit with the known evidence and
+outstanding work. Silence without observed termination is insufficient to infer
+an early exit.
+
+Try the following in a separate shell from a UI-enabled checkout. The temporary
+demo directory is outside the checkout. Prepare the manifest first, leaving
+review planned:
+
+```sh
+demo=$(mktemp -d)
+export WORKFLOW_MONITOR_ROOT="$demo/state"
+cat > "$demo/manifest.json" <<'JSON'
+{
+  "schema_version": 1,
+  "run_id": "issue-12",
+  "revision": 1,
+  "tasks": [
+    {"task_id": "verify", "assignment_id": "verify-a1", "revision": 1,
+     "owner": "verifier"},
+    {"task_id": "review", "assignment_id": "review-a1", "revision": 1,
+     "owner": "reviewer"}
+  ]
+}
+JSON
+uv run --locked --extra ui workflow-monitor-report manifest "$demo/manifest.json"
+uv run --locked --extra ui workflow-monitor --once
+```
+
+To replay an example worker's lifecycle, use this function to create the
+snapshot and send it to the publishing CLI. A proxy can run the same commands
+with payloads received from the worker. The evidence strings below are
+illustrative; actual workflows require inspectable current references.
+
+```sh
+report() {
+    uv run --locked --extra ui python - "$demo/report.json" "$@" <<'PY' || return
+import json
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+path, seq, progress, event, evidence, steps, blockers, handoff = sys.argv[1:]
+data = {
+    "schema_version": 1,
+    "run_id": "issue-12",
+    "task_id": "verify",
+    "assignment_id": "verify-a1",
+    "revision": 1,
+    "sequence": int(seq),
+    "progress": progress,
+    "event": event,
+    "updated_at": datetime.now(UTC).isoformat(),
+    "evidence": json.loads(evidence),
+    "next_steps": json.loads(steps),
+    "blockers": json.loads(blockers),
+    "handoff": json.loads(handoff),
+}
+Path(path).write_text(json.dumps(data), encoding="utf-8")
+PY
+    uv run --locked --extra ui workflow-monitor-report publish "$demo/report.json"
+}
+report 1 running start '[]' '["Check parser"]' '[]' null
+report 2 running progress '["CLI help output"]' '["Check parser"]' '[]' null
+report 3 blocked block '["CLI help output"]' '["Obtain parser"]' '["Parser missing"]' null
+report 4 running resume '["CLI help output", "Parser source"]' '["Compare"]' '[]' null
+report 5 done handoff '["CLI help output", "Parser source", "Comparison"]' '[]' '[]' '"Completed"'
+uv run --locked --extra ui workflow-monitor --once
+```
+
+The verify task moves from planned to running, blocked, running and done.
+Review remains planned. Alternatively, if verification exits before handoff
+after sequence 4, publish this report in place of sequence 5:
+
+```sh
+report 5 blocked early-exit '["Parser source"]' '["Repeat comparison"]' '["Worker exited"]' null
+```
+
+The orchestrator can create a retry by publishing a manifest with revision 2
+and replacing the verify assignment with `verify-a2` at assignment revision 2.
+Keep review in the manifest with its existing assignment. The new verify task
+starts planned; its next publisher begins at sequence 1 for `verify-a2`.
+
+For a normal handoff reply, require the saved report identity, revision and
+sequence in addition to the [handoff](../templates/handoff.md) fields. For the
+successful example, check:
+
+```sh
+uv run --locked --extra ui workflow-monitor-report verify \
+    --run-id issue-12 --task-id verify --assignment-id verify-a1 \
+    --revision 1 --sequence 5
+```
+
+Verification checks the matching current handoff snapshot and presence of
+evidence references. It does not check the referenced evidence. In the example,
+the references are placeholders and actual acceptance is pending. The
+orchestrator independently checks the work, revision, evidence and existing
+criteria, review and approval requirements. A missing, invalid, stale or
+mismatched report, failed save or missing evidence keeps acceptance pending.
+
+## Recovery and rollback
+
+- Restart the viewer at the same root. Reporting can continue without the
+  viewer. A startup scan reconstructs the view of valid current reports.
+- If an update is absent, wait for periodic reconciliation, request a rescan
+  (SIGUSR1), or inspect with `--once`. Inspect the source manifest and report
+  identity, revision and sequence, access permissions and CLI save result.
+  Malformed, oversized, inaccessible or mismatched reports may leave task
+  details unavailable. Never infer success from missing information.
+- If saving fails, inspect whether the intended report is already persisted.
+  Correct the cause and retry only with a fresh sequence if necessary. If the
+  current assignment was superseded, relay the failure to the orchestrator
+  and use the current assignment only when authorized. Preserve valid data and
+  repair invalid records with an orchestrator-coordinated recovery or a fresh
+  assignment. Keep work pending until matching evidence can be verified.
+- Version 1 is the supported schema. Other versions remain unavailable to this
+  reader. Back up reports before any schema migration, validate a converted
+  copy in a separate private root, and switch reporters and viewers together.
+  Never overwrite an incompatible record to force a reader to accept it.
+
+For rollback, close the viewer at any time. To discontinue reporting itself,
+coordinate an orderly stop of publishers with the orchestrator, verify all
+outstanding work from handoffs and the work record, retain the private state
+directory for future inspection, and restore the prior direct/template dispatch
+guidance. Uninstall the monitor package or remove its separate checkout if no
+longer needed. Continue the established acceptance, review, approval and
+handoff workflow. Ensure every pending task remains represented in the work
+record.
+
+## Verification and performance
+
+Run the locked [CI checks](../.github/workflows/checks.yml):
+
+```sh
+uv run --locked --all-extras ruff format --check .
+uv run --locked --all-extras ruff check .
+uv run --locked --all-extras mypy src tests benchmarks
+uv run --locked --all-extras pytest
+uv run --locked pytest tests/test_state.py tests/test_monitor.py
+```
+
+Run the benchmark from the repository on Linux with local SSD storage and a
+private, existing parent directory outside the checkout. For example:
+
+```sh
+bench=$(mktemp -d)
+uv run --locked --extra ui python benchmarks/run.py --parent "$bench" \
+    > "$bench/results.jsonl"
+```
+
+The default workload runs three trials at each of 100 and 1,000 tasks, in
+headless and terminal modes. It uses a warm filesystem cache, seeded 2 KiB
+reports, a 120×40 PTY, 100 isolated updates, 60 seconds idle sampling and 500
+writes over two seconds. The burst uses progress-preserving updates followed
+by completions of distinct tasks, so the final aggregate requires every
+progress transition. The benchmark launcher
+holds native notifications while saving the recovery workload, then releases
+an empty notification batch on SIGUSR1 to exercise the full reconciliation
+path. It simulates an overflow signal without filling the kernel queue. The output records environment,
+measurements, final state comparison and per-budget results. Store results
+for the tested revision with the work record.
+
+| Proposed budget | 100 tasks | 1,000 tasks |
+| --- | ---: | ---: |
+| Startup to correct visible state | ≤ 1 s | ≤ 3 s |
+| p95 snapshot save to visible update | ≤ 200 ms | ≤ 350 ms |
+| Idle CPU (one core) | ≤ 1% | ≤ 1% |
+| Settle after burst | ≤ 1 s | ≤ 2 s |
+| Explicit rescan recovery | ≤ 2 s | ≤ 5 s |
+
+For a quick smoke run, use `--tasks 100 --trials 1 --idle-seconds 1`.
+A shortened trial cannot establish the proposed budgets. Inspect and record
+any unmet budget, failed state comparison or unverified measurement before
+claiming performance.

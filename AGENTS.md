@@ -16,6 +16,43 @@ task, inputs, constraints and completion criteria. Use `templates/handoff.md`
 for replies or require status (Completed, Blocked or Needs decision), results,
 current evidence and outstanding items.
 
+## Live reporting
+
+When adopting the [local reporting contract](docs/monitor.md), the orchestrator
+publishes the run manifest with every planned task and current assignment before
+dispatch. Keep existing tasks in manifest updates and use a fresh assignment ID
+and increased revision for retries. Only the orchestrator assigns work.
+
+For both direct dispatch and `templates/dispatch.md`, give the worker the state
+root, run ID, task ID, assignment ID, assignment revision and saved sequence.
+Require durable start, progress, block, resume, handoff and early-exit reports as
+applicable, with complete current evidence, next steps, blockers and handoff.
+Report even when the viewer is closed. Use a host proxy for workers that cannot
+write to the state root. Coordinate one writer per attempt and require the worker
+or proxy to confirm each save, reporting failures in the handoff.
+
+Require the matching report identity and sequence in the handoff. Verify that
+report and independently inspect its evidence against the current work and
+revision. Keep acceptance pending for missing, invalid, superseded or mismatched
+reports, failed saves or unavailable evidence. A progress state, elapsed time or
+handoff outcome cannot authorize acceptance, review, publication or approval.
+
+## Python coding conventions
+
+For Workflow Kit’s Python package, follow the
+[Google Python Style Guide](https://google.github.io/styleguide/pyguide.html).
+Use four-space indentation, an 80-column target, function type annotations and
+Google-style docstrings. Import modules using absolute imports and qualify
+members, applying the guide's exceptions for typing imports. Explain nonobvious
+behavior in comments. Treat unvalidated JSON as `object` and validate its shape
+and values before use. Maintain strict typing, including `disallow_any_explicit`
+and `ignore-without-code`.
+
+Use Python 3.14 and uv with the committed lockfile. Run the locked Ruff format
+and lint, strict mypy and pytest commands in
+[CI](.github/workflows/checks.yml) before handoff. Give each targeted lint or type
+suppression a reason. Recheck affected behavior after edits.
+
 ## Documentation and work records
 
 Keep current project instructions, constraints and reusable guidance in the
