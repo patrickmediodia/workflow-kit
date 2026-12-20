@@ -33,8 +33,15 @@ linked from the work record. Missing or stale evidence is unverified. -->
 - Required review (based on risk in AGENTS.md):
 - Migration and rollback assessment (when required):
 - Human decisions and approvals needed:
+- Research: Link relevant industry leaders' official best-practice guidance,
+  identify applicable versions and explain relevance. Distinguish documented
+  findings, local evidence and recommendations. Record attempted lookups,
+  gaps and unverified assumptions.
 
 ## Decisions
+
+- Record choices and rationale, including material alternatives, trade-offs,
+  compatibility and why guidance was adopted, adapted or declined.
 
 <!-- Record material decisions, deviations and the approver and scope or
 revision for approvals as work progresses. Revisit the plan if scope or risk
