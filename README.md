@@ -80,12 +80,26 @@ Consider a hypothetical issue #12.
 - INV-1 — In every valid CLI configuration, the default output format is one
   of the supported formats.
 
-The PR can reference `Refs #12` and map US-1 to AC-1 and AC-2. Its verification
-might record AC-1 as pass with a current CLI help check and AC-2 as unverified
-pending a check against the actual supported formats, and INV-1 as pass with
-current checks that each valid configuration selects a supported default format.
-For a Lightweight change, the review section would identify self-review as
-required and report a pending verdict while AC-2 remains unverified.
+**Example dispatch (orchestrator to worker)**
+
+- Role and scope — Verification of AC-2.
+- Inputs — Issue #12, diff and revision `abc1234`, CLI help output.
+- Constraints — Read-only.
+- Completion criteria — Compare listed formats with the formats the CLI accepts.
+  Return a handoff with the result and evidence.
+
+**Example handoff (worker to orchestrator)**
+
+- Status — Blocked.
+- Evidence — At `abc1234`, the supplied help output lists text and JSON. The
+  parser source and a runnable CLI are unavailable. AC-2 is unverified.
+- Outstanding — Provide the parser source or runnable CLI at `abc1234` and
+  repeat verification of AC-2.
+
+The PR can reference `Refs #12`, map US-1 to AC-1 and AC-2, and record AC-1 as
+pass based on current help output and INV-1 as pass based on current
+configuration validation checks. A Lightweight change requires self-review and
+the review verdict stays pending while AC-2 is unverified.
 
 Use `Refs #12` for related or partial work and `Closes #12` when merging into
 the default branch should close the completed issue.
