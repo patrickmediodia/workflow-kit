@@ -1,7 +1,14 @@
 # Review
 
 - Reviewer / role:
+- Requested/configured and actual execution settings evidence (see handoff):
+- Mode (full / recheck) and reason:
+- Current comparison base (commit SHA where applicable):
 - Reviewed revision (commit SHA where applicable):
+- Actual diff endpoints:
+- For rechecks, previous verified report, scope and exact base/head:
+- For rechecks, verification of unchanged base, requirements and scope,
+  and ancestry from previous head to current head:
 - Inputs (requirements, diff, verification evidence):
 - Risk and rationale (including changes):
 - Verdict: approved / changes requested / blocked / pending
@@ -14,6 +21,14 @@ Each reviewer gives a verdict on the assigned assessment. Use pending, blocked
 or changes requested while its required evidence or blocking findings remain
 unresolved. Human approval remains a separate decision. -->
 
+<!-- Initial review uses the full proposed diff for the assigned scope. Use a
+recheck only under the baseline conditions in AGENTS.md. Missing, ambiguous,
+incomplete or stale baseline evidence, base changes, rewritten history or
+uncertain impact require full review. Keep the assessment pending if the
+required full diff is unavailable. For rechecks, inspect the complete
+intervening diff and affected context, regression risks and open findings.
+Assess whole-change risk. -->
+
 ## Evidence
 
 <!-- Cover every AC and applicable INV by ID. Cite current evidence and its
@@ -22,6 +37,9 @@ and their results. For documentation changes, check for stale snapshots and
 broken references. Flag proposed report removals when evidence is inaccessible
 from the work record, needed guidance would be lost or affected links would
 remain broken. -->
+
+<!-- For any reused result, cite the prior evidence and explain why it remains
+valid at the current head. Account for every AC and applicable INV. -->
 
 | ID | Result (pass / fail / unverified) | Evidence |
 | --- | --- | --- |
@@ -33,6 +51,9 @@ remain broken. -->
 <!-- Blocking findings are defects, unmet requirements or required evidence gaps
 that prevent approval. Resolve them before approval. Advisory findings can be
 deferred within the agreed requirements. Record their disposition. -->
+
+<!-- Carry forward unresolved findings from the baseline, with current evidence
+and disposition. Fixing one finding leaves unrelated blockers open. -->
 
 | Severity (blocking / advisory) | Location and evidence | Impact | Proposed remedy | Disposition |
 | --- | --- | --- | --- | --- |

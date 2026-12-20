@@ -9,5 +9,7 @@ supplement official sources as needed. Scale research to complexity, risk and
 uncertainty. Use supplied research and identify remaining gaps. Return a planning
 handoff linking official guidance and recording its applicability, decisions,
 rationale, material trade-offs and unverified assumptions as required by
-AGENTS.md's Plan section. Do not edit files, approve or publish the plan.
+AGENTS.md's Plan section. Map all stories to criteria and all criteria and
+applicable invariants to planned checks. Include attempted lookups and gaps,
+including for revised proposals. Do not edit files, approve or publish the plan.
 """

@@ -48,12 +48,19 @@ role by its configured `name`, supply the task and constraints using the
 [dispatch template](../../templates/dispatch.md) or equivalent instructions,
 and request the [handoff](../../templates/handoff.md) or
 [review](../../templates/review.md) appropriate to the step. Include the shared
-planning research instructions in every planning dispatch, even when separate
-research is available. Scale research to the task. A separate researcher is
-optional.
+planning research instructions in every planning dispatch, including revised
+proposals and when separate research is available. A separate researcher is
+optional. Use the shared planning traceability and review baseline gates.
 
-If a role is missing or incompatible, use a fresh general-purpose worker
-with the same explicit instructions if the consumer's rules permit it. Use
+Read the project's role guidance, applicable named role TOML and relevant
+recorded decisions before asking about settings. Resolve intended settings
+from the applicable configuration layers below and the allowed dispatch
+choices. Reuse settled choices within their recorded scope. Preserve project
+and host requirements and ask only about unresolved human decisions.
+
+If a role or required setting is missing, conflicting or incompatible, use a
+fresh general-purpose worker with the same explicit instructions if the
+consumer's rules permit that substitution. Use
 fresh workers for other steps, including verification, specialist reviews,
 fixes, rechecks and synthesis. Follow the shared workflow's publication rules
 and approvals. If a required named worker cannot be used and substitution is
@@ -72,8 +79,11 @@ from the spawn request, then `[agents]` defaults, then the parent settings.
 When a model comes from a spawn request or an `[agents]` default and neither
 supplies an effort, Codex uses the selected model's default effort. An
 explicit setting in a custom agent file takes priority over the resolved
-value. For an example of optional local pins, add both fields to your selected
-role's copy as top-level TOML keys.
+value. A role that pins only `model` retains the effort resolved before the
+role file is applied. Confirm that the effort is supported by that model.
+Custom role files inherit the parent's provider and permissions. For an example
+of optional local pins, add both fields to your selected role's copy as top-level
+TOML keys.
 
 | Role | `model` | `model_reasoning_effort` |
 | --- | --- | --- |
@@ -97,12 +107,24 @@ using the intended role and settings before relying on a pin. If unavailable,
 report the failed or unverified assignment and seek an allowed model choice or
 remove the pin to inherit the existing settings.
 
-CLI overrides, trusted project config, profiles, user settings and host
-defaults determine the general configuration in descending order of
-precedence. Managed requirements continue to constrain available settings.
+CLI overrides, trusted project config (nearest directory wins), profiles,
+user settings, managed defaults, system config and built-in defaults determine
+general configuration in descending order of precedence. Enforced managed
+requirements continue to constrain available settings.
 See the official [Codex config basics][config] and [subagent
 documentation][subagents] for your version, including the inheritance rules
 and supported keys.
+
+Record the requested or configured provider, model and effort with sources and
+scope (such as the parent session, role file or spawn request). Independently
+verify actual settings using host execution metadata or another reliable
+attestation for that particular worker and step. Record each actual setting
+and its source and scope in the handoff. Role discovery, parsed configuration
+and model availability establish intended settings and capabilities only.
+When execution attestation is missing or conflicts, report the affected
+settings as unverified. Arrange a permitted separate manual handoff or keep
+the required dispatch pending when a required setting or its verification
+cannot be established.
 
 ## Check adoption
 

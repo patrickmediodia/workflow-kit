@@ -26,7 +26,7 @@ Cite the actual check and result or evidence link. Missing or stale evidence is
 unverified. Include successful behavior and relevant failure cases. Remove the
 INV row if inapplicable. -->
 
-| ID | Result | Evidence |
+| ID | Result | Evidence (check, revision, result) |
 | --- | --- | --- |
 | AC-1 | | |
 | INV-1 | | |
@@ -39,15 +39,21 @@ verification outcomes recorded on the issue. -->
 - Final risk (rationale if changed):
 - Required review (based on risk in AGENTS.md):
 
-| Review role / reviewer | Reviewed revision | Verdict | Report link |
-| --- | --- | --- | --- |
-| | | | |
+| Review role / reviewer | Mode | Reviewed base and head | Verdict | Report link |
+| --- | --- | --- | --- | --- |
+| | | | | |
 
 <!-- List each required review and link its report, including synthesis when
 required. Use pending for reviews not yet complete. Renew checks, reviews and
 approvals affected by edits. Retain the agreed minimum requirements and meet
 additional requirements if risk changes. Keep native reviews and approvals on
 this pull request and link them from the issue with the review summaries. -->
+
+<!-- Reports identify actual diff endpoints, why full review or recheck was
+used, baseline verification and reasons for reused evidence. Link requested or
+configured and verified execution settings with their sources and scope for
+required dispatches. Missing or conflicting evidence leaves required gates
+pending. -->
 
 ## Findings, gaps and decisions
 

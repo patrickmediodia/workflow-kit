@@ -13,11 +13,16 @@ This assessment works independently of custom agent roles.
    (INV). Preserve their IDs and wording. Map each story to its criteria from
    the agreed requirements. Flag missing or ambiguous mappings and explain any
    invariants excluded as inapplicable.
+   For a planning handoff, also map every AC and applicable INV to a planned
+   check and flag missing mappings, even if other entries are complete. A
+   planned check alone does not establish a passing result.
 2. Identify the assessed revision, including any uncommitted changes relevant to
    the assessment. Inspect the evidence and its provenance. Check whether it
    actually addresses each requirement and corresponds to the assessed change.
    When a necessary check is available and within the assigned permissions, run
    it and capture its result. Flag missing or stale evidence as unverified.
+   For reused evidence in a recheck, verify the baseline conditions in
+   `AGENTS.md` and explain why the evidence still applies to the current change.
 3. Assess every AC and applicable INV individually:
    - **Pass** when current evidence demonstrates the required outcome.
    - **Fail** when current evidence demonstrates an unmet requirement.
