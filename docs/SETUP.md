@@ -77,6 +77,12 @@ adapters/codex/agents/reviewer.toml
 adapters/codex/config.example.toml
 docs/RELEASING.md
 docs/SETUP.md
+examples/handoffs/README.md
+examples/handoffs/assessment.md
+examples/handoffs/complete.json
+examples/handoffs/handoff.schema.json
+examples/handoffs/incomplete.json
+examples/handoffs/semantic-gaps.json
 pyproject.toml
 scripts/__init__.py
 scripts/ci/__init__.py
@@ -93,6 +99,7 @@ templates/review.md
 tests/release/test_init.py
 tests/release/test_package.py
 tests/release/test_release.py
+tests/tooling/test_handoff_examples.py
 tests/tooling/test_imports.py
 uv.lock
 ```
