@@ -102,6 +102,8 @@ reviews and human decisions. Map every story to at least one criterion and each
 criterion and applicable invariant to at least one planned check.
 Keep the plan concise by stating each requirement once, referencing its ID and
 retaining rationale, relevant failure cases and source links.
+Prefer GitHub issue comments for subsequent evidence and outcomes. Without
+GitHub, use the existing work record.
 
 The orchestrator checks the dispatch, research evidence, complete mappings and
 decisions before implementation. Return a plan to a fresh planning worker if the

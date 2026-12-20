@@ -4,8 +4,7 @@ about: Define the outcome, acceptance criteria and plan for a change.
 ---
 
 <!-- Keep the plan concise. State each requirement once and cite its ID in
-other sections. Retain rationale, relevant failure cases and source links.
-Record subsequent evidence and results in issue comments. -->
+other sections. Retain rationale, relevant failure cases and source links. -->
 
 ## User stories
 
@@ -68,7 +67,7 @@ changes. -->
 
 ## Work evidence
 
-<!-- Record research findings, rationale, audits, verification outcomes and
-review summaries here or in issue comments, with the reviewed commit SHA and
+<!-- Prefer issue comments for subsequent research findings, rationale, audits,
+verification outcomes and review summaries, with the reviewed commit SHA and
 evidence links where applicable. Cross-link the pull request and link its
 native reviews and approvals here. -->
