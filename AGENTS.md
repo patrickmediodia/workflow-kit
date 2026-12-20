@@ -16,6 +16,22 @@ task, inputs, constraints and completion criteria. Use `templates/handoff.md`
 for replies or require status (Completed, Blocked or Needs decision), results,
 current evidence and outstanding items.
 
+## Python coding conventions
+
+Follow the [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html).
+Use four spaces, an 80-column target, type annotations, Google-style docstrings
+and absolute module imports with qualified member references. Manually review
+aliases, permitted exceptions and ambiguous or unresolved imports even when
+lint passes. Check that aliases aid readability and exemptions for `typing`,
+`typing_extensions` and `collections.abc` serve type checking. Maintain strict
+typing, validate unvalidated JSON shapes and values before use and explain
+targeted lint and type suppressions.
+
+Before handoff, run the project's required formatting, lint, type and test
+checks with its configured tools and locked dependencies where available.
+When contributing to Workflow Kit itself, use the development checks in
+`docs/RELEASING.md`.
+
 ## Documentation and work records
 
 Keep current project instructions, constraints and reusable guidance in the

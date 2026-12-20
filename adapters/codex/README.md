@@ -15,7 +15,7 @@ Start with one role or select any combination.
 | [implementer](agents/implementer.toml) | Implementation and self-review |
 | [reviewer](agents/reviewer.toml) | Independent general review |
 
-1. Follow the kit's [setup instructions](../../SETUP.md) for the core
+1. Follow the kit's [setup instructions](../../docs/SETUP.md) for the core
    guidance. Obtain the adapter at a chosen source revision in a separate
    directory. Record its commit SHA and the selected files in your project's
    work record, together with any local changes you make to them.
