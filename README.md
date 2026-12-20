@@ -17,6 +17,7 @@ flowchart LR
     Verify --> Review["Required<br/>reviews"]
     Review --> Gate["Confirm final<br/>risk and evidence"]
     Gate --> Merge["Human approval<br/>and merge"]
+    Merge --> Outcome["Confirm and<br/>record outcome"]
 ```
 
 - Follow the [risk requirements](AGENTS.md#plan) for verification and review.
@@ -32,6 +33,9 @@ flowchart LR
 - Keep work pending while requirements or blockers remain unresolved. Obtain
   explicit human approval before publication or irreversible action and for
   the current reviewed revision before merging through the established process.
+- For GitHub PRs, follow the [issue-closure checks](AGENTS.md#review-and-handoff)
+  before and after merge. Confirm the base and recognized closing issues before
+  merge, then verify the intended issues are closed before reporting completion.
 
 ## Setup
 
@@ -107,8 +111,11 @@ pass based on current help output and INV-1 as pass based on current
 configuration validation checks. A Lightweight change requires self-review and
 the review verdict stays pending while AC-2 is unverified.
 
-Use `Refs #12` for related or partial work and `Closes #12` when merging into
-the default branch should close the completed issue.
+The PR template defaults to `Closes #...`. For completed issues, repeat the
+keyword for each issue when merging into the default branch. For example,
+`Closes #12, Closes #34` closes both completed issues. Add `Refs #56` if the PR
+also relates to issue #56 or implements only part of it. Use only `Refs #...`
+when the PR should close no issues.
 
 AGENTS.md provides guidance to agents. Your project's permissions, checks,
 review requirements and approval mechanisms provide enforcement.
