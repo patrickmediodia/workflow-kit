@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
+import pathlib
 import stat
 import subprocess
 import sys
@@ -12,23 +12,22 @@ import unittest
 from unittest import mock
 import zipfile
 
-
 from scripts import package
 
-
-SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+SCRIPTS = pathlib.Path(__file__).resolve().parents[1] / "scripts"
 
 
 class PackageTest(unittest.TestCase):
     """Exercise the package command and the shared ZIP verifier."""
 
     def setUp(self) -> None:
+        """Create and enter a temporary repository with committed files."""
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.directory = Path(temporary.name)
+        self.directory = pathlib.Path(temporary.name)
         self.repo = self.directory / "kit checkout"
         self.repo.mkdir()
-        self.addCleanup(os.chdir, Path.cwd())
+        self.addCleanup(os.chdir, pathlib.Path.cwd())
         os.chdir(self.repo)
         self.git("init", "-q")
         self.git("config", "user.email", "tester@example.com")
@@ -42,7 +41,7 @@ class PackageTest(unittest.TestCase):
             "space in name.txt": b"\x00\x01\xff\x00",
         }
         for name, contents in self.files.items():
-            path = Path(name)
+            path = pathlib.Path(name)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(contents)
         self.git("add", ".")
@@ -90,9 +89,9 @@ class PackageTest(unittest.TestCase):
 
     def test_package_exact_commit_ignores_checkout(self) -> None:
         """Pack committed bytes only, including hidden GitHub templates."""
-        Path("README.md").write_bytes(b"Modified readme\n")
-        Path(".github/pull_request_template.md").unlink()
-        Path("local file.txt").write_bytes(b"Untracked\n")
+        pathlib.Path("README.md").write_bytes(b"Modified readme\n")
+        pathlib.Path(".github/pull_request_template.md").unlink()
+        pathlib.Path("local file.txt").write_bytes(b"Untracked\n")
         self.git("add", "README.md")
         result = self.run_package(self.commit)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -111,7 +110,7 @@ class PackageTest(unittest.TestCase):
 
     def test_package_past_commit(self) -> None:
         """A historical commit is selected even if HEAD has moved."""
-        Path("README.md").write_bytes(b"New commit\n")
+        pathlib.Path("README.md").write_bytes(b"New commit\n")
         self.git("commit", "-qam", "Change readme")
         result = self.run_package(self.commit)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -152,18 +151,20 @@ class PackageTest(unittest.TestCase):
         self.assertFalse(missing.exists())
 
     def test_output_created_concurrently(self) -> None:
-        """Atomic publication preserves a destination created after preflight."""
+        """Preserve a destination created after preflight."""
         real_link = os.link
 
-        def concurrent_creation(source: Path, target: Path) -> None:
+        def concurrent_creation(
+            source: pathlib.Path, target: pathlib.Path
+        ) -> None:
             target.write_bytes(b"Other process's output")
             real_link(source, target)
 
-        with mock.patch.object(
-            package.os, "link", side_effect=concurrent_creation
+        with (
+            mock.patch.object(os, "link", side_effect=concurrent_creation),
+            self.assertRaises(FileExistsError),
         ):
-            with self.assertRaises(FileExistsError):
-                package.package_commit(self.commit, self.output)
+            package.package_commit(self.commit, self.output)
         self.assertEqual(self.output.read_bytes(), b"Other process's output")
         self.assertCountEqual(
             self.directory.iterdir(), [self.repo, self.output]
@@ -171,7 +172,7 @@ class PackageTest(unittest.TestCase):
 
     def test_failed_verification_leaves_no_output(self) -> None:
         """Detect actual Git archive differences and clean temporary files."""
-        Path(".gitattributes").write_text("README.md export-ignore\n")
+        pathlib.Path(".gitattributes").write_text("README.md export-ignore\n")
         self.git("add", ".gitattributes")
         self.git("commit", "-qm", "Export ignore")
         commit = self.git("rev-parse", "HEAD").strip()

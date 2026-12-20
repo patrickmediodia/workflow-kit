@@ -1,0 +1,50 @@
+[project]
+name = "workflow-kit"
+version = "0.0.0"
+requires-python = ">=3.14,<3.15"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5,<3",
+    "ruff>=0.15,<1",
+]
+
+[tool.uv]
+package = false
+
+[tool.mypy]
+python_version = "3.14"
+files = ["scripts", "tests"]
+explicit_package_bases = true
+strict = true
+disallow_any_explicit = true
+enable_error_code = ["ignore-without-code"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 80
+indent-width = 4
+
+[tool.ruff.lint]
+extend-select = [
+    "ANN",     # Function annotations
+    "B006",    # Mutable argument defaults
+    "BLE001",  # Catching overly broad exceptions
+    "D",       # Docstrings
+    "E501",    # Line length
+    "I",       # Import order
+    "N",       # Naming
+    "TID252",  # Absolute imports
+]
+
+[tool.ruff.lint.isort]
+force-single-line = true
+force-sort-within-sections = true
+single-line-exclusions = ["typing", "typing_extensions", "collections.abc"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"

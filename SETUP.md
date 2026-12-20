@@ -6,9 +6,9 @@ Check how your coding agent uses [AGENTS.md](AGENTS.md) and delegates work.
 
 1. [Download and verify](#download-and-check-the-archive) the approved source
    ZIP or use a verified local candidate. Extract it outside your project.
-2. With Python 3.10 or later, run the following commands from any directory,
-   substituting the verified kit and project paths. Review the preview before
-   applying.
+2. Use Python 3.14.x and check that `python3 --version` reports that version.
+   Run the following commands from any directory, substituting the verified
+   kit and project paths. Review the preview before applying.
 
    ```sh
    python3 "/path/to/kit/scripts/init.py" "/path/to/project" --templates --github
@@ -17,12 +17,12 @@ Check how your coding agent uses [AGENTS.md](AGENTS.md) and delegates work.
 
    Omit either optional flag to skip those templates. See
    [command behavior](#adopt-selected-files). Use
-   [manual adoption](#manual-adoption) if conflicts arise, Python is unavailable
-   or your platform cannot support the path checks.
+   [manual adoption](#manual-adoption) if conflicts arise, Python 3.14.x is
+   unavailable or your platform cannot support the path checks.
 3. [Review the resulting changes](#review-adoption) and commit through your
    established process.
 
-The command requires only the Python 3.10+ standard library and works offline,
+The command requires only the Python 3.14 standard library and works offline,
 including from a renamed extracted kit directory and without Git.
 Manual adoption uses standard file tools and ZIP utilities.
 
@@ -85,6 +85,8 @@ adapters/codex/agents/implementer.toml
 adapters/codex/agents/planner.toml
 adapters/codex/agents/reviewer.toml
 adapters/codex/config.example.toml
+pyproject.toml
+scripts/__init__.py
 scripts/init.py
 scripts/package.py
 scripts/verify_release.py
@@ -96,6 +98,7 @@ templates/review.md
 tests/test_init.py
 tests/test_package.py
 tests/test_release.py
+uv.lock
 ```
 
 List extracted files including hidden paths with `find . -type f | sort` from

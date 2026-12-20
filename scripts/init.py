@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 import os
-from pathlib import Path
+import pathlib
 import stat
 import sys
-from typing import Sequence
-
 
 BASE_FILES = (
     ("AGENTS.md", "AGENTS.md"),
@@ -25,7 +24,7 @@ GITHUB_TEMPLATES = (
 )
 
 
-def path_exists(path: Path, *, directory: bool) -> bool:
+def path_exists(path: pathlib.Path, *, directory: bool) -> bool:
     """Check all path components for symlinks and incompatible file types.
 
     Args:
@@ -54,8 +53,23 @@ def path_exists(path: Path, *, directory: bool) -> bool:
     return True
 
 
-def project_path(project: Path, *, kit_root: Path) -> Path:
-    """Check an input project path and reject destinations inside the kit."""
+def project_path(
+    project: pathlib.Path, *, kit_root: pathlib.Path
+) -> pathlib.Path:
+    """Check an input project path before normalizing it.
+
+    Args:
+        project: Requested project destination.
+        kit_root: Absolute path to the kit source directory.
+
+    Returns:
+        The normalized absolute project path.
+
+    Raises:
+        ValueError: The path contains a missing traversal, a symlink, an
+            invalid file type, or a destination within the kit.
+        OSError: An existing path could not be inspected.
+    """
     absolute = project.absolute()
     # Check before collapsing "..", so a symlink followed by ".." cannot
     # disappear from the path checks.
@@ -65,34 +79,55 @@ def project_path(project: Path, *, kit_root: Path) -> Path:
         ):
             raise ValueError(f"Cannot traverse a missing path: {component}")
     path_exists(absolute, directory=True)
-    target = Path(os.path.abspath(absolute))
+    target = pathlib.Path(os.path.abspath(absolute))
     path_exists(target, directory=True)
     check_outside_kit(target, kit_root=kit_root)
     return target
 
 
-def check_outside_kit(path: Path, *, kit_root: Path) -> None:
-    """Reject a project or selected destination inside the kit."""
+def check_outside_kit(path: pathlib.Path, *, kit_root: pathlib.Path) -> None:
+    """Reject a project or selected destination inside the kit.
+
+    Args:
+        path: Absolute path to the project or selected destination.
+        kit_root: Absolute path to the kit source directory.
+
+    Raises:
+        ValueError: The path is inside the kit.
+        OSError: A path other than a missing destination cannot be inspected.
+    """
+    kit_status = kit_root.stat()
     for ancestor in (path, *path.parents):
         if ancestor == kit_root:
             raise ValueError(f"Destination must be outside the kit: {path}")
+        # Only missing paths are acceptable. Python 3.14 Path.exists() also
+        # returns False for inaccessible paths.
+        try:
+            status = ancestor.stat()
+        except FileNotFoundError:
+            continue
         # Also detect aliases on case-insensitive filesystems.
-        if ancestor.exists() and ancestor.samefile(kit_root):
+        if os.path.samestat(status, kit_status):
             raise ValueError(f"Destination must be outside the kit: {path}")
 
 
 def preflight(
     *,
-    kit_root: Path,
-    target: Path,
+    kit_root: pathlib.Path,
+    target: pathlib.Path,
     selection: Sequence[tuple[str, str]],
-) -> list[tuple[Path, bytes]] | None:
+) -> list[tuple[pathlib.Path, bytes]] | None:
     """Inspect all selected files, reporting results before making changes.
+
+    Args:
+        kit_root: Absolute path to the kit source directory.
+        target: Absolute path to the project destination.
+        selection: Relative source and destination path pairs.
 
     Returns:
         Missing destinations and their source bytes, or None on any error.
     """
-    additions: list[tuple[Path, bytes]] = []
+    additions: list[tuple[pathlib.Path, bytes]] = []
     blocked = False
     for source_name, destination_name in selection:
         source = kit_root / source_name
@@ -126,17 +161,24 @@ def preflight(
     return additions
 
 
-def create_directories(path: Path) -> None:
+def create_directories(path: pathlib.Path) -> None:
     """Create missing directories after checking every component again."""
     for directory in (*reversed(path.parents), path):
         if not path_exists(directory, directory=True):
             directory.mkdir()
 
 
-def apply_additions(additions: Sequence[tuple[Path, bytes]]) -> int:
-    """Create selected files exclusively and report any partial application."""
-    completed: list[Path] = []
-    incomplete: Path | None = None
+def apply_additions(additions: Sequence[tuple[pathlib.Path, bytes]]) -> int:
+    """Create selected files exclusively and report any partial application.
+
+    Args:
+        additions: Missing destination paths and their preflight source bytes.
+
+    Returns:
+        Zero on success, or one if application was interrupted or failed.
+    """
+    completed: list[pathlib.Path] = []
+    incomplete: pathlib.Path | None = None
     try:
         for destination, contents in additions:
             create_directories(destination.parent)
@@ -168,7 +210,7 @@ def apply_additions(additions: Sequence[tuple[Path, bytes]]) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run initialization in preview mode unless application is requested."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("project_dir", type=Path)
+    parser.add_argument("project_dir", type=pathlib.Path)
     parser.add_argument(
         "--templates", action="store_true", help="Include worker templates."
     )
@@ -180,11 +222,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    kit_root = Path(__file__).absolute().parent.parent
+    kit_root = pathlib.Path(__file__).absolute().parent.parent
     try:
         if not path_exists(kit_root, directory=True):
             raise ValueError(f"Missing kit directory: {kit_root}")
-        kit_root = Path(os.path.abspath(kit_root))
+        kit_root = pathlib.Path(os.path.abspath(kit_root))
         target = project_path(args.project_dir, kit_root=kit_root)
     except (OSError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)

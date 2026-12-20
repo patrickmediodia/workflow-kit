@@ -1,29 +1,37 @@
 """Verify a temporary candidate and GitHub's public source archives."""
 
 import argparse
-from http.client import HTTPException
-from pathlib import Path
+import http.client
+import pathlib
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
-from urllib.request import urlopen
-from zipfile import BadZipFile
-from zlib import error as ZlibError
+import urllib.request
+import zipfile
+import zlib
 
-from package import verify_archive
+# Direct execution starts with scripts/ on sys.path. Add the kit root so
+# both standalone execution and imported tests use scripts.package.
+if not __package__:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
+from scripts import package
 
 DOWNLOAD_TIMEOUT_SECONDS = 60
-PACKAGE_SCRIPT = Path(__file__).resolve().with_name("package.py")
+PACKAGE_SCRIPT = pathlib.Path(__file__).resolve().with_name("package.py")
 
 
-def download(url: str, path: Path) -> None:
+def download(url: str, path: pathlib.Path) -> None:
     """Download an archive into a new local file."""
-    with urlopen(url, timeout=DOWNLOAD_TIMEOUT_SECONDS) as response:
-        with path.open("xb") as output:
-            shutil.copyfileobj(response, output)
+    with (
+        urllib.request.urlopen(
+            url, timeout=DOWNLOAD_TIMEOUT_SECONDS
+        ) as response,
+        path.open("xb") as output,
+    ):
+        shutil.copyfileobj(response, output)
 
 
 def verify_release(repository: str, tag: str, commit: str) -> None:
@@ -44,20 +52,20 @@ def verify_release(repository: str, tag: str, commit: str) -> None:
     archive_base = f"https://github.com/{repository}/archive"
     print(f"Checking release {tag} at {commit}", flush=True)
     with tempfile.TemporaryDirectory(prefix="workflow-kit-release-") as temp:
-        candidate = Path(temp) / "candidate.zip"
+        candidate = pathlib.Path(temp) / "candidate.zip"
         subprocess.run(
             [sys.executable, str(PACKAGE_SCRIPT), commit, str(candidate)],
             check=True,
         )
-        verify_archive(candidate, commit, require_comment=True)
+        package.verify_archive(candidate, commit, require_comment=True)
         print("Local candidate ZIP verified.", flush=True)
 
         for label, ref in (("Tag", f"refs/tags/{tag}"), ("Full-SHA", commit)):
-            archive = Path(temp) / f"{label}.zip"
+            archive = pathlib.Path(temp) / f"{label}.zip"
             url = f"{archive_base}/{ref}.zip"
             print(f"Checking {label} ZIP {url}", flush=True)
             download(url, archive)
-            verify_archive(archive, commit)
+            package.verify_archive(archive, commit)
             print(f"{label} ZIP verified.", flush=True)
 
 
@@ -71,13 +79,13 @@ def main() -> int:
     try:
         verify_release(args.repository, args.tag, args.commit)
     except (
-        BadZipFile,
-        HTTPException,
+        zipfile.BadZipFile,
+        http.client.HTTPException,
         OSError,
         RuntimeError,
         ValueError,
         subprocess.SubprocessError,
-        ZlibError,
+        zlib.error,
     ) as exc:
         print(f"Release verification failed: {exc}", file=sys.stderr)
         return 1

@@ -70,6 +70,11 @@ jobs:
           echo "Verified tag $GITHUB_REF at $commit"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
+      - name: Select Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
       - name: Run tests
         run: python3 -m unittest discover -s tests
 

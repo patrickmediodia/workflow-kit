@@ -2,20 +2,20 @@
 
 import io
 import os
-from pathlib import Path
+import pathlib
 import subprocess
 import sys
 import tempfile
 import textwrap
 import unittest
-from unittest.mock import patch
+from unittest import mock
+import urllib.request
 import warnings
 import zipfile
 
+from scripts import verify_release
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-import verify_release  # noqa: E402
+ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 def workflow_script(step: str) -> str:
@@ -26,7 +26,7 @@ def workflow_script(step: str) -> str:
     return textwrap.dedent(block.split("\n      - name:", 1)[0]).strip()
 
 
-def git(repo: Path, *args: str) -> str:
+def git(repo: pathlib.Path, *args: str) -> str:
     """Run Git in a temporary repository."""
     return subprocess.run(
         ["git", "-C", str(repo), *args],
@@ -40,9 +40,10 @@ class ReleaseTest(unittest.TestCase):
     """Verify workflow gates and source archives against actual Git objects."""
 
     def setUp(self) -> None:
+        """Create a Git history with lightweight and annotated tags."""
         self.temp = tempfile.TemporaryDirectory(prefix="release test ")
         self.addCleanup(self.temp.cleanup)
-        self.repo = Path(self.temp.name) / "repository"
+        self.repo = pathlib.Path(self.temp.name) / "repository"
         self.repo.mkdir()
         git(self.repo, "init", "-b", "main")
         git(self.repo, "config", "user.name", "Release Test")
@@ -64,7 +65,7 @@ class ReleaseTest(unittest.TestCase):
         git(self.repo, "tag", "-a", "v1.2.4", "-m", "Annotated release")
         self.tag_object = git(self.repo, "rev-parse", "refs/tags/v1.2.4")
         git(self.repo, "update-ref", "refs/remotes/origin/main", self.commit)
-        self.output = Path(self.temp.name) / "output"
+        self.output = pathlib.Path(self.temp.name) / "output"
 
     def run_gate(
         self,
@@ -73,7 +74,7 @@ class ReleaseTest(unittest.TestCase):
         ref: str = "refs/tags/v1.2.3",
         event_after: str | None = None,
         event_sha: str | None = None,
-        repo: Path | None = None,
+        repo: pathlib.Path | None = None,
     ) -> subprocess.CompletedProcess[str]:
         """Run an actual workflow gate with synthetic event inputs."""
         env = os.environ | {
@@ -92,6 +93,7 @@ class ReleaseTest(unittest.TestCase):
         )
 
     def test_version_gate(self) -> None:
+        """Validate version tag, event refs and object IDs."""
         self.assertEqual(self.run_gate("Validate version tag").returncode, 0)
         for tag in ("v1", "v1.2.3-rc1", "v1.2.3/extra", "v1.2.3\n"):
             with self.subTest(tag=tag):
@@ -105,6 +107,7 @@ class ReleaseTest(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
 
     def test_lightweight_and_annotated_tag(self) -> None:
+        """Accept matching events for both supported tag types."""
         tags = (("v1.2.3", self.commit), ("v1.2.4", self.tag_object))
         for tag, object_id in tags:
             with self.subTest(tag=tag):
@@ -117,10 +120,12 @@ class ReleaseTest(unittest.TestCase):
                 self.assertIn(f"commit={self.commit}", self.output.read_text())
 
     def test_annotated_tag_with_peeled_event(self) -> None:
+        """Accept an annotated tag event carrying the peeled commit ID."""
         result = self.run_gate("Verify tag provenance", ref="refs/tags/v1.2.4")
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_tag_reachable_from_newer_main(self) -> None:
+        """Accept a tag reachable from a later main branch tip."""
         (self.repo / "README.md").write_bytes(b"new main version\n")
         git(self.repo, "commit", "-am", "Advance main")
         git(self.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
@@ -129,17 +134,27 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_wrong_event_or_tag(self) -> None:
-        for kwargs in (
-            {"event_after": "a" * 40},
-            {"event_sha": "a" * 40},
-            {"ref": "refs/tags/v0.0.0"},
-            {"event_after": self.tag_object},
-        ):
-            with self.subTest(kwargs=kwargs):
-                result = self.run_gate("Verify tag provenance", **kwargs)
+        """Reject mismatched event object IDs and unknown or mismatched tags."""
+        cases = (
+            ("refs/tags/v1.2.3", "a" * 40, self.commit),
+            ("refs/tags/v1.2.3", self.commit, "a" * 40),
+            ("refs/tags/v0.0.0", self.commit, self.commit),
+            ("refs/tags/v1.2.3", self.tag_object, self.commit),
+        )
+        for ref, event_after, event_sha in cases:
+            with self.subTest(
+                ref=ref, event_after=event_after, event_sha=event_sha
+            ):
+                result = self.run_gate(
+                    "Verify tag provenance",
+                    ref=ref,
+                    event_after=event_after,
+                    event_sha=event_sha,
+                )
                 self.assertNotEqual(result.returncode, 0)
 
     def test_off_main_and_wrong_checkout(self) -> None:
+        """Reject unrelated commits and mismatched checkout revisions."""
         (self.repo / "README.md").write_text("different commit\n")
         git(self.repo, "commit", "-am", "Unapproved commit")
         other_commit = git(self.repo, "rev-parse", "HEAD")
@@ -156,10 +171,11 @@ class ReleaseTest(unittest.TestCase):
         self.assertIn("reachable from origin/main", result.stderr)
 
     def test_missing_main_and_shallow_history(self) -> None:
+        """Require the main ref and full history for verification."""
         git(self.repo, "update-ref", "-d", "refs/remotes/origin/main")
         result = self.run_gate("Verify tag provenance")
         self.assertNotEqual(result.returncode, 0)
-        shallow = Path(self.temp.name) / "shallow"
+        shallow = pathlib.Path(self.temp.name) / "shallow"
         subprocess.run(
             ["git", "clone", "--depth", "1", self.repo.as_uri(), str(shallow)],
             capture_output=True,
@@ -188,7 +204,7 @@ class ReleaseTest(unittest.TestCase):
 
     def run_release(self, downloads: list[bytes | Exception]) -> int:
         """Run the release CLI against the supplied simulated downloads."""
-        original_cwd = Path.cwd()
+        original_cwd = pathlib.Path.cwd()
         inputs = [
             io.BytesIO(value) if isinstance(value, bytes) else value
             for value in downloads
@@ -197,9 +213,9 @@ class ReleaseTest(unittest.TestCase):
         os.chdir(self.repo)
         try:
             with (
-                patch.object(sys, "argv", arguments),
-                patch.object(
-                    verify_release, "urlopen", side_effect=inputs
+                mock.patch.object(sys, "argv", arguments),
+                mock.patch.object(
+                    urllib.request, "urlopen", side_effect=inputs
                 ) as opener,
             ):
                 status = verify_release.main()
@@ -217,6 +233,7 @@ class ReleaseTest(unittest.TestCase):
         return status
 
     def test_both_downloads_verified(self) -> None:
+        """Verify candidate, tag and SHA archives with differing root names."""
         files = list(self.files.items())
         tag_zip = self.archive(files, root="tag-root")
         sha_zip = self.archive(
@@ -228,10 +245,11 @@ class ReleaseTest(unittest.TestCase):
         )
 
     def test_invalid_downloads(self) -> None:
+        """Reject invalid archives or download failures at either URL."""
         files = list(self.files.items())
         valid = self.archive(files)
         altered_files = [("README.md", b"wrong")] + files[1:]
-        invalid = {
+        invalid: dict[str, bytes | Exception] = {
             "missing hidden file": self.archive(files[:1]),
             "extra file": self.archive(files + [("extra", b"extra")]),
             "duplicate entry": self.archive(files + files[:1]),
@@ -242,11 +260,13 @@ class ReleaseTest(unittest.TestCase):
             "download failure": OSError("simulated network failure"),
         }
         for label, bad in invalid.items():
-            for downloads in ([bad], [valid, bad]):
+            cases: tuple[list[bytes | Exception], ...] = ([bad], [valid, bad])
+            for downloads in cases:
                 with self.subTest(label=label, download=len(downloads)):
                     self.assertNotEqual(self.run_release(downloads), 0)
 
     def test_wrong_revision_with_same_paths(self) -> None:
+        """Reject a different revision even when the file set matches."""
         (self.repo / "README.md").write_bytes(b"different revision\n")
         git(self.repo, "commit", "-am", "Different revision")
         wrong = subprocess.run(

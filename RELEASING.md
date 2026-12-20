@@ -2,11 +2,28 @@
 
 Obtain explicit human approval before tagging or publishing.
 
+## Development checks
+
+Install [uv](https://docs.astral.sh/uv/) and run the locked checks from the
+repository root. The project selects Python 3.14.x and uses Ruff, strict mypy
+and the standard-library unittest suite. Git is required by the tests.
+
+```sh
+uv run --locked ruff format --check .
+uv run --locked ruff check .
+uv run --locked mypy
+uv run --locked python -m unittest discover -s tests
+```
+
+Resolve all failures before handoff. Adopters and users of the release scripts
+can run the commands directly with Python 3.14.x, without development tools.
+
 ## Check the candidate
 
 From a clean checkout of the approved `main` commit, replace `revision` with its
 full SHA and run the checks from the repository root. The release tools and
-test suite require Python 3.10 or later.
+test suite require Python 3.14.x. Check that `python3 --version` reports that
+version before running the commands.
 
 ```sh
 set -eu
@@ -16,7 +33,7 @@ python3 -m unittest discover -s tests
 python3 scripts/package.py "$revision" "$check_dir/candidate.zip"
 ```
 
-The package command uses Python 3.10+ standard library and Git. The output's
+The package command uses the Python 3.14 standard library and Git. The output's
 parent directory must exist and support hard links. The command checks the
 full commit SHA, archives exactly that commit (including hidden files), then
 verifies ZIP readability, revision comment, relative paths and file bytes
@@ -36,10 +53,11 @@ contents fail verification. Record the SHA, checks and failures in the release
 work record and resolve failures before tagging. Delete unwanted candidates
 separately.
 
-For a manual package check, use Git, ZIP utilities and standard file tools.
-Create a candidate in a new temporary directory.
+For a manual package check without Python, use Git, ZIP utilities and standard
+file tools. Create a candidate in a new temporary directory.
 
 ```sh
+revision='<approved full commit SHA>'
 check_dir=$(mktemp -d)
 git archive --format=zip --prefix=workflow-kit/ \
   --output="$check_dir/candidate.zip" "$revision"
@@ -60,9 +78,10 @@ skips deletions. It requires a full version tag of the form
 lightweight or annotated tag resolves to the event commit and that the commit
 is reachable from fetched `origin/main` before executing project code.
 
-The workflow runs the tests, builds and verifies a temporary candidate, then
-downloads both the tag and full-SHA GitHub source ZIPs and checks each against
-the event commit. It requires exact relative file paths and bytes, allows
+After verifying provenance, the workflow selects Python 3.14.x, runs the tests,
+builds and verifies a temporary candidate, then downloads both the tag and
+full-SHA GitHub source ZIPs and checks each against the event commit. It
+requires exact relative file paths and bytes, allows
 different enclosing directory names and ZIP encoding, and validates any
 revision comment. It fails on missing or altered files, unsafe or duplicate
 paths, unreadable archives, incorrect comments or failed downloads.
@@ -74,13 +93,14 @@ workflow before tagging. Checks run after a tag push and cannot establish
 prior human approval or prevent a tag push. Require a successful hosted run.
 
 You can run the same archive comparisons locally from the reviewed checkout
-after verifying that the tag resolves to the approved commit.
+after verifying that the tag resolves to the approved commit and that
+`python3 --version` reports Python 3.14.x.
 
 ```sh
 python3 scripts/verify_release.py patrickmediodia/workflow-kit v0.1.0 "$revision"
 ```
 
-Substitute the intended tag and SHA. The command needs Python 3.10+, Git and
+Substitute the intended tag and SHA. The command needs Python 3.14.x, Git and
 network access. It prints each result and exits nonzero if any check fails.
 Alternatively, repeat the [manual archive checks](SETUP.md#download-and-check-the-archive)
 with both GitHub URLs and compare both extracted roots to the verified

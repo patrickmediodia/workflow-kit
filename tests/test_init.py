@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from collections.abc import Callable, Iterator, Sequence
+import contextlib
 import io
 import os
-from pathlib import Path
+import pathlib
 import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
-from typing import Any, Callable, Iterator, Sequence
+from typing import BinaryIO, Literal, cast
 import unittest
 from unittest import mock
 
-
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[1]
 BASE = {"AGENTS.md": "AGENTS.md", "LICENSE.workflow-kit": "LICENSE"}
 TEMPLATES = {
     "templates/dispatch.md": "templates/dispatch.md",
@@ -33,9 +33,10 @@ class InitTest(unittest.TestCase):
     """Isolate each scenario from the checkout and other projects."""
 
     def setUp(self) -> None:
+        """Copy the selected kit files into a temporary extracted tree."""
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name).resolve()
+        self.root = pathlib.Path(temp.name).resolve()
         self.kit = self.root / "renamed extracted kit"
         for relative in [
             *BASE.values(),
@@ -53,7 +54,7 @@ class InitTest(unittest.TestCase):
         self.project = self.root / "new project"
 
     def run_init(
-        self, *flags: str, project: Path | None = None
+        self, *flags: str, project: pathlib.Path | None = None
     ) -> subprocess.CompletedProcess[str]:
         """Run the extracted script with no Git or Python tools on PATH."""
         return subprocess.run(
@@ -93,7 +94,7 @@ class InitTest(unittest.TestCase):
             self.assertIn(f"Add: {self.project / path}", preview.stdout)
         self.assertEqual(set(self.root.rglob("*")), before)
 
-        applied = self.run_init("--apply", project=Path("new project"))
+        applied = self.run_init("--apply", project=pathlib.Path("new project"))
         self.assertEqual(applied.returncode, 0, applied.stderr)
         self.assert_selection(BASE)
         metadata = {
@@ -192,7 +193,7 @@ class InitTest(unittest.TestCase):
             )
 
     def test_missing_sources_prevent_creation(self) -> None:
-        """All selected sources must exist even when destination is identical."""
+        """Require all selected sources even for identical destinations."""
         license_bytes = (self.kit / "LICENSE").read_bytes()
         (self.kit / "templates/review.md").unlink()
         (self.kit / "LICENSE").unlink()
@@ -241,7 +242,7 @@ class InitTest(unittest.TestCase):
         self.assertEqual(self.project.read_bytes(), b"File")
 
     def make_symlink(
-        self, path: Path, target: Path, *, directory: bool
+        self, path: pathlib.Path, target: pathlib.Path, *, directory: bool
     ) -> None:
         """Create links where the platform permits unprivileged symlinks."""
         try:
@@ -334,27 +335,83 @@ class InitTest(unittest.TestCase):
 
     def load_main(self) -> Callable[[Sequence[str]], int]:
         """Load the extracted script for deterministic fault injection."""
-        return runpy.run_path(str(self.kit / "scripts/init.py"))["main"]
+        return cast(
+            Callable[[Sequence[str]], int],
+            runpy.run_path(str(self.kit / "scripts/init.py"))["main"],
+        )
+
+    def test_preflight_lstat_error(self) -> None:
+        """Reject inaccessible selected paths before writing."""
+        main = self.load_main()
+        real_lstat = pathlib.Path.lstat
+        self.project.mkdir()
+        for failed in (
+            self.kit / "LICENSE",
+            self.project / "LICENSE.workflow-kit",
+        ):
+            with self.subTest(path=failed):
+
+                def failing_lstat(
+                    path: pathlib.Path, blocked: pathlib.Path = failed
+                ) -> os.stat_result:
+                    if path == blocked:
+                        raise PermissionError("Injected lstat failure")
+                    return real_lstat(path)
+
+                out, err = io.StringIO(), io.StringIO()
+                with (
+                    mock.patch.object(pathlib.Path, "lstat", failing_lstat),
+                    contextlib.redirect_stdout(out),
+                    contextlib.redirect_stderr(err),
+                ):
+                    result = main([str(self.project), "--apply"])
+                self.assertNotEqual(result, 0)
+                self.assertIn("Injected lstat failure", err.getvalue())
+                self.assertEqual(list(self.project.iterdir()), [])
+
+    def test_preflight_stat_error(self) -> None:
+        """An inaccessible path during the alias check blocks application."""
+        main = self.load_main()
+        real_stat = pathlib.Path.stat
+        self.project.mkdir()
+
+        def failing_stat(
+            path: pathlib.Path, *, follow_symlinks: bool = True
+        ) -> os.stat_result:
+            if path == self.project:
+                raise PermissionError("Injected stat failure")
+            return real_stat(path, follow_symlinks=follow_symlinks)
+
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            mock.patch.object(pathlib.Path, "stat", failing_stat),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+        ):
+            result = main([str(self.project), "--apply"])
+        self.assertNotEqual(result, 0)
+        self.assertIn("Injected stat failure", err.getvalue())
+        self.assertEqual(list(self.project.iterdir()), [])
 
     def test_file_appearing_during_application(self) -> None:
         """Exclusive creation preserves a file appearing after all checks."""
         main = self.load_main()
-        real_open = Path.open
+        real_open = pathlib.Path.open
         raced = self.project / "LICENSE.workflow-kit"
 
         def racing_open(
-            path: Path, mode: str = "r", *args: Any, **kwargs: Any
-        ) -> Any:
+            path: pathlib.Path, mode: Literal["rb", "xb"], buffering: int = -1
+        ) -> BinaryIO:
             if path == raced and mode == "xb":
                 with real_open(path, "wb") as file:
                     file.write(b"Concurrent addition")
-            return real_open(path, mode, *args, **kwargs)
+            return real_open(path, mode, buffering)
 
         out, err = io.StringIO(), io.StringIO()
         with (
-            mock.patch.object(Path, "open", racing_open),
-            redirect_stdout(out),
-            redirect_stderr(err),
+            mock.patch.object(pathlib.Path, "open", racing_open),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
         ):
             result = main([str(self.project), "--templates", "--apply"])
         self.assertNotEqual(result, 0)
@@ -367,33 +424,33 @@ class InitTest(unittest.TestCase):
     def test_partial_write_failure(self) -> None:
         """Report a created file that may contain incomplete bytes."""
         main = self.load_main()
-        real_open = Path.open
+        real_open = pathlib.Path.open
         failed = self.project / "LICENSE.workflow-kit"
 
-        @contextmanager
-        def partial_file() -> Iterator[Any]:
+        @contextlib.contextmanager
+        def partial_file() -> Iterator[BinaryIO]:
             with real_open(failed, "xb") as file:
-                output = mock.Mock()
+                real_write = file.write
 
                 def fail_write(contents: bytes) -> int:
-                    file.write(contents[:1])
+                    real_write(contents[:1])
                     raise OSError("Injected partial write")
 
-                output.write.side_effect = fail_write
-                yield output
+                with mock.patch.object(file, "write", side_effect=fail_write):
+                    yield file
 
         def partial_open(
-            path: Path, mode: str = "r", *args: Any, **kwargs: Any
-        ) -> Any:
+            path: pathlib.Path, mode: Literal["rb", "xb"], buffering: int = -1
+        ) -> contextlib.AbstractContextManager[BinaryIO]:
             if path == failed and mode == "xb":
                 return partial_file()
-            return real_open(path, mode, *args, **kwargs)
+            return real_open(path, mode, buffering)
 
         out, err = io.StringIO(), io.StringIO()
         with (
-            mock.patch.object(Path, "open", partial_open),
-            redirect_stdout(out),
-            redirect_stderr(err),
+            mock.patch.object(pathlib.Path, "open", partial_open),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
         ):
             result = main([str(self.project), "--templates", "--apply"])
         self.assertNotEqual(result, 0)
@@ -407,21 +464,21 @@ class InitTest(unittest.TestCase):
     def test_io_failure_after_first_addition(self) -> None:
         """Stop after an I/O failure and report files already written."""
         main = self.load_main()
-        real_open = Path.open
+        real_open = pathlib.Path.open
         failed = self.project / "LICENSE.workflow-kit"
 
         def failing_open(
-            path: Path, mode: str = "r", *args: Any, **kwargs: Any
-        ) -> Any:
+            path: pathlib.Path, mode: Literal["rb", "xb"], buffering: int = -1
+        ) -> BinaryIO:
             if path == failed and mode == "xb":
                 raise OSError("Injected write failure")
-            return real_open(path, mode, *args, **kwargs)
+            return real_open(path, mode, buffering)
 
         out, err = io.StringIO(), io.StringIO()
         with (
-            mock.patch.object(Path, "open", failing_open),
-            redirect_stdout(out),
-            redirect_stderr(err),
+            mock.patch.object(pathlib.Path, "open", failing_open),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
         ):
             result = main([str(self.project), "--templates", "--apply"])
         self.assertNotEqual(result, 0)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
-from pathlib import Path
+import pathlib
 import re
 import stat
 import subprocess
@@ -58,7 +58,7 @@ def commit_files(commit: str) -> dict[str, str]:
 def archive_path(info: zipfile.ZipInfo) -> tuple[str, ...]:
     """Validate an archive member's path and regular file/directory type."""
     name = info.orig_filename
-    member = name[:-1] if name.endswith("/") else name
+    member = name.removesuffix("/")
     parts = tuple(member.split("/"))
     if any(
         part in ("", ".", "..")
@@ -79,7 +79,7 @@ def archive_path(info: zipfile.ZipInfo) -> tuple[str, ...]:
 
 
 def verify_archive(
-    path: Path, commit: str, *, require_comment: bool = False
+    path: pathlib.Path, commit: str, *, require_comment: bool = False
 ) -> None:
     """Check ZIP member names, contents and optional commit SHA against Git.
 
@@ -97,9 +97,9 @@ def verify_archive(
     expected = commit_files(commit)
     directories: set[str] = set()
     for name in expected:
-        parts = name.split("/")
+        path_parts = name.split("/")
         directories.update(
-            "/".join(parts[:index]) for index in range(1, len(parts))
+            "/".join(path_parts[:index]) for index in range(1, len(path_parts))
         )
     seen: set[tuple[str, ...]] = set()
     roots: set[str] = set()
@@ -141,15 +141,33 @@ def verify_archive(
         raise ValueError(f"Missing archive files: {', '.join(sorted(missing))}")
 
 
-def package_commit(revision: str, output: Path) -> str:
-    """Build a ZIP, verify it, then exclusively publish it in its directory."""
+def package_commit(revision: str, output: pathlib.Path) -> str:
+    """Build a ZIP, verify it, then exclusively publish it in its directory.
+
+    Args:
+        revision: Full SHA of the commit to package.
+        output: New ZIP file path in an existing destination directory.
+
+    Returns:
+        The verified commit SHA.
+
+    Raises:
+        FileExistsError: The output path is already occupied.
+        OSError: A filesystem or Git operation fails.
+        ValueError: The revision or archive does not match the required tree.
+        zipfile.BadZipFile: The ZIP archive is malformed.
+    """
     commit = commit_sha(revision)
-    if os.path.lexists(output):
+    try:
+        output.lstat()
+    except FileNotFoundError:
+        pass
+    else:
         raise FileExistsError(f"Output already exists: {output}")
     # A hard link publishes the verified archive atomically without replacing
     # a destination created in the time between the check and the link.
     with tempfile.TemporaryDirectory(dir=output.parent) as directory:
-        candidate = Path(directory) / "candidate.zip"
+        candidate = pathlib.Path(directory) / "candidate.zip"
         git(
             "archive",
             "--format=zip",
@@ -166,7 +184,7 @@ def main() -> int:
     """Run the package command, returning a nonzero status on failure."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("commit", help="full commit SHA")
-    parser.add_argument("output", type=Path, help="new output ZIP path")
+    parser.add_argument("output", type=pathlib.Path, help="new output ZIP path")
     args = parser.parse_args()
     try:
         commit = package_commit(args.commit, args.output)
