@@ -13,7 +13,8 @@
    ```
 
    The default files are AGENTS.md and LICENSE.workflow-kit. Omit either
-   optional flag to skip those templates. For conflicts or
+   optional flag to skip those templates. Add `--resume-guide` to preview
+   and apply the optional [resumption guide](RESUMING.md). For conflicts or
    unsupported environments, follow [manual adoption](#manual-adoption) using
    standard file tools and ZIP utilities.
 3. [Review the adoption](#review-adoption) before committing.
@@ -76,6 +77,7 @@ adapters/codex/agents/planner.toml
 adapters/codex/agents/reviewer.toml
 adapters/codex/config.example.toml
 docs/RELEASING.md
+docs/RESUMING.md
 docs/SETUP.md
 pyproject.toml
 scripts/__init__.py
@@ -139,6 +141,10 @@ desired.
   [pull request](../.github/pull_request_template.md) templates to the
   project's default branch (`--github`). Use your own project's workflows
   and checks.
+- Optionally copy [docs/RESUMING.md](RESUMING.md) (`--resume-guide`) and
+  follow its adoption steps using the project's existing tracked work record
+  or an agreed tracked location. The installer copies the guide only; add
+  the location to project instructions and maintain records manually.
 
 ## Review adoption
 
@@ -159,7 +165,8 @@ manual worker handoffs or keep affected steps pending.
 Manually copy [skills/verify-acceptance](../skills/verify-acceptance/) into
 your project's `.agents/skills/verify-acceptance/`, including
 `agents/openai.yaml`. Merge with local files and settings by hand. See the
-[Codex skill documentation](https://developers.openai.com/codex/skills).
+[Codex skill documentation](https://developers.openai.com/codex/skills) and
+the [Agent Skills specification](https://agentskills.io/specification).
 
 Explicitly request `$verify-acceptance` with the agreed issue or work record,
 change and evidence. It reports story mappings, criterion and invariant

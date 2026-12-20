@@ -18,6 +18,7 @@ WORKER_TEMPLATES = (
     "templates/handoff.md",
     "templates/review.md",
 )
+RESUME_GUIDE = "docs/RESUMING.md"
 GITHUB_TEMPLATES = (
     ".github/ISSUE_TEMPLATE/task.md",
     ".github/pull_request_template.md",
@@ -218,6 +219,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--github", action="store_true", help="Include two GitHub templates."
     )
     parser.add_argument(
+        "--resume-guide", action="store_true", help="Include resumption guide."
+    )
+    parser.add_argument(
         "--apply", action="store_true", help="Create files after preflight."
     )
     args = parser.parse_args(argv)
@@ -237,6 +241,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         selection.extend((path, path) for path in WORKER_TEMPLATES)
     if args.github:
         selection.extend((path, path) for path in GITHUB_TEMPLATES)
+    if args.resume_guide:
+        selection.append((RESUME_GUIDE, RESUME_GUIDE))
 
     additions = preflight(kit_root=kit_root, target=target, selection=selection)
     if additions is None:

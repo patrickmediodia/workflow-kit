@@ -23,6 +23,7 @@ TEMPLATES = {
     "templates/handoff.md": "templates/handoff.md",
     "templates/review.md": "templates/review.md",
 }
+RESUME = {"docs/RESUMING.md": "docs/RESUMING.md"}
 GITHUB = {
     ".github/ISSUE_TEMPLATE/task.md": ".github/ISSUE_TEMPLATE/task.md",
     ".github/pull_request_template.md": ".github/pull_request_template.md",
@@ -42,6 +43,7 @@ class InitTest(unittest.TestCase):
             *BASE.values(),
             *TEMPLATES.values(),
             *GITHUB.values(),
+            *RESUME.values(),
             "scripts/init.py",
         ]:
             destination = self.kit / relative
@@ -112,11 +114,16 @@ class InitTest(unittest.TestCase):
         self.assertFalse((self.kit / "scripts/__pycache__").exists())
 
     def test_optional_flags(self) -> None:
-        """Each flag selects its own templates and no other files."""
+        """Each flag selects its own files and no other files."""
         cases = (
             (("--templates",), {**BASE, **TEMPLATES}),
             (("--github",), {**BASE, **GITHUB}),
             (("--templates", "--github"), {**BASE, **TEMPLATES, **GITHUB}),
+            (("--resume-guide",), {**BASE, **RESUME}),
+            (
+                ("--templates", "--github", "--resume-guide"),
+                {**BASE, **TEMPLATES, **GITHUB, **RESUME},
+            ),
         )
         for index, (flags, expected) in enumerate(cases):
             with self.subTest(flags=flags):
@@ -132,6 +139,42 @@ class InitTest(unittest.TestCase):
                 result = self.run_init(*flags, "--apply")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assert_selection(expected)
+
+    def test_resume_guide_conflict_and_existing_record(self) -> None:
+        """Leave a project's guide and existing record untouched on conflict."""
+        self.project.mkdir()
+        record = self.project / "WORK.md"
+        record.write_text("Existing plan and evidence", encoding="utf-8")
+        guide = self.project / "docs/RESUMING.md"
+        guide.parent.mkdir()
+        guide.write_text("Local guide", encoding="utf-8")
+        result = self.run_init("--resume-guide", "--apply")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"Conflict: {guide}", result.stdout)
+        self.assertFalse((self.project / "AGENTS.md").exists())
+        self.assertEqual(guide.read_text(), "Local guide")
+        self.assertEqual(record.read_text(), "Existing plan and evidence")
+        guide.unlink()
+        applied = self.run_init("--resume-guide", "--apply")
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        self.assertEqual(record.read_text(), "Existing plan and evidence")
+        self.assertEqual(
+            guide.read_bytes(), (self.kit / "docs/RESUMING.md").read_bytes()
+        )
+        repeated = self.run_init("--resume-guide", "--apply")
+        self.assertEqual(repeated.returncode, 0, repeated.stderr)
+        self.assertIn(f"Identical: {guide}", repeated.stdout)
+
+    def test_missing_optional_guide(self) -> None:
+        """Only selected guide sources are required for installation."""
+        (self.kit / "docs/RESUMING.md").unlink()
+        result = self.run_init("--resume-guide", "--apply")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Missing kit source", result.stderr)
+        self.assertFalse(self.project.exists())
+        applied = self.run_init("--apply")
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        self.assert_selection(BASE)
 
     def test_multiple_conflicts_block_all_additions(self) -> None:
         """Existing custom files block preview and apply, even after merging."""
