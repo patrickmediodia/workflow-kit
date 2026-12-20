@@ -1,0 +1,10 @@
+# Standalone role files under .codex/agents/ need no config.toml entries.
+# Optional settings below are examples. Merge only the keys you want into
+# the project's existing [agents] table, or create the table if absent.
+# Keep existing restrictions, values and unrelated configuration.
+
+# [agents]
+# enabled = true
+# max_concurrent_threads_per_session = 4
+# default_subagent_model = "gpt-6.2-sol"
+# default_subagent_reasoning_effort = "high"
