@@ -259,7 +259,7 @@ def _timestamp(value: object) -> str:
 
 
 def parse_report(value: object) -> Report:
-    """Validate JSON data as an immutable report."""
+    """Validate and bound normalized JSON data as an immutable report."""
     record = _object(value)
     _keys(
         record,
@@ -316,7 +316,7 @@ def parse_report(value: object) -> Report:
             item.strip() for item in blockers
         ):
             raise InvalidRecordError("Blocked handoff requires blockers")
-    return Report(
+    report = Report(
         run_id=_identifier(record["run_id"]),
         parent_id=_identifier(record["parent_id"]),
         task_id=_identifier(record["task_id"]),
@@ -332,6 +332,10 @@ def parse_report(value: object) -> Report:
         blockers=blockers,
         handoff=handoff,
     )
+    raw = json.dumps(report_data(report), ensure_ascii=True).encode("ascii")
+    if len(raw) > MAX_REPORT_BYTES:
+        raise InvalidRecordError("Record exceeds the size limit")
+    return report
 
 
 def manifest_data(manifest: Manifest) -> dict[str, object]:

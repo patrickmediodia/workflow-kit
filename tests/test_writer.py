@@ -378,6 +378,78 @@ def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
             host.verify_saved_handoff(store, done, inspect_evidence=supersede)
 
 
+@pytest.mark.parametrize(
+    "summary",
+    ("x" * state.MAX_REPORT_BYTES, "界" * (state.MAX_REPORT_BYTES // 6)),
+    ids=("ascii", "escaped-unicode"),
+)
+def test_host_oversized_observation_can_be_corrected(
+    tmp_path: pathlib.Path, summary: str
+) -> None:
+    """Reject oversized normalized reports before persisting pending intent."""
+    store = storage.StateStore(tmp_path / "root")
+    store.write_manifest(_MANIFEST)
+    binding = host.Binding("session", "run1", "parent1", "task1", _ATTEMPT1, 1)
+    work = tmp_path / "work-record.json"
+
+    def save(record: host.AttemptRecord) -> None:
+        work.write_text(json.dumps(host.record_data(record)))
+
+    def publish(
+        destination: storage.StateStore, update: writer.Update
+    ) -> dict[str, object]:
+        assert isinstance(update, state.Report)
+        destination.write_report(update)
+        return state.report_data(update)
+
+    start = host.Observation(
+        "session",
+        "start",
+        None,
+        datetime.datetime.now(datetime.UTC),
+        state.Event.START,
+        "Started",
+    )
+    with mock.patch.object(writer, "publish", side_effect=publish) as submit:
+        saved = host.report_event(
+            store, host.AttemptRecord(binding), start, save_record=save
+        )
+        assert saved.saved is not None
+        acknowledged = work.read_bytes()
+        progress = dataclasses.replace(
+            start,
+            event_id="progress",
+            predecessor=start.event_id,
+            event=state.Event.PROGRESS,
+            progress=state.Progress.RUNNING,
+            summary=summary,
+        )
+        with pytest.raises(state.InvalidRecordError, match="size limit"):
+            host.report_event(store, saved, progress, save_record=save)
+        assert submit.call_count == 1
+        assert work.read_bytes() == acknowledged
+        assert (
+            store.read_current_report("run1", _ATTEMPT1) == saved.saved.report
+        )
+
+        reloaded = host.parse_record(json.loads(work.read_text()))
+        assert reloaded == saved
+        corrected = host.report_event(
+            storage.StateStore(store.root),
+            reloaded,
+            dataclasses.replace(progress, summary="Progress made"),
+            save_record=save,
+        )
+        assert corrected.pending is None
+        assert corrected.saved is not None
+        assert corrected.saved.event_id == progress.event_id
+        assert corrected.saved.report.sequence == 2
+        assert store.read_current_report("run1", _ATTEMPT1) == (
+            corrected.saved.report
+        )
+        assert host.parse_record(json.loads(work.read_text())) == corrected
+
+
 def test_uncertain_directory_sync_replay(tmp_path: pathlib.Path) -> None:
     """A visible image after failed directory sync needs explicit replay."""
     store = storage.StateStore(tmp_path / "root")

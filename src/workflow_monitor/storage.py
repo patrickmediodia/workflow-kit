@@ -182,7 +182,6 @@ def _parse_report_entry(
     }:
         raise state.InvalidRecordError("Invalid committed report fields")
     report = state.parse_report(entry["report"])
-    _encode_json(state.report_data(report), state.MAX_REPORT_BYTES)
     assigned = assignments.get(key)
     if (
         assigned is None
@@ -388,9 +387,7 @@ def _normalize(update: Update) -> Update:
         value = state.parse_manifest(state.manifest_data(update))
         _encode_json(state.manifest_data(value), state.MAX_MANIFEST_BYTES)
         return value
-    report = state.parse_report(state.report_data(update))
-    _encode_json(state.report_data(report), state.MAX_REPORT_BYTES)
-    return report
+    return state.parse_report(state.report_data(update))
 
 
 class StateWriter:

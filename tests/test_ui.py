@@ -1543,6 +1543,9 @@ def test_all_done_run_and_literal_owners(tmp_path: pathlib.Path) -> None:
                 if app.task_table.row_count == 1:
                     break
                 await pilot.pause(0.1)
+            # Static's auto height is assigned during the screen refresh,
+            # which can follow completion of the table row update.
+            await pilot.pause()
             assert _task_labels(app) == ["▸ (2) done"]
             header_lines = _rendered_lines(app.task_table)
             assert any("▸ (2) done" in line for line in header_lines)
