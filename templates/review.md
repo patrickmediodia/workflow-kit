@@ -1,20 +1,9 @@
 # Review
 
 Return a single JSON object using [the handoff contract](handoff.md) plus the
-review verdict and criterion evidence. For example:
-
-```json
-{
-  "status": "Completed",
-  "summary": "The assigned review is complete. One criterion fails.",
-  "verdict": "changes requested",
-  "criterion_evidence": [
-    {"id": "AC-1", "result": "fail", "evidence": "Explain the current failure."},
-    {"id": "INV-1", "result": "pass", "evidence": "Identify current evidence."}
-  ],
-  "findings": "- Blocking: describe the impact, remedy and disposition."
-}
-```
+review verdict and criterion evidence. See the
+[approved review](../examples/handoffs/review.json) and
+[blocked review](../examples/handoffs/blocked-review.json) examples.
 
 Choose the status as for any handoff. Choose one verdict (approved, changes
 requested, blocked or pending). A completed review may request changes.

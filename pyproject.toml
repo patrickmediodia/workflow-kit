@@ -29,7 +29,7 @@ dev = [
 
 [tool.mypy]
 python_version = "3.14"
-files = ["scripts", "src", "tests", "benchmarks"]
+files = ["scripts", "src", "tests", "benchmarks", "examples"]
 mypy_path = ["src", "benchmarks"]
 explicit_package_bases = true
 strict = true
