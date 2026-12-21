@@ -464,6 +464,144 @@ def test_host_oversized_observation_can_be_corrected(
         assert host.parse_record(json.loads(work.read_text())) == corrected
 
 
+def test_host_aggregate_rejection_can_be_corrected(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A definitive socket rejection leaves the prior record resumable."""
+    store = storage.StateStore(tmp_path / "root")
+    binding = host.Binding("session", "run1", "parent1", "task1", _ATTEMPT1, 1)
+    work = tmp_path / "work-record.json"
+
+    def save(record: host.AttemptRecord) -> None:
+        work.write_text(json.dumps(host.record_data(record)))
+
+    start = host.Observation(
+        "session",
+        "start",
+        None,
+        datetime.datetime.now(datetime.UTC),
+        state.Event.START,
+        "Started",
+    )
+    progress = dataclasses.replace(
+        start,
+        event_id="progress",
+        predecessor=start.event_id,
+        event=state.Event.PROGRESS,
+        progress=state.Progress.RUNNING,
+        summary="x" * 1024,
+    )
+    with _server(store):
+        writer.publish(store, _MANIFEST)
+        saved = host.report_event(
+            store, host.AttemptRecord(binding), start, save_record=save
+        )
+        assert saved.saved is not None
+        acknowledged = work.read_bytes()
+        limit = (store.root / "run1" / state.STATE_NAME).stat().st_size + 128
+        with (
+            mock.patch.object(storage, "MAX_STATE_BYTES", limit),
+            pytest.raises(
+                storage.AggregateSizeRejectedError, match="size limit"
+            ),
+        ):
+            host.report_event(store, saved, progress, save_record=save)
+        assert work.read_bytes() == acknowledged
+        assert (
+            store.read_current_report("run1", _ATTEMPT1) == saved.saved.report
+        )
+
+    restarted = storage.StateStore(store.root)
+    with (
+        mock.patch.object(storage, "MAX_STATE_BYTES", limit),
+        _server(restarted),
+    ):
+        reloaded = host.parse_record(json.loads(work.read_text()))
+        assert reloaded == saved
+        assert host.reconcile(restarted, reloaded, save_record=save) == saved
+        corrected = host.report_event(
+            restarted,
+            reloaded,
+            dataclasses.replace(progress, summary="Progress made"),
+            save_record=save,
+        )
+        assert corrected.pending is None
+        assert corrected.saved is not None
+        assert corrected.saved.event_id == progress.event_id
+        assert corrected.saved.report.sequence == 2
+        assert restarted.read_current_report("run1", _ATTEMPT1) == (
+            corrected.saved.report
+        )
+        assert host.parse_record(json.loads(work.read_text())) == corrected
+
+
+def test_host_uncertain_write_retains_intent_on_size_error(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Neither I/O failures nor rejected uncertain retries clear intent."""
+    store = storage.StateStore(tmp_path / "root")
+    binding = host.Binding("session", "run1", "parent1", "task1", _ATTEMPT1, 1)
+    records: list[host.AttemptRecord] = []
+    start = host.Observation(
+        "session",
+        "start",
+        None,
+        datetime.datetime.now(datetime.UTC),
+        state.Event.START,
+        "Started",
+    )
+    progress = dataclasses.replace(
+        start,
+        event_id="progress",
+        predecessor=start.event_id,
+        event=state.Event.PROGRESS,
+        progress=state.Progress.RUNNING,
+        summary="x" * 1024,
+    )
+    with _server(store):
+        writer.publish(store, _MANIFEST)
+        saved = host.report_event(
+            store,
+            host.AttemptRecord(binding),
+            start,
+            save_record=records.append,
+        )
+        assert saved.saved is not None
+        with (
+            mock.patch.object(
+                storage,
+                "_write_json",
+                side_effect=OSError("Record exceeds the size limit"),
+            ),
+            pytest.raises(
+                state.InvalidRecordError, match="size limit"
+            ) as error,
+        ):
+            host.report_event(
+                store, saved, progress, save_record=records.append
+            )
+        assert not isinstance(error.value, storage.AggregateSizeRejectedError)
+        pending = records[-1]
+        assert pending.saved == saved.saved
+        assert pending.pending is not None
+        assert (
+            store.read_current_report("run1", _ATTEMPT1) == saved.saved.report
+        )
+        limit = (store.root / "run1" / state.STATE_NAME).stat().st_size + 128
+        with (
+            mock.patch.object(storage, "MAX_STATE_BYTES", limit),
+            pytest.raises(
+                state.InvalidRecordError, match="size limit"
+            ) as error,
+        ):
+            host.reconcile(store, pending, save_record=records.append)
+        assert not isinstance(error.value, storage.AggregateSizeRejectedError)
+        assert records[-1] == pending
+        confirmed = host.reconcile(store, pending, save_record=records.append)
+        assert confirmed.saved == pending.pending
+        assert confirmed.pending is None
+
+
 def test_uncertain_directory_sync_replay(tmp_path: pathlib.Path) -> None:
     """A visible image after failed directory sync needs explicit replay."""
     store = storage.StateStore(tmp_path / "root")

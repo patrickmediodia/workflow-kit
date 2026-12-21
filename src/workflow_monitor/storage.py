@@ -28,6 +28,14 @@ type Update = state.Manifest | state.Report
 type CommitResult = Update | Exception
 
 
+class _SizeLimitError(state.InvalidRecordError):
+    """An encoded record exceeded its size limit."""
+
+
+class AggregateSizeRejectedError(state.InvalidRecordError):
+    """A report exceeded aggregate capacity before any publication."""
+
+
 def default_root() -> pathlib.Path:
     """Resolve the configured state directory."""
     configured = os.environ.get(ROOT_ENV)
@@ -111,7 +119,7 @@ def _read_json(directory: int, name: str, limit: int) -> object | None:
 def _encode_json(value: dict[str, object], limit: int) -> bytes:
     raw = json.dumps(value, ensure_ascii=True).encode("ascii")
     if len(raw) > limit:
-        raise state.InvalidRecordError("Record exceeds the size limit")
+        raise _SizeLimitError("Record exceeds the size limit")
     return raw
 
 
@@ -515,6 +523,15 @@ class StateWriter:
                         self._check_pending(report)
                         candidate = _stage_report(staged, report)
                         _encode_json(_state_data(candidate), MAX_STATE_BYTES)
+                    except _SizeLimitError as error:
+                        # An exact retry of an uncertain write must retain its
+                        # intent even if it no longer fits the aggregate.
+                        results[index] = (
+                            error
+                            if report in self._uncertain.get(run_id, ())
+                            else AggregateSizeRejectedError(str(error))
+                        )
+                        continue
                     except (OSError, state.InvalidRecordError) as error:
                         results[index] = error
                         continue
