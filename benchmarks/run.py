@@ -11,6 +11,7 @@ import fcntl
 import functools
 import hashlib
 import importlib.metadata
+import itertools
 import json
 import math
 import os
@@ -49,6 +50,13 @@ TRIALS = 3
 PROGRESSES = tuple(state.Progress)
 DOWN = b"\x1b[B"
 TOP = b"\x1b[1;5H"
+BOTTOM = b"\x1b[1;5F"
+PARENT_TITLES = {
+    "prepare": "Prepare input",
+    "capture": "Capture reports",
+    "verify": "Verify results",
+    "deliver": "Deliver evidence",
+}
 
 BUDGETS = {
     100: (1.0, 0.200, 0.01, 1.0, 2.0),
@@ -83,17 +91,22 @@ def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
         )
         for index in range(count)
     )
+    if not tasks:
+        raise ValueError("Seed at least one task")
+    groups = tuple(PARENT_TITLES.items())[:count]
+    parents = []
+    for index, (parent_id, title) in enumerate(groups):
+        start = index * count // len(groups)
+        end = (index + 1) * count // len(groups)
+        parents.append(state.Parent(parent_id, title, tasks[start:end]))
+    manifest = state.Manifest(RUN_ID, 1, tuple(parents))
     store = storage.StateStore(root)
-    store.write_manifest(
-        state.Manifest(
-            RUN_ID, 1, (state.Parent("deliverable", "Deliverable", tasks),)
-        )
-    )
+    store.write_manifest(manifest)
     reports = []
-    for task in tasks:
+    for parent, task in manifest.iter_tasks():
         report = state.Report(
             RUN_ID,
-            "deliverable",
+            parent.parent_id,
             task.task_id,
             task.assignment_id,
             1,
@@ -238,11 +251,33 @@ def _disk_matches(root: pathlib.Path, reports: list[state.Report]) -> bool:
     )
 
 
-def _expected_reports(reports: list[state.Report]) -> dict[str, object]:
-    return {
-        report.task_id: json.loads(json.dumps(dataclasses.asdict(report)))
-        for report in reports
-    }
+def _expected_reports(reports: list[state.Report]) -> list[object]:
+    return [
+        json.loads(json.dumps(dataclasses.asdict(report))) for report in reports
+    ]
+
+
+def _expected_parents(reports: list[state.Report]) -> list[dict[str, object]]:
+    parents = []
+    for parent_id, group in itertools.groupby(
+        reports, key=lambda report: report.parent_id
+    ):
+        children = list(group)
+        parents.append(
+            {
+                "parent_id": parent_id,
+                "title": PARENT_TITLES[parent_id],
+                "task_ids": [report.task_id for report in children],
+                "counts": dict(zip(PROGRESSES, _counts(children), strict=True)),
+                "total": len(children),
+                "blocked_task_ids": [
+                    report.task_id
+                    for report in children
+                    if report.progress == state.Progress.BLOCKED
+                ],
+            }
+        )
+    return parents
 
 
 class _ObservationScreen(pyte.Screen):
@@ -372,17 +407,30 @@ class Observation:
             if runs[0]["counts"] != expected_counts:
                 return False
             tasks = cast(list[dict[str, object]], runs[0]["tasks"])
-            actual = {
-                task["task_id"]: (
+            if any(task["report"] is None for task in tasks):
+                return False
+            actual = [
+                (
+                    task["parent_id"],
+                    task["task_id"],
+                    task["assignment_id"],
+                    task["revision"],
                     cast(dict[str, object], task["report"])["sequence"],
                     task["progress"],
                 )
                 for task in tasks
-            }
-            expected = {
-                report.task_id: (report.sequence, report.progress)
+            ]
+            expected = [
+                (
+                    report.parent_id,
+                    report.task_id,
+                    report.assignment_id,
+                    report.revision,
+                    report.sequence,
+                    report.progress,
+                )
                 for report in reports
-            }
+            ]
             return actual == expected
         counts = r"\s+".join(
             str(value) for value in (*_counts(reports), len(reports))
@@ -400,32 +448,61 @@ class Observation:
             if not self.matches(reports):
                 return False
             tasks = cast(list[dict[str, object]], self._runs()[0]["tasks"])
-            actual_reports = {task["task_id"]: task["report"] for task in tasks}
-            return actual_reports == _expected_reports(reports)
-        # The default status groups can hide completed tasks. Confirm the
-        # flat workflow mode before navigating, outside measured intervals.
+            return [task["report"] for task in tasks] == _expected_reports(
+                reports
+            ) and self._runs()[0]["parents"] == _expected_parents(reports)
+        # Work can hide completed groups. Confirm Workflow before navigation,
+        # then confirm the task table actually receives focus after Enter.
+        self.await_state(functools.partial(self._mode_visible, "Work"))
         os.write(self.fd, b"g")
-        self.await_state(
-            lambda: any(
-                line.startswith("┌─ Tasks · Workflow ")
-                for line in self.screen.display
-            )
-        )
-        # Run focus is unchanged by the grouping shortcut. Enter focuses the
-        # task table. Ctrl+Home selects the first task even if the status view
-        # had selected a different one. Confirm each row before moving down.
-        os.write(self.fd, b"\r")
-        # Enter posts RowSelected, so let its focus change settle first.
-        time.sleep(0.2)
-        os.write(self.fd, TOP)
-        for index, report in enumerate(reports):
-            if index:
-                os.write(self.fd, DOWN)
-            self.await_state(
-                functools.partial(self._selected_task_matches, report)
-            )
+        self.await_state(functools.partial(self._mode_visible, "Workflow"))
         with self.condition:
-            return self.matches(reports)
+            colors = self._table_border_colors()
+        if colors is None or colors[0] == colors[1]:
+            return False
+        os.write(self.fd, b"\r")
+        self.await_state(lambda: self._table_border_colors() == colors[::-1])
+        # Arrange a visible transition for Ctrl+Home even when the first
+        # task was already selected. Checking Ctrl+End also detects extra
+        # rows beyond the expected final task.
+        with self.condition:
+            at_end = self._workflow_task_matches(reports[-1])
+        if len(reports) > 1 and at_end:
+            self._navigate_to(TOP, reports[0])
+        self._navigate_to(BOTTOM, reports[-1])
+        self._navigate_to(TOP, reports[0])
+        for report in reports[1:]:
+            self._navigate_to(DOWN, report)
+        with self.condition:
+            return self._mode_visible("Workflow") and self.matches(reports)
+
+    def _mode_visible(self, mode: str) -> bool:
+        return any(
+            re.match(rf"^┌─ Tasks · {mode} ─+┐", line)
+            for line in self.screen.display
+        )
+
+    def _table_border_colors(self) -> tuple[str, str] | None:
+        # Compare the actual border styles to the initial focused Runs
+        # border. This does not depend on a particular configured palette.
+        runs = tasks = None
+        for index, line in enumerate(self.screen.display):
+            if line.startswith("┌─ Runs "):
+                runs = self.screen.buffer[index][0].fg
+            elif line.startswith("┌─ Tasks · Workflow "):
+                tasks = self.screen.buffer[index][0].fg
+        if runs is None or tasks is None:
+            return None
+        return runs, tasks
+
+    def _workflow_task_matches(self, report: state.Report) -> bool:
+        return self._mode_visible("Workflow") and self._selected_task_matches(
+            report
+        )
+
+    def _navigate_to(self, key: bytes, report: state.Report) -> None:
+        os.write(self.fd, key)
+        self.await_state(functools.partial(self._workflow_task_matches, report))
 
     def _selected_task_matches(self, report: state.Report) -> bool:
         progress = (
@@ -437,6 +514,7 @@ class Observation:
             ("Task", report.task_id),
             ("Progress", progress),
             ("Run", report.run_id),
+            ("Parent", report.parent_id),
             ("Attempt", report.assignment_id),
             ("Owner", "worker"),
             ("Latest event", report.event),
