@@ -45,17 +45,18 @@ Start with one role or select any combination.
 
 The orchestrator defines parent deliverables and child tasks in the work record
 and assigns one fresh worker per eligible step. Request a selected role by its
-configured `name`. Supply the full assignment context using the
-[dispatch template](../../templates/dispatch.md) or equivalent instructions,
-and request the [handoff](../../templates/handoff.md) or
-[review](../../templates/review.md) appropriate to the step. Include and require
-the run ID, parent ID, task ID, assignment ID and assignment revision in all
-exchanges, along with the parent outcome and criteria and full child task
-context. This applies even without live reporting. Check the reply against the
-current assignment and inspect its evidence before acceptance. Include the shared
-planning research instructions in every planning dispatch, even when separate
-research is available. Scale research to the task. A separate researcher is
-optional.
+configured `name`. Record the complete assignment context and bind its UUID4
+to the trusted worker session before dispatch. Give the worker a concise brief
+using the [dispatch template](../../templates/dispatch.md) or equivalent
+instructions, and request the [handoff](../../templates/handoff.md) or
+[review](../../templates/review.md) appropriate to the step. The host retrieves
+assignment context and settings from its record and trusted session metadata.
+For detached manual exchanges, carry the assignment UUID in the envelope and
+verify the sender. Resolve replies to the current attempt and independently
+inspect evidence before acceptance in both reporting modes. Include the
+shared planning research instruction in every planning dispatch, even when
+separate research is available. Scale research to the task. A separate
+researcher is optional.
 
 If a role is missing or incompatible, use a fresh general-purpose worker
 with the same explicit instructions if the consumer's rules permit it. Use
@@ -96,12 +97,13 @@ model_reasoning_effort = "high"
 These optional pins are best-effort preferences and depend on model, client,
 account and reasoning-effort availability. If a pin is unavailable or prevents
 dispatch, choose another permitted setting or remove the pin to inherit the
-existing settings. For every handoff, record only Preferred for a verified
-preferred assignment, Fallback for a verified alternative or Unverified when
-actual settings cannot be verified. Use available evidence. Settings alone do
-not block a step or require further verification, manual handoff or human
-approval. Keep applicable project and host restrictions and review council
-provider requirements in force.
+existing settings. The orchestrator records verified provider, model and
+reasoning effort, with one outcome (Preferred for a verified preferred
+assignment, Fallback for a verified alternative or Unverified when actual
+settings cannot be verified). Use trusted dispatch or session evidence.
+Settings alone do not block a step or require further verification, manual
+handoff or human approval. Keep applicable project and host restrictions and
+review council provider requirements in force.
 
 CLI overrides, trusted project config, profiles, user settings and host
 defaults determine the general configuration in descending order of
@@ -123,7 +125,7 @@ using the same configuration format and permissions as the intended host.
   including a conflicting spawn/default choice.
 - Test a conflicting name, a missing role and an unavailable model. Resolve
   collisions and follow the dispatch fallback rules above, using the settings
-  outcome label in the handoff.
+  outcome recorded by the orchestrator.
 - Compare approved trusted and untrusted test projects, confirming the project
   configuration and local roles are skipped in the untrusted case. Preserve
   production trust settings.

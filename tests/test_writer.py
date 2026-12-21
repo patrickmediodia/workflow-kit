@@ -1,0 +1,756 @@
+"""Private writer lifecycle, transport and host delivery tests."""
+
+from collections.abc import Iterator, Sequence
+import concurrent.futures
+import contextlib
+import dataclasses
+import datetime
+import json
+import os
+import pathlib
+import queue
+import select
+import socket
+import stat
+import subprocess
+import sys
+import threading
+import time
+from unittest import mock
+import uuid
+
+import pytest
+
+from workflow_monitor import host
+from workflow_monitor import report as report_module
+from workflow_monitor import state
+from workflow_monitor import storage
+from workflow_monitor import writer
+
+_ATTEMPT1 = "2034bfc9-0e38-497e-b976-d5d7cf0d0c74"
+_ATTEMPT2 = "d401b46f-bfcd-41c6-9f6f-8c07202d70fc"
+_ASSIGNMENT = state.Assignment("task1", "Task one", _ATTEMPT1, 1, "worker")
+_PARENT = state.Parent("parent1", "Parent one", (_ASSIGNMENT,))
+_MANIFEST = state.Manifest("run1", 1, (_PARENT,))
+_START = state.Report(
+    run_id="run1",
+    parent_id="parent1",
+    task_id="task1",
+    assignment_id=_ATTEMPT1,
+    revision=1,
+    sequence=1,
+    progress=state.Progress.RUNNING,
+    event=state.Event.START,
+    updated_at="2026-12-20T12:00:00+00:00",
+)
+
+
+def _manifest(run_id: str = "run", count: int = 1) -> state.Manifest:
+    tasks = tuple(
+        state.Assignment(
+            f"task{i}", f"Task {i}", str(uuid.uuid4()), 1, "worker"
+        )
+        for i in range(count)
+    )
+    return state.Manifest(run_id, 1, (state.Parent("parent", "Parent", tasks),))
+
+
+def _report(manifest: state.Manifest, index: int = 0) -> state.Report:
+    parent = manifest.parents[0]
+    task = parent.tasks[index]
+    return state.Report(
+        manifest.run_id,
+        parent.parent_id,
+        task.task_id,
+        task.assignment_id,
+        task.revision,
+        1,
+        state.Progress.DONE,
+        state.Event.HANDOFF,
+        "2026-12-20T12:00:00+00:00",
+        summary="Checked work",
+        handoff=state.Handoff.COMPLETED,
+        evidence=("check output",),
+    )
+
+
+def _command(root: pathlib.Path, *args: str) -> list[str]:
+    return [
+        str(pathlib.Path(sys.executable).with_name("workflow-monitor-report")),
+        "--root",
+        str(root),
+        *args,
+    ]
+
+
+def _cli(root: pathlib.Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        _command(root, *args),
+        check=False,
+        text=True,
+        capture_output=True,
+        timeout=10,
+    )
+
+
+def _ready(process: subprocess.Popen[str]) -> None:
+    assert process.stdout is not None
+    assert select.select([process.stdout], [], [], 10)[0]
+    assert json.loads(process.stdout.readline()) == {"ready": True}
+
+
+@contextlib.contextmanager
+def _server(store: storage.StateStore) -> Iterator[threading.Event]:
+    ready, stop = threading.Event(), threading.Event()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+        result = executor.submit(
+            writer.serve, store, stop=stop, ready=ready.set
+        )
+        try:
+            assert ready.wait(5)
+            yield stop
+        finally:
+            stop.set()
+            result.result(timeout=10)
+
+
+def test_cli_writer_required_and_exclusive(tmp_path: pathlib.Path) -> None:
+    """CLI processes share a writer; read-only verification survives it."""
+    root = tmp_path / "root"
+    manifest = _manifest()
+    report = _report(manifest)
+    input_file = tmp_path / "request.json"
+    input_file.write_text(json.dumps(state.manifest_data(manifest)))
+    assert _cli(root, "manifest", str(input_file)).returncode != 0
+    assert not root.exists()
+    with subprocess.Popen(
+        _command(root, "serve"),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    ) as process:
+        try:
+            _ready(process)
+            assert _cli(root, "serve").returncode != 0
+            result = _cli(root, "manifest", str(input_file))
+            assert result.returncode == 0, result.stderr
+            assert state.parse_manifest(json.loads(result.stdout)) == manifest
+            input_file.write_text(json.dumps(state.report_data(report)))
+            saved = _cli(root, "publish", str(input_file))
+            assert saved.returncode == 0, saved.stderr
+            assert state.parse_report(json.loads(saved.stdout)) == report
+            # Only the next writer may remove the socket after a crash.
+            process.kill()
+            process.wait(timeout=10)
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=10)
+    assert (root / ".writer.sock").is_socket()
+    assert _cli(root, "publish", str(input_file)).returncode != 0
+    verified = _cli(
+        root,
+        "verify",
+        "--run-id",
+        report.run_id,
+        "--parent-id",
+        report.parent_id,
+        "--task-id",
+        report.task_id,
+        "--assignment-id",
+        report.assignment_id,
+        "--revision",
+        "1",
+        "--sequence",
+        "1",
+    )
+    assert verified.returncode == 0, verified.stderr
+    assert state.parse_report(json.loads(verified.stdout)) == report
+    with _server(storage.StateStore(root)):
+        replay = _cli(root, "publish", str(input_file))
+        assert replay.returncode == 0, replay.stderr
+        assert replay.stdout == saved.stdout
+    assert not (root / ".writer.sock").exists()
+
+
+def test_same_run_batch_and_isolated_outcomes(tmp_path: pathlib.Path) -> None:
+    """A queued burst shares replacements and isolates invalid updates."""
+    store = storage.StateStore(tmp_path / "root")
+    left, right = _manifest(count=3), _manifest("peer")
+    requests = [
+        _report(left, 0),
+        _report(left, 1),
+        dataclasses.replace(_report(left, 2), sequence=2),
+        _report(right),
+    ]
+    with store.writer() as owner:
+        owner.write_manifest(left)
+        owner.write_manifest(right)
+        pending: queue.Queue[writer._Request] = queue.Queue()
+        queued = [writer._Request(report) for report in requests]
+        for request in queued:
+            pending.put(request)
+        pending.shutdown()
+        with mock.patch.object(
+            storage, "_write_json", wraps=storage._write_json
+        ) as replace:
+            writer._consume(owner, pending)
+            assert replace.call_count == 2
+        assert queued[0].receipt.result() == requests[0]
+        assert queued[1].receipt.result() == requests[1]
+        assert isinstance(queued[2].receipt.result(), state.InvalidRecordError)
+        assert queued[3].receipt.result() == requests[3]
+    assert (
+        store.read_current_report(left.run_id, requests[0].assignment_id)
+        == requests[0]
+    )
+    assert (
+        store.read_current_report(right.run_id, requests[3].assignment_id)
+        == requests[3]
+    )
+
+
+def test_shutdown_drains_disconnect(tmp_path: pathlib.Path) -> None:
+    """Stop waits for an accepted update even if its client disappears."""
+    store = storage.StateStore(tmp_path / "root")
+    manifest = _manifest()
+    store.write_manifest(manifest)
+    report = _report(manifest)
+    accepted, release = threading.Event(), threading.Event()
+    original = storage.StateWriter.commit_batch
+
+    def paused(
+        owner: storage.StateWriter, updates: Sequence[writer.Update]
+    ) -> tuple[writer.Outcome, ...]:
+        accepted.set()
+        assert release.wait(5)
+        return original(owner, updates)
+
+    with (
+        mock.patch.object(storage.StateWriter, "commit_batch", paused),
+        _server(store) as stop,
+    ):
+        with store.open_root() as fd, socket.socket(socket.AF_UNIX) as sock:
+            sock.connect(writer._socket_path(fd))
+            writer._send(
+                sock,
+                {"command": "publish", "record": state.report_data(report)},
+                time.monotonic() + 5,
+            )
+            assert accepted.wait(5)
+        stop.set()
+        release.set()
+    assert (
+        store.read_current_report(report.run_id, report.assignment_id) == report
+    )
+
+
+def test_invalid_frame_and_client_saturation(tmp_path: pathlib.Path) -> None:
+    """Bound connection capacity and reject oversized frames promptly."""
+    store = storage.StateStore(tmp_path / "root")
+    manifest = _manifest()
+    with (
+        mock.patch.object(writer, "_MAX_CLIENTS", 1),
+        _server(store),
+        store.open_root() as fd,
+        socket.socket(socket.AF_UNIX) as sock,
+    ):
+        sock.connect(writer._socket_path(fd))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            task = pool.submit(writer.publish, store, manifest)
+            # The first connection must finish before the next is served.
+            sock.sendall(writer._FRAME_HEADER.pack(writer._MAX_FRAME_BYTES + 1))
+            result = writer._receive(sock, time.monotonic() + 5)
+            assert "error" in result
+            assert state.parse_manifest(task.result(timeout=5)) == manifest
+
+
+def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
+    """Restart reconciles a lost ack and rejects obsolete messages."""
+    store = storage.StateStore(tmp_path / "root")
+    manifest = _manifest()
+    task = manifest.parents[0].tasks[0]
+    binding = host.Binding(
+        "session",
+        manifest.run_id,
+        "parent",
+        task.task_id,
+        task.assignment_id,
+        1,
+    )
+    work = tmp_path / "work-record.json"
+
+    def save(record: host.AttemptRecord) -> None:
+        with work.open("w") as destination:
+            json.dump(host.record_data(record), destination)
+            destination.flush()
+            os.fsync(destination.fileno())
+
+    observation = host.Observation(
+        "session",
+        "start",
+        None,
+        datetime.datetime.now(datetime.UTC),
+        state.Event.START,
+        "Started",
+    )
+    original = writer.publish
+
+    def lose_ack(
+        store: storage.StateStore, update: writer.Update
+    ) -> dict[str, object]:
+        assert (
+            host.parse_record(json.loads(work.read_text())).pending is not None
+        )
+        original(store, update)
+        raise TimeoutError("Lost acknowledgment")
+
+    with _server(store):
+        writer.publish(store, manifest)
+        with (
+            mock.patch.object(writer, "publish", lose_ack),
+            pytest.raises(TimeoutError),
+        ):
+            host.report_event(
+                store,
+                host.AttemptRecord(binding),
+                observation,
+                save_record=save,
+            )
+    pending = host.parse_record(json.loads(work.read_text()))
+    assert pending.pending is not None
+    with _server(store):
+        saved = host.reconcile(store, pending, save_record=save)
+        assert saved.saved == pending.pending
+        assert (
+            host.report_event(store, saved, observation, save_record=save)
+            == saved
+        )
+        with pytest.raises(state.InvalidRecordError):
+            host.report_event(
+                store,
+                saved,
+                dataclasses.replace(observation, session_id="detached"),
+                save_record=save,
+            )
+        handoff = dataclasses.replace(
+            observation,
+            event_id="handoff",
+            predecessor="start",
+            event=state.Event.HANDOFF,
+            summary="Finished checks",
+            progress=state.Progress.DONE,
+            handoff=state.Handoff.COMPLETED,
+        )
+        with pytest.raises(state.InvalidRecordError):
+            host.report_event(store, saved, handoff, save_record=save)
+        handoff = dataclasses.replace(
+            handoff, evidence=("current check output",)
+        )
+        done = host.report_event(store, saved, handoff, save_record=save)
+        with pytest.raises(state.InvalidRecordError):
+            host.report_event(store, done, observation, save_record=save)
+        with pytest.raises(state.InvalidRecordError):
+            host.verify_saved_handoff(
+                store, done, inspect_evidence=lambda _: False
+            )
+        assert (
+            host.verify_saved_handoff(
+                store, done, inspect_evidence=lambda _: True
+            ).sequence
+            == 2
+        )
+        retry = dataclasses.replace(
+            task, assignment_id=str(uuid.uuid4()), revision=2
+        )
+        replacement = dataclasses.replace(
+            manifest,
+            revision=2,
+            parents=(dataclasses.replace(manifest.parents[0], tasks=(retry,)),),
+        )
+
+        def supersede(report: state.Report) -> bool:
+            assert report.sequence == 2
+            writer.publish(store, replacement)
+            return True
+
+        with pytest.raises(state.InvalidRecordError):
+            host.verify_saved_handoff(store, done, inspect_evidence=supersede)
+
+
+def test_uncertain_directory_sync_replay(tmp_path: pathlib.Path) -> None:
+    """A visible image after failed directory sync needs explicit replay."""
+    store = storage.StateStore(tmp_path / "root")
+    manifest = _manifest()
+    report = _report(manifest)
+    original = os.fsync
+
+    def fail_directory(fd: int) -> None:
+        if stat.S_ISDIR(os.fstat(fd).st_mode):
+            raise OSError("Uncertain directory sync")
+        original(fd)
+
+    with _server(store):
+        writer.publish(store, manifest)
+        with (
+            mock.patch.object(os, "fsync", fail_directory),
+            pytest.raises(state.InvalidRecordError, match="Uncertain"),
+        ):
+            writer.publish(store, report)
+        assert (
+            store.read_current_report(report.run_id, report.assignment_id)
+            == report
+        )
+        with mock.patch.object(os, "fsync", wraps=os.fsync) as sync:
+            assert state.parse_report(writer.publish(store, report)) == report
+            assert sync.call_count >= 1
+
+
+def test_blocked_handoff_and_proxy_resume(tmp_path: pathlib.Path) -> None:
+    """A blocked handoff preserves progress and resumes on demand."""
+    store = storage.StateStore(tmp_path / "root")
+    manifest = _manifest()
+    task = manifest.parents[0].tasks[0]
+    binding = host.Binding(
+        "session",
+        manifest.run_id,
+        "parent",
+        task.task_id,
+        task.assignment_id,
+        1,
+    )
+    blocked = host.Observation(
+        "session",
+        "blocked",
+        None,
+        datetime.datetime.now(datetime.UTC),
+        state.Event.HANDOFF,
+        "Missing input",
+        progress=state.Progress.BLOCKED,
+        blockers=("Need a decision",),
+        handoff=state.Handoff.BLOCKED,
+        details="- Waiting for input\n- Work is preserved",
+    )
+    recorded: list[host.AttemptRecord] = []
+    with _server(store):
+        writer.publish(store, manifest)
+        record = host.report_event(
+            store,
+            host.AttemptRecord(binding),
+            blocked,
+            save_record=recorded.append,
+        )
+        verified = host.verify_saved_handoff(
+            store, record, inspect_evidence=lambda report: bool(report.blockers)
+        )
+        assert verified.handoff == state.Handoff.BLOCKED
+        assert verified.details == blocked.details
+        resume = dataclasses.replace(
+            blocked,
+            event_id="resume",
+            predecessor="blocked",
+            event=state.Event.RESUME,
+            summary="Input arrived",
+            progress=None,
+            handoff=None,
+            blockers=(),
+        )
+        confirmed = host.report_event(
+            store, record, resume, save_record=recorded.append
+        )
+        assert confirmed.saved is not None
+        assert confirmed.saved.report.progress == state.Progress.RUNNING
+        with pytest.raises(state.InvalidRecordError):
+            host.verify_saved_handoff(
+                store, confirmed, inspect_evidence=lambda _: True
+            )
+
+
+def _verify_cli(
+    root: pathlib.Path, handoff: state.Report
+) -> subprocess.CompletedProcess[str]:
+    return _cli(
+        root,
+        "verify",
+        "--run-id",
+        handoff.run_id,
+        "--parent-id",
+        handoff.parent_id,
+        "--task-id",
+        handoff.task_id,
+        "--assignment-id",
+        handoff.assignment_id,
+        "--revision",
+        str(handoff.revision),
+        "--sequence",
+        str(handoff.sequence),
+    )
+
+
+def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
+    """A proxy publishes and confirms full reports with the viewer closed."""
+    root = tmp_path / "root"
+    input_file = tmp_path / "report-input.json"
+    other_task = state.Assignment(
+        "task2", "Task two", str(uuid.uuid4()), 1, "other"
+    )
+    other_parent = state.Parent("parent2", "Parent two", (other_task,))
+    manifest = dataclasses.replace(_MANIFEST, parents=(_PARENT, other_parent))
+    with _server(storage.StateStore(root)):
+        input_file.write_text(json.dumps(state.manifest_data(manifest)))
+        saved = _cli(root, "manifest", str(input_file))
+        assert saved.returncode == 0, saved.stderr
+        assert state.parse_manifest(json.loads(saved.stdout)) == manifest
+        assert storage.StateStore(root).read_manifest("run1") == manifest
+        reports = (
+            _START,
+            dataclasses.replace(_START, sequence=2, event=state.Event.PROGRESS),
+            dataclasses.replace(
+                _START,
+                sequence=3,
+                event=state.Event.BLOCK,
+                progress=state.Progress.BLOCKED,
+            ),
+            dataclasses.replace(_START, sequence=4, event=state.Event.RESUME),
+            dataclasses.replace(
+                _START,
+                sequence=5,
+                event=state.Event.EARLY_EXIT,
+                progress=state.Progress.BLOCKED,
+                blockers=("worker exited",),
+            ),
+            dataclasses.replace(
+                _START,
+                sequence=6,
+                event=state.Event.HANDOFF,
+                progress=state.Progress.BLOCKED,
+                handoff=state.Handoff.NEEDS_DECISION,
+                summary="Decision needed",
+                evidence=("host proxy log",),
+            ),
+        )
+        previous = None
+        for report in reports:
+            wrong = dataclasses.replace(report, parent_id="parent2")
+            input_file.write_text(json.dumps(state.report_data(wrong)))
+            rejected = _cli(root, "publish", str(input_file))
+            assert rejected.returncode == 1
+            assert not rejected.stdout
+            assert "current assignment" in rejected.stderr
+            restarted = storage.StateStore(root)
+            assert restarted.read_current_report("run1", _ATTEMPT1) == previous
+            input_file.write_text(json.dumps(state.report_data(report)))
+            saved = _cli(root, "publish", str(input_file))
+            assert saved.returncode == 0, saved.stderr
+            confirmed = state.parse_report(json.loads(saved.stdout))
+            # A worker acknowledges a proxy confirmation only when the full
+            # normalized report matches the one it requested.
+            assert confirmed == report
+            wrong_confirmation = state.report_data(confirmed)
+            wrong_confirmation["parent_id"] = wrong.parent_id
+            received = state.parse_report(
+                json.loads(json.dumps(wrong_confirmation))
+            )
+            assert received == wrong
+            assert received != report
+            assert not state.match_report(
+                manifest, _PARENT, _ASSIGNMENT, received
+            )
+            assert restarted.read_current_report("run1", _ATTEMPT1) == confirmed
+            previous = report
+        replay = _cli(root, "publish", str(input_file))
+        assert replay.returncode == 0
+        assert state.parse_report(json.loads(replay.stdout)) == reports[-1]
+        conflict = dataclasses.replace(
+            reports[-1], summary="Conflicting replay"
+        )
+        input_file.write_text(json.dumps(state.report_data(conflict)))
+        rejected = _cli(root, "publish", str(input_file))
+        assert rejected.returncode == 1
+        assert not rejected.stdout
+        assert "sequence" in rejected.stderr
+
+        handoff = reports[-1]
+        wrong_handoff = dataclasses.replace(handoff, parent_id="parent2")
+        assert _verify_cli(root, wrong_handoff).returncode == 1
+        assert _verify_cli(root, reports[-2]).returncode == 1
+        verified = _verify_cli(root, handoff)
+        assert verified.returncode == 0, verified.stderr
+        assert state.parse_report(json.loads(verified.stdout)) == handoff
+        assert "Acceptance remains pending" in verified.stderr
+        newer = dataclasses.replace(handoff, sequence=handoff.sequence + 1)
+        input_file.write_text(json.dumps(state.report_data(newer)))
+        assert _cli(root, "publish", str(input_file)).returncode == 0
+        # The earlier handoff cannot authorize acceptance.
+        assert _verify_cli(root, handoff).returncode == 1
+        assert _verify_cli(root, newer).returncode == 0
+        retry_task = dataclasses.replace(
+            _ASSIGNMENT, assignment_id=_ATTEMPT2, revision=2
+        )
+        retry = dataclasses.replace(
+            manifest,
+            revision=2,
+            parents=(
+                dataclasses.replace(_PARENT, tasks=(retry_task,)),
+                other_parent,
+            ),
+        )
+        input_file.write_text(json.dumps(state.manifest_data(retry)))
+        assert _cli(root, "manifest", str(input_file)).returncode == 0
+        assert _verify_cli(root, newer).returncode == 1
+
+
+def test_handoff_verify_does_not_write(tmp_path: pathlib.Path) -> None:
+    """No verification receipt is persisted on success or failure."""
+    store = storage.StateStore(tmp_path / "root")
+    store.write_manifest(_MANIFEST)
+    handoff = dataclasses.replace(
+        _START,
+        event=state.Event.HANDOFF,
+        progress=state.Progress.DONE,
+        handoff=state.Handoff.COMPLETED,
+        summary="Checks completed",
+        evidence=("revision checks",),
+    )
+    store.write_report(handoff)
+    directory = store.root / handoff.run_id
+    before = {
+        path.name: (
+            path.stat().st_ino,
+            path.stat().st_mtime_ns,
+            path.read_bytes(),
+        )
+        for path in directory.iterdir()
+    }
+    assert _verify_cli(store.root, handoff).returncode == 0
+    assert (
+        _verify_cli(
+            store.root, dataclasses.replace(handoff, parent_id="wrong")
+        ).returncode
+        == 1
+    )
+    after = {
+        path.name: (
+            path.stat().st_ino,
+            path.stat().st_mtime_ns,
+            path.read_bytes(),
+        )
+        for path in directory.iterdir()
+    }
+    assert before == after
+
+
+def test_report_lost_confirmation_requires_inspection(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A replacement may succeed despite a failed publishing command."""
+    store = storage.StateStore(tmp_path / "root")
+    store.write_manifest(_MANIFEST)
+    handoff = dataclasses.replace(
+        _START,
+        event=state.Event.HANDOFF,
+        progress=state.Progress.DONE,
+        handoff=state.Handoff.COMPLETED,
+        summary="Checks completed",
+        evidence=("revision checks",),
+    )
+    source = tmp_path / "handoff.json"
+    source.write_text(json.dumps(state.report_data(handoff)))
+    replace = os.replace
+
+    def replace_then_fail(
+        src: str, dst: str, *, src_dir_fd: int, dst_dir_fd: int
+    ) -> None:
+        replace(src, dst, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
+        if dst == state.STATE_NAME:
+            raise OSError("injected failure after replacement")
+
+    with (
+        _server(store),
+        mock.patch(
+            "workflow_monitor.storage.os.replace", side_effect=replace_then_fail
+        ),
+    ):
+        assert (
+            report_module.main(
+                ["--root", str(store.root), "publish", str(source)]
+            )
+            == 1
+        )
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert "injected" in captured.err
+    restarted = storage.StateStore(store.root)
+    assert restarted.read_current_report("run1", _ATTEMPT1) == handoff
+    with _server(restarted):
+        retry = _cli(store.root, "publish", str(source))
+        assert retry.returncode == 0, retry.stderr
+        assert state.parse_report(json.loads(retry.stdout)) == handoff
+    assert _verify_cli(store.root, handoff).returncode == 0
+    assert (
+        _verify_cli(
+            store.root, dataclasses.replace(handoff, parent_id="wrong")
+        ).returncode
+        == 1
+    )
+
+
+@pytest.mark.parametrize("damage", ["missing", "sequence", "digest", "report"])
+def test_handoff_without_freshness_is_unverified_after_restart(
+    tmp_path: pathlib.Path, damage: str
+) -> None:
+    """Missing or incomplete committed receipts receive no credit."""
+    store = storage.StateStore(tmp_path / "root")
+    store.write_manifest(_MANIFEST)
+    handoff = dataclasses.replace(
+        _START,
+        progress=state.Progress.DONE,
+        event=state.Event.HANDOFF,
+        handoff=state.Handoff.COMPLETED,
+        summary="Checks completed",
+        evidence=("revision checks",),
+    )
+    store.write_report(handoff)
+    path = store.root / handoff.run_id / state.STATE_NAME
+    if damage == "missing":
+        path.unlink()
+    else:
+        data = json.loads(path.read_text())
+        del data["reports"][_ATTEMPT1][damage]
+        path.write_text(json.dumps(data))
+    result = _verify_cli(store.root, handoff)
+    assert result.returncode == 1
+    assert not result.stdout
+
+
+@pytest.mark.parametrize("handoff", list(state.Handoff))
+def test_handoff_separate_from_acceptance(
+    tmp_path: pathlib.Path, handoff: state.Handoff
+) -> None:
+    """Verification matches handoff identity without granting gate authority."""
+    store = storage.StateStore(tmp_path / "root")
+    store.write_manifest(_MANIFEST)
+    report = dataclasses.replace(
+        _START,
+        event=state.Event.HANDOFF,
+        handoff=handoff,
+        progress=state.Progress.DONE,
+        summary="Outcome reported",
+        evidence=("check results",),
+        blockers=("missing input",),
+    )
+    assert _verify_cli(store.root, report).returncode == 1
+    store.write_report(report)
+    newer = dataclasses.replace(report, sequence=2)
+    store.write_report(newer)
+    assert _verify_cli(store.root, report).returncode == 1
+    result = _verify_cli(store.root, newer)
+    assert result.returncode == 0, result.stderr
+    assert state.parse_report(json.loads(result.stdout)) == newer
+    assert "Acceptance remains pending" in result.stderr
+    assert store.read_report("run1", _ATTEMPT1) == newer
+    data = state.report_data(newer)
+    data["acceptance"] = "approved"
+    with pytest.raises(state.InvalidRecordError, match="fields"):
+        state.parse_report(data)

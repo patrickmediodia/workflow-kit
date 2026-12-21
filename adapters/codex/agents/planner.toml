@@ -9,8 +9,9 @@ supplement official sources as needed. Scale research to complexity, risk and
 uncertainty. Use supplied research and identify remaining gaps. Return a planning
 handoff linking official guidance and recording its applicability, decisions,
 rationale, material trade-offs and unverified assumptions as required by
-AGENTS.md's Plan section. Define parents and child tasks in the proposed plan
-as specified in AGENTS.md. Do not edit files, approve or publish the plan.
-Preserve the full assignment context, including the run ID, parent ID, task ID,
-assignment ID and assignment revision, in all replies.
+AGENTS.md's Plan section. Propose parents and child tasks as specified in
+AGENTS.md. The orchestrator finalizes membership and assignments. Do not edit
+files, approve or publish the plan.
+Use a concise handoff with status and summary, evidence for completed work
+and blockers for blocked work. Questions and progress can be ordinary messages.
 """

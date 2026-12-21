@@ -4,10 +4,13 @@ import argparse
 from collections.abc import Sequence
 import json
 import pathlib
+import signal
 import sys
+import threading
 
 from workflow_monitor import state
 from workflow_monitor import storage
+from workflow_monitor import writer
 
 
 def verify_handoff(
@@ -37,7 +40,9 @@ def verify_handoff(
         raise state.InvalidRecordError("Report does not match current handoff")
     if report.event is not state.Event.HANDOFF or report.handoff is None:
         raise state.InvalidRecordError("Handoff outcome unavailable")
-    if not any(reference.strip() for reference in report.evidence):
+    if report.handoff is state.Handoff.COMPLETED and not any(
+        reference.strip() for reference in report.evidence
+    ):
         raise state.InvalidRecordError("Handoff evidence unavailable")
     return report
 
@@ -50,6 +55,7 @@ def _parser() -> argparse.ArgumentParser:
         "--root", type=pathlib.Path, default=storage.default_root()
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("serve", help="Run the exclusive publishing writer")
     manifest = commands.add_parser("manifest", help="Publish a run manifest")
     manifest.add_argument("file", type=pathlib.Path)
     publish = commands.add_parser("publish", help="Publish an attempt report")
@@ -64,23 +70,45 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _serve(store: storage.StateStore) -> None:
+    stop = threading.Event()
+
+    def request_stop(signum: int, frame: object) -> None:
+        del signum, frame
+        stop.set()
+
+    previous = {
+        sig: signal.signal(sig, request_stop)
+        for sig in (signal.SIGINT, signal.SIGTERM)
+    }
+    try:
+        writer.serve(
+            store,
+            stop=stop,
+            ready=lambda: print(json.dumps({"ready": True}), flush=True),
+        )
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Process a publishing command, returning nonzero if it fails."""
     args = _parser().parse_args(argv)
     try:
         store = storage.StateStore(args.root)
-        if args.command == "manifest":
+        if args.command == "serve":
+            _serve(store)
+        elif args.command == "manifest":
             manifest = state.parse_manifest(
                 storage.read_json(args.file, limit=state.MAX_MANIFEST_BYTES)
             )
-            store.write_manifest(manifest)
-            print(json.dumps(state.manifest_data(manifest)), flush=True)
+            print(json.dumps(writer.publish(store, manifest)), flush=True)
         elif args.command == "publish":
             report = state.parse_report(
                 storage.read_json(args.file, limit=state.MAX_REPORT_BYTES)
             )
-            store.write_report(report)
-            print(json.dumps(state.report_data(report)), flush=True)
+            print(json.dumps(writer.publish(store, report)), flush=True)
         else:
             report = verify_handoff(
                 store,
