@@ -225,27 +225,20 @@ unconfirmed. Inspect durable state before retry or acknowledgement.
 
 ## Dispatch and reporting example
 
-Both direct and [template-based dispatch](../templates/dispatch.md) carry the
-same reporting obligations. The orchestrator sends the reporting guide location,
-the root, exact run, parent, task and assignment IDs, assignment revision,
-initial or last saved sequence (0 for a fresh attempt), and reporting method.
-Require start before beginning, progress after meaningful updates, block as
-soon as a blocker arises, resume on
-its resolution, handoff before returning and early-exit for interrupted work.
-These obligations hold with the viewer closed.
+Both direct and [template-based dispatch](../templates/dispatch.md) use the
+same worker result contract. The orchestrator or its host proxy records the
+reporting guide location, root, current run, parent, task and assignment IDs,
+assignment revision, last saved sequence (0 for a fresh attempt) and reporting
+method. Capture actual start, meaningful progress, block, resume, handoff and
+early-exit events even with the viewer closed.
 
-A worker having permission to write publishes its own reports. A read-only
-worker sends the complete proposed JSON payload after every applicable event
-to the host proxy. The proxy compares each identity field and sequence with
-the current assignment and runs the same publishing command. After a successful
-save, the proxy returns the full JSON confirmation to the worker. The worker
-compares it with the requested report before acknowledging the save. A changed
-parent ID alone invalidates a request or confirmation. Return any failed or
-unconfirmed save in the handoff and keep acceptance pending. Coordinate one
-publisher per attempt. If a worker exits unexpectedly, the host
-can report observed termination as early-exit with the known evidence and
-outstanding work. Silence without observed termination is insufficient to infer
-an early exit.
+Coordinate one publisher per attempt. The host binds session events to the
+current assignment, generates report identity and sequence, submits the
+normalized report and checks the full confirmation against its request before
+acknowledging the save. Keep acceptance pending for any failed or unconfirmed
+save. If a worker exits unexpectedly, the host can report observed termination
+as early-exit with the known evidence and outstanding work. Silence without
+observed termination is insufficient to infer an early exit.
 
 Try the following in a separate shell from a UI-enabled checkout. The temporary
 demo directory is outside the checkout. Prepare the manifest first, leaving
@@ -361,10 +354,12 @@ and replacing the verify assignment with `verify-a2` at assignment revision 2.
 Keep review in the manifest with its existing assignment. The new verify task
 starts planned; its next publisher begins at sequence 1 for `verify-a2`.
 
-For a normal handoff reply, require the saved report's five identity fields,
-sequence and save result in addition to the [handoff](../templates/handoff.md)
-fields. Compare all five identity fields of the reply with the current work
-record before inspecting its evidence. For the successful example, check:
+The worker returns a JSON result following the
+[authoritative result schema](../schemas/handoff.schema.json), such as the
+[completed reply](../examples/handoffs/completed.json). The host verifies the
+saved report identity, revision and sequence from trusted reporting context
+against the current work record before inspecting evidence. For the successful
+example, check:
 
 ```sh
 uv run --locked --extra ui workflow-monitor-report verify \

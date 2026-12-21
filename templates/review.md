@@ -1,17 +1,14 @@
 # Review
 
-Return a single JSON object using [the handoff contract](handoff.md) plus the
-review verdict and criterion evidence. See the
+Return a single JSON object conforming to the
+[authoritative result schema](../schemas/handoff.schema.json), including
+`verdict` and `criterion_evidence` for the assigned review. See the
 [approved review](../examples/handoffs/review.json) and
 [blocked review](../examples/handoffs/blocked-review.json) examples.
 
-Choose the status as for any handoff. Choose one verdict (approved, changes
-requested, blocked or pending). A completed review may request changes.
-Approval requires completed review work and passing criterion evidence.
-Cover every assigned AC and applicable INV by ID, once each, with result
-(pass, fail or unverified) and supporting evidence or reason evidence is
-unavailable. Criterion evidence also satisfies the completion evidence
-requirement. Use the optional evidence list for other evidence.
+Cover every assigned AC and applicable INV by ID, once each, with supporting
+evidence or the reason evidence is unavailable.
+Use the optional evidence list for other evidence.
 
 Review the actual diff independently. Check correctness, relevant edge cases
 and failures, compatibility and regressions, simplicity, test coverage and
