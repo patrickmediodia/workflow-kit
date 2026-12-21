@@ -83,11 +83,12 @@ SHA and output path. Failure exits nonzero and cleans temporary files.
 Existing files and dangling links block creation. Keep the output directory
 stable and choose a new output path when retrying.
 
-Compare the [inventory](SETUP.md#expected-source-files) and exercise
-[setup](SETUP.md#adopt-selected-files) in a new project and one with local
-guidance, license, settings and conflicting paths. Confirm the default
-selection contains the [complete guide](SETUP.md#default-files), with
-working required links and optional templates selected only by their flags.
+Confirm the candidate's [file list](SETUP.md#expected-source-files) matches
+the approved commit and exercise [setup](SETUP.md#adopt-selected-files) in a
+new project and one with local guidance, license, settings and conflicting
+paths. Confirm the default selection contains the
+[complete guide](SETUP.md#default-files), with working required links and
+optional templates selected only by their flags.
 Exercise [migration and rollback](SETUP.md#upgrade-or-roll-back) in the
 customized project, checking retained rules and restored paths. Check that a
 missing hidden file and a ZIP containing the wrong commit's bytes fail

@@ -47,9 +47,10 @@ utilities.
   [local candidate](RELEASING.md#check-the-candidate).
 - Inspect names and types with `unzip -Z1 archive.zip` and
   `unzip -Z -l archive.zip`. Require one enclosing directory with the exact
-  expected regular files. Reject duplicate paths, unexpected directories,
-  symlinks and unsafe names such as absolute paths and traversal components
-  (`..`).
+  regular files for the approved revision. See
+  [expected source files](#expected-source-files).
+  Reject duplicate paths, unexpected directories, symlinks and unsafe names
+  such as absolute paths and traversal components (`..`).
 - Extract to a new directory outside the project. Compare its root with a
   reference copy verified against the approved commit using `diff -r`. A
   matching ZIP comment is insufficient. Stop if verification is unavailable
@@ -60,62 +61,19 @@ utilities.
 
 ### Expected source files
 
-Use this inventory for the revision containing this guide. For another
-release, use its approved file list. List the extracted files, including
-hidden paths, with `find . -type f | sort` from inside the root. Source ZIPs
-contain no Git history.
+Use the approved revision's file list, including hidden paths, or list the
+regular files of the verified reference source with `find . -type f | sort`
+from its root. Source ZIPs contain no Git history.
 
-```text
-.github/ISSUE_TEMPLATE/task.md
-.github/pull_request_template.md
-.github/workflows/checks.yml
-.github/workflows/release.yml
-AGENTS.md
-LICENSE
-README.md
-adapters/codex/README.md
-adapters/codex/agents/implementer.toml
-adapters/codex/agents/planner.toml
-adapters/codex/agents/reviewer.toml
-adapters/codex/config.example.toml
-docs/RELEASING.md
-docs/SETUP.md
-docs/workflow.md
-docs/workflow/approvals.md
-docs/workflow/artifacts.md
-docs/workflow/delegation.md
-docs/workflow/implementation.md
-docs/workflow/planning.md
-docs/workflow/publication.md
-docs/workflow/review.md
-docs/workflow/risk.md
-docs/workflow/verification.md
-pyproject.toml
-scripts/__init__.py
-scripts/ci/__init__.py
-scripts/ci/check-static.sh
-scripts/ci/check_shell.py
-scripts/ci/pylint_imports.py
-scripts/init.py
-scripts/package.py
-scripts/verify_release.py
-skills/review-artifact/SKILL.md
-skills/review-artifact/agents/openai.yaml
-skills/review-artifact/assets/review.md
-skills/review-overview/SKILL.md
-skills/review-overview/agents/openai.yaml
-skills/verify-acceptance/SKILL.md
-skills/verify-acceptance/agents/openai.yaml
-templates/dispatch.md
-templates/handoff.md
-templates/review.md
-tests/release/test_init.py
-tests/release/test_package.py
-tests/release/test_release.py
-tests/tooling/test_imports.py
-tests/tooling/test_shell.py
-uv.lock
-```
+After extraction, the kit root contains `AGENTS.md`, `LICENSE`, `README.md`
+and the following directories and contributor files.
+
+- `docs/` contains the workflow index, nine modules under `docs/workflow/`,
+  setup and contributor guidance.
+- `scripts/` contains the adoption and release tools.
+- `templates/` and `.github/` contain templates and contributor CI.
+- `adapters/` and `skills/` contain optional integrations.
+- `tests/`, `pyproject.toml` and `uv.lock` support contributor checks.
 
 ## Default files
 
