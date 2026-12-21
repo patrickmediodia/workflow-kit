@@ -310,6 +310,22 @@ def test_adopted_schema_is_authoritative(
     assert "Rejected worker result" in result.stderr
 
 
+def test_duplicate_schema_required_fields_fail_closed(
+    adoption: pathlib.Path, schema: dict[str, object]
+) -> None:
+    """A duplicated required property makes the schema malformed."""
+    modified = {**schema, "required": ["status", "summary", "summary"]}
+    with pytest.raises(jsonschema.SchemaError):
+        jsonschema.Draft202012Validator.check_schema(modified)
+    (adoption / "schemas/handoff.schema.json").write_text(
+        json.dumps(modified), encoding="utf-8"
+    )
+    result = _run_adopted(adoption)
+    assert result.returncode == 1
+    assert not result.stdout
+    assert "Duplicate schema required values" in result.stderr
+
+
 def test_unsupported_schema_keyword_fails_closed(
     adoption: pathlib.Path, schema: dict[str, object]
 ) -> None:
