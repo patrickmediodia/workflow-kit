@@ -82,6 +82,7 @@ benchmarks/run.py
 docs/RELEASING.md
 docs/SETUP.md
 docs/monitor.md
+examples/offline-exchange.sh
 pyproject.toml
 scripts/__init__.py
 scripts/ci/__init__.py
@@ -173,61 +174,44 @@ manual worker handoffs or keep affected steps pending.
 
 ### Check assignment exchanges offline
 
-Use a disposable work record and inspect a direct exchange and a template-based
-exchange. No monitor installation or state directory is needed. For example,
-define parent `docs`, title "Usage guide", outcome "Readers can run the
-command", completion criterion "Example command succeeds". Record child
-`write` ("Write example") and its dependent child `check` ("Verify example")
-before dispatch and use a fresh worker for each.
+Use a disposable work record and separate workers for a direct exchange and
+a template-based exchange. No monitor installation or state directory is
+needed. An example of a concise direct dispatch is:
 
-Direct dispatch and reply:
+> Create greeting.sh so that bash greeting.sh prints hello. Edit only that
+> file. Return the file and observed command output.
 
-- Dispatch: run `demo`, parent `docs` ("Usage guide", readers can run the
-  command, example command succeeds), task `write` ("Write example", document
-  a working command), assignment `write-1`, revision 1. Owner Writer, role
-  implementer. Inputs: command specification. Dependencies: none. Expected
-  evidence: changed guide and example output. Constraint: edit guide only.
-- Reply: run `demo`, parent `docs` ("Usage guide", readers can run the
-  command, example command succeeds), task `write` ("Write example", document
-  a working command), assignment `write-1`, revision 1. Owner Writer, role
-  implementer. Inputs: command specification. Dependencies: none. Expected
-  evidence: changed guide and example output. Constraint: edit guide only.
-  Completed. Worker settings: Unverified. Results: guide revision abc123,
-  example exits 0. No outstanding work.
+A corresponding reply after performing the work is:
 
-Compare all five identity fields with the work record. Inspect the changed guide
-and command output before accepting the result and unblocking its verification
-task. A revision or exit code in the reply alone is insufficient evidence.
+> Completed. Created greeting.sh to print hello.
+>
+> Evidence: greeting.sh, writer-output.txt (hello, exit 0).
 
-Use the same assignment fields in a template-based exchange using
-[dispatch](../templates/dispatch.md) and [review](../templates/review.md).
+The orchestrator records the parent outcome and criteria, child objectives,
+roles, inputs, dependencies, constraints and expected evidence once. It binds
+each attempt UUID4 to its worker session and stores that association durably.
+For detached manual exchanges, use the UUID in the envelope and verify the
+sender. Independently inspect the actual script and output before accepting the
+result and unblocking its verification task.
 
-| Field | Dispatch | Reply |
-| --- | --- | --- |
-| Run ID | demo | demo |
-| Parent ID and title | docs, Usage guide | docs, Usage guide |
-| Parent outcome | Readers can run the command | Readers can run the command |
-| Parent completion criteria | Example command succeeds | Example command succeeds |
-| Task ID and title | check, Verify example | check, Verify example |
-| Task objective | Independently verify example | Independently verify example |
-| Assignment ID and revision | check-1, 1 | check-1, 1 |
-| Owner | Reviewer | Reviewer |
-| Role | reviewer | reviewer |
-| Inputs | Guide revision abc123, command specification | Guide revision abc123, command specification |
-| Dependencies | write (confirmed met) | write (confirmed met) |
-| Expected evidence | Command output and verdict | Command output and verdict |
-| Constraints | Read-only, independent | Read-only, independent |
+Run the [offline exchange example](../examples/offline-exchange.sh) from the
+kit checkout or extracted archive:
 
-Fill the remaining applicable dispatch and review fields. For live reporting
-disabled, omit the live reporting fields. A fresh worker can use this full
-context after restart.
+```sh
+bash examples/offline-exchange.sh
+```
 
-Change only the reply's parent ID to `other`. Even if the review has an
-approved verdict and valid command output, keep acceptance pending because
-the reply identity differs from the current assignment. If the orchestrator
-needs a retry, record `check-2`, revision 2, under the same parent and task,
-and reject replies for `check-1`. Keep human approvals and recorded
-acceptance separate from worker outcomes.
+The script uses two scripted illustrative workers and a fresh private temporary
+directory. It needs Bash and standard Python, with no monitor or agent host.
+Inspect the retained direct dispatch and reply, filled dispatch and review
+templates, work record, envelope IDs and actual command outputs. It checks
+the two matched exchanges against the durable association in fresh processes,
+checks required facts, reruns the actual greeting command independently,
+rejects unknown, missing and misbound envelopes and a superseded attempt,
+and checks a blocked handoff and rejects an absent blocker. The latest recheck
+and human approval remain pending. Its checks are specific to the example
+messages. The worker contract allows free-form Markdown. Use the same exercise with real, separate workers on your host
+and record the actual session binding, settings evidence and review results.
 
 ## Optional local monitor
 
