@@ -26,11 +26,11 @@ and to offline and live reporting.
 ## Worker settings
 
 Use preferred worker settings when available, otherwise permitted alternatives
-or host defaults. Record actual provider, model and effort from trusted
-metadata. Record Preferred for verified preferred settings, Fallback for a
-verified alternative or Unverified when settings cannot be verified. Settings
-gaps alone neither block work nor require extra verification, approval or
-manual handoff. Respect stronger project and host rules and any one-provider
+or host defaults. The orchestrator verifies actual provider, model and effort
+from trusted metadata. Record Preferred for verified preferred settings,
+Fallback for a verified alternative or Unverified when settings cannot be
+verified. Settings gaps alone neither block work nor require extra verification,
+approval or manual handoff. Respect stronger project and host rules and any one-provider
 council requirement.
 
 ## Coordinate assignments
@@ -53,13 +53,13 @@ revision. Keep identity, settings, eligibility, decisions and acceptance in
 the host's record. Workers need not repeat metadata.
 
 Resolve replies against the current binding. Preserve and validate the raw
-JSON. Derive its human summary with `scripts/workflow_handoff.py` (kit source:
-`src/workflow_monitor/handoff.py`), supplying trusted context and assigned
-review criteria. Keep supporting evidence inspectable. Reject malformed,
-missing, duplicate, unknown or conflicting fields and stale, misbound or
-superseded replies. Keep acceptance pending while identity, required facts or
-current evidence remain unverified. Independently
-inspect evidence against the current work and revision. Recheck identity if
+JSON. Derive its deterministic human summary with `scripts/workflow_handoff.py`
+(kit source: `src/workflow_monitor/handoff.py`), supplying trusted context and
+assigned review criteria. Keep supporting evidence inspectable. Reject malformed
+results, missing required fields, duplicate, unknown or conflicting fields and
+stale, misbound or superseded replies. Keep acceptance pending while identity,
+required facts or current evidence remain unverified. Independently inspect
+evidence against the current work and revision. Recheck identity if
 inspection could outlive the attempt and serialize reassignment with
 acceptance. When all children are done, parent worker progress is complete.
 Acceptance, review, publication and approval have separate gates.

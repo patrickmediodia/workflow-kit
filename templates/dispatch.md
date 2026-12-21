@@ -10,8 +10,8 @@ proposing the plan. See docs/workflow/planning.md#research. -->
 ## Inputs
 
 <!-- Link the plan, requirements, current revision, worktree and evidence.
-For review, supply the criteria, invariants and actual diff. For synthesis,
-supply the independent reports. -->
+For verification and review, supply the criteria, invariants and actual diff.
+For synthesis, supply the independent reports. -->
 
 ## Scope and constraints
 
