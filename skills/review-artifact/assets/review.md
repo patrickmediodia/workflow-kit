@@ -1,29 +1,37 @@
 # Review of {issue or work record ID and title}
 
-**Decision requested** — {action for the designated human and reviewed revision}
+**Decision requested** — {concise action for the designated human and reviewed revision}
 
 ## What needs your attention
 
 {Keep only applicable bullets in this order. Link each to current evidence or
-name its gap. Use “Only the merge decision remains.” only when merge is the
-requested decision, every required check (including applicable publication
-checks), review, criterion and applicable invariant has passed with current
-evidence, and nothing else needs attention.}
+name its gap. Identify every failed or unverified mandatory AC and applicable
+INV by ID, including those requiring human judgment. Use “Only the merge
+decision remains.” only when merge is the requested decision, every required
+check (including applicable publication checks), review, criterion and
+applicable invariant has passed with current evidence, and nothing else needs
+attention.}
 
-- **Blocker** — {unmet requirement, owner and next action}
-- **Decision** — {specific question for the approver, options and trade-offs}
+- **Blocker** — {unmet requirement ID where applicable, owner, remedy and
+  evidence or gap. For human judgment needed to resolve it, give the question,
+  options, trade-offs and consequence here.}
+- **Decision** — {specific question for the approver, options, trade-offs and
+  consequence}
 - **Risk** — {impact, mitigation and verification limits}
 - **Awareness** — {important context requiring no action}
 
-**Review outcome** — {reviewers’ verdicts and any dissent}
+**Review outcome** — {reviewers’ verdicts, with reference to attention items
+for any disagreements}
 
-**Decision readiness** — {ready or pending, with any blockers or evidence gaps}
+**Decision readiness** — {pending if any blocker remains, even with reviewer
+approval; otherwise ready}
 
 **Recommended action** — {wait for blockers to clear or state the next action}
 
 ## Overview
 
-{Briefly explain what changes, who benefits and relevant preserved behavior.}
+{Briefly explain what changes, who benefits and relevant preserved behavior.
+Avoid repeating the summary items.}
 
 ## User stories
 
@@ -58,6 +66,9 @@ sequenceDiagram
 
 ## Acceptance criteria and applicable invariants
 
+{Use the reconciled agreed requirements, including approved amendments. A
+waiver alone does not establish a pass.}
+
 | ID | Expected outcome | Result | Evidence or gap |
 | --- | --- | --- | --- |
 | {AC ID} | {agreed criterion} | {pass, fail or unverified} | {linked current evidence or named gap} |
@@ -67,15 +78,13 @@ sequenceDiagram
 
 ## Required checks and review evidence
 
-{Link the agreed issue or work record, plan, implementation handoff and
-review reports, including required synthesis. List the required checks,
-their results and evidence for the reviewed revision, including applicable
-publication checks. Name missing or unverified evidence.}
-
-## Risks and recommendation
-
-{Describe remaining risks, disagreements, resolutions and verification gaps.
-State the recommendation and any conditions for the human decision.}
+{Link the agreed issue or work record, controlling amendments, plan,
+implementation handoff and review reports, including required synthesis.
+List the required checks, their results and evidence for the reviewed revision,
+including applicable publication checks. Name missing or unverified evidence.
+Distinguish historical results and requests for additional scope from current
+evidence. Retain detailed evidence and dispositions without repeating the
+summary items.}
 
 ## Human decision history
 
