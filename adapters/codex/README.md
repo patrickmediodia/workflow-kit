@@ -16,8 +16,10 @@ Start with one role or select any combination.
 | [reviewer](agents/reviewer.toml) | Independent general review |
 
 1. Follow the kit's [setup instructions](../../docs/SETUP.md) for the core
-   guidance. Obtain the adapter at a chosen source revision in a separate
-   directory. Record its commit SHA and the selected files in your project's
+   guidance, including the [result schema](../../schemas/handoff.schema.json)
+   and [example replies](../../examples/handoffs/) at their original paths
+   in the project root. Obtain the adapter
+   from the same source revision in a separate directory. Record its commit SHA and the selected files in your project's
    work record, together with any local changes you make to them.
 2. Inspect the project's `.codex/config.toml`, project and personal agent
    directories (`.codex/agents/` and `~/.codex/agents/`) and existing dispatch
@@ -48,8 +50,10 @@ and assigns one fresh worker per eligible step. Request a selected role by its
 configured `name`. Record the complete assignment context and bind its UUID4
 to the trusted worker session before dispatch. Give the worker a concise brief
 using the [dispatch template](../../templates/dispatch.md) or equivalent
-instructions, and request the [handoff](../../templates/handoff.md) or
-[review](../../templates/review.md) appropriate to the step. The host retrieves
+instructions, and request one result under the
+[worker result schema](../../schemas/handoff.schema.json). Use the
+[handoff](../../templates/handoff.md) or [review](../../templates/review.md)
+template for guidance and examples. The host retrieves
 assignment context and settings from its record and trusted session metadata.
 For detached manual exchanges, carry the assignment UUID in the envelope and
 verify the sender. Resolve replies to the current attempt, validate the raw

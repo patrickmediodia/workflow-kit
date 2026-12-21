@@ -297,9 +297,10 @@ and replacing the verify assignment with `verify-a2` at assignment revision 2.
 Keep review in the manifest with its existing assignment. The new verify task
 starts planned; its next publisher begins at sequence 1 for `verify-a2`.
 
-For a normal handoff reply, require the saved report identity, revision and
-sequence in addition to the [handoff](../templates/handoff.md) fields. For the
-successful example, check:
+The worker returns a JSON result following the
+[authoritative result schema](../schemas/handoff.schema.json). The host
+verifies the saved report identity, revision and sequence from trusted
+reporting context. For the successful example, check:
 
 ```sh
 uv run --locked --extra ui workflow-monitor-report verify \
