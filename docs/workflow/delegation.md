@@ -12,7 +12,10 @@ designated humans for approval.
 ## Dispatch and handoff
 
 Use concise Markdown. Dispatch with `templates/dispatch.md` or specify the role,
-task, inputs, constraints and completion criteria. Use `templates/handoff.md`
+task, inputs, constraints and completion criteria. In worker role definitions
+and dispatches, explicitly instruct workers to follow their assigned role's
+procedure, naming its path. Continue using the workflow index for shared,
+stage-specific and conditional reading and gates. Use `templates/handoff.md`
 for replies or require status (Completed, Blocked or Needs decision), results,
 current evidence and outstanding items. Include the worker settings outcome
 in every handoff, including reviews.
