@@ -41,7 +41,8 @@ HANDOFF_COLUMN_WIDTH = 14
 PROGRESS_COLUMN_WIDTH = 10
 MIN_FIELD_VALUE_WIDTH = 10
 BULK_REMOVAL_THRESHOLD = 32
-RUNNING_LABEL = "⚙️ running"
+# Use the text-presentation gear for terminals that count VS16 as zero width.
+RUNNING_LABEL = "⚙ running"
 DETAIL_HEADING_STYLE = "bold reverse"
 RUN_COLUMNS = ("Run", "Planned", "Running", "Blocked", "Done", "Total")
 TASK_COLUMNS = ("Task", "Progress", "Owner", "Handoff")

@@ -270,17 +270,6 @@ def _detail_matches(lines: list[str], label: str, value: str) -> bool:
     return False
 
 
-class _ObservationScreen(pyte.Screen):
-    """Keep emoji presentation selectors compatible with pyte's grid."""
-
-    def draw(self, data: str) -> None:
-        """Preserve the extra cell used by Rich's two-cell running gear."""
-        # Pyte stops drawing the rest of a string at VS16. The synthetic
-        # reports use ASCII, and the viewer uses VS16 for the running gear.
-        # Reserve its second cell with a space while retaining the gear.
-        super().draw(data.replace("\ufe0f", " "))
-
-
 class Observation:
     """Continuously drain output and observe the current rendered state."""
 
@@ -289,7 +278,7 @@ class Observation:
         self.headless = headless
         self.control = root.parent
         self.condition = threading.Condition()
-        self.screen = _ObservationScreen(WIDTH, HEIGHT)
+        self.screen = pyte.Screen(WIDTH, HEIGHT)
         self.stream = pyte.ByteStream(self.screen)
         self.snapshot: dict[str, object] = {}
         self.pending = b""
@@ -496,7 +485,7 @@ class Observation:
 
     def _selected_task_matches(self, report: state.Report) -> bool:
         progress = (
-            "⚙  running"
+            "⚙ running"
             if report.progress is state.Progress.RUNNING
             else report.progress
         )
