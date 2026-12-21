@@ -21,6 +21,7 @@ import uuid
 
 import pytest
 
+from workflow_monitor import handoff as handoff_contract
 from workflow_monitor import host
 from workflow_monitor import report as report_module
 from workflow_monitor import state
@@ -333,19 +334,32 @@ def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
                 dataclasses.replace(observation, session_id="detached"),
                 save_record=save,
             )
-        handoff = dataclasses.replace(
+        loose = dataclasses.replace(
             observation,
             event_id="handoff",
             predecessor="start",
             event=state.Event.HANDOFF,
             summary="Finished checks",
             progress=state.Progress.DONE,
-            handoff=state.Handoff.COMPLETED,
+            evidence=("current check output",),
+        )
+        with pytest.raises(state.InvalidRecordError, match="raw worker result"):
+            host.report_event(store, saved, loose, save_record=save)
+        handoff = host.HandoffObservation(
+            "session",
+            "handoff",
+            "start",
+            observation.observed_at,
+            '{"status":"Completed","summary":"Finished checks"}',
         )
         with pytest.raises(state.InvalidRecordError):
             host.report_event(store, saved, handoff, save_record=save)
         handoff = dataclasses.replace(
-            handoff, evidence=("current check output",)
+            handoff,
+            raw_handoff=(
+                '{"status":"Completed","summary":"Finished checks",'
+                '"evidence":["current check output"]}'
+            ),
         )
         done = host.report_event(store, saved, handoff, save_record=save)
         with pytest.raises(state.InvalidRecordError):
@@ -491,17 +505,20 @@ def test_blocked_handoff_and_proxy_resume(tmp_path: pathlib.Path) -> None:
         task.assignment_id,
         1,
     )
-    blocked = host.Observation(
+    details = "- Waiting for input\n- Work is preserved"
+    blocked = host.HandoffObservation(
         "session",
         "blocked",
         None,
         datetime.datetime.now(datetime.UTC),
-        state.Event.HANDOFF,
-        "Missing input",
-        progress=state.Progress.BLOCKED,
-        blockers=("Need a decision",),
-        handoff=state.Handoff.BLOCKED,
-        details="- Waiting for input\n- Work is preserved",
+        json.dumps(
+            {
+                "status": "Blocked",
+                "summary": "Missing input",
+                "blockers": ["Need a decision"],
+                "details": details,
+            }
+        ),
     )
     recorded: list[host.AttemptRecord] = []
     with _server(store):
@@ -516,16 +533,14 @@ def test_blocked_handoff_and_proxy_resume(tmp_path: pathlib.Path) -> None:
             store, record, inspect_evidence=lambda report: bool(report.blockers)
         )
         assert verified.handoff == state.Handoff.BLOCKED
-        assert verified.details == blocked.details
-        resume = dataclasses.replace(
-            blocked,
-            event_id="resume",
-            predecessor="blocked",
-            event=state.Event.RESUME,
-            summary="Input arrived",
-            progress=None,
-            handoff=None,
-            blockers=(),
+        assert details in verified.details
+        resume = host.Observation(
+            "session",
+            "resume",
+            "blocked",
+            datetime.datetime.now(datetime.UTC),
+            state.Event.RESUME,
+            "Input arrived",
         )
         confirmed = host.report_event(
             store, record, resume, save_record=recorded.append
@@ -536,6 +551,304 @@ def test_blocked_handoff_and_proxy_resume(tmp_path: pathlib.Path) -> None:
             host.verify_saved_handoff(
                 store, confirmed, inspect_evidence=lambda _: True
             )
+
+
+@pytest.mark.parametrize(
+    "raw_handoff,review,criteria",
+    (
+        (
+            '{"status":"Completed","summary":"Checked","evidence":["log"]}',
+            False,
+            (),
+        ),
+        (
+            '{"status":"Blocked","summary":"Waiting","blockers":["Input"]}',
+            False,
+            (),
+        ),
+        (
+            (
+                '{"status":"Needs decision","summary":"Choose a path",'
+                '"details":"- Option A\\n- Option B"}'
+            ),
+            False,
+            (),
+        ),
+        (
+            (
+                '{"status":"Completed","summary":"Reviewed",'
+                '"verdict":"approved","criterion_evidence":['
+                '{"id":"AC-1","result":"pass","evidence":"Verified output"}],'
+                '"details":"Review Markdown","findings":"No findings"}'
+            ),
+            True,
+            ("AC-1",),
+        ),
+    ),
+    ids=("completed", "blocked", "decision", "review"),
+)
+def test_raw_handoff_direct_proxy_restart(
+    tmp_path: pathlib.Path,
+    raw_handoff: str,
+    review: bool,
+    criteria: tuple[str, ...],
+) -> None:
+    """One unchanged message produces the same offline and saved projections."""
+    binding = host.Binding(
+        "session",
+        "run1",
+        "parent1",
+        "task1",
+        _ATTEMPT1,
+        1,
+        role="reviewer" if review else "implementer",
+        settings="verified settings",
+        owner="worker",
+        review=review,
+        expected_criteria=criteria,
+    )
+    observation = host.HandoffObservation(
+        "session",
+        "handoff",
+        None,
+        datetime.datetime.now(datetime.UTC),
+        raw_handoff,
+    )
+    expected_result = handoff_contract.parse_result(
+        raw_handoff,
+        review=review,
+        expected_criteria=criteria,
+    )
+    expected_summary = handoff_contract.render_summary(
+        expected_result,
+        context=handoff_contract.HandoffContext(
+            assignment_id=_ATTEMPT1,
+            task_id="task1",
+            role=binding.role,
+            revision="1",
+            settings=binding.settings,
+            parent_id="parent1",
+            run_id="run1",
+            owner=binding.owner,
+        ),
+    )
+    direct = storage.StateStore(tmp_path / "direct")
+    proxy = storage.StateStore(tmp_path / "proxy")
+    work = tmp_path / "work-record.json"
+
+    def save(record: host.AttemptRecord) -> None:
+        work.write_text(json.dumps(host.record_data(record)))
+
+    with _server(direct):
+        writer.publish(direct, _MANIFEST)
+        first = host.report_event(
+            direct,
+            host.AttemptRecord(binding),
+            observation,
+            save_record=save,
+        )
+    assert first.saved is not None
+    assert first.saved.readable_summary == expected_summary
+    assert first.saved.raw_handoff == raw_handoff
+    direct_report = first.saved.report
+    assert direct_report.handoff == expected_result.status
+    assert direct_report.summary == expected_result.summary
+    assert direct_report.blockers == expected_result.blockers
+    assert direct_report.details == handoff_contract.render_details(
+        expected_result
+    )
+    assert set(direct_report.evidence) == {
+        *expected_result.evidence,
+        *(row.evidence for row in expected_result.criterion_evidence),
+    }
+
+    publish = writer.publish
+
+    def lose_ack(
+        destination: storage.StateStore, update: writer.Update
+    ) -> dict[str, object]:
+        publish(destination, update)
+        raise TimeoutError("Lost acknowledgment")
+
+    with _server(proxy):
+        publish(proxy, _MANIFEST)
+        with (
+            mock.patch.object(writer, "publish", lose_ack),
+            pytest.raises(TimeoutError),
+        ):
+            host.report_event(
+                proxy,
+                host.AttemptRecord(binding),
+                observation,
+                save_record=save,
+            )
+        pending = host.parse_record(json.loads(work.read_text()))
+        assert pending.pending == first.saved
+        with pytest.raises(state.InvalidRecordError, match="confirmed"):
+            host.verify_saved_handoff(
+                proxy, pending, inspect_evidence=lambda _: True
+            )
+    with _server(storage.StateStore(proxy.root)):
+        reloaded = host.parse_record(json.loads(work.read_text()))
+        saved = host.report_event(
+            proxy, reloaded, observation, save_record=save
+        )
+        assert saved == first
+        restored = host.parse_record(json.loads(work.read_text()))
+        assert restored == first
+        assert (
+            host.verify_saved_handoff(
+                proxy,
+                restored,
+                inspect_evidence=lambda report: report == direct_report,
+            )
+            == direct_report
+        )
+        assert (
+            host.report_event(proxy, restored, observation, save_record=save)
+            == first
+        )
+        tampered = dataclasses.replace(
+            first.saved, readable_summary="Different facts"
+        )
+        with pytest.raises(state.InvalidRecordError, match="facts mismatch"):
+            host.parse_record(
+                host.record_data(dataclasses.replace(first, saved=tampered))
+            )
+
+
+@pytest.mark.parametrize(
+    "raw_handoff,review,criteria",
+    (
+        ("{", False, ()),
+        ('{"status":"Completed","summary":"Checked"}', False, ()),
+        ('{"status":"Blocked","summary":"Waiting"}', False, ()),
+        ('{"status":"Needs decision","summary":"   "}', False, ()),
+        (
+            (
+                '{"status":"Completed","summary":"Checked","summary":"Twice",'
+                '"evidence":["log"]}'
+            ),
+            False,
+            (),
+        ),
+        (
+            (
+                '{"status":"Completed","summary":"Checked","evidence":["log"],'
+                '"session_id":"worker-context"}'
+            ),
+            False,
+            (),
+        ),
+        (
+            '{"status":"Completed","summary":"Checked","evidence":["log"]}',
+            True,
+            ("AC-1",),
+        ),
+        (
+            (
+                '{"status":"Completed","summary":"Reviewed","verdict":"approved",'
+                '"criterion_evidence":[{"id":"AC-2","result":"pass","evidence":"log"}]}'
+            ),
+            True,
+            ("AC-1",),
+        ),
+    ),
+)
+def test_invalid_raw_handoff_never_persisted(
+    tmp_path: pathlib.Path,
+    raw_handoff: str,
+    review: bool,
+    criteria: tuple[str, ...],
+) -> None:
+    """Malformed or incomplete worker facts cannot become pending intent."""
+    store = storage.StateStore(tmp_path / "root")
+    store.write_manifest(_MANIFEST)
+    binding = host.Binding(
+        "session",
+        "run1",
+        "parent1",
+        "task1",
+        _ATTEMPT1,
+        1,
+        review=review,
+        expected_criteria=criteria,
+    )
+    record = host.AttemptRecord(binding)
+    observation = host.HandoffObservation(
+        "session",
+        "handoff",
+        None,
+        datetime.datetime.now(datetime.UTC),
+        raw_handoff,
+    )
+    saves: list[host.AttemptRecord] = []
+    with pytest.raises(state.InvalidRecordError):
+        host.report_event(store, record, observation, save_record=saves.append)
+    assert saves == []
+    assert store.read_current_report("run1", _ATTEMPT1) is None
+
+
+def test_legacy_host_record_can_resume_without_crediting_handoff(
+    tmp_path: pathlib.Path,
+) -> None:
+    """An earlier handoff stays visible but cannot prove acceptance."""
+    store = storage.StateStore(tmp_path / "root")
+    old_report = _report(_MANIFEST)
+    binding_data = {
+        "session_id": "session",
+        "run_id": "run1",
+        "parent_id": "parent1",
+        "task_id": "task1",
+        "assignment_id": _ATTEMPT1,
+        "revision": 1,
+    }
+    saved_data = {
+        "event_id": "old-handoff",
+        "predecessor": None,
+        "report": state.report_data(old_report),
+    }
+    record = host.parse_record(
+        {
+            "binding": binding_data,
+            "saved": saved_data,
+            "pending": None,
+        }
+    )
+    with pytest.raises(
+        state.InvalidRecordError, match="Unvalidated saved handoff"
+    ):
+        host.parse_record(
+            {
+                "binding": binding_data,
+                "saved": None,
+                "pending": saved_data,
+            }
+        )
+    with _server(store):
+        writer.publish(store, _MANIFEST)
+        writer.publish(store, old_report)
+        with pytest.raises(state.InvalidRecordError):
+            host.verify_saved_handoff(
+                store, record, inspect_evidence=lambda _: True
+            )
+        updated = host.report_event(
+            store,
+            record,
+            host.Observation(
+                "session",
+                "resume",
+                "old-handoff",
+                datetime.datetime.now(datetime.UTC),
+                state.Event.RESUME,
+                "Resume to verify original evidence",
+            ),
+            save_record=lambda _: None,
+        )
+        assert updated.saved is not None
+        assert updated.saved.report.sequence == 2
+        assert updated.saved.report.event is state.Event.RESUME
+        assert updated.saved.raw_handoff is None
 
 
 def _verify_cli(

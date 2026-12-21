@@ -11,6 +11,8 @@ from typing import cast
 import unicodedata
 import uuid
 
+from workflow_monitor import handoff as handoff_contract
+
 STATE_NAME = "state.json"
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 MAX_REPORT_BYTES = 64 * 1024
@@ -43,12 +45,7 @@ class Event(enum.StrEnum):
     EARLY_EXIT = "early-exit"
 
 
-class Handoff(enum.StrEnum):
-    """Existing workflow handoff outcomes."""
-
-    COMPLETED = "Completed"
-    BLOCKED = "Blocked"
-    NEEDS_DECISION = "Needs decision"
+Handoff = handoff_contract.Status
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
