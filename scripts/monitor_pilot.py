@@ -13,6 +13,7 @@ import fcntl
 import json
 import os
 import pathlib
+import sys
 import tempfile
 from typing import cast
 import uuid
@@ -659,4 +660,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:  # noqa: BLE001 - CLI diagnostic boundary.
+        print(
+            f"Pilot action failed: {handoff.safe_diagnostic(error)}",
+            file=sys.stderr,
+        )
+        sys.exit(1)

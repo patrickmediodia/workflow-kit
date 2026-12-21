@@ -146,6 +146,37 @@ def _server(store: storage.StateStore) -> Iterator[None]:
             server.result(timeout=10)
 
 
+def test_rejected_live_reply_diagnostics_escape_worker_control_characters(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Reject malformed worker JSON without emitting terminal controls."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    with _server(store):
+        _ok(root, "publish-manifest")
+        _start(root, "write", "writer-session")
+        before = _snapshot(root, "before.json")
+        reply = root / "invalid.json"
+        reply.write_text(r'{"\u001b\nfield":0,"\u001b\nfield":1}')
+        result = _event(
+            root,
+            "write",
+            "writer-session",
+            "write-result",
+            "write-start",
+            reply,
+        )
+        assert result.returncode == 1
+        assert "Duplicate JSON field" in result.stderr
+        assert "\x1b" not in result.stderr
+        assert result.stderr.count("\n") == 1
+        assert "Traceback" not in result.stderr
+        assert result.stdout == ""
+        _ok(root, "check", "--snapshot", str(before))
+
+
 def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     path = root / "work-record.json"
     original = path.read_bytes()
