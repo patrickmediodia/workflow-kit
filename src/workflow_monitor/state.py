@@ -11,16 +11,9 @@ from typing import cast
 import unicodedata
 import uuid
 
-from workflow_monitor import handoff as handoff_contract
-
 STATE_NAME = "state.json"
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
-# A worker's 64 KiB UTF-8 JSON reply can expand during projection. ASCII JSON
-# escaping costs up to 3 bytes per input byte of text; criterion evidence is
-# copied twice (6x). Indentation after escaped newlines and added variable
-# separators fit in another 1x of input bytes. Fixed metadata and headings
-# need less than 1 KiB, so 8x covers the complete projection.
-MAX_REPORT_BYTES = 8 * handoff_contract.MAX_RESULT_BYTES
+MAX_REPORT_BYTES = 64 * 1024
 MAX_ID_LENGTH = 64
 MAX_NUMBER = 2**63 - 1
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
@@ -50,7 +43,12 @@ class Event(enum.StrEnum):
     EARLY_EXIT = "early-exit"
 
 
-Handoff = handoff_contract.Status
+class Handoff(enum.StrEnum):
+    """Existing workflow handoff outcomes."""
+
+    COMPLETED = "Completed"
+    BLOCKED = "Blocked"
+    NEEDS_DECISION = "Needs decision"
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

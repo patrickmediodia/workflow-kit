@@ -75,8 +75,7 @@ independently of the monitor package.
 ## Resources
 
 - [Project entry](AGENTS.md), [workflow index](docs/workflow.md) and
-  [ticket artifact IDs](docs/workflow.md#ticket-files), and
-  [worker result schema](schemas/handoff.schema.json)
+  [ticket artifact IDs](docs/workflow.md#ticket-files)
 - [Worker dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
   [review](templates/review.md) templates
 - [Optional Codex role adapter](adapters/codex/README.md) and
