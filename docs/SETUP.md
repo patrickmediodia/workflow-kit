@@ -12,7 +12,8 @@
    python3 "/path/to/kit/scripts/init.py" "/path/to/project" --templates --github --apply
    ```
 
-   The default files are AGENTS.md and LICENSE.workflow-kit. Omit either
+   The default files are AGENTS.md, LICENSE.workflow-kit and the standalone
+   scripts/workflow_handoff.py result helper. Omit either
    optional flag to skip those templates. For conflicts or
    unsupported environments, follow [manual adoption](#manual-adoption) using
    standard file tools and ZIP utilities.
@@ -95,6 +96,7 @@ skills/verify-acceptance/SKILL.md
 skills/verify-acceptance/agents/openai.yaml
 src/workflow_monitor/__init__.py
 src/workflow_monitor/__main__.py
+src/workflow_monitor/handoff.py
 src/workflow_monitor/monitor.py
 src/workflow_monitor/py.typed
 src/workflow_monitor/report.py
@@ -104,6 +106,7 @@ src/workflow_monitor/ui.py
 templates/dispatch.md
 templates/handoff.md
 templates/review.md
+tests/release/test_handoff.py
 tests/release/test_init.py
 tests/release/test_package.py
 tests/release/test_release.py
@@ -149,6 +152,8 @@ desired.
 - Copy [LICENSE](../LICENSE) as `LICENSE.workflow-kit` if absent. Preserve
   existing licenses. Merge any missing MIT copyright and permission notice
   into an existing `LICENSE.workflow-kit`.
+- Copy [the standalone result helper](../src/workflow_monitor/handoff.py)
+  as `scripts/workflow_handoff.py`. It requires only standard Python.
 - Optionally add [dispatch](../templates/dispatch.md),
   [handoff](../templates/handoff.md) and [review](../templates/review.md)
   at their original paths (`--templates`).
@@ -179,13 +184,30 @@ a template-based exchange. No monitor installation or state directory is
 needed. An example of a concise direct dispatch is:
 
 > Create greeting.sh so that bash greeting.sh prints hello. Edit only that
-> file. Return the file and observed command output.
+> file. Return one JSON object with status, summary and evidence of the
+> observed command output.
 
-A corresponding reply after performing the work is:
+A corresponding raw reply after performing the work is:
 
-> Completed. Created greeting.sh to print hello.
->
-> Evidence: greeting.sh, writer-output.txt (hello, exit 0).
+```json
+{"status":"Completed","summary":"Created greeting.sh to print hello.",
+ "evidence":["greeting.sh","writer-output.txt"]}
+```
+
+For any handoff, resolve the current assignment against the trusted session
+or envelope first. Use the same standalone helper as the live host to validate
+the raw result and generate the human-readable summary. For example, from
+an adopted project:
+
+```sh
+python3 scripts/workflow_handoff.py reply.json --assignment-id "$assignment_id" \
+  --task-id write --role implementer --revision "$revision" --settings Unverified
+```
+
+For a review pass `--review` and `--criterion` for each assigned criterion.
+Supply context flags from the host's trusted work record. The helper validates
+and renders the result. The host retains the original result, checks correlation
+and independently inspects the evidence before acceptance.
 
 The orchestrator records the parent outcome and criteria, child objectives,
 roles, inputs, dependencies, constraints and expected evidence once. It binds
@@ -209,8 +231,8 @@ the two matched exchanges against the durable association in fresh processes,
 checks required facts, reruns the actual greeting command independently,
 rejects unknown, missing and misbound envelopes and a superseded attempt,
 and checks a blocked handoff and rejects an absent blocker. The latest recheck
-and human approval remain pending. Its checks are specific to the example
-messages. The worker contract allows free-form Markdown. Use the same exercise with real, separate workers on your host
+and human approval remain pending. It uses the shared parser and renderer, and rejects malformed JSON, duplicate
+fields and missing required facts. Use the same exercise with real, separate workers on your host
 and record the actual session binding, settings evidence and review results.
 
 ## Optional local monitor

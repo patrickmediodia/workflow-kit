@@ -12,6 +12,7 @@ import sys
 BASE_FILES = (
     ("AGENTS.md", "AGENTS.md"),
     ("LICENSE", "LICENSE.workflow-kit"),
+    ("src/workflow_monitor/handoff.py", "scripts/workflow_handoff.py"),
 )
 WORKER_TEMPLATES = (
     "templates/dispatch.md",
