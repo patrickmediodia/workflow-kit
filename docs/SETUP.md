@@ -83,8 +83,29 @@ benchmarks/run.py
 docs/RELEASING.md
 docs/SETUP.md
 docs/monitor.md
+examples/check_reply.py
+examples/handoffs/blocked-review.json
+examples/handoffs/blocked.json
+examples/handoffs/completed.json
+examples/handoffs/needs-decision.json
+examples/handoffs/review.json
+examples/monitor-fixtures/duplicate-fields.json
+examples/monitor-fixtures/manifest.json
+examples/monitor-fixtures/missing-blockers.json
+examples/monitor-fixtures/missing-evidence.json
+examples/monitor-fixtures/missing-summary.json
+examples/monitor-fixtures/multiple-objects.json
+examples/monitor-fixtures/report.json
+examples/monitor-fixtures/review-approved.json
+examples/monitor-fixtures/review-changes-requested.json
+examples/monitor-fixtures/review-missing-criterion.json
+examples/monitor-fixtures/review-missing-verdict.json
+examples/monitor-fixtures/review-wrong-criterion.json
+examples/monitor-fixtures/review-wrong-evidence.json
+examples/monitor-fixtures/start.json
+examples/monitor-fixtures/write-completed.json
 examples/monitor-pilot.md
-examples/offline-exchange.sh
+examples/offline_exchange.py
 pyproject.toml
 scripts/__init__.py
 scripts/ci/__init__.py
@@ -165,7 +186,8 @@ desired.
   as `scripts/workflow_handoff.py`. It requires only standard Python.
 - Optionally add [dispatch](../templates/dispatch.md),
   [handoff](../templates/handoff.md) and [review](../templates/review.md)
-  at their original paths (`--templates`).
+  at their original paths, together with the
+  [sample JSON replies](../examples/handoffs/) (`--templates`).
 - Optionally add the GitHub [issue](../.github/ISSUE_TEMPLATE/task.md) and
   [pull request](../.github/pull_request_template.md) templates to the
   project's default branch (`--github`). Use your own project's workflows
@@ -196,54 +218,44 @@ needed. An example of a concise direct dispatch is:
 > file. Return one JSON object with status, summary and evidence of the
 > observed command output.
 
-A corresponding raw reply after performing the work is:
+See the corresponding [Completed reply](../examples/handoffs/completed.json),
+[Blocked reply](../examples/handoffs/blocked.json) and
+[Needs decision reply](../examples/handoffs/needs-decision.json). Templates
+link to the same samples, which `--templates` also adopts into the project.
 
-```json
-{"status":"Completed","summary":"Created greeting.sh to print hello.",
- "evidence":["greeting.sh","writer-output.txt"]}
-```
-
-For any handoff, resolve the current assignment against the trusted session
-or envelope first. Use the same standalone helper as the live host to validate
-the raw result and generate the human-readable summary. For example, from
-an adopted project:
+The host records the assignment UUID4, worker session and sender before
+dispatch. It resolves the assignment against the trusted session or envelope
+before validating the worker's reply. For example, from an adopted project
+with templates, the following command renders the completed sample using fixed
+example assignment context:
 
 ```sh
-python3 scripts/workflow_handoff.py reply.json --assignment-id "$assignment_id" \
-  --task-id write --role implementer --revision "$revision" --settings Unverified
+python3 scripts/workflow_handoff.py examples/handoffs/completed.json \
+  --assignment-id 8383b201-26be-4c91-8ba6-c824c0f39a90 \
+  --task-id write --role implementer --revision 1 --settings Unverified
 ```
 
-For a review pass `--review` and `--criterion` for each assigned criterion.
-Supply context flags from the host's trusted work record. The helper validates
-and renders the result. The host retains the original result, checks correlation
-and independently inspects the evidence before acceptance.
+For real replies, supply the actual trusted context. For reviews, also pass
+`--review` and `--criterion` for each assigned criterion. The host retains
+raw replies and independently inspects current evidence before accepting work.
 
-The orchestrator records the parent outcome and criteria, child objectives,
-roles, inputs, dependencies, constraints and expected evidence once. It binds
-each attempt UUID4 to its worker session and stores that association durably.
-For detached manual exchanges, use the UUID in the envelope and verify the
-sender. Independently inspect the actual script and output before accepting the
-result and unblocking its verification task.
-
-Run the [offline exchange example](../examples/offline-exchange.sh) from the
+Run the [Python exchange example](../examples/offline_exchange.py) from the
 kit checkout or extracted archive:
 
 ```sh
-bash examples/offline-exchange.sh
+python3 examples/offline_exchange.py
 ```
 
-The script uses two scripted illustrative workers and a fresh private temporary
-directory. It needs Bash and standard Python, with no monitor or agent host.
-Inspect the retained direct dispatch and reply, filled dispatch and review
-templates, work record, envelope IDs and actual command outputs. It checks
-the two matched exchanges against the durable association in fresh processes,
-checks required facts, reruns the actual greeting command independently,
-rejects unknown, missing and misbound envelopes and a superseded attempt,
-and checks a blocked handoff and rejects an absent blocker. The latest recheck
-and human approval remain pending. It uses the shared parser and renderer,
-and rejects malformed JSON, duplicate fields and missing required facts. Use
-the same exercise with real, separate workers on your host and record the
-actual session binding, settings evidence and review results.
+The example needs Bash and standard Python, with no monitor or agent host.
+Inspect the retained private temporary directory for the work record, messages,
+manual envelopes, results from the supplied JSON samples and actual command
+outputs. The example invokes [check_reply.py](../examples/check_reply.py) in
+fresh processes to check the envelopes, validate replies with the shared helper
+and inspect completion evidence. It also exercises alternative valid replies,
+malformed results, missing or misbound envelopes and reassignment with a blocked
+review. The latest recheck and human approval remain pending. Use the same
+exercise with real separate workers and record their actual session bindings,
+settings evidence and review results.
 
 ## Optional local monitor
 

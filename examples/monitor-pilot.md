@@ -39,7 +39,7 @@ file bytes and record the technical decisions and pending human approval in
 the work record. Reopen the record in a fresh host session and confirm the
 association, evidence and verdict. Test wrong sender or attempt envelopes,
 superseded attempts, malformed JSON and absent summary, evidence or blockers.
-For an offline scripted illustration, run `bash examples/offline-exchange.sh`.
+For an offline scripted illustration, run `python3 examples/offline_exchange.py`.
 Scripted examples do not substitute for real worker evidence.
 
 ## Live exercise

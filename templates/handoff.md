@@ -4,13 +4,11 @@ Return one JSON object as the final reply. Use the same format in direct
 replies and template exchanges. Do not wrap it in a Markdown code fence
 or repeat its contents as prose. The host validates it and renders the summary.
 
-```json
-{
-  "status": "Completed",
-  "summary": "Describe the actual outcome.",
-  "evidence": ["Link or identify a current result or artifact."]
-}
-```
+Examples of raw final replies:
+
+- [Completed](../examples/handoffs/completed.json)
+- [Blocked](../examples/handoffs/blocked.json)
+- [Needs decision](../examples/handoffs/needs-decision.json)
 
 Choose one status: Completed, Blocked or Needs decision. Include a meaningful
 summary. Completed requires current evidence. Blocked requires a nonempty
