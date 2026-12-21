@@ -51,7 +51,8 @@ and evidence using the [pull request template](.github/pull_request_template.md)
 
 ## Resources
 
-- [Workflow rules](AGENTS.md)
+- [Workflow rules](AGENTS.md) and
+  [ticket artifact IDs](docs/workflow.md#ticket-files)
 - [Worker dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
   [review](templates/review.md) templates
 - [Optional Codex role adapter](adapters/codex/README.md) and

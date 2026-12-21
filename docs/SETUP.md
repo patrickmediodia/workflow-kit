@@ -77,6 +77,7 @@ adapters/codex/agents/reviewer.toml
 adapters/codex/config.example.toml
 docs/RELEASING.md
 docs/SETUP.md
+docs/workflow.md
 pyproject.toml
 scripts/__init__.py
 scripts/ci/__init__.py
