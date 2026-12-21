@@ -16,8 +16,8 @@ For synthesis, supply the independent reports. -->
 ## Scope and constraints
 
 <!-- Name required reading from docs/workflow.md, applicable project rules,
-scope boundaries and approved decisions. Include applicable approval records
-for publication. -->
+risk requirements, scope boundaries and approved decisions. Include applicable
+approval records for publication. -->
 
 ## Criteria and expected evidence
 
