@@ -1,9 +1,8 @@
 # Review
 
-- Reviewer / role:
+- Reviewer:
 - Worker settings: Preferred / Fallback / Unverified
 - Reviewed revision (commit SHA where applicable):
-- Inputs (requirements, diff, verification evidence):
 - Risk and rationale (including changes):
 - Verdict: approved / changes requested / blocked / pending
 
@@ -18,6 +17,27 @@ or changes requested while its required evidence or blocking findings remain
 unresolved. Final human approval of the current reviewed revision remains a
 separate decision. -->
 
+## Assignment context
+
+- Run ID:
+- Parent ID and title:
+- Parent outcome:
+- Parent completion criteria:
+- Task ID and title:
+- Task objective:
+- Assignment ID and revision:
+- Owner:
+- Role:
+- Inputs and links (requirements, diff, verification evidence):
+- Dependencies:
+- Expected evidence:
+- Constraints:
+
+<!-- Preserve the assigned context in replies with or without live reporting.
+The orchestrator compares each identity field to the current work record and
+keeps acceptance pending on missing, mismatched or superseded context or
+evidence. -->
+
 ## Evidence
 
 <!-- Cover every AC and applicable INV by ID. Cite current evidence and its
@@ -31,6 +51,14 @@ remain broken. -->
 | --- | --- | --- |
 | AC-1 | | |
 | INV-1 | | |
+
+## Live reporting (when adopted after combined cutover)
+
+- Latest handoff report identity (all five fields):
+- Saved sequence and save result:
+
+<!-- Publish the handoff report or send it to the host proxy before replying.
+Report failed or pending saves and early exits explicitly. -->
 
 ## Findings
 

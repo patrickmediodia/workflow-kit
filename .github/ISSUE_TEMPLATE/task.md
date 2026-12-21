@@ -28,7 +28,9 @@ linked from the work record. Missing or stale evidence is unverified. -->
 - In scope / out of scope:
 - Impact, affected consumers, compatibility and reversibility:
 - Risk and rationale (highest applicable level in AGENTS.md):
-- Implementation steps:
+- Deliverables and child tasks (define each parent ID, title, outcome and
+  completion criteria before child IDs, titles, objectives, roles, inputs,
+  dependencies and expected evidence):
 - Planned checks (successful behavior, relevant failures and regressions):
 - Required review (based on risk in AGENTS.md):
 - Migration and rollback assessment (when required):
@@ -51,6 +53,10 @@ Revisit the initial approval gate for material changes beyond the approved
 mandate. Record material decisions, deviations and other required approvals. -->
 
 ## Work evidence
+
+<!-- Track the run ID and current assignment (parent ID, task ID, assignment ID,
+assignment revision and owner) of each child here or in issue comments.
+Record changes of attempt, prerequisite status, handoffs and acceptance. -->
 
 <!-- Record research findings, rationale, audits, verification outcomes and
 review summaries here or in issue comments, with the reviewed commit SHA and

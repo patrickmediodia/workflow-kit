@@ -11,11 +11,11 @@ checks gates and presents decisions to designated humans for approval. If
 sub-agents are unavailable, arrange manual separate-worker handoffs or keep the
 step pending.
 
-Use concise Markdown. Dispatch with `templates/dispatch.md` or specify the role,
-task, inputs, constraints and completion criteria. Use `templates/handoff.md`
-for replies or require status (Completed, Blocked or Needs decision), results,
-current evidence and outstanding items. Include the worker settings outcome
-in every handoff, including reviews.
+Use concise Markdown. Use `templates/dispatch.md`, `templates/handoff.md` and
+`templates/review.md` or equivalent direct exchanges. Include the assignment
+context below in every dispatch and reply, with the worker settings outcome,
+status (Completed, Blocked or Needs decision), results, current evidence and
+outstanding items in handoffs.
 
 Treat preferred worker models and reasoning efforts as best-effort. If a
 preference is unavailable, use an available, permitted assignment. Where no
@@ -28,28 +28,65 @@ manual handoff or human approval and does not block work. Follow host and
 managed restrictions, project rules and applicable one-provider review council
 requirements.
 
+## Coordinate assignments
+
+In the issue or existing work record, first define each deliverable (parent)
+with a stable ID, title, outcome and completion criteria. Then define its
+child tasks, each with a run-wide stable task ID, title, objective, role,
+inputs, dependencies and expected evidence. Include planning, verification,
+reviews, fixes, rechecks and publication. Assign each child to exactly one
+parent. Only the orchestrator defines membership and assigns work. Keep one
+current attempt per child with an owner, unique assignment ID and assignment
+revision. Dispatch a child only when its prerequisites are met. On retry or
+owner change retire the prior attempt, use a fresh assignment ID and increase
+the assignment revision. Regroup established tasks only in a fresh run after
+reconciling outstanding work. Keep eligibility, decisions and acceptance in
+the work record.
+
+Always give workers the run ID, parent ID, task ID, assignment ID and
+assignment revision, even without live reporting. Include the parent title,
+outcome and criteria, child title and objective, role, owner, inputs,
+dependencies, expected evidence and applicable constraints. Require replies,
+including reviews and handoffs, to preserve that context. Compare every
+identity field with the current assignment in the work record before using
+its evidence. Independently inspect evidence against the current revision
+and keep acceptance pending for missing, mismatched or superseded context
+or evidence. Recheck current identity before accepting evidence if inspection
+could outlive the attempt. Serialize acceptance and reassignment in the work
+record. All children done means parent worker progress is complete.
+Acceptance, review verdicts, publication and human approvals are separate
+decisions.
+
 ## Live reporting
+
+This assignment guidance awaits the combined monitor cutover. Use it offline
+until matching reporting tools and guide are available in the approved revision.
 
 When adopting local reporting, follow `docs/monitor.md` in the approved
 Workflow Kit checkout or verified extracted archive. Record the guide location
 for the adopting project and give it to reporters. The orchestrator publishes
-the run manifest with every planned task and current assignment before dispatch.
-Keep existing tasks in manifest updates and use a fresh assignment ID and
-increased revision for retries. Only the orchestrator assigns work.
+and verifies the run manifest as the ordered projection of every planned
+parent, child and current assignment before dispatch. Keep existing IDs,
+titles and membership in manifest updates. Publish and verify the projection
+again when adding tasks or changing assignments. Keep dispatch pending if
+publication fails and inspect durable state before retry.
 
 For both direct dispatch and `templates/dispatch.md`, give the worker the state
-root, run ID, task ID, assignment ID, assignment revision and saved sequence.
+root and saved sequence (0 for a new attempt) in addition to the assignment
+context. First publication of a new attempt uses sequence 1.
 Require durable start, progress, block, resume, handoff and early-exit reports as
 applicable, with complete current evidence, next steps, blockers and handoff.
 Report even when the viewer is closed. Use a host proxy for workers that cannot
 write to the state root. Coordinate one writer per attempt and require the worker
 or proxy to confirm each save, reporting failures in the handoff.
 
-Require the matching report identity and sequence in the handoff. Verify that
-report and independently inspect its evidence against the current work and
-revision. Keep acceptance pending for missing, invalid, superseded or mismatched
-reports, failed saves or unavailable evidence. A progress state, elapsed time or
-handoff outcome cannot authorize acceptance, review, publication or approval.
+Require the matching full report identity and sequence in the handoff. Verify
+that report and independently inspect its evidence against the current work
+and revision. Recheck identity and sequence before accepting evidence if
+inspection could outlive the current snapshot or attempt. Keep acceptance
+pending for missing, invalid, superseded or mismatched reports, failed saves
+or unavailable evidence. A progress state, elapsed time or handoff outcome
+cannot authorize acceptance, review, publication or approval.
 
 ## Python coding conventions
 

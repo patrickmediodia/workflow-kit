@@ -10,6 +10,27 @@ Choose one settings label based on available evidence: Preferred for a verified
 preferred assignment, Fallback for a verified alternative or Unverified when
 actual settings cannot be verified. No additional settings report is required. -->
 
+## Assignment context
+
+- Run ID:
+- Parent ID and title:
+- Parent outcome:
+- Parent completion criteria:
+- Task ID and title:
+- Task objective:
+- Assignment ID and revision:
+- Owner:
+- Role:
+- Inputs and links:
+- Dependencies:
+- Expected evidence:
+- Constraints:
+
+<!-- Preserve the assigned context in replies with or without live reporting.
+The orchestrator compares each identity field to the current work record and
+keeps acceptance pending on missing, mismatched or superseded context or
+evidence. -->
+
 ## Summary
 
 <!-- Describe work performed, changes and deviations. Link material decisions
@@ -29,10 +50,10 @@ Include research findings, rationale and audit results as applicable for the
 issue or existing work record. For publication, link the confirmed result and
 applicable approval record. Flag missing or stale evidence as unverified. -->
 
-## Live reporting (when adopted)
+## Live reporting (when adopted after combined cutover)
 
-- Run ID, task ID, assignment ID and assignment revision:
-- Latest handoff report sequence and save result:
+- Latest handoff report identity (all five fields):
+- Saved sequence and save result:
 
 <!-- Publish the handoff report before replying or provide its payload to the
 host proxy. Report failed or pending saves and early exits explicitly. The

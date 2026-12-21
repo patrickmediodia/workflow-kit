@@ -43,11 +43,16 @@ Start with one role or select any combination.
 
 ## Dispatch
 
-The orchestrator assigns one fresh worker per workflow step. Request a selected
-role by its configured `name`, supply the task and constraints using the
+The orchestrator defines parent deliverables and child tasks in the work record
+and assigns one fresh worker per eligible step. Request a selected role by its
+configured `name`. Supply the full assignment context using the
 [dispatch template](../../templates/dispatch.md) or equivalent instructions,
 and request the [handoff](../../templates/handoff.md) or
-[review](../../templates/review.md) appropriate to the step. Include the shared
+[review](../../templates/review.md) appropriate to the step. Include and require
+the run ID, parent ID, task ID, assignment ID and assignment revision in all
+exchanges, along with the parent outcome and criteria and full child task
+context. This applies even without live reporting. Check the reply against the
+current assignment and inspect its evidence before acceptance. Include the shared
 planning research instructions in every planning dispatch, even when separate
 research is available. Scale research to the task. A separate researcher is
 optional.

@@ -171,6 +171,64 @@ checks in your issue or existing work record. Review with your team and
 commit through your established process. Without sub-agents, arrange separate
 manual worker handoffs or keep affected steps pending.
 
+### Check assignment exchanges offline
+
+Use a disposable work record and inspect a direct exchange and a template-based
+exchange. No monitor installation or state directory is needed. For example,
+define parent `docs`, title "Usage guide", outcome "Readers can run the
+command", completion criterion "Example command succeeds". Record child
+`write` ("Write example") and its dependent child `check` ("Verify example")
+before dispatch and use a fresh worker for each.
+
+Direct dispatch and reply:
+
+- Dispatch: run `demo`, parent `docs` ("Usage guide", readers can run the
+  command, example command succeeds), task `write` ("Write example", document
+  a working command), assignment `write-1`, revision 1. Owner Writer, role
+  implementer. Inputs: command specification. Dependencies: none. Expected
+  evidence: changed guide and example output. Constraint: edit guide only.
+- Reply: run `demo`, parent `docs` ("Usage guide", readers can run the
+  command, example command succeeds), task `write` ("Write example", document
+  a working command), assignment `write-1`, revision 1. Owner Writer, role
+  implementer. Inputs: command specification. Dependencies: none. Expected
+  evidence: changed guide and example output. Constraint: edit guide only.
+  Completed. Worker settings: Unverified. Results: guide revision abc123,
+  example exits 0. No outstanding work.
+
+Compare all five identity fields with the work record. Inspect the changed guide
+and command output before accepting the result and unblocking its verification
+task. A revision or exit code in the reply alone is insufficient evidence.
+
+Use the same assignment fields in a template-based exchange using
+[dispatch](../templates/dispatch.md) and [review](../templates/review.md).
+
+| Field | Dispatch | Reply |
+| --- | --- | --- |
+| Run ID | demo | demo |
+| Parent ID and title | docs, Usage guide | docs, Usage guide |
+| Parent outcome | Readers can run the command | Readers can run the command |
+| Parent completion criteria | Example command succeeds | Example command succeeds |
+| Task ID and title | check, Verify example | check, Verify example |
+| Task objective | Independently verify example | Independently verify example |
+| Assignment ID and revision | check-1, 1 | check-1, 1 |
+| Owner | Reviewer | Reviewer |
+| Role | reviewer | reviewer |
+| Inputs | Guide revision abc123, command specification | Guide revision abc123, command specification |
+| Dependencies | write (confirmed met) | write (confirmed met) |
+| Expected evidence | Command output and verdict | Command output and verdict |
+| Constraints | Read-only, independent | Read-only, independent |
+
+Fill the remaining applicable dispatch and review fields. For live reporting
+disabled, omit the live reporting fields. A fresh worker can use this full
+context after restart.
+
+Change only the reply's parent ID to `other`. Even if the review has an
+approved verdict and valid command output, keep acceptance pending because
+the reply identity differs from the current assignment. If the orchestrator
+needs a retry, record `check-2`, revision 2, under the same parent and task,
+and reject replies for `check-1`. Keep human approvals and recorded
+acceptance separate from worker outcomes.
+
 ## Optional local monitor
 
 To adopt live reporting and the read-only terminal viewer on Linux, use a
