@@ -1,0 +1,12 @@
+{
+  "status": "Completed",
+  "summary": "Review wrong criterion",
+  "verdict": "approved",
+  "criterion_evidence": [
+    {
+      "id": "AC-2",
+      "result": "pass",
+      "evidence": "project/greeting.txt"
+    }
+  ]
+}

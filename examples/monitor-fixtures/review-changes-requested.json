@@ -1,0 +1,12 @@
+{
+  "status": "Completed",
+  "summary": "Requested changes after inspection.",
+  "verdict": "changes requested",
+  "criterion_evidence": [
+    {
+      "id": "AC-1",
+      "result": "fail",
+      "evidence": "project/greeting.txt"
+    }
+  ]
+}

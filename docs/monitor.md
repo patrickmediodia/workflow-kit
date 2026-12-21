@@ -130,32 +130,7 @@ including `schema_version`, are rejected.
 
 ### Manifest
 
-```json
-{
-  "run_id": "issue-12",
-  "revision": 1,
-  "parents": [
-    {
-      "parent_id": "validation",
-      "title": "Validate CLI format",
-      "tasks": [
-        {"task_id": "verify", "title": "Verify format",
-         "assignment_id": "e36ab156-8b51-477e-9b9a-4da42ad08f10",
-         "revision": 1, "owner": "verifier"}
-      ]
-    },
-    {
-      "parent_id": "assessment",
-      "title": "Assess the change",
-      "tasks": [
-        {"task_id": "review", "title": "Review comparison",
-         "assignment_id": "c5b23090-12fd-40cd-a902-ff2dfa6275d6",
-         "revision": 1, "owner": "reviewer"}
-      ]
-    }
-  ]
-}
-```
+[manifest.json](../examples/monitor-fixtures/manifest.json)
 
 The orchestrator projects the full ordered hierarchy from the work record and
 publishes it before dispatch. All manifest fields are required. Each run has
@@ -171,32 +146,17 @@ and issuing a fresh UUID4. Superseded assignment IDs are durably retired even
 when no report was submitted. Current tasks retain unrelated progress. A retry
 starts at sequence 1. Regroup work only in a fresh run after reconciling it.
 
-Run `workflow-monitor-report manifest FILE`, using a separate input file, and
-compare its successful confirmation against the full planned projection and the
-current saved manifest before dispatch.
+Publish the full projection and verify the confirmation and current image
+against the work record before dispatch. The pilot host automates these checks
+with `publish-manifest` and `check`. Integrating hosts can use the same
+comparison with `writer.publish` and `StateStore.read_manifest`. The lower-level
+CLI accepts the separate manifest input fixture above.
 
 ### Report
 
 A host-normalized report for the verify task could be:
 
-```json
-{
-  "run_id": "issue-12",
-  "parent_id": "validation",
-  "task_id": "verify",
-  "assignment_id": "e36ab156-8b51-477e-9b9a-4da42ad08f10",
-  "revision": 1,
-  "sequence": 1,
-  "progress": "running",
-  "event": "start",
-  "updated_at": "2026-12-20T12:00:00+00:00",
-  "summary": "Started comparing supported CLI formats",
-  "evidence": [],
-  "blockers": [],
-  "details": "",
-  "handoff": null
-}
-```
+[report.json](../examples/monitor-fixtures/report.json)
 
 The report's five identity fields match the current run, parent, task,
 assignment UUID and assignment revision. The manifest revision tracks the
@@ -277,8 +237,11 @@ image, superseded attempt or failed evidence check leaves acceptance pending.
 Follow the [minimal exchange and pilot walkthrough](../examples/monitor-pilot.md)
 using a fresh private directory and the matching checkout or archive. The
 reference host demonstrates the durable callback and derives a report and
-readable summary directly from each actual single JSON reply, with an independent evidence inspection for the example
-criterion. It can be driven by the orchestrator of any host. Use fresh worker
+readable summary directly from each actual single JSON reply. Its `inspect`
+command checks the exact saved handoff against the real example evidence.
+Its `check` command compares the planned projection and all confirmed reports
+with the validated run image and an optional saved headless snapshot. Use
+`--settled` to recheck both completed handoffs and their evidence. It can be driven by the orchestrator of any host. Use fresh worker
 sessions and record real observations. The viewer can remain closed throughout.
 
 ## Recovery and rollback

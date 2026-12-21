@@ -62,10 +62,12 @@ second shell with `pilot` set to the same absolute path, run:
 export WORKFLOW_MONITOR_ROOT="$pilot/state"
 host_pilot() { uv run --locked python scripts/monitor_pilot.py "$pilot" "$@"; }
 host_pilot publish-manifest
-uv run --locked workflow-monitor --once
+uv run --locked workflow-monitor --once > "$pilot/planned.json"
+host_pilot check --snapshot "$pilot/planned.json"
 ```
 
-Check both parents and planned children against `work-record.json`. Keep the
+The host checks the full planned projection, saved run image and headless
+snapshot against the work record and fails on any mismatch. Keep the
 viewer closed until the settled-state comparison. The task briefs correspond
 to the following plan:
 
@@ -86,9 +88,7 @@ Use the relevant absolute project path in the brief. Require one raw JSON
 object as the final reply, using the [handoff contract](../templates/handoff.md).
 For example, a completed writer reply has this shape:
 
-```json
-{"status":"Completed","summary":"Created the greeting with the expected content","evidence":["project/greeting.txt"]}
-```
+[write-completed.json](monitor-fixtures/write-completed.json)
 
 A blocked reply requires a summary and blockers. Free-form Markdown may be
 included in optional fields such as `details` or `findings`. The worker does
@@ -112,13 +112,14 @@ readable summary. The following calls illustrate the actual captured values:
 host_pilot event write "$writer_session" start "$start_id" "$start_time" "$pilot/start.json"
 host_pilot event write "$writer_session" progress "$update_id" "$update_time" "$pilot/update.json" --predecessor "$start_id"
 host_pilot event write "$writer_session" handoff "$result_id" "$result_time" "$pilot/write-reply.json" --predecessor "$update_id" > "$pilot/write-confirmation.json"
-host_pilot inspect write
+host_pilot inspect write --reply "$pilot/write-reply.json"
 ```
 
 Use the actual predecessor of each event. Questions and discoveries should be
 ordinary session messages; normalize a meaningful progress update when one
 occurs. `inspect` compares the current saved handoff with its exact binding,
-checks the parsed evidence and actual file bytes, then persists evidence
+checks the retained original reply when `--reply` is supplied, checks the
+parsed evidence and actual file bytes, then persists evidence
 verification under the same host record lock. The host still decides acceptance
 and keeps human approval pending. Retain failed output and inspect the work
 record if an invocation fails. Every invocation reloads the record, including
@@ -127,19 +128,12 @@ the exact prepared request, original handoff JSON and generated readable summary
 After independent inspection, bind a fresh read-only reviewer before sending a
 filled copy of [dispatch.md](../templates/dispatch.md), supplying the current
 file and AC-1. Require the [review contract](../templates/review.md), including
-an actual verdict and evidence for AC-1 in the one JSON reply. A completed
+an actual verdict and evidence for AC-1 in the one JSON reply. For this
+pilot, its AC-1 evidence must reference `project/greeting.txt` exactly. Include
+the observed bytes in the summary. A completed
 review can have this shape if supported by independently observed evidence:
 
-```json
-{
-  "status": "Completed",
-  "summary": "Inspected the greeting bytes independently.",
-  "verdict": "approved",
-  "criterion_evidence": [
-    {"id": "AC-1", "result": "pass", "evidence": "project/greeting.txt is exactly hello followed by LF."}
-  ]
-}
-```
+[review-approved.json](monitor-fixtures/review-approved.json)
 
 The criterion row is sufficient completion evidence. Do not duplicate it in
 `details` or a second evidence field. Bind the reviewer before delivering its dispatch:
@@ -154,12 +148,13 @@ review observation metadata:
 ```sh
 host_pilot event review "$review_session" start "$review_start_id" "$review_start_time" "$pilot/review-start.json"
 host_pilot event review "$review_session" handoff "$review_result_id" "$review_result_time" "$pilot/review-reply.json" --predecessor "$review_start_id" > "$pilot/review-confirmation.json"
-host_pilot inspect review
+host_pilot inspect review --reply "$pilot/review-reply.json"
 ```
 
 Adjust the predecessor to the actual last review event. To exercise blocking,
 temporarily move `project/greeting.txt` within the private pilot root after
-independently inspecting the writer's evidence and before review dispatch.
+binding the reviewer, before delivering its brief. Binding checks the writer's
+confirmed report and rechecks the exact file bytes.
 Record the move. Let the reviewer discover the actual missing file and report
 the blocker, with an unverified AC-1 row if it returns a blocked handoff.
 Restore the exact original file, record the restoration and observe actual
@@ -177,19 +172,23 @@ Retain all output and the actual event envelope for each check.
 - Feed an otherwise valid handoff from a mismatched session, a missing summary,
   a completed result with missing evidence, duplicate JSON fields, multiple
   JSON objects and a blocked result without blockers. For review, omit the
-  verdict or AC-1 row in a negative fixture. Require nonzero results and
-  unchanged current counts. Use the same expected predecessor and separate
-  files clearly identified as negative fixtures.
+  verdict or AC-1 row in a negative fixture. Use the separate
+  [negative fixtures](monitor-fixtures/) and the same expected predecessor.
+  Save the headless snapshot before each rejection and run
+  `host_pilot check --snapshot "$pilot/before-rejection.json"` afterward.
+  Rejection is required to return nonzero and the check must succeed.
 - Deliberately interrupt delivery of one real event by stopping the writer
   before calling `host_pilot event`. Verify that the saved work record has a
   pending request, startup without writer ownership cannot publish and
   acceptance fails. Restart the writer, wait for readiness, then call
-  `host_pilot reconcile TASK`. Confirm the same event, timestamp and sequence.
+  `host_pilot reconcile TASK`. Reconciliation compares the exact saved
+  prepared report, including its observation timestamp and sequence.
 - Exercise the lost-confirmation case by using `--lose-confirmation` on one
   real event. The reference callback intentionally fails to record the saved
   acknowledgment after the writer commits, leaving the original prepared
   request pending. Restart the writer and host, then reconcile. Compare the
-  exact saved report and confirm its sequence did not advance again. Replaying
+  exact saved report using `host_pilot check --snapshot FILE` and the saved
+  pre-reconcile snapshot. Replaying
   the original event must be idempotent; tampering with its payload or replaying
   an earlier predecessor must fail. For transport-level disconnect and crash
   checks use the dedicated writer tests.
@@ -203,18 +202,27 @@ Retain all output and the actual event envelope for each check.
   publish `early-exit` only if termination was observed.
 - Independently inspect the real evidence again after restart. A missing file,
   mismatched content or superseded report must fail evidence verification.
-  Retain the actual JSON review artifact and inspect its structured verdict
-  and AC-1 evidence. Record actual settings verification and human approval
-  separately.
+  Use `host_pilot inspect TASK --reply FILE` with the original retained raw
+  reply. It checks the saved raw JSON and rendered summary, verdict and
+  criterion evidence, and current file bytes. Record actual settings
+  verification and human approval separately.
 
 ## Settled view and cutover
 
-Save `workflow-monitor --once` output and read the current validated run image
-using `workflow_monitor.storage.StateStore.read_run`. Compare both with the
-current work record: parent order, task membership, attempt identity, revision,
-sequence, progress, handoff, summary, evidence, blockers and details. Inspect
-the saved raw JSON and generated readable summary as well. Start the
-real terminal viewer on the same root. Check the mixed and all-done views,
+Save and compare `workflow-monitor --once` output against the current work
+record and the validated run image:
+
+```sh
+uv run --locked workflow-monitor --once > "$pilot/settled.json"
+host_pilot check --snapshot "$pilot/settled.json" --settled
+```
+
+The check compares parent order, task membership, attempt identity, revision,
+sequence, progress, handoff, summary, evidence, blockers, details, retired
+assignments and every progress count. It reloads and validates the raw replies
+and generated summaries, then independently rechecks both tasks' evidence.
+Every mismatch fails the command. Start the real terminal viewer on the same
+root. Check the mixed and all-done views,
 collapsed complete parents, parent counts, selection and the flat Workflow view
 with Ctrl+Home, Ctrl+End and Down. Check restart and negative identity/count
 fixtures using the untimed benchmark reader tests. Avoid timed trials when

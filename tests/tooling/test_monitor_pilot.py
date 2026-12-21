@@ -15,6 +15,7 @@ from workflow_monitor import writer
 _SCRIPT = (
     pathlib.Path(__file__).resolve().parents[2] / "scripts/monitor_pilot.py"
 )
+_FIXTURES = _SCRIPT.parents[1] / "examples/monitor-fixtures"
 _TIME = "2026-12-21T12:00:00+00:00"
 
 
@@ -65,7 +66,7 @@ def _attempt(root: pathlib.Path, task: str) -> host.AttemptRecord:
 
 def _start(root: pathlib.Path, task: str, session: str) -> None:
     message = root / f"{task}-start.json"
-    message.write_text('{"summary":"Worker started"}')
+    message.write_bytes((_FIXTURES / "start.json").read_bytes())
     _ok(root, "bind", task, session, "--settings", "Unverified")
     _ok(
         root,
@@ -77,6 +78,38 @@ def _start(root: pathlib.Path, task: str, session: str) -> None:
         _TIME,
         str(message),
     )
+
+
+def _snapshot(root: pathlib.Path, name: str) -> pathlib.Path:
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "workflow_monitor",
+            "--root",
+            str(root / "state"),
+            "--once",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=True,
+    )
+    destination = root / name
+    destination.write_text(result.stdout)
+    return destination
+
+
+def test_documented_report_matches_manifest() -> None:
+    """Parse documentation fixtures with production validators."""
+    manifest = state.parse_manifest(
+        json.loads((_FIXTURES / "manifest.json").read_text())
+    )
+    report = state.parse_report(
+        json.loads((_FIXTURES / "report.json").read_text())
+    )
+    parent, assignment = next(manifest.iter_tasks())
+    assert state.match_report(manifest, parent, assignment, report)
 
 
 def test_pilot_uses_original_json_and_structured_review(
@@ -101,15 +134,25 @@ def test_pilot_uses_original_json_and_structured_review(
 
 
 def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
+    path = root / "work-record.json"
+    original = path.read_bytes()
+    corrupted = json.loads(original)
+    corrupted["tasks"]["write"]["revision"] = 2
+    path.write_text(json.dumps(corrupted))
+    assert _call(root, "publish-manifest").returncode != 0
+    path.write_bytes(original)
     _ok(root, "publish-manifest")
+    planned = _snapshot(root, "planned.json")
+    _ok(root, "check", "--snapshot", str(planned))
+    corrupted = json.loads(planned.read_text())
+    corrupted["runs"][0]["counts"]["planned"] = 1
+    wrong = root / "wrong-counts.json"
+    wrong.write_text(json.dumps(corrupted))
+    assert _call(root, "check", "--snapshot", str(wrong)).returncode != 0
     _start(root, "write", "writer-session")
     (root / "project/greeting.txt").write_bytes(b"hello\n")
     reply = root / "write-reply.json"
-    raw = (
-        '{\n "status":"Completed", "summary":"Wrote hello",\n'
-        ' "evidence":["project/greeting.txt"],\n'
-        ' "next_steps":"Independent review"\n}\n'
-    )
+    raw = (_FIXTURES / "write-completed.json").read_text()
     reply.write_text(raw)
     before = _attempt(root, "write")
     assert (
@@ -118,19 +161,26 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
         ).returncode
         != 0
     )
-    malformed = root / "invalid-reply.json"
-    malformed.write_text(raw + raw)
-    assert (
-        _event(
-            root,
-            "write",
-            "writer-session",
-            "write-result",
-            "write-start",
-            malformed,
-        ).returncode
-        != 0
-    )
+    unchanged = _snapshot(root, "before-rejection.json")
+    for name in (
+        "missing-summary.json",
+        "missing-evidence.json",
+        "missing-blockers.json",
+        "duplicate-fields.json",
+        "multiple-objects.json",
+    ):
+        assert (
+            _event(
+                root,
+                "write",
+                "writer-session",
+                "write-result",
+                "write-start",
+                _FIXTURES / name,
+            ).returncode
+            != 0
+        )
+        _ok(root, "check", "--snapshot", str(unchanged))
     assert _attempt(root, "write") == before
     interrupted = _event(
         root,
@@ -146,40 +196,64 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     assert pending is not None and pending.raw_handoff == raw
     assert pending.readable_summary is not None
     assert "Independent review" in pending.readable_summary
+    assert _call(root, "check").returncode != 0
+    committed = _snapshot(root, "before-reconcile.json")
     _ok(root, "reconcile", "write")
+    _ok(root, "check", "--snapshot", str(committed))
     assert _attempt(root, "write").saved == pending
     assert _attempt(root, "write").pending is None
-    _ok(root, "inspect", "write")
+    _ok(root, "inspect", "write", "--reply", str(reply))
+    greeting = root / "project/greeting.txt"
+    greeting.write_bytes(b"different\n")
+    assert _call(root, "bind", "review", "reviewer-session").returncode != 0
+    greeting.write_bytes(b"hello\n")
+    _ok(root, "inspect", "write", "--reply", str(reply))
     _start(root, "review", "reviewer-session")
     review = root / "review-reply.json"
-    review.write_text(
-        '{"status":"Completed","summary":"Reviewed",'
-        '"evidence":["project/greeting.txt"]}'
+    for name in (
+        "review-missing-verdict.json",
+        "review-missing-criterion.json",
+        "review-wrong-criterion.json",
+    ):
+        assert (
+            _event(
+                root,
+                "review",
+                "reviewer-session",
+                "review-result",
+                "review-start",
+                _FIXTURES / name,
+            ).returncode
+            != 0
+        )
+    bad_result = _event(
+        root,
+        "review",
+        "reviewer-session",
+        "review-wrong-evidence",
+        "review-start",
+        _FIXTURES / "review-wrong-evidence.json",
     )
-    assert (
-        _event(
-            root,
-            "review",
-            "reviewer-session",
-            "review-result",
-            "review-start",
-            review,
-        ).returncode
-        != 0
+    assert bad_result.returncode == 0, bad_result.stderr
+    assert _call(root, "inspect", "review").returncode != 0
+    rejected_verdict = _event(
+        root,
+        "review",
+        "reviewer-session",
+        "review-changes-requested",
+        "review-wrong-evidence",
+        _FIXTURES / "review-changes-requested.json",
     )
-    raw = (
-        '{"status":"Completed","summary":"Inspected bytes",'
-        '"verdict":"approved","criterion_evidence":[{"id":"AC-1",'
-        '"result":"pass","evidence":"project/greeting.txt equals '
-        'hello followed by LF"}]}\n'
-    )
+    assert rejected_verdict.returncode == 0, rejected_verdict.stderr
+    assert _call(root, "inspect", "review").returncode != 0
+    raw = (_FIXTURES / "review-approved.json").read_text()
     review.write_text(raw)
     result = _event(
         root,
         "review",
         "reviewer-session",
         "review-result",
-        "review-start",
+        "review-changes-requested",
         review,
     )
     assert result.returncode == 0, result.stderr
@@ -192,8 +266,25 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     assert saved.report.handoff is state.Handoff.COMPLETED
     run = store.read_run(saved.report.run_id)
     assert run is not None and saved.report in run.reports
-    _ok(root, "inspect", "review")
+    _ok(root, "inspect", "review", "--reply", str(review))
+    settled = _snapshot(root, "settled.json")
+    _ok(root, "check", "--snapshot", str(settled), "--settled")
+    original = path.read_bytes()
+    corrupted = json.loads(original)
+    corrupted["tasks"]["review"]["reporting"]["saved"]["readable_summary"] = (
+        "Altered summary"
+    )
+    path.write_text(json.dumps(corrupted))
+    assert _call(root, "check").returncode != 0
+    path.write_bytes(original)
+    review.write_text(raw + "\n")
+    assert (
+        _call(root, "inspect", "review", "--reply", str(review)).returncode != 0
+    )
+    review.write_text(raw)
+    _ok(root, "inspect", "review", "--reply", str(review))
     (root / "project/greeting.txt").unlink()
+    assert _call(root, "check", "--settled").returncode != 0
     assert _call(root, "inspect", "review").returncode != 0
     record = json.loads((root / "work-record.json").read_text())
     assert record["tasks"]["review"]["evidence_verified"] is False
@@ -201,6 +292,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     _ok(root, "retry", "review")
     assert _call(root, "bind", "review", "reviewer-session").returncode != 0
     (root / "project/greeting.txt").write_bytes(b"hello\n")
+    _ok(root, "inspect", "write")
     _start(root, "review", "reviewer-retry")
     assert (
         _event(

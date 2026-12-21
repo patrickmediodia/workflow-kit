@@ -1,0 +1,8 @@
+{
+  "status": "Completed",
+  "summary": "Review missing criterion",
+  "verdict": "approved",
+  "evidence": [
+    "project/greeting.txt"
+  ]
+}

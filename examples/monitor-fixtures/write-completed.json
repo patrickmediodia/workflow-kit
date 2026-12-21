@@ -1,0 +1,8 @@
+{
+  "status": "Completed",
+  "summary": "Created the greeting with the expected content",
+  "evidence": [
+    "project/greeting.txt"
+  ],
+  "next_steps": "Independent review"
+}

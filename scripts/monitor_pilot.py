@@ -8,7 +8,6 @@ work on their behalf.
 import argparse
 from collections.abc import Callable, Iterator
 import contextlib
-import dataclasses
 import datetime
 import fcntl
 import json
@@ -31,6 +30,9 @@ TASKS = {
     "review": ("inspect", "Inspect greeting", "Review greeting", "reviewer"),
 }
 CRITERION_ID = "AC-1"
+CRITERION = f"{CRITERION_ID}: greeting.txt contains hello followed by LF"
+EVIDENCE_PATH = "project/greeting.txt"
+EXPECTED_BYTES = b"hello\n"
 
 
 def _object(value: object) -> dict[str, object]:
@@ -100,46 +102,95 @@ def _init(root: pathlib.Path, record_path: pathlib.Path) -> None:
         raise ValueError("Pilot work record already exists")
     (root / "project").mkdir(mode=0o700)
     attempts = {}
-    parents = []
-    for task_id, (parent_id, parent_title, title, role) in TASKS.items():
+    for task_id, (_, _, title, role) in TASKS.items():
         assignment_id = str(uuid.uuid4())
-        assignment = state.Assignment(task_id, title, assignment_id, 1, role)
-        parents.append(state.Parent(parent_id, parent_title, (assignment,)))
         # An undispatched task has a reserved assignment and no session yet.
         attempts[task_id] = {
             "assignment_id": assignment_id,
             "revision": 1,
             "role": role,
             "objective": title,
-            "inputs": ["AC-1: greeting.txt contains hello followed by LF"],
+            "inputs": [CRITERION],
             "dependencies": [] if task_id == "write" else ["write"],
             "constraints": [
                 "Edit greeting.txt only"
                 if task_id == "write"
                 else "Read-only review"
             ],
-            "expected_evidence": ["project/greeting.txt", "AC-1 result"],
+            "expected_evidence": [EVIDENCE_PATH, f"{CRITERION_ID} result"],
             "settings": "Unverified",
             "reporting": None,
             "evidence_verified": False,
             "acceptance": "pending",
         }
-    manifest = state.Manifest(RUN_ID, 1, tuple(parents))
     record: dict[str, object] = {
-        "manifest": state.manifest_data(manifest),
-        "criteria": ["AC-1: greeting.txt contains hello followed by LF"],
+        "criteria": [CRITERION],
         "outcome": "Produce and independently inspect a working greeting",
         "tasks": attempts,
         "retired": [],
         "human_approval": "pending",
     }
+    record["manifest"] = state.manifest_data(_project_manifest(record, 1))
     _durable_save(record_path, record)
+
+
+def _project_manifest(
+    record: dict[str, object], revision: int
+) -> state.Manifest:
+    if _object(record["tasks"]).keys() != TASKS.keys():
+        raise ValueError("Pilot task membership mismatch")
+    if record["criteria"] != [CRITERION]:
+        raise ValueError("Pilot criterion mismatch")
+    parents = []
+    for task_id, (parent_id, parent_title, title, role) in TASKS.items():
+        task = _attempt_data(record, task_id)
+        if task["objective"] != title or task["role"] != role:
+            raise ValueError("Pilot task title or role mismatch")
+        assignment = state.Assignment(
+            task_id,
+            title,
+            _text(task["assignment_id"]),
+            cast(int, task["revision"]),
+            role,
+        )
+        parents.append(state.Parent(parent_id, parent_title, (assignment,)))
+    return state.parse_manifest(
+        state.manifest_data(state.Manifest(RUN_ID, revision, tuple(parents)))
+    )
+
+
+def _manifest(record: dict[str, object]) -> state.Manifest:
+    manifest = state.parse_manifest(record["manifest"])
+    if manifest != _project_manifest(record, manifest.revision):
+        raise ValueError("Manifest differs from the current work record")
+    for parent, assignment in manifest.iter_tasks():
+        task = _attempt_data(record, assignment.task_id)
+        if task["reporting"] is not None:
+            binding = _attempt(record, assignment.task_id).binding
+            expected = host.Binding(
+                binding.session_id,
+                RUN_ID,
+                parent.parent_id,
+                assignment.task_id,
+                assignment.assignment_id,
+                assignment.revision,
+                role=assignment.owner,
+                owner=assignment.owner,
+                settings=_text(task["settings"]),
+                review=assignment.task_id == "review",
+                expected_criteria=(CRITERION_ID,)
+                if assignment.task_id == "review"
+                else (),
+            )
+            if binding != expected:
+                raise ValueError("Binding differs from the current work record")
+    return manifest
 
 
 def _publish_manifest(
     record: dict[str, object], store: storage.StateStore
 ) -> None:
-    manifest = state.parse_manifest(record["manifest"])
+    manifest = _manifest(record)
     if (
         state.parse_manifest(writer.publish(store, manifest)) != manifest
         or store.read_manifest(manifest.run_id) != manifest
@@ -150,8 +201,91 @@ def _publish_manifest(
 def _require_manifest(
     record: dict[str, object], store: storage.StateStore
 ) -> None:
-    if store.read_manifest(RUN_ID) != state.parse_manifest(record["manifest"]):
+    if store.read_manifest(RUN_ID) != _manifest(record):
         raise ValueError("Publish and confirm the current manifest first")
+
+
+def _require_current_reports(
+    record: dict[str, object], store: storage.StateStore
+) -> storage.RunState:
+    manifest = _manifest(record)
+    expected = []
+    for task_id in TASKS:
+        if _attempt_data(record, task_id)["reporting"] is not None:
+            attempt = _attempt(record, task_id)
+            if attempt.pending is not None:
+                raise ValueError("Reconcile the pending observation first")
+            if attempt.saved is not None:
+                expected.append(attempt.saved.report)
+    retired = frozenset(
+        _text(_object(attempt)["assignment_id"])
+        for attempt in cast(list[object], record["retired"])
+    )
+    run = store.read_run(RUN_ID)
+    if (
+        run is None
+        or run.manifest != manifest
+        or run.retired_ids != retired
+        or set(run.reports) != set(expected)
+    ):
+        raise ValueError("Saved run differs from current work record")
+    return run
+
+
+def _check_snapshot(run: storage.RunState, snapshot: object) -> None:
+    reports = {report.assignment_id: report for report in run.reports}
+    counts = dict.fromkeys(state.Progress, 0)
+    tasks = []
+    parents = []
+    for parent, assignment in run.manifest.iter_tasks():
+        report = reports.get(assignment.assignment_id)
+        progress = report.progress if report else state.Progress.PLANNED
+        counts[progress] += 1
+        parent_counts = dict.fromkeys(state.Progress, 0)
+        parent_counts[progress] = 1
+        tasks.append(
+            {
+                "parent_id": parent.parent_id,
+                "task_id": assignment.task_id,
+                "title": assignment.title,
+                "assignment_id": assignment.assignment_id,
+                "revision": assignment.revision,
+                "owner": assignment.owner,
+                "progress": progress,
+                "report": state.report_data(report) if report else None,
+            }
+        )
+        parents.append(
+            {
+                "parent_id": parent.parent_id,
+                "title": parent.title,
+                "task_ids": [assignment.task_id],
+                "counts": parent_counts,
+                "total": 1,
+                "blocked_task_ids": (
+                    [assignment.task_id]
+                    if progress == state.Progress.BLOCKED
+                    else []
+                ),
+            }
+        )
+    expected = {
+        "runs": [
+            {
+                "run_id": RUN_ID,
+                "revision": run.manifest.revision,
+                "counts": counts,
+                "tasks": tasks,
+                "parents": parents,
+            }
+        ]
+    }
+    if json.dumps(snapshot, sort_keys=True) != json.dumps(
+        expected, sort_keys=True
+    ):
+        raise ValueError(
+            "Headless snapshot differs from the current work record"
+        )
 
 
 def _bind(record: dict[str, object], args: argparse.Namespace) -> None:
@@ -271,31 +405,16 @@ def _retry(record: dict[str, object], task_id: str) -> None:
     retired.append(dict(task))
     assignment_id = str(uuid.uuid4())
     revision = cast(int, task["revision"]) + 1
-    parents = tuple(
-        dataclasses.replace(
-            parent,
-            tasks=tuple(
-                dataclasses.replace(
-                    child, assignment_id=assignment_id, revision=revision
-                )
-                if child.task_id == task_id
-                else child
-                for child in parent.tasks
-            ),
-        )
-        for parent in old_manifest.parents
-    )
-    record["manifest"] = state.manifest_data(
-        dataclasses.replace(
-            old_manifest, revision=old_manifest.revision + 1, parents=parents
-        )
-    )
     task.update(
         assignment_id=assignment_id,
         revision=revision,
         settings="Unverified",
         reporting=None,
         evidence_verified=False,
+        acceptance="pending",
+    )
+    record["manifest"] = state.manifest_data(
+        _project_manifest(record, old_manifest.revision + 1)
     )
 
 
@@ -318,13 +437,47 @@ def _inspect(
         if result.verdict is not handoff.Verdict.APPROVED or not any(
             row.id == CRITERION_ID
             and row.result is handoff.CriterionResult.PASS
+            and row.evidence == EVIDENCE_PATH
             for row in result.criterion_evidence
         ):
             return False
-    elif "project/greeting.txt" not in result.evidence:
+    elif EVIDENCE_PATH not in result.evidence:
         return False
-    path = root / "project" / "greeting.txt"
-    return path.is_file() and path.read_bytes() == b"hello\n"
+    path = root / EVIDENCE_PATH
+    if not path.parent.is_dir(follow_symlinks=False) or not path.is_file(
+        follow_symlinks=False
+    ):
+        return False
+    with path.open("rb") as source:
+        return source.read(len(EXPECTED_BYTES) + 1) == EXPECTED_BYTES
+
+
+def _verify_evidence(
+    root: pathlib.Path,
+    record: dict[str, object],
+    record_path: pathlib.Path,
+    store: storage.StateStore,
+    task_id: str,
+    *,
+    reply: pathlib.Path | None = None,
+) -> None:
+    fields = _attempt_data(record, task_id)
+    # A failed reinspection must invalidate a previous success.
+    fields["evidence_verified"] = False
+    _durable_save(record_path, record)
+    attempt = _attempt(record, task_id)
+    if reply is not None:
+        with reply.open("rb") as source:
+            raw = source.read(handoff.MAX_RESULT_BYTES + 1).decode("utf-8")
+        if attempt.saved is None or raw != attempt.saved.raw_handoff:
+            raise ValueError("Original reply differs from the saved handoff")
+    host.verify_saved_handoff(
+        store,
+        attempt,
+        inspect_evidence=lambda report: _inspect(root, report, attempt),
+    )
+    fields["evidence_verified"] = True
+    _durable_save(record_path, record)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -333,12 +486,17 @@ def _parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("init")
     sub.add_parser("publish-manifest")
+    check = sub.add_parser("check")
+    check.add_argument("--snapshot", type=pathlib.Path)
+    check.add_argument("--settled", action="store_true")
     for action in ("bind", "event", "reconcile", "inspect", "retry"):
         command = sub.add_parser(action)
         command.add_argument("task", choices=TASKS)
         if action == "bind":
             command.add_argument("session")
             command.add_argument("--settings", default="Unverified")
+        if action == "inspect":
+            command.add_argument("--reply", type=pathlib.Path)
         if action == "event":
             command.add_argument("session")
             command.add_argument("event", choices=tuple(state.Event))
@@ -375,10 +533,30 @@ def main() -> None:
                     raise ValueError(
                         "Reconcile the pending run observation first"
                     )
-        if args.command == "bind":
+        if args.command == "check":
+            run = _require_current_reports(record, store)
+            if args.snapshot is not None:
+                _check_snapshot(run, _read(args.snapshot))
+            if args.settled:
+                for task_id in TASKS:
+                    _verify_evidence(root, record, record_path, store, task_id)
+                _require_current_reports(record, store)
+            print(
+                json.dumps(
+                    {"checked": True, "run_id": RUN_ID, "settled": args.settled}
+                )
+            )
+        elif args.command == "bind":
+            _require_current_reports(record, store)
+            if (
+                args.task == "review"
+                and _attempt_data(record, "write")["evidence_verified"]
+            ):
+                _verify_evidence(root, record, record_path, store, "write")
             _bind(record, args)
             _durable_save(record_path, record)
         elif args.command == "retry":
+            _require_current_reports(record, store)
             _retry(record, args.task)
             _durable_save(record_path, record)
             _publish_manifest(record, store)
@@ -397,19 +575,14 @@ def main() -> None:
             elif args.command == "reconcile":
                 attempt = host.reconcile(store, attempt, save_record=save)
             else:
-                fields = _attempt_data(record, args.task)
-                # A failed reinspection must invalidate a previous success.
-                fields["evidence_verified"] = False
-                _durable_save(record_path, record)
-                host.verify_saved_handoff(
+                _verify_evidence(
+                    root,
+                    record,
+                    record_path,
                     store,
-                    attempt,
-                    inspect_evidence=lambda report: _inspect(
-                        root, report, attempt
-                    ),
+                    args.task,
+                    reply=args.reply,
                 )
-                fields["evidence_verified"] = True
-                _durable_save(record_path, record)
             print(json.dumps(host.record_data(attempt), indent=2))
 
 
