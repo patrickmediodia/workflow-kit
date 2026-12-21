@@ -48,7 +48,7 @@ requires final human approval covering the current reviewed revision. -->
   official source may suffice for routine changes. Follow project rules, host
   restrictions and human approval requirements.
 
-## Live reporting (when adopted after combined cutover)
+## Live reporting (when adopted)
 
 - Reporting guide (`docs/monitor.md` in the approved Workflow Kit checkout or
   verified extracted archive):

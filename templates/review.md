@@ -52,7 +52,7 @@ remain broken. -->
 | AC-1 | | |
 | INV-1 | | |
 
-## Live reporting (when adopted after combined cutover)
+## Live reporting (when adopted)
 
 - Latest handoff report identity (all five fields):
 - Saved sequence and save result:

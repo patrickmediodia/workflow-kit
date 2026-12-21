@@ -109,6 +109,7 @@ tests/release/test_release.py
 tests/test_monitor.py
 tests/test_state.py
 tests/test_ui.py
+tests/tooling/test_benchmark_reader.py
 tests/tooling/test_imports.py
 uv.lock
 ```
@@ -237,6 +238,9 @@ verified source archive extracted outside your project. The monitor requires
 uv and Python 3.14. Follow the [monitor guide](monitor.md) for installation,
 state-root configuration, the reporting contract and worker dispatch. Keep
 the monitor package and its state outside the project adopting the guidance.
+Use the same approved revision for the guidance, templates and reporting tools.
+When switching from an incompatible revision, follow the monitor guide’s
+[cutover and rollback instructions](monitor.md#recovery-and-rollback).
 
 ## Optional acceptance-verification skill
 

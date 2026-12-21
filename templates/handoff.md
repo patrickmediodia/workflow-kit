@@ -50,7 +50,7 @@ Include research findings, rationale and audit results as applicable for the
 issue or existing work record. For publication, link the confirmed result and
 applicable approval record. Flag missing or stale evidence as unverified. -->
 
-## Live reporting (when adopted after combined cutover)
+## Live reporting (when adopted)
 
 - Latest handoff report identity (all five fields):
 - Saved sequence and save result:

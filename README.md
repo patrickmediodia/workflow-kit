@@ -51,8 +51,10 @@ and evidence using the [pull request template](.github/pull_request_template.md)
 
 ## Optional live terminal monitor
 
-Use the monitor on Linux to follow multiple local workflow runs. It shows task
-counts, assignment details and the latest worker-reported evidence and handoff.
+Use the monitor on Linux to follow multiple local workflow runs. The default
+Work view shows each deliverable, its child tasks, progress and blockers.
+Switch to Workflow for a flat task list in planned order. Task details show
+assignment context and the latest worker-reported evidence and handoff.
 The orchestrator maintains the manifest and verifies the existing workflow gates.
 The monitor is read-only and reports persist while it is closed.
 

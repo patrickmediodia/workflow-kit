@@ -10,7 +10,9 @@ gates. A worker or its host proxy publishes progress only for its assignment.
 Install uv and Python 3.14. When adopting the guidance in another project,
 keep the approved Workflow Kit checkout or verified extracted archive outside
 that project. Record the location of its `docs/monitor.md` and provide it to
-reporters. From that checkout or archive:
+reporters. Adopt the guidance, templates and reporting tools from the same
+approved revision. Follow [recovery and rollback](#recovery-and-rollback)
+when switching incompatible revisions. From that checkout or archive:
 
 ```sh
 uv python install 3.14
@@ -30,18 +32,24 @@ control. Same-account filesystem access is trusted. Route read-only or otherwise
 restricted workers through the host proxy.
 
 Use the arrow keys to select a run, Enter to focus its task table and the arrow
-keys to select a task or group header. Enter toggles a group header or focuses
-the scrollable task details for a task. The task table starts in Status mode,
-with blocked, running, planned and done groups in workflow order within each
-group. Only the Done group starts collapsed in each run. The first visible
-task is selected, or the Done header if all tasks are done. Press G to switch
-between Status and Workflow (flat manifest order). Each group's total includes
-its collapsed tasks. Explicit collapse choices stay in memory for each run.
-A selected task stays visible when its group changes. Use Up and Down or Page
-Up and Page Down to scroll details, Left and Right to pan wide tables, Tab or
-Shift-Tab to cycle focus, and Ctrl+Q to exit. Ctrl+C displays a quit hint.
-The navigation bar stays visible, and an accented border identifies the pane
-with keyboard focus.
+keys to select a task or parent header. Enter toggles a parent header or focuses
+the scrollable task details for a task. The table starts in Work mode, with
+deliverable titles and their indented child tasks in manifest order. A parent
+header shows done/total and the number of blocked children. Select the header
+to inspect parent identity, all progress counts and blocked task IDs, even
+when collapsed.
+
+Completed parents start collapsed and collapse on completion unless explicitly
+expanded or retaining the selected task. The first visible task is selected,
+or the first parent header when all are collapsed. Explicit collapse choices
+stay in memory for each run, and a parent reopens when a new blocker appears
+or completed work becomes incomplete. Press G to switch between Work and
+Workflow, which lists all tasks without parent headers in manifest traversal
+order. Task selection is retained by identity across view changes and updates.
+Use Up and Down or Page Up and Page Down to scroll details, Left and Right to
+pan wide tables, Tab or Shift-Tab to cycle focus, and Ctrl+Q to exit. Ctrl+C
+displays a quit hint. The navigation bar stays visible, and an accented border
+identifies the pane with keyboard focus.
 
 On terminals at least 118 columns wide, the run and task tables share the
 left side, and the selected task's scrollable details fill the right side.
@@ -61,9 +69,11 @@ width, with longer identifiers and owners visible in the task details.
 
 The viewer shows each run's planned, running, blocked and done counts, followed
 by a total of all current tasks, including those without reports or hidden by
-collapsed groups. Task details highlight the task identity, progress and latest
-handoff, with owner, assignment, last update and event on separate aligned
-lines. Running tasks show a gear alongside the readable progress label.
+collapsed parents. Each child counts once in its parent and once in the run.
+All children done means that parent's worker progress is complete. Task details
+show the task identity, parent context, progress and latest handoff, with owner,
+assignment, last update and event on separate aligned lines. Running tasks show
+a gear alongside the readable progress label.
 Blockers, next steps and evidence are shown as separate lists, with explicit
 empty states. The last update shows the exact saved timestamp and an age
 rounded to five-second ranges during the first minute, then whole minutes or
@@ -80,11 +90,17 @@ uv run --locked workflow-monitor --headless
 ```
 
 The first command emits one JSON snapshot. The second emits an initial snapshot
-and new snapshots on state changes, one per line. Applications can also consume
-immutable snapshots and changed run/task identities from the Python
-`workflow_monitor.monitor.Monitor` service without importing the UI. The service
-scans at startup, processes coalesced directory events and reconciles regularly
-(every five seconds). Native watching uses a 50 ms step and debounce. The
+and new snapshots on state changes, one per line. Each run in the JSON output
+includes `run_id`, manifest `revision`, `counts`, ordered `tasks` and ordered
+`parents`. The `tasks` include `parent_id`, title, owner, current
+assignment, progress and the matching report (or `null`). Each parent summary
+includes `parent_id`, `title`, ordered `task_ids`, `counts`, `total` and
+`blocked_task_ids`. The parent's `counts.done` and `total` give its completion
+ratio. Applications can also consume immutable snapshots and changed run, task
+and parent identities from the Python `workflow_monitor.monitor.Monitor` service
+without importing the UI. The service scans at startup, processes coalesced
+directory events and reconciles regularly (every five seconds). Native watching
+uses a 50 ms step and debounce. The
 reader reuses file paths only for current assignments and checks fresh metadata
 during reconciliation. On Linux, sending SIGUSR1 to the viewer or headless
 process requests an immediate full reconciliation.
@@ -109,7 +125,13 @@ fields, including `schema_version`, are rejected.
       "title": "Validate CLI format",
       "tasks": [
         {"task_id": "verify", "title": "Verify format",
-         "assignment_id": "verify-a1", "revision": 1, "owner": "verifier"},
+         "assignment_id": "verify-a1", "revision": 1, "owner": "verifier"}
+      ]
+    },
+    {
+      "parent_id": "assessment",
+      "title": "Assess the change",
+      "tasks": [
         {"task_id": "review", "title": "Review comparison",
          "assignment_id": "review-a1", "revision": 1, "owner": "reviewer"}
       ]
@@ -120,9 +142,10 @@ fields, including `schema_version`, are rejected.
 
 All fields are required. The manifest projects every planned parent, child and
 current assignment from the orchestrator's work record before dispatch. Each
-parent has at least one child. Parent IDs, task IDs and assignment IDs must each
-be unique within a run. Titles must be nonblank and safe to display. Increment
-the manifest revision with every update. Preserve existing parents, tasks,
+run has at least one parent, and each parent has at least one assigned child.
+Parent IDs, task IDs and assignment IDs must each be unique within a run.
+Titles must be nonblank and safe to display. Increment the manifest revision
+with every update. Preserve existing parents, tasks,
 titles, relative order and membership when adding work. Changing an assignment
 (including its owner) requires increasing that task's assignment revision and
 issuing a fresh assignment ID. Regroup work only in a fresh run after
@@ -183,9 +206,9 @@ reconcile to the replacement manifest.
 | `early-exit` | `blocked` |
 
 Planned progress comes from the manifest. For a handoff, maintain the existing
-three outcomes independently of progress. Report review verdicts and human
-decisions in the established work record. Acceptance, review and approval
-remain orchestrator-owned and the UI shows them as unknown.
+three outcomes independently of progress. Record acceptance, review verdicts,
+publication and human decisions through the established workflow gates. The
+viewer shows acceptance, review and human approval as unknown.
 
 Publish with `workflow-monitor-report manifest FILE` (orchestrator) or
 `workflow-monitor-report publish FILE` (worker/proxy). These validate records,
@@ -217,9 +240,11 @@ Both direct and [template-based dispatch](../templates/dispatch.md) carry the
 same reporting obligations. The orchestrator sends the reporting guide location,
 the root, exact run, parent, task and assignment IDs, assignment revision,
 initial or last saved sequence (0 for a fresh attempt), and reporting method.
-Require start before beginning, progress after meaningful updates, block as
-soon as a blocker arises, resume on
-its resolution, handoff before returning and early-exit for interrupted work.
+Include the parent title, outcome and completion criteria, child title and
+objective, role, owner, inputs, dependencies, expected evidence and applicable
+constraints from the work record. Require start before beginning, progress
+after meaningful updates, block as soon as a blocker arises, resume on its
+resolution, handoff before returning and early-exit for interrupted work.
 These obligations hold with the viewer closed.
 
 A worker having permission to write publishes its own reports. A read-only
@@ -237,7 +262,7 @@ an early exit.
 
 Try the following in a separate shell from a UI-enabled checkout. The temporary
 demo directory is outside the checkout. Prepare the manifest first, leaving
-review planned:
+review planned under a separate parent:
 
 ```sh
 demo=$(mktemp -d)
@@ -252,7 +277,13 @@ cat > "$demo/manifest.json" <<'JSON'
       "title": "Validate CLI format",
       "tasks": [
         {"task_id": "verify", "title": "Verify format",
-         "assignment_id": "verify-a1", "revision": 1, "owner": "verifier"},
+         "assignment_id": "verify-a1", "revision": 1, "owner": "verifier"}
+      ]
+    },
+    {
+      "parent_id": "assessment",
+      "title": "Assess the change",
+      "tasks": [
         {"task_id": "review", "title": "Review comparison",
          "assignment_id": "review-a1", "revision": 1, "owner": "reviewer"}
       ]
@@ -262,7 +293,7 @@ cat > "$demo/manifest.json" <<'JSON'
 JSON
 uv run --locked --extra ui workflow-monitor-report manifest "$demo/manifest.json" \
     > "$demo/manifest-confirmation.json" || exit
-uv run --locked python - "$demo/manifest.json" "$demo/manifest-confirmation.json" <<'PY' || exit
+uv run --locked --extra ui python - "$demo/manifest.json" "$demo/manifest-confirmation.json" <<'PY' || exit
 import sys
 from pathlib import Path
 from workflow_monitor import state, storage
@@ -313,7 +344,7 @@ Path(path).write_text(json.dumps(data), encoding="utf-8")
 PY
     uv run --locked --extra ui workflow-monitor-report publish "$demo/report.json" \
         > "$demo/confirmation.json" || return
-    uv run --locked python - "$demo/report.json" "$demo/confirmation.json" <<'PY'
+    uv run --locked --extra ui python - "$demo/report.json" "$demo/confirmation.json" <<'PY'
 import sys
 from pathlib import Path
 from workflow_monitor import state, storage
@@ -328,26 +359,27 @@ if expected != confirmation:
     raise SystemExit("Report confirmation mismatch")
 PY
 }
-report 1 running start '[]' '["Check parser"]' '[]' null
-report 2 running progress '["CLI help output"]' '["Check parser"]' '[]' null
-report 3 blocked block '["CLI help output"]' '["Obtain parser"]' '["Parser missing"]' null
-report 4 running resume '["CLI help output", "Parser source"]' '["Compare"]' '[]' null
-report 5 done handoff '["CLI help output", "Parser source", "Comparison"]' '[]' '[]' '"Completed"'
+report 1 running start '[]' '["Check parser"]' '[]' null || exit
+report 2 running progress '["CLI help output"]' '["Check parser"]' '[]' null || exit
+report 3 blocked block '["CLI help output"]' '["Obtain parser"]' '["Parser missing"]' null || exit
+report 4 running resume '["CLI help output", "Parser source"]' '["Compare"]' '[]' null || exit
+report 5 done handoff '["CLI help output", "Parser source", "Comparison"]' '[]' '[]' '"Completed"' || exit
 uv run --locked --extra ui workflow-monitor --once
 ```
 
 The verify task moves from planned to running, blocked, running and done.
-Review remains planned. Alternatively, if verification exits before handoff
-after sequence 4, publish this report in place of sequence 5:
+During the blocked state, the validation parent has one blocker. After handoff,
+validation is 1/1 done and assessment remains 0/1 done. Start the viewer with
+`uv run --locked --extra ui workflow-monitor` using the same root. The completed
+validation parent starts collapsed and the assessment task remains visible.
+Press G to list both tasks in traversal order.
+
+Alternatively, if verification exits before handoff after sequence 4, publish
+this report in place of sequence 5:
 
 ```sh
 report 5 blocked early-exit '["Parser source"]' '["Repeat comparison"]' '["Worker exited"]' null
 ```
-
-The orchestrator can create a retry by publishing a manifest with revision 2
-and replacing the verify assignment with `verify-a2` at assignment revision 2.
-Keep review in the manifest with its existing assignment. The new verify task
-starts planned; its next publisher begins at sequence 1 for `verify-a2`.
 
 For a normal handoff reply, require the saved report's five identity fields,
 sequence and save result in addition to the [handoff](../templates/handoff.md)
@@ -369,7 +401,25 @@ leaves acceptance pending. Recheck the current handoff identity and sequence
 before accepting if inspection could outlive the current snapshot or attempt.
 Serialize acceptance and reassignment in the work record. Missing, invalid,
 stale, superseded or mismatched reports, failed saves and missing evidence keep
-acceptance pending. No acceptance receipt is written by the CLI.
+acceptance pending. The CLI writes no acceptance receipt.
+
+For a negative check, change only the parent ID to `assessment`:
+
+```sh
+uv run --locked --extra ui workflow-monitor-report verify \
+    --run-id issue-12 --parent-id assessment --task-id verify \
+    --assignment-id verify-a1 --revision 1 --sequence 5
+```
+
+Verification exits nonzero and acceptance remains pending, including after
+restarting the viewer.
+
+The orchestrator can create a retry by publishing and verifying a manifest with
+revision 2 and the verify assignment replaced by `verify-a2` at assignment
+revision 2. Preserve validation, assessment and their tasks and the review
+assignment. Validation reopens with verify planned and its next publisher
+begins at sequence 1. The original `verify-a1` no longer contributes progress
+and verification against that attempt fails.
 
 ## Recovery and rollback
 
@@ -415,9 +465,12 @@ acceptance pending. No acceptance receipt is written by the CLI.
   installed. When freshness cannot be established, coordinate a fresh
   assignment. Keep work pending until matching evidence can be verified.
 - This unreleased schema requires all reporters and readers to switch together
-  in a fresh private root. A retained watermark is checked even if its
-  requirement marker is missing. A remaining report without a watermark is
-  unavailable and cannot establish freshness for later writes. If the report,
+  in a fresh private root. Stop dispatching and drain or reconcile outstanding
+  assignments before adopting the matching tools and guidance. Preserve existing
+  roots untouched, and redispatch reconciled work with fresh identities.
+- A retained watermark is checked even if its requirement marker is missing.
+  A remaining report without a watermark is unavailable and cannot establish
+  freshness for later writes. If the report,
   watermark and requirement marker all disappear, the store cannot reconstruct
   the missing history. When loss is suspected, reconcile against independently
   established history or retire the attempt. Preserve existing roots for
@@ -450,9 +503,9 @@ directory for future inspection, and restore the prior direct/template dispatch
 guidance. If rolling back to an earlier reporting package, use a separate fresh
 state root with the earlier approved tools and guidance, and redispatch
 reconciled work using fresh identities. Uninstall the monitor package or remove
-its separate checkout if no longer needed. Continue the established acceptance, review, approval and
-handoff workflow. Ensure every pending task remains represented in the work
-record.
+its separate checkout if no longer needed. Continue the established acceptance,
+review, approval and handoff workflow. Ensure every pending task remains
+represented in the work record.
 
 ## Verification and performance
 
@@ -475,23 +528,27 @@ uv run --locked --extra ui python benchmarks/run.py --parent "$bench" \
     > "$bench/results.jsonl"
 ```
 
-The default workload runs three trials at each of 100 and 1,000 tasks, in
-headless and terminal modes. It uses a warm filesystem cache, seeded 2 KiB
-reports, a 120×40 PTY, 100 isolated updates, 60 seconds idle sampling and 500
-writes over two seconds. Seed reports use the production publisher. Paced
-fixture updates use validated canonical report encoding, the run writer lock
+The default workload runs three trials at each of 100 and 1,000 tasks, divided
+into four ordered parents, in headless and terminal modes. It uses a warm
+filesystem cache, seeded 2 KiB reports, a 120×40 PTY, 100 isolated updates,
+60 seconds idle sampling and 500 writes over two seconds. Seed reports use the
+production publisher. Paced fixture updates use validated canonical report encoding, the run writer lock
 and atomic watermark and snapshot replacement in publication order. Fixtures
 omit per-save manifest validation and filesystem syncs to measure monitor
 latency at the specified pace. The final state comparison validates manifest
-identity, assignments and committed snapshot/watermark pairs. The burst uses
-progress-preserving updates followed by completions of distinct tasks, so
-the final aggregate requires every progress transition. The benchmark launcher
-holds native notifications while saving the recovery workload, then releases
+identity, assignments and committed snapshot/watermark pairs. The headless
+reader compares ordered reports, task identities and parent summaries. The
+terminal reader confirms Workflow mode before traversing task rows with
+Ctrl+End, Ctrl+Home and Down, checking current assignment details and run counts.
+The burst uses progress-preserving updates followed by completions of distinct
+tasks, so the final aggregate requires every progress transition. The benchmark
+launcher holds native notifications while saving the recovery workload, then releases
 an empty notification batch on SIGUSR1 to exercise the full reconciliation
 path. It simulates an overflow signal without filling the kernel queue. The
 output records environment, measurements, final state comparison and
-per-budget results. Store results
-for the tested revision with the work record.
+per-budget results. Store results for the tested revision with the work record.
+Performance budgets for the grouped-assignment revision remain unverified
+until timed trials have completed successfully.
 
 | Proposed budget | 100 tasks | 1,000 tasks |
 | --- | ---: | ---: |

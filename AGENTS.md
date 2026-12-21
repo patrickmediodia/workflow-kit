@@ -59,9 +59,6 @@ decisions.
 
 ## Live reporting
 
-This assignment guidance awaits the combined monitor cutover. Use it offline
-until matching reporting tools and guide are available in the approved revision.
-
 When adopting local reporting, follow `docs/monitor.md` in the approved
 Workflow Kit checkout or verified extracted archive. Record the guide location
 for the adopting project and give it to reporters. The orchestrator publishes
