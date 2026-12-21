@@ -10,6 +10,7 @@ from typing import ClassVar, cast
 from rich import cells
 from rich import text
 from textual import app
+from textual import binding
 from textual import containers
 from textual import events
 from textual import geometry
@@ -22,7 +23,13 @@ from workflow_monitor import state
 AGE_REFRESH_SECONDS = 1.0
 AGE_BUCKET_SECONDS = 5
 WIDE_TERMINAL_WIDTH = 118
-COMPACT_TERMINAL_HEIGHT = 20  # Room for 17 pane rows and wrapped help.
+TABLE_MIN_HEIGHT = 5  # Frame, header, data row and horizontal scrollbar.
+DETAIL_MIN_HEIGHT = 6
+COMPACT_PANE_HEIGHT = 4
+MIN_DETAIL_WIDTH = 30
+MIN_RESIZABLE_TABLE_WIDTH = 32
+DIVIDER_SIZE = 1
+DEFAULT_RUN_HEIGHT = 7
 MIN_TABLE_WIDTH = 80
 MAX_TABLE_WIDTH = 106
 MAX_RUN_COLUMN_WIDTH = 48
@@ -160,8 +167,10 @@ def _navigation_hint() -> text.Text:
         " Select ",
         ("G", "bold cyan"),
         " Group ",
+        ("R", "bold cyan"),
+        " Resize ",
         ("Tab/Shift+Tab", "bold cyan"),
-        " Focus ",
+        " ",
         ("PgUp/Dn", "bold cyan"),
         " ",
         ("Ctrl+Q", "bold cyan"),
@@ -199,9 +208,8 @@ def _task_cells(task: monitor.TaskSnapshot) -> tuple[text.Text, ...]:
 
 
 class _Grouping(enum.StrEnum):
-    OWNER = "Owner"
-    WORKFLOW = "Workflow"
     STATUS = "Status"
+    WORKFLOW = "Workflow"
 
 
 STATUS_ORDER = (
@@ -236,25 +244,24 @@ class _TaskGroup:
 def _group_tasks(
     tasks: dict[str, monitor.TaskSnapshot],
     grouping: _Grouping,
-    collapsed: set[str],
+    collapsed: dict[str, bool],
 ) -> dict[str, _TaskGroup]:
     if grouping == _Grouping.WORKFLOW:
         return {}
     members: dict[str, list[str]] = {}
     for task in tasks.values():
-        value = task.owner if grouping == _Grouping.OWNER else task.progress
-        members.setdefault(value, []).append(task.task_id)
-    values = members if grouping == _Grouping.OWNER else STATUS_ORDER
+        members.setdefault(task.progress, []).append(task.task_id)
     groups = {}
-    for value in values:
+    for value in STATUS_ORDER:
         if value not in members:
             continue
         # Colons cannot occur in validated task IDs.
         key = f"group:{grouping}:{value}"
-        label = value
-        if grouping == _Grouping.OWNER:
-            label = f'"{value}"' if value else "(no owner)"
-        groups[key] = _TaskGroup(label, tuple(members[value]), key in collapsed)
+        groups[key] = _TaskGroup(
+            value,
+            tuple(members[value]),
+            collapsed.get(key, value == state.Progress.DONE),
+        )
     return groups
 
 
@@ -290,7 +297,86 @@ class _SelectionTable(widgets.DataTable[text.Text]):
         previous = self._viewport_size
         self._viewport_size = event.size
         if previous is not None and previous != event.size and self.row_count:
-            self.call_after_refresh(self.move_cursor)
+            self.call_after_refresh(self._reveal_selection, self.scroll_x)
+
+    def _reveal_selection(self, x: float) -> None:
+        self.move_cursor()
+        self.scroll_to(x=x, animate=False)
+
+    def size_columns(
+        self, labels: tuple[str, ...], widths: tuple[int, ...]
+    ) -> None:
+        """Resize fixed-width columns while retaining keyed rows."""
+        if not self.columns:
+            for label, width in zip(labels, widths, strict=True):
+                self.add_column(label, key=label, width=width)
+            return
+        if tuple(column.width for column in self.ordered_columns) == widths:
+            return
+        offset = self.scroll_offset
+        for column, width in zip(self.ordered_columns, widths, strict=True):
+            column.width = width
+        # Textual 8.2.8 exposes column metadata but no column resize method.
+        # All rows in these tables have fixed height. Invalidate its rendering
+        # cache and update only the virtual width, avoiding rebuilding rows.
+        self._clear_caches()
+        self.virtual_size = geometry.Size(
+            sum(
+                column.get_render_width(self) for column in self.ordered_columns
+            ),
+            self.virtual_size.height,
+        )
+        self.refresh(layout=True)
+        self.call_after_refresh(self.scroll_to, x=offset.x, animate=False)
+
+
+class _Divider(widgets.Static):
+    """A mouse-capturing resize handle that never takes keyboard focus."""
+
+    ALLOW_SELECT = False
+
+    def on_mouse_down(self, event: events.MouseDown) -> None:
+        """Start resizing with the primary mouse button."""
+        if event.button == 1:
+            cast(MonitorApp, self.app).start_drag(self)
+            event.stop()
+
+    def on_mouse_move(self, event: events.MouseMove) -> None:
+        """Move a captured divider even when the pointer leaves its bounds."""
+        cast(MonitorApp, self.app).move_drag(self, event)
+
+    def on_mouse_up(self, event: events.MouseUp) -> None:
+        """Apply the final position and release mouse capture."""
+        if event.button == 1:
+            viewer = cast(MonitorApp, self.app)
+            viewer.move_drag(self, event)
+            viewer.end_drag(self)
+            event.stop()
+
+    def on_mouse_release(self, _: events.MouseRelease) -> None:
+        """Discard a drag if Textual transfers capture elsewhere."""
+        if self.app.mouse_captured is not self:
+            cast(MonitorApp, self.app).end_drag(self)
+
+
+class _Workspace(containers.Container):
+    """Measure available layout space after the navigation bar wraps."""
+
+    def on_resize(self, event: events.Resize) -> None:
+        """Reflow when the workspace's actual available dimensions change."""
+        cast(MonitorApp, self.app).layout_workspace(event.size)
+
+
+@dataclasses.dataclass(frozen=True)
+class _PaneSizes:
+    run_height: int | None = None
+    tables_extent: int | None = None
+
+
+@dataclasses.dataclass(frozen=True)
+class _Drag:
+    divider: _Divider
+    original: _PaneSizes
 
 
 class MonitorUpdate(message.Message):
@@ -306,33 +392,48 @@ class MonitorApp(app.App[None]):
     """Display live run counts and details without writing to state storage."""
 
     TITLE = "Workflow monitor"
-    BINDINGS: ClassVar = [("g", "cycle_grouping", "Group tasks")]
+    BINDINGS: ClassVar = [
+        ("g", "cycle_grouping", "Group tasks"),
+        binding.Binding("r", "resize_mode", "Resize panes", priority=True),
+        binding.Binding(
+            "up,left", "resize_move(-1)", show=False, priority=True
+        ),
+        binding.Binding(
+            "down,right", "resize_move(1)", show=False, priority=True
+        ),
+        binding.Binding(
+            "tab,shift+tab", "resize_switch", show=False, priority=True
+        ),
+        binding.Binding("0", "resize_reset", show=False, priority=True),
+        binding.Binding("escape", "resize_exit", show=False, priority=True),
+    ]
     CSS = """
     Screen { layout: vertical; }
     #workspace { height: 1fr; layout: vertical; }
-    #tables { height: 3fr; width: 100%; min-height: 11; }
+    #tables { height: 3fr; width: 100%; }
     #workspace.wide { layout: horizontal; }
-    #workspace.wide #tables { height: 100%; min-height: 0; }
-    #workspace.compact #tables { min-height: 8; }
-    #workspace.compact #run-table { height: 4; }
-    #workspace.compact #detail-pane { min-height: 4; }
+    #workspace.wide #tables { height: 100%; }
     /* Keep a visible data row in short tables. Arrow keys still pan. */
     #workspace.compact #run-table, #workspace.compact #task-table {
         scrollbar-size-horizontal: 0;
     }
     #workspace.wide #detail-pane { height: 100%; width: 1fr; }
     #run-table { height: 7; border: solid $surface-lighten-2; }
-    #task-table {
-        height: 2fr;
-        min-height: 4;
-        border: solid $surface-lighten-2;
-    }
+    #task-table { height: 1fr; border: solid $surface-lighten-2; }
     #detail-pane {
-        height: 2fr;
-        min-height: 6;
+        height: 1fr;
         border: solid $surface-lighten-2;
         padding: 0 1;
     }
+    .divider {
+        height: 1;
+        width: 100%;
+        background: $surface-lighten-1;
+        color: $text-muted;
+        content-align: center middle;
+    }
+    #workspace.wide #detail-divider { width: 1; height: 100%; }
+    .divider:hover, .divider.resizing { background: $accent; color: $text; }
     #run-table, #task-table, #detail-pane {
         border-title-color: $text-muted;
         scrollbar-size-vertical: 1;
@@ -359,8 +460,8 @@ class MonitorApp(app.App[None]):
         self._tasks: dict[str, monitor.TaskSnapshot] = {}
         self._selected_run: str | None = None
         self._selected_row: str | None = None
-        self._grouping = _Grouping.OWNER
-        self._collapsed: dict[tuple[str | None, _Grouping], set[str]] = {}
+        self._grouping = _Grouping.STATUS
+        self._collapsed: dict[str | None, dict[str, bool]] = {}
         self._groups: dict[str, _TaskGroup] = {}
         self._visible_rows: tuple[str, ...] = ()
         self._detail_selection: (
@@ -375,13 +476,23 @@ class MonitorApp(app.App[None]):
         ) = None
         self._table_width = 0
         self._detail_width = 0
+        self._workspace_size = geometry.Size(0, 0)
+        self._divider_positions = (0, 0)
+        self._pane_sizes: dict[bool, _PaneSizes] = {
+            False: _PaneSizes(),
+            True: _PaneSizes(),
+        }
+        self._drag: _Drag | None = None
+        self._resize_target: str | None = None
 
     def compose(self) -> app.ComposeResult:
         """Create the run, task and detail views."""
-        with containers.Container(id="workspace"):
+        with _Workspace(id="workspace"):
             with containers.Vertical(id="tables"):
                 yield _SelectionTable(id="run-table", cursor_type="row")
+                yield _Divider("↕", id="run-divider", classes="divider")
                 yield _SelectionTable(id="task-table", cursor_type="row")
+            yield _Divider("↕", id="detail-divider", classes="divider")
             with containers.VerticalScroll(id="detail-pane"):
                 yield widgets.Static(
                     _empty_details(), id="details", markup=False
@@ -389,24 +500,20 @@ class MonitorApp(app.App[None]):
         yield widgets.Static(_navigation_hint(), id="navigation", markup=False)
 
     @property
-    def run_table(self) -> widgets.DataTable[text.Text]:
+    def run_table(self) -> _SelectionTable:
         """Table of workflow runs."""
-        return cast(
-            widgets.DataTable[text.Text],
-            self.query_one("#run-table", widgets.DataTable),
-        )
+        return self.query_one("#run-table", _SelectionTable)
 
     @property
-    def task_table(self) -> widgets.DataTable[text.Text]:
+    def task_table(self) -> _SelectionTable:
         """Table of tasks within the selected run."""
-        return cast(
-            widgets.DataTable[text.Text],
-            self.query_one("#task-table", widgets.DataTable),
-        )
+        return self.query_one("#task-table", _SelectionTable)
 
     def on_mount(self) -> None:
         """Start the background reader after mounting the read-only view."""
-        self._layout(self.size)
+        self.layout_workspace(
+            geometry.Size(self.size.width, self.size.height - 1)
+        )
         self.run_table.border_title = "Runs"
         self.task_table.border_title = f"Tasks · {self._grouping}"
         pane = self.query_one("#detail-pane", containers.VerticalScroll)
@@ -415,38 +522,247 @@ class MonitorApp(app.App[None]):
         self.set_interval(AGE_REFRESH_SECONDS, self._refresh_details)
         self._reader.start()
 
-    def on_resize(self, event: events.Resize) -> None:
-        """Reflow the workspace without changing keyboard focus or selection."""
-        if self._table_width:
-            self._layout(event.size)
+    @property
+    def _wide(self) -> bool:
+        return self._workspace_size.width >= WIDE_TERMINAL_WIDTH
 
-    def _layout(self, size: geometry.Size) -> None:
-        width, height = size
-        wide = width >= WIDE_TERMINAL_WIDTH
-        table_width = (
-            min(MAX_TABLE_WIDTH, max(MIN_TABLE_WIDTH, width * 3 // 5))
-            if wide
-            else width
-        )
-        pane = self.query_one("#detail-pane", containers.VerticalScroll)
-        scroll_y = pane.scroll_offset.y
+    def layout_workspace(self, size: geometry.Size) -> None:
+        """Record the usable workspace and interrupt a drag during reflow."""
+        if size == self._workspace_size or not size.width:
+            return
+        if self._drag is not None:
+            self.end_drag(self._drag.divider)
+        self._workspace_size = size
+        self._layout()
+        if self._resize_target is not None:
+            self._resize_hint()
+
+    def _layout(self) -> tuple[int, int]:
+        width, height = self._workspace_size
+        wide = self._wide
+        sizes = self._pane_sizes[wide]
+        standard_height = 2 * TABLE_MIN_HEIGHT + DIVIDER_SIZE
+        if not wide:
+            standard_height += DETAIL_MIN_HEIGHT + DIVIDER_SIZE
+        compact = height < standard_height
+        minimum = COMPACT_PANE_HEIGHT if compact else TABLE_MIN_HEIGHT
+        detail_min = COMPACT_PANE_HEIGHT if compact else DETAIL_MIN_HEIGHT
+        # Hide dividers in the smallest terminals to preserve data rows.
+        required = 2 * minimum + (0 if wide else detail_min + DIVIDER_SIZE)
+        show_run = height >= required + DIVIDER_SIZE
+        show_detail = wide or show_run
+        if not show_run:
+            sizes = dataclasses.replace(sizes, run_height=None)
+        if not show_detail:
+            sizes = dataclasses.replace(sizes, tables_extent=None)
+        run_gap = DIVIDER_SIZE if show_run else 0
+        detail_gap = DIVIDER_SIZE if show_detail else 0
+        run_divider = self.query_one("#run-divider", _Divider)
+        detail_divider = self.query_one("#detail-divider", _Divider)
+        run_divider.display = show_run
+        detail_divider.display = show_detail
+        detail_divider.update("↔" if wide else "↕")
         workspace = self.query_one("#workspace")
         workspace.set_class(wide, "wide")
-        workspace.set_class(
-            not wide and height < COMPACT_TERMINAL_HEIGHT, "compact"
-        )
+        workspace.set_class(compact, "compact")
         tables = self.query_one("#tables")
-        tables.styles.width = table_width if wide else "100%"
-        self._detail_width = max(
-            1, (width - table_width if wide else width) - DETAIL_FRAME_WIDTH
+        pane = self.query_one("#detail-pane", containers.VerticalScroll)
+        if wide:
+            default = min(MAX_TABLE_WIDTH, max(MIN_TABLE_WIDTH, width * 3 // 5))
+            table_width = min(
+                width - detail_gap - MIN_DETAIL_WIDTH,
+                max(MIN_RESIZABLE_TABLE_WIDTH, sizes.tables_extent or default),
+            )
+            tables.styles.width = table_width
+            tables.styles.height = height
+            pane.styles.width = width - detail_gap - table_width
+            pane.styles.height = height
+            table_height = height
+            detail_width = width - detail_gap - table_width
+        else:
+            table_width = width
+            detail_width = width
+            usable = height - detail_gap
+            table_height = min(
+                max(
+                    2 * minimum + run_gap,
+                    sizes.tables_extent or usable * 3 // 5,
+                ),
+                max(0, usable - detail_min),
+            )
+            tables.styles.width = pane.styles.width = width
+            tables.styles.height = table_height
+            pane.styles.height = usable - table_height
+        default_run = COMPACT_PANE_HEIGHT if compact else DEFAULT_RUN_HEIGHT
+        run_height = min(
+            max(minimum, sizes.run_height or default_run),
+            max(0, table_height - run_gap - minimum),
         )
+        self.run_table.styles.height = run_height
+        self.task_table.styles.height = max(
+            0, table_height - run_gap - run_height
+        )
+        scroll_y = pane.scroll_offset.y
+        identity = self._detail_scroll_identity()
+        self._detail_width = max(1, detail_width - DETAIL_FRAME_WIDTH)
         if table_width != self._table_width:
             self._table_width = table_width
             self._resize_tables()
         self._refresh_details()
-        # During a reflow the scrollable content can briefly be shorter.
-        # Restore the reader's offset after the new dimensions settle.
-        pane.call_after_refresh(pane.scroll_to, y=scroll_y, animate=False)
+        # During reflow the scrollable content can briefly be shorter.
+        pane.call_after_refresh(self._restore_detail_scroll, identity, scroll_y)
+        self._divider_positions = (
+            run_height,
+            table_width if wide else table_height,
+        )
+        return self._divider_positions
+
+    def _detail_scroll_identity(
+        self,
+    ) -> tuple[str | None, str | None, str | None, int | None]:
+        task = self._tasks.get(self._selected_row or "")
+        return (
+            self._selected_run,
+            self._selected_row,
+            task.assignment_id if task is not None else None,
+            task.revision if task is not None else None,
+        )
+
+    def _restore_detail_scroll(
+        self,
+        identity: tuple[str | None, str | None, str | None, int | None],
+        y: int,
+    ) -> None:
+        if self._detail_scroll_identity() == identity:
+            self.query_one("#detail-pane", containers.VerticalScroll).scroll_to(
+                y=y, animate=False
+            )
+
+    def _apply_resize(self, divider_id: str, position: int) -> None:
+        # Clamp the stored preference to the actual divider position. A drag
+        # past the screen edge must not create an unbounded resize preference.
+        divider = self.query_one(f"#{divider_id}", _Divider)
+        if not divider.display:
+            return
+        sizes = self._pane_sizes[self._wide]
+        position = max(1, position)
+        run = divider_id == "run-divider"
+        self._pane_sizes[self._wide] = (
+            dataclasses.replace(sizes, run_height=position)
+            if run
+            else dataclasses.replace(sizes, tables_extent=position)
+        )
+        run_height, tables_extent = self._layout()
+        self._pane_sizes[self._wide] = (
+            dataclasses.replace(sizes, run_height=run_height)
+            if run
+            else dataclasses.replace(sizes, tables_extent=tables_extent)
+        )
+
+    def start_drag(self, divider: _Divider) -> None:
+        """Capture an available divider while remembering its initial sizes."""
+        if not divider.display:
+            return
+        if self._drag is not None:
+            self.end_drag(self._drag.divider)
+        self._drag = _Drag(divider, self._pane_sizes[self._wide])
+        divider.capture_mouse()
+        divider.add_class("resizing")
+
+    def move_drag(self, divider: _Divider, event: events.MouseEvent) -> None:
+        """Move only the current captured handle along its layout axis."""
+        if self._drag is None or self._drag.divider is not divider:
+            return
+        assert divider.id is not None
+        workspace = self.query_one("#workspace").region
+        position = (
+            event.screen_x - workspace.x
+            if divider.id == "detail-divider" and self._wide
+            else event.screen_y - workspace.y
+        )
+        self._apply_resize(divider.id, position)
+
+    def end_drag(self, divider: _Divider) -> None:
+        """Release capture and clear drag state, including lost capture."""
+        if self._drag is None or self._drag.divider is not divider:
+            return
+        self._drag = None
+        if self.mouse_captured is divider:
+            divider.release_mouse()
+        divider.set_class(self._resize_target == divider.id, "resizing")
+
+    def on_app_blur(self, _: events.AppBlur) -> None:
+        """Stop dragging when the terminal loses focus."""
+        if self._drag is not None:
+            self.end_drag(self._drag.divider)
+
+    def check_action(
+        self, action: str, parameters: tuple[object, ...]
+    ) -> bool | None:
+        """Preserve ordinary key bindings outside active pane resizing."""
+        if action == "resize_exit":
+            return self._resize_target is not None or self._drag is not None
+        if action.startswith("resize_") and action != "resize_mode":
+            return self._resize_target is not None and self._drag is None
+        return super().check_action(action, parameters)
+
+    def action_resize_mode(self) -> None:
+        """Enter keyboard resizing or return to ordinary navigation."""
+        if self._resize_target is not None or self._drag is not None:
+            self.action_resize_exit()
+            return
+        self._resize_target = "run-divider"
+        self._resize_hint()
+
+    def _resize_hint(self) -> None:
+        detail = self._resize_target == "detail-divider"
+        for divider in self.query(_Divider):
+            divider.set_class(
+                divider.id == self._resize_target
+                or (self._drag is not None and self._drag.divider is divider),
+                "resizing",
+            )
+        label = "Details" if detail else "Runs"
+        keys = "←→" if detail and self._wide else "↑↓"
+        self.query_one("#navigation", widgets.Static).update(
+            text.Text.assemble(
+                (f"Resize {label} {keys}", "bold cyan"),
+                "  Tab Switch  0 Auto  Esc Exit  Ctrl+Q Quit",
+            )
+        )
+
+    def action_resize_switch(self) -> None:
+        """Switch which divider the keyboard controls."""
+        self._resize_target = (
+            "detail-divider"
+            if self._resize_target == "run-divider"
+            else "run-divider"
+        )
+        self._resize_hint()
+
+    def action_resize_move(self, direction: int) -> None:
+        """Move the selected divider by one terminal cell."""
+        target = self._resize_target
+        if target is None:
+            return
+        position = self._divider_positions[0 if target == "run-divider" else 1]
+        self._apply_resize(target, position + direction)
+
+    def action_resize_reset(self) -> None:
+        """Restore automatic pane sizes for the current layout."""
+        self._pane_sizes[self._wide] = _PaneSizes()
+        self._layout()
+
+    def action_resize_exit(self) -> None:
+        """Cancel an active drag or leave keyboard resizing mode."""
+        if self._drag is not None:
+            self._pane_sizes[self._wide] = self._drag.original
+            self.end_drag(self._drag.divider)
+            self._layout()
+        self._resize_target = None
+        for divider in self.query(_Divider):
+            divider.remove_class("resizing")
+        self.query_one("#navigation", widgets.Static).update(_navigation_hint())
 
     def _resize_tables(self) -> None:
         # Keep enough width for the count/progress labels and handoff outcomes.
@@ -480,20 +796,12 @@ class MonitorApp(app.App[None]):
             ),
         )
         for table, labels, widths in layouts:
-            offset = table.scroll_offset
-            with table.prevent(widgets.DataTable.RowHighlighted):
-                table.clear(columns=True)
-                for label, column_width in zip(labels, widths, strict=True):
-                    table.add_column(label, key=label, width=column_width)
-                if table is self.run_table:
-                    self._replace_run_rows()
-                else:
-                    self._visible_rows = ()
-                    self._render_tasks(self._visible_task_rows(), changed=set())
-            table.scroll_to(x=offset.x, y=offset.y, animate=False)
+            table.size_columns(labels, widths)
 
     def on_unmount(self) -> None:
         """Request shutdown of filesystem watching."""
+        if self._drag is not None:
+            self.end_drag(self._drag.divider)
         self._stop.set()
         self._reader.join(timeout=1)
 
@@ -545,10 +853,8 @@ class MonitorApp(app.App[None]):
         for column, value in zip(RUN_COLUMNS, _run_cells(run), strict=True):
             self.run_table.update_cell(run.run_id, column, value)
 
-    def _collapse_choices(self) -> set[str]:
-        return self._collapsed.setdefault(
-            (self._selected_run, self._grouping), set()
-        )
+    def _collapse_choices(self) -> dict[str, bool]:
+        return self._collapsed.setdefault(self._selected_run, {})
 
     def _visible_task_rows(self) -> tuple[str, ...]:
         if self._grouping == _Grouping.WORKFLOW:
@@ -580,7 +886,7 @@ class MonitorApp(app.App[None]):
         # in a collapsed group. Explicit collapse selects the header first.
         for key, group in groups.items():
             if group.collapsed and self._selected_row in group.members:
-                collapsed.discard(key)
+                collapsed[key] = False
                 groups[key] = dataclasses.replace(group, collapsed=False)
                 break
         self._groups = groups
@@ -672,7 +978,7 @@ class MonitorApp(app.App[None]):
         self._project_tasks(changed=set(self._tasks))
 
     def action_cycle_grouping(self) -> None:
-        """Cycle between owner groups, workflow order and status groups."""
+        """Toggle between status groups and flat workflow order."""
         modes = tuple(_Grouping)
         self._grouping = modes[(modes.index(self._grouping) + 1) % len(modes)]
         self.task_table.border_title = f"Tasks · {self._grouping}"
@@ -753,10 +1059,7 @@ class MonitorApp(app.App[None]):
         elif event.data_table.id == "task-table" and key in self._groups:
             self._selected_row = key
             collapsed = self._collapse_choices()
-            if key in collapsed:
-                collapsed.remove(key)
-            else:
-                collapsed.add(key)
+            collapsed[key] = not self._groups[key].collapsed
             self._project_tasks(changed=set())
         elif event.data_table.id == "task-table" and key in self._tasks:
             self.query_one("#detail-pane", containers.VerticalScroll).focus()

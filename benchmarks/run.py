@@ -48,6 +48,7 @@ TASK_COUNTS = (100, 1000)
 TRIALS = 3
 PROGRESSES = tuple(state.Progress)
 DOWN = b"\x1b[B"
+TOP = b"\x1b[1;5H"
 
 BUDGETS = {
     100: (1.0, 0.200, 0.01, 1.0, 2.0),
@@ -378,21 +379,30 @@ class Observation:
             tasks = cast(list[dict[str, object]], self._runs()[0]["tasks"])
             actual_reports = {task["task_id"]: task["report"] for task in tasks}
             return actual_reports == _expected_reports(reports)
-        # Select each task and confirm its identity and displayed progress
-        # before moving the cursor. This also verifies rows beyond the screen
-        # without mistaking an intermediate scrolling animation for settled UI.
+        # The default status groups can hide completed tasks. Confirm the
+        # flat workflow mode before navigating, outside measured intervals.
+        os.write(self.fd, b"g")
+        self.await_state(
+            lambda: any(
+                line.startswith("┌─ Tasks · Workflow ")
+                for line in self.screen.display
+            )
+        )
+        # Run focus is unchanged by the grouping shortcut. Enter focuses the
+        # task table. Ctrl+Home selects the first task even if the status view
+        # had selected a different one. Confirm each row before moving down.
         os.write(self.fd, b"\r")
-        # The single owner group starts expanded with the first task selected.
-        # Give Textual a chance to process Enter and focus the task table before
-        # sending Down. This traversal runs outside all measured intervals.
+        # Enter posts RowSelected, so let its focus change settle first.
         time.sleep(0.2)
+        os.write(self.fd, TOP)
         for index, report in enumerate(reports):
             if index:
                 os.write(self.fd, DOWN)
             self.await_state(
                 functools.partial(self._selected_task_matches, report)
             )
-        return True
+        with self.condition:
+            return self.matches(reports)
 
     def _selected_task_matches(self, report: state.Report) -> bool:
         progress = (

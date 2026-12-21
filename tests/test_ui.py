@@ -73,11 +73,11 @@ def test_navigation_recovers_after_runs_removed(
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
             for _ in range(30):
-                if app.task_table.row_count == 4:
+                if app.task_table.row_count == 3:
                     break
                 await pilot.pause(0.1)
-            assert app.task_table.row_count == 4
-            await pilot.press("enter", "down", "down")
+            assert app.task_table.row_count == 3
+            await pilot.press("enter", "down")
             assert "Task: second" in _detail_text(app)
 
             (tmp_path / "initial" / state.MANIFEST_NAME).unlink()
@@ -106,12 +106,12 @@ def test_navigation_recovers_after_runs_removed(
 
             store.write_manifest(state.Manifest("restored", 2, tasks))
             for _ in range(30):
-                if app.task_table.row_count == 4:
+                if app.task_table.row_count == 3:
                     break
                 await pilot.pause(0.1)
-            assert app.task_table.row_count == 4
+            assert app.task_table.row_count == 3
             assert "Task: first" in _detail_text(app)
-            await pilot.press("down", "down", "enter")
+            await pilot.press("down", "enter")
             assert "Run: restored" in _detail_text(app)
             assert "Task: second" in _detail_text(app)
 
@@ -161,7 +161,7 @@ def test_navigation_and_live_updates(tmp_path: pathlib.Path) -> None:
             assert app.run_table.get_row("two")[1].plain == "2"
             assert "Owner: Alice" in _detail_text(app)
             assert "Last update: Unknown" in _detail_text(app)
-            await pilot.press("down", "enter", "down", "down", "enter")
+            await pilot.press("down", "enter", "down", "enter")
             assert "Task: third" in _detail_text(app)
             assert "Owner: [red]Carol�]0;" in _detail_text(app)
             assert "Evidence  None reported" in _detail_text(app)
@@ -221,8 +221,10 @@ def test_live_cell_updates_keep_layout_and_selection(
                     break
                 await pilot.pause(0.1)
             assert app.task_table.row_count == 4
-            await pilot.press("enter", "down", "down", "enter")
-            assert app.task_table.cursor_row == 3
+            await pilot.press("enter", "enter")
+            assert app.task_table.cursor_row == app.task_table.get_row_index(
+                "second"
+            )
             assert app.task_table.get_row("second")[1].plain == "⚙️ running"
             # The columns belong to the layout. A content update must not
             # request Textual's potentially whole-column remeasurement.
@@ -274,7 +276,9 @@ def test_live_cell_updates_keep_layout_and_selection(
             assert app.task_table.get_row("second")[1].plain == "planned"
             assert app.task_table.get_row("second")[3].plain == "Unknown"
             assert app.run_table.get_row("run")[1].plain == "2"
-            assert app.task_table.cursor_row == 3
+            assert app.task_table.cursor_row == app.task_table.get_row_index(
+                "second"
+            )
             assert "Task: second" in _detail_text(app)
             assert "Owner: Bob" in _detail_text(app)
 
@@ -320,7 +324,7 @@ def test_navigation_help_and_scroll(tmp_path: pathlib.Path) -> None:
                 await pilot.pause(0.1)
             navigation = app.query_one("#navigation", widgets.Static)
             assert navigation.region.bottom == app.size.height
-            assert navigation.region.height == 1
+            assert navigation.region.height <= 2
             hint = navigation.content
             assert isinstance(hint, text.Text)
             for key in (
@@ -328,6 +332,7 @@ def test_navigation_help_and_scroll(tmp_path: pathlib.Path) -> None:
                 "←→",
                 "Enter",
                 "G",
+                "R",
                 "Tab/Shift+Tab",
                 "PgUp/Dn",
                 "Ctrl+Q",
@@ -400,7 +405,7 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
             screenshot = app.export_screenshot()
             assert "run-two" in screenshot
             assert "task-two" in screenshot
-            await pilot.press("down", "enter", "down", "down", "enter")
+            await pilot.press("down", "enter", "down", "enter")
             assert "Run: run-two" in _detail_text(app)
             assert "Task: task-two" in _detail_text(app)
 
@@ -412,7 +417,7 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
             assert app.run_table.row_count == 3
             await pilot.pause(0.1)
             assert app.run_table.cursor_row == 2
-            assert app.task_table.cursor_row == 3
+            assert app.task_table.cursor_row == 2
             assert "Task: task-two" in _detail_text(app)
 
             (tmp_path / "run-three" / state.MANIFEST_NAME).unlink()
@@ -423,7 +428,7 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
             assert app.run_table.row_count == 2
             await pilot.pause(0.1)
             assert app.run_table.cursor_row == 1
-            assert app.task_table.cursor_row == 3
+            assert app.task_table.cursor_row == 2
             assert "Run: run-two" in _detail_text(app)
             assert "Task: task-two" in _detail_text(app)
 
@@ -432,10 +437,10 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
                 state.Manifest("run-two", 2, (added_task, *tasks))
             )
             for _ in range(30):
-                if app.task_table.row_count == 6:
+                if app.task_table.row_count == 4:
                     break
                 await pilot.pause(0.1)
-            assert app.task_table.row_count == 6
+            assert app.task_table.row_count == 4
             await pilot.pause(0.1)
             assert app.task_table.cursor_row == app.task_table.get_row_index(
                 "task-two"
@@ -548,10 +553,10 @@ def test_responsive_layout_and_resize(tmp_path: pathlib.Path) -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
             for _ in range(30):
-                if app.task_table.row_count == len(tasks) + 1:
+                if app.task_table.row_count == len(tasks) + 2:
                     break
                 await pilot.pause(0.1)
-            assert app.task_table.row_count == len(tasks) + 1
+            assert app.task_table.row_count == len(tasks) + 2
             pane = app.query_one("#detail-pane", containers.VerticalScroll)
             navigation = app.query_one("#navigation", widgets.Static)
 
@@ -559,18 +564,20 @@ def test_responsive_layout_and_resize(tmp_path: pathlib.Path) -> None:
                 await pilot.resize_terminal(width, height)
                 await pilot.pause(0.1)
                 assert app.run_table.region.y == pane.region.y
-                assert app.run_table.region.bottom == app.task_table.region.y
-                assert app.run_table.region.right == pane.region.x
-                assert app.task_table.region.right == pane.region.x
+                assert (
+                    app.run_table.region.bottom + 1 == app.task_table.region.y
+                )
+                assert app.run_table.region.right + 1 == pane.region.x
+                assert app.task_table.region.right + 1 == pane.region.x
                 assert app.task_table.region.bottom == pane.region.bottom
                 assert pane.region.bottom == navigation.region.y
                 assert navigation.region.bottom == height
                 assert app.run_table.max_scroll_x == 0
                 assert app.task_table.max_scroll_x == 0
 
-            await pilot.press("enter", "ctrl+end", "enter")
+            await pilot.press("g", "enter", "ctrl+end", "enter")
             assert app.focused is pane
-            assert app.task_table.cursor_row == len(tasks)
+            assert app.task_table.cursor_row == len(tasks) - 1
             assert f"Task: {report.task_id}" in _detail_text(app)
             await pilot.press("pagedown")
             await pilot.pause(0.3)
@@ -594,7 +601,7 @@ def test_responsive_layout_and_resize(tmp_path: pathlib.Path) -> None:
                 await pilot.pause(0.1)
                 assert navigation.region.bottom == height
                 table = app.task_table
-                assert table.cursor_row == len(tasks)
+                assert table.cursor_row == len(tasks) - 1
                 first_visible = table.scroll_offset.y
                 visible_rows = (
                     table.scrollable_content_region.height - table.header_height
@@ -607,10 +614,15 @@ def test_responsive_layout_and_resize(tmp_path: pathlib.Path) -> None:
                 assert report.task_id in app.export_screenshot()
                 assert app.focused is pane
                 assert pane.scroll_offset.y > 0
-                assert f"Task: {report.task_id}" in _detail_text(app)
+                assert f"Task: {report.task_id}" in _detail_text(app).replace(
+                    "\n" + " " * 16, ""
+                )
                 if width < ui.WIDE_TERMINAL_WIDTH:
-                    assert app.run_table.region.bottom == table.region.y
-                    assert pane.region.y == table.region.bottom
+                    assert table.region.y - app.run_table.region.bottom in (
+                        0,
+                        1,
+                    )
+                    assert pane.region.y - table.region.bottom in (0, 1)
                     assert pane.region.width == width
                     assert pane.region.bottom == navigation.region.y
                     if (width, height) == (42, 15):
@@ -621,14 +633,14 @@ def test_responsive_layout_and_resize(tmp_path: pathlib.Path) -> None:
                         await pilot.pause(0.3)
                         assert app.focused is pane
                 else:
-                    assert pane.region.x == app.task_table.region.right
+                    assert pane.region.x == app.task_table.region.right + 1
                     assert pane.region.y == app.run_table.region.y
 
             await pilot.press("end")
             await pilot.pause(0.3)
             assert "Evidence&#160;49" in app.export_screenshot()
             await pilot.press("shift+tab", "up")
-            assert app.task_table.cursor_row == len(tasks) - 1
+            assert app.task_table.cursor_row == len(tasks) - 2
             assert pane.scroll_offset.y == 0
 
     asyncio.run(inspect())
@@ -688,37 +700,9 @@ def test_task_group_cycle_and_run_specific_collapse(
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
             for _ in range(30):
-                if app.task_table.row_count == 9:
+                if app.task_table.row_count == 8:
                     break
                 await pilot.pause(0.1)
-            assert "Owner" in str(app.task_table.border_title)
-            assert _task_labels(app) == [
-                '▾ (2) "Alice"',
-                "task-a",
-                "task-c",
-                '▾ (1) "Bob"',
-                "task-b",
-                '▾ (1) "Unknown"',
-                "task-d",
-                "▾ (1) (no owner)",
-                "task-e",
-            ]
-            assert app.run_table.get_row("one")[5].plain == "5"
-            assert "Task: task-a" in _detail_text(app)
-            await pilot.press("enter", "up", "enter")
-            assert _task_labels(app)[0] == '▸ (2) "Alice"'
-            assert app.task_table.cursor_row == 0
-            assert 'Owner: "Alice"' in _detail_text(app)
-            assert "Total: 2" in _detail_text(app)
-            assert "Task: " not in _detail_text(app)
-            assert app.focused is app.task_table
-
-            await pilot.press("g")
-            assert "Workflow" in str(app.task_table.border_title)
-            assert _task_labels(app) == [task.task_id for task in tasks]
-            await pilot.press("down")
-            assert "Task: task-b" in _detail_text(app)
-            await pilot.press("g")
             assert "Status" in str(app.task_table.border_title)
             assert _task_labels(app) == [
                 "▾ (1) blocked",
@@ -728,26 +712,50 @@ def test_task_group_cycle_and_run_specific_collapse(
                 "▾ (2) planned",
                 "task-b",
                 "task-e",
-                "▾ (1) done",
-                "task-a",
+                "▸ (1) done",
             ]
-            assert "Task: task-b" in _detail_text(app)
-            await pilot.press("up", "enter")
+            assert app.run_table.get_row("one")[5].plain == "5"
+            assert "Task: task-d" in _detail_text(app)
+            await pilot.press("enter", "down", "down", "down", "enter")
             assert "▸ (2) planned" in _task_labels(app)
+            assert app.task_table.cursor_row == 4
             assert "Status: planned" in _detail_text(app)
+            assert "Total: 2" in _detail_text(app)
+            assert "Task: " not in _detail_text(app)
+            assert app.focused is app.task_table
+
+            # A selected header has no equivalent row in Workflow mode.
             await pilot.press("g")
-            assert '▸ (2) "Alice"' in _task_labels(app)
-            assert "Task: task-b" in _detail_text(app)
+            assert "Workflow" in str(app.task_table.border_title)
+            assert _task_labels(app) == [task.task_id for task in tasks]
+            assert "Task: task-a" in _detail_text(app)
+            await pilot.press("down", "down")
+            assert "Task: task-c" in _detail_text(app)
+            await pilot.press("g")
+            assert "Status" in str(app.task_table.border_title)
+            assert _task_labels(app) == [
+                "▾ (1) blocked",
+                "task-d",
+                "▾ (1) running",
+                "task-c",
+                "▸ (2) planned",
+                "▸ (1) done",
+            ]
+            assert "Task: task-c" in _detail_text(app)
 
             await pilot.press("shift+tab", "down")
-            assert '▾ (2) "Alice"' in _task_labels(app)
+            assert _task_labels(app) == [
+                "▾ (5) planned",
+                *(task.task_id for task in tasks),
+            ]
             await pilot.press("up")
-            assert '▸ (2) "Alice"' in _task_labels(app)
-            await pilot.press("g", "g")
-            # The status choice was remembered. Entering the mode with
-            # a planned task selected reveals that task by design.
-            assert "▾ (2) planned" in _task_labels(app)
-            assert "Task: task-b" in _detail_text(app)
+            assert "▸ (2) planned" in _task_labels(app)
+            assert "Task: task-d" in _detail_text(app)
+            await pilot.press("enter", "ctrl+end", "enter")
+            assert "▾ (1) done" in _task_labels(app)
+            await pilot.press("shift+tab", "down", "up")
+            assert "▾ (1) done" in _task_labels(app)
+            assert "▸ (2) planned" in _task_labels(app)
             await pilot.press("ctrl+q")
 
     asyncio.run(inspect())
@@ -783,7 +791,7 @@ def test_group_live_updates_reveal_selection_and_update_hidden_counts(
                 if app.task_table.row_count == 5:
                     break
                 await pilot.pause(0.1)
-            await pilot.press("enter", "g", "g", "up", "up", "up", "enter")
+            await pilot.press("enter", "up", "enter")
             assert _task_labels(app) == [
                 "▸ (1) running",
                 "▾ (2) planned",
@@ -814,11 +822,47 @@ def test_group_live_updates_reveal_selection_and_update_hidden_counts(
             assert app.task_table.cursor_row == 1
             assert app.task_table.get_cell("second", "Task") is untouched
 
+            # A new Done group begins collapsed even if the run was already
+            # visible. Restore the task afterward with a fresh assignment.
+            store.write_report(
+                dataclasses.replace(
+                    running,
+                    task_id="second",
+                    assignment_id="a2",
+                    progress=state.Progress.DONE,
+                    event=state.Event.HANDOFF,
+                    handoff=state.Handoff.COMPLETED,
+                )
+            )
+            for _ in range(30):
+                if "▸ (1) done" in _task_labels(app):
+                    break
+                await pilot.pause(0.1)
+            assert _task_labels(app) == [
+                "▾ (2) running",
+                "first",
+                "third",
+                "▸ (1) done",
+            ]
+            assert "Task: first" in _detail_text(app)
+            retry = dataclasses.replace(
+                tasks[1], assignment_id="retry", revision=2
+            )
+            store.write_manifest(
+                state.Manifest("run", 2, (tasks[0], retry, tasks[2]))
+            )
+            for _ in range(30):
+                if "▾ (1) planned" in _task_labels(app):
+                    break
+                await pilot.pause(0.1)
+            assert "▾ (1) planned" in _task_labels(app)
+            assert "Task: first" in _detail_text(app)
+
             await pilot.press("up", "enter")
             assert _task_labels(app)[0] == "▸ (2) running"
             store.write_report(
                 dataclasses.replace(
-                    running, task_id="second", assignment_id="a2"
+                    running, task_id="second", assignment_id="retry", revision=2
                 )
             )
             for _ in range(30):
@@ -1018,7 +1062,7 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
 def test_owner_retry_and_removal_recover_selection(
     tmp_path: pathlib.Path,
 ) -> None:
-    """Reveal a retried assignment after its owner changes, then lose a row."""
+    """Keep a retried task selected after its owner changes, then lose it."""
     store = storage.StateStore(tmp_path)
     owner = "Bob-" + "long-owner-" * 8
     tasks = (
@@ -1032,14 +1076,10 @@ def test_owner_retry_and_removal_recover_selection(
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(80, 24)) as pilot:
             for _ in range(30):
-                if app.task_table.row_count == 4:
+                if app.task_table.row_count == 3:
                     break
                 await pilot.pause(0.1)
-            await pilot.press("enter", "down", "enter")
-            assert _task_labels(app)[2] == f'▸ (1) "{owner}"'
-            assert owner in _detail_text(app).replace("\n" + " " * 7, "")
-            assert "(1)" in app.export_screenshot()
-            await pilot.press("up")
+            await pilot.press("enter")
             assert "Task: first" in _detail_text(app)
             retry = dataclasses.replace(
                 tasks[0], assignment_id="retry", revision=2, owner=owner
@@ -1050,12 +1090,13 @@ def test_owner_retry_and_removal_recover_selection(
                 )
             )
             for _ in range(30):
-                if _task_labels(app) == [f'▾ (2) "{owner}"', "first", "second"]:
+                if "Attempt: retry" in _detail_text(app):
                     break
                 await pilot.pause(0.1)
-            assert _task_labels(app) == [f'▾ (2) "{owner}"', "first", "second"]
+            assert _task_labels(app) == ["▾ (2) planned", "first", "second"]
             assert "Task: first" in _detail_text(app)
             assert "Attempt: retry" in _detail_text(app)
+            assert app.task_table.get_row("first")[2].plain == owner
 
             # Valid manifest writes retain prior tasks. Exercise the UI's
             # removal handling separately through its snapshot interface.
@@ -1074,7 +1115,7 @@ def test_owner_retry_and_removal_recover_selection(
                 )
             )
             await pilot.pause(0.1)
-            assert _task_labels(app) == [f'▾ (1) "{owner}"', "second"]
+            assert _task_labels(app) == ["▾ (1) planned", "second"]
             assert app.task_table.cursor_row == 1
             assert "Task: second" in _detail_text(app)
             assert "Attempt: a2" in _detail_text(app)
@@ -1082,48 +1123,62 @@ def test_owner_retry_and_removal_recover_selection(
     asyncio.run(inspect())
 
 
-def test_missing_and_literal_owner_groups(tmp_path: pathlib.Path) -> None:
-    """Distinguish literal and missing owners in rendered collapsed groups."""
+def test_all_done_run_and_literal_owners(tmp_path: pathlib.Path) -> None:
+    """Start an all-done run on its header and preserve owner values."""
     store = storage.StateStore(tmp_path)
     tasks = (
         state.Assignment("missing", "a1", 1, ""),
         state.Assignment("assigned", "a2", 1, "(no owner)"),
     )
     store.write_manifest(state.Manifest("run", 1, tasks))
+    for task in tasks:
+        store.write_report(
+            state.Report(
+                run_id="run",
+                task_id=task.task_id,
+                assignment_id=task.assignment_id,
+                revision=1,
+                sequence=1,
+                progress=state.Progress.DONE,
+                event=state.Event.HANDOFF,
+                updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+                handoff=state.Handoff.COMPLETED,
+            )
+        )
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(118, 40)) as pilot:
             for _ in range(30):
-                if app.task_table.row_count == 4:
+                if app.task_table.row_count == 1:
                     break
                 await pilot.pause(0.1)
-            await pilot.press("enter", "up", "enter", "down", "enter")
-            assert _task_labels(app) == [
-                "▸ (1) (no owner)",
-                '▸ (1) "(no owner)"',
-            ]
+            assert _task_labels(app) == ["▸ (2) done"]
             header_lines = _rendered_lines(app.task_table)
-            assert any("▸ (1) (no owner)" in line for line in header_lines)
-            assert any('▸ (1) "(no owner)"' in line for line in header_lines)
+            assert any("▸ (2) done" in line for line in header_lines)
             details = app.query_one("#details", widgets.Static)
             lines = _rendered_lines(details)
-            assert 'Owner: "(no owner)"' in lines
-            assert "Total: 1" in lines
+            assert "Status: done" in lines
+            assert " Total: 2" in lines
             assert "Collapsed" in lines
-            await pilot.press("up")
-            lines = _rendered_lines(details)
-            assert "Owner: (no owner)" in lines
-            assert "Total: 1" in lines
-            assert "Collapsed" in lines
-            # Reopen only the missing owner group.
-            await pilot.press("enter")
+            assert app.task_table.cursor_row == 0
+            await pilot.press("enter", "g")
+            assert _task_labels(app) == ["missing", "assigned"]
+            assert "Task: missing" in _detail_text(app)
+            assert "Owner: Unknown" in _detail_text(app)
+            await pilot.press("down", "g")
             assert _task_labels(app) == [
-                "▾ (1) (no owner)",
+                "▾ (2) done",
                 "missing",
-                '▸ (1) "(no owner)"',
+                "assigned",
             ]
+            assert "Owner: (no owner)" in _detail_text(app)
+            assert app.task_table.get_row("assigned")[2].plain == "(no owner)"
+            await pilot.press("ctrl+home", "enter")
+            assert _task_labels(app) == ["▸ (2) done"]
             assert app.run_table.get_row("run")[5].plain == "2"
+            await pilot.press("enter", "down")
+            assert "Task: missing" in _detail_text(app)
 
     asyncio.run(inspect())
 
@@ -1138,6 +1193,18 @@ def test_large_collapse_preserves_surviving_cells(
         for index in range(40)
     ) + (state.Assignment("other", "other", 1, "Bob"),)
     store.write_manifest(state.Manifest("run", 1, tasks))
+    store.write_report(
+        state.Report(
+            run_id="run",
+            task_id="other",
+            assignment_id="other",
+            revision=1,
+            sequence=1,
+            progress=state.Progress.RUNNING,
+            event=state.Event.START,
+            updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        )
+    )
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
@@ -1147,7 +1214,7 @@ def test_large_collapse_preserves_surviving_cells(
                     break
                 await pilot.pause(0.1)
             untouched = app.task_table.get_cell("other", "Task")
-            await pilot.press("enter", "up", "right")
+            await pilot.press("enter", "down", "right")
             await pilot.pause(0.3)
             pan_x = app.task_table.scroll_offset.x
             assert pan_x > 0
@@ -1155,15 +1222,195 @@ def test_large_collapse_preserves_surviving_cells(
             await pilot.pause(0.3)
             assert app.task_table.scroll_offset.x == pan_x
             assert _task_labels(app) == [
-                '▸ (40) "Alice"',
-                '▾ (1) "Bob"',
+                "▾ (1) running",
                 "other",
+                "▸ (40) planned",
             ]
             assert app.task_table.get_cell("other", "Task") is untouched
-            assert app.task_table.cursor_row == 0
-            assert 'Owner: "Alice"' in _detail_text(app)
+            assert app.task_table.cursor_row == 2
+            assert "Status: planned" in _detail_text(app)
             await pilot.press("enter")
             assert app.task_table.row_count == len(tasks) + 2
             assert app.task_table.get_cell("other", "Task") is untouched
+
+    asyncio.run(inspect())
+
+
+def test_drag_panes_across_layouts(tmp_path: pathlib.Path) -> None:
+    """Drag outside handles, clamp pane sizes and retain data during updates."""
+    store = storage.StateStore(tmp_path)
+    tasks = tuple(
+        state.Assignment(f"task-{i}", f"attempt-{i}", 1, "worker")
+        for i in range(30)
+    )
+    store.write_manifest(state.Manifest("run", 1, tasks))
+    report = state.Report(
+        run_id="run",
+        task_id=tasks[-1].task_id,
+        assignment_id=tasks[-1].assignment_id,
+        revision=1,
+        sequence=1,
+        progress=state.Progress.RUNNING,
+        event=state.Event.START,
+        updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        evidence=tuple(f"Evidence line {i}" for i in range(60)),
+    )
+    store.write_report(report)
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            for _ in range(30):
+                if app.task_table.row_count == len(tasks) + 2:
+                    break
+                await pilot.pause(0.1)
+            assert app.task_table.row_count == len(tasks) + 2
+            await pilot.press("g", "enter", "ctrl+end", "enter", "pagedown")
+            await pilot.pause(0.3)
+            table = app.task_table
+            pane = app.query_one("#detail-pane", containers.VerticalScroll)
+            run_divider = app.query_one("#run-divider")
+            detail_divider = app.query_one("#detail-divider")
+            assert app.focused is pane
+            assert pane.scroll_offset.y > 0
+            first = table.get_row(tasks[0].task_id)[0]
+            assert run_divider.region.y == 7
+            await pilot.mouse_down(run_divider, offset=(3, 0))
+            assert app.mouse_captured is run_divider
+            await pilot.hover(offset=(3, 12))
+            assert app.run_table.region.height == 12
+            await pilot.mouse_up(offset=(119, 12))
+            assert app.mouse_captured is None
+            assert app.run_table.region.height == 12
+            # Width changes must update columns without replacing rows.
+            await pilot.mouse_down(detail_divider, offset=(0, 5))
+            assert app.mouse_captured is detail_divider
+            await pilot.hover(offset=(42, 5))
+            assert table.region.width == 42
+            assert table.get_row(tasks[0].task_id)[0] is first
+            for seq in range(2, 8):
+                store.write_report(
+                    dataclasses.replace(
+                        report,
+                        sequence=seq,
+                        event=state.Event.PROGRESS,
+                        evidence=(*report.evidence, f"Latest evidence {seq}"),
+                    )
+                )
+            for _ in range(30):
+                if "Latest evidence 7" in _detail_text(app):
+                    break
+                await pilot.pause(0.1)
+            assert "Latest evidence 7" in _detail_text(app)
+            assert app.mouse_captured is detail_divider
+            await pilot.mouse_up(offset=(0, 5))
+            assert app.mouse_captured is None
+            assert table.region.width == ui.MIN_RESIZABLE_TABLE_WIDTH
+            assert app.focused is pane
+            assert table.cursor_row == len(tasks) - 1
+            assert pane.scroll_offset.y > 0
+            await pilot.press("end")
+            await pilot.pause(0.3)
+            assert "Latest&#160;evidence&#160;7" in app.export_screenshot()
+            # Releasing outside the other extreme leaves usable details.
+            await pilot.mouse_down(detail_divider, offset=(0, 5))
+            await pilot.mouse_up(offset=(119, 5))
+            assert pane.region.width == ui.MIN_DETAIL_WIDTH
+            assert app.mouse_captured is None
+            wide_width = table.region.width
+            # Escape restores the pre-drag width and stops stale motion.
+            await pilot.mouse_down(detail_divider, offset=(0, 5))
+            await pilot.hover(offset=(50, 5))
+            assert table.region.width == 50
+            await pilot.press("escape")
+            assert app.mouse_captured is None
+            await pilot.hover(offset=(70, 5))
+            assert table.region.width == wide_width
+            # Changing from wide to stacked mid-drag releases capture.
+            await pilot.mouse_down(detail_divider, offset=(0, 5))
+            await pilot.resize_terminal(117, 40)
+            assert app.mouse_captured is None
+            assert table.region.width == 117
+            default_extent = detail_divider.region.y
+            await pilot.hover(offset=(50, default_extent + 3))
+            assert detail_divider.region.y == default_extent
+            await pilot.mouse_down(detail_divider, offset=(5, 0))
+            await pilot.mouse_up(offset=(5, 0))
+            assert app.mouse_captured is None
+            assert app.run_table.region.height >= ui.TABLE_MIN_HEIGHT
+            assert table.region.height >= ui.TABLE_MIN_HEIGHT
+            await pilot.mouse_down(detail_divider, offset=(5, 0))
+            await pilot.mouse_up(offset=(5, 39))
+            assert pane.region.height == ui.DETAIL_MIN_HEIGHT
+            stacked_extent = detail_divider.region.y
+            await pilot.mouse_down(run_divider, offset=(5, 0))
+            await pilot.mouse_up(offset=(5, 39))
+            assert table.region.height >= ui.TABLE_MIN_HEIGHT
+            stacked_run = app.run_table.region.height
+            assert app.focused is pane
+            assert table.cursor_row == len(tasks) - 1
+            await pilot.resize_terminal(118, 40)
+            assert table.region.width == wide_width - 2
+            assert app.run_table.region.height == 12
+            await pilot.resize_terminal(120, 40)
+            assert table.region.width == wide_width
+            await pilot.resize_terminal(117, 40)
+            assert detail_divider.region.y == stacked_extent
+            assert app.run_table.region.height == stacked_run
+            assert app.focused is pane
+
+    asyncio.run(inspect())
+
+
+def test_keyboard_resize_and_reset(tmp_path: pathlib.Path) -> None:
+    """Resize both dividers without moving selection or keyboard focus."""
+    store = storage.StateStore(tmp_path)
+    tasks = tuple(
+        state.Assignment(f"task-{i}", f"a{i}", 1, "worker") for i in range(8)
+    )
+    store.write_manifest(state.Manifest("run", 1, tasks))
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            for _ in range(30):
+                if app.task_table.row_count == len(tasks) + 1:
+                    break
+                await pilot.pause(0.1)
+            assert app.task_table.row_count == len(tasks) + 1
+            await pilot.press("enter", "down")
+            table = app.task_table
+            navigation = app.query_one("#navigation", widgets.Static)
+            pane = app.query_one("#detail-pane")
+            cursor = table.cursor_row
+            default_width = table.region.width
+            default_run = app.run_table.region.height
+            await pilot.press("r", "down", "down", "tab", "left", "left")
+            assert app.run_table.region.height == default_run + 2
+            assert table.region.width == default_width - 2
+            assert "Resize Details ←→" in str(navigation.content)
+            assert table.cursor_row == cursor
+            assert app.focused is table
+            await pilot.press("escape", "right")
+            await pilot.pause(0.3)
+            assert table.scroll_offset.x > 0
+            await pilot.press("r", "down", "escape")
+            assert table.scroll_offset.x > 0
+            await pilot.press("r", "0", "escape")
+            assert app.run_table.region.height == default_run
+            assert table.region.width == default_width
+            await pilot.press("down")
+            assert table.cursor_row == cursor + 1
+            await pilot.resize_terminal(80, 40)
+            default_run = app.run_table.region.height
+            default_detail = pane.region.height
+            await pilot.press("r", "down", "tab", "up", "up", "escape")
+            assert app.run_table.region.height == default_run + 1
+            assert pane.region.height == default_detail + 2
+            await pilot.press("r", "0", "escape")
+            assert app.run_table.region.height == default_run
+            assert pane.region.height == default_detail
+            assert app.focused is table
+            assert table.cursor_row == cursor + 1
 
     asyncio.run(inspect())

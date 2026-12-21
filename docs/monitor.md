@@ -31,24 +31,33 @@ restricted workers through the host proxy.
 
 Use the arrow keys to select a run, Enter to focus its task table and the arrow
 keys to select a task or group header. Enter toggles a group header or focuses
-the scrollable task details for a task. The task table starts in Owner mode,
-with groups expanded and the first task selected. Press G to cycle through
-Owner, Workflow (flat manifest order) and Status. Status groups appear in
-blocked, running, planned and done order. Owner group labels quote literal
-owners and display `(no owner)` for missing owners. Each group's total includes
-its collapsed tasks. Collapse choices stay in memory for each run and mode.
-A selected task stays visible when its group changes. Use Up and
-Down or Page Up and Page Down to scroll details, Left and Right to pan wide
-tables, Tab or Shift-Tab to cycle focus, and Ctrl+Q to exit. Ctrl+C displays a
-quit hint. The navigation bar stays visible, and an accented border identifies
-the pane with keyboard focus.
+the scrollable task details for a task. The task table starts in Status mode,
+with blocked, running, planned and done groups in workflow order within each
+group. Only the Done group starts collapsed in each run. The first visible
+task is selected, or the Done header if all tasks are done. Press G to switch
+between Status and Workflow (flat manifest order). Each group's total includes
+its collapsed tasks. Explicit collapse choices stay in memory for each run.
+A selected task stays visible when its group changes. Use Up and Down or Page
+Up and Page Down to scroll details, Left and Right to pan wide tables, Tab or
+Shift-Tab to cycle focus, and Ctrl+Q to exit. Ctrl+C displays a quit hint.
+The navigation bar stays visible, and an accented border identifies the pane
+with keyboard focus.
 
 On terminals at least 118 columns wide, the run and task tables share the
 left side, and the selected task's scrollable details fill the right side.
-On narrower terminals, all three panes stack vertically. Resizing reflows
-the layout and retains the selected run and task. Table columns adapt to
-the available width, with longer identifiers and owners visible in the
-task details.
+On narrower terminals, all three panes stack vertically. Drag the divider
+between Runs and Tasks up or down. Drag the divider at the left edge of Task
+details horizontally in wide terminals, or its top edge vertically in stacked
+terminals. Release the mouse anywhere to finish, or press Esc to cancel a drag.
+For keyboard resizing, press R, use Up or Down to move the Runs divider and
+press Tab to switch to the Task details divider. Use Left or Right in wide
+terminals and Up or Down in stacked terminals. Press 0 to restore automatic
+sizes for the current layout and Esc to return to navigation. Sizes are remembered
+separately for wide and stacked layouts for the current viewer session. Small
+terminals limit resize ranges or hide the dividers to keep rows and details
+visible where space permits. Terminal resizing ends a drag, reflows the layout
+and retains the selected run and task. Table columns adapt to the available
+width, with longer identifiers and owners visible in the task details.
 
 The viewer shows each run's planned, running, blocked and done counts, followed
 by a total of all current tasks, including those without reports or hidden by
