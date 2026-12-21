@@ -56,6 +56,8 @@ and evidence using the [pull request template](.github/pull_request_template.md)
   [review](templates/review.md) templates
 - [Optional Codex role adapter](adapters/codex/README.md) and
   [acceptance-verification skill](docs/SETUP.md#optional-acceptance-verification-skill)
+- [Optional review skills](docs/SETUP.md#optional-review-skills) for reviewer
+  introductions and human decision briefs
 - [Contributor checks](docs/RELEASING.md#development-checks) and
   [maintainer release checks](docs/RELEASING.md)
 
