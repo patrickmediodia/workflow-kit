@@ -61,7 +61,7 @@ def _screen(
     import run
 
     progress = (
-        "⚙️ running"
+        "⚙ running"
         if report.progress == state.Progress.RUNNING
         else report.progress
     )
@@ -92,9 +92,9 @@ def _screen(
         data = data.replace(original, replacement)
     observation = run.Observation.__new__(run.Observation)
     observation.headless = False
-    observation.screen = run._ObservationScreen(run.WIDTH, run.HEIGHT)
+    observation.screen = pyte.Screen(run.WIDTH, run.HEIGHT)
     stream = pyte.ByteStream(observation.screen)
-    # Feed split UTF-8 sequences, including the running gear's selector.
+    # Feed split UTF-8 sequences, including the running gear.
     for byte in data.encode():
         stream.feed(bytes([byte]))
     return observation
