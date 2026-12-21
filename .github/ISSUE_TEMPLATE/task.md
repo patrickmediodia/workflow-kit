@@ -32,7 +32,9 @@ linked from the work record. Missing or stale evidence is unverified. -->
 - Planned checks (successful behavior, relevant failures and regressions):
 - Required review (based on risk in AGENTS.md):
 - Migration and rollback assessment (when required):
-- Human decisions and approvals needed:
+- Designated human approval of issue draft and plan (approver and approved
+  mandate):
+- Other required human decisions:
 - Research: Link relevant industry leaders' official best-practice guidance,
   identify applicable versions and explain relevance. Distinguish documented
   findings, local evidence and recommendations. Record attempted lookups,
@@ -43,9 +45,10 @@ linked from the work record. Missing or stale evidence is unverified. -->
 - Record choices and rationale, including material alternatives, trade-offs,
   compatibility and why guidance was adopted, adapted or declined.
 
-<!-- Record material decisions, deviations and the approver and scope or
-revision for approvals as work progresses. Revisit the plan if scope or risk
-changes. -->
+<!-- Obtain approval before issue creation and confirm the published issue
+before implementation. Record and confirm plan changes before proceeding.
+Revisit the initial approval gate for material changes beyond the approved
+mandate. Record material decisions, deviations and other required approvals. -->
 
 ## Work evidence
 
