@@ -100,6 +100,19 @@ def _section(label: str, items: tuple[str, ...], color: str) -> text.Text:
     return section
 
 
+def _prose_section(label: str, value: str) -> text.Text:
+    section = text.Text(label, style="bold cyan")
+    if not value:
+        section.append("  None reported", style="dim")
+        return section
+    # Keep Markdown as literal text, retaining paragraphs and line breaks.
+    # Neither Rich markup nor worker-supplied terminal controls are rendered.
+    section.append(
+        "\n" + "\n".join(state.safe_text(line) for line in value.split("\n"))
+    )
+    return section
+
+
 def _empty_details() -> text.Text:
     return text.Text.assemble(
         ("No tasks available\n", "bold"),
@@ -132,6 +145,8 @@ def _details(
         ("Parent title", parent_title, ""),
         ("Title", task.title, ""),
         ("Attempt", task.assignment_id, ""),
+        ("Revision", str(task.revision), ""),
+        ("Sequence", str(report.sequence) if report else "Unknown", ""),
         ("Owner", task.owner or "Unknown", ""),
         ("Latest event", event, ""),
         ("Last update", updated, ""),
@@ -158,8 +173,9 @@ def _details(
                 for label, value, style in fields
             ),
             text.Text(),
+            _prose_section("Summary", report.summary if report else ""),
             _section("Blockers", report.blockers if report else (), "yellow"),
-            _section("Next steps", report.next_steps if report else (), "cyan"),
+            _prose_section("Details", report.details if report else ""),
             _section("Evidence", report.evidence if report else (), "cyan"),
         )
     )
@@ -820,7 +836,9 @@ class MonitorApp(app.App[None]):
             self._replace_run_rows()
         else:
             for run_id in delta.changed_runs:
-                self._update_run_row(self._runs[run_id])
+                run = self._runs[run_id]
+                if run.counts != previous[run_id].counts:
+                    self._update_run_row(run)
         selected_run = self._selected_run
         if selected_run not in self._runs:
             selected_run = next(iter(self._runs), None)
@@ -864,15 +882,22 @@ class MonitorApp(app.App[None]):
     def _update_tasks(
         self, run: monitor.RunSnapshot, delta: monitor.Delta
     ) -> None:
+        previous = self._tasks
         self._tasks = {task.task_id: task for task in run.tasks}
         self._parents = {parent.parent_id: parent for parent in run.parents}
-        self._project_tasks(
-            changed={
-                task_id
-                for run_id, task_id in delta.changed_tasks
-                if run_id == run.run_id
-            },
-        )
+        grouped = self._grouping == _Grouping.WORK
+        changed = set()
+        for run_id, task_id in delta.changed_tasks:
+            if run_id != run.run_id or task_id not in self._tasks:
+                continue
+            # Detail-only changes should preserve existing table cells and
+            # allow the detail pane to refresh independently.
+            old = previous.get(task_id)
+            if old is None or _task_cells(old, grouped=grouped) != _task_cells(
+                self._tasks[task_id], grouped=grouped
+            ):
+                changed.add(task_id)
+        self._project_tasks(changed=changed)
 
     def _reveal_renewed_work(
         self, previous: dict[str, monitor.RunSnapshot]
