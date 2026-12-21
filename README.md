@@ -55,20 +55,24 @@ Use the monitor on Linux to follow multiple local workflow runs. The default
 Work view shows each deliverable, its child tasks, progress and blockers.
 Switch to Workflow for a flat task list in planned order. Task details show
 assignment context and the latest worker-reported evidence and handoff.
-The orchestrator maintains the manifest and verifies the existing workflow gates.
-The monitor is read-only and reports persist while it is closed.
+The orchestrator maintains the manifest, starts the exclusive reporting writer,
+and verifies the existing workflow gates. The monitor is read-only and reports
+persist while it is closed.
 
 From a separate Workflow Kit checkout with uv installed, run:
 
 ```sh
 uv python install 3.14
 uv sync --locked --extra ui
-uv run --locked --extra ui workflow-monitor
+uv run --locked workflow-monitor-report serve
 ```
+
+After the writer announces readiness, open another shell with the same state
+root and run `uv run --locked --extra ui workflow-monitor`.
 
 Use `--once` for a JSON snapshot or `--headless` for a stream. See the
 [monitor guide](docs/monitor.md) for state-root configuration, the JSON reporting
-contract, a dispatch example, host proxies, recovery, rollback and benchmark
+contract, the minimal reporting pilot, host proxies, recovery, rollback and benchmark
 reproduction. The shared guidance and templates can still be adopted
 independently of the monitor package.
 

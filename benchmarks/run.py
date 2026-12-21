@@ -9,7 +9,6 @@ import dataclasses
 import datetime
 import fcntl
 import functools
-import hashlib
 import importlib.metadata
 import itertools
 import json
@@ -28,6 +27,7 @@ import termios
 import threading
 import time
 from typing import cast
+import uuid
 
 import observe
 import pyte
@@ -85,7 +85,7 @@ def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
         state.Assignment(
             f"task-{index:04}",
             f"task-{index:04}",
-            f"attempt-{index:04}",
+            str(uuid.uuid4()),
             1,
             "worker",
         )
@@ -101,7 +101,6 @@ def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
         parents.append(state.Parent(parent_id, title, tasks[start:end]))
     manifest = state.Manifest(RUN_ID, 1, tuple(parents))
     store = storage.StateStore(root)
-    store.write_manifest(manifest)
     reports = []
     for parent, task in manifest.iter_tasks():
         report = state.Report(
@@ -115,6 +114,7 @@ def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
             state.Event.START,
             _timestamp(),
             evidence=("",),
+            summary="Benchmark start",
         )
         unpadded_size = len(
             storage._encode_json(
@@ -124,61 +124,32 @@ def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
         report = dataclasses.replace(
             report, evidence=("x" * (SNAPSHOT_BYTES - unpadded_size),)
         )
-        store.write_report(report)
         reports.append(report)
-    sizes = {
-        (root / RUN_ID / f"{report.assignment_id}.json").stat().st_size
+    with store.writer() as owner:
+        owner.write_manifest(manifest)
+        for batch in itertools.batched(reports, storage.MAX_BATCH_SIZE):
+            if owner.commit_batch(batch) != batch:
+                raise RuntimeError("Benchmark seed commit mismatch")
+    if any(
+        len(
+            storage._encode_json(
+                state.report_data(report), state.MAX_REPORT_BYTES
+            )
+        )
+        != SNAPSHOT_BYTES
         for report in reports
-    }
-    if sizes != {SNAPSHOT_BYTES}:
-        raise RuntimeError(f"Unexpected seeded report sizes: {sizes}")
+    ):
+        raise RuntimeError("Unexpected seeded report size")
     # Warm the filesystem cache without warming any monitor instance.
-    for path in (root / RUN_ID).iterdir():
-        path.read_bytes()
+    (root / RUN_ID / state.STATE_NAME).read_bytes()
     return reports
 
 
 def _publish_fixture(root: pathlib.Path, report: state.Report) -> None:
-    """Publish a validated synthetic update using the production disk format.
-
-    The private benchmark run has one writer, a fixed manifest and seeded
-    watermark markers. The caller generates strictly increasing sequences.
-    Avoid repeated manifest validation and fsync to isolate monitor latency,
-    while preserving the real writer's lock and atomic replacement order.
-    """
-    value = state.parse_report(state.report_data(report))
-    raw = storage._encode_json(state.report_data(value), state.MAX_REPORT_BYTES)
-    watermark = storage._encode_json(
-        {
-            "run_id": value.run_id,
-            "parent_id": value.parent_id,
-            "task_id": value.task_id,
-            "assignment_id": value.assignment_id,
-            "revision": value.revision,
-            "sequence": value.sequence,
-            "digest": hashlib.sha256(raw).hexdigest(),
-        },
-        storage._MAX_WATERMARK_BYTES,
-    )
-    directory = root / value.run_id
-    records = (
-        (f"{storage.WATERMARK_PREFIX}{value.assignment_id}", watermark),
-        (f"{value.assignment_id}.json", raw),
-    )
-    # Reuse the production directory lock, so the reader cannot observe the
-    # watermark and snapshot during the interval between replacements.
-    with storage.StateStore(root)._run(value.run_id) as fd:
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        for name, data in records:
-            with tempfile.NamedTemporaryFile(
-                dir=directory, prefix=".", suffix=".tmp", delete=False
-            ) as output:
-                temporary = pathlib.Path(output.name)
-                output.write(data)
-            try:
-                temporary.replace(directory / name)
-            finally:
-                temporary.unlink(missing_ok=True)
+    """Commit a fixture using an exclusive owner and the durable run image."""
+    with storage.StateStore(root).writer() as owner:
+        if owner.write_report(report) != report:
+            raise RuntimeError("Benchmark update confirmation mismatch")
 
 
 def _write_next(
@@ -233,20 +204,21 @@ def _finish(
 
 def _disk_matches(root: pathlib.Path, reports: list[state.Report]) -> bool:
     store = storage.StateStore(root)
-    manifest = store.read_manifest(RUN_ID)
-    if manifest is None or sum(1 for _ in manifest.iter_tasks()) != len(
-        reports
-    ):
+    run = store.read_run(RUN_ID)
+    if run is None:
         return False
+    manifest = run.manifest
+    if sum(1 for _ in manifest.iter_tasks()) != len(reports):
+        return False
+    actual = {report.assignment_id: report for report in run.reports}
     expected = {report.assignment_id: report for report in reports}
     # The manifest is fixed, and the only writer is idle at final comparison.
-    # Check the assignments and committed snapshot/watermark pairs in one pass.
+    # Check the assignments and committed reports in one validated image.
     return all(
         state.match_report(
             manifest, parent, task, expected.get(task.assignment_id)
         )
-        and store.read_report(RUN_ID, task.assignment_id)
-        == expected[task.assignment_id]
+        and actual.get(task.assignment_id) == expected[task.assignment_id]
         for parent, task in manifest.iter_tasks()
     )
 
@@ -278,6 +250,25 @@ def _expected_parents(reports: list[state.Report]) -> list[dict[str, object]]:
             }
         )
     return parents
+
+
+def _detail_matches(lines: list[str], label: str, value: str) -> bool:
+    """Match a complete detail value, including indented wrapped fragments."""
+    for index, line in enumerate(lines):
+        match = re.search(rf"│(\s*){re.escape(label)}:\s+(.+?)\s*│\s*$", line)
+        if match is None:
+            continue
+        fragment = match[2].strip()
+        while value.startswith(fragment) and fragment != value:
+            index += 1
+            if index >= len(lines):
+                return False
+            continuation = re.search(r"│\s{16,}(\S.*?)\s*│\s*$", lines[index])
+            if continuation is None:
+                return False
+            fragment += continuation[1].strip()
+        return fragment == value
+    return False
 
 
 class _ObservationScreen(pyte.Screen):
@@ -516,17 +507,15 @@ class Observation:
             ("Run", report.run_id),
             ("Parent", report.parent_id),
             ("Attempt", report.assignment_id),
+            ("Revision", str(report.revision)),
+            ("Sequence", str(report.sequence)),
             ("Owner", "worker"),
             ("Latest event", report.event),
             ("Handoff", report.handoff or "Unknown"),
         )
         lines = self.screen.display
         return all(
-            any(
-                re.search(rf"│\s*{label}:\s+{re.escape(value)}\s*│\s*$", line)
-                for line in lines
-            )
-            for label, value in expected
+            _detail_matches(lines, label, value) for label, value in expected
         )
 
     def suppress_notifications(self) -> None:
@@ -684,9 +673,8 @@ def _environment(parent: pathlib.Path) -> dict[str, object]:
         "recovery_writes": RECOVERY_WRITES,
         "recovery_method": "SIGUSR1 rescan with native notifications held",
         "writer_method": (
-            "StateStore.write_report seed; validated synthetic watermark then "
-            "snapshot sibling atomic replacements under the production "
-            "writer lock (no per-update manifest validation or fsync)"
+            "Exclusive StateWriter; bounded seed batches and individual "
+            "updates with validation, complete run image replacement and fsync"
         ),
     }
 

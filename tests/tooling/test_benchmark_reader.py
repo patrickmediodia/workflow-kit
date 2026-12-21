@@ -26,7 +26,7 @@ def _reports() -> list[state.Report]:
         "benchmark",
         "prepare",
         "task-0000",
-        "attempt-0000",
+        "00000000-0000-4000-8000-000000000001",
         1,
         1,
         state.Progress.RUNNING,
@@ -37,7 +37,7 @@ def _reports() -> list[state.Report]:
         running,
         parent_id="capture",
         task_id="task-0001",
-        assignment_id="attempt-0001",
+        assignment_id="00000000-0000-4000-8000-000000000002",
         progress=state.Progress.BLOCKED,
         event=state.Event.BLOCK,
     )
@@ -45,10 +45,12 @@ def _reports() -> list[state.Report]:
         running,
         parent_id="verify",
         task_id="task-0002",
-        assignment_id="attempt-0002",
+        assignment_id="00000000-0000-4000-8000-000000000003",
         progress=state.Progress.DONE,
         event=state.Event.HANDOFF,
         handoff=state.Handoff.COMPLETED,
+        summary="Completed fixture",
+        evidence=("Fixture result",),
     )
     return [running, blocked, done]
 
@@ -69,6 +71,8 @@ def _screen(
         ("Run:", report.run_id),
         ("Parent:", report.parent_id),
         ("Attempt:", report.assignment_id),
+        ("Revision:", str(report.revision)),
+        ("Sequence:", str(report.sequence)),
         ("Owner:", "worker"),
         ("Latest event:", report.event),
         ("Handoff:", report.handoff or "Unknown"),
@@ -134,8 +138,13 @@ def test_terminal_reader_rejects_bad_counts(
     [
         ("Tasks · Workflow", "Tasks · Work"),
         ("task-0000", "task-0001"),
-        ("attempt-0000", "attempt-0001"),
+        (
+            "00000000-0000-4000-8000-000000000001",
+            "00000000-0000-4000-8000-000000000002",
+        ),
         ("prepare", "capture"),
+        ("Revision:       1", "Revision:       2"),
+        ("Sequence:       1", "Sequence:       2"),
         ("worker", "observer"),
         ("running", "blocked"),
         ("start", "resume"),
