@@ -7,7 +7,8 @@
 - Risk and rationale (including changes):
 - Verdict: approved / changes requested / blocked / pending
 
-<!-- Choose one settings label using the same best-effort policy as
+<!-- Follow the required review procedures in docs/workflow.md for this stage.
+Choose one settings label using the same best-effort policy as
 templates/handoff.md. No additional settings report is required.
 Assess the actual diff independently. Check correctness, relevant edge
 cases and failures, compatibility and regressions, simplicity, coverage and
@@ -29,8 +30,8 @@ remain broken. -->
 
 | ID | Result (pass / fail / unverified) | Evidence |
 | --- | --- | --- |
-| AC-1 | | |
-| INV-1 | | |
+| AC-001 | | |
+| INV-001 | | |
 
 ## Findings
 

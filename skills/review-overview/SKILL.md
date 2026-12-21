@@ -7,7 +7,8 @@ description: Write a short introduction for a reviewer explaining why a change m
 
 Use the agreed issue or existing work record, the plan, the assigned review
 scope, the change and the evidence under review. Follow the project's
-`AGENTS.md` and applicable review requirements. Identify the reviewed revision
+`AGENTS.md` and applicable review requirements. For Workflow Kit, use the
+required reading routes in `docs/workflow.md`. Identify the reviewed revision
 (commit SHA where applicable, including relevant uncommitted changes).
 
 Read the complete work record, including all pages of subsequent comments or
