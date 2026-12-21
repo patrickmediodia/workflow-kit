@@ -13,16 +13,23 @@ BASE_FILES = (
     ("AGENTS.md", "AGENTS.md"),
     ("LICENSE", "LICENSE.workflow-kit"),
     ("src/workflow_monitor/handoff.py", "scripts/workflow_handoff.py"),
+    ("schemas/handoff.schema.json", "schemas/handoff.schema.json"),
+    (
+        "examples/handoffs/blocked-review.json",
+        "examples/handoffs/blocked-review.json",
+    ),
+    ("examples/handoffs/blocked.json", "examples/handoffs/blocked.json"),
+    ("examples/handoffs/completed.json", "examples/handoffs/completed.json"),
+    (
+        "examples/handoffs/needs-decision.json",
+        "examples/handoffs/needs-decision.json",
+    ),
+    ("examples/handoffs/review.json", "examples/handoffs/review.json"),
 )
 WORKER_TEMPLATES = (
     "templates/dispatch.md",
     "templates/handoff.md",
     "templates/review.md",
-    "examples/handoffs/blocked-review.json",
-    "examples/handoffs/blocked.json",
-    "examples/handoffs/completed.json",
-    "examples/handoffs/needs-decision.json",
-    "examples/handoffs/review.json",
 )
 GITHUB_TEMPLATES = (
     ".github/ISSUE_TEMPLATE/task.md",
