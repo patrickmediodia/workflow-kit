@@ -74,15 +74,26 @@ def _timestamp() -> str:
 
 def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
     tasks = tuple(
-        state.Assignment(f"task-{index:04}", f"attempt-{index:04}", 1, "worker")
+        state.Assignment(
+            f"task-{index:04}",
+            f"task-{index:04}",
+            f"attempt-{index:04}",
+            1,
+            "worker",
+        )
         for index in range(count)
     )
     store = storage.StateStore(root)
-    store.write_manifest(state.Manifest(RUN_ID, 1, tasks))
+    store.write_manifest(
+        state.Manifest(
+            RUN_ID, 1, (state.Parent("deliverable", "Deliverable", tasks),)
+        )
+    )
     reports = []
     for task in tasks:
         report = state.Report(
             RUN_ID,
+            "deliverable",
             task.task_id,
             task.assignment_id,
             1,
@@ -125,7 +136,15 @@ def _publish_fixture(root: pathlib.Path, report: state.Report) -> None:
     value = state.parse_report(state.report_data(report))
     raw = storage._encode_json(state.report_data(value), state.MAX_REPORT_BYTES)
     watermark = storage._encode_json(
-        {"sequence": value.sequence, "digest": hashlib.sha256(raw).hexdigest()},
+        {
+            "run_id": value.run_id,
+            "parent_id": value.parent_id,
+            "task_id": value.task_id,
+            "assignment_id": value.assignment_id,
+            "revision": value.revision,
+            "sequence": value.sequence,
+            "digest": hashlib.sha256(raw).hexdigest(),
+        },
         storage._MAX_WATERMARK_BYTES,
     )
     directory = root / value.run_id
@@ -202,16 +221,20 @@ def _finish(
 def _disk_matches(root: pathlib.Path, reports: list[state.Report]) -> bool:
     store = storage.StateStore(root)
     manifest = store.read_manifest(RUN_ID)
-    if manifest is None or len(manifest.tasks) != len(reports):
+    if manifest is None or sum(1 for _ in manifest.iter_tasks()) != len(
+        reports
+    ):
         return False
     expected = {report.assignment_id: report for report in reports}
     # The manifest is fixed, and the only writer is idle at final comparison.
     # Check the assignments and committed snapshot/watermark pairs in one pass.
     return all(
-        state.match_report(manifest, task, expected.get(task.assignment_id))
+        state.match_report(
+            manifest, parent, task, expected.get(task.assignment_id)
+        )
         and store.read_report(RUN_ID, task.assignment_id)
         == expected[task.assignment_id]
-        for task in manifest.tasks
+        for parent, task in manifest.iter_tasks()
     )
 
 

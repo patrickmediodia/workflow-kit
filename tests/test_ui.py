@@ -64,10 +64,14 @@ def test_navigation_recovers_after_runs_removed(
     """Navigate after losing selected rows and again when runs reappear."""
     store = storage.StateStore(tmp_path)
     tasks = (
-        state.Assignment("first", "a1", 1, "Alice"),
-        state.Assignment("second", "a2", 1, "Bob"),
+        state.Assignment("first", "first", "a1", 1, "Alice"),
+        state.Assignment("second", "second", "a2", 1, "Bob"),
     )
-    store.write_manifest(state.Manifest("initial", 1, tasks))
+    store.write_manifest(
+        state.Manifest(
+            "initial", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+        )
+    )
 
     async def navigate() -> None:
         app = ui.MonitorApp(tmp_path)
@@ -93,25 +97,20 @@ def test_navigation_recovers_after_runs_removed(
             await pilot.press("shift+tab", "up", "down", "enter")
             assert app.focused is app.run_table
 
-            store.write_manifest(state.Manifest("restored", 1, ()))
-            for _ in range(30):
-                if app.run_table.row_count == 1:
-                    break
-                await pilot.pause(0.1)
-            assert app.run_table.row_count == 1
-            assert app.task_table.row_count == 0
-            await pilot.press("enter", "up", "down", "enter")
-            assert app.focused is app.task_table
-            assert _detail_text(app).startswith("No tasks available\n")
-
-            store.write_manifest(state.Manifest("restored", 2, tasks))
+            store.write_manifest(
+                state.Manifest(
+                    "restored",
+                    1,
+                    (state.Parent("deliverable", "Deliverable", tasks),),
+                )
+            )
             for _ in range(30):
                 if app.task_table.row_count == 3:
                     break
                 await pilot.pause(0.1)
             assert app.task_table.row_count == 3
             assert "Task: first" in _detail_text(app)
-            await pilot.press("down", "enter")
+            await pilot.press("enter", "down", "enter")
             assert "Run: restored" in _detail_text(app)
             assert "Task: second" in _detail_text(app)
 
@@ -122,20 +121,39 @@ def test_navigation_and_live_updates(tmp_path: pathlib.Path) -> None:
     """Use the keyboard to inspect assignments, unknowns and worker handoff."""
     store = storage.StateStore(tmp_path)
     store.write_manifest(
-        state.Manifest("one", 1, (state.Assignment("first", "a1", 1, "Alice"),))
+        state.Manifest(
+            "one",
+            1,
+            (
+                state.Parent(
+                    "deliverable",
+                    "Deliverable",
+                    (state.Assignment("first", "first", "a1", 1, "Alice"),),
+                ),
+            ),
+        )
     )
     store.write_manifest(
         state.Manifest(
             "two",
             1,
             (
-                state.Assignment("second", "b1", 1, "Bob"),
-                state.Assignment("third", "c1", 1, "[red]Carol\x1b]0;"),
+                state.Parent(
+                    "deliverable",
+                    "Deliverable",
+                    (
+                        state.Assignment("second", "second", "b1", 1, "Bob"),
+                        state.Assignment(
+                            "third", "third", "c1", 1, "[red]Carol\x1b]0;"
+                        ),
+                    ),
+                ),
             ),
         )
     )
     report = state.Report(
         run_id="two",
+        parent_id="deliverable",
         task_id="third",
         assignment_id="c1",
         revision=1,
@@ -196,13 +214,16 @@ def test_live_cell_updates_keep_layout_and_selection(
     """Update shorter values and retry owners with fixed-width columns."""
     store = storage.StateStore(tmp_path)
     tasks = (
-        state.Assignment("first", "a1", 1, "Alice"),
-        state.Assignment("second", "a2", 1, "A-long-worker-name"),
+        state.Assignment("first", "first", "a1", 1, "Alice"),
+        state.Assignment("second", "second", "a2", 1, "A-long-worker-name"),
     )
-    manifest = state.Manifest("run", 1, tasks)
+    manifest = state.Manifest(
+        "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+    )
     store.write_manifest(manifest)
     report = state.Report(
         run_id="run",
+        parent_id="deliverable",
         task_id="second",
         assignment_id="a2",
         revision=1,
@@ -263,10 +284,16 @@ def test_live_cell_updates_keep_layout_and_selection(
             assert "Handoff: Completed" in _detail_text(app)
 
             await pilot.resize_terminal(80, 24)
-            retry = state.Assignment("second", "a3", 2, "Bob")
+            retry = state.Assignment("second", "second", "a3", 2, "Bob")
             store.write_manifest(
                 dataclasses.replace(
-                    manifest, revision=2, tasks=(tasks[0], retry)
+                    manifest,
+                    revision=2,
+                    parents=(
+                        dataclasses.replace(
+                            manifest.parents[0], tasks=(tasks[0], retry)
+                        ),
+                    ),
                 )
             )
             for _ in range(30):
@@ -293,14 +320,25 @@ def test_navigation_help_and_scroll(tmp_path: pathlib.Path) -> None:
             "run",
             1,
             (
-                state.Assignment("task-one", "a1", 1, "Alice"),
-                state.Assignment("task-two", "a2", 1, "Bob"),
+                state.Parent(
+                    "deliverable",
+                    "Deliverable",
+                    (
+                        state.Assignment(
+                            "task-one", "task-one", "a1", 1, "Alice"
+                        ),
+                        state.Assignment(
+                            "task-two", "task-two", "a2", 1, "Bob"
+                        ),
+                    ),
+                ),
             ),
         )
     )
     store.write_report(
         state.Report(
             run_id="run",
+            parent_id="deliverable",
             task_id="task-one",
             assignment_id="a1",
             revision=1,
@@ -384,11 +422,15 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
     """Keep the highlighted run and task while other manifest rows change."""
     store = storage.StateStore(tmp_path)
     tasks = (
-        state.Assignment("task-one", "attempt-one", 1, "Alice"),
-        state.Assignment("task-two", "attempt-two", 1, "Bob"),
+        state.Assignment("task-one", "task-one", "attempt-one", 1, "Alice"),
+        state.Assignment("task-two", "task-two", "attempt-two", 1, "Bob"),
     )
     for run_id in ("run-three", "run-two"):
-        store.write_manifest(state.Manifest(run_id, 1, tasks))
+        store.write_manifest(
+            state.Manifest(
+                run_id, 1, (state.Parent("deliverable", "Deliverable", tasks),)
+            )
+        )
 
     async def navigate() -> None:
         app = ui.MonitorApp(tmp_path)
@@ -409,7 +451,13 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
             assert "Run: run-two" in _detail_text(app)
             assert "Task: task-two" in _detail_text(app)
 
-            store.write_manifest(state.Manifest("run-one", 1, tasks))
+            store.write_manifest(
+                state.Manifest(
+                    "run-one",
+                    1,
+                    (state.Parent("deliverable", "Deliverable", tasks),),
+                )
+            )
             for _ in range(30):
                 if app.run_table.row_count == 3:
                     break
@@ -432,9 +480,19 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
             assert "Run: run-two" in _detail_text(app)
             assert "Task: task-two" in _detail_text(app)
 
-            added_task = state.Assignment("task-new", "attempt-new", 1, "Cara")
+            added_task = state.Assignment(
+                "task-new", "task-new", "attempt-new", 1, "Cara"
+            )
             store.write_manifest(
-                state.Manifest("run-two", 2, (added_task, *tasks))
+                state.Manifest(
+                    "run-two",
+                    2,
+                    (
+                        state.Parent(
+                            "deliverable", "Deliverable", (added_task, *tasks)
+                        ),
+                    ),
+                )
             )
             for _ in range(30):
                 if app.task_table.row_count == 4:
@@ -459,11 +517,22 @@ def test_age_clock_repaints_visible_details(
     """Refresh age buckets at both equal and different display widths."""
     store = storage.StateStore(tmp_path)
     store.write_manifest(
-        state.Manifest("run", 1, (state.Assignment("task", "a1", 1, "Bob"),))
+        state.Manifest(
+            "run",
+            1,
+            (
+                state.Parent(
+                    "deliverable",
+                    "Deliverable",
+                    (state.Assignment("task", "task", "a1", 1, "Bob"),),
+                ),
+            ),
+        )
     )
     store.write_report(
         state.Report(
             run_id="run",
+            parent_id="deliverable",
             task_id="task",
             assignment_id="a1",
             revision=1,
@@ -523,15 +592,23 @@ def test_responsive_layout_and_resize(tmp_path: pathlib.Path) -> None:
     tasks = tuple(
         state.Assignment(
             f"verify-results-{index:02}",
+            f"verify-results-{index:02}",
             f"attempt-{index:02}",
             1,
             "verification-worker",
         )
         for index in range(60)
     )
-    store.write_manifest(state.Manifest("demo-report-recovery", 1, tasks))
+    store.write_manifest(
+        state.Manifest(
+            "demo-report-recovery",
+            1,
+            (state.Parent("deliverable", "Deliverable", tasks),),
+        )
+    )
     report = state.Report(
         run_id="demo-report-recovery",
+        parent_id="deliverable",
         task_id=tasks[-1].task_id,
         assignment_id=tasks[-1].assignment_id,
         revision=1,
@@ -659,14 +736,18 @@ def test_task_group_cycle_and_run_specific_collapse(
     """Keep manifest order within groups and retain collapse choices by run."""
     store = storage.StateStore(tmp_path)
     tasks = (
-        state.Assignment("task-a", "a1", 1, "Alice"),
-        state.Assignment("task-b", "b1", 1, "Bob"),
-        state.Assignment("task-c", "c1", 1, "Alice"),
-        state.Assignment("task-d", "d1", 1, "Unknown"),
-        state.Assignment("task-e", "e1", 1, ""),
+        state.Assignment("task-a", "task-a", "a1", 1, "Alice"),
+        state.Assignment("task-b", "task-b", "b1", 1, "Bob"),
+        state.Assignment("task-c", "task-c", "c1", 1, "Alice"),
+        state.Assignment("task-d", "task-d", "d1", 1, "Unknown"),
+        state.Assignment("task-e", "task-e", "e1", 1, "Eve"),
     )
     for run_id in ("one", "two"):
-        store.write_manifest(state.Manifest(run_id, 1, tasks))
+        store.write_manifest(
+            state.Manifest(
+                run_id, 1, (state.Parent("deliverable", "Deliverable", tasks),)
+            )
+        )
     for task, progress, event in (
         (tasks[0], state.Progress.DONE, state.Event.HANDOFF),
         (tasks[2], state.Progress.RUNNING, state.Event.START),
@@ -675,6 +756,7 @@ def test_task_group_cycle_and_run_specific_collapse(
         store.write_report(
             state.Report(
                 run_id="one",
+                parent_id="deliverable",
                 task_id=task.task_id,
                 assignment_id=task.assignment_id,
                 revision=1,
@@ -807,13 +889,18 @@ def test_group_live_updates_reveal_selection_and_update_hidden_counts(
     """Update collapsed counts and reveal a selected task moved by reports."""
     store = storage.StateStore(tmp_path)
     tasks = (
-        state.Assignment("first", "a1", 1, "Alice"),
-        state.Assignment("second", "a2", 1, "Alice"),
-        state.Assignment("third", "a3", 1, "Bob"),
+        state.Assignment("first", "first", "a1", 1, "Alice"),
+        state.Assignment("second", "second", "a2", 1, "Alice"),
+        state.Assignment("third", "third", "a3", 1, "Bob"),
     )
-    store.write_manifest(state.Manifest("run", 1, tasks))
+    store.write_manifest(
+        state.Manifest(
+            "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+        )
+    )
     running = state.Report(
         run_id="run",
+        parent_id="deliverable",
         task_id="third",
         assignment_id="a3",
         revision=1,
@@ -889,7 +976,17 @@ def test_group_live_updates_reveal_selection_and_update_hidden_counts(
                 tasks[1], assignment_id="retry", revision=2
             )
             store.write_manifest(
-                state.Manifest("run", 2, (tasks[0], retry, tasks[2]))
+                state.Manifest(
+                    "run",
+                    2,
+                    (
+                        state.Parent(
+                            "deliverable",
+                            "Deliverable",
+                            (tasks[0], retry, tasks[2]),
+                        ),
+                    ),
+                )
             )
             for _ in range(30):
                 if "▾ (1) planned" in _task_labels(app):
@@ -929,14 +1026,38 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
     task_id = "task-" + "x" * 59
     attempt_id = "attempt-" + "y" * 56
     owner = "[bold]Alice | Bob界" + "語" * 18
-    assignment = state.Assignment(task_id, attempt_id, 1, owner)
+    assignment = state.Assignment(task_id, task_id, attempt_id, 1, owner)
     manifest = state.Manifest(
-        "run", 1, (assignment, state.Assignment("second", "a2", 1, "Bob"))
+        "run",
+        1,
+        (
+            state.Parent(
+                "deliverable",
+                "Deliverable",
+                (
+                    assignment,
+                    state.Assignment("second", "second", "a2", 1, "Bob"),
+                ),
+            ),
+        ),
     )
-    store.write_manifest(state.Manifest("empty", 1, ()))
+    store.write_manifest(
+        state.Manifest(
+            "other",
+            1,
+            (
+                state.Parent(
+                    "deliverable",
+                    "Deliverable",
+                    (state.Assignment("other", "Other", "other-v1", 1, "Bob"),),
+                ),
+            ),
+        )
+    )
     store.write_manifest(manifest)
     report = state.Report(
         run_id="run",
+        parent_id="deliverable",
         task_id=task_id,
         assignment_id=attempt_id,
         revision=1,
@@ -957,13 +1078,13 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
                     break
                 await pilot.pause(0.1)
             assert app.run_table.row_count == 2
-            assert [cell.plain for cell in app.run_table.get_row("empty")] == [
-                "empty",
+            assert [cell.plain for cell in app.run_table.get_row("other")] == [
+                "other",
+                "1",
                 "0",
                 "0",
                 "0",
-                "0",
-                "0",
+                "1",
             ]
             assert [cell.plain for cell in app.run_table.get_row("run")] == [
                 "run",
@@ -1067,11 +1188,18 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
                 dataclasses.replace(
                     manifest,
                     revision=2,
-                    tasks=(
+                    parents=(
                         dataclasses.replace(
-                            assignment, assignment_id="retry", revision=2
+                            manifest.parents[0],
+                            tasks=(
+                                dataclasses.replace(
+                                    assignment,
+                                    assignment_id="retry",
+                                    revision=2,
+                                ),
+                                manifest.parents[0].tasks[1],
+                            ),
                         ),
-                        manifest.tasks[1],
                     ),
                 )
             )
@@ -1106,10 +1234,12 @@ def test_owner_retry_and_removal_recover_selection(
     store = storage.StateStore(tmp_path)
     owner = "Bob-" + "long-owner-" * 8
     tasks = (
-        state.Assignment("first", "a1", 1, "Alice"),
-        state.Assignment("second", "a2", 1, owner),
+        state.Assignment("first", "first", "a1", 1, "Alice"),
+        state.Assignment("second", "second", "a2", 1, owner),
     )
-    manifest = state.Manifest("run", 1, tasks)
+    manifest = state.Manifest(
+        "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+    )
     store.write_manifest(manifest)
 
     async def inspect() -> None:
@@ -1126,7 +1256,13 @@ def test_owner_retry_and_removal_recover_selection(
             )
             store.write_manifest(
                 dataclasses.replace(
-                    manifest, revision=2, tasks=(retry, tasks[1])
+                    manifest,
+                    revision=2,
+                    parents=(
+                        dataclasses.replace(
+                            manifest.parents[0], tasks=(retry, tasks[1])
+                        ),
+                    ),
                 )
             )
             for _ in range(30):
@@ -1171,14 +1307,19 @@ def test_all_done_run_and_literal_owners(tmp_path: pathlib.Path) -> None:
     """Start an all-done run on its header and preserve owner values."""
     store = storage.StateStore(tmp_path)
     tasks = (
-        state.Assignment("missing", "a1", 1, ""),
-        state.Assignment("assigned", "a2", 1, "(no owner)"),
+        state.Assignment("missing", "missing", "a1", 1, "Unknown"),
+        state.Assignment("assigned", "assigned", "a2", 1, "(no owner)"),
     )
-    store.write_manifest(state.Manifest("run", 1, tasks))
+    store.write_manifest(
+        state.Manifest(
+            "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+        )
+    )
     for task in tasks:
         store.write_report(
             state.Report(
                 run_id="run",
+                parent_id="deliverable",
                 task_id=task.task_id,
                 assignment_id=task.assignment_id,
                 revision=1,
@@ -1233,13 +1374,20 @@ def test_large_collapse_preserves_surviving_cells(
     """Bulk removal retains unaffected cell contents and header selection."""
     store = storage.StateStore(tmp_path)
     tasks = tuple(
-        state.Assignment(f"task-{index}", f"a{index}", 1, "Alice")
+        state.Assignment(
+            f"task-{index}", f"task-{index}", f"a{index}", 1, "Alice"
+        )
         for index in range(40)
-    ) + (state.Assignment("other", "other", 1, "Bob"),)
-    store.write_manifest(state.Manifest("run", 1, tasks))
+    ) + (state.Assignment("other", "other", "other", 1, "Bob"),)
+    store.write_manifest(
+        state.Manifest(
+            "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+        )
+    )
     store.write_report(
         state.Report(
             run_id="run",
+            parent_id="deliverable",
             task_id="other",
             assignment_id="other",
             revision=1,
@@ -1284,12 +1432,17 @@ def test_drag_panes_across_layouts(tmp_path: pathlib.Path) -> None:
     """Drag outside handles, clamp pane sizes and retain data during updates."""
     store = storage.StateStore(tmp_path)
     tasks = tuple(
-        state.Assignment(f"task-{i}", f"attempt-{i}", 1, "worker")
+        state.Assignment(f"task-{i}", f"task-{i}", f"attempt-{i}", 1, "worker")
         for i in range(30)
     )
-    store.write_manifest(state.Manifest("run", 1, tasks))
+    store.write_manifest(
+        state.Manifest(
+            "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+        )
+    )
     report = state.Report(
         run_id="run",
+        parent_id="deliverable",
         task_id=tasks[-1].task_id,
         assignment_id=tasks[-1].assignment_id,
         revision=1,
@@ -1410,9 +1563,14 @@ def test_keyboard_resize_and_reset(tmp_path: pathlib.Path) -> None:
     """Resize both dividers without moving selection or keyboard focus."""
     store = storage.StateStore(tmp_path)
     tasks = tuple(
-        state.Assignment(f"task-{i}", f"a{i}", 1, "worker") for i in range(8)
+        state.Assignment(f"task-{i}", f"task-{i}", f"a{i}", 1, "worker")
+        for i in range(8)
     )
-    store.write_manifest(state.Manifest("run", 1, tasks))
+    store.write_manifest(
+        state.Manifest(
+            "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+        )
+    )
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)

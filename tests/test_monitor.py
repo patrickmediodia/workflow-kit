@@ -25,8 +25,14 @@ def _manifest(run_id: str = "one") -> state.Manifest:
         run_id,
         1,
         (
-            state.Assignment("first", "first-v1", 1, "Alice"),
-            state.Assignment("second", "second-v1", 1, "Bob"),
+            state.Parent(
+                "deliverable",
+                "Deliverable",
+                (
+                    state.Assignment("first", "first", "first-v1", 1, "Alice"),
+                    state.Assignment("second", "second", "second-v1", 1, "Bob"),
+                ),
+            ),
         ),
     )
 
@@ -36,6 +42,7 @@ def _report(
 ) -> state.Report:
     return state.Report(
         run_id=run_id,
+        parent_id="deliverable",
         task_id=task_id,
         assignment_id=f"{task_id}-v1",
         revision=1,
@@ -136,10 +143,17 @@ def test_incremental_and_monotonic_reader(tmp_path: pathlib.Path) -> None:
     assert mismatched.counts == monitor_module.Counts(planned=2)
     _replace_record(path, first)
     assert monitor.apply_changes([path]).snapshot.runs[0] == mismatched
-    retry = state.Assignment("first", "first-v2", 2, "Carol")
+    retry = state.Assignment("first", "first", "first-v2", 2, "Carol")
     store.write_manifest(
         dataclasses.replace(
-            manifest, revision=2, tasks=(retry, manifest.tasks[1])
+            manifest,
+            revision=2,
+            parents=(
+                dataclasses.replace(
+                    manifest.parents[0],
+                    tasks=(retry, manifest.parents[0].tasks[1]),
+                ),
+            ),
         )
     )
     manifest_path = path.parent / "manifest.json"
@@ -151,7 +165,7 @@ def test_incremental_and_monotonic_reader(tmp_path: pathlib.Path) -> None:
     _replace_record(path, dataclasses.replace(second, sequence=99))
     assert not monitor.apply_changes([path]).changed
     new_report = dataclasses.replace(
-        second, assignment_id="first-v2", revision=2
+        second, assignment_id="first-v2", revision=2, sequence=1
     )
     store.write_report(new_report)
     assert monitor.apply_changes([path.parent / "first-v2.json"]).changed
@@ -176,6 +190,7 @@ def test_snapshot_loss_rejects_replayed_reports(tmp_path: pathlib.Path) -> None:
         handoff=None,
         blockers=("Missing input",),
     )
+    store.write_report(_report())
     store.write_report(previous)
     store.write_report(current)
     reader = monitor_module.Monitor(store.root)
@@ -202,6 +217,7 @@ def test_snapshot_loss_rejects_replayed_reports(tmp_path: pathlib.Path) -> None:
         report_module.verify_handoff(
             store,
             run_id="one",
+            parent_id="deliverable",
             task_id="first",
             assignment_id="first-v1",
             revision=1,
@@ -284,6 +300,7 @@ def test_lost_watermark_cannot_revive_completed_handoff(
         handoff=state.Handoff.COMPLETED,
         evidence=("old evidence",),
     )
+    store.write_report(_report())
     store.write_report(completed)
     blocked = dataclasses.replace(
         completed,
@@ -315,6 +332,7 @@ def test_lost_watermark_cannot_revive_completed_handoff(
         report_module.verify_handoff(
             store,
             run_id="one",
+            parent_id="deliverable",
             task_id="first",
             assignment_id="first-v1",
             revision=1,
@@ -327,10 +345,17 @@ def test_lost_watermark_cannot_revive_completed_handoff(
     with pytest.raises(state.InvalidRecordError, match="watermark"):
         store.write_report(blocked)
 
-    retry = state.Assignment("first", "first-v2", 2, "Carol")
+    retry = state.Assignment("first", "first", "first-v2", 2, "Carol")
     store.write_manifest(
         dataclasses.replace(
-            manifest, revision=2, tasks=(retry, manifest.tasks[1])
+            manifest,
+            revision=2,
+            parents=(
+                dataclasses.replace(
+                    manifest.parents[0],
+                    tasks=(retry, manifest.parents[0].tasks[1]),
+                ),
+            ),
         )
     )
     fresh = dataclasses.replace(_report(), assignment_id="first-v2", revision=2)
@@ -374,7 +399,15 @@ def test_held_writer_lock_does_not_stall_unrelated_runs(
         )
         watermark.write_text(
             json.dumps(
-                {"sequence": 2, "digest": hashlib.sha256(raw).hexdigest()}
+                {
+                    "run_id": latest.run_id,
+                    "parent_id": latest.parent_id,
+                    "task_id": latest.task_id,
+                    "assignment_id": latest.assignment_id,
+                    "revision": latest.revision,
+                    "sequence": 2,
+                    "digest": hashlib.sha256(raw).hexdigest(),
+                }
             )
         )
         assert (
@@ -395,10 +428,10 @@ def test_held_writer_lock_does_not_stall_unrelated_runs(
     assert reader.scan().snapshot.runs[0].tasks[0].report == latest
 
 
-def test_required_marker_event_reconciles_legacy_snapshot(
+def test_uncommitted_snapshot_remains_unavailable(
     tmp_path: pathlib.Path,
 ) -> None:
-    """A marker-only change makes a formerly legacy report unavailable."""
+    """A snapshot without its committed watermark is always unavailable."""
     store = storage.StateStore(tmp_path)
     store.write_manifest(_manifest())
     report = _report()
@@ -406,7 +439,7 @@ def test_required_marker_event_reconciles_legacy_snapshot(
     _replace_record(path, report)
     reader = monitor_module.Monitor(tmp_path)
     polling = monitor_module.Monitor(tmp_path)
-    assert reader.scan().snapshot.runs[0].tasks[0].report == report
+    assert reader.scan().snapshot.runs[0].tasks[0].report is None
     assert polling.scan().snapshot == reader.snapshot()
     marker = path.with_name(".required-first-v1")
     marker.touch(mode=0o600)
@@ -489,10 +522,17 @@ def test_reconciliation_reuses_only_current_report_paths(
     path.write_bytes(original)
     assert reader.scan().snapshot == initial
 
-    retry = state.Assignment("first", "first-v2", 2, "Carol")
+    retry = state.Assignment("first", "first", "first-v2", 2, "Carol")
     store.write_manifest(
         dataclasses.replace(
-            manifest, revision=2, tasks=(retry, manifest.tasks[1])
+            manifest,
+            revision=2,
+            parents=(
+                dataclasses.replace(
+                    manifest.parents[0],
+                    tasks=(retry, manifest.parents[0].tasks[1]),
+                ),
+            ),
         )
     )
     new_report = dataclasses.replace(
@@ -509,7 +549,19 @@ def test_reconciliation_reuses_only_current_report_paths(
     assert reader.scan().snapshot == monitor_module.Snapshot()
     assert not reader._runs
     assert not reader._fingerprints
-    store.write_manifest(state.Manifest("one", 1, (manifest.tasks[1],)))
+    store.write_manifest(
+        state.Manifest(
+            "one",
+            1,
+            (
+                state.Parent(
+                    "deliverable",
+                    "Deliverable",
+                    (manifest.parents[0].tasks[1],),
+                ),
+            ),
+        )
+    )
     second = _report(task_id="second")
     store.write_report(second)
     snapshot = reader.scan().snapshot

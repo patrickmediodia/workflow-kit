@@ -117,13 +117,21 @@ class _RunState:
                 self.directory / f"{storage.WATERMARK_PREFIX}{key}",
                 self.directory / f"{storage.WATERMARK_REQUIRED_PREFIX}{key}",
             )
-            for key in (task.assignment_id for task in self.manifest.tasks)
+            for key in (
+                task.assignment_id for _, task in self.manifest.iter_tasks()
+            )
         }
 
     def replace_manifest(self, manifest: state.Manifest) -> None:
         """Keep sequence history only for surviving identical assignments."""
-        retained = set(self.manifest.tasks) & set(manifest.tasks)
-        retained_ids = {assignment.assignment_id for assignment in retained}
+        retained = {
+            (parent.parent_id, assignment)
+            for parent, assignment in self.manifest.iter_tasks()
+        } & {
+            (parent.parent_id, assignment)
+            for parent, assignment in manifest.iter_tasks()
+        }
+        retained_ids = {assignment.assignment_id for _, assignment in retained}
         self.reports = {
             key: value
             for key, value in self.reports.items()
@@ -139,12 +147,15 @@ class _RunState:
         self._refresh_paths()
 
     def update(
-        self, assignment: state.Assignment, report: state.Report | None
+        self,
+        parent: state.Parent,
+        assignment: state.Assignment,
+        report: state.Report | None,
     ) -> None:
         """Accept only matching, monotonic records for this assignment."""
         key = assignment.assignment_id
         if report is None or not state.match_report(
-            self.manifest, assignment, report
+            self.manifest, parent, assignment, report
         ):
             self.reports.pop(key, None)
             return
@@ -164,7 +175,7 @@ class _RunState:
             TaskSnapshot.from_assignment(
                 assignment, self.reports.get(assignment.assignment_id)
             )
-            for assignment in self.manifest.tasks
+            for _, assignment in self.manifest.iter_tasks()
         )
         counts = dict.fromkeys(state.Progress, 0)
         for task in tasks:
@@ -252,8 +263,10 @@ class Monitor:
             previous.available = False
             previous.reports.clear()
             return True
-        previous_ids = {task.assignment_id for task in previous.manifest.tasks}
-        current_ids = {task.assignment_id for task in manifest.tasks}
+        previous_ids = {
+            task.assignment_id for _, task in previous.manifest.iter_tasks()
+        }
+        current_ids = {task.assignment_id for _, task in manifest.iter_tasks()}
         for assignment_id in previous_ids - current_ids:
             for report_path in previous.report_paths[assignment_id]:
                 self._fingerprints.pop(report_path, None)
@@ -278,7 +291,7 @@ class Monitor:
         run = self._runs.get(run_id)
         if run is None or not run.available:
             return
-        for assignment in run.manifest.tasks:
+        for parent, assignment in run.manifest.iter_tasks():
             key = assignment.assignment_id
             if assignment_ids is not None and key not in assignment_ids:
                 continue
@@ -292,11 +305,11 @@ class Monitor:
                     # Keep a previously validated view only while its files
                     # appear unchanged. Retry even if no further event arrives.
                     if changed:
-                        run.update(assignment, None)
+                        run.update(parent, assignment, None)
                     run.pending_reports.add(key)
                     continue
                 run.pending_reports.discard(key)
-                run.update(assignment, report)
+                run.update(parent, assignment, report)
 
     def _publish(self, run_ids: Iterable[str]) -> Delta:
         changed_runs = []
