@@ -121,6 +121,7 @@ def _init(root: pathlib.Path, record_path: pathlib.Path) -> None:
             "settings": "Unverified",
             "reporting": None,
             "evidence_verified": False,
+            "unresolved_observation": None,
             "acceptance": "pending",
         }
     record: dict[str, object] = {
@@ -129,6 +130,8 @@ def _init(root: pathlib.Path, record_path: pathlib.Path) -> None:
         "tasks": attempts,
         "retired": [],
         "human_approval": "pending",
+        "confirmed_manifest": None,
+        "manifest_pending": True,
     }
     record["manifest"] = state.manifest_data(_project_manifest(record, 1))
     _durable_save(record_path, record)
@@ -188,33 +191,60 @@ def _manifest(record: dict[str, object]) -> state.Manifest:
 
 
 def _publish_manifest(
-    record: dict[str, object], store: storage.StateStore
+    record: dict[str, object],
+    record_path: pathlib.Path,
+    store: storage.StateStore,
 ) -> None:
+    _require_no_pending(record)
     manifest = _manifest(record)
-    if (
-        state.parse_manifest(writer.publish(store, manifest)) != manifest
-        or store.read_manifest(manifest.run_id) != manifest
-    ):
+    previous = record["confirmed_manifest"]
+    confirmed = state.parse_manifest(previous) if previous is not None else None
+    current = store.read_manifest(RUN_ID)
+    if current != manifest and current != confirmed:
+        raise ValueError("Manifest differs from prior and intended state")
+    # Even an exact replay must obtain a durable receipt before dispatch.
+    record["manifest_pending"] = True
+    _durable_save(record_path, record)
+    if state.parse_manifest(writer.publish(store, manifest)) != manifest:
         raise ValueError("Manifest confirmation mismatch")
+    _require_current_reports(record, store)
+    record["confirmed_manifest"] = state.manifest_data(manifest)
+    record["manifest_pending"] = False
+    _durable_save(record_path, record)
 
 
 def _require_manifest(
     record: dict[str, object], store: storage.StateStore
 ) -> None:
-    if store.read_manifest(RUN_ID) != _manifest(record):
+    manifest = _manifest(record)
+    if (
+        record["manifest_pending"] is not False
+        or record["confirmed_manifest"] is None
+        or state.parse_manifest(record["confirmed_manifest"]) != manifest
+        or store.read_manifest(RUN_ID) != manifest
+    ):
         raise ValueError("Publish and confirm the current manifest first")
+
+
+def _require_no_pending(record: dict[str, object]) -> None:
+    for task_id in TASKS:
+        fields = _attempt_data(record, task_id)
+        if (
+            fields["reporting"] is not None
+            and _attempt(record, task_id).pending is not None
+        ):
+            raise ValueError("Reconcile the pending run observation first")
 
 
 def _require_current_reports(
     record: dict[str, object], store: storage.StateStore
 ) -> storage.RunState:
+    _require_no_pending(record)
     manifest = _manifest(record)
     expected = []
     for task_id in TASKS:
         if _attempt_data(record, task_id)["reporting"] is not None:
             attempt = _attempt(record, task_id)
-            if attempt.pending is not None:
-                raise ValueError("Reconcile the pending observation first")
             if attempt.saved is not None:
                 expected.append(attempt.saved.report)
     retired = frozenset(
@@ -342,6 +372,12 @@ def _save_attempt(
         fields = _attempt_data(record, task)
         fields["reporting"] = host.record_data(attempt)
         fields["evidence_verified"] = False
+        if (
+            attempt.pending is None
+            and attempt.saved is not None
+            and fields["unresolved_observation"] == attempt.saved.event_id
+        ):
+            fields["unresolved_observation"] = None
         _durable_save(record_path, record)
 
     return save
@@ -349,6 +385,7 @@ def _save_attempt(
 
 def _observation(
     args: argparse.Namespace,
+    attempt: host.AttemptRecord,
 ) -> host.Observation | host.HandoffObservation:
     event = state.Event(args.event)
     observed_at = datetime.datetime.fromisoformat(args.observed_at)
@@ -373,6 +410,18 @@ def _observation(
     details = message.get("details", "")
     if not isinstance(details, str):
         raise TypeError("Details must be text")
+    progress = None
+    blockers = _references(message.get("blockers", []))
+    if event is state.Event.PROGRESS:
+        progress = (
+            attempt.saved.report.progress
+            if attempt.saved is not None
+            else state.Progress.RUNNING
+        )
+        if attempt.saved is not None and progress is state.Progress.BLOCKED:
+            blockers = tuple(
+                dict.fromkeys((*attempt.saved.report.blockers, *blockers))
+            )
     return host.Observation(
         _text(args.session),
         _text(args.event_id),
@@ -380,11 +429,32 @@ def _observation(
         observed_at,
         event,
         _text(message.get("summary")),
-        state.Progress.RUNNING if event is state.Event.PROGRESS else None,
+        progress,
         _references(message.get("evidence", [])),
-        _references(message.get("blockers", [])),
+        blockers,
         details,
     )
+
+
+def _record_observation_intent(
+    record: dict[str, object],
+    record_path: pathlib.Path,
+    args: argparse.Namespace,
+    attempt: host.AttemptRecord,
+) -> None:
+    predecessor = attempt.saved.event_id if attempt.saved else None
+    # Malformed content from the current bound session still establishes a
+    # newer observation. Detached, stale and duplicate deliveries do not.
+    if (
+        args.session == attempt.binding.session_id
+        and args.event_id.strip()
+        and args.event_id != predecessor
+        and args.predecessor == predecessor
+    ):
+        fields = _attempt_data(record, args.task)
+        fields["unresolved_observation"] = args.event_id
+        fields["evidence_verified"] = False
+        _durable_save(record_path, record)
 
 
 def _retry(record: dict[str, object], task_id: str) -> None:
@@ -411,11 +481,13 @@ def _retry(record: dict[str, object], task_id: str) -> None:
         settings="Unverified",
         reporting=None,
         evidence_verified=False,
+        unresolved_observation=None,
         acceptance="pending",
     )
     record["manifest"] = state.manifest_data(
         _project_manifest(record, old_manifest.revision + 1)
     )
+    record["manifest_pending"] = True
 
 
 def _inspect(
@@ -465,6 +537,10 @@ def _verify_evidence(
     # A failed reinspection must invalidate a previous success.
     fields["evidence_verified"] = False
     _durable_save(record_path, record)
+    if fields["unresolved_observation"] is not None:
+        raise ValueError(
+            "Resolve the newer observation before inspecting evidence"
+        )
     attempt = _attempt(record, task_id)
     if reply is not None:
         with reply.open("rb") as source:
@@ -520,19 +596,11 @@ def main() -> None:
             return
         record = _read(record_path)
         if args.command == "publish-manifest":
-            _publish_manifest(record, store)
+            _publish_manifest(record, record_path, store)
             return
         _require_manifest(record, store)
         if args.command != "reconcile":
-            for task_id in TASKS:
-                fields = _attempt_data(record, task_id)
-                if (
-                    fields["reporting"] is not None
-                    and _attempt(record, task_id).pending is not None
-                ):
-                    raise ValueError(
-                        "Reconcile the pending run observation first"
-                    )
+            _require_no_pending(record)
         if args.command == "check":
             run = _require_current_reports(record, store)
             if args.snapshot is not None:
@@ -559,7 +627,7 @@ def main() -> None:
             _require_current_reports(record, store)
             _retry(record, args.task)
             _durable_save(record_path, record)
-            _publish_manifest(record, store)
+            _publish_manifest(record, record_path, store)
         else:
             attempt = _attempt(record, args.task)
             save = _save_attempt(
@@ -569,8 +637,12 @@ def main() -> None:
                 lose_confirmation=getattr(args, "lose_confirmation", False),
             )
             if args.command == "event":
+                _record_observation_intent(record, record_path, args, attempt)
                 attempt = host.report_event(
-                    store, attempt, _observation(args), save_record=save
+                    store,
+                    attempt,
+                    _observation(args, attempt),
+                    save_record=save,
                 )
             elif args.command == "reconcile":
                 attempt = host.reconcile(store, attempt, save_record=save)

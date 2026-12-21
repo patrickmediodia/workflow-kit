@@ -1,11 +1,18 @@
 """Exercise the pilot CLI with script-generated worker-result fixtures."""
 
+from collections.abc import Iterator
 import concurrent.futures
+import contextlib
 import json
+import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import threading
+from unittest import mock
+
+import pytest
 
 from workflow_monitor import host
 from workflow_monitor import state
@@ -120,6 +127,12 @@ def test_pilot_uses_original_json_and_structured_review(
     root.mkdir(mode=0o700)
     _ok(root, "init")
     store = storage.StateStore(root / "state")
+    with _server(store):
+        _exercise_pilot(root, store)
+
+
+@contextlib.contextmanager
+def _server(store: storage.StateStore) -> Iterator[None]:
     ready, stop = threading.Event(), threading.Event()
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
         server = executor.submit(
@@ -127,7 +140,7 @@ def test_pilot_uses_original_json_and_structured_review(
         )
         try:
             assert ready.wait(5)
-            _exercise_pilot(root, store)
+            yield
         finally:
             stop.set()
             server.result(timeout=10)
@@ -203,6 +216,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     assert _attempt(root, "write").saved == pending
     assert _attempt(root, "write").pending is None
     _ok(root, "inspect", "write", "--reply", str(reply))
+    _exercise_observation_failure(root, store, reply)
     greeting = root / "project/greeting.txt"
     greeting.write_bytes(b"different\n")
     assert _call(root, "bind", "review", "reviewer-session").returncode != 0
@@ -269,6 +283,32 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     _ok(root, "inspect", "review", "--reply", str(review))
     settled = _snapshot(root, "settled.json")
     _ok(root, "check", "--snapshot", str(settled), "--settled")
+    assert (
+        _event(
+            root,
+            "review",
+            "reviewer-session",
+            "bad-new-review",
+            "review-result",
+            _FIXTURES / "review-missing-verdict.json",
+        ).returncode
+        != 0
+    )
+    assert _call(root, "check", "--settled").returncode != 0
+    assert _call(root, "inspect", "review").returncode != 0
+    _ok(root, "check", "--snapshot", str(settled))
+    assert (
+        _event(
+            root,
+            "review",
+            "reviewer-session",
+            "bad-new-review",
+            "review-result",
+            review,
+        ).returncode
+        == 0
+    )
+    _ok(root, "check", "--settled")
     original = path.read_bytes()
     corrupted = json.loads(original)
     corrupted["tasks"]["review"]["reporting"]["saved"]["readable_summary"] = (
@@ -305,3 +345,177 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
         ).returncode
         != 0
     )
+
+
+def _exercise_observation_failure(
+    root: pathlib.Path, store: storage.StateStore, reply: pathlib.Path
+) -> None:
+    path = root / "work-record.json"
+    inspected = path.read_bytes()
+    before = _attempt(root, "write")
+    invalid = _FIXTURES / "missing-summary.json"
+    for session, identity, predecessor in (
+        ("detached", "new", "write-result"),
+        ("writer-session", "stale", "write-start"),
+        ("writer-session", "write-result", "write-start"),
+    ):
+        assert (
+            _event(
+                root, "write", session, identity, predecessor, invalid
+            ).returncode
+            != 0
+        )
+        assert path.read_bytes() == inspected
+    assert (
+        _event(
+            root, "write", "writer-session", "new", "write-result", invalid
+        ).returncode
+        != 0
+    )
+    assert _attempt(root, "write") == before
+    assert _call(root, "inspect", "write").returncode != 0
+    assert _call(root, "bind", "review", "reviewer-session").returncode != 0
+    # The previous saved result remains visible, but cannot clear intent.
+    assert (
+        _event(
+            root,
+            "write",
+            "writer-session",
+            "write-result",
+            "write-start",
+            reply,
+        ).returncode
+        == 0
+    )
+    assert _call(root, "inspect", "write").returncode != 0
+    assert (
+        _event(
+            root, "write", "writer-session", "new", "write-result", reply
+        ).returncode
+        == 0
+    )
+    _ok(root, "inspect", "write")
+    before = _attempt(root, "write")
+    large = root / "large-reply.json"
+    result = json.loads(reply.read_text())
+    result["details"] = "x" * 1024
+    large.write_text(json.dumps(result))
+    limit = (store.root / "greeting-pilot/state.json").stat().st_size + 128
+    with mock.patch.object(storage, "MAX_STATE_BYTES", limit):
+        failure = _event(
+            root, "write", "writer-session", "oversize", "new", large
+        )
+    assert failure.returncode != 0 and "size limit" in failure.stderr
+    assert _attempt(root, "write") == before
+    assert _call(root, "inspect", "write").returncode != 0
+    assert _call(root, "bind", "review", "reviewer-session").returncode != 0
+    assert (
+        _event(
+            root, "write", "writer-session", "oversize", "new", reply
+        ).returncode
+        == 0
+    )
+    _ok(root, "inspect", "write")
+
+
+@pytest.mark.parametrize("replacement", (False, True))
+@pytest.mark.parametrize("lost_receipt", (False, True))
+def test_manifest_confirmation_after_visible_failure(
+    tmp_path: pathlib.Path, replacement: bool, lost_receipt: bool
+) -> None:
+    """Neither a visible image nor writer restart substitutes for a receipt."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    run_id = "greeting-pilot"
+    revision = 2 if replacement else 1
+    original_sync = os.fsync
+
+    def fail_visible_directory(fd: int) -> None:
+        target = store.root / run_id if replacement else store.root
+        if os.path.samestat(os.fstat(fd), target.stat()):
+            current = store.read_manifest(run_id)
+            if current is not None and current.revision == revision:
+                raise OSError("Directory sync interrupted after visibility")
+        original_sync(fd)
+
+    with _server(store):
+        if replacement:
+            _ok(root, "publish-manifest")
+        command = ("retry", "write") if replacement else ("publish-manifest",)
+        interruption = (
+            mock.patch.object(
+                writer, "_send", side_effect=OSError("Lost receipt")
+            )
+            if lost_receipt
+            else mock.patch.object(
+                os, "fsync", side_effect=fail_visible_directory
+            )
+        )
+        with interruption:
+            assert _call(root, *command).returncode != 0
+        current = store.read_manifest(run_id)
+        assert current is not None and current.revision == revision
+        assert _call(root, "check").returncode != 0
+        assert _call(root, "bind", "write", "worker-session").returncode != 0
+    with _server(store):
+        assert _call(root, "check").returncode != 0
+        _ok(root, "publish-manifest")
+        assert store.read_manifest(run_id) == current
+        _ok(root, "check")
+    shutil.rmtree(store.root / run_id)
+    with _server(store):
+        assert _call(root, "publish-manifest").returncode != 0
+        assert not (store.root / run_id).exists()
+        assert _call(root, "bind", "write", "worker-session").returncode != 0
+
+
+def test_ordinary_progress_preserves_blocked_status(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Only an observed resume changes blocked progress back to running."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    with _server(store):
+        _ok(root, "publish-manifest")
+        _start(root, "write", "writer-session")
+        predecessor = "write-start"
+        for event, message, expected in (
+            (
+                "block",
+                {"summary": "Waiting", "blockers": ["Need input"]},
+                state.Progress.BLOCKED,
+            ),
+            ("progress", {"summary": "Still waiting"}, state.Progress.BLOCKED),
+            ("resume", {"summary": "Input supplied"}, state.Progress.RUNNING),
+        ):
+            path = root / f"{event}.json"
+            path.write_text(json.dumps(message))
+            command = (
+                "event",
+                "write",
+                "writer-session",
+                event,
+                event,
+                _TIME,
+                str(path),
+                "--predecessor",
+                predecessor,
+            )
+            _ok(root, *command)
+            confirmed = _attempt(root, "write").saved
+            assert (
+                confirmed is not None and confirmed.report.progress is expected
+            )
+            if expected is state.Progress.BLOCKED:
+                assert confirmed.report.blockers == ("Need input",)
+            snapshot = _snapshot(root, f"{event}-snapshot.json")
+            _ok(root, "check", "--snapshot", str(snapshot))
+            counts = json.loads(snapshot.read_text())["runs"][0]["counts"]
+            assert counts[expected] == 1
+            _ok(root, *command)
+            assert _attempt(root, "write").saved == confirmed
+            predecessor = event

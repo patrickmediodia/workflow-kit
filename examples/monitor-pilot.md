@@ -66,10 +66,12 @@ uv run --locked workflow-monitor --once > "$pilot/planned.json"
 host_pilot check --snapshot "$pilot/planned.json"
 ```
 
-The host checks the full planned projection, saved run image and headless
-snapshot against the work record and fails on any mismatch. Keep the
-viewer closed until the settled-state comparison. The task briefs correspond
-to the following plan:
+The host persists the intended manifest before publishing and the confirmed
+manifest after comparing the writer receipt and validated current run image.
+Dispatch and checks require this confirmation, even if an uncertain manifest
+is visible. The host also checks the headless snapshot against the work record
+and fails on any mismatch. Keep the viewer closed until the settled-state
+comparison. The task briefs correspond to the following plan:
 
 - Create greeting. Write `project/greeting.txt` containing exactly `hello`
   followed by LF. Edit that file only. Evidence is the file and actual content.
@@ -117,13 +119,18 @@ host_pilot inspect write --reply "$pilot/write-reply.json"
 
 Use the actual predecessor of each event. Questions and discoveries should be
 ordinary session messages; normalize a meaningful progress update when one
-occurs. `inspect` compares the current saved handoff with its exact binding,
+occurs. A progress update retains the current progress and existing blockers
+until an actual resume or other lifecycle event. `inspect` compares the
+current saved handoff with its exact binding,
 checks the retained original reply when `--reply` is supplied, checks the
 parsed evidence and actual file bytes, then persists evidence
 verification under the same host record lock. The host still decides acceptance
 and keeps human approval pending. Retain failed output and inspect the work
 record if an invocation fails. Every invocation reloads the record, including
 the exact prepared request, original handoff JSON and generated readable summary.
+A newer correctly bound observation invalidates previous evidence verification
+even if validation or publication fails. Resolve it through a corrected or
+reconciled observation before reinspection or dependent dispatch.
 
 After independent inspection, bind a fresh read-only reviewer before sending a
 filled copy of [dispatch.md](../templates/dispatch.md), supplying the current
@@ -196,9 +203,11 @@ Retain all output and the actual event envelope for each check.
   `host_pilot retry review`. This durably changes the planned projection and
   publishes it through the writer. It keeps retired attempt metadata and
   preserves the writer task. If publication is uncertain, recover the writer
-  and run `host_pilot publish-manifest` before dispatching again. The retry is
-  planned until a fresh worker binds and starts; verify stale messages from
-  the retired session fail. Observe a quiet worker without inferring failure;
+  and replay the same projection with `host_pilot publish-manifest` before
+  dispatching again. A missing previously confirmed run cannot be recreated by
+  this command. Preserve the remaining state and reconcile the work record.
+  The retry is planned until a fresh worker binds and starts. Verify stale
+  messages from the retired session fail. Observe a quiet worker without inferring failure;
   publish `early-exit` only if termination was observed.
 - Independently inspect the real evidence again after restart. A missing file,
   mismatched content or superseded report must fail evidence verification.
