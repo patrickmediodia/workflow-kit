@@ -9,6 +9,8 @@ import sys
 
 import pytest
 
+from examples import check_reply
+from examples import offline_exchange
 from workflow_monitor import handoff
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -250,6 +252,132 @@ def test_offline_direct_and_template_exchange(tmp_path: pathlib.Path) -> None:
             SAMPLES / (sample + ".json")
         ).read_bytes()
         assert (demo / (name + ".summary.md")).is_file()
+
+
+def test_offline_reinspection_keeps_failed_evidence_pending(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Failed evidence inspection revokes acceptance and blocks dependents."""
+    monkeypatch.chdir(tmp_path)
+    record = offline_exchange.initialize_record()
+    writer, reviewer = record["children"]
+    reviewer_id = reviewer["attempt"]["id"]
+    offline_exchange.run_writer(writer["attempt"]["id"])
+    offline_exchange.run_reviewer(reviewer_id)
+    writer_args = (
+        "write",
+        "writer-envelope",
+        "direct-reply.envelope",
+        "direct-reply.json",
+    )
+    review_args = (
+        "check",
+        "reviewer-envelope",
+        "template-reply.envelope",
+        "template-reply.json",
+    )
+    offline_exchange.check(*review_args, "--accept")
+    assert all(
+        child["accepted"] for child in check_reply.load_record()["children"]
+    )
+
+    artifact = pathlib.Path("writer-output.txt")
+    artifact.write_text("incorrect output\n")
+    offline_exchange.check(*writer_args, "--accept", reject=True)
+    assert not any(
+        child["accepted"] for child in check_reply.load_record()["children"]
+    )
+    offline_exchange.check(*review_args, "--accept", reject=True)
+    with pytest.raises(ValueError, match="prerequisite not accepted"):
+        offline_exchange.run_reviewer(reviewer_id)
+
+    artifact.write_bytes(check_reply.EXPECTED_OUTPUT)
+    offline_exchange.check(*writer_args, "--accept")
+    offline_exchange.check(*review_args, "--accept")
+    artifact.write_text("incorrect output\n")
+    # A dependent cannot rely on the previously accepted Boolean.
+    with pytest.raises(ValueError, match="evidence differs"):
+        offline_exchange.run_reviewer(reviewer_id)
+    assert not any(
+        child["accepted"] for child in check_reply.load_record()["children"]
+    )
+
+    artifact.write_bytes(check_reply.EXPECTED_OUTPUT)
+    offline_exchange.check(*writer_args, "--accept")
+    offline_exchange.check(*review_args, "--accept")
+    artifact.write_text("incorrect output\n")
+    offline_exchange.check(*review_args, "--accept", reject=True)
+    assert not any(
+        child["accepted"] for child in check_reply.load_record()["children"]
+    )
+
+    artifact.write_bytes(check_reply.EXPECTED_OUTPUT)
+    offline_exchange.check(*writer_args, "--accept")
+    offline_exchange.check(*review_args, "--accept")
+    offline_exchange.envelope("wrong-attempt", reviewer_id)
+    offline_exchange.check(
+        "write",
+        "writer-envelope",
+        "wrong-attempt.envelope",
+        "direct-reply.json",
+        "--accept",
+        reject=True,
+    )
+    assert all(
+        child["accepted"] for child in check_reply.load_record()["children"]
+    )
+    pathlib.Path("direct-reply.json").write_text("Invalid result")
+    offline_exchange.check(*writer_args, "--accept", reject=True)
+    assert not any(
+        child["accepted"] for child in check_reply.load_record()["children"]
+    )
+
+
+def test_rejected_reply_diagnostics_escape_worker_control_characters(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Neither standalone checker emits control characters from bad JSON."""
+    monkeypatch.chdir(tmp_path)
+    record = offline_exchange.initialize_record()
+    writer_id = record["children"][0]["attempt"]["id"]
+    offline_exchange.envelope("direct-reply", writer_id)
+    reply = tmp_path / "invalid.json"
+    reply.write_text(r'{"\u001b\nfield":0,"\u001b\nfield":1}')
+    commands = (
+        [
+            str(ROOT / "src/workflow_monitor/handoff.py"),
+            str(reply),
+            "--assignment-id",
+            writer_id,
+            "--task-id",
+            "write",
+            "--role",
+            "implementer",
+            "--revision",
+            "1",
+            "--settings",
+            "Unverified",
+        ],
+        [
+            str(ROOT / "examples/check_reply.py"),
+            "write",
+            "writer-envelope",
+            "direct-reply.envelope",
+            str(reply),
+            "--accept",
+        ],
+    )
+    for command in commands:
+        result = subprocess.run(
+            [sys.executable, *command],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 1
+        assert "Duplicate JSON field" in result.stderr
+        assert "\x1b" not in result.stderr
+        assert result.stderr.count("\n") == 1
 
 
 @pytest.mark.parametrize(

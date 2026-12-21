@@ -232,7 +232,10 @@ Inspect the retained private temporary directory for the work record, messages,
 manual envelopes, results from the supplied JSON samples and actual command
 outputs. The example invokes [check_reply.py](../examples/check_reply.py) in
 fresh processes to check the envelopes, validate replies with the shared helper
-and inspect completion evidence. It also exercises alternative valid replies,
+and inspect completion evidence. Reinspection marks acceptance pending until
+the host verifies the retained reply and current evidence again. Review dispatch
+and acceptance both recheck the writer's accepted evidence. It also exercises
+alternative valid replies,
 malformed results, missing or misbound envelopes and reassignment with a blocked
 review. The latest recheck and human approval remain pending. Use the same
 exercise with real separate workers and record their actual session bindings,
