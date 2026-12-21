@@ -208,6 +208,46 @@ def test_dropped_notifications_and_explicit_rescan(
     assert not reader.scan().changed
 
 
+def test_reconciliation_tracks_run_directory_privacy(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Missed directory mode changes invalidate and restore completed work."""
+    store = storage.StateStore(tmp_path)
+    store.write_manifest(_manifest())
+    store.write_manifest(_manifest("two"))
+    report = _report()
+    store.write_report(report)
+    store.write_report(
+        dataclasses.replace(
+            report,
+            sequence=2,
+            progress=state.Progress.DONE,
+            event=state.Event.HANDOFF,
+            handoff=state.Handoff.COMPLETED,
+            summary="Done",
+            evidence=("checks",),
+        )
+    )
+    reader = monitor_module.Monitor(tmp_path)
+    initial = reader.scan().snapshot
+    assert initial.runs[0].counts == monitor_module.Counts(planned=1, done=1)
+
+    directory = tmp_path / "one"
+    directory.chmod(0o755)
+    removed = reader.scan()
+    assert removed.removed_runs == ("one",)
+    assert removed.snapshot.runs == (initial.runs[1],)
+    assert monitor_module.Monitor(tmp_path).scan().snapshot == removed.snapshot
+    assert not reader.scan().changed
+
+    directory.chmod(0o700)
+    recovered = reader.scan()
+    assert recovered.changed_runs == ("one",)
+    assert recovered.snapshot == initial
+    assert monitor_module.Monitor(tmp_path).scan().snapshot == initial
+    assert not reader.scan().changed
+
+
 def test_live_watch_observes_atomic_replacement(tmp_path: pathlib.Path) -> None:
     """The watcher reads current reports published as sibling replacements."""
     store = storage.StateStore(tmp_path)
