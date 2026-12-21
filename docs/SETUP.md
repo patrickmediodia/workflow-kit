@@ -103,12 +103,14 @@ skills/verify-acceptance/agents/openai.yaml
 src/workflow_monitor/__init__.py
 src/workflow_monitor/__main__.py
 src/workflow_monitor/handoff.py
+src/workflow_monitor/host.py
 src/workflow_monitor/monitor.py
 src/workflow_monitor/py.typed
 src/workflow_monitor/report.py
 src/workflow_monitor/state.py
 src/workflow_monitor/storage.py
 src/workflow_monitor/ui.py
+src/workflow_monitor/writer.py
 templates/dispatch.md
 templates/handoff.md
 templates/review.md
@@ -118,7 +120,9 @@ tests/release/test_package.py
 tests/release/test_release.py
 tests/test_monitor.py
 tests/test_state.py
+tests/test_storage_properties.py
 tests/test_ui.py
+tests/test_writer.py
 tests/tooling/test_imports.py
 uv.lock
 ```
