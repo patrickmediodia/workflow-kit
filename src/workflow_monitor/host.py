@@ -237,6 +237,9 @@ def _check_record(record: AttemptRecord) -> None:
             or record.pending.report.sequence != next_sequence
         ):
             raise state.InvalidRecordError("Work record pending order mismatch")
+        state.check_report_progress(
+            record.saved.report if record.saved else None, record.pending.report
+        )
 
 
 def _current(
@@ -459,9 +462,11 @@ def report_event(
         )
     reconcile(store, record, save_record=save_record)
     sequence = saved.report.sequence + 1 if saved else 1
-    pending = dataclasses.replace(
-        record, pending=_prepare(record.binding, observation, sequence)
+    prepared = _prepare(record.binding, observation, sequence)
+    state.check_report_progress(
+        saved.report if saved else None, prepared.report
     )
+    pending = dataclasses.replace(record, pending=prepared)
     save_record(pending)
     return reconcile(store, pending, save_record=save_record)
 
