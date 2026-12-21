@@ -141,8 +141,7 @@ def run_writer(identity: str) -> None:
 def run_reviewer(identity: str) -> None:
     """Dispatch independently after the writer's acceptance is recorded."""
     record = check_reply.load_record()
-    accepted = {item["id"] for item in record["children"] if item["accepted"]}
-    assert set(record["children"][1]["dependencies"]) <= accepted
+    check_reply.recheck_dependencies(record, record["children"][1])
     pathlib.Path("template-dispatch.md").write_text(
         "# Dispatch\n\n"
         "## Objective\n\nIndependently verify the greeting example.\n\n"
@@ -209,8 +208,7 @@ def retry_review() -> None:
     child = record["children"][1]
     record["retired"].append(child["attempt"]["id"])
     child["attempt"] = attempt("reviewer-2", "retry-envelope", 2)
-    child["accepted"] = False
-    check_reply.save_record(record)
+    check_reply.mark_pending(record, child)
     check(
         "check",
         "reviewer-envelope",
