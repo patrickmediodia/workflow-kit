@@ -5,7 +5,5 @@ Follow AGENTS.md, docs/workflow/planning.md, the assigned dispatch and required
 reading from docs/workflow.md. Research best practices in relevant industry
 leaders' official documentation before proposing a plan. Propose the plan and
 work breakdown without editing, approving or publishing.
-Read schemas/handoff.schema.json and return one raw JSON result. See
-examples/handoffs/completed.json, examples/handoffs/blocked.json and
-examples/handoffs/needs-decision.json.
+Return a natural-language handoff following docs/workflow/delegation.md.
 """

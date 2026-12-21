@@ -16,11 +16,8 @@ Start with one role or select any combination.
 | [reviewer](agents/reviewer.toml) | Independent general review |
 
 1. Follow the kit's [setup instructions](../../docs/SETUP.md) for the core
-   guidance, including the [result schema](../../schemas/handoff.schema.json)
-   and [example replies](../../examples/handoffs/) at their original paths
-   in the project root. Obtain the adapter
-   from the same source revision in a separate directory. Record its commit SHA
-   and the selected files in your project's
+   guidance. Obtain the adapter from the same source revision in a separate
+   directory. Record its commit SHA and the selected files in your project's
    work record, together with any local changes you make to them.
 2. Inspect the project's `.codex/config.toml`, project and personal agent
    directories (`.codex/agents/` and `~/.codex/agents/`) and existing dispatch
