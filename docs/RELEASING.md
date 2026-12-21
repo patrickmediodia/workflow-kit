@@ -22,7 +22,7 @@ The [static script](../scripts/ci/check-static.sh) rejects unassigned tracked
 Python tests and runs Ruff formatting, lint and nested-block checks, strict
 mypy, Pylint's [C9001 import rule](../scripts/ci/pylint_imports.py) and shell
 lint and formatting checks. Follow the
-[Python conventions](../AGENTS.md#python-coding-conventions) for manual
+[Python conventions](workflow/implementation.md#python) for manual
 import review. Resolve failures before handoff.
 
 The locked contributor dependencies include ShellCheck (`shellcheck-py`),
@@ -39,7 +39,7 @@ shell scripts and inline Bash in the checks and release workflows, including
 single-line and multiline `run` steps and Bash shell aliases. It parses
 workflow YAML and reads scripts as data, reports missing tools, unreadable
 workflows and violations as failures, and leaves source files unchanged.
-Review the [shell conventions](../AGENTS.md#shell-coding-conventions) for
+Review the [Bash conventions](workflow/implementation.md#bash) for
 manual checks.
 
 The [contributor workflow](../.github/workflows/checks.yml) runs the same

@@ -30,3 +30,31 @@ changes and apply the [initial approval gate](approvals.md#initial-approval)
 when the change exceeds the approved mandate. Record material decisions in
 the plan and follow the [pull request rules](publication.md#pull-requests)
 for the handoff.
+
+## Coding conventions
+
+### Python
+
+Follow the [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html).
+Use four spaces, an 80-column target, type annotations, Google-style docstrings
+and absolute module imports with qualified member references. Manually review
+aliases, permitted exceptions and ambiguous or unresolved imports even when
+lint passes. Check that aliases aid readability and exemptions for `typing`,
+`typing_extensions` and `collections.abc` serve type checking. Maintain strict
+typing, validate unvalidated JSON shapes and values before use and explain
+targeted lint and type suppressions.
+
+Run formatting, lint, type and test checks. Workflow Kit uses Ruff for
+formatting and lint, Pylint to check imports, strict mypy and pytest, with
+contributor dependencies locked through uv.
+
+### Bash
+
+Follow the [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html).
+Use two-space indentation, descriptive names, quoted expansions and explicit
+error handling. Use [ShellCheck](https://www.shellcheck.net/) for lint and
+[shfmt](https://github.com/mvdan/sh) for formatting. Check formatting with
+`shfmt -d -i 2 -ci -bn` to report differences without rewriting files. Review
+shell semantics, quoting, failure handling and guide requirements beyond
+what tooling can enforce. Check tracked shell scripts and Bash snippets in
+CI workflows using the same local and CI gates.

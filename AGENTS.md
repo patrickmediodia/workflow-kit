@@ -50,7 +50,7 @@ against the actual requirements and established project conventions.
   maintain. Make small, relevant cleanups within the approved scope, preserve
   behavior and propose wider cleanup separately.
 
-## Language standards and checks
+## Coding conventions
 
 For each programming or scripting language used in the project, including
 embedded scripts and new languages introduced later, document a named and
@@ -68,31 +68,10 @@ configured tools and locked dependencies where available. When contributing
 to Workflow Kit itself, use the contributor-only development checks in
 `docs/RELEASING.md`.
 
-## Python coding conventions
-
-Follow the [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html).
-Use four spaces, an 80-column target, type annotations, Google-style docstrings
-and absolute module imports with qualified member references. Manually review
-aliases, permitted exceptions and ambiguous or unresolved imports even when
-lint passes. Check that aliases aid readability and exemptions for `typing`,
-`typing_extensions` and `collections.abc` serve type checking. Maintain strict
-typing, validate unvalidated JSON shapes and values before use and explain
-targeted lint and type suppressions.
-
-Run formatting, lint, type and test checks. Workflow Kit uses Ruff for
-formatting and lint, Pylint to check imports, strict mypy and pytest, with
-contributor dependencies locked through uv.
-
-## Shell coding conventions
-
-Follow the [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html).
-Use two-space indentation, descriptive names, quoted expansions and explicit
-error handling. Use [ShellCheck](https://www.shellcheck.net/) for lint and
-[shfmt](https://github.com/mvdan/sh) for formatting. Check formatting with
-`shfmt -d -i 2 -ci -bn` to report differences without rewriting files. Review
-shell semantics, quoting, failure handling and guide requirements beyond
-what tooling can enforce. Check tracked shell scripts and Bash snippets in
-CI workflows using the same local and CI gates.
+- If writing Python, follow the
+  [Python conventions](docs/workflow/implementation.md#python).
+- If writing Bash, follow the
+  [Bash conventions](docs/workflow/implementation.md#bash).
 
 ## Reflect at ticket completion
 
