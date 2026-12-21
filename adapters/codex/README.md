@@ -52,7 +52,8 @@ instructions, and request the [handoff](../../templates/handoff.md) or
 [review](../../templates/review.md) appropriate to the step. The host retrieves
 assignment context and settings from its record and trusted session metadata.
 For detached manual exchanges, carry the assignment UUID in the envelope and
-verify the sender. Resolve replies to the current attempt and independently
+verify the sender. Resolve replies to the current attempt, validate the raw
+JSON result and render its summary using the shared host helper. Independently
 inspect evidence before acceptance in both reporting modes. Include the
 shared planning research instruction in every planning dispatch, even when
 separate research is available. Scale research to the task. A separate

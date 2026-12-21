@@ -9,6 +9,7 @@ import fcntl
 import json
 import os
 import pathlib
+import shutil
 import stat
 from typing import cast
 import uuid
@@ -47,8 +48,8 @@ def _open_directory(parent_fd: int, name: str, *, create: bool = False) -> int:
             os.mkdir(name, mode=_PRIVATE_MODE, dir_fd=parent_fd)
         except FileExistsError:
             pass
-        else:
-            os.fsync(parent_fd)
+        # A previous mkdir may have succeeded before the parent was synced.
+        os.fsync(parent_fd)
     return os.open(name, _DIRECTORY_FLAGS, dir_fd=parent_fd)
 
 
@@ -258,6 +259,8 @@ class StateStore:
         """Acquire exclusive ownership until the writer context exits."""
         with self.open_root(create=True) as fd:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            # Finish any run directory publication interrupted before sync.
+            os.fsync(fd)
             writer = StateWriter(fd)
             try:
                 yield writer
@@ -455,14 +458,34 @@ class StateWriter:
             staged = _stage_manifest(None, value)
             self._check_new_ids(staged, None)
             raw = _encode_json(_state_data(staged), MAX_STATE_BYTES)
-            # An existing directory without state is an interrupted or lost
-            # run. Never adopt it as an unallocated identity.
-            os.mkdir(run_id, _PRIVATE_MODE, dir_fd=self.root_fd)
+            self._create_run(run_id, raw)
+        return value
+
+    def _create_run(self, run_id: str, raw: bytes) -> None:
+        # Publish the directory entry only after its complete image is synced.
+        # Abandoned staging directories cannot be mistaken for run IDs.
+        temporary = f".{uuid.uuid4().hex}.run"
+        os.mkdir(temporary, _PRIVATE_MODE, dir_fd=self.root_fd)
+        try:
+            with _open_run(self.root_fd, temporary) as fd:
+                _write_json(fd, state.STATE_NAME, raw)
+            # Never replace an existing run directory, even if it is empty.
+            try:
+                os.stat(run_id, dir_fd=self.root_fd, follow_symlinks=False)
+            except FileNotFoundError:
+                pass
+            else:
+                raise FileExistsError("Run directory already exists")
+            os.rename(
+                temporary,
+                run_id,
+                src_dir_fd=self.root_fd,
+                dst_dir_fd=self.root_fd,
+            )
             self._known_runs.add(run_id)
             os.fsync(self.root_fd)
-            with _open_run(self.root_fd, run_id) as fd:
-                _write_json(fd, state.STATE_NAME, raw)
-        return value
+        finally:
+            shutil.rmtree(temporary, dir_fd=self.root_fd, ignore_errors=True)
 
     @staticmethod
     def _save(fd: int, previous: RunState, staged: RunState) -> None:

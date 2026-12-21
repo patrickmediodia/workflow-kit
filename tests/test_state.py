@@ -771,24 +771,129 @@ def test_uncertain_batch_blocks_supersession(store: storage.StateStore) -> None:
         assert writer.write_report(next_report) == next_report
 
 
-def test_new_run_cannot_reinitialize_after_interrupted_save(
+@pytest.mark.parametrize("operation", ["replace", "rename"])
+@pytest.mark.parametrize("restart", [False, True])
+def test_interrupted_initial_publication_can_retry(
+    tmp_path: pathlib.Path, operation: str, *, restart: bool
+) -> None:
+    """Initial publication failure leaves no known run with missing state."""
+    store = storage.StateStore(tmp_path)
+    other = dataclasses.replace(_ASSIGNMENT, assignment_id=_ATTEMPT2)
+    other_manifest = dataclasses.replace(
+        _manifest_with_tasks(1, (other,)), run_id="run2"
+    )
+    with store.writer() as writer:
+        with (
+            mock.patch(
+                f"workflow_monitor.storage.os.{operation}",
+                side_effect=OSError("interrupted"),
+            ),
+            pytest.raises(OSError, match="interrupted"),
+        ):
+            writer.write_manifest(_MANIFEST)
+        assert store.list_runs() == ()
+        assert not (tmp_path / "run1").exists()
+        assert list(tmp_path.iterdir()) == []
+        if not restart:
+            assert writer.write_manifest(other_manifest) == other_manifest
+            assert writer.write_manifest(_MANIFEST) == _MANIFEST
+    if restart:
+        with store.writer() as writer:
+            assert writer.write_manifest(other_manifest) == other_manifest
+            assert writer.write_manifest(_MANIFEST) == _MANIFEST
+    assert store.read_manifest("run1") == _MANIFEST
+    assert store.read_manifest("run2") == other_manifest
+
+
+def test_abandoned_staging_directory_is_ignored(
     tmp_path: pathlib.Path,
 ) -> None:
-    """An interrupted initial replacement leaves an unavailable run identity."""
+    """A process crash before rename cannot allocate a run or assignment ID."""
     store = storage.StateStore(tmp_path)
-    with (
-        store.writer() as writer,
-        mock.patch(
-            "workflow_monitor.storage.os.replace",
-            side_effect=OSError("interrupted"),
-        ),
-        pytest.raises(OSError, match="interrupted"),
-    ):
-        writer.write_manifest(_MANIFEST)
-    assert (tmp_path / "run1").is_dir()
-    assert store.read_run("run1") is None
+    store.write_manifest(_MANIFEST)
+    stage = tmp_path / ".00112233445566778899aabbccddeeff.run"
+    (tmp_path / "run1").rename(stage)
+    assert store.list_runs() == ()
+    store.write_manifest(_MANIFEST)
+    assert store.read_manifest("run1") == _MANIFEST
+    assert store.list_runs() == ("run1",)
+
+
+def test_lost_run_blocks_new_assignment_ids(store: storage.StateStore) -> None:
+    """A known run with lost state still prevents uncertain ID allocations."""
+    (store.root / "run1" / state.STATE_NAME).unlink()
+    other = dataclasses.replace(_ASSIGNMENT, assignment_id=_ATTEMPT2)
+    other_manifest = dataclasses.replace(
+        _manifest_with_tasks(1, (other,)), run_id="run2"
+    )
     with pytest.raises(state.InvalidRecordError, match="Missing or invalid"):
-        store.write_manifest(_MANIFEST)
+        store.write_manifest(other_manifest)
+    assert store.read_manifest("run2") is None
+
+
+def test_root_creation_retry_syncs_existing_parent(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Retry root creation after mkdir succeeds but syncing its parent fails."""
+    store = storage.StateStore(tmp_path / "state")
+    parent = tmp_path.stat()
+    real_fsync = os.fsync
+
+    def fsync(fd: int) -> None:
+        info = os.fstat(fd)
+        if (info.st_dev, info.st_ino) == (parent.st_dev, parent.st_ino):
+            raise OSError("parent sync interrupted")
+        real_fsync(fd)
+
+    with (
+        mock.patch("workflow_monitor.storage.os.fsync", side_effect=fsync),
+        pytest.raises(OSError, match="parent sync interrupted"),
+        store.writer(),
+    ):
+        pytest.fail("Acquired writer without durable root")
+    assert store.root.is_dir()
+    with (
+        mock.patch("workflow_monitor.storage.os.fsync", side_effect=fsync),
+        pytest.raises(OSError, match="parent sync interrupted"),
+        store.writer(),
+    ):
+        pytest.fail("Acquired writer without retrying parent sync")
+    store.write_manifest(_MANIFEST)
+    assert store.read_manifest("run1") == _MANIFEST
+
+
+def test_run_publication_retry_syncs_root_after_restart(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A successful rename followed by failed root sync stays uncertain."""
+    store = storage.StateStore(tmp_path)
+    root = tmp_path.stat()
+    real_fsync = os.fsync
+
+    def fsync(fd: int) -> None:
+        info = os.fstat(fd)
+        if (info.st_dev, info.st_ino) == (root.st_dev, root.st_ino):
+            raise OSError("root sync interrupted")
+        real_fsync(fd)
+
+    with store.writer() as writer:
+        with (
+            mock.patch("workflow_monitor.storage.os.fsync", side_effect=fsync),
+            pytest.raises(OSError, match="root sync interrupted"),
+        ):
+            writer.write_manifest(_MANIFEST)
+        assert store.read_manifest("run1") == _MANIFEST
+        with pytest.raises(OSError, match="reconcile"):
+            writer.write_report(_START)
+    with (
+        mock.patch("workflow_monitor.storage.os.fsync", side_effect=fsync),
+        pytest.raises(OSError, match="root sync interrupted"),
+        store.writer(),
+    ):
+        pytest.fail("Acquired writer without retrying root sync")
+    with store.writer() as writer:
+        assert writer.write_manifest(_MANIFEST) == _MANIFEST
+        assert writer.write_report(_START) == _START
 
 
 def test_private_root_and_run_symlinks(tmp_path: pathlib.Path) -> None:

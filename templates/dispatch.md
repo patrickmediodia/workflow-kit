@@ -23,8 +23,8 @@ the current reviewed revision. -->
 ## Criteria and expected evidence
 
 <!-- State what the assigned step must achieve and the evidence it must
-return. Request templates/handoff.md or templates/review.md or an equivalent
-direct reply. For planning only, explicitly instruct the worker to research
+return. Request a single validated JSON object under templates/handoff.md
+or templates/review.md, including for direct replies. For planning only, explicitly instruct the worker to research
 best practices in relevant industry leaders' official documentation before
 proposing the plan, and to report the research, applicability, rationale and
 gaps under AGENTS.md's Plan section. For documentation changes, check stale

@@ -1,26 +1,34 @@
 # Handoff
 
-Status: Completed / Blocked / Needs decision
+Return one JSON object as the final reply. Use the same format in direct
+replies and template exchanges. Do not wrap it in a Markdown code fence
+or repeat its contents as prose. The host validates it and renders the summary.
 
-## Summary
+```json
+{
+  "status": "Completed",
+  "summary": "Describe the actual outcome.",
+  "evidence": ["Link or identify a current result or artifact."]
+}
+```
 
-<!-- Choose one status and summarize the work or outcome. Completed means the
-assigned step's criteria are met. Include useful details and material
-deviations. -->
+Choose one status: Completed, Blocked or Needs decision. Include a meaningful
+summary. Completed requires current evidence. Blocked requires a nonempty
+`blockers` array explaining what prevents completion. For Needs decision,
+describe the decision in the summary and optionally include recommendations.
 
-## Evidence
+Optional fields are `evidence` and `blockers` (arrays of meaningful strings),
+and `details`, `findings`, `recommendations` and `next_steps` (Markdown strings).
+Omit unused fields. Include material deviations and outstanding work. Use
+JSON string escapes for multiline Markdown.
 
-<!-- Required for Completed. Provide current results, revisions and supporting
-links as applicable. For planning, link official best-practice guidance,
-applicable versions, relevance, decisions, material alternatives and rationale.
-Distinguish reported findings, local evidence and recommendations. Record
-attempted lookups, gaps and unverified assumptions. For publication, link the
-confirmed result and applicable approval record. Flag missing or stale
-evidence as unverified. -->
+Planning evidence includes links to official guidance, applicable versions,
+relevance, decisions, material alternatives and rationale. Distinguish
+documented findings, local evidence and recommendations. Record attempted
+lookups, gaps and unverified assumptions. For publication, link the confirmed
+result and applicable approval record. Flag missing or stale evidence as
+unverified.
 
-## Blockers or decisions
-
-<!-- Required for Blocked: explain the blocker. For Needs decision, describe
-the decision needed. Include pending work or next steps as useful. Omit
-inapplicable headings. The host records correlation and settings metadata,
-and verifies evidence independently before acceptance. -->
+For review assignments use [review.md](review.md), which adds a verdict and
+criterion evidence to the same JSON contract. The host supplies assignment
+identity, revision, provider, model, effort and reporting metadata.
