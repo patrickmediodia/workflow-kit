@@ -115,7 +115,8 @@ def _encode_json(value: dict[str, object], limit: int) -> bytes:
     return raw
 
 
-def _write_json(directory: int, name: str, raw: bytes) -> None:
+@contextlib.contextmanager
+def _staged_json(directory: int, raw: bytes) -> Iterator[str]:
     temporary = f".{uuid.uuid4().hex}.tmp"
     fd = os.open(
         temporary,
@@ -128,13 +129,22 @@ def _write_json(directory: int, name: str, raw: bytes) -> None:
             destination.write(raw)
             destination.flush()
             os.fsync(destination.fileno())
-        os.replace(temporary, name, src_dir_fd=directory, dst_dir_fd=directory)
-        os.fsync(directory)
+        yield temporary
     finally:
         try:
             os.unlink(temporary, dir_fd=directory)
         except FileNotFoundError:
             pass
+
+
+def _publish_json(directory: int, temporary: str) -> None:
+    os.replace(
+        temporary,
+        state.STATE_NAME,
+        src_dir_fd=directory,
+        dst_dir_fd=directory,
+    )
+    os.fsync(directory)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -402,7 +412,10 @@ class StateWriter:
     def __init__(self, root_fd: int) -> None:
         """Retain the locked descriptor owned by the store context."""
         self._root_fd: int | None = root_fd
-        self._known_runs = _run_ids(root_fd)
+        # Even an unsafe candidate may conceal allocated assignment IDs.
+        self._known_runs = {
+            name for name in os.listdir(root_fd) if state.valid_id(name)
+        }
         self._uncertain: dict[str, set[Update]] = {}
 
     @property
@@ -422,6 +435,10 @@ class StateWriter:
             raise OSError(
                 "Run has uncertain receipts; reconcile pending updates"
             )
+
+    def _mark_pending(self, run_id: str, updates: Sequence[Update]) -> None:
+        """Track potentially published receipts until durable confirmation."""
+        self._uncertain.setdefault(run_id, set()).update(updates)
 
     def _confirm(self, update: Update) -> None:
         pending = self._uncertain.get(update.run_id)
@@ -456,22 +473,26 @@ class StateWriter:
                 previous = _read_run(fd, run_id)
                 staged = _stage_manifest(previous, value)
                 self._check_new_ids(staged, previous)
-                self._save(fd, previous, staged)
+                self._save(fd, previous, staged, (value,))
         else:
             staged = _stage_manifest(None, value)
             self._check_new_ids(staged, None)
             raw = _encode_json(_state_data(staged), MAX_STATE_BYTES)
-            self._create_run(run_id, raw)
+            self._create_run(value, raw)
         return value
 
-    def _create_run(self, run_id: str, raw: bytes) -> None:
+    def _create_run(self, value: state.Manifest, raw: bytes) -> None:
+        run_id = value.run_id
         # Publish the directory entry only after its complete image is synced.
         # Abandoned staging directories cannot be mistaken for run IDs.
         temporary = f".{uuid.uuid4().hex}.run"
         os.mkdir(temporary, _PRIVATE_MODE, dir_fd=self.root_fd)
         try:
-            with _open_run(self.root_fd, temporary) as fd:
-                _write_json(fd, state.STATE_NAME, raw)
+            with (
+                _open_run(self.root_fd, temporary) as fd,
+                _staged_json(fd, raw) as image,
+            ):
+                _publish_json(fd, image)
             # Never replace an existing run directory, even if it is empty.
             try:
                 os.stat(run_id, dir_fd=self.root_fd, follow_symlinks=False)
@@ -479,6 +500,7 @@ class StateWriter:
                 pass
             else:
                 raise FileExistsError("Run directory already exists")
+            self._mark_pending(run_id, (value,))
             os.rename(
                 temporary,
                 run_id,
@@ -490,17 +512,22 @@ class StateWriter:
         finally:
             shutil.rmtree(temporary, dir_fd=self.root_fd, ignore_errors=True)
 
-    @staticmethod
-    def _save(fd: int, previous: RunState, staged: RunState) -> None:
+    def _save(
+        self,
+        fd: int,
+        previous: RunState,
+        staged: RunState,
+        updates: Sequence[Update],
+    ) -> None:
         if staged == previous:
             # A prior replacement may have succeeded before directory sync.
+            self._mark_pending(staged.manifest.run_id, updates)
             os.fsync(fd)
-        else:
-            _write_json(
-                fd,
-                state.STATE_NAME,
-                _encode_json(_state_data(staged), MAX_STATE_BYTES),
-            )
+            return
+        raw = _encode_json(_state_data(staged), MAX_STATE_BYTES)
+        with _staged_json(fd, raw) as image:
+            self._mark_pending(staged.manifest.run_id, updates)
+            _publish_json(fd, image)
 
     def _commit_reports(
         self,
@@ -524,12 +551,10 @@ class StateWriter:
                     staged = candidate
                     accepted.append((index, report))
                 if accepted:
-                    self._save(fd, previous, staged)
+                    self._save(
+                        fd, previous, staged, [report for _, report in accepted]
+                    )
         except (OSError, state.InvalidRecordError) as error:
-            if isinstance(error, OSError) and accepted:
-                self._uncertain.setdefault(run_id, set()).update(
-                    report for _, report in accepted
-                )
             for index, _ in reports:
                 if not isinstance(results[index], Exception):
                     results[index] = error
@@ -545,7 +570,7 @@ class StateWriter:
 
         A manifest or a subsequent update of an already staged attempt flushes
         the previous receipts first. Invalid inputs do not invalidate unrelated
-        updates. A failed commit makes all affected receipts uncertain.
+        updates. A failed publication leaves all affected receipts uncertain.
         """
         if self._root_fd is None:
             raise RuntimeError("Writer ownership has ended")
@@ -570,10 +595,7 @@ class StateWriter:
                     continue
                 try:
                     results[index] = self._manifest(value)
-                except OSError as error:
-                    self._uncertain.setdefault(value.run_id, set()).add(value)
-                    results[index] = error
-                except state.InvalidRecordError as error:
+                except (OSError, state.InvalidRecordError) as error:
                     results[index] = error
                 else:
                     self._confirm(value)

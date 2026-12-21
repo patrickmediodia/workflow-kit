@@ -831,6 +831,176 @@ def test_lost_run_blocks_new_assignment_ids(store: storage.StateStore) -> None:
     assert store.read_manifest("run2") is None
 
 
+@pytest.mark.parametrize("initial", [True, False])
+def test_private_staging_failure_does_not_block_other_updates(
+    tmp_path: pathlib.Path, *, initial: bool
+) -> None:
+    """File sync fails before state can become visible at its public path."""
+    store = storage.StateStore(tmp_path)
+    real_fsync = os.fsync
+
+    def fsync(fd: int) -> None:
+        if stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError("file sync interrupted")
+        real_fsync(fd)
+
+    with store.writer() as writer:
+        if not initial:
+            writer.write_manifest(_MANIFEST)
+        with (
+            mock.patch("workflow_monitor.storage.os.fsync", side_effect=fsync),
+            pytest.raises(OSError, match="file sync interrupted"),
+        ):
+            if initial:
+                writer.write_manifest(_MANIFEST)
+            else:
+                writer.write_report(_START)
+        if initial:
+            assert store.list_runs() == ()
+            other = dataclasses.replace(_ASSIGNMENT, assignment_id=_ATTEMPT2)
+            manifest = _manifest_with_tasks(1, (other,))
+            assert writer.write_manifest(manifest) == manifest
+        else:
+            assert store.read_current_report("run1", _ATTEMPT1) is None
+            report = dataclasses.replace(_START, details="Updated detail")
+            assert writer.write_report(report) == report
+
+
+def test_failed_replay_after_restart_blocks_supersession(
+    store: storage.StateStore,
+) -> None:
+    """An already replaced receipt needs successful replay after restart."""
+    real_fsync = os.fsync
+
+    def fsync(fd: int) -> None:
+        if stat.S_ISDIR(os.fstat(fd).st_mode):
+            raise OSError("directory sync interrupted")
+        real_fsync(fd)
+
+    with (
+        store.writer() as writer,
+        mock.patch("workflow_monitor.storage.os.fsync", side_effect=fsync),
+        pytest.raises(OSError, match="directory sync interrupted"),
+    ):
+        writer.write_report(_START)
+    assert store.read_current_report("run1", _ATTEMPT1) == _START
+    with store.writer() as writer:
+        with (
+            mock.patch("workflow_monitor.storage.os.fsync", side_effect=fsync),
+            pytest.raises(OSError, match="directory sync interrupted"),
+        ):
+            writer.write_report(_START)
+        next_report = dataclasses.replace(_START, sequence=2)
+        with pytest.raises(OSError, match="reconcile"):
+            writer.write_report(next_report)
+        assert writer.write_report(_START) == _START
+        assert writer.write_report(next_report) == next_report
+
+
+def test_manifest_uncertainty_survives_preflight_failure_on_replay(
+    store: storage.StateStore,
+) -> None:
+    """A failed retry preserves the receipt of an already replaced manifest."""
+    current = _manifest_with_tasks(2, (_ASSIGNMENT,))
+    with store.writer() as writer:
+        directory = (store.root / "run1").stat()
+        real_fsync = os.fsync
+
+        def fsync(fd: int) -> None:
+            info = os.fstat(fd)
+            if (info.st_dev, info.st_ino) == (
+                directory.st_dev,
+                directory.st_ino,
+            ):
+                raise OSError("directory sync interrupted")
+            real_fsync(fd)
+
+        with (
+            mock.patch("workflow_monitor.storage.os.fsync", side_effect=fsync),
+            pytest.raises(OSError, match="directory sync interrupted"),
+        ):
+            writer.write_manifest(current)
+        assert store.read_manifest("run1") == current
+        with (
+            mock.patch(
+                "workflow_monitor.storage.os.fsync",
+                side_effect=OSError("root sync interrupted"),
+            ),
+            pytest.raises(OSError, match="root sync interrupted"),
+        ):
+            writer.write_manifest(current)
+        with pytest.raises(OSError, match="reconcile"):
+            writer.write_report(_START)
+        assert writer.write_manifest(current) == current
+        assert writer.write_report(_START) == _START
+
+
+def test_failed_manifest_preflight_does_not_block_valid_updates(
+    store: storage.StateStore,
+) -> None:
+    """A pre-publication error cannot leave an invalid receipt pending."""
+    current = _manifest_with_tasks(2, (_ASSIGNMENT,))
+    with store.writer() as writer:
+        writer.write_manifest(current)
+        with (
+            mock.patch(
+                "workflow_monitor.storage.os.fsync",
+                side_effect=OSError("root sync interrupted"),
+            ),
+            pytest.raises(OSError, match="root sync interrupted"),
+        ):
+            writer.write_manifest(_MANIFEST)
+        with pytest.raises(state.InvalidRecordError, match="revision"):
+            writer.write_manifest(_MANIFEST)
+        assert writer.write_report(_START) == _START
+        assert store.read_manifest("run1") == current
+
+
+@pytest.mark.parametrize("candidate", ["symlink", "file", "fifo"])
+def test_unavailable_run_candidate_blocks_new_ids_after_restart(
+    store: storage.StateStore, candidate: str
+) -> None:
+    """Unsafe names hide neither current nor retired allocation history."""
+    retry = dataclasses.replace(
+        _ASSIGNMENT, assignment_id=_ATTEMPT2, revision=2
+    )
+    current = _manifest_with_tasks(2, (retry,))
+    store.write_manifest(current)
+    directory = store.root / "run1"
+    original = store.root / ".original"
+    directory.rename(original)
+    if candidate == "symlink":
+        directory.symlink_to(original, target_is_directory=True)
+    elif candidate == "file":
+        directory.touch(mode=0o600)
+    else:
+        os.mkfifo(directory, 0o600)
+
+    restarted = storage.StateStore(store.root)
+    assert restarted.list_runs() == ()
+    assert restarted.read_run("run1") is None
+    other_manifests = (
+        dataclasses.replace(_MANIFEST, run_id="run2"),
+        dataclasses.replace(current, run_id="run2"),
+    )
+    with restarted.writer() as writer:
+        for other in other_manifests:
+            with pytest.raises((state.InvalidRecordError, OSError)):
+                writer.write_manifest(other)
+        assert restarted.read_manifest("run2") is None
+        directory.unlink()
+        original.rename(directory)
+        assert restarted.read_manifest("run1") == current
+        for other in other_manifests:
+            with pytest.raises(state.InvalidRecordError, match="another run"):
+                writer.write_manifest(other)
+        unused = dataclasses.replace(_ASSIGNMENT, assignment_id=_ATTEMPT3)
+        other = dataclasses.replace(
+            _manifest_with_tasks(1, (unused,)), run_id="run2"
+        )
+        assert writer.write_manifest(other) == other
+
+
 def test_root_creation_retry_syncs_existing_parent(
     tmp_path: pathlib.Path,
 ) -> None:
