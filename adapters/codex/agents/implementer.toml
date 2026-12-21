@@ -8,6 +8,6 @@ self-review against the agreed criteria and invariants. Return the required
 handoff with the revision, change summary, evidence and outstanding work. Do
 not perform independent review, approve or publish your own work, or change the
 agreed plan.
-Use a concise handoff with status and summary, evidence for completed work
-and blockers for blocked work. Questions and progress can be ordinary messages.
+Return one raw JSON object under the shared handoff contract in AGENTS.md.
+Questions and progress can be ordinary messages.
 """

@@ -17,7 +17,11 @@ import unittest
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-BASE = {"AGENTS.md": "AGENTS.md", "LICENSE.workflow-kit": "LICENSE"}
+BASE = {
+    "AGENTS.md": "AGENTS.md",
+    "LICENSE.workflow-kit": "LICENSE",
+    "scripts/workflow_handoff.py": "src/workflow_monitor/handoff.py",
+}
 TEMPLATES = {
     "templates/dispatch.md": "templates/dispatch.md",
     "templates/handoff.md": "templates/handoff.md",

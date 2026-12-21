@@ -11,13 +11,20 @@ checks gates and presents decisions to designated humans for approval. If
 sub-agents are unavailable, arrange manual separate-worker handoffs or keep the
 step pending.
 
-Use concise Markdown, with `templates/dispatch.md`, `templates/handoff.md` and
-`templates/review.md` or equivalent direct exchanges. Questions, discoveries
-and progress updates can be ordinary conversational messages. A handoff needs
-a status (Completed, Blocked or Needs decision) and a meaningful summary.
-Include evidence for completed work and blockers for blocked work. Add details,
-findings, recommendations and next steps as useful. Review and planning
-deliverables retain their specific evidence requirements below.
+Use the concise Markdown dispatch in `templates/dispatch.md` or equivalent
+direct instructions. Questions, discoveries and progress updates can be
+ordinary conversational messages. Return each final handoff as a single JSON
+object, using the same contract in direct and template exchanges. Include
+`status` (Completed, Blocked or Needs decision) and a meaningful `summary`.
+Completed requires evidence, Blocked requires blockers. Optional fields
+`evidence` and `blockers` are arrays of strings. Optional Markdown strings
+`details`, `findings`, `recommendations` and `next_steps` carry additional
+facts. Review handoffs include `verdict` and `criterion_evidence` as described
+below. See `templates/handoff.md` and `templates/review.md` when adopted.
+The host validates the single raw JSON object with
+`scripts/workflow_handoff.py` (source: `src/workflow_monitor/handoff.py` in the
+kit), and renders its human summary from the result and trusted assignment
+context in either reporting mode. Preserve the result for inspection.
 
 Treat preferred worker models and reasoning efforts as best-effort. If a
 preference is unavailable, use an available, permitted assignment. Where no
@@ -60,7 +67,9 @@ repeat them in message bodies. Apply the same contract with or without live
 reporting.
 
 Resolve each reply through its bound session or manual envelope to the
-current assignment in the durable record. Keep acceptance pending for
+current assignment in the durable record. Validate the actual worker JSON,
+including review requirements and assigned criteria. Reject duplicate,
+unexpected or conflicting fields and malformed results. Keep acceptance pending for
 unknown, missing, misbound or superseded attempts, required handoff facts
 that are absent, or evidence that is missing, stale or mismatched.
 Independently inspect evidence against the current work and revision. Recheck
@@ -235,10 +244,13 @@ when available. Record material decisions in the plan.
 
 ## Review and handoff
 
-Give reviewers the agreed criteria, actual diff, revision and evidence. Use
-`templates/review.md` or report the reviewed revision, verdict, current
-AC/INV evidence (pass, fail or unverified), blocking and advisory findings
-with remedies and dispositions. Keep independent reviews separate from
+Give reviewers the agreed criteria, actual diff, revision and evidence. The
+review handoff includes `verdict` (approved, changes requested, blocked or
+pending) and `criterion_evidence` (an array of objects with `id`, `result`
+[pass, fail or unverified] and `evidence` strings, one per assigned AC/INV).
+Criterion evidence satisfies the completed evidence requirement. Include
+blocking and advisory findings with remedies and dispositions in Markdown.
+The host supplies the reviewed revision. See `templates/review.md`. Keep independent reviews separate from
 implementer self-review and use a separate synthesis worker to reconcile
 findings when several reviewers are required.
 
