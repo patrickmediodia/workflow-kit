@@ -1,9 +1,9 @@
 # Local workflow monitor
 
-The minimal worker contract in AGENTS.md can be used offline now. The CLI
-reference below describes the tools currently available in this revision.
-Adoption of live reporting with the minimal worker contract awaits matching
-host/adapter reporting tools in the combined revision.
+Use the [worker contract](workflow/delegation.md#dispatch-and-handoff) offline.
+The CLI reference below describes the preceding reporting protocol. Live use
+of the worker contract awaits matching host/adapter reporting tools in the
+combined revision.
 
 The monitor is an optional Linux terminal view and framework-independent
 reporting service. Reporting, coordination and the viewer have independent

@@ -53,7 +53,8 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
 
 ## Optional live terminal monitor
 
-Use the monitor on Linux to follow multiple local workflow runs. It shows task
+The [worker contract](docs/workflow/delegation.md#live-reporting) awaits the
+combined monitor cutover. For the current reporting protocol, use the monitor on Linux to follow multiple local workflow runs. It shows task
 counts, assignment details and the latest worker-reported evidence and handoff.
 The orchestrator maintains the manifest and verifies the existing workflow gates.
 The monitor is read-only and reports persist while it is closed.
