@@ -88,14 +88,15 @@ model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 ```
 
-These pins are optional examples and depend on model, client, account and
-reasoning-effort availability. Check the host's model picker or model catalog.
-On supporting CLI versions, `codex debug models --bundled` lists the models
-and reasoning efforts known to that binary. The bundled catalog cannot establish
-account access. Confirm live availability with an authorized small worker task
-using the intended role and settings before relying on a pin. If unavailable,
-report the failed or unverified assignment and seek an allowed model choice or
-remove the pin to inherit the existing settings.
+These optional pins are best-effort preferences and depend on model, client,
+account and reasoning-effort availability. If a pin is unavailable or prevents
+dispatch, choose another permitted setting or remove the pin to inherit the
+existing settings. For every handoff, record only Preferred for a verified
+preferred assignment, Fallback for a verified alternative or Unverified when
+actual settings cannot be verified. Use available evidence. Settings alone do
+not block a step or require further verification, manual handoff or human
+approval. Keep applicable project and host restrictions and review council
+provider requirements in force.
 
 CLI overrides, trusted project config, profiles, user settings and host
 defaults determine the general configuration in descending order of
@@ -113,11 +114,11 @@ using the same configuration format and permissions as the intended host.
   Confirm the expected names are discovered and unselected names are absent.
 - Repeat with existing project settings and local/global roles. Compare
   before-and-after configuration and tracked files, including permission and
-  approval settings. Check the resolved model and effort with no pins and
-  with any chosen pins, including a conflicting spawn/default choice.
+  approval settings. Exercise inheritance with no pins and any chosen pins,
+  including a conflicting spawn/default choice.
 - Test a conflicting name, a missing role and an unavailable model. Resolve
-  collisions and follow the dispatch fallback rules above. Record a model
-  availability gap even if the role is discoverable.
+  collisions and follow the dispatch fallback rules above, using the settings
+  outcome label in the handoff.
 - Compare approved trusted and untrusted test projects, confirming the project
   configuration and local roles are skipped in the untrusted case. Preserve
   production trust settings.
@@ -129,10 +130,10 @@ roles and any explicit role settings. Check config parsing and inherited
 defaults against the applicable config layers, and keep diagnostic output
 local since it can contain project and user context. Local discovery and
 configuration evidence establishes only what the host has loaded. Use a
-fresh authorized live session and verify a small handoff to check execution,
-inherited model settings, availability and worker behavior.
-Record results, failures and unverified evidence in the work record, and keep
-required workflow steps pending until any blocking gap is resolved.
+fresh authorized live session and a small handoff to check execution and
+worker behavior. Record the settings outcome using available evidence.
+Record other results, failures and unverified evidence in the work record, and
+keep required workflow steps pending until any blocking gap is resolved.
 
 ## Update or roll back
 

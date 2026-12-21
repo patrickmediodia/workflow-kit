@@ -9,7 +9,7 @@ Follow the issue-closure checks in AGENTS.md before and after merge. -->
 ## Changes
 
 <!-- Summarize the implemented scope and deviations. Link material decisions
-in the issue. Preserve behavior outside scope. -->
+and the approved mandate in the issue. Preserve behavior outside scope. -->
 
 ## Traceability
 
@@ -54,4 +54,6 @@ this pull request and link them from the issue with the review summaries. -->
 <!-- Link findings and their dispositions from the review reports. Record
 unresolved blocking findings, unverified items, outstanding checks or reviews
 and pending human decisions. Keep work pending while required items remain open.
-Record human approvals, with approver and covered revision. -->
+Record explicit designated human final approval, with approver and covered
+reviewed revision, before merge. A changed revision requires fresh final
+approval. Never enable or initiate auto-merge. -->
