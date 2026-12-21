@@ -1858,9 +1858,9 @@ def test_formatted_handoff_details_and_observer_restart(
                     for line in rendered_lines
                     if line.text.rstrip() == "Summary"
                 )
-                label, *padding = summary_line
-                assert label.style is not None
-                assert label.style.bold and label.style.reverse
+                label_part, *padding = summary_line
+                assert label_part.style is not None
+                assert label_part.style.bold and label_part.style.reverse
                 assert all(
                     not part.style or not part.style.reverse for part in padding
                 )
