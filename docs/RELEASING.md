@@ -50,7 +50,8 @@ scope or an individual file locally.
 uv run --locked python -m pytest tests/release
 uv run --locked python -m pytest tests/tooling
 uv run --locked --extra ui python -m pytest \
-  tests/test_monitor.py tests/test_state.py tests/test_ui.py
+  tests/test_monitor.py tests/test_state.py tests/test_storage_properties.py \
+  tests/test_ui.py
 uv run --locked python -m pytest tests/release/test_init.py
 ```
 

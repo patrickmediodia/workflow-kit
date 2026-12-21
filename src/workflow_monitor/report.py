@@ -13,6 +13,7 @@ def verify_handoff(
     store: storage.StateStore,
     *,
     run_id: str,
+    parent_id: str,
     task_id: str,
     assignment_id: str,
     revision: int,
@@ -27,7 +28,8 @@ def verify_handoff(
     if report is None:
         raise state.InvalidRecordError("Manifest or report unavailable")
     if (
-        report.task_id != task_id
+        report.parent_id != parent_id
+        or report.task_id != task_id
         or report.revision != revision
         or report.sequence != sequence
     ):
@@ -53,6 +55,7 @@ def _parser() -> argparse.ArgumentParser:
     publish.add_argument("file", type=pathlib.Path)
     verify = commands.add_parser("verify", help="Verify handoff identity")
     verify.add_argument("--run-id", required=True)
+    verify.add_argument("--parent-id", required=True)
     verify.add_argument("--task-id", required=True)
     verify.add_argument("--assignment-id", required=True)
     verify.add_argument("--revision", type=int, required=True)
@@ -81,6 +84,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             verify_handoff(
                 store,
                 run_id=args.run_id,
+                parent_id=args.parent_id,
                 task_id=args.task_id,
                 assignment_id=args.assignment_id,
                 revision=args.revision,
