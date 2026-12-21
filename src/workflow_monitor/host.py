@@ -12,6 +12,7 @@ import dataclasses
 import datetime
 from typing import cast
 
+from workflow_monitor import handoff
 from workflow_monitor import state
 from workflow_monitor import storage
 from workflow_monitor import writer
@@ -27,6 +28,11 @@ class Binding:
     task_id: str
     assignment_id: str
     revision: int
+    role: str = ""
+    settings: str = ""
+    owner: str = ""
+    review: bool = False
+    expected_criteria: tuple[str, ...] = ()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -47,7 +53,18 @@ class Observation:
     evidence: tuple[str, ...] = ()
     blockers: tuple[str, ...] = ()
     details: str = ""
-    handoff: state.Handoff | None = None
+
+
+@dataclasses.dataclass(frozen=True)
+class HandoffObservation:
+    """A bound event carrying exactly one raw worker handoff message."""
+
+    session_id: str
+    event_id: str
+    predecessor: str | None
+    observed_at: datetime.datetime
+    raw_handoff: str
+    progress: state.Progress | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -57,6 +74,8 @@ class Prepared:
     event_id: str
     predecessor: str | None
     report: state.Report
+    raw_handoff: str | None = None
+    readable_summary: str | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -85,15 +104,32 @@ def _record_text(value: object) -> str:
     return value
 
 
+def _optional_text(value: object) -> str | None:
+    if value is None or isinstance(value, str):
+        return value
+    raise state.InvalidRecordError("Invalid work record text")
+
+
 def _parse_prepared(value: object) -> Prepared | None:
     if value is None:
         return None
-    fields = _record_object(value, {"event_id", "predecessor", "report"})
+    fields = _record_object(
+        value,
+        {
+            "event_id",
+            "predecessor",
+            "report",
+            "raw_handoff",
+            "readable_summary",
+        },
+    )
     predecessor = fields["predecessor"]
     return Prepared(
         _record_text(fields["event_id"]),
         None if predecessor is None else _record_text(predecessor),
         state.parse_report(fields["report"]),
+        _optional_text(fields["raw_handoff"]),
+        _optional_text(fields["readable_summary"]),
     )
 
 
@@ -109,11 +145,29 @@ def parse_record(value: object) -> AttemptRecord:
             "task_id",
             "assignment_id",
             "revision",
+            "role",
+            "settings",
+            "owner",
+            "review",
+            "expected_criteria",
         },
     )
     revision = binding["revision"]
     if type(revision) is not int or not 1 <= revision <= state.MAX_NUMBER:
         raise state.InvalidRecordError("Invalid work record revision")
+    role = _optional_text(binding["role"])
+    settings = _optional_text(binding["settings"])
+    owner = _optional_text(binding["owner"])
+    review = binding["review"]
+    criteria = binding["expected_criteria"]
+    if (
+        role is None
+        or settings is None
+        or owner is None
+        or type(review) is not bool
+        or not isinstance(criteria, (list, tuple))
+    ):
+        raise state.InvalidRecordError("Invalid work record review context")
     record = AttemptRecord(
         Binding(
             _record_text(binding["session_id"]),
@@ -122,6 +176,11 @@ def parse_record(value: object) -> AttemptRecord:
             _record_text(binding["task_id"]),
             _record_text(binding["assignment_id"]),
             revision,
+            role,
+            settings,
+            owner,
+            review,
+            tuple(_record_text(criterion) for criterion in criteria),
         ),
         _parse_prepared(fields["saved"]),
         _parse_prepared(fields["pending"]),
@@ -152,6 +211,23 @@ def _check_record(record: AttemptRecord) -> None:
             raise state.InvalidRecordError(
                 "Work record report binding mismatch"
             )
+        if prepared.raw_handoff is None:
+            if (
+                report.handoff is not None
+                or prepared.readable_summary is not None
+            ):
+                raise state.InvalidRecordError("Unvalidated saved handoff")
+            continue
+        observation = HandoffObservation(
+            binding.session_id,
+            prepared.event_id,
+            prepared.predecessor,
+            datetime.datetime.fromisoformat(report.updated_at),
+            prepared.raw_handoff,
+            report.progress,
+        )
+        if prepared != _prepare(binding, observation, report.sequence):
+            raise state.InvalidRecordError("Saved handoff facts mismatch")
     if record.pending is not None:
         predecessor = record.saved.event_id if record.saved else None
         next_sequence = record.saved.report.sequence + 1 if record.saved else 1
@@ -172,6 +248,7 @@ def _current(
         and task.task_id == binding.task_id
         and task.assignment_id == binding.assignment_id
         and task.revision == binding.revision
+        and (not binding.owner or task.owner == binding.owner)
         for parent, task in run.manifest.iter_tasks()
     ):
         raise state.InvalidRecordError("Assignment is no longer current")
@@ -186,7 +263,9 @@ def _current(
 
 
 def _prepare(
-    binding: Binding, observation: Observation, sequence: int
+    binding: Binding,
+    observation: Observation | HandoffObservation,
+    sequence: int,
 ) -> Prepared:
     if (
         observation.session_id != binding.session_id
@@ -195,6 +274,14 @@ def _prepare(
         raise state.InvalidRecordError(
             "Observation has no matching bound session/event"
         )
+    if observation.observed_at.utcoffset() is None:
+        raise state.InvalidRecordError(
+            "Host observation time requires UTC offset"
+        )
+    if isinstance(observation, HandoffObservation):
+        return _prepare_handoff(binding, observation, sequence)
+    if observation.event == state.Event.HANDOFF:
+        raise state.InvalidRecordError("Handoff requires a raw worker result")
     implied_progress = {
         state.Event.START: state.Progress.RUNNING,
         state.Event.RESUME: state.Progress.RUNNING,
@@ -204,10 +291,6 @@ def _prepare(
     progress = observation.progress or implied_progress.get(observation.event)
     if progress is None:
         raise state.InvalidRecordError("Observation requires explicit progress")
-    if observation.observed_at.utcoffset() is None:
-        raise state.InvalidRecordError(
-            "Host observation time requires UTC offset"
-        )
     snapshot = state.Report(
         run_id=binding.run_id,
         parent_id=binding.parent_id,
@@ -221,13 +304,73 @@ def _prepare(
         summary=observation.summary,
         evidence=observation.evidence,
         blockers=observation.blockers,
-        handoff=observation.handoff,
         details=observation.details,
     )
     return Prepared(
         observation.event_id,
         observation.predecessor,
         state.parse_report(state.report_data(snapshot)),
+    )
+
+
+def _prepare_handoff(
+    binding: Binding, observation: HandoffObservation, sequence: int
+) -> Prepared:
+    if not isinstance(observation.raw_handoff, str):
+        raise state.InvalidRecordError("Handoff message must be raw JSON text")
+    try:
+        result = handoff.parse_result(
+            observation.raw_handoff,
+            review=binding.review,
+            expected_criteria=binding.expected_criteria,
+        )
+    except handoff.InvalidResultError as error:
+        raise state.InvalidRecordError(str(error)) from error
+    context = handoff.HandoffContext(
+        assignment_id=binding.assignment_id,
+        task_id=binding.task_id,
+        role=binding.role,
+        revision=str(binding.revision),
+        settings=binding.settings,
+        parent_id=binding.parent_id,
+        run_id=binding.run_id,
+        owner=binding.owner,
+    )
+    progress = observation.progress or (
+        state.Progress.DONE
+        if result.status is handoff.Status.COMPLETED
+        else state.Progress.BLOCKED
+    )
+    evidence = tuple(
+        dict.fromkeys(
+            (
+                *result.evidence,
+                *(row.evidence for row in result.criterion_evidence),
+            )
+        )
+    )
+    snapshot = state.Report(
+        run_id=binding.run_id,
+        parent_id=binding.parent_id,
+        task_id=binding.task_id,
+        assignment_id=binding.assignment_id,
+        revision=binding.revision,
+        sequence=sequence,
+        progress=progress,
+        event=state.Event.HANDOFF,
+        updated_at=observation.observed_at.isoformat(),
+        summary=result.summary,
+        evidence=evidence,
+        blockers=result.blockers,
+        handoff=result.status,
+        details=handoff.render_details(result),
+    )
+    return Prepared(
+        observation.event_id,
+        observation.predecessor,
+        state.parse_report(state.report_data(snapshot)),
+        observation.raw_handoff,
+        handoff.render_summary(result, context=context),
     )
 
 
@@ -270,13 +413,15 @@ def reconcile(
 def report_event(
     store: storage.StateStore,
     record: AttemptRecord,
-    observation: Observation,
+    observation: Observation | HandoffObservation,
     *,
     save_record: Callable[[AttemptRecord], None],
 ) -> AttemptRecord:
     """Persist a prepared actual observation before submitting it to the writer.
 
-    Repeated delivery of an unchanged current observation is idempotent.
+    HandoffObservation carries the raw worker result; Observation carries
+    conversational/lifecycle updates. Repeated delivery of an unchanged
+    current observation is idempotent.
     Subsequent delivery must name the previous acknowledged event, and an
     unresolved pending event must be reconciled before processing new intent.
     """
@@ -330,6 +475,7 @@ def verify_saved_handoff(
     if (
         report.event is not state.Event.HANDOFF
         or report.handoff is None
+        or record.saved.raw_handoff is None
         or _current(store, record.binding) != report
     ):
         raise state.InvalidRecordError("Saved handoff is no longer current")

@@ -12,6 +12,6 @@ rationale, material trade-offs and unverified assumptions as required by
 AGENTS.md's Plan section. Propose parents and child tasks as specified in
 AGENTS.md. The orchestrator finalizes membership and assignments. Do not edit
 files, approve or publish the plan.
-Use a concise handoff with status and summary, evidence for completed work
-and blockers for blocked work. Questions and progress can be ordinary messages.
+Return one raw JSON object under the shared handoff contract in AGENTS.md.
+Questions and progress can be ordinary messages.
 """
