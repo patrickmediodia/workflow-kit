@@ -61,6 +61,14 @@ def _rendered_lines(target: widget.Widget) -> list[str]:
     ]
 
 
+def _assert_screen_cell_width(app: ui.MonitorApp) -> None:
+    # Some terminals measure emoji presentation selectors independently of
+    # their preceding glyph. Ensure the frame fits under either width policy.
+    for strip in app.screen._compositor.render_strips():
+        width = sum(cells.get_character_cell_size(char) for char in strip.text)
+        assert width == strip.cell_length == app.size.width, strip.text
+
+
 def test_empty_state_navigation(tmp_path: pathlib.Path) -> None:
     """Navigate either table before any workflow has been reported."""
 
@@ -303,7 +311,7 @@ def test_live_cell_updates_keep_layout_and_selection(
             assert app.task_table.cursor_row == app.task_table.get_row_index(
                 "second"
             )
-            assert app.task_table.get_row("second")[1].plain == "⚙️ running"
+            assert app.task_table.get_row("second")[1].plain == "⚙ running"
             # The columns belong to the layout. A content update must not
             # request Textual's potentially whole-column remeasurement.
             update_cell = widgets.DataTable.update_cell
@@ -1176,12 +1184,13 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
                 "2",
             ]
             await pilot.press("down", "enter")
-            assert app.task_table.get_row(task_id)[1].plain == "⚙️ running"
+            assert app.task_table.get_row(task_id)[1].plain == "⚙ running"
             pane = app.query_one("#detail-pane", containers.VerticalScroll)
             pane.focus()
             for width in (160, 118, 117, 42):
                 await pilot.resize_terminal(width, 40)
                 await pilot.pause(0.1)
+                _assert_screen_cell_width(app)
                 details = app.query_one("#details", widgets.Static)
                 content = details.content
                 assert isinstance(content, text.Text)
@@ -1225,7 +1234,7 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
                 assert fields["Parent title"] == "Deliverable"
                 assert fields["Title"] == task_id
                 assert fields["Latest event"] == "start"
-                assert fields["Progress"] == "⚙️ running"
+                assert fields["Progress"] == "⚙ running"
                 assert fields["Attempt"] == attempt_id
                 assert fields["Revision"] == "1"
                 assert fields["Sequence"] == "1"
@@ -1252,7 +1261,7 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
             assert lines[0] == "Task:"
             progress_index = lines.index("Progress:")
             assert "".join(lines[1:progress_index]) == task_id
-            assert lines[progress_index + 1] == "⚙️ running"
+            assert lines[progress_index + 1] == "⚙ running"
             await pilot.press("end")
             await pilot.wait_for_scheduled_animations()
             assert "finalmarker" in app.export_screenshot()
@@ -1588,6 +1597,11 @@ def test_drag_panes_across_layouts(tmp_path: pathlib.Path) -> None:
         progress=state.Progress.RUNNING,
         event=state.Event.START,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        details=(
+            "Review the example. 界\n\n```python\nvalue = '"
+            + "long" * 30
+            + "'\n```"
+        ),
         evidence=tuple(f"Evidence line {i}" for i in range(60)),
     )
     store.write_report(report)
@@ -1608,6 +1622,7 @@ def test_drag_panes_across_layouts(tmp_path: pathlib.Path) -> None:
             detail_divider = app.query_one("#detail-divider")
             assert app.focused is pane
             assert pane.scroll_offset.y > 0
+            _assert_screen_cell_width(app)
             first = table.get_row(tasks[0].task_id)[0]
             assert run_divider.region.y == 7
             await pilot.mouse_down(run_divider, offset=(3, 0))
@@ -1622,6 +1637,7 @@ def test_drag_panes_across_layouts(tmp_path: pathlib.Path) -> None:
             assert app.mouse_captured is detail_divider
             await pilot.hover(offset=(42, 5))
             assert table.region.width == 42
+            _assert_screen_cell_width(app)
             assert table.get_row(tasks[0].task_id)[0] is first
             for seq in range(2, 8):
                 store.write_report(
@@ -1666,6 +1682,7 @@ def test_drag_panes_across_layouts(tmp_path: pathlib.Path) -> None:
             await pilot.resize_terminal(117, 40)
             assert app.mouse_captured is None
             assert table.region.width == 117
+            _assert_screen_cell_width(app)
             default_extent = detail_divider.region.y
             await pilot.hover(offset=(50, default_extent + 3))
             assert detail_divider.region.y == default_extent
@@ -1691,6 +1708,7 @@ def test_drag_panes_across_layouts(tmp_path: pathlib.Path) -> None:
             assert table.region.width == wide_width
             await pilot.resize_terminal(117, 40)
             assert detail_divider.region.y == stacked_extent
+            _assert_screen_cell_width(app)
             assert app.run_table.region.height == stacked_run
             assert app.focused is pane
 
