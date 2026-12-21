@@ -44,13 +44,15 @@ Start with one role or select any combination.
 ## Dispatch
 
 The orchestrator assigns one fresh worker per workflow step. Request a selected
-role by its configured `name`, supply the task and constraints using the
+role by its configured `name`, use the workflow index to identify its required
+reading and supply the task and constraints using the
 [dispatch template](../../templates/dispatch.md) or equivalent instructions,
 and request the [handoff](../../templates/handoff.md) or
 [review](../../templates/review.md) appropriate to the step. Include the shared
 planning research instructions in every planning dispatch, even when separate
-research is available. Scale research to the task. A separate researcher is
-optional.
+research is available. Follow
+[planning guidance](../../docs/workflow/planning.md) and scale research to the
+task. A separate researcher is optional.
 
 If a role is missing or incompatible, use a fresh general-purpose worker
 with the same explicit instructions if the consumer's rules permit it. Use
@@ -147,6 +149,6 @@ changes, remove adapter-specific dispatch instructions and recheck the previous
 workflow. Follow the project's review and publication process for both updates
 and rollback.
 
-[workflow]: ../../AGENTS.md
+[workflow]: ../../docs/workflow.md
 [config]: https://developers.openai.com/codex/config-basic
 [subagents]: https://developers.openai.com/codex/subagents

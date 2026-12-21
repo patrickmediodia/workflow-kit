@@ -1,5 +1,8 @@
 # Release Workflow Kit
 
+This guide is for Workflow Kit contributors and maintainers. Consumer projects
+use their own checks and release processes.
+
 Obtain explicit human approval before tagging and separate approval before
 publishing a release.
 
@@ -82,8 +85,13 @@ stable and choose a new output path when retrying.
 
 Compare the [inventory](SETUP.md#expected-source-files) and exercise
 [setup](SETUP.md#adopt-selected-files) in a new project and one with local
-guidance, license, settings and conflicting paths. Check that a missing
-hidden file and a ZIP containing the wrong commit's bytes fail verification.
+guidance, license, settings and conflicting paths. Confirm the default
+selection contains the [complete guide](SETUP.md#default-files), with
+working required links and optional templates selected only by their flags.
+Exercise [migration and rollback](SETUP.md#upgrade-or-roll-back) in the
+customized project, checking retained rules and restored paths. Check that a
+missing hidden file and a ZIP containing the wrong commit's bytes fail
+verification.
 Record the SHA and results and resolve failures before tagging.
 
 For a manual alternative using Git and ZIP tools, create the candidate in a

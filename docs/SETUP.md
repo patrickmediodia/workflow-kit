@@ -12,10 +12,13 @@
    python3 "/path/to/kit/scripts/init.py" "/path/to/project" --templates --github --apply
    ```
 
-   The default files are AGENTS.md and LICENSE.workflow-kit. Omit either
-   optional flag to skip those templates. For conflicts or
-   unsupported environments, follow [manual adoption](#manual-adoption) using
-   standard file tools and ZIP utilities.
+   The default selection includes the project entry, the complete modular
+   workflow guide and the Workflow Kit license. See the
+   [default file list](#default-files). Omit either optional flag to skip those
+   templates. For conflicts or unsupported environments, follow
+   [manual adoption](#manual-adoption) using standard file tools and ZIP
+   utilities. To migrate an existing installation, follow
+   [upgrade or roll back](#upgrade-or-roll-back).
 3. [Review the adoption](#review-adoption) before committing.
 
 The command works offline with the Python standard library, including from a
@@ -78,6 +81,15 @@ adapters/codex/config.example.toml
 docs/RELEASING.md
 docs/SETUP.md
 docs/workflow.md
+docs/workflow/approvals.md
+docs/workflow/artifacts.md
+docs/workflow/delegation.md
+docs/workflow/implementation.md
+docs/workflow/planning.md
+docs/workflow/publication.md
+docs/workflow/review.md
+docs/workflow/risk.md
+docs/workflow/verification.md
 pyproject.toml
 scripts/__init__.py
 scripts/ci/__init__.py
@@ -104,6 +116,31 @@ tests/tooling/test_imports.py
 tests/tooling/test_shell.py
 uv.lock
 ```
+
+## Default files
+
+The entry and the following guide files form a single set. Adopt them
+together at their original paths, along with the license.
+
+| Source | Project destination |
+| --- | --- |
+| [AGENTS.md](../AGENTS.md) | `AGENTS.md` |
+| [docs/workflow.md](workflow.md) | `docs/workflow.md` |
+| [docs/workflow/approvals.md](workflow/approvals.md) | `docs/workflow/approvals.md` |
+| [docs/workflow/artifacts.md](workflow/artifacts.md) | `docs/workflow/artifacts.md` |
+| [docs/workflow/delegation.md](workflow/delegation.md) | `docs/workflow/delegation.md` |
+| [docs/workflow/implementation.md](workflow/implementation.md) | `docs/workflow/implementation.md` |
+| [docs/workflow/planning.md](workflow/planning.md) | `docs/workflow/planning.md` |
+| [docs/workflow/publication.md](workflow/publication.md) | `docs/workflow/publication.md` |
+| [docs/workflow/review.md](workflow/review.md) | `docs/workflow/review.md` |
+| [docs/workflow/risk.md](workflow/risk.md) | `docs/workflow/risk.md` |
+| [docs/workflow/verification.md](workflow/verification.md) | `docs/workflow/verification.md` |
+| [LICENSE](../LICENSE) | `LICENSE.workflow-kit` |
+
+Worker and GitHub templates are optional selections. The Codex adapter
+and skills are optional manual installations. The remaining source files
+support distribution and development of Workflow Kit itself. In particular,
+`docs/RELEASING.md` and the kit's CI configuration are contributor guidance.
 
 ## Adopt selected files
 
@@ -134,9 +171,11 @@ Inspect source and destination paths, including links, parent directories and
 existing files. Create the project directory if needed and initialize Git if
 desired.
 
-- Copy [AGENTS.md](../AGENTS.md) if absent. Otherwise merge its guidance by
-  hand, preserving local rules, host controls, CI, human approvals and review
-  policies.
+- Copy the entry and every guide file in the [default file list](#default-files)
+  if absent. Merge guidance by hand where a destination already exists,
+  preserving local rules, host controls, CI, human approvals and review
+  policies. Check required links in the adopted guide within the project.
+  Keep conflicting local documentation and update routes to it if needed.
 - Copy [LICENSE](../LICENSE) as `LICENSE.workflow-kit` if absent. Preserve
   existing licenses. Merge any missing MIT copyright and permission notice
   into an existing `LICENSE.workflow-kit`.
@@ -150,7 +189,10 @@ desired.
 
 ## Review adoption
 
-Review your coding agent's use of AGENTS.md and delegation. Optionally
+Review your coding agent's use of AGENTS.md and the workflow index. Follow
+the index's routes for an assignment, a resumed change and an exception.
+Confirm that the agent reads the applicable procedures and respects the
+project's worker and approval rules. Optionally
 configure [Codex roles](../adapters/codex/README.md), the
 [verification skill](#optional-acceptance-verification-skill) or the
 [review skills](#optional-review-skills) using files from the same verified
@@ -163,6 +205,38 @@ Record the revision, selected files, adaptations, conflicts and outstanding
 checks in your issue or existing work record. Review with your team and
 commit through your established process. Without sub-agents, arrange separate
 manual worker handoffs or keep affected steps pending.
+
+## Upgrade or roll back
+
+Use a verified copy of the new kit and the recorded source revision of the
+prior adoption. Back up the current project versions of selected files and
+any local work before changing them. Record which paths already exist,
+including local documentation under `docs/`.
+
+1. Preview the new selection with the same optional flags you intend to use.
+   Inspect every conflict and every proposed addition. A conflict blocks
+   automatic application of the whole selection.
+2. Compare the previously adopted source, current project files and new
+   source. For a project with the former all-in-one AGENTS.md, migrate its
+   shared procedure rules to the new index and modules and keep its
+   project-specific instructions. Preserve stricter local rules, licenses,
+   host restrictions, approval authorities and project checks. Merge
+   conflicts manually, including conflicting content at the new paths.
+3. Adopt the entry, index and all nine modules together. Reconcile any
+   adopted templates, role instructions and local references to former
+   AGENTS.md headings. Verify that the merged routes resolve and lead workers
+   to the required procedures before the next assignment. Follow
+   [review adoption](#review-adoption) and record the former and new
+   revisions, edits and additions.
+
+To roll back, use the recorded pre-upgrade versions and additions. Compare
+with the current files to preserve subsequent unrelated edits. Restore the
+prior versions of the entry, guide files and updated references together.
+Remove only reviewed additions that remain unchanged and that the restored
+guidance does not require. Inspect and reconcile any added file that has
+since been edited before removing it. Preserve local content and license
+notices, recheck the former workflow routes and record the rollback through
+the established project process.
 
 ## Optional acceptance-verification skill
 
@@ -178,7 +252,7 @@ supported. Custom roles are optional.
 
 To remove the skill, remove its reviewed additions and restore any prior
 files or settings changed for it. The
-[workflow rules](../AGENTS.md) apply with or without the skill.
+[workflow rules](workflow.md) apply with or without the skill.
 
 ## Optional review skills
 
@@ -209,7 +283,7 @@ documented skill location and invocation method.
 
 Both skills can be used without custom roles. Implicit selection is disabled
 where supported. Init's normal file selection does not install these skills.
-The [workflow rules](../AGENTS.md) and local approval and publication gates
+The [workflow rules](workflow.md) and local approval and publication gates
 apply with or without them.
 
 To remove either skill, remove only its reviewed additions and restore
