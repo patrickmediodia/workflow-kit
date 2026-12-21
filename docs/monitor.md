@@ -111,21 +111,25 @@ rejected.
   "run_id": "issue-12",
   "revision": 1,
   "tasks": [
-    {"task_id": "verify", "assignment_id": "verify-a1", "revision": 1,
-     "owner": "verifier"},
-    {"task_id": "review", "assignment_id": "review-a1", "revision": 1,
-     "owner": "reviewer"}
+    {"task_id": "verify",
+     "assignment_id": "cc7ecccb-4d9f-4d23-afd6-66c715884de9",
+     "revision": 1, "owner": "verifier"},
+    {"task_id": "review",
+     "assignment_id": "737edae6-09e7-4e31-81e8-a9fc2e4fef1e",
+     "revision": 1, "owner": "reviewer"}
   ]
 }
 ```
 
 All fields are required. The manifest lists all planned tasks before dispatch,
 including later steps. Task and assignment IDs must each be unique within a run.
-Increment the manifest revision with every update. Keep every existing task in
+Use globally unique UUID4 values for actual assignment IDs, following
+[delegation](workflow/delegation.md#coordinate-assignments); the demo uses fixed
+example values. Increment the manifest revision with every update. Keep every existing task in
 the new manifest. Add new tasks if the agreed plan changes. Changing an
 assignment (including its owner) requires increasing that task's assignment
-revision and issuing a fresh assignment ID. Never recycle an assignment ID or
-remove tasks to hide outstanding work. The store durably reserves superseded
+revision and issuing a fresh assignment UUID4. Never recycle an assignment ID
+or remove tasks to hide outstanding work. The store durably reserves superseded
 IDs in private `.retired-<assignment_id>` marker files beside the manifest,
 including attempts without a report. Keep these markers and previous attempt
 files for recovery. Only the current assignment counts.
@@ -137,7 +141,7 @@ files for recovery. Only the current assignment counts.
   "schema_version": 1,
   "run_id": "issue-12",
   "task_id": "verify",
-  "assignment_id": "verify-a1",
+  "assignment_id": "cc7ecccb-4d9f-4d23-afd6-66c715884de9",
   "revision": 1,
   "sequence": 1,
   "progress": "running",
@@ -211,14 +215,17 @@ progress after meaningful updates, block as soon as a blocker arises, resume on
 its resolution, handoff before returning and early-exit for interrupted work.
 These obligations hold with the viewer closed.
 
-A worker having permission to write publishes its own reports. A read-only
-worker sends the complete proposed JSON payload after every applicable event
-to the host proxy, which validates the assignment and runs the same publishing
-command. The host acknowledges the saved sequence or returns the failure.
-Coordinate one publisher per attempt. If a worker exits unexpectedly, the host
-can report observed termination as early-exit with the known evidence and
-outstanding work. Silence without observed termination is insufficient to infer
-an early exit.
+A worker with permission to publish may use the reporting CLI directly.
+Alternatively, including for read-only workers, the host proxy publishes.
+Workers can communicate updates and handoffs in natural language. The proxy
+interprets their messages and observed lifecycle events, verifies the trusted
+assignment, and prepares the complete current snapshot for the same publishing
+CLI. Publish only events supported by actual messages or observations. The
+host acknowledges the saved sequence or returns the failure. Coordinate one
+publisher per attempt. If a worker exits unexpectedly, the host can report
+observed termination as early-exit with the known evidence and outstanding
+work. Silence without observed termination is insufficient to infer an early
+exit.
 
 Try the following in a separate shell from a UI-enabled checkout. The temporary
 demo directory is outside the checkout. Prepare the manifest first, leaving
@@ -233,10 +240,12 @@ cat > "$demo/manifest.json" <<'JSON'
   "run_id": "issue-12",
   "revision": 1,
   "tasks": [
-    {"task_id": "verify", "assignment_id": "verify-a1", "revision": 1,
-     "owner": "verifier"},
-    {"task_id": "review", "assignment_id": "review-a1", "revision": 1,
-     "owner": "reviewer"}
+    {"task_id": "verify",
+     "assignment_id": "cc7ecccb-4d9f-4d23-afd6-66c715884de9",
+     "revision": 1, "owner": "verifier"},
+    {"task_id": "review",
+     "assignment_id": "737edae6-09e7-4e31-81e8-a9fc2e4fef1e",
+     "revision": 1, "owner": "reviewer"}
   ]
 }
 JSON
@@ -246,8 +255,9 @@ uv run --locked --extra ui workflow-monitor --once
 
 To replay an example worker's lifecycle, use this function to create the
 snapshot and send it to the publishing CLI. A proxy can run the same commands
-with payloads received from the worker. The evidence strings below are
-illustrative; actual workflows require inspectable current references.
+with snapshot values it determines from messages and observed events. The
+evidence strings below are illustrative; actual workflows require inspectable
+current references.
 
 ```sh
 report() {
@@ -262,7 +272,7 @@ data = {
     "schema_version": 1,
     "run_id": "issue-12",
     "task_id": "verify",
-    "assignment_id": "verify-a1",
+    "assignment_id": "cc7ecccb-4d9f-4d23-afd6-66c715884de9",
     "revision": 1,
     "sequence": int(seq),
     "progress": progress,
@@ -294,9 +304,10 @@ report 5 blocked early-exit '["Parser source"]' '["Repeat comparison"]' '["Worke
 ```
 
 The orchestrator can create a retry by publishing a manifest with revision 2
-and replacing the verify assignment with `verify-a2` at assignment revision 2.
-Keep review in the manifest with its existing assignment. The new verify task
-starts planned; its next publisher begins at sequence 1 for `verify-a2`.
+and assigning a fresh UUID4 to verify (e.g. `66d74eae-6fb5-453c-b4cc-dc00c034958c`)
+at assignment revision 2. Keep review in the manifest with its existing
+assignment. The new verify task starts planned; its next publisher begins at
+sequence 1 for the new assignment.
 
 For a handoff reply, confirm the saved report identity, revision and sequence
 using the trusted reporting context and reporter's save confirmation. The
@@ -305,7 +316,8 @@ check:
 
 ```sh
 uv run --locked --extra ui workflow-monitor-report verify \
-    --run-id issue-12 --task-id verify --assignment-id verify-a1 \
+    --run-id issue-12 --task-id verify \
+    --assignment-id cc7ecccb-4d9f-4d23-afd6-66c715884de9 \
     --revision 1 --sequence 5
 ```
 
@@ -313,8 +325,10 @@ Verification checks the matching current handoff snapshot and presence of
 evidence references. It does not check the referenced evidence. In the example,
 the references are placeholders and actual acceptance is pending. The
 orchestrator independently checks the work, revision, evidence and existing
-criteria, review and approval requirements. A missing, invalid, stale or
-mismatched report, failed save or missing evidence keeps acceptance pending.
+criteria, review and approval requirements. Compare the report's outcome and
+evidence with the interpreted handoff. A missing, invalid, stale or mismatched
+report, inconsistent handoff, failed save or missing evidence keeps acceptance
+pending.
 
 ## Recovery and rollback
 
