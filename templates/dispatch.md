@@ -19,14 +19,16 @@ findings. -->
 
 ## Constraints
 
-<!-- Include applicable project rules, risk requirements, scope boundaries and
-human decisions. Reviewers produce their assessments independently. For
+<!-- Include the required reading for the assigned role and stage from
+docs/workflow.md, applicable project rules, risk requirements, scope boundaries
+and human decisions. Reviewers produce their assessments independently. For
 publication, include the applicable approval record and scope. A merge dispatch
 requires final human approval covering the current reviewed revision. -->
 
 - Worker settings are best-effort. Use an available, permitted assignment if
   preferred settings are unavailable. Record only Preferred, Fallback or
-  Unverified as the settings outcome in the handoff, following `AGENTS.md`.
+  Unverified as the settings outcome in the handoff, following
+  `docs/workflow/delegation.md`.
   Settings alone do not block the step or require further verification,
   manual handoff or human approval.
 - Planning only: Before proposing every plan, research best practices in
@@ -66,7 +68,8 @@ guide location and apply the same instructions to direct dispatch. -->
   applicable guidance is found, record attempted lookups, gaps and unverified
   assumptions. The orchestrator checks this evidence before implementation,
   returns incomplete plans to the planner and keeps implementation pending
-  while required evidence or decisions remain unresolved.
+  while required evidence or decisions remain unresolved. Follow
+  `docs/workflow/planning.md`.
 - Expected output:
 
 <!-- Request templates/review.md for review or synthesis and

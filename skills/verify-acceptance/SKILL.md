@@ -7,6 +7,7 @@ description: Verify acceptance criteria and applicable invariants against curren
 
 Use the agreed issue or work record, the change under assessment, and available
 verification evidence. Follow the project's `AGENTS.md` and the assigned scope.
+For Workflow Kit, use the required reading routes in `docs/workflow.md`.
 This assessment works independently of custom agent roles.
 
 1. Identify the agreed stories (US), acceptance criteria (AC), and invariants
