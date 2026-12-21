@@ -12,6 +12,7 @@ repository root, set up Python 3.14.x and run the locked checks.
 uv lock --check
 uv sync --locked --python 3.14
 bash scripts/ci/check-static.sh
+uv build --wheel --python 3.14
 uv run --locked --extra ui python -m pytest
 ```
 
@@ -54,6 +55,10 @@ uv run --locked python -m pytest tests/release/test_init.py
 
 Assign new tests to a covered scope or add CI coverage. Keep release tests flat
 or use package markers in nested directories for unittest discovery.
+
+The tooling tests validate the authoritative result schema with a development-
+only JSON Schema validator and verify an installed wheel offline. Build the
+wheel first to prime the build backend cache.
 
 Development dependencies, including the shell checking tools, are
 contributor-only. The optional monitor uses its own runtime dependencies. The

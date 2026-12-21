@@ -183,8 +183,14 @@ def test_bounded_result() -> None:
 def test_standalone_render_matches_library(tmp_path: pathlib.Path) -> None:
     """The copied script runs in isolated Python with identical output."""
     source = ROOT / "src/workflow_monitor/handoff.py"
-    script = tmp_path / "workflow_handoff.py"
+    script = tmp_path / "scripts" / "workflow_handoff.py"
+    script.parent.mkdir()
     shutil.copyfile(source, script)
+    schemas = tmp_path / "schemas"
+    schemas.mkdir()
+    shutil.copyfile(
+        ROOT / "schemas/handoff.schema.json", schemas / "handoff.schema.json"
+    )
     reply = tmp_path / "result.json"
     shutil.copyfile(SAMPLES / "completed.json", reply)
     command = [

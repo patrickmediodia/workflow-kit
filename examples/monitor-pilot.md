@@ -14,9 +14,12 @@ workers for creation and review. Monitoring is disabled for this exercise.
 Use the same greeting plan as the live exercise below. Record both tasks, the
 outcome, criterion, dependencies, constraints, settings and fresh attempt UUIDs
 in a work record. Bind each attempt to its actual session before delivering
-the brief. Send writing directly using the [handoff contract](../templates/handoff.md).
-Independently inspect its evidence before sending review using the
-[dispatch template](../templates/dispatch.md) and [review contract](../templates/review.md).
+the brief. Send the writer a direct dispatch requesting a reply conforming to
+[the result schema](../schemas/handoff.schema.json) using the
+[completed writer example](monitor-fixtures/write-completed.json).
+Independently inspect its evidence before sending the reviewer the
+[dispatch template](../templates/dispatch.md), the same schema and the
+[approved review example](monitor-fixtures/review-approved.json).
 Retain each worker's single JSON reply verbatim in its own private file.
 
 Resolve the session or detached envelope against the current work record
@@ -87,17 +90,13 @@ host_pilot bind write "$writer_session" --settings "$writer_settings"
 ```
 
 Use the relevant absolute project path in the brief. Require one raw JSON
-object as the final reply, using the [handoff contract](../templates/handoff.md).
-For example, a completed writer reply has this shape:
-
-[write-completed.json](monitor-fixtures/write-completed.json)
-
-A blocked reply requires a summary and blockers. Free-form Markdown may be
-included in optional fields such as `details` or `findings`. The worker does
-not additionally render Markdown, repeat its facts or supply assignment
-identity, event identity, revision, sequence, timestamp or settings. The host
-already holds those associations. Keep the actual final reply verbatim,
-including its whitespace, in a private file such as `$pilot/write-reply.json`.
+object as the final reply, conforming to the
+[result schema](../schemas/handoff.schema.json). Provide the
+[completed writer example](monitor-fixtures/write-completed.json) and
+[blocked reply example](handoffs/blocked.json) with the brief. The host already
+holds assignment and reporting context and renders the readable summary. Keep
+the actual final reply verbatim, including its whitespace, in a private file such
+as `$pilot/write-reply.json`.
 Do not rewrite or extract the JSON from a malformed response. Ask the worker
 to return a corrected single object and retain the rejected response.
 
@@ -134,16 +133,14 @@ reconciled observation before reinspection or dependent dispatch.
 
 After independent inspection, bind a fresh read-only reviewer before sending a
 filled copy of [dispatch.md](../templates/dispatch.md), supplying the current
-file and AC-1. Require the [review contract](../templates/review.md), including
-an actual verdict and evidence for AC-1 in the one JSON reply. For this
-pilot, its AC-1 evidence must reference `project/greeting.txt` exactly. Include
-the observed bytes in the summary. A completed
-review can have this shape if supported by independently observed evidence:
-
-[review-approved.json](monitor-fixtures/review-approved.json)
-
-The criterion row is sufficient completion evidence. Do not duplicate it in
-`details` or a second evidence field. Bind the reviewer before delivering its dispatch:
+file and AC-1. Require a review reply conforming to the same
+[result schema](../schemas/handoff.schema.json) and provide the
+[approved review example](monitor-fixtures/review-approved.json) and
+[blocked review example](handoffs/blocked-review.json). For this pilot, its AC-1
+evidence must reference `project/greeting.txt` exactly. Include
+the observed bytes in the summary. The reviewer bases the reply on
+independently observed evidence. Bind the reviewer before delivering its
+dispatch:
 
 ```sh
 host_pilot bind review "$review_session" --settings "$review_settings"

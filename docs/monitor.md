@@ -3,8 +3,10 @@
 The monitor is an optional Linux terminal view and framework-independent
 reporting service. Reporting, coordination and the viewer have independent
 lifecycles. The orchestrator owns the planned tasks, assignments, workflow
-gates and reporting writer. Workers use the minimal handoff contract in
-[AGENTS.md](../AGENTS.md), whether monitoring is enabled or disabled.
+gates and reporting writer. Workers use the same
+[authoritative result schema](../schemas/handoff.schema.json) and
+[sample final replies](../examples/handoffs/) whether monitoring is enabled
+or disabled.
 
 ## Setup and use
 

@@ -13,17 +13,15 @@ step pending.
 
 Use the concise Markdown dispatch in `templates/dispatch.md` or equivalent
 direct instructions. Questions, discoveries and progress updates can be
-ordinary conversational messages. Return each final handoff as a single JSON
-object, using the same contract in direct and template exchanges. Include
-`status` (Completed, Blocked or Needs decision) and a meaningful `summary`.
-Completed requires evidence, Blocked requires blockers. Optional fields
-`evidence` and `blockers` are arrays of strings. Optional Markdown strings
-`details`, `findings`, `recommendations` and `next_steps` carry additional
-facts. Use `details` for free-form Markdown technical rationale and
-observations, with no prescribed reasoning format. Keep required outcomes in
-their JSON fields. Review handoffs include `verdict` and `criterion_evidence`
-as described below. See `templates/handoff.md` and `templates/review.md` when
-adopted.
+ordinary conversational messages. Return each final handoff as a single raw
+JSON object conforming to the
+[authoritative worker result schema](schemas/handoff.schema.json), using the
+same contract in direct and template exchanges, including review assignments.
+Read the schema before returning a result. Use optional Markdown fields for
+additional facts, free-form technical rationale and observations. Keep required
+outcomes in their JSON fields. See the
+[worker result examples](examples/handoffs/) for illustration. If the worker
+templates were adopted, see `templates/handoff.md` and `templates/review.md`.
 The host validates the single raw JSON object with
 `scripts/workflow_handoff.py` (source: `src/workflow_monitor/handoff.py` in the
 kit), and renders its human summary from the result and trusted assignment
@@ -313,14 +311,15 @@ when available. Record material decisions in the plan.
 ## Review and handoff
 
 Give reviewers the agreed criteria, actual diff, revision and evidence. The
-review handoff includes `verdict` (approved, changes requested, blocked or
-pending) and `criterion_evidence` (an array of objects with `id`, `result`
-[pass, fail or unverified] and `evidence` strings, one per assigned AC/INV).
-Criterion evidence satisfies the completed evidence requirement. Include
-blocking and advisory findings with remedies and dispositions in Markdown.
-The host supplies the reviewed revision. See `templates/review.md`. Keep independent reviews separate from
-implementer self-review and use a separate synthesis worker to reconcile
-findings when several reviewers are required.
+[worker result schema](schemas/handoff.schema.json) and
+[review example](examples/handoffs/review.json) show the review fields. Every
+assigned review requires `verdict` and `criterion_evidence`. Cover each
+assigned AC and applicable INV with current criterion evidence.
+Include blocking and advisory findings with remedies and dispositions in
+Markdown. The host supplies the reviewed revision. See `templates/review.md`.
+Keep independent reviews separate from implementer self-review and use a
+separate synthesis worker to reconcile findings when several reviewers are
+required.
 
 Reassess risk from the final diff. Record risk and rationale changes, required
 and completed reviews, verdicts, findings, gaps, decisions and approvals against

@@ -78,7 +78,8 @@ independently of the monitor package.
 
 ## Resources
 
-- [Workflow rules](AGENTS.md)
+- [Workflow rules](AGENTS.md) and
+  [worker result schema](schemas/handoff.schema.json)
 - [Worker dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
   [review](templates/review.md) templates
 - [Optional Codex role adapter](adapters/codex/README.md) and
