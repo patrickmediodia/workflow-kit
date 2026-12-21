@@ -21,19 +21,34 @@ WATCH_STEP_MS = 50
 
 @dataclasses.dataclass(frozen=True)
 class Counts:
-    """Task progress totals for one run."""
+    """Task progress totals for a run or deliverable."""
 
     planned: int = 0
     running: int = 0
     blocked: int = 0
     done: int = 0
 
+    @classmethod
+    def from_tasks(cls, tasks: Iterable[TaskSnapshot]) -> Counts:
+        """Count each current task once according to its progress."""
+        counts = dict.fromkeys(state.Progress, 0)
+        for task in tasks:
+            counts[task.progress] += 1
+        return cls(
+            planned=counts[state.Progress.PLANNED],
+            running=counts[state.Progress.RUNNING],
+            blocked=counts[state.Progress.BLOCKED],
+            done=counts[state.Progress.DONE],
+        )
+
 
 @dataclasses.dataclass(frozen=True)
 class TaskSnapshot:
     """Current assignment and its latest matching, available report."""
 
+    parent_id: str
     task_id: str
+    title: str
     assignment_id: str
     revision: int
     owner: str
@@ -42,17 +57,34 @@ class TaskSnapshot:
 
     @classmethod
     def from_assignment(
-        cls, assignment: state.Assignment, report: state.Report | None
+        cls,
+        parent: state.Parent,
+        assignment: state.Assignment,
+        report: state.Report | None,
     ) -> TaskSnapshot:
         """Build a task view, with planned as the initial progress."""
         return cls(
+            parent_id=parent.parent_id,
             task_id=assignment.task_id,
+            title=assignment.title,
             assignment_id=assignment.assignment_id,
             revision=assignment.revision,
             owner=assignment.owner,
             progress=report.progress if report else state.Progress.PLANNED,
             report=report,
         )
+
+
+@dataclasses.dataclass(frozen=True)
+class ParentSnapshot:
+    """Summary of one deliverable's current child task progress."""
+
+    parent_id: str
+    title: str
+    task_ids: tuple[str, ...]
+    counts: Counts
+    total: int
+    blocked_task_ids: tuple[str, ...]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -63,6 +95,7 @@ class RunSnapshot:
     revision: int
     counts: Counts
     tasks: tuple[TaskSnapshot, ...]
+    parents: tuple[ParentSnapshot, ...]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -74,12 +107,13 @@ class Snapshot:
 
 @dataclasses.dataclass(frozen=True)
 class Delta:
-    """Changed run/task identities accompanying an immutable snapshot."""
+    """Changed run, task and parent summary identities with a snapshot."""
 
     snapshot: Snapshot
     changed_runs: tuple[str, ...]
     changed_tasks: tuple[tuple[str, str], ...]
     removed_runs: tuple[str, ...]
+    changed_parents: tuple[tuple[str, str], ...] = ()
 
     @property
     def changed(self) -> bool:
@@ -171,25 +205,38 @@ class _RunState:
 
     def snapshot(self) -> RunSnapshot:
         """Build a run snapshot and derive its counts from current tasks."""
-        tasks = tuple(
-            TaskSnapshot.from_assignment(
-                assignment, self.reports.get(assignment.assignment_id)
+        tasks: list[TaskSnapshot] = []
+        parents: list[ParentSnapshot] = []
+        for parent in self.manifest.parents:
+            children = tuple(
+                TaskSnapshot.from_assignment(
+                    parent,
+                    assignment,
+                    self.reports.get(assignment.assignment_id),
+                )
+                for assignment in parent.tasks
             )
-            for _, assignment in self.manifest.iter_tasks()
-        )
-        counts = dict.fromkeys(state.Progress, 0)
-        for task in tasks:
-            counts[task.progress] += 1
+            tasks.extend(children)
+            parents.append(
+                ParentSnapshot(
+                    parent_id=parent.parent_id,
+                    title=parent.title,
+                    task_ids=tuple(child.task_id for child in children),
+                    counts=Counts.from_tasks(children),
+                    total=len(children),
+                    blocked_task_ids=tuple(
+                        child.task_id
+                        for child in children
+                        if child.progress == state.Progress.BLOCKED
+                    ),
+                )
+            )
         return RunSnapshot(
             run_id=self.manifest.run_id,
             revision=self.manifest.revision,
-            counts=Counts(
-                planned=counts[state.Progress.PLANNED],
-                running=counts[state.Progress.RUNNING],
-                blocked=counts[state.Progress.BLOCKED],
-                done=counts[state.Progress.DONE],
-            ),
-            tasks=tasks,
+            counts=Counts.from_tasks(tasks),
+            tasks=tuple(tasks),
+            parents=tuple(parents),
         )
 
 
@@ -314,6 +361,7 @@ class Monitor:
     def _publish(self, run_ids: Iterable[str]) -> Delta:
         changed_runs = []
         changed_tasks: list[tuple[str, str]] = []
+        changed_parents: list[tuple[str, str]] = []
         removed_runs = []
         for run_id in sorted(run_ids):
             old = self._views.get(run_id)
@@ -337,11 +385,23 @@ class Monitor:
                 for task_id in old_tasks.keys() | new_tasks.keys()
                 if old_tasks.get(task_id) != new_tasks.get(task_id)
             )
+            old_parents = (
+                {parent.parent_id: parent for parent in old.parents}
+                if old
+                else {}
+            )
+            new_parents = {parent.parent_id: parent for parent in new.parents}
+            changed_parents.extend(
+                (run_id, parent_id)
+                for parent_id in old_parents.keys() | new_parents.keys()
+                if old_parents.get(parent_id) != new_parents.get(parent_id)
+            )
         return Delta(
             self.snapshot(),
             tuple(changed_runs),
             tuple(sorted(changed_tasks)),
             tuple(removed_runs),
+            tuple(sorted(changed_parents)),
         )
 
     def scan(self, *, force: bool = False) -> Delta:

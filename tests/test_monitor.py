@@ -8,12 +8,15 @@ import hashlib
 import json
 import os
 import pathlib
+import signal
+import sys
 import threading
 import time
 
 import pytest
 import watchfiles
 
+from workflow_monitor import __main__ as cli
 from workflow_monitor import monitor as monitor_module
 from workflow_monitor import report as report_module
 from workflow_monitor import state
@@ -38,11 +41,15 @@ def _manifest(run_id: str = "one") -> state.Manifest:
 
 
 def _report(
-    *, run_id: str = "one", sequence: int = 1, task_id: str = "first"
+    *,
+    run_id: str = "one",
+    sequence: int = 1,
+    task_id: str = "first",
+    parent_id: str = "deliverable",
 ) -> state.Report:
     return state.Report(
         run_id=run_id,
-        parent_id="deliverable",
+        parent_id=parent_id,
         task_id=task_id,
         assignment_id=f"{task_id}-v1",
         revision=1,
@@ -59,6 +66,258 @@ def _replace_record(path: pathlib.Path, record: state.Report) -> None:
     temporary.write_text(json.dumps(state.report_data(record)))
     temporary.chmod(0o600)
     temporary.replace(path)
+
+
+def _hierarchical_manifest() -> state.Manifest:
+    manifest = _manifest()
+    parent = manifest.parents[0]
+    return dataclasses.replace(
+        manifest,
+        parents=(
+            dataclasses.replace(parent, tasks=tuple(reversed(parent.tasks))),
+            state.Parent(
+                "first",
+                "A second deliverable",
+                (
+                    state.Assignment("third", "Third", "third-v1", 1, "Carol"),
+                    state.Assignment("fourth", "Fourth", "fourth-v1", 1, "Dan"),
+                    state.Assignment("fifth", "Fifth", "fifth-v1", 1, "Eve"),
+                ),
+            ),
+        ),
+    )
+
+
+def test_parent_projection_and_deltas(tmp_path: pathlib.Path) -> None:
+    """Use manifest order and derive summaries from only current leaves."""
+    store = storage.StateStore(tmp_path)
+    manifest = _hierarchical_manifest()
+    store.write_manifest(manifest)
+    reader = monitor_module.Monitor(tmp_path)
+    initial = reader.scan()
+    assert initial.changed_parents == (("one", "deliverable"), ("one", "first"))
+    run = initial.snapshot.runs[0]
+    assert [parent.parent_id for parent in run.parents] == [
+        "deliverable",
+        "first",
+    ]
+    assert [task.task_id for task in run.tasks] == [
+        "second",
+        "first",
+        "third",
+        "fourth",
+        "fifth",
+    ]
+    assert run.parents[0] == monitor_module.ParentSnapshot(
+        parent_id="deliverable",
+        title="Deliverable",
+        task_ids=("second", "first"),
+        counts=monitor_module.Counts(planned=2),
+        total=2,
+        blocked_task_ids=(),
+    )
+    assert run.counts == monitor_module.Counts(planned=5)
+    first = _report()
+    second = _report(task_id="second")
+    third = _report(task_id="third", parent_id="first")
+    fourth = _report(task_id="fourth", parent_id="first")
+    for report in (first, second, third, fourth):
+        store.write_report(report)
+    blocked = dataclasses.replace(
+        first,
+        sequence=2,
+        progress=state.Progress.BLOCKED,
+        event=state.Event.BLOCK,
+    )
+    completed = dataclasses.replace(
+        fourth,
+        sequence=2,
+        progress=state.Progress.DONE,
+        event=state.Event.HANDOFF,
+        handoff=state.Handoff.NEEDS_DECISION,
+    )
+    store.write_report(blocked)
+    store.write_report(completed)
+    # All notifications were lost. Periodic reconciliation derives the same
+    # mixed-state summary a reader starting from disk would obtain.
+    delta = reader.scan()
+    run = delta.snapshot.runs[0]
+    assert run.counts == monitor_module.Counts(
+        planned=1, running=2, blocked=1, done=1
+    )
+    assert run.parents[0].counts == monitor_module.Counts(running=1, blocked=1)
+    assert run.parents[0].blocked_task_ids == ("first",)
+    assert run.parents[1] == monitor_module.ParentSnapshot(
+        parent_id="first",
+        title="A second deliverable",
+        task_ids=("third", "fourth", "fifth"),
+        counts=monitor_module.Counts(planned=1, running=1, done=1),
+        total=3,
+        blocked_task_ids=(),
+    )
+    assert run.tasks[2].parent_id == "first"
+    assert run.tasks[2].title == "Third"
+    assert run.tasks[2].owner == "Carol"
+    assert delta.changed_parents == initial.changed_parents
+    # A blocker can move between tasks without changing any state counts.
+    store.write_report(
+        dataclasses.replace(first, sequence=3, event=state.Event.RESUME)
+    )
+    store.write_report(
+        dataclasses.replace(
+            blocked, task_id="second", assignment_id="second-v1"
+        )
+    )
+    changed = reader.apply_changes(
+        [
+            tmp_path / "one" / "first-v1.json",
+            tmp_path / "one" / "second-v1.json",
+        ]
+    )
+    assert changed.changed_parents == (("one", "deliverable"),)
+    assert changed.snapshot.runs[0].counts == run.counts
+    assert changed.snapshot.runs[0].parents[0].blocked_task_ids == ("second",)
+    assert changed.snapshot.runs[0].parents[1] == run.parents[1]
+    assert monitor_module.Monitor(tmp_path).scan().snapshot == changed.snapshot
+    assert not reader.scan().changed
+    store.write_report(dataclasses.replace(blocked, sequence=4))
+    both_blocked = reader.scan(force=True).snapshot.runs[0].parents[0]
+    assert both_blocked.counts == monitor_module.Counts(blocked=2)
+    assert both_blocked.blocked_task_ids == ("second", "first")
+    store.write_report(
+        dataclasses.replace(blocked, sequence=5, blockers=("new",))
+    )
+    detail_delta = reader.scan()
+    assert detail_delta.changed_tasks == (("one", "first"),)
+    assert detail_delta.changed_parents == ()
+    # The older view is immutable and retains its original counts and IDs.
+    assert initial.snapshot.runs[0].parents[0].counts.planned == 2
+    assert run.parents[0].blocked_task_ids == ("first",)
+
+
+def test_parent_reassignment_and_unavailable_manifest(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Revoke old credit and rebuild all summaries when a manifest recovers."""
+    store = storage.StateStore(tmp_path)
+    manifest = _hierarchical_manifest()
+    store.write_manifest(manifest)
+    report = _report(task_id="second")
+    store.write_report(report)
+    store.write_report(
+        dataclasses.replace(
+            report,
+            sequence=2,
+            event=state.Event.BLOCK,
+            progress=state.Progress.BLOCKED,
+        )
+    )
+    reader = monitor_module.Monitor(tmp_path)
+    previous = reader.scan().snapshot.runs[0]
+    assert previous.parents[0].blocked_task_ids == ("second",)
+    parent = manifest.parents[0]
+    replacement = state.Assignment(
+        "second", "second", "second-v2", 2, "New owner"
+    )
+    extra = state.Assignment("sixth", "Sixth", "sixth-v1", 1, "Frank")
+    store.write_manifest(
+        dataclasses.replace(
+            manifest,
+            revision=2,
+            parents=(
+                dataclasses.replace(
+                    parent, tasks=(replacement, parent.tasks[1], extra)
+                ),
+                manifest.parents[1],
+            ),
+        )
+    )
+    updated = reader.scan()
+    assert updated.changed_parents == (("one", "deliverable"),)
+    assert updated.changed_tasks == (("one", "second"), ("one", "sixth"))
+    run = updated.snapshot.runs[0]
+    assert run.parents[0].counts == monitor_module.Counts(planned=3)
+    assert run.parents[0].total == 3
+    assert run.parents[0].task_ids == ("second", "first", "sixth")
+    assert run.parents[0].blocked_task_ids == ()
+    assert run.tasks[0].assignment_id == "second-v2"
+    assert run.tasks[0].owner == "New owner"
+    assert run.tasks[0].report is None
+    path = tmp_path / "one" / state.MANIFEST_NAME
+    raw = path.read_bytes()
+    path.write_text("invalid manifest")
+    missing = reader.apply_changes([path])
+    assert missing.removed_runs == ("one",)
+    assert not missing.snapshot.runs
+    assert monitor_module.Monitor(tmp_path).scan().snapshot == missing.snapshot
+    path.write_bytes(raw)
+    restored = reader.scan()
+    assert restored.snapshot == updated.snapshot
+    assert restored.changed_parents == (
+        ("one", "deliverable"),
+        ("one", "first"),
+    )
+    assert monitor_module.Monitor(tmp_path).scan().snapshot == restored.snapshot
+
+
+def test_headless_parent_projection(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """One-shot and streaming JSON expose the same hierarchy and counts."""
+    store = storage.StateStore(tmp_path)
+    store.write_manifest(_hierarchical_manifest())
+    store.write_report(_report())
+    latest = dataclasses.replace(
+        _report(),
+        sequence=2,
+        event=state.Event.BLOCK,
+        progress=state.Progress.BLOCKED,
+    )
+    reader = monitor_module.Monitor(tmp_path)
+    initial = reader.scan().snapshot
+    expected = json.loads(json.dumps(dataclasses.asdict(initial)))
+    monkeypatch.setattr(signal, "signal", lambda *_args: None)
+    monkeypatch.setattr(
+        sys, "argv", ["workflow-monitor", "--root", str(tmp_path), "--once"]
+    )
+    cli.main()
+    assert json.loads(capsys.readouterr().out) == expected
+
+    def updates(
+        self: monitor_module.Monitor,
+        *,
+        stop: threading.Event,
+        reconcile: threading.Event | None = None,
+    ) -> Generator[monitor_module.Delta]:
+        yield self.scan()
+        yield self.scan()  # unchanged views are not emitted again
+        store.write_report(latest)
+        yield self.scan()
+
+    monkeypatch.setattr(monitor_module.Monitor, "updates", updates)
+    monkeypatch.setattr(
+        sys, "argv", ["workflow-monitor", "--root", str(tmp_path), "--headless"]
+    )
+    cli.main()
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert len(rows) == 2
+    assert rows[0] == expected
+    run = rows[1]["runs"][0]
+    assert run["parents"][0] == {
+        "parent_id": "deliverable",
+        "title": "Deliverable",
+        "task_ids": ["second", "first"],
+        "counts": {"planned": 1, "running": 0, "blocked": 1, "done": 0},
+        "total": 2,
+        "blocked_task_ids": ["first"],
+    }
+    assert run["tasks"][1]["parent_id"] == "deliverable"
+    assert run["tasks"][1]["owner"] == "Alice"
+    assert rows[1] == json.loads(
+        json.dumps(dataclasses.asdict(reader.scan().snapshot))
+    )
 
 
 def test_multiple_runs_and_restart(tmp_path: pathlib.Path) -> None:
@@ -194,11 +453,17 @@ def test_snapshot_loss_rejects_replayed_reports(tmp_path: pathlib.Path) -> None:
     store.write_report(previous)
     store.write_report(current)
     reader = monitor_module.Monitor(store.root)
-    assert reader.scan().snapshot.runs[0].tasks[0].report == current
+    blocked = reader.scan().snapshot.runs[0]
+    assert blocked.tasks[0].report == current
+    assert blocked.parents[0].blocked_task_ids == ("first",)
     path = store.root / "one" / "first-v1.json"
     path.unlink()
-    missing = reader.apply_changes([path]).snapshot
+    delta = reader.apply_changes([path])
+    missing = delta.snapshot
+    assert delta.changed_parents == (("one", "deliverable"),)
     assert missing.runs[0].tasks[0].report is None
+    assert missing.runs[0].parents[0].blocked_task_ids == ()
+    assert missing.runs[0].parents[0].counts == monitor_module.Counts(planned=2)
     assert monitor_module.Monitor(store.root).scan().snapshot == missing
     input_path = tmp_path / "input.json"
     for replay in (previous, current):
@@ -273,9 +538,12 @@ def test_interrupted_publication_reconciles_watermark_only(
         with pytest.raises(OSError, match="injected"):
             store.write_report(dataclasses.replace(report, sequence=2))
     assert state.parse_report(json.loads(path.read_text())) == report
-    missing = reader.apply_changes([watermark]).snapshot
+    delta = reader.apply_changes([watermark])
+    missing = delta.snapshot
+    assert delta.changed_parents == (("one", "deliverable"),)
     assert missing != saved
     assert missing.runs[0].tasks[0].report is None
+    assert missing.runs[0].parents[0].counts == monitor_module.Counts(planned=2)
     assert polling_reader.scan().snapshot == missing
     assert monitor_module.Monitor(tmp_path).scan().snapshot == missing
     with pytest.raises(state.InvalidRecordError, match="sequence"):
@@ -473,6 +741,8 @@ def test_invalid_and_missing_records(tmp_path: pathlib.Path) -> None:
     run = monitor.apply_changes([path]).snapshot.runs[0]
     assert run.tasks[0].report is None
     assert run.tasks[1].report == other
+    assert run.parents[0].counts == monitor_module.Counts(planned=1, running=1)
+    assert run.parents[0].blocked_task_ids == ()
     assert monitor_module.Monitor(tmp_path).scan().snapshot.runs[0] == run
 
 
@@ -651,8 +921,14 @@ def test_watch_failure_and_polling_recovery(
         assert next(updates).snapshot.runs[0].counts == monitor_module.Counts(
             planned=2
         )
-        assert next(updates).snapshot.runs[0].counts == monitor_module.Counts(
-            planned=1, running=1
+        recovered = next(updates)
+        assert recovered.changed_parents == (("one", "deliverable"),)
+        run = recovered.snapshot.runs[0]
+        assert run.counts == monitor_module.Counts(planned=1, running=1)
+        assert run.parents[0].counts == run.counts
+        assert (
+            monitor_module.Monitor(tmp_path).scan().snapshot
+            == recovered.snapshot
         )
     finally:
         stop.set()
@@ -680,8 +956,14 @@ def test_periodic_reconciliation_recovers_silent_event_loss(
             planned=2
         )
         assert not next(updates).changed
-        assert next(updates).snapshot.runs[0].counts == monitor_module.Counts(
-            planned=1, running=1
+        recovered = next(updates)
+        assert recovered.changed_parents == (("one", "deliverable"),)
+        run = recovered.snapshot.runs[0]
+        assert run.counts == monitor_module.Counts(planned=1, running=1)
+        assert run.parents[0].counts == run.counts
+        assert (
+            monitor_module.Monitor(tmp_path).scan().snapshot
+            == recovered.snapshot
         )
     finally:
         stop.set()
