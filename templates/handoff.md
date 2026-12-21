@@ -1,5 +1,7 @@
 # Handoff
 
+Follow the assigned role procedure and [workflow index](../docs/workflow.md).
+
 Return one JSON object as the final reply, conforming to the
 [authoritative result schema](../schemas/handoff.schema.json). Use the same
 format in direct replies and template exchanges. Do not wrap it in a Markdown code fence

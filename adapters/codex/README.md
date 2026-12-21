@@ -19,7 +19,8 @@ Start with one role or select any combination.
    guidance, including the [result schema](../../schemas/handoff.schema.json)
    and [example replies](../../examples/handoffs/) at their original paths
    in the project root. Obtain the adapter
-   from the same source revision in a separate directory. Record its commit SHA and the selected files in your project's
+   from the same source revision in a separate directory. Record its commit SHA
+   and the selected files in your project's
    work record, together with any local changes you make to them.
 2. Inspect the project's `.codex/config.toml`, project and personal agent
    directories (`.codex/agents/` and `~/.codex/agents/`) and existing dispatch
@@ -49,7 +50,8 @@ The orchestrator defines parent deliverables and child tasks in the work record
 and assigns one fresh worker per eligible step. Request a selected role by its
 configured `name`. Record the complete assignment context and bind its UUID4
 to the trusted worker session before dispatch. Give the worker a concise brief
-using the [dispatch template](../../templates/dispatch.md) or equivalent
+naming the assigned role procedure and required reading from the workflow
+index, using the [dispatch template](../../templates/dispatch.md) or equivalent
 instructions, and request one result under the
 [worker result schema](../../schemas/handoff.schema.json). Use the
 [handoff](../../templates/handoff.md) or [review](../../templates/review.md)
@@ -60,7 +62,8 @@ verify the sender. Resolve replies to the current attempt, validate the raw
 JSON result and render its summary using the shared host helper. Independently
 inspect evidence before acceptance in both reporting modes. Include the
 shared planning research instruction in every planning dispatch, even when
-separate research is available. Scale research to the task. A separate
+separate research is available. Follow
+[planning guidance](../../docs/workflow/planning.md) and scale research to the task. A separate
 researcher is optional.
 
 If a role is missing or incompatible, use a fresh general-purpose worker
@@ -159,6 +162,6 @@ changes, remove adapter-specific dispatch instructions and recheck the previous
 workflow. Follow the project's review and publication process for both updates
 and rollback.
 
-[workflow]: ../../AGENTS.md
+[workflow]: ../../docs/workflow.md
 [config]: https://developers.openai.com/codex/config-basic
 [subagents]: https://developers.openai.com/codex/subagents

@@ -7,6 +7,7 @@ description: Verify acceptance criteria and applicable invariants against curren
 
 Use the agreed issue or work record, the change under assessment, and available
 verification evidence. Follow the project's `AGENTS.md` and the assigned scope.
+For Workflow Kit, use the required reading routes in `docs/workflow.md`.
 This assessment works independently of custom agent roles.
 
 1. Identify the agreed stories (US), acceptance criteria (AC), and invariants
@@ -34,6 +35,6 @@ for relevant unverified and failing requirements when reporting readiness.
 Keep assessment results separate from human approvals and independent review
 verdicts. The project's existing verification, review and approval requirements
 continue to apply. For an assigned worker handoff, return the evidence within
-scope using the result schema referenced by AGENTS.md.
+scope using the result schema referenced by docs/workflow/delegation.md.
 The skill itself grants no permission to modify work records, publish or approve
 changes.
