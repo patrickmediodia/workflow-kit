@@ -333,6 +333,76 @@ def test_offline_reinspection_keeps_failed_evidence_pending(
     )
 
 
+@pytest.mark.parametrize(
+    "replacement", (b"wrong identity\n", b"", b"\xff", None)
+)
+def test_offline_reinspection_invalid_retained_envelope(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    replacement: bytes | None,
+) -> None:
+    """An invalid retained envelope revokes acceptance and dependent review."""
+    monkeypatch.chdir(tmp_path)
+    record = offline_exchange.initialize_record()
+    writer, reviewer = record["children"]
+    offline_exchange.run_writer(writer["attempt"]["id"])
+    offline_exchange.run_reviewer(reviewer["attempt"]["id"])
+    offline_exchange.check(
+        "check",
+        "reviewer-envelope",
+        "template-reply.envelope",
+        "template-reply.json",
+        "--accept",
+    )
+    assert all(
+        child["accepted"] for child in check_reply.load_record()["children"]
+    )
+
+    envelope = pathlib.Path("direct-reply.envelope")
+    if replacement is None:
+        envelope.unlink()
+    else:
+        envelope.write_bytes(replacement)
+    offline_exchange.check(
+        "write",
+        "writer-envelope",
+        str(envelope),
+        "direct-reply.json",
+        "--accept",
+        reject=True,
+    )
+    for child in check_reply.load_record()["children"]:
+        assert not child["accepted"]
+        assert "acceptance" not in child
+
+
+def test_offline_reply_byte_limit(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Enforce the byte limit even when a reply contains CRLF line endings."""
+    monkeypatch.chdir(tmp_path)
+    record = offline_exchange.initialize_record()
+    writer = record["children"][0]
+    offline_exchange.run_writer(writer["attempt"]["id"])
+    args = (
+        "write",
+        "writer-envelope",
+        "direct-reply.envelope",
+        "direct-reply.json",
+        "--accept",
+    )
+    reply = pathlib.Path("direct-reply.json")
+    boundary = reply.read_bytes().ljust(handoff.MAX_RESULT_BYTES - 2, b" ")
+    boundary += b"\r\n"
+    reply.write_bytes(boundary)
+    offline_exchange.check(*args)
+    assert check_reply.load_record()["children"][0]["accepted"]
+
+    reply.write_bytes(boundary + b" ")
+    offline_exchange.check(*args, reject=True)
+    assert not check_reply.load_record()["children"][0]["accepted"]
+
+
 def test_rejected_reply_diagnostics_escape_worker_control_characters(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

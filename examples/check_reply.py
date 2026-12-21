@@ -146,6 +146,17 @@ def validate_reply(
     """Validate correlation and work facts using the durable assignment."""
     task = child["id"]
     attempt = child["attempt"]
+    reinspection = False
+    acceptance = child.get("acceptance")
+    if accept and acceptance is not None:
+        # A retained envelope may be unavailable or no longer identify the
+        # attempt, so invalidate its acceptance before reading it.
+        retained = pathlib.Path(acceptance["envelope"])
+        reinspection = (
+            envelope.absolute() == retained or envelope.resolve() == retained
+        )
+        if reinspection:
+            mark_pending(record, child)
     identity = envelope.read_text().strip()
     if (
         identity != attempt["id"]
@@ -155,10 +166,12 @@ def validate_reply(
         raise ValueError(
             "Rejected: missing, unknown, misbound or retired attempt"
         )
-    if accept:
+    if accept and not reinspection:
         mark_pending(record, child)
+    with message.open("rb") as source:
+        raw_reply = source.read(handoff.MAX_RESULT_BYTES + 1).decode("utf-8")
     result = handoff.parse_result(
-        message.read_text(),
+        raw_reply,
         review=child["role"] == "reviewer",
         expected_criteria=tuple(child["criteria"]),
     )
