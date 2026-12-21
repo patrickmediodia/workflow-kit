@@ -17,13 +17,31 @@ uv run --locked python -m pytest
 
 The [static script](../scripts/ci/check-static.sh) rejects unassigned tracked
 Python tests and runs Ruff formatting, lint and nested-block checks, strict
-mypy and Pylint's
-[C9001 import rule](../scripts/ci/pylint_imports.py). Follow the
+mypy, Pylint's [C9001 import rule](../scripts/ci/pylint_imports.py) and shell
+lint and formatting checks. Follow the
 [Python conventions](../AGENTS.md#python-coding-conventions) for manual
 import review. Resolve failures before handoff.
 
-The [contributor workflow](../.github/workflows/checks.yml) runs the static
-and two separate test jobs. Run either scope or an individual file locally.
+The locked contributor dependencies include ShellCheck (`shellcheck-py`),
+shfmt (`shfmt-py`), PyYAML and its type stubs. The `uv sync` command above
+installs these tools with the Python development tools. Run the shell checks
+alone from the repository root with the following command.
+
+```sh
+uv run --locked python -m scripts.ci.check_shell
+```
+
+The shell gate runs ShellCheck and `shfmt -d -i 2 -ci -bn` against tracked
+shell scripts and inline Bash in the checks and release workflows, including
+single-line and multiline `run` steps and Bash shell aliases. It parses
+workflow YAML and reads scripts as data, reports missing tools, unreadable
+workflows and violations as failures, and leaves source files unchanged.
+Review the [shell conventions](../AGENTS.md#shell-coding-conventions) for
+manual checks.
+
+The [contributor workflow](../.github/workflows/checks.yml) runs the same
+static script and two separate test jobs. Run either test scope or an
+individual file locally.
 
 ```sh
 uv run --locked python -m pytest tests/release
@@ -34,9 +52,10 @@ uv run --locked python -m pytest tests/release/test_init.py
 Assign new tests to a covered scope or add CI coverage. Keep release tests flat
 or use package markers in nested directories for unittest discovery.
 
-Development Python dependencies are contributor-only. The adoption and
-release scripts run without Bash using the Python 3.14 standard library.
-Packaging and release verification also require Git.
+Development dependencies, including the shell checking tools, are
+contributor-only. The adoption and release scripts run without Bash using
+the Python 3.14 standard library. Packaging and release verification also
+require Git.
 
 ## Check the candidate
 

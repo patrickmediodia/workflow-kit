@@ -25,7 +25,7 @@ jobs:
             exit 1
           fi
           if [[ ! "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ||
-                ! "$EVENT_AFTER" =~ ^[0-9a-f]{40}$ ]]; then
+            ! "$EVENT_AFTER" =~ ^[0-9a-f]{40}$ ]]; then
             echo 'Expected full event object IDs.' >&2
             exit 1
           fi
@@ -49,12 +49,12 @@ jobs:
           tag_object=$(git show-ref --verify --hash "$GITHUB_REF")
           commit=$(git rev-parse --verify "$tag_object^{commit}")
           if [[ "$EVENT_AFTER" != "$tag_object" &&
-                "$EVENT_AFTER" != "$commit" ]]; then
+            "$EVENT_AFTER" != "$commit" ]]; then
             echo 'The fetched tag differs from the event object.' >&2
             exit 1
           fi
           if [[ "$GITHUB_SHA" != "$tag_object" &&
-                "$GITHUB_SHA" != "$commit" ]]; then
+            "$GITHUB_SHA" != "$commit" ]]; then
             echo 'The fetched tag differs from the event revision.' >&2
             exit 1
           fi
@@ -68,7 +68,7 @@ jobs:
             exit 1
           fi
           echo "Verified tag $GITHUB_REF at $commit"
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >>"$GITHUB_OUTPUT"
 
       - name: Select Python 3.14
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
