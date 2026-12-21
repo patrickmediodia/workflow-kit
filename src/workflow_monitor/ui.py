@@ -42,6 +42,7 @@ PROGRESS_COLUMN_WIDTH = 10
 MIN_FIELD_VALUE_WIDTH = 10
 BULK_REMOVAL_THRESHOLD = 32
 RUNNING_LABEL = "⚙️ running"
+DETAIL_HEADING_STYLE = "bold reverse"
 RUN_COLUMNS = ("Run", "Planned", "Running", "Blocked", "Done", "Total")
 TASK_COLUMNS = ("Task", "Progress", "Owner", "Handoff")
 PROGRESS_STYLES = {
@@ -92,7 +93,7 @@ def _field(
 
 
 def _section(label: str, items: tuple[str, ...], color: str) -> text.Text:
-    section = text.Text.assemble((label, f"bold {color}"))
+    section = text.Text.assemble((label, DETAIL_HEADING_STYLE))
     if not items:
         section.append("  None reported", style="dim")
     for item in items:
@@ -102,7 +103,7 @@ def _section(label: str, items: tuple[str, ...], color: str) -> text.Text:
 
 
 def _prose_section(label: str, value: str, *, width: int) -> text.Text:
-    section = text.Text(label, style="bold cyan")
+    section = text.Text.assemble((label, DETAIL_HEADING_STYLE))
     if not value:
         section.append("  None reported", style="dim")
         return section
