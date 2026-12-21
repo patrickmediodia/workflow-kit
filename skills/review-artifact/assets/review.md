@@ -15,7 +15,9 @@ evidence, and nothing else needs attention.}
 - **Risk** — {impact, mitigation and verification limits}
 - **Awareness** — {important context requiring no action}
 
-**Review outcome** — {verdict, any dissent and pending evidence or conditions}
+**Review outcome** — {reviewers’ verdicts and any dissent}
+
+**Decision readiness** — {ready or pending, with any blockers or evidence gaps}
 
 **Recommended action** — {wait for blockers to clear or state the next action}
 
