@@ -69,8 +69,13 @@ by a total of all current tasks, including those without reports or hidden by
 collapsed groups. Task details highlight the task identity, progress and latest
 handoff, with owner, assignment, last update and event on separate aligned
 lines. Running tasks show a gear alongside the readable progress label.
-Blockers, next steps and evidence are shown as separate lists, with explicit
-empty states. The last update shows the exact saved timestamp and an age
+The single-line summary and multiline details render Markdown. Fenced code
+in details has syntax highlighting. Complete JSON objects and arrays display
+with indentation. Recognizable block YAML displays with its comments and
+structure intact, and fenced YAML is syntax highlighted. Links are inert, images display as text,
+and large or unrenderable narrative can fall back to literal text. Blockers
+and evidence are shown as separate literal lists with explicit empty states.
+The last update shows the exact saved timestamp and an age
 rounded to five-second ranges during the first minute, then whole minutes or
 hours. A task without a matching report has planned progress and unknown
 report details. Age is informational and a quiet worker's status never changes
