@@ -11,6 +11,7 @@ import dataclasses
 import enum
 import json
 import pathlib
+import re
 import sys
 from typing import cast
 import unicodedata
@@ -107,32 +108,301 @@ def _object(value: object) -> dict[str, object]:
     return cast(dict[str, object], value)
 
 
-def _text(value: object, *, field: str, optional: bool = False) -> str:
-    if not isinstance(value, str) or (not optional and not value.strip()):
-        raise InvalidResultError(f"{field} requires nonempty text")
+# The portable reader implements only the schema vocabulary used by the handoff
+# contract. Changes to that vocabulary require an explicit reader update.
+_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
+_SCHEMA_FILENAME = "handoff.schema.json"
+_SCHEMA_TYPES = {"object": dict, "array": list, "string": str}
+_SCHEMA_KEY_TYPES = {
+    "$schema": str,
+    "$defs": dict,
+    "$ref": str,
+    "title": str,
+    "description": str,
+    "type": str,
+    "properties": dict,
+    "required": list,
+    "additionalProperties": bool,
+    "const": str,
+    "enum": list,
+    "items": dict,
+    "pattern": str,
+    "minItems": int,
+    "maxItems": int,
+    "allOf": list,
+    "anyOf": list,
+    "if": dict,
+    "then": dict,
+}
+
+
+def _schema_path() -> pathlib.Path:
+    module = pathlib.Path(__file__).resolve()
+    if module.name == "workflow_handoff.py":
+        return module.parents[1] / "schemas" / _SCHEMA_FILENAME
+    parent = module.parents[1]
+    # An installed wheel may have a target directory named src. Its adjacent
+    # distribution metadata distinguishes that layout from a source checkout.
+    if parent.name == "src" and not any(
+        parent.glob("workflow_monitor-*.dist-info")
+    ):
+        return module.parents[2] / "schemas" / _SCHEMA_FILENAME
+    return parent / _SCHEMA_FILENAME
+
+
+def _schema_children(schema: dict[str, object]) -> list[object]:
+    children: list[object] = []
+    for keyword in ("$defs", "properties"):
+        children.extend(_object(schema.get(keyword, {})).values())
+    for keyword in ("allOf", "anyOf"):
+        if keyword in schema:
+            group = cast(list[object], schema[keyword])
+            if not group:
+                raise ValueError(f"Empty schema {keyword}")
+            children.extend(group)
+    for keyword in ("items", "if", "then"):
+        if keyword in schema:
+            children.append(schema[keyword])
+    return children
+
+
+def _schema_reference(
+    reference: str, definitions: dict[str, object]
+) -> dict[str, object]:
+    prefix = "#/$defs/"
+    name = reference[len(prefix) :]
+    if (
+        not reference.startswith(prefix)
+        or re.fullmatch(r"[A-Za-z0-9_-]+", name) is None
+        or name not in definitions
+    ):
+        raise ValueError(f"Unsupported schema reference: {reference}")
+    return _object(definitions[name])
+
+
+def _check_schema(
+    schema: dict[str, object],
+    definitions: dict[str, object],
+    references: tuple[str, ...] = (),
+    *,
+    root: bool = False,
+) -> None:
+    if not root and {"$schema", "$defs"} & schema.keys():
+        raise ValueError("Schema dialect and definitions must be at the root")
+    for keyword, value in schema.items():
+        if keyword not in _SCHEMA_KEY_TYPES:
+            raise ValueError(f"Unsupported schema keyword: {keyword}")
+        if type(value) is not _SCHEMA_KEY_TYPES[keyword]:
+            raise ValueError(f"Invalid schema keyword value: {keyword}")
+    if "type" in schema and schema["type"] not in _SCHEMA_TYPES:
+        raise ValueError("Unsupported schema type")
+    for keyword in ("enum", "required"):
+        if keyword in schema and not all(
+            isinstance(item, str)
+            for item in cast(list[object], schema[keyword])
+        ):
+            raise ValueError(f"Unsupported schema {keyword} values")
+    for keyword in ("minItems", "maxItems"):
+        if keyword in schema and cast(int, schema[keyword]) < 0:
+            raise ValueError(f"Invalid schema {keyword}")
+    if "pattern" in schema:
+        re.compile(cast(str, schema["pattern"]))
+    if ("if" in schema) != ("then" in schema):
+        raise ValueError("Schema requires paired if and then")
+    if "$ref" in schema:
+        reference = cast(str, schema["$ref"])
+        if reference in references:
+            raise ValueError(f"Cyclic schema reference: {reference}")
+        _check_schema(
+            _schema_reference(reference, definitions),
+            definitions,
+            (*references, reference),
+        )
+    for child in _schema_children(schema):
+        _check_schema(_object(child), definitions, references)
+
+
+def _load_schema() -> dict[str, object]:
+    try:
+        schema = _object(
+            json.loads(
+                _schema_path().read_text(encoding="utf-8"),
+                object_pairs_hook=_unique_object,
+                parse_constant=_invalid_constant,
+            )
+        )
+        if schema.get("$schema") != _SCHEMA_DIALECT:
+            raise ValueError("Unsupported handoff schema dialect")
+        if (
+            schema.get("type") != "object"
+            or not {"properties", "required", "additionalProperties"}
+            <= schema.keys()
+        ):
+            raise ValueError("Expected an object handoff schema")
+        _check_schema(schema, _object(schema.get("$defs", {})), root=True)
+    except (OSError, ValueError, RecursionError, re.error) as error:
+        raise InvalidResultError(f"Invalid handoff schema: {error}") from error
+    return schema
+
+
+def _object_violation(
+    schema: dict[str, object],
+    value: dict[str, object],
+    definitions: dict[str, object],
+    field: str,
+) -> str | None:
+    properties = _object(schema.get("properties", {}))
+    if (
+        set(cast(list[str], schema.get("required", []))) - value.keys()
+        or schema.get("additionalProperties") is False
+        and value.keys() - properties.keys()
+    ):
+        return str(schema.get("title", f"Invalid fields in {field}"))
+    for name, child in properties.items():
+        if name in value:
+            label = name
+            if field == "criterion_evidence":
+                label = {
+                    "id": "criterion id",
+                    "evidence": "criterion evidence",
+                }.get(name, name)
+            problem = _schema_violation(
+                _object(child), value[name], definitions, label
+            )
+            if problem is not None:
+                return problem
+    return None
+
+
+def _array_violation(
+    schema: dict[str, object],
+    value: list[object],
+    definitions: dict[str, object],
+    field: str,
+) -> str | None:
+    if len(value) < cast(int, schema.get("minItems", 0)) or (
+        "maxItems" in schema and len(value) > cast(int, schema["maxItems"])
+    ):
+        return f"Invalid array length: {field}"
+    if "items" in schema:
+        for item in value:
+            problem = _schema_violation(
+                _object(schema["items"]), item, definitions, field
+            )
+            if problem is not None:
+                return problem
+    return None
+
+
+def _type_violation(schema_type: str, field: str) -> str:
+    if schema_type == "array":
+        if field == "criterion_evidence":
+            return "criterion_evidence must be an array"
+        return f"{field} must be an array of strings"
+    if schema_type == "object":
+        return "Expected a JSON object"
+    return f"{field} requires nonempty text"
+
+
+def _schema_violation(
+    schema: dict[str, object],
+    value: object,
+    definitions: dict[str, object],
+    field: str,
+) -> str | None:
+    if "$ref" in schema:
+        referenced = _schema_reference(cast(str, schema["$ref"]), definitions)
+        problem = _schema_violation(referenced, value, definitions, field)
+        if problem is not None:
+            return problem
+    if "type" in schema:
+        schema_type = cast(str, schema["type"])
+        if not isinstance(value, _SCHEMA_TYPES[schema_type]):
+            return _type_violation(schema_type, field)
+    if "enum" in schema and value not in cast(list[str], schema["enum"]):
+        return f"{value!r} is not a valid {schema.get('title', field)}"
+    if "const" in schema and schema["const"] != value:
+        return f"Invalid value for {field}"
+    if (
+        isinstance(value, str)
+        and "pattern" in schema
+        and re.search(cast(str, schema["pattern"]), value) is None
+    ):
+        return f"{field} requires nonempty text"
+    if isinstance(value, dict):
+        problem = _object_violation(schema, _object(value), definitions, field)
+        if problem is not None:
+            return problem
+    if isinstance(value, list):
+        problem = _array_violation(
+            schema, cast(list[object], value), definitions, field
+        )
+        if problem is not None:
+            return problem
+    return _conditional_violation(schema, value, definitions, field)
+
+
+def _conditional_violation(
+    schema: dict[str, object],
+    value: object,
+    definitions: dict[str, object],
+    field: str,
+) -> str | None:
+    for child in cast(list[object], schema.get("allOf", [])):
+        problem = _schema_violation(_object(child), value, definitions, field)
+        if problem is not None:
+            return problem
+    if "anyOf" in schema and all(
+        _schema_violation(_object(child), value, definitions, field) is not None
+        for child in cast(list[object], schema["anyOf"])
+    ):
+        return str(schema.get("title", f"Invalid value for {field}"))
+    if (
+        "if" in schema
+        and _schema_violation(_object(schema["if"]), value, definitions, field)
+        is None
+    ):
+        consequence = _object(schema["then"])
+        problem = _schema_violation(consequence, value, definitions, field)
+        if problem is not None:
+            return str(consequence.get("title", problem))
+    return None
+
+
+def _text(value: object, *, field: str) -> str:
+    # This guard protects the typed API if a future schema permits other types.
+    if not isinstance(value, str):
+        raise InvalidResultError(f"Cannot represent {field} as text")
+    text = value
     if any(
         unicodedata.category(char).startswith("C") and char not in "\n\t"
-        for char in value
+        for char in text
     ):
         raise InvalidResultError(f"{field} contains invalid text characters")
-    return value if value.strip() else ""
+    return text if text.strip() else ""
 
 
 def _texts(value: object, *, field: str) -> tuple[str, ...]:
     if not isinstance(value, list):
-        raise InvalidResultError(f"{field} must be an array of strings")
+        raise InvalidResultError(f"Cannot represent {field} as a text array")
     return tuple(_text(item, field=field) for item in value)
 
 
 def _criteria(value: object) -> tuple[CriterionEvidence, ...]:
     if not isinstance(value, list):
-        raise InvalidResultError("criterion_evidence must be an array")
+        raise InvalidResultError(
+            "Cannot represent criterion_evidence as an array"
+        )
     rows: list[CriterionEvidence] = []
     seen: set[str] = set()
     for item in value:
         row = _object(item)
-        if row.keys() != {"id", "result", "evidence"}:
-            raise InvalidResultError("Invalid criterion evidence fields")
+        if row.keys() - {
+            field.name for field in dataclasses.fields(CriterionEvidence)
+        }:
+            raise InvalidResultError(
+                "Cannot represent additional criterion evidence fields"
+            )
         identifier = _text(row["id"], field="criterion id")
         if identifier in seen:
             raise InvalidResultError(f"Duplicate criterion: {identifier}")
@@ -154,20 +424,12 @@ def _validate_review(
     expected_criteria: tuple[str, ...],
 ) -> None:
     if result.verdict is None:
-        if review or expected_criteria or result.criterion_evidence:
+        if review or expected_criteria:
             raise InvalidResultError("Review requires a verdict")
         return
     ids = {row.id for row in result.criterion_evidence}
-    if not ids or expected_criteria and ids != set(expected_criteria):
+    if expected_criteria and ids != set(expected_criteria):
         raise InvalidResultError("Review requires all assigned criteria")
-    if result.verdict is Verdict.APPROVED and (
-        result.status is not Status.COMPLETED
-        or any(
-            row.result is not CriterionResult.PASS
-            for row in result.criterion_evidence
-        )
-    ):
-        raise InvalidResultError("Approval conflicts with review evidence")
 
 
 def validate_result(
@@ -178,39 +440,32 @@ def validate_result(
 ) -> WorkerResult:
     """Validate decoded work facts with host-supplied review requirements."""
     record = _object(value)
-    required = {"status", "summary"}
-    optional = {
-        "evidence",
-        "blockers",
-        "details",
-        "findings",
-        "recommendations",
-        "next_steps",
-        "verdict",
-        "criterion_evidence",
-    }
-    if required - record.keys() or record.keys() - required - optional:
-        raise InvalidResultError("Unexpected or missing worker result fields")
+    schema = _load_schema()
+    definitions = _object(schema.get("$defs", {}))
+    problem = _schema_violation(schema, record, definitions, "worker result")
+    if problem is not None:
+        raise InvalidResultError(problem)
+    # Preserve every admitted field in the existing typed result. Schema
+    # extensions requiring a different data model must also update that model.
+    if record.keys() - {
+        field.name for field in dataclasses.fields(WorkerResult)
+    }:
+        raise InvalidResultError(
+            "Cannot represent additional worker result fields"
+        )
     try:
         result = WorkerResult(
             status=Status(_text(record["status"], field="status")),
             summary=_text(record["summary"], field="summary"),
             evidence=_texts(record.get("evidence", []), field="evidence"),
             blockers=_texts(record.get("blockers", []), field="blockers"),
-            details=_text(
-                record.get("details", ""), field="details", optional=True
-            ),
-            findings=_text(
-                record.get("findings", ""), field="findings", optional=True
-            ),
+            details=_text(record.get("details", ""), field="details"),
+            findings=_text(record.get("findings", ""), field="findings"),
             recommendations=_text(
                 record.get("recommendations", ""),
                 field="recommendations",
-                optional=True,
             ),
-            next_steps=_text(
-                record.get("next_steps", ""), field="next_steps", optional=True
-            ),
+            next_steps=_text(record.get("next_steps", ""), field="next_steps"),
             verdict=(
                 Verdict(_text(record["verdict"], field="verdict"))
                 if "verdict" in record
@@ -218,18 +473,22 @@ def validate_result(
             ),
             criterion_evidence=_criteria(record.get("criterion_evidence", [])),
         )
+    except KeyError as error:
+        raise InvalidResultError(
+            f"Missing field required by typed result: {error}"
+        ) from error
     except ValueError as error:
         raise InvalidResultError(str(error)) from error
-    if result.status is Status.COMPLETED:
-        if not (result.evidence or result.criterion_evidence):
-            raise InvalidResultError("Completed handoff requires evidence")
-        if result.blockers:
-            raise InvalidResultError(
-                "Completed handoff conflicts with blockers"
-            )
-    if result.status is Status.BLOCKED and not result.blockers:
-        raise InvalidResultError("Blocked handoff requires blockers")
     _validate_review(result, review=review, expected_criteria=expected_criteria)
+    normalized = result_to_record(result)
+    if normalized != record:
+        problem = _schema_violation(
+            schema, normalized, definitions, "worker result"
+        )
+        if problem is not None:
+            raise InvalidResultError(
+                f"Normalized worker result fails schema: {problem}"
+            )
     return result
 
 
