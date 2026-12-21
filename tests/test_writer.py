@@ -691,6 +691,111 @@ def test_blocked_handoff_and_proxy_resume(tmp_path: pathlib.Path) -> None:
             )
 
 
+def test_blocked_progress_preserves_status_until_resume(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Both host and writer reject progress that clears a current blocker."""
+    store = storage.StateStore(tmp_path / "root")
+    store.write_manifest(_MANIFEST)
+    binding = host.Binding("session", "run1", "parent1", "task1", _ATTEMPT1, 1)
+    saves: list[host.AttemptRecord] = []
+
+    def publish(
+        destination: storage.StateStore, update: writer.Update
+    ) -> dict[str, object]:
+        assert isinstance(update, state.Report)
+        destination.write_report(update)
+        return state.report_data(update)
+
+    start = host.Observation(
+        "session",
+        "start",
+        None,
+        datetime.datetime.now(datetime.UTC),
+        state.Event.START,
+        "Started",
+    )
+    blocked = dataclasses.replace(
+        start,
+        event_id="block",
+        predecessor="start",
+        event=state.Event.BLOCK,
+        blockers=("Missing input",),
+        summary="Waiting for input",
+    )
+    progress = dataclasses.replace(
+        blocked,
+        event_id="progress",
+        predecessor="block",
+        event=state.Event.PROGRESS,
+        progress=state.Progress.BLOCKED,
+        summary="Checked again; still waiting",
+    )
+    with mock.patch.object(writer, "publish", side_effect=publish):
+        record = host.report_event(
+            store, host.AttemptRecord(binding), start, save_record=saves.append
+        )
+        record = host.report_event(
+            store, record, blocked, save_record=saves.append
+        )
+        assert record.saved is not None
+        before = record.saved.report
+        saved_count = len(saves)
+        for change in (
+            {"progress": state.Progress.RUNNING},
+            {"blockers": ()},
+        ):
+            with pytest.raises(state.InvalidRecordError, match="must preserve"):
+                host.report_event(
+                    store,
+                    record,
+                    dataclasses.replace(progress, **change),
+                    save_record=saves.append,
+                )
+            with pytest.raises(state.InvalidRecordError, match="must preserve"):
+                store.write_report(
+                    dataclasses.replace(
+                        before, sequence=3, event=state.Event.PROGRESS, **change
+                    )
+                )
+            assert len(saves) == saved_count
+            assert store.read_current_report("run1", _ATTEMPT1) == before
+        record = host.report_event(
+            store, record, progress, save_record=saves.append
+        )
+        assert record.saved is not None
+        saved = record.saved.report
+        assert saved.sequence == 3
+        assert saved.progress is state.Progress.BLOCKED
+        assert saved.blockers == blocked.blockers
+        assert (
+            host.report_event(store, record, progress, save_record=saves.append)
+            == record
+        )
+        store.write_report(saved)
+        assert store.read_current_report("run1", _ATTEMPT1) == saved
+        resume = dataclasses.replace(
+            progress,
+            event_id="resume",
+            predecessor="progress",
+            event=state.Event.RESUME,
+            progress=state.Progress.RUNNING,
+            blockers=(),
+            summary="Input arrived",
+        )
+        resumed = host.report_event(
+            store, record, resume, save_record=saves.append
+        )
+        assert resumed.saved is not None
+        assert resumed.saved.report.progress is state.Progress.RUNNING
+        assert resumed.saved.report.sequence == 4
+        assert resumed.saved.report.blockers == ()
+        assert (
+            host.report_event(store, resumed, resume, save_record=saves.append)
+            == resumed
+        )
+
+
 @pytest.mark.parametrize(
     "raw_handoff,review,criteria",
     (
@@ -853,6 +958,111 @@ def test_raw_handoff_direct_proxy_restart(
             host.parse_record(
                 host.record_data(dataclasses.replace(first, saved=tampered))
             )
+
+
+@pytest.mark.parametrize("review", (False, True), ids=("details", "review"))
+def test_handoff_shared_size_limit(
+    tmp_path: pathlib.Path, review: bool
+) -> None:
+    """A maximum-size raw reply round-trips offline and through the host."""
+    if review:
+        criterion: dict[str, object] = {
+            "id": "AC-1",
+            "result": "pass",
+            "evidence": "",
+        }
+        payload: dict[str, object] = {
+            "status": "Completed",
+            "summary": "Reviewed",
+            "verdict": "approved",
+            "criterion_evidence": [criterion],
+        }
+        source, field, char = criterion, "evidence", "😀"
+    else:
+        payload = {
+            "status": "Completed",
+            "summary": "Completed",
+            "evidence": ["file.txt"],
+            "details": "",
+        }
+        source, field, char = payload, "details", "界"
+    empty_size = len(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+    repeats, extra = divmod(
+        handoff_contract.MAX_RESULT_BYTES - empty_size,
+        len(char.encode("utf-8")),
+    )
+    text = char * repeats + "x" * extra
+    source[field] = text
+    raw = json.dumps(payload, ensure_ascii=False)
+    assert len(raw.encode("utf-8")) == handoff_contract.MAX_RESULT_BYTES
+
+    binding = host.Binding(
+        "session",
+        "run1",
+        "parent1",
+        "task1",
+        _ATTEMPT1,
+        1,
+        review=review,
+        expected_criteria=("AC-1",) if review else (),
+    )
+    result = handoff_contract.parse_result(
+        raw, review=review, expected_criteria=binding.expected_criteria
+    )
+    observation = host.HandoffObservation(
+        "session", "handoff", None, datetime.datetime.now(datetime.UTC), raw
+    )
+    store = storage.StateStore(tmp_path / "root")
+    store.write_manifest(_MANIFEST)
+    saves: list[host.AttemptRecord] = []
+    record = host.AttemptRecord(binding)
+
+    def publish(
+        destination: storage.StateStore, update: writer.Update
+    ) -> dict[str, object]:
+        assert isinstance(update, state.Report)
+        destination.write_report(update)
+        return state.report_data(update)
+
+    with (
+        pytest.raises(handoff_contract.InvalidResultError, match="size limit"),
+    ):
+        handoff_contract.parse_result(
+            raw + " ",
+            review=review,
+            expected_criteria=binding.expected_criteria,
+        )
+    with mock.patch.object(writer, "publish", side_effect=publish) as submit:
+        with pytest.raises(state.InvalidRecordError, match="size limit"):
+            host.report_event(
+                store,
+                record,
+                dataclasses.replace(observation, raw_handoff=raw + " "),
+                save_record=saves.append,
+            )
+        assert saves == []
+        submit.assert_not_called()
+        confirmed = host.report_event(
+            store, record, observation, save_record=saves.append
+        )
+    assert confirmed.saved is not None
+    assert confirmed.saved.raw_handoff == raw
+    snapshot = confirmed.saved.report
+    assert snapshot.details == handoff_contract.render_details(result)
+    assert snapshot.evidence == ((text,) if review else ("file.txt",))
+    assert snapshot == storage.StateStore(store.root).read_current_report(
+        "run1", _ATTEMPT1
+    )
+    assert (
+        host.parse_record(json.loads(json.dumps(host.record_data(confirmed))))
+        == confirmed
+    )
+    assert (
+        host.verify_saved_handoff(
+            store, confirmed, inspect_evidence=lambda report: report == snapshot
+        )
+        == snapshot
+    )
 
 
 @pytest.mark.parametrize(

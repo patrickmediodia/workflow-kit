@@ -389,6 +389,7 @@ def _stage_report(previous: RunState, value: state.Report) -> RunState:
     expected = 1 if saved is None else saved.sequence + 1
     if value.sequence != expected:
         raise state.InvalidRecordError("Report sequence mismatch")
+    state.check_report_progress(saved, value)
     reports[value.assignment_id] = value
     return dataclasses.replace(previous, reports=tuple(reports.values()))
 

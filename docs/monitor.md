@@ -175,13 +175,20 @@ reconcile to the replacement manifest.
   report replaces the prior snapshot. `handoff` is optional, defaults to null,
   and otherwise is `Completed`, `Blocked` or `Needs decision`. All other
   report fields are required. A handoff event requires a handoff outcome.
-- Manifest files are limited to 4 MiB, report files to 64 KiB. Display strings
-  are sanitized of terminal and other control characters.
+- Manifest files are limited to 4 MiB and normalized report records to 512 KiB.
+  The shared worker reply limit is 64 KiB of UTF-8 JSON, including JSON
+  syntax, in both offline and live reporting. The larger report bound accounts
+  for ASCII JSON escaping (at most three times the input text bytes) and the
+  second copy of criterion evidence (six times in total). Indentation and
+  separators need at most another copy of the input bytes, and fixed host
+  metadata and headings need less than 1 KiB. The host retains the original
+  worker reply and sanitizes display strings of terminal and other control
+  characters.
 
 | Event | Progress to publish |
 | --- | --- |
 | `start` | `running` |
-| `progress` | Current progress, normally `running` |
+| `progress` | Current progress, with all unresolved blockers preserved |
 | `block` | `blocked` |
 | `resume` | `running` |
 | `handoff` | Current progress, e.g. `done` when completed, `blocked` when unresolved |
