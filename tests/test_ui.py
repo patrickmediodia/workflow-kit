@@ -11,6 +11,7 @@ import uuid
 
 import pytest
 from rich import cells
+from rich import console
 from rich import style
 from rich import text
 from textual import containers
@@ -1829,14 +1830,40 @@ def test_formatted_handoff_details_and_observer_restart(
                 assert '   "ok": true' in detail
                 assert "�[2J" in detail
                 assert "\n\nEvidence" in detail
-                formatted = app.query_one("#details", widgets.Static).content
+                detail_widget = app.query_one("#details", widgets.Static)
+                formatted = detail_widget.content
                 assert isinstance(formatted, text.Text)
                 styles = {
                     formatted.plain[span.start : span.end]: str(span.style)
                     for span in formatted.spans
                 }
                 assert styles["Result"] == "bold"
-                assert "magenta" in styles["Findings"]
+                assert styles["Findings"] == "bold underline"
+                for label in ("Summary", "Blockers", "Details", "Evidence"):
+                    assert styles[label] == "bold reverse"
+                prose_style = formatted.get_style_at_offset(
+                    console.Console(), formatted.plain.index("Discovery [bold]")
+                )
+                assert not prose_style.bold and not prose_style.reverse
+                rendered_lines = detail_widget.render_lines(
+                    geometry.Region(
+                        0,
+                        0,
+                        detail_widget.size.width,
+                        detail_widget.size.height,
+                    )
+                )
+                summary_line = next(
+                    line
+                    for line in rendered_lines
+                    if line.text.rstrip() == "Summary"
+                )
+                label, *padding = summary_line
+                assert label.style is not None
+                assert label.style.bold and label.style.reverse
+                assert all(
+                    not part.style or not part.style.reverse for part in padding
+                )
                 assert all(
                     not isinstance(span.style, style.Style)
                     or (span.style.link is None and not span.style.meta)

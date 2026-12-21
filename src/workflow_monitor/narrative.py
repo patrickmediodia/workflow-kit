@@ -8,6 +8,7 @@ from rich import markdown
 from rich import segment
 from rich import syntax
 from rich import text
+from rich import theme
 
 from workflow_monitor import handoff
 from workflow_monitor import state
@@ -17,6 +18,10 @@ from workflow_monitor import state
 MAX_FORMAT_INPUT = handoff.MAX_RESULT_BYTES
 MAX_RENDERED_CHARS = 8 * MAX_FORMAT_INPUT
 MAX_JSON_DEPTH = 64
+# Bold underlined narrative headings sit below the reversed pane labels.
+MARKDOWN_THEME = theme.Theme(
+    {f"markdown.h{level}": "bold underline" for level in range(1, 7)}
+)
 _JSON_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[{}\[\],:]|[^\s{}\[\],:"]+')
 _JSON_ARRAY_FRAGMENT = re.compile(
     r'\[(?:[ \r]*\n|\s*(?:[{\[]|"[^"\n]*"|-?\d+|true|false|null)\s*,)'
@@ -149,7 +154,9 @@ def _renderable(value: str) -> console.RenderableType:
 
 
 def _styled_text(value: str, *, width: int) -> text.Text:
-    renderer = console.Console(width=width, color_system="truecolor")
+    renderer = console.Console(
+        width=width, color_system="truecolor", theme=MARKDOWN_THEME
+    )
     rendered = renderer.render(_renderable(value))
     result = text.Text()
     for index, line in enumerate(segment.Segment.split_lines(rendered)):
