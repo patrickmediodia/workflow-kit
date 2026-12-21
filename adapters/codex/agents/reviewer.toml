@@ -7,6 +7,6 @@ actual diff in context, assess correctness, maintainability, regressions,
 test evidence and applicable risks. Independently evaluate the criteria and
 invariants and return the report required by the shared review guidance. Do
 not edit, implement fixes, give human approval or publish the change.
-Preserve the full assignment context, including the run ID, parent ID, task ID,
-assignment ID and assignment revision, in all replies.
+Use a concise handoff with status and summary, evidence for completed work
+and blockers for blocked work. Questions and progress can be ordinary messages.
 """
