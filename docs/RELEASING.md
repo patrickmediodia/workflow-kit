@@ -1,5 +1,8 @@
 # Release Workflow Kit
 
+This guide is for Workflow Kit contributors and maintainers. Consumer projects
+use their own checks and release processes.
+
 Obtain explicit human approval before tagging and separate approval before
 publishing a release.
 
@@ -18,20 +21,38 @@ uv run --locked --extra ui python -m pytest
 
 The [static script](../scripts/ci/check-static.sh) rejects unassigned tracked
 Python tests and runs Ruff formatting, lint and nested-block checks, strict
-mypy and Pylint's
-[C9001 import rule](../scripts/ci/pylint_imports.py). Follow the
-[Python conventions](../AGENTS.md#python-coding-conventions) for manual
+mypy, Pylint's [C9001 import rule](../scripts/ci/pylint_imports.py) and shell
+lint and formatting checks. Follow the
+[Python conventions](workflow/implementation.md#python) for manual
 import review. Resolve failures before handoff.
 
-The [contributor workflow](../.github/workflows/checks.yml) runs the static
-and separate release, tooling and monitor test jobs. Run any scope or an
-individual file locally.
+The locked contributor dependencies include ShellCheck (`shellcheck-py`),
+shfmt (`shfmt-py`), PyYAML and its type stubs. The `uv sync` command above
+installs these tools with the Python development tools. Run the shell checks
+alone from the repository root with the following command.
+
+```sh
+uv run --locked python -m scripts.ci.check_shell
+```
+
+The shell gate runs ShellCheck and `shfmt -d -i 2 -ci -bn` against tracked
+shell scripts and inline Bash in the checks and release workflows, including
+single-line and multiline `run` steps and Bash shell aliases. It parses
+workflow YAML and reads scripts as data, reports missing tools, unreadable
+workflows and violations as failures, and leaves source files unchanged.
+Review the [Bash conventions](workflow/implementation.md#bash) for
+manual checks.
+
+The [contributor workflow](../.github/workflows/checks.yml) runs the same
+static script and separate release, tooling and monitor test jobs. Run any
+scope or an individual file locally.
 
 ```sh
 uv run --locked python -m pytest tests/release
 uv run --locked python -m pytest tests/tooling
 uv run --locked --extra ui python -m pytest \
-  tests/test_monitor.py tests/test_state.py tests/test_ui.py
+  tests/test_monitor.py tests/test_observer.py tests/test_state.py \
+  tests/test_storage_properties.py tests/test_ui.py tests/test_writer.py
 uv run --locked python -m pytest tests/release/test_init.py
 ```
 
@@ -42,11 +63,11 @@ The tooling tests validate the authoritative result schema with a development-
 only JSON Schema validator and verify an installed wheel offline. Build the
 wheel first to prime the build backend cache.
 
-Development Python dependencies are contributor-only. The optional monitor
-uses its own runtime dependencies. The [monitor guide](monitor.md) includes
-checks for the headless installation. The adoption and release scripts run
-without Bash using the Python 3.14 standard library.
-Packaging and release verification also require Git.
+Development dependencies, including the shell checking tools, are
+contributor-only. The optional monitor uses its own runtime dependencies. The
+[monitor guide](monitor.md) includes checks for the headless installation. The
+adoption and release scripts run without Bash using the Python 3.14 standard
+library. Packaging and release verification also require Git.
 
 ## Check the candidate
 
@@ -71,10 +92,16 @@ SHA and output path. Failure exits nonzero and cleans temporary files.
 Existing files and dangling links block creation. Keep the output directory
 stable and choose a new output path when retrying.
 
-Compare the [inventory](SETUP.md#expected-source-files) and exercise
-[setup](SETUP.md#adopt-selected-files) in a new project and one with local
-guidance, license, settings and conflicting paths. Check that a missing
-hidden file and a ZIP containing the wrong commit's bytes fail verification.
+Confirm the candidate's [file list](SETUP.md#expected-source-files) matches
+the approved commit and exercise [setup](SETUP.md#adopt-selected-files) in a
+new project and one with local guidance, license, settings and conflicting
+paths. Confirm the default selection contains the
+[complete guide](SETUP.md#default-files), with working required links and
+optional templates selected only by their flags.
+Exercise [migration and rollback](SETUP.md#upgrade-or-roll-back) in the
+customized project, checking retained rules and restored paths. Check that a
+missing hidden file and a ZIP containing the wrong commit's bytes fail
+verification.
 Record the SHA and results and resolve failures before tagging.
 
 For a manual alternative using Git and ZIP tools, create the candidate in a

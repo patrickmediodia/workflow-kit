@@ -4,7 +4,8 @@ Closes #...
 
 <!-- Repeat Closes for each completed issue (Closes #..., Closes #...). Use
 Refs #... for partial or related work. Link this pull request from the issue.
-Follow the issue-closure checks in AGENTS.md before and after merge. -->
+Follow the issue-closure checks in docs/workflow/publication.md before and
+after merge. -->
 
 ## Changes
 
@@ -15,7 +16,7 @@ and the approved mandate in the issue. Preserve behavior outside scope. -->
 
 | Story | Acceptance criteria |
 | --- | --- |
-| US-1 | AC-1 |
+| US-001 | AC-001 |
 
 ## Verification
 
@@ -28,8 +29,8 @@ INV row if inapplicable. -->
 
 | ID | Result | Evidence |
 | --- | --- | --- |
-| AC-1 | | |
-| INV-1 | | |
+| AC-001 | | |
+| INV-001 | | |
 
 <!-- Record mandatory and other project check results as applicable. Link the
 verification outcomes recorded on the issue. -->
@@ -37,7 +38,7 @@ verification outcomes recorded on the issue. -->
 ## Review
 
 - Final risk (rationale if changed):
-- Required review (based on risk in AGENTS.md):
+- Required review (based on docs/workflow/risk.md):
 
 | Review role / reviewer | Reviewed revision | Verdict | Report link |
 | --- | --- | --- | --- |

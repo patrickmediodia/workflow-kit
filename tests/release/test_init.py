@@ -20,6 +20,16 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 BASE = {
     "AGENTS.md": "AGENTS.md",
     "LICENSE.workflow-kit": "LICENSE",
+    "docs/workflow.md": "docs/workflow.md",
+    "docs/workflow/approvals.md": "docs/workflow/approvals.md",
+    "docs/workflow/artifacts.md": "docs/workflow/artifacts.md",
+    "docs/workflow/delegation.md": "docs/workflow/delegation.md",
+    "docs/workflow/implementation.md": "docs/workflow/implementation.md",
+    "docs/workflow/planning.md": "docs/workflow/planning.md",
+    "docs/workflow/publication.md": "docs/workflow/publication.md",
+    "docs/workflow/review.md": "docs/workflow/review.md",
+    "docs/workflow/risk.md": "docs/workflow/risk.md",
+    "docs/workflow/verification.md": "docs/workflow/verification.md",
     "scripts/workflow_handoff.py": "src/workflow_monitor/handoff.py",
     "schemas/handoff.schema.json": "schemas/handoff.schema.json",
     **{
@@ -69,6 +79,8 @@ class InitTest(unittest.TestCase):
         workflow = self.kit / ".github/workflows/release.yml"
         workflow.parent.mkdir()
         workflow.write_text("name: release", encoding="utf-8")
+        extra_guide = self.kit / "docs/workflow/extra.md"
+        extra_guide.write_text("Unselected guidance", encoding="utf-8")
         self.project = self.root / "new project"
 
     def run_init(
@@ -103,6 +115,20 @@ class InitTest(unittest.TestCase):
                 (self.kit / source).read_bytes(),
             )
 
+    def test_workflow_inventory(self) -> None:
+        """All repository workflow modules appear in the default selection."""
+        self.assertEqual(
+            {
+                path.relative_to(ROOT).as_posix()
+                for path in (ROOT / "docs/workflow").rglob("*.md")
+            },
+            {
+                path
+                for path in BASE.values()
+                if path.startswith("docs/workflow/")
+            },
+        )
+
     def test_preview_then_default_apply_and_repeat(self) -> None:
         """Preview writes nothing; repeat application skips identical files."""
         before = set(self.root.rglob("*"))
@@ -116,14 +142,14 @@ class InitTest(unittest.TestCase):
         self.assertEqual(applied.returncode, 0, applied.stderr)
         self.assert_selection(BASE)
         metadata = {
-            path: path.stat().st_mtime_ns for path in self.project.iterdir()
+            path: path.stat().st_mtime_ns for path in self.project.rglob("*")
         }
         repeated = self.run_init("--apply")
         self.assertEqual(repeated.returncode, 0, repeated.stderr)
         for path in BASE:
             self.assertIn(f"Identical: {self.project / path}", repeated.stdout)
         self.assertEqual(
-            {path: path.stat().st_mtime_ns for path in self.project.iterdir()},
+            {path: path.stat().st_mtime_ns for path in self.project.rglob("*")},
             metadata,
         )
         self.assert_selection(BASE)
@@ -190,13 +216,17 @@ class InitTest(unittest.TestCase):
         custom = {
             "AGENTS.md": b"Existing guidance",
             "LICENSE.workflow-kit": b"Existing notice",
+            "docs/workflow.md": b"Existing workflow",
+            "docs/workflow/implementation.md": b"Local implementation guide",
             "templates/handoff.md": b"Local handoff",
             "schemas/handoff.schema.json": b"Local schema",
         }
         for name, contents in custom.items():
             path = self.project / name
-            path.parent.mkdir(exist_ok=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(contents)
+        local_doc = self.project / "docs/workflow/local.md"
+        local_doc.write_bytes(b"Local documentation")
         existing_license = self.project / "LICENSE"
         existing_license.write_bytes(b"Project license")
         identical = self.project / "templates/dispatch.md"
@@ -218,6 +248,7 @@ class InitTest(unittest.TestCase):
             for name, contents in custom.items():
                 self.assertEqual((self.project / name).read_bytes(), contents)
             self.assertEqual(existing_license.read_bytes(), b"Project license")
+            self.assertEqual(local_doc.read_bytes(), b"Local documentation")
         merged = self.project / "AGENTS.md"
         merged.write_bytes(
             custom["AGENTS.md"] + (self.kit / "AGENTS.md").read_bytes()
@@ -231,6 +262,9 @@ class InitTest(unittest.TestCase):
         self.project.mkdir()
         (self.project / "LICENSE").write_bytes(b"Project license")
         (self.project / "other.txt").write_bytes(b"Other")
+        local_doc = self.project / "docs/workflow/local.md"
+        local_doc.parent.mkdir(parents=True)
+        local_doc.write_bytes(b"Local documentation")
         shutil.copyfile(self.kit / "AGENTS.md", self.project / "AGENTS.md")
         result = self.run_init("--apply")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -239,6 +273,7 @@ class InitTest(unittest.TestCase):
             (self.project / "LICENSE").read_bytes(), b"Project license"
         )
         self.assertEqual((self.project / "other.txt").read_bytes(), b"Other")
+        self.assertEqual(local_doc.read_bytes(), b"Local documentation")
         for destination, source in BASE.items():
             self.assertEqual(
                 (self.project / destination).read_bytes(),
@@ -265,15 +300,38 @@ class InitTest(unittest.TestCase):
         self.assertIn("Missing kit source", result.stderr)
         self.assertFalse((self.project / "AGENTS.md").exists())
 
+    def test_missing_default_guide_blocks_selection(self) -> None:
+        """A missing required guide blocks even with its matching local copy."""
+        guide = "docs/workflow/verification.md"
+        destination = self.project / guide
+        destination.parent.mkdir(parents=True)
+        shutil.copyfile(self.kit / guide, destination)
+        contents = destination.read_bytes()
+        (self.kit / guide).unlink()
+        before = set(self.project.rglob("*"))
+        for flags in ((), ("--apply",)):
+            result = self.run_init(*flags)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(
+                f"Missing kit source: {self.kit / guide}", result.stderr
+            )
+            self.assertEqual(set(self.project.rglob("*")), before)
+            self.assertEqual(destination.read_bytes(), contents)
+
     def test_invalid_source_type(self) -> None:
         """A selected directory is not a valid source file."""
-        source = self.kit / "AGENTS.md"
-        source.unlink()
-        source.mkdir()
-        result = self.run_init("--apply")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Expected a regular file", result.stderr)
-        self.assertFalse(self.project.exists())
+        for name in ("AGENTS.md", "docs/workflow/verification.md"):
+            source = self.kit / name
+            source.unlink()
+            source.mkdir()
+        for flags in ((), ("--apply",)):
+            result = self.run_init(*flags)
+            self.assertNotEqual(result.returncode, 0)
+            for name in ("AGENTS.md", "docs/workflow/verification.md"):
+                self.assertIn(
+                    f"Expected a regular file: {self.kit / name}", result.stderr
+                )
+            self.assertFalse(self.project.exists())
 
     def test_conflicting_destination_types(self) -> None:
         """Reject a file in a directory position and a directory file target."""
@@ -285,6 +343,27 @@ class InitTest(unittest.TestCase):
         self.assertIn("Expected a directory", result.stderr)
         self.assertIn("Expected a regular file", result.stderr)
         self.assertFalse((self.project / "LICENSE.workflow-kit").exists())
+
+    def test_conflicting_guide_destination_types(self) -> None:
+        """Block an index directory and a regular file in the module path."""
+        (self.project / "docs/workflow.md").mkdir(parents=True)
+        (self.project / "docs/workflow").write_bytes(b"Existing file")
+        before = set(self.project.rglob("*"))
+        for flags in ((), ("--apply",)):
+            result = self.run_init(*flags)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(
+                f"Expected a regular file: {self.project / 'docs/workflow.md'}",
+                result.stderr,
+            )
+            self.assertIn(
+                f"Expected a directory: {self.project / 'docs/workflow'}",
+                result.stderr,
+            )
+            self.assertEqual(set(self.project.rglob("*")), before)
+            self.assertEqual(
+                (self.project / "docs/workflow").read_bytes(), b"Existing file"
+            )
 
     def test_invalid_project_parent(self) -> None:
         """A project path cannot descend through an existing regular file."""
@@ -343,6 +422,41 @@ class InitTest(unittest.TestCase):
                 )
             self.assertEqual(set(self.root.rglob("*")), before)
             self.assertFalse(dangling.exists())
+
+    def test_guide_source_symlinks(self) -> None:
+        """Reject both linked workflow indexes and linked module directories."""
+        index = self.kit / "docs/workflow.md"
+        reference = self.root / "index"
+        index.rename(reference)
+        self.make_symlink(index, reference, directory=False)
+        modules = self.kit / "docs/workflow"
+        external = self.root / "modules"
+        modules.rename(external)
+        self.make_symlink(modules, external, directory=True)
+        for flags in ((), ("--apply",)):
+            result = self.run_init(*flags)
+            self.assertNotEqual(result.returncode, 0)
+            for path in (index, modules):
+                self.assertIn(f"Symlink is not allowed: {path}", result.stderr)
+            self.assertFalse(self.project.exists())
+
+    def test_guide_destination_symlinks(self) -> None:
+        """Reject linked guide destinations even if contents already match."""
+        index = self.project / "docs/workflow.md"
+        index.parent.mkdir(parents=True)
+        self.make_symlink(index, self.kit / "docs/workflow.md", directory=False)
+        modules = self.project / "docs/workflow"
+        outside = self.root / "outside modules"
+        outside.mkdir()
+        self.make_symlink(modules, outside, directory=True)
+        before = set(self.root.rglob("*"))
+        for flags in ((), ("--apply",)):
+            result = self.run_init(*flags)
+            self.assertNotEqual(result.returncode, 0)
+            for path in (index, modules):
+                self.assertIn(f"Symlink is not allowed: {path}", result.stderr)
+            self.assertEqual(set(self.root.rglob("*")), before)
+            self.assertEqual(list(outside.iterdir()), [])
 
     def test_symlink_project_and_ancestor(self) -> None:
         """Reject a linked project root and paths descending through links."""
@@ -478,7 +592,8 @@ class InitTest(unittest.TestCase):
         """Report a created file that may contain incomplete bytes."""
         main = self.load_main()
         real_open = pathlib.Path.open
-        failed = self.project / "LICENSE.workflow-kit"
+        guide = "docs/workflow/review.md"
+        failed = self.project / guide
 
         @contextlib.contextmanager
         def partial_file() -> Iterator[BinaryIO]:
@@ -508,10 +623,17 @@ class InitTest(unittest.TestCase):
             result = main([str(self.project), "--templates", "--apply"])
         self.assertNotEqual(result, 0)
         self.assertEqual(
-            failed.read_bytes(), (self.kit / "LICENSE").read_bytes()[:1]
+            failed.read_bytes(), (self.kit / guide).read_bytes()[:1]
         )
         self.assertIn(f"Added: {self.project / 'AGENTS.md'}", out.getvalue())
+        self.assertIn(
+            f"Added: {self.project / 'docs/workflow.md'}", out.getvalue()
+        )
         self.assertIn(f"Added (may be incomplete): {failed}", out.getvalue())
+        self.assertIn("Injected partial write", err.getvalue())
+        self.assertFalse(
+            (self.project / "docs/workflow/verification.md").exists()
+        )
         self.assertFalse((self.project / "templates").exists())
 
     def test_io_failure_after_first_addition(self) -> None:

@@ -5,20 +5,21 @@ about: Define the outcome, acceptance criteria and plan for a change.
 
 ## User stories
 
-- **US-1** As a ..., I want ..., so that ...
+- **US-001** As a ..., I want ..., so that ...
 
 ## Acceptance criteria
 
-<!-- Give each criterion a stable ID and include relevant failure cases. -->
+<!-- Give each criterion a stable ID and include relevant failure cases.
+Use the ticket-local ID rules in docs/workflow/artifacts.md for all artifacts. -->
 
-- [ ] **AC-1** ...
+- [ ] **AC-001** ...
 
 ## Invariants
 
 <!-- Optional: record conditions that must continue to hold. Remove if
 inapplicable. -->
 
-- [ ] **INV-1** ...
+- [ ] **INV-001** ...
 
 <!-- Check off criteria and invariants only with current passing evidence,
 linked from the work record. Missing or stale evidence is unverified. -->
@@ -27,12 +28,13 @@ linked from the work record. Missing or stale evidence is unverified. -->
 
 - In scope / out of scope:
 - Impact, affected consumers, compatibility and reversibility:
-- Risk and rationale (highest applicable level in AGENTS.md):
-- Deliverables and child tasks (define each parent ID, title, outcome and
-  completion criteria before child IDs, titles, objectives, roles, inputs,
-  dependencies, constraints and expected evidence):
-- Planned checks (successful behavior, relevant failures and regressions):
-- Required review (based on risk in AGENTS.md):
+- Risk and rationale (highest applicable level in docs/workflow/risk.md):
+- Deliverables and child tasks (T-001, ...; define each parent ID, title,
+  outcome and completion criteria before child IDs, titles, objectives,
+  roles, inputs, dependencies, constraints and expected evidence):
+- Planned checks (with CHECK IDs, successful behavior, relevant failures and
+  regressions):
+- Required review (based on docs/workflow/risk.md):
 - Migration and rollback assessment (when required):
 - Designated human approval of issue draft and plan (approver and approved
   mandate):
