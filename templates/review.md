@@ -1,18 +1,22 @@
 # Review
 
 - Reviewer / role:
+- Worker settings: Preferred / Fallback / Unverified
 - Reviewed revision (commit SHA where applicable):
 - Inputs (requirements, diff, verification evidence):
 - Risk and rationale (including changes):
 - Verdict: approved / changes requested / blocked / pending
 
-<!-- Assess the actual diff independently. Check correctness, relevant edge
+<!-- Choose one settings label using the same best-effort policy as
+templates/handoff.md. No additional settings report is required.
+Assess the actual diff independently. Check correctness, relevant edge
 cases and failures, compatibility and regressions, simplicity, coverage and
 results of tests, and security or operational impact where relevant. Apply the
 agreed risk requirements and any additional requirements for the final risk.
 Each reviewer gives a verdict on the assigned assessment. Use pending, blocked
 or changes requested while its required evidence or blocking findings remain
-unresolved. Human approval remains a separate decision. -->
+unresolved. Final human approval of the current reviewed revision remains a
+separate decision. -->
 
 ## Evidence
 

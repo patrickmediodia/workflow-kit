@@ -2,8 +2,13 @@
 
 Status: Completed / Blocked / Needs decision
 
+Worker settings: Preferred / Fallback / Unverified
+
 <!-- Status describes the assigned step. Use Completed only when its completion
-criteria are met. Record review verdicts and human approvals separately. -->
+criteria are met. Record review verdicts and human approvals separately.
+Choose one settings label based on available evidence: Preferred for a verified
+preferred assignment, Fallback for a verified alternative or Unverified when
+actual settings cannot be verified. No additional settings report is required. -->
 
 ## Summary
 
@@ -21,7 +26,8 @@ or records. -->
 
 <!-- Link applicable checks, results by AC/INV, review reports and decisions.
 Include research findings, rationale and audit results as applicable for the
-issue or existing work record. Flag missing or stale evidence as unverified. -->
+issue or existing work record. For publication, link the confirmed result and
+applicable approval record. Flag missing or stale evidence as unverified. -->
 
 ## Live reporting (when adopted)
 

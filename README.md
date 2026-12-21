@@ -15,15 +15,21 @@ Both methods work offline after the kit is verified.
 
 The orchestrator dispatches fresh workers and checks the evidence at each
 gate. Follow the [planning and risk rules](AGENTS.md#plan) and
-[review and human approval rules](AGENTS.md#review-and-handoff).
+[review and human approval rules](AGENTS.md#review-and-handoff). After initial
+approval, workers carry out in-scope changes, including issue and pull request
+publication and updates, until the final approval gate. Follow the same gates
+in the existing work record when GitHub is unavailable.
 
 ```mermaid
 flowchart LR
-    Plan["Plan and<br/>assess risk"] --> Implement["Implement and<br/>self-review"]
+    Plan["Draft issue and plan,<br/>assess risk"] --> Approve["Human approval<br/>of issue and plan"]
+    Approve --> Record["Create or confirm<br/>approved issue"]
+    Record --> Implement["Implement and<br/>self-review"]
     Implement --> Verify["Verify the<br/>change"]
     Verify --> Review["Required<br/>reviews"]
     Review --> Gate["Confirm final<br/>risk and evidence"]
-    Gate --> Merge["Human approval<br/>and merge"]
+    Gate --> FinalApproval["Human approval<br/>of reviewed revision"]
+    FinalApproval --> Merge["Merge after<br/>closure checks"]
     Merge --> Outcome["Confirm and<br/>record outcome"]
 ```
 
