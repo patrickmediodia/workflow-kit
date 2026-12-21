@@ -20,6 +20,7 @@ workflow-monitor-report = "workflow_monitor.report:main"
 [dependency-groups]
 dev = [
     "astroid>=4.4,<5",
+    "hypothesis>=6,<7",
     "mypy>=2.5,<3",
     "pylint>=4.2,<5",
     "pyte>=0.8,<1",
