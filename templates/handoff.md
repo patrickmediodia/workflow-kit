@@ -1,14 +1,13 @@
 # Handoff
 
-Status: Completed / Blocked / Needs decision
+Use this template if helpful, or reply in natural language (Markdown optional).
+Omit fields and sections that do not apply to your assignment.
 
-Worker settings: Preferred / Fallback / Unverified
+Status: Completed / Blocked / Needs decision
 
 <!-- Status describes the assigned step. Use Completed only when its completion
 criteria are met. Record review verdicts and human approvals separately.
-Choose one settings label based on available evidence: Preferred for a verified
-preferred assignment, Fallback for a verified alternative or Unverified when
-actual settings cannot be verified. No additional settings report is required. -->
+The orchestrator owns assignment identity, settings and acceptance. -->
 
 ## Summary
 
@@ -31,12 +30,12 @@ applicable approval record. Flag missing or stale evidence as unverified. -->
 
 ## Live reporting (when adopted)
 
-- Run ID, task ID, assignment ID and assignment revision:
-- Latest handoff report sequence and save result:
+- Save outcome and last confirmed sequence (if publishing directly):
 
-<!-- Publish the handoff report before replying or provide its payload to the
-host proxy. Report failed or pending saves and early exits explicitly. The
-orchestrator verifies the matching report and its evidence independently.
+<!-- Publish the handoff report before replying or communicate the update to
+the host proxy in natural language. The host proxy confirms saves and sequences
+when it publishes. Report failed or pending saves and early exits explicitly.
+The orchestrator verifies the matching report and its evidence independently.
 Existing handoff status, acceptance, reviews and approvals remain distinct. -->
 
 ## Outstanding

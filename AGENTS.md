@@ -73,29 +73,6 @@ to Workflow Kit itself, use the contributor-only development checks in
 - If writing Bash, follow the
   [Bash conventions](docs/workflow/implementation.md#bash).
 
-## Live reporting
-
-When adopting local reporting, follow `docs/monitor.md` in the approved
-Workflow Kit checkout or verified extracted archive. Record the guide location
-for the adopting project and give it to reporters. The orchestrator publishes
-the run manifest with every planned task and current assignment before dispatch.
-Keep existing tasks in manifest updates and use a fresh assignment ID and
-increased revision for retries. Only the orchestrator assigns work.
-
-For both direct dispatch and `templates/dispatch.md`, give the worker the state
-root, run ID, task ID, assignment ID, assignment revision and saved sequence.
-Require durable start, progress, block, resume, handoff and early-exit reports as
-applicable, with complete current evidence, next steps, blockers and handoff.
-Report even when the viewer is closed. Use a host proxy for workers that cannot
-write to the state root. Coordinate one writer per attempt and require the worker
-or proxy to confirm each save, reporting failures in the handoff.
-
-Require the matching report identity and sequence in the handoff. Verify that
-report and independently inspect its evidence against the current work and
-revision. Keep acceptance pending for missing, invalid, superseded or mismatched
-reports, failed saves or unavailable evidence. A progress state, elapsed time or
-handoff outcome cannot authorize acceptance, review, publication or approval.
-
 ## Reflect at ticket completion
 
 Once per ticket, after merge and any applicable deployment verification, the

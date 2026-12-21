@@ -163,8 +163,45 @@ the delegated publication rules.
 Inspect `git status --short`, `git diff` (for Git projects) and each new file.
 Record the revision, selected files, adaptations, conflicts and outstanding
 checks in your issue or existing work record. Review with your team and
-commit through your established process. Without sub-agents, arrange separate
-manual worker handoffs or keep affected steps pending.
+commit through your established process. Follow the workflow index for
+worker unavailability.
+
+### Check assignment exchanges offline
+
+Use a disposable work record and separate workers. Follow the host checks in
+[delegation](workflow/delegation.md). No monitor installation is needed.
+For example, assign a writer directly:
+
+> Follow `docs/workflow/implementation.md` and the required reading in
+> `docs/workflow.md`. Create `greeting.sh` so that `bash greeting.sh` prints
+> hello followed by a newline. Change only that script. Let me know the outcome
+> and how you checked it.
+
+A possible conversational reply is:
+
+> Created greeting.sh. Running bash greeting.sh prints hello followed by a
+> newline. The script is ready for review.
+
+The orchestrator verifies the delivering session against the recorded attempt,
+inspects the script, runs the check independently, and records the result and
+current revision before accepting the step. Then use
+[the dispatch template](../templates/dispatch.md) to brief a separate read-only
+reviewer. Assign AC-001 (the script prints hello followed by a newline), the
+current script and evidence, and require independent review of that criterion
+without editing files. A possible Markdown handoff is:
+
+> **Approved.** AC-001 passes. I inspected `greeting.sh` and ran
+> `bash greeting.sh`; it prints exactly hello and a newline. No findings.
+> The change remains lightweight because it is small and reversible.
+
+Also try replies reporting a blocker (e.g. the script was inaccessible) or
+a decision needed (e.g. the expected greeting is ambiguous). Neither completes
+the assigned step. Try an unavailable artifact, a modified script, a reply
+from a different session or an old attempt after reassignment. The
+orchestrator leaves acceptance pending in each case and renews any affected
+acceptance. Retain the actual replies, assignment bindings, evidence and
+decisions in the work record. Review verdicts and acceptance of worker steps
+remain distinct from final human approval.
 
 ## Upgrade or roll back
 
@@ -200,8 +237,8 @@ the established project process.
 
 ## Optional local monitor
 
-To adopt live reporting and the read-only terminal viewer on Linux, use a
-separate Workflow Kit checkout pinned to the approved revision, or keep the
+For the current monitor tools and terminal viewer on Linux, use a separate
+Workflow Kit checkout pinned to the approved revision, or keep the
 verified source archive extracted outside your project. The monitor requires
 uv and Python 3.14. Follow the [monitor guide](monitor.md) for installation,
 state-root configuration, the reporting contract and worker dispatch. Keep

@@ -1,15 +1,19 @@
 # Dispatch
 
+Omit fields and sections that do not apply to your assignment.
+
 ## Task
 
-- Role:
+- Role and procedure path:
+- Objective:
 - Scope:
 - Preferred model and reasoning effort (if specified):
 
 ## Context
 
 - Inputs and links:
-- Assigned worktree (for changes):
+- Current revision:
+- Assigned worktree or other working location:
 
 <!-- For implementation, supply the agreed plan and requirements. For review
 or verification, supply the criteria and invariants, actual diff, revision and
@@ -19,6 +23,8 @@ findings. -->
 
 ## Constraints
 
+- Task-specific constraints:
+
 <!-- Include the required reading for the assigned role and stage from
 docs/workflow.md, applicable project rules, risk requirements, scope boundaries
 and human decisions. Reviewers produce their assessments independently. For
@@ -26,11 +32,11 @@ publication, include the applicable approval record and scope. A merge dispatch
 requires final human approval covering the current reviewed revision. -->
 
 - Worker settings are best-effort. Use an available, permitted assignment if
-  preferred settings are unavailable. Record only Preferred, Fallback or
-  Unverified as the settings outcome in the handoff, following
+  preferred settings are unavailable. The orchestrator records Preferred,
+  Fallback or Unverified from trusted metadata, following
   `docs/workflow/delegation.md`.
   Settings alone do not block the step or require further verification,
-  manual handoff or human approval.
+  manual handoff or human approval, subject to stronger project and host rules.
 - Planning only: Before proposing every plan, research best practices in
   relevant industry leaders' official documentation. Consult authoritative
   guidance for the versions in use, supplement official sources as needed and
@@ -43,19 +49,20 @@ requires final human approval covering the current reviewed revision. -->
 - Reporting guide (`docs/monitor.md` in the approved Workflow Kit checkout or
   verified extracted archive):
 - State root:
-- Run ID, task ID, assignment ID and assignment revision:
+- Host-provided run, task and assignment IDs and assignment revision:
 - Last saved sequence (0 for a new attempt):
 - Reporter (worker or host proxy):
 
-<!-- Publish the manifest before dispatch with every planned task and current
-assignment. Require the assigned reporter to publish start, progress, block,
-resume, handoff and early-exit snapshots as applicable, even while the viewer is
-closed. Include full evidence, next steps, blockers and latest handoff in each
-snapshot. Confirm each save. A read-only worker supplies these updates to the
-host proxy for publishing; require a report identity and sequence in the reply.
-If a save fails or a report is missing, report the blocker and keep acceptance
-pending until the matching report and its evidence are verified. Supply the
-guide location and apply the same instructions to direct dispatch. -->
+<!-- Publish and verify the manifest before dispatch with every planned task
+and current assignment. Require the assigned reporter to publish start,
+progress, block, resume, handoff and early-exit snapshots as applicable, even
+while the viewer is closed. Include full evidence, next steps, blockers and
+latest handoff in each snapshot. Confirm each save. Workers can communicate
+updates in natural language; the host proxy prepares snapshots from their
+messages and observed events. If a save fails or a report is missing, report
+the blocker and keep acceptance pending until the matching report and its
+evidence are verified. Supply the guide location and apply the same
+instructions to direct dispatch. -->
 
 ## Completion criteria
 
@@ -72,8 +79,8 @@ guide location and apply the same instructions to direct dispatch. -->
   `docs/workflow/planning.md`.
 - Expected output:
 
-<!-- Request templates/review.md for review or synthesis and
-templates/handoff.md for the worker's reply, when available. Ask for the commit
-SHA and supporting evidence links where applicable. For documentation changes,
-include the check for stale snapshots, broken references and accessible evidence
-before a historical report is removed. -->
+<!-- Request a natural-language handoff with optional Markdown. Offer
+templates/review.md for review or synthesis or templates/handoff.md for other
+replies. Ask for the commit SHA and supporting evidence links where applicable.
+For documentation changes, include the check for stale snapshots, broken
+references and accessible evidence before a historical report is removed. -->
