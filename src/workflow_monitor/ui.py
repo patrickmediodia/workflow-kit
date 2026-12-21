@@ -1,9 +1,11 @@
 """Replaceable, read-only Textual frontend for the monitor service."""
 
+import dataclasses
 import datetime
+import enum
 import pathlib
 import threading
-from typing import cast
+from typing import ClassVar, cast
 
 from rich import text
 from textual import app
@@ -27,7 +29,9 @@ TABLE_FRAME_WIDTH = 3  # Two border cells and a scrollbar.
 DETAIL_FRAME_WIDTH = 5  # Borders, padding and a scrollbar.
 CELL_PADDING_WIDTH = 2
 HANDOFF_COLUMN_WIDTH = 14
-RUN_COLUMNS = ("Run", "Planned", "Running", "Blocked", "Done")
+PROGRESS_COLUMN_WIDTH = 10
+RUNNING_LABEL = "⚙️ running"
+RUN_COLUMNS = ("Run", "Planned", "Running", "Blocked", "Done", "Total")
 TASK_COLUMNS = ("Task", "Progress", "Owner", "Handoff")
 PROGRESS_STYLES = {
     state.Progress.PLANNED: "bold dim",
@@ -60,8 +64,12 @@ def _age(timestamp: str) -> str:
     return f"{int(age // 3600)}h ago"
 
 
-def _field(label: str, value: str, *, style: str = "") -> text.Text:
-    return text.Text.assemble((f"{label}: ", "dim"), (value, style))
+def _field(
+    label: str, value: str, *, label_width: int, style: str = ""
+) -> text.Text:
+    return text.Text.assemble(
+        (f"{label:>{label_width}}: ", "dim"), (value, style)
+    )
 
 
 def _section(label: str, items: tuple[str, ...], color: str) -> text.Text:
@@ -81,15 +89,6 @@ def _empty_details() -> text.Text:
     )
 
 
-def _metadata_line(width: int, *fields: text.Text) -> text.Text:
-    """Keep related fields together when they fit, otherwise wrap by field."""
-    separator = text.Text("  │  ", style="dim")
-    joined = separator.join(fields)
-    if joined.cell_len <= width:
-        return joined
-    return text.Text("\n").join(fields)
-
-
 def _details(
     run_id: str, task: monitor.TaskSnapshot, *, age: str, width: int
 ) -> text.Text:
@@ -97,38 +96,38 @@ def _details(
     updated = f"{age} ({report.updated_at})" if report else "Unknown"
     event = report.event.value if report else "Unknown"
     handoff = report.handoff if report else None
-    identity = _metadata_line(
-        width,
-        _field("Task", task.task_id, style="bold"),
-        _field("Progress", task.progress, style=PROGRESS_STYLES[task.progress]),
+    progress = (
+        RUNNING_LABEL
+        if task.progress == state.Progress.RUNNING
+        else task.progress.value
     )
-    assignment = _metadata_line(
-        width, _field("Run", run_id), _field("Attempt", task.assignment_id)
-    )
-    metadata = _metadata_line(
-        width,
-        _field("Owner", task.owner or "Unknown"),
-        _field("Latest event", event),
-    )
-    gates = _metadata_line(
-        width,
-        *(
-            _field(label, "unknown", style="dim")
-            for label in ("Acceptance", "Review", "Human approval")
+    fields = (
+        ("Task", task.task_id, "bold"),
+        ("Progress", progress, PROGRESS_STYLES[task.progress]),
+        ("Run", run_id, ""),
+        ("Attempt", task.assignment_id, ""),
+        ("Owner", task.owner or "Unknown", ""),
+        ("Latest event", event, ""),
+        ("Last update", updated, ""),
+        (
+            "Handoff",
+            handoff or "Unknown",
+            HANDOFF_STYLES[handoff] if handoff else "dim",
         ),
+        ("Acceptance", "unknown", "dim"),
+        ("Review", "unknown", "dim"),
+        ("Human approval", "unknown", "dim"),
+    )
+    # Keep values aligned, leaving narrow panes room for Rich to wrap.
+    label_width = max(
+        0, min(width - 2, max(len(label) for label, _, _ in fields))
     )
     return text.Text("\n").join(
         (
-            identity,
-            assignment,
-            metadata,
-            _field("Last update", updated),
-            _field(
-                "Handoff",
-                handoff or "Unknown",
-                style=HANDOFF_STYLES[handoff] if handoff else "dim",
+            *(
+                _field(label, value, style=style, label_width=label_width)
+                for label, value, style in fields
             ),
-            gates,
             text.Text(),
             _section("Blockers", report.blockers if report else (), "yellow"),
             _section("Next steps", report.next_steps if report else (), "cyan"),
@@ -140,15 +139,17 @@ def _details(
 def _navigation_hint() -> text.Text:
     return text.Text.assemble(
         ("↑↓", "bold cyan"),
-        " Move  ",
+        " Move ",
         ("←→", "bold cyan"),
-        " Pan  ",
+        " Pan ",
         ("Enter", "bold cyan"),
-        " Open  ",
+        " Select ",
+        ("G", "bold cyan"),
+        " Group ",
         ("Tab/Shift+Tab", "bold cyan"),
-        " Focus  ",
+        " Focus ",
         ("PgUp/Dn", "bold cyan"),
-        " Scroll  ",
+        " ",
         ("Ctrl+Q", "bold cyan"),
         " Quit",
     )
@@ -163,6 +164,7 @@ def _run_cells(run: monitor.RunSnapshot) -> tuple[text.Text, ...]:
             run.counts.running,
             run.counts.blocked,
             run.counts.done,
+            len(run.tasks),
         )
     )
 
@@ -173,9 +175,92 @@ def _task_cells(task: monitor.TaskSnapshot) -> tuple[text.Text, ...]:
         text.Text(str(value), overflow="ellipsis")
         for value in (
             task.task_id,
-            task.progress,
+            RUNNING_LABEL
+            if task.progress == state.Progress.RUNNING
+            else task.progress.value,
             task.owner or "Unknown",
             handoff or "Unknown",
+        )
+    )
+
+
+class _Grouping(enum.StrEnum):
+    OWNER = "Owner"
+    WORKFLOW = "Workflow"
+    STATUS = "Status"
+
+
+STATUS_ORDER = (
+    state.Progress.BLOCKED,
+    state.Progress.RUNNING,
+    state.Progress.PLANNED,
+    state.Progress.DONE,
+)
+
+
+@dataclasses.dataclass(frozen=True)
+class _TaskGroup:
+    label: str
+    members: tuple[str, ...]
+    collapsed: bool
+
+    def cells(self) -> tuple[text.Text, ...]:
+        """Render a disclosure row with its full current task count."""
+        marker = "▸" if self.collapsed else "▾"
+        return (
+            text.Text(
+                f"{marker} ({len(self.members)}) {self.label}",
+                style="bold",
+                overflow="ellipsis",
+            ),
+            text.Text(),
+            text.Text(),
+            text.Text(),
+        )
+
+
+def _group_tasks(
+    tasks: dict[str, monitor.TaskSnapshot],
+    grouping: _Grouping,
+    collapsed: set[str],
+) -> dict[str, _TaskGroup]:
+    if grouping == _Grouping.WORKFLOW:
+        return {}
+    members: dict[str, list[str]] = {}
+    for task in tasks.values():
+        value = task.owner if grouping == _Grouping.OWNER else task.progress
+        members.setdefault(value, []).append(task.task_id)
+    values = members if grouping == _Grouping.OWNER else STATUS_ORDER
+    groups = {}
+    for value in values:
+        if value not in members:
+            continue
+        # Colons cannot occur in validated task IDs.
+        key = f"group:{grouping}:{value}"
+        groups[key] = _TaskGroup(
+            value or "(no owner)", tuple(members[value]), key in collapsed
+        )
+    return groups
+
+
+def _group_details(
+    run_id: str, grouping: _Grouping, group: _TaskGroup
+) -> text.Text:
+    fields = (
+        (grouping.value, group.label),
+        ("Run", run_id),
+        ("Total", str(len(group.members))),
+    )
+    label_width = max(len(label) for label, _ in fields)
+    return text.Text("\n").join(
+        (
+            text.Text("Group details", style="bold"),
+            *(
+                _field(label, value, label_width=label_width)
+                for label, value in fields
+            ),
+            text.Text("Collapsed" if group.collapsed else "Expanded"),
+            text.Text("Enter on the group header to toggle.", style="dim"),
         )
     )
 
@@ -206,6 +291,7 @@ class MonitorApp(app.App[None]):
     """Display live run counts and details without writing to state storage."""
 
     TITLE = "Workflow monitor"
+    BINDINGS: ClassVar = [("g", "cycle_grouping", "Group tasks")]
     CSS = """
     Screen { layout: vertical; }
     #workspace { height: 1fr; layout: vertical; }
@@ -257,9 +343,20 @@ class MonitorApp(app.App[None]):
         self._runs: dict[str, monitor.RunSnapshot] = {}
         self._tasks: dict[str, monitor.TaskSnapshot] = {}
         self._selected_run: str | None = None
-        self._selected_task: str | None = None
+        self._selected_row: str | None = None
+        self._grouping = _Grouping.OWNER
+        self._collapsed: dict[tuple[str | None, _Grouping], set[str]] = {}
+        self._groups: dict[str, _TaskGroup] = {}
+        self._visible_rows: tuple[str, ...] = ()
         self._detail_selection: (
-            tuple[str | None, monitor.TaskSnapshot | None, str, int] | None
+            tuple[
+                str | None,
+                str | None,
+                monitor.TaskSnapshot | _TaskGroup | None,
+                str,
+                int,
+            ]
+            | None
         ) = None
         self._table_width = 0
         self._detail_width = 0
@@ -296,7 +393,7 @@ class MonitorApp(app.App[None]):
         """Start the background reader after mounting the read-only view."""
         self._layout(self.size)
         self.run_table.border_title = "Runs"
-        self.task_table.border_title = "Tasks"
+        self.task_table.border_title = f"Tasks · {self._grouping}"
         pane = self.query_one("#detail-pane", containers.VerticalScroll)
         pane.border_title = "Task details"
         self.run_table.focus()
@@ -343,7 +440,9 @@ class MonitorApp(app.App[None]):
         run_width = width - len(RUN_COLUMNS) * CELL_PADDING_WIDTH
         count_widths = [len(column) for column in RUN_COLUMNS[1:]]
         task_width = width - len(TASK_COLUMNS) * CELL_PADDING_WIDTH
-        flexible_width = task_width - len("Progress") - HANDOFF_COLUMN_WIDTH
+        flexible_width = (
+            task_width - PROGRESS_COLUMN_WIDTH - HANDOFF_COLUMN_WIDTH
+        )
         task_id_width = flexible_width // 2
         layouts = (
             (
@@ -359,7 +458,7 @@ class MonitorApp(app.App[None]):
                 TASK_COLUMNS,
                 (
                     task_id_width,
-                    len("Progress"),
+                    PROGRESS_COLUMN_WIDTH,
                     flexible_width - task_id_width,
                     HANDOFF_COLUMN_WIDTH,
                 ),
@@ -374,7 +473,8 @@ class MonitorApp(app.App[None]):
                 if table is self.run_table:
                     self._replace_run_rows()
                 else:
-                    self._replace_task_rows(tuple(self._tasks.values()))
+                    self._visible_rows = ()
+                    self._render_tasks(self._visible_task_rows(), changed=set())
             table.scroll_to(x=offset.x, y=offset.y, animate=False)
 
     def on_unmount(self) -> None:
@@ -430,75 +530,158 @@ class MonitorApp(app.App[None]):
         for column, value in zip(RUN_COLUMNS, _run_cells(run), strict=True):
             self.run_table.update_cell(run.run_id, column, value)
 
+    def _collapse_choices(self) -> set[str]:
+        return self._collapsed.setdefault(
+            (self._selected_run, self._grouping), set()
+        )
+
+    def _visible_task_rows(self) -> tuple[str, ...]:
+        if self._grouping == _Grouping.WORKFLOW:
+            return tuple(self._tasks)
+        rows: list[str] = []
+        for key, group in self._groups.items():
+            rows.append(key)
+            if not group.collapsed:
+                rows.extend(group.members)
+        return tuple(rows)
+
     def _update_tasks(
         self, run: monitor.RunSnapshot, delta: monitor.Delta
     ) -> None:
-        tasks = {task.task_id: task for task in run.tasks}
-        if tuple(tasks) != tuple(self._tasks):
-            self._replace_task_rows(run.tasks)
-            return
-        self._tasks = tasks
-        for run_id, task_id in delta.changed_tasks:
-            if run_id != run.run_id:
-                continue
-            for column, value in zip(
-                TASK_COLUMNS, _task_cells(tasks[task_id]), strict=True
-            ):
-                self.task_table.update_cell(task_id, column, value)
+        self._tasks = {task.task_id: task for task in run.tasks}
+        self._project_tasks(
+            changed={
+                task_id
+                for run_id, task_id in delta.changed_tasks
+                if run_id == run.run_id
+            },
+        )
 
-    def _replace_task_rows(
-        self, tasks: tuple[monitor.TaskSnapshot, ...]
+    def _project_tasks(self, *, changed: set[str]) -> None:
+        previous = self._groups
+        collapsed = self._collapse_choices()
+        groups = _group_tasks(self._tasks, self._grouping, collapsed)
+        # Reveal a selected task when a regrouping or live move puts it
+        # in a collapsed group. Explicit collapse selects the header first.
+        for key, group in groups.items():
+            if group.collapsed and self._selected_row in group.members:
+                collapsed.discard(key)
+                groups[key] = dataclasses.replace(group, collapsed=False)
+                break
+        self._groups = groups
+        changed.update(
+            key for key, group in groups.items() if previous.get(key) != group
+        )
+        self._render_tasks(self._visible_task_rows(), changed=changed)
+
+    def _row_cells(self, key: str) -> tuple[text.Text, ...]:
+        if key in self._groups:
+            return self._groups[key].cells()
+        return _task_cells(self._tasks[key])
+
+    def _render_tasks(
+        self, rows: tuple[str, ...], *, changed: set[str]
     ) -> None:
-        self._tasks = {task.task_id: task for task in tasks}
         table = self.task_table
+        existing = set(self._visible_rows)
+        current = set(rows)
         with table.prevent(widgets.DataTable.RowHighlighted):
-            table.clear()
-            for task in tasks:
-                table.add_row(*_task_cells(task), key=task.task_id)
-            if self._selected_task not in self._tasks:
-                self._selected_task = next(iter(self._tasks), None)
-            if self._selected_task is not None:
-                row = table.get_row_index(self._selected_task)
-                table.move_cursor(row=row)
+            if existing and existing.isdisjoint(current):
+                table.clear()
+                existing.clear()
+            for key in existing - current:
+                table.remove_row(key)
+            for key in rows:
+                if key not in existing:
+                    table.add_row(*self._row_cells(key), key=key)
+                elif key in changed:
+                    for column, cell in zip(
+                        TASK_COLUMNS, self._row_cells(key), strict=True
+                    ):
+                        table.update_cell(key, column, cell)
+            if rows != self._visible_rows and existing:
+                # Textual's sort receives cell objects, not row keys. The
+                # first cell object belongs to exactly one visible row.
+                # Reorder existing rows without destroying unchanged cells.
+                positions = {
+                    id(table.get_cell(key, TASK_COLUMNS[0])): index
+                    for index, key in enumerate(rows)
+                }
+                table.sort(
+                    TASK_COLUMNS[0], key=lambda cell: positions[id(cell)]
+                )
+            self._visible_rows = rows
+            if self._selected_row not in current:
+                self._selected_row = next(
+                    (key for key in rows if key in self._tasks),
+                    next(iter(rows), None),
+                )
+            if self._selected_row is not None:
+                row = table.get_row_index(self._selected_row)
+                if table.cursor_row != row:
+                    table.move_cursor(row=row)
         self._refresh_details()
 
     def _select_run(self, run_id: str | None) -> None:
         if self._selected_run == run_id:
             return
         self._selected_run = run_id
-        self._selected_task = None
-        self._replace_task_rows(self._runs[run_id].tasks if run_id else ())
+        self._selected_row = None
+        self._tasks = (
+            {task.task_id: task for task in self._runs[run_id].tasks}
+            if run_id
+            else {}
+        )
+        self._project_tasks(changed=set(self._tasks))
+
+    def action_cycle_grouping(self) -> None:
+        """Cycle between owner groups, workflow order and status groups."""
+        modes = tuple(_Grouping)
+        self._grouping = modes[(modes.index(self._grouping) + 1) % len(modes)]
+        self.task_table.border_title = f"Tasks · {self._grouping}"
+        self._project_tasks(changed=set())
 
     def _refresh_details(self) -> None:
         if not self.is_running:
             return
-        task = self._tasks.get(self._selected_task or "")
+        key = self._selected_row or ""
+        task = self._tasks.get(key)
+        group = self._groups.get(key)
         age = (
             _age(task.report.updated_at) if task and task.report else "Unknown"
         )
-        selection = (self._selected_run, task, age, self._detail_width)
+        selection = (
+            self._selected_run,
+            self._selected_row,
+            task or group,
+            age,
+            self._detail_width,
+        )
         previous = self._detail_selection
         if previous == selection:
             return
         self._detail_selection = selection
-        detail = (
-            _details(
-                self._selected_run, task, age=age, width=self._detail_width
-            )
-            if task and self._selected_run is not None
-            else _empty_details()
-        )
+        detail = _empty_details()
+        if self._selected_run is not None:
+            if task is not None:
+                detail = _details(
+                    self._selected_run, task, age=age, width=self._detail_width
+                )
+            elif group is not None:
+                detail = _group_details(
+                    self._selected_run, self._grouping, group
+                )
         self.query_one("#details", widgets.Static).update(detail)
-        # Return to the identity when switching tasks. Live updates to the
-        # same assignment preserve the reader's scroll position.
+        # Live updates to the same assignment preserve the reader's scroll.
+        old_task = previous[2] if previous is not None else None
         if (
             previous is None
-            or previous[0] != self._selected_run
-            or (previous[1] is None) != (task is None)
+            or previous[:2] != selection[:2]
             or (
                 task is not None
-                and previous[1] is not None
-                and task.assignment_id != previous[1].assignment_id
+                and isinstance(old_task, monitor.TaskSnapshot)
+                and (task.assignment_id, task.revision)
+                != (old_task.assignment_id, old_task.revision)
             )
         ):
             self.query_one(
@@ -508,25 +691,32 @@ class MonitorApp(app.App[None]):
     def on_data_table_row_highlighted(
         self, event: widgets.DataTable.RowHighlighted
     ) -> None:
-        """Follow the keyboard cursor across runs and tasks."""
-        # Textual can emit a highlight with no row key for an empty table.
+        """Follow the keyboard cursor across runs and rows."""
         if not self.is_running or event.row_key is None:
             return
         key = event.row_key.value
         if event.data_table.id == "run-table" and key in self._runs:
             self._select_run(key)
-        elif event.data_table.id == "task-table" and key in self._tasks:
-            self._selected_task = key
+        elif event.data_table.id == "task-table" and key in self._visible_rows:
+            self._selected_row = key
             self._refresh_details()
 
     def on_data_table_row_selected(
         self, event: widgets.DataTable.RowSelected
     ) -> None:
-        """Enter navigates from a run into its tasks, then to task details."""
+        """Enter opens a run or task, or toggles a group header."""
         if not self.is_running or event.row_key is None:
             return
         key = event.row_key.value
         if event.data_table.id == "run-table" and key in self._runs:
             self.task_table.focus()
+        elif event.data_table.id == "task-table" and key in self._groups:
+            self._selected_row = key
+            collapsed = self._collapse_choices()
+            if key in collapsed:
+                collapsed.remove(key)
+            else:
+                collapsed.add(key)
+            self._project_tasks(changed=set())
         elif event.data_table.id == "task-table" and key in self._tasks:
             self.query_one("#detail-pane", containers.VerticalScroll).focus()

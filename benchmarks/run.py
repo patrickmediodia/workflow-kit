@@ -221,6 +221,17 @@ def _expected_reports(reports: list[state.Report]) -> dict[str, object]:
     }
 
 
+class _ObservationScreen(pyte.Screen):
+    """Keep emoji presentation selectors compatible with pyte's grid."""
+
+    def draw(self, data: str) -> None:
+        """Preserve the extra cell used by Rich's two-cell running gear."""
+        # Pyte stops drawing the rest of a string at VS16. The synthetic
+        # reports use ASCII, and the viewer uses VS16 for the running gear.
+        # Reserve its second cell with a space while retaining the gear.
+        super().draw(data.replace("\ufe0f", " "))
+
+
 class Observation:
     """Continuously drain output and observe the current rendered state."""
 
@@ -229,7 +240,7 @@ class Observation:
         self.headless = headless
         self.control = root.parent
         self.condition = threading.Condition()
-        self.screen = pyte.Screen(WIDTH, HEIGHT)
+        self.screen = _ObservationScreen(WIDTH, HEIGHT)
         self.stream = pyte.ByteStream(self.screen)
         self.snapshot: dict[str, object] = {}
         self.pending = b""
@@ -349,9 +360,15 @@ class Observation:
                 for report in reports
             }
             return actual == expected
-        counts = r"\s+".join(str(value) for value in _counts(reports))
-        pattern = rf"\b{RUN_ID}\s+{counts}\b"
-        return any(re.search(pattern, line) for line in self.screen.display)
+        counts = r"\s+".join(
+            str(value) for value in (*_counts(reports), len(reports))
+        )
+        header = r"^│\s*Run\s+Planned\s+Running\s+Blocked\s+Done\s+Total\s*│"
+        pattern = rf"^│\s*{RUN_ID}\s+{counts}\s*│"
+        lines = self.screen.display
+        return any(re.search(header, line) for line in lines) and any(
+            re.search(pattern, line) for line in lines
+        )
 
     def verify_final_rows(self, reports: list[state.Report]) -> bool:
         """Page through the real terminal task table and compare every row."""
@@ -365,8 +382,8 @@ class Observation:
         # before moving the cursor. This also verifies rows beyond the screen
         # without mistaking an intermediate scrolling animation for settled UI.
         os.write(self.fd, b"\r")
-        # Row zero is already visible before Enter. Give Textual a chance
-        # to dispatch the row-selected event and focus the task table before
+        # The single owner group starts expanded with the first task selected.
+        # Give Textual a chance to process Enter and focus the task table before
         # sending Down. This traversal runs outside all measured intervals.
         time.sleep(0.2)
         for index, report in enumerate(reports):
@@ -378,17 +395,27 @@ class Observation:
         return True
 
     def _selected_task_matches(self, report: state.Report) -> bool:
-        expected = (
-            f"Task: {report.task_id}",
-            f"Progress: {report.progress}",
-            f"Attempt: {report.assignment_id}",
-            "Owner: worker",
-            f"Latest event: {report.event}",
-            f"Handoff: {report.handoff or 'Unknown'}",
+        progress = (
+            "⚙  running"
+            if report.progress is state.Progress.RUNNING
+            else report.progress
         )
+        expected = (
+            ("Task", report.task_id),
+            ("Progress", progress),
+            ("Run", report.run_id),
+            ("Attempt", report.assignment_id),
+            ("Owner", "worker"),
+            ("Latest event", report.event),
+            ("Handoff", report.handoff or "Unknown"),
+        )
+        lines = self.screen.display
         return all(
-            any(value in line for line in self.screen.display)
-            for value in expected
+            any(
+                re.search(rf"│\s*{label}:\s+{re.escape(value)}\s*│\s*$", line)
+                for line in lines
+            )
+            for label, value in expected
         )
 
     def suppress_notifications(self) -> None:
