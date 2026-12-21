@@ -118,6 +118,7 @@ tests/release/test_package.py
 tests/release/test_release.py
 tests/test_monitor.py
 tests/test_state.py
+tests/test_storage_properties.py
 tests/test_ui.py
 tests/tooling/test_imports.py
 uv.lock
