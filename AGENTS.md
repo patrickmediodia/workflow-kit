@@ -19,8 +19,11 @@ object, using the same contract in direct and template exchanges. Include
 Completed requires evidence, Blocked requires blockers. Optional fields
 `evidence` and `blockers` are arrays of strings. Optional Markdown strings
 `details`, `findings`, `recommendations` and `next_steps` carry additional
-facts. Review handoffs include `verdict` and `criterion_evidence` as described
-below. See `templates/handoff.md` and `templates/review.md` when adopted.
+facts. Use `details` for free-form Markdown technical rationale and
+observations, with no prescribed reasoning format. Keep required outcomes in
+their JSON fields. Review handoffs include `verdict` and `criterion_evidence`
+as described below. See `templates/handoff.md` and `templates/review.md` when
+adopted.
 The host validates the single raw JSON object with
 `scripts/workflow_handoff.py` (source: `src/workflow_monitor/handoff.py` in the
 kit), and renders its human summary from the result and trusted assignment

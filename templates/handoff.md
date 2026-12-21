@@ -19,8 +19,10 @@ describe the decision in the summary and optionally include recommendations.
 
 Optional fields are `evidence` and `blockers` (arrays of meaningful strings),
 and `details`, `findings`, `recommendations` and `next_steps` (Markdown strings).
-Omit unused fields. Include material deviations and outstanding work. Use
-JSON string escapes for multiline Markdown.
+Use `details` for free-form Markdown technical rationale and observations,
+with no prescribed reasoning format. Keep required outcomes in their JSON
+fields. Omit unused fields. Include material deviations and outstanding work.
+Use JSON string escapes for multiline Markdown.
 
 Planning evidence includes links to official guidance, applicable versions,
 relevance, decisions, material alternatives and rationale. Distinguish
