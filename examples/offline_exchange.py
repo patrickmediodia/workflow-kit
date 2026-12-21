@@ -109,8 +109,8 @@ def run_writer(identity: str) -> None:
     """Dispatch directly, show two alternate results, then complete the work."""
     pathlib.Path("direct-dispatch.md").write_text(
         "Create greeting.sh so that bash greeting.sh prints hello. "
-        "Edit only that file. Return one JSON object with status, summary "
-        "and evidence of the command output.\n"
+        "Edit only that file. Return one JSON object conforming to "
+        "schemas/handoff.schema.json with evidence of the command output.\n"
     )
     envelope("direct-dispatch", identity)
     envelope("direct-reply", identity)
@@ -149,7 +149,8 @@ def run_reviewer(identity: str) -> None:
         "## Scope and constraints\n\nRead-only independent assessment.\n\n"
         "## Criteria and expected evidence\n\n"
         "Run bash greeting.sh, compare stdout with hello, and provide the "
-        "observed output and verdict on AC-1 using the JSON review template.\n"
+        "observed output and verdict on AC-1 using the review variant in "
+        "schemas/handoff.schema.json.\n"
     )
     envelope("template-dispatch", identity)
     with pathlib.Path("reviewer-output.txt").open("wb") as output:
@@ -244,6 +245,9 @@ def main() -> None:
     os.umask(0o077)
     demo = tempfile.mkdtemp(prefix="workflow-kit-exchange-")
     os.chdir(demo)
+    schema = pathlib.Path("schemas/handoff.schema.json")
+    schema.parent.mkdir()
+    shutil.copyfile(ROOT / schema, schema)
     record = initialize_record()
     writer, reviewer = record["children"]
     run_writer(writer["attempt"]["id"])

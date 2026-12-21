@@ -33,6 +33,7 @@ for relevant unverified and failing requirements when reporting readiness.
 
 Keep assessment results separate from human approvals and independent review
 verdicts. The project's existing verification, review and approval requirements
-continue to apply. Return the evidence for handoff within the assigned scope.
+continue to apply. For an assigned worker handoff, return the evidence within
+scope using the result schema referenced by AGENTS.md.
 The skill itself grants no permission to modify work records, publish or approve
 changes.

@@ -21,6 +21,7 @@ BASE = {
     "AGENTS.md": "AGENTS.md",
     "LICENSE.workflow-kit": "LICENSE",
     "scripts/workflow_handoff.py": "src/workflow_monitor/handoff.py",
+    "schemas/handoff.schema.json": "schemas/handoff.schema.json",
 }
 TEMPLATES = {
     path: path
@@ -123,6 +124,40 @@ class InitTest(unittest.TestCase):
         self.assert_selection(BASE)
         self.assertFalse((self.kit / "scripts/__pycache__").exists())
 
+    def test_adopted_handoff_from_another_directory(self) -> None:
+        """The standalone helper finds its adopted schema without the kit."""
+        result = self.run_init("--apply")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_selection(BASE)
+        sample = self.root / "completed.json"
+        shutil.copyfile(self.kit / "examples/handoffs/completed.json", sample)
+        shutil.rmtree(self.kit)
+        checked = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                "-S",
+                str(self.project / "scripts/workflow_handoff.py"),
+                str(sample),
+                "--assignment-id",
+                "8383b201-26be-4c91-8ba6-c824c0f39a90",
+                "--task-id",
+                "write",
+                "--role",
+                "implementer",
+                "--revision",
+                "1",
+                "--settings",
+                "Unverified",
+            ],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        self.assertIn("Created greeting.sh.", checked.stdout)
+
     def test_optional_flags(self) -> None:
         """Each flag selects its own templates and no other files."""
         cases = (
@@ -152,6 +187,7 @@ class InitTest(unittest.TestCase):
             "AGENTS.md": b"Existing guidance",
             "LICENSE.workflow-kit": b"Existing notice",
             "templates/handoff.md": b"Local handoff",
+            "schemas/handoff.schema.json": b"Local schema",
         }
         for name, contents in custom.items():
             path = self.project / name

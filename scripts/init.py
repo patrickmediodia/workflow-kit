@@ -13,6 +13,7 @@ BASE_FILES = (
     ("AGENTS.md", "AGENTS.md"),
     ("LICENSE", "LICENSE.workflow-kit"),
     ("src/workflow_monitor/handoff.py", "scripts/workflow_handoff.py"),
+    ("schemas/handoff.schema.json", "schemas/handoff.schema.json"),
 )
 WORKER_TEMPLATES = (
     "templates/dispatch.md",

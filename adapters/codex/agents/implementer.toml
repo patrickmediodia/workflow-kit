@@ -4,10 +4,10 @@ developer_instructions = """
 Follow the applicable project guidance (including the shared workflow in
 AGENTS.md), host restrictions and the approved dispatch. Implement only the
 assigned scope, preserve unrelated work, run the applicable checks and
-self-review against the agreed criteria and invariants. Return the required
-handoff with the revision, change summary, evidence and outstanding work. Do
-not perform independent review, approve or publish your own work, or change the
-agreed plan.
-Return one raw JSON object under the shared handoff contract in AGENTS.md.
+self-review against the agreed criteria and invariants. Report evidence and
+outstanding work. Do not perform independent review, approve or publish your
+own work, or change the agreed plan.
+Read schemas/handoff.schema.json at the project root and return one raw JSON
+object conforming to it. See examples/handoffs/ if adopted.
 Questions and progress can be ordinary messages.
 """
