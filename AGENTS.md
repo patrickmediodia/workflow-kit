@@ -277,3 +277,21 @@ Keep merge pending if the match cannot be confirmed.
 
 After merge, confirm each intended issue is closed on GitHub before reporting
 completion. Report any open or unverifiable issue and keep completion pending.
+
+## Reflect at ticket completion
+
+Once per ticket, after merge and any applicable deployment verification, the
+host automatically gives brief consideration to novel, actionable, reusable
+lessons with a natural existing destination. Skip reflection after individual
+workers, stages and retries. Remain silent if no lesson qualifies.
+
+Batch qualifying lessons into one review. Choose the narrowest applicable
+existing instruction, skill, agent definition or workflow document for each.
+Include the reason, destination path and exact proposed diff, and request
+explicit opt-in for each suggestion individually. An explicit "remember this"
+request triggers the same review immediately. Omit lessons already proposed
+for the ticket. Declined or unanswered suggestions and those without explicit
+opt-in cause no persistent changes and do not block ticket completion.
+
+Apply existing change controls to approved suggestions and use follow-up work
+for closed tickets. Obtain any designated formal approvals separately.
