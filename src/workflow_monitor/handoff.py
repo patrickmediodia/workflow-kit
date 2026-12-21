@@ -340,6 +340,13 @@ def render_details(result: WorkerResult) -> str:
     return "\n\n".join(sections)
 
 
+def safe_diagnostic(error: Exception) -> str:
+    """Escape diagnostic characters that could manipulate terminal output."""
+    return "".join(
+        char if char.isprintable() else ascii(char)[1:-1] for char in str(error)
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Validate a result file and print its deterministic human summary."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -373,7 +380,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         print(render_summary(result, context=context), end="")
     except (OSError, ValueError) as error:
-        print(f"Rejected worker result: {error}", file=sys.stderr)
+        print(
+            f"Rejected worker result: {safe_diagnostic(error)}", file=sys.stderr
+        )
         return 1
     return 0
 

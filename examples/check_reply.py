@@ -5,7 +5,7 @@ import json
 import pathlib
 import subprocess
 import sys
-from typing import TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 
 if not __package__:
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
@@ -26,6 +26,13 @@ class Attempt(TypedDict):
     settings: str
 
 
+class Acceptance(TypedDict):
+    """Retained reply and envelope inspected by the host."""
+
+    envelope: str
+    message: str
+
+
 class Child(TypedDict):
     """Assignment definition and acceptance state."""
 
@@ -40,6 +47,7 @@ class Child(TypedDict):
     expected_evidence: list[str]
     attempt: Attempt
     accepted: bool
+    acceptance: NotRequired[Acceptance]
 
 
 class Parent(TypedDict):
@@ -94,17 +102,49 @@ def inspect_evidence(result: handoff.WorkerResult, task: str) -> None:
         raise ValueError("Acceptance pending: evidence differs from output")
 
 
-def check_reply(
+def mark_pending(record: WorkRecord, child: Child) -> None:
+    """Invalidate the current acceptance and its dependent review."""
+    child["accepted"] = False
+    child.pop("acceptance", None)
+    for dependent in record["children"]:
+        if child["id"] in dependent["dependencies"]:
+            dependent["accepted"] = False
+            dependent.pop("acceptance", None)
+    save_record(record)
+
+
+def recheck_dependencies(record: WorkRecord, child: Child) -> None:
+    """Require accepted prerequisites and recheck their retained facts."""
+    for task in child["dependencies"]:
+        dependency = next(
+            item for item in record["children"] if item["id"] == task
+        )
+        acceptance = dependency.get("acceptance")
+        accepted = dependency["accepted"]
+        mark_pending(record, dependency)
+        if not accepted or acceptance is None:
+            raise ValueError("Acceptance pending: prerequisite not accepted")
+        validate_reply(
+            record=record,
+            child=dependency,
+            sender=dependency["attempt"]["channel"],
+            envelope=pathlib.Path(acceptance["envelope"]),
+            message=pathlib.Path(acceptance["message"]),
+            accept=True,
+        )
+
+
+def validate_reply(
     *,
-    task: str,
+    record: WorkRecord,
+    child: Child,
     sender: str,
     envelope: pathlib.Path,
     message: pathlib.Path,
     accept: bool,
 ) -> None:
     """Validate correlation and work facts using the durable assignment."""
-    record = load_record()
-    child = next(item for item in record["children"] if item["id"] == task)
+    task = child["id"]
     attempt = child["attempt"]
     identity = envelope.read_text().strip()
     if (
@@ -115,6 +155,8 @@ def check_reply(
         raise ValueError(
             "Rejected: missing, unknown, misbound or retired attempt"
         )
+    if accept:
+        mark_pending(record, child)
     result = handoff.parse_result(
         message.read_text(),
         review=child["role"] == "reviewer",
@@ -136,9 +178,35 @@ def check_reply(
     message.with_suffix(".summary.md").write_text(summary)
     print(summary, end="")
     if accept:
+        recheck_dependencies(record, child)
         inspect_evidence(result, task)
         child["accepted"] = True
+        child["acceptance"] = {
+            "envelope": str(envelope.resolve()),
+            "message": str(message.resolve()),
+        }
         save_record(record)
+
+
+def check_reply(
+    *,
+    task: str,
+    sender: str,
+    envelope: pathlib.Path,
+    message: pathlib.Path,
+    accept: bool,
+) -> None:
+    """Reload the host's durable assignment before checking a reply."""
+    record = load_record()
+    child = next(item for item in record["children"] if item["id"] == task)
+    validate_reply(
+        record=record,
+        child=child,
+        sender=sender,
+        envelope=envelope,
+        message=message,
+        accept=accept,
+    )
 
 
 def main() -> int:
@@ -159,7 +227,10 @@ def main() -> int:
             accept=args.accept,
         )
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        print(f"Reply check failed: {error}", file=sys.stderr)
+        print(
+            f"Reply check failed: {handoff.safe_diagnostic(error)}",
+            file=sys.stderr,
+        )
         return 1
     return 0
 
