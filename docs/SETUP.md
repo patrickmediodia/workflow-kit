@@ -128,6 +128,7 @@ src/workflow_monitor/__main__.py
 src/workflow_monitor/handoff.py
 src/workflow_monitor/host.py
 src/workflow_monitor/monitor.py
+src/workflow_monitor/narrative.py
 src/workflow_monitor/py.typed
 src/workflow_monitor/report.py
 src/workflow_monitor/state.py

@@ -18,6 +18,7 @@ from textual import message
 from textual import widgets
 
 from workflow_monitor import monitor
+from workflow_monitor import narrative
 from workflow_monitor import state
 
 AGE_REFRESH_SECONDS = 1.0
@@ -100,16 +101,13 @@ def _section(label: str, items: tuple[str, ...], color: str) -> text.Text:
     return section
 
 
-def _prose_section(label: str, value: str) -> text.Text:
+def _prose_section(label: str, value: str, *, width: int) -> text.Text:
     section = text.Text(label, style="bold cyan")
     if not value:
         section.append("  None reported", style="dim")
         return section
-    # Keep Markdown as literal text, retaining paragraphs and line breaks.
-    # Neither Rich markup nor worker-supplied terminal controls are rendered.
-    section.append(
-        "\n" + "\n".join(state.safe_text(line) for line in value.split("\n"))
-    )
+    section.append("\n")
+    section.append_text(narrative.render(value, width=width))
     return section
 
 
@@ -132,6 +130,11 @@ def _details(
     updated = f"{age} ({report.updated_at})" if report else "Unknown"
     event = report.event.value if report else "Unknown"
     handoff = report.handoff if report else None
+    details = report.details if report else ""
+    if handoff:
+        # The host projects this leading heading into handoff narrative. The
+        # pane already supplies it, while later subsection headings are useful.
+        details = details.removeprefix("## Details\n\n")
     progress = (
         RUNNING_LABEL
         if task.progress == state.Progress.RUNNING
@@ -173,10 +176,20 @@ def _details(
                 for label, value, style in fields
             ),
             text.Text(),
-            _prose_section("Summary", report.summary if report else ""),
-            _section("Blockers", report.blockers if report else (), "yellow"),
-            _prose_section("Details", report.details if report else ""),
-            _section("Evidence", report.evidence if report else (), "cyan"),
+            text.Text("\n\n").join(
+                (
+                    _prose_section(
+                        "Summary", report.summary if report else "", width=width
+                    ),
+                    _section(
+                        "Blockers", report.blockers if report else (), "yellow"
+                    ),
+                    _prose_section("Details", details, width=width),
+                    _section(
+                        "Evidence", report.evidence if report else (), "cyan"
+                    ),
+                )
+            ),
         )
     )
 

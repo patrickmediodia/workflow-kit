@@ -11,6 +11,7 @@ import uuid
 
 import pytest
 from rich import cells
+from rich import style
 from rich import text
 from textual import containers
 from textual import geometry
@@ -19,6 +20,7 @@ from textual import widgets
 from textual.widgets import data_table
 
 from workflow_monitor import monitor
+from workflow_monitor import narrative
 from workflow_monitor import state
 from workflow_monitor import storage
 from workflow_monitor import ui
@@ -1093,7 +1095,7 @@ def test_work_live_updates_reveal_blockers_and_renewed_work(
 
 
 def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
-    """Keep aligned literal details, wrapping and totals across retries."""
+    """Keep aligned literal metadata, wrapping and totals across retries."""
     store = storage.StateStore(tmp_path)
     task_id = "task-" + "x" * 59
     attempt_id = _attempt("long attempt")
@@ -1233,7 +1235,11 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
                 assert fields["Human approval"] == "unknown"
                 assert "│" not in content.plain
                 assert report.evidence[0] in content.plain
-                assert report.details in content.plain
+                narrative_lines = content.plain.split("\nDetails\n", 1)[1]
+                narrative_lines = narrative_lines.split("\n\nEvidence", 1)[0]
+                assert report.details == " ".join(
+                    line.strip() for line in narrative_lines.splitlines()
+                )
                 await pilot.press("end")
                 await pilot.wait_for_scheduled_animations()
                 assert "finalmarker" in app.export_screenshot()
@@ -1751,7 +1757,7 @@ def test_keyboard_resize_and_reset(tmp_path: pathlib.Path) -> None:
     asyncio.run(inspect())
 
 
-def test_literal_handoff_details_and_observer_restart(
+def test_formatted_handoff_details_and_observer_restart(
     tmp_path: pathlib.Path,
 ) -> None:
     """Keep detail-only updates local and allow writes with no viewer."""
@@ -1777,7 +1783,10 @@ def test_literal_handoff_details_and_observer_restart(
         sequence=2,
         event=state.Event.PROGRESS,
         summary="Discovery [bold]",
-        details="## Findings\n\n- [Link](https://example.test)\n\x1b[2J",
+        details=(
+            "## Findings\n\n- **Result**\n- [Link](https://example.test)"
+            '\n\n\x1b[2J\n\n```json\n{"ok":true}\n```'
+        ),
     )
     completed = dataclasses.replace(
         progress,
@@ -1787,6 +1796,7 @@ def test_literal_handoff_details_and_observer_restart(
         handoff=state.Handoff.COMPLETED,
         summary="Implemented and verified",
         evidence=("pytest passed",),
+        details="## Details\n\n**Completed**\n\n## Findings\n\n- Review passed",
     )
 
     async def inspect() -> None:
@@ -1812,9 +1822,25 @@ def test_literal_handoff_details_and_observer_restart(
                     await pilot.pause(0.1)
                 detail = _detail_text(app)
                 assert "Summary\nDiscovery [bold]" in detail
-                assert (
-                    "## Findings\n\n- [Link](https://example.test)\n�[2J"
-                    in detail
+                assert "Discovery [bold]\n\nBlockers" in detail
+                assert "None reported\n\nDetails\nFindings" in detail
+                assert "• Result" in detail
+                assert "• Link (https://example.test)" in detail
+                assert '   "ok": true' in detail
+                assert "�[2J" in detail
+                assert "\n\nEvidence" in detail
+                formatted = app.query_one("#details", widgets.Static).content
+                assert isinstance(formatted, text.Text)
+                styles = {
+                    formatted.plain[span.start : span.end]: str(span.style)
+                    for span in formatted.spans
+                }
+                assert styles["Result"] == "bold"
+                assert "magenta" in styles["Findings"]
+                assert all(
+                    not isinstance(span.style, style.Style)
+                    or (span.style.link is None and not span.style.meta)
+                    for span in formatted.spans
                 )
                 assert "\x1b" not in detail
                 assert "Sequence: 2" in detail
@@ -1837,6 +1863,8 @@ def test_literal_handoff_details_and_observer_restart(
                 await pilot.pause(0.1)
             await pilot.press("g")
             assert "Implemented and verified" in _detail_text(reopened)
+            assert "\nDetails\nCompleted\n\nFindings" in _detail_text(reopened)
+            assert "• Review passed" in _detail_text(reopened)
             assert "pytest passed" in _detail_text(reopened)
             assert "Acceptance: unknown" in _detail_text(reopened)
             assert (
@@ -1845,3 +1873,94 @@ def test_literal_handoff_details_and_observer_restart(
             )
 
     asyncio.run(inspect())
+
+
+def test_narrative_structured_snippets() -> None:
+    """Highlight fenced and complete JSON and YAML while preserving data."""
+    json_source = '{"x":[1,{},1e999],"x":"\\u001b"}'
+    yaml_source = "name: example\nsteps:\n  # keep this note\n  - task: check"
+    for source in (json_source, f"```json\n{json_source}\n```"):
+        rendered = narrative.render(source, width=36)
+        assert [line.rstrip() for line in rendered.plain.splitlines()] == [
+            "",
+            " {",
+            '   "x": [',
+            "     1,",
+            "     {},",
+            "     1e999",
+            "   ],",
+            '   "x": "\\u001b"',
+            " }",
+            "",
+        ]
+        assert any(
+            isinstance(span.style, style.Style) and span.style.bgcolor
+            for span in rendered.spans
+        )
+    for source in (yaml_source, f"```yaml\n{yaml_source}\n```"):
+        rendered = narrative.render(source, width=36)
+        assert [line.rstrip() for line in rendered.plain.splitlines()] == [
+            "",
+            " name: example",
+            " steps:",
+            "   # keep this note",
+            "   - task: check",
+            "",
+        ]
+        assert any(
+            isinstance(span.style, style.Style) and span.style.bgcolor
+            for span in rendered.spans
+        )
+    arr = narrative.render('[{"x":1},2]', width=32)
+    assert [line.rstrip() for line in arr.plain.splitlines()] == [
+        "",
+        " [",
+        "   {",
+        '     "x": 1',
+        "   },",
+        "   2",
+        " ]",
+        "",
+    ]
+
+
+def test_narrative_untrusted_and_large_input() -> None:
+    """Keep rendered links inert, controls absent and fallbacks readable."""
+    value = (
+        "**Title** and &#x1b;[2J and &#x202e;abc\n\n"
+        "- [site](https://example.test)\n"
+        "- ![image](https://example.test/image.png)\n\n"
+        "<kbd>key</kbd> </kbd>\n\n"
+        "```unknown-language\n  " + "a" * 200 + "\n```"
+    )
+    rendered = narrative.render(value, width=25)
+    assert "Title" in rendered.plain
+    assert "• site" in rendered.plain
+    assert "• image" in rendered.plain
+    assert "\x1b" not in rendered.plain
+    assert "\u202e" not in rendered.plain
+    assert "</kbd>" in rendered.plain
+    assert rendered.plain.count("a") >= 200
+    assert all(
+        cells.cell_len(line) <= 25 for line in rendered.plain.splitlines()
+    )
+    assert all(
+        not isinstance(span.style, style.Style)
+        or (span.style.link is None and not span.style.meta)
+        for span in rendered.spans
+    )
+    malformed = narrative.render("```json\n{broken\n```", width=25)
+    assert "{broken" in malformed.plain
+    fragment = narrative.render('{\n  "key": "**verbatim**"', width=25)
+    assert '   "key": "**verbatim**"' in fragment.plain
+    array_fragment = narrative.render('[1,"**verbatim**"', width=25)
+    assert '[1,"**verbatim**"' in array_fragment.plain
+    heading = narrative.render(
+        "## Findings\n\nTests: passed\nBuild: success", width=32
+    )
+    assert heading.plain.startswith("Findings\n")
+    assert "##" not in heading.plain
+    large = "# Title\n" + "x" * narrative.MAX_FORMAT_INPUT + "\x1bEND"
+    fallback = narrative.render(large, width=25)
+    assert fallback.plain == large.replace("\x1b", "�")
+    assert not fallback.spans
