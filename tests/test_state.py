@@ -5,6 +5,8 @@ import dataclasses
 import json
 import os
 import pathlib
+import subprocess
+import sys
 import threading
 from unittest import mock
 
@@ -99,13 +101,58 @@ def test_restart_and_lifecycle(store: storage.StateStore) -> None:
     assert marker.read_bytes() == b""
 
 
+def _cli(root: pathlib.Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run the installed reporting command in a fresh process."""
+    return subprocess.run(
+        [
+            str(
+                pathlib.Path(sys.executable).with_name(
+                    "workflow-monitor-report"
+                )
+            ),
+            "--root",
+            str(root),
+            *args,
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+
+def _verify_cli(
+    root: pathlib.Path, handoff: state.Report
+) -> subprocess.CompletedProcess[str]:
+    return _cli(
+        root,
+        "verify",
+        "--run-id",
+        handoff.run_id,
+        "--parent-id",
+        handoff.parent_id,
+        "--task-id",
+        handoff.task_id,
+        "--assignment-id",
+        handoff.assignment_id,
+        "--revision",
+        str(handoff.revision),
+        "--sequence",
+        str(handoff.sequence),
+    )
+
+
 def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
-    """A host can publish all lifecycle events on behalf of a worker."""
+    """A proxy publishes and confirms full reports with the viewer closed."""
     root = tmp_path / "root"
     input_file = tmp_path / "report-input.json"
-    args = ["--root", str(root)]
-    input_file.write_text(json.dumps(state.manifest_data(_MANIFEST)))
-    assert report_module.main([*args, "manifest", str(input_file)]) == 0
+    other_task = state.Assignment("task2", "Task two", "other1", 1, "other")
+    other_parent = state.Parent("parent2", "Parent two", (other_task,))
+    manifest = dataclasses.replace(_MANIFEST, parents=(_PARENT, other_parent))
+    input_file.write_text(json.dumps(state.manifest_data(manifest)))
+    saved = _cli(root, "manifest", str(input_file))
+    assert saved.returncode == 0, saved.stderr
+    assert state.parse_manifest(json.loads(saved.stdout)) == manifest
+    assert storage.StateStore(root).read_manifest("run1") == manifest
     reports = (
         _START,
         dataclasses.replace(_START, sequence=2, event=state.Event.PROGRESS),
@@ -132,13 +179,172 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
             evidence=("host proxy log",),
         ),
     )
+    previous = None
     for report in reports:
+        wrong = dataclasses.replace(report, parent_id="parent2")
+        input_file.write_text(json.dumps(state.report_data(wrong)))
+        rejected = _cli(root, "publish", str(input_file))
+        assert rejected.returncode == 1
+        assert not rejected.stdout
+        assert "current assignment" in rejected.stderr
+        restarted = storage.StateStore(root)
+        assert restarted.read_current_report("run1", "attempt1") == previous
         input_file.write_text(json.dumps(state.report_data(report)))
-        assert report_module.main([*args, "publish", str(input_file)]) == 0
-        assert (
-            storage.StateStore(root).read_report("run1", "attempt1") == report
+        saved = _cli(root, "publish", str(input_file))
+        assert saved.returncode == 0, saved.stderr
+        confirmed = state.parse_report(json.loads(saved.stdout))
+        # A worker acknowledges a proxy confirmation only when the full
+        # normalized report matches the one it requested.
+        assert confirmed == report
+        wrong_confirmation = state.report_data(confirmed)
+        wrong_confirmation["parent_id"] = wrong.parent_id
+        received = state.parse_report(
+            json.loads(json.dumps(wrong_confirmation))
         )
-    assert report_module.main([*args, "publish", str(input_file)]) == 1
+        assert received == wrong
+        assert received != report
+        assert not state.match_report(manifest, _PARENT, _ASSIGNMENT, received)
+        assert restarted.read_current_report("run1", "attempt1") == confirmed
+        previous = report
+    replay = _cli(root, "publish", str(input_file))
+    assert replay.returncode == 1
+    assert not replay.stdout
+    assert "sequence" in replay.stderr
+
+    handoff = reports[-1]
+    wrong_handoff = dataclasses.replace(handoff, parent_id="parent2")
+    assert _verify_cli(root, wrong_handoff).returncode == 1
+    assert _verify_cli(root, reports[-2]).returncode == 1
+    verified = _verify_cli(root, handoff)
+    assert verified.returncode == 0, verified.stderr
+    assert state.parse_report(json.loads(verified.stdout)) == handoff
+    assert "Acceptance remains pending" in verified.stderr
+    newer = dataclasses.replace(handoff, sequence=handoff.sequence + 1)
+    input_file.write_text(json.dumps(state.report_data(newer)))
+    assert _cli(root, "publish", str(input_file)).returncode == 0
+    # Evidence inspected using the earlier handoff cannot authorize acceptance.
+    assert _verify_cli(root, handoff).returncode == 1
+    assert _verify_cli(root, newer).returncode == 0
+    retry_task = dataclasses.replace(
+        _ASSIGNMENT, assignment_id="attempt2", revision=2
+    )
+    retry = dataclasses.replace(
+        manifest,
+        revision=2,
+        parents=(
+            dataclasses.replace(_PARENT, tasks=(retry_task,)),
+            other_parent,
+        ),
+    )
+    input_file.write_text(json.dumps(state.manifest_data(retry)))
+    assert _cli(root, "manifest", str(input_file)).returncode == 0
+    assert _verify_cli(root, newer).returncode == 1
+
+
+def test_handoff_verify_does_not_write(store: storage.StateStore) -> None:
+    """No verification receipt is persisted on success or failure."""
+    handoff = dataclasses.replace(
+        _START,
+        event=state.Event.HANDOFF,
+        progress=state.Progress.DONE,
+        handoff=state.Handoff.COMPLETED,
+        evidence=("revision checks",),
+    )
+    store.write_report(handoff)
+    directory = store.root / handoff.run_id
+    before = {
+        path.name: (
+            path.stat().st_ino,
+            path.stat().st_mtime_ns,
+            path.read_bytes(),
+        )
+        for path in directory.iterdir()
+    }
+    assert _verify_cli(store.root, handoff).returncode == 0
+    assert (
+        _verify_cli(
+            store.root, dataclasses.replace(handoff, parent_id="wrong")
+        ).returncode
+        == 1
+    )
+    after = {
+        path.name: (
+            path.stat().st_ino,
+            path.stat().st_mtime_ns,
+            path.read_bytes(),
+        )
+        for path in directory.iterdir()
+    }
+    assert before == after
+
+
+def test_report_lost_confirmation_requires_inspection(
+    store: storage.StateStore,
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A replacement may succeed despite a failed publishing command."""
+    handoff = dataclasses.replace(
+        _START,
+        event=state.Event.HANDOFF,
+        progress=state.Progress.DONE,
+        handoff=state.Handoff.COMPLETED,
+        evidence=("revision checks",),
+    )
+    source = tmp_path / "handoff.json"
+    source.write_text(json.dumps(state.report_data(handoff)))
+    replace = os.replace
+
+    def replace_then_fail(
+        src: str, dst: str, *, src_dir_fd: int, dst_dir_fd: int
+    ) -> None:
+        replace(src, dst, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
+        if dst == "attempt1.json":
+            raise OSError("injected failure after replacement")
+
+    with mock.patch(
+        "workflow_monitor.storage.os.replace", side_effect=replace_then_fail
+    ):
+        assert (
+            report_module.main(
+                ["--root", str(store.root), "publish", str(source)]
+            )
+            == 1
+        )
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert "injected" in captured.err
+    restarted = storage.StateStore(store.root)
+    assert restarted.read_current_report("run1", "attempt1") == handoff
+    assert _cli(store.root, "publish", str(source)).returncode == 1
+    assert _verify_cli(store.root, handoff).returncode == 0
+    assert (
+        _verify_cli(
+            store.root, dataclasses.replace(handoff, parent_id="wrong")
+        ).returncode
+        == 1
+    )
+
+
+@pytest.mark.parametrize("missing_marker", [False, True])
+def test_handoff_without_freshness_is_unverified_after_restart(
+    store: storage.StateStore, missing_marker: bool
+) -> None:
+    """A matching report lacking independent freshness receives no credit."""
+    handoff = dataclasses.replace(
+        _START,
+        event=state.Event.HANDOFF,
+        progress=state.Progress.DONE,
+        handoff=state.Handoff.COMPLETED,
+        evidence=("revision checks",),
+    )
+    store.write_report(handoff)
+    (store.root / "run1/.watermark-attempt1").unlink()
+    if missing_marker:
+        (store.root / "run1/.required-attempt1").unlink()
+    result = _verify_cli(store.root, handoff)
+    assert result.returncode == 1
+    assert not result.stdout
 
 
 def test_failed_replacement_preserves_previous(
@@ -400,7 +606,9 @@ def test_handoff_separate_from_acceptance(
     for name, value in verify_args.items():
         cli.extend(["--" + name.replace("_", "-"), str(value)])
     assert report_module.main(cli) == 0
-    assert "Acceptance remains pending" in capsys.readouterr().out
+    captured = capsys.readouterr()
+    assert state.parse_report(json.loads(captured.out)) == valid
+    assert "Acceptance remains pending" in captured.err
     assert store.read_report("run1", "attempt1") == valid
     data = state.report_data(valid)
     data["acceptance"] = "approved"

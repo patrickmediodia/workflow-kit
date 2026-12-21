@@ -2,6 +2,7 @@
 
 import argparse
 from collections.abc import Sequence
+import json
 import pathlib
 import sys
 
@@ -69,19 +70,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         store = storage.StateStore(args.root)
         if args.command == "manifest":
-            store.write_manifest(
-                state.parse_manifest(
-                    storage.read_json(args.file, limit=state.MAX_MANIFEST_BYTES)
-                )
+            manifest = state.parse_manifest(
+                storage.read_json(args.file, limit=state.MAX_MANIFEST_BYTES)
             )
+            store.write_manifest(manifest)
+            print(json.dumps(state.manifest_data(manifest)), flush=True)
         elif args.command == "publish":
-            store.write_report(
-                state.parse_report(
-                    storage.read_json(args.file, limit=state.MAX_REPORT_BYTES)
-                )
+            report = state.parse_report(
+                storage.read_json(args.file, limit=state.MAX_REPORT_BYTES)
             )
+            store.write_report(report)
+            print(json.dumps(state.report_data(report)), flush=True)
         else:
-            verify_handoff(
+            report = verify_handoff(
                 store,
                 run_id=args.run_id,
                 parent_id=args.parent_id,
@@ -90,8 +91,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 revision=args.revision,
                 sequence=args.sequence,
             )
-            print("Matching handoff report and evidence references present.")
-            print("Acceptance remains pending host evidence verification.")
+            print(json.dumps(state.report_data(report)), flush=True)
+            print(
+                "Acceptance remains pending host evidence verification.",
+                file=sys.stderr,
+            )
     except (OSError, state.InvalidRecordError) as error:
         print(state.safe_text(str(error)), file=sys.stderr)
         return 1
