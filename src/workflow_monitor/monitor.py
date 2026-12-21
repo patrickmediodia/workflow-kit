@@ -216,7 +216,9 @@ class _RunState:
 
 # The fingerprint avoids decoding unchanged records at every periodic scan.
 # It is only a hint: explicit file events and overflow always reread records.
-type _Fingerprint = tuple[int, int, int, int, int] | None
+type _Fingerprint = (
+    tuple[tuple[int, int, int, int, int], tuple[int, int, int, int, int]] | None
+)
 
 
 class Monitor:
@@ -240,13 +242,25 @@ class Monitor:
 
     def _changed(self, path: pathlib.Path, *, force: bool) -> bool:
         try:
+            directory = path.parent.stat(follow_symlinks=False)
             info = path.stat(follow_symlinks=False)
+            # Reading also requires a private, owned run directory. Its
+            # metadata can change independently of the state file.
             fingerprint = (
-                info.st_dev,
-                info.st_ino,
-                info.st_size,
-                info.st_mtime_ns,
-                info.st_ctime_ns,
+                (
+                    directory.st_dev,
+                    directory.st_ino,
+                    directory.st_uid,
+                    directory.st_mode,
+                    directory.st_ctime_ns,
+                ),
+                (
+                    info.st_dev,
+                    info.st_ino,
+                    info.st_size,
+                    info.st_mtime_ns,
+                    info.st_ctime_ns,
+                ),
             )
         except OSError:
             fingerprint = None
