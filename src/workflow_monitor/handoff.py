@@ -197,11 +197,14 @@ def _check_schema(
     if "type" in schema and schema["type"] not in _SCHEMA_TYPES:
         raise ValueError("Unsupported schema type")
     for keyword in ("enum", "required"):
-        if keyword in schema and not all(
-            isinstance(item, str)
-            for item in cast(list[object], schema[keyword])
-        ):
-            raise ValueError(f"Unsupported schema {keyword} values")
+        if keyword in schema:
+            values = cast(list[object], schema[keyword])
+            if not all(isinstance(item, str) for item in values):
+                raise ValueError(f"Unsupported schema {keyword} values")
+            if keyword == "required" and len(values) != len(set(values)):
+                raise ValueError("Duplicate schema required values")
+            if keyword == "enum" and not values:
+                raise ValueError("Empty schema enum")
     for keyword in ("minItems", "maxItems"):
         if keyword in schema and cast(int, schema[keyword]) < 0:
             raise ValueError(f"Invalid schema {keyword}")

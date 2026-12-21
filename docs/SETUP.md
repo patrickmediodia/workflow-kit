@@ -114,7 +114,6 @@ src/workflow_monitor/ui.py
 templates/dispatch.md
 templates/handoff.md
 templates/review.md
-tests/release/test_handoff.py
 tests/release/test_init.py
 tests/release/test_package.py
 tests/release/test_release.py
@@ -122,6 +121,7 @@ tests/test_monitor.py
 tests/test_state.py
 tests/test_storage_properties.py
 tests/test_ui.py
+tests/tooling/test_handoff.py
 tests/tooling/test_handoff_install.py
 tests/tooling/test_handoff_schema.py
 tests/tooling/test_imports.py
