@@ -255,17 +255,16 @@ def _expected_parents(reports: list[state.Report]) -> list[dict[str, object]]:
 def _detail_matches(lines: list[str], label: str, value: str) -> bool:
     """Match a complete detail value, including indented wrapped fragments."""
     for index, line in enumerate(lines):
-        match = re.search(rf"│(\s*){re.escape(label)}:\s+(.+?)\s*│\s*$", line)
+        match = re.search(rf"│\s*{re.escape(label)}:\s+(.+?)\s*│\s*$", line)
         if match is None:
             continue
-        fragment = match[2].strip()
-        while value.startswith(fragment) and fragment != value:
-            index += 1
-            if index >= len(lines):
-                return False
-            continuation = re.search(r"│\s{16,}(\S.*?)\s*│\s*$", lines[index])
+        fragment = match[1].strip()
+        for next_line in lines[index + 1 :]:
+            continuation = re.search(
+                r"│\s{16,}([^\s│][^│]*?)\s*│\s*$", next_line
+            )
             if continuation is None:
-                return False
+                break
             fragment += continuation[1].strip()
         return fragment == value
     return False

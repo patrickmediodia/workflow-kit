@@ -160,6 +160,22 @@ def test_terminal_reader_rejects_wrong_identity_or_mode(
     assert not observation._workflow_task_matches(report)
 
 
+@pytest.mark.parametrize("suffix", ["", "f"])
+def test_wrapped_attempt_requires_exact_value(suffix: str) -> None:
+    """Reject extra continuation text after an otherwise matching UUID."""
+    import run
+
+    assignment = _reports()[0].assignment_id
+    lines = [
+        f"│          Attempt: {assignment[:18]} │",
+        f"│                  {assignment[18:]} │",
+    ]
+    if suffix:
+        lines.append(f"│                  {suffix} │")
+    lines.append("│            Owner: worker │")
+    assert run._detail_matches(lines, "Attempt", assignment) is (not suffix)
+
+
 @pytest.mark.parametrize("all_done", [False, True])
 def test_headless_reader_agrees_with_hierarchical_seed(
     tmp_path: pathlib.Path, all_done: bool
