@@ -1,0 +1,5 @@
+{
+  "status": "Blocked",
+  "summary": "Cannot edit greeting.sh because the assigned workspace has not been provisioned.",
+  "blockers": ["writer-workspace does not exist"]
+}

@@ -380,10 +380,12 @@ def reconcile(
     *,
     save_record: Callable[[AttemptRecord], None],
 ) -> AttemptRecord:
-    """Resolve exactly one pending update, keeping failed saves pending.
+    """Resolve exactly one pending update, retaining uncertain saves.
 
     Re-send even if the pending report is already visible. The writer's exact
     replay path reconfirms directory durability after an uncertain commit.
+    An explicit aggregate capacity rejection restores the acknowledged record
+    when its predecessor is still current.
     """
     _check_record(record)
     current = _current(store, record.binding)
@@ -399,7 +401,14 @@ def reconcile(
         raise state.InvalidRecordError("Pending report has been superseded")
     # Commit checks exact identity and predecessor sequence again after the
     # read, under the exclusive writer. The host serializes reassignment.
-    confirmation = state.parse_report(writer.publish(store, pending.report))
+    try:
+        confirmation = state.parse_report(writer.publish(store, pending.report))
+    except storage.AggregateSizeRejectedError:
+        # Only an explicit pre-write rejection permits discarding intent,
+        # and only if the acknowledged predecessor is still current.
+        if _current(store, record.binding) == previous:
+            save_record(dataclasses.replace(record, pending=None))
+        raise
     if (
         confirmation != pending.report
         or _current(store, record.binding) != confirmation
