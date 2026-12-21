@@ -2,7 +2,9 @@
 
 Return one JSON object as the final reply. Use the same format in direct
 replies and template exchanges. Do not wrap it in a Markdown code fence
-or repeat its contents as prose. The host validates it and renders the summary.
+or repeat its contents as prose. The reply must fit within 64 KiB (65,536
+bytes) of UTF-8 JSON, including JSON syntax. The host validates it and renders
+the summary.
 
 Examples of raw final replies:
 

@@ -170,12 +170,20 @@ or arrays. `handoff` is null or a worker outcome and defaults to null. All
 other report fields are required. Handoff requires meaningful summary and the
 applicable evidence or blockers. Carry forward current applicable details when
 normalizing an event into a complete snapshot. The manifest input is limited
-to 4 MiB, a report to 64 KiB and a run image to 128 MiB.
+to 4 MiB, a normalized report to 512 KiB and a run image to 128 MiB.
+
+The shared worker reply limit is 64 KiB of UTF-8 JSON, including JSON syntax,
+in both offline and live reporting. The larger report bound accounts for ASCII
+JSON escaping (at most three times the input text bytes) and the second copy
+of criterion evidence (six times in total). Indentation and separators need
+at most another copy of the input bytes, and fixed host metadata and headings
+need less than 1 KiB. The host retains the original worker reply and sanitizes
+display strings of terminal and other control characters.
 
 | Actual event | Progress |
 | --- | --- |
 | `start` | `running` |
-| `progress` | Current progress |
+| `progress` | Current progress, with all unresolved blockers preserved |
 | `block` | `blocked` |
 | `resume` | `running` |
 | `handoff` | Current progress, often `done` or `blocked` |
