@@ -22,6 +22,16 @@ BASE = {
     "LICENSE.workflow-kit": "LICENSE",
     "scripts/workflow_handoff.py": "src/workflow_monitor/handoff.py",
     "schemas/handoff.schema.json": "schemas/handoff.schema.json",
+    **{
+        f"examples/handoffs/{name}.json": f"examples/handoffs/{name}.json"
+        for name in (
+            "blocked-review",
+            "blocked",
+            "completed",
+            "needs-decision",
+            "review",
+        )
+    },
 }
 TEMPLATES = {
     path: path
@@ -29,11 +39,6 @@ TEMPLATES = {
         "templates/dispatch.md",
         "templates/handoff.md",
         "templates/review.md",
-        "examples/handoffs/blocked-review.json",
-        "examples/handoffs/blocked.json",
-        "examples/handoffs/completed.json",
-        "examples/handoffs/needs-decision.json",
-        "examples/handoffs/review.json",
     )
 }
 GITHUB = {
@@ -129,8 +134,7 @@ class InitTest(unittest.TestCase):
         result = self.run_init("--apply")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_selection(BASE)
-        sample = self.root / "completed.json"
-        shutil.copyfile(self.kit / "examples/handoffs/completed.json", sample)
+        sample = self.project / "examples/handoffs/completed.json"
         shutil.rmtree(self.kit)
         checked = subprocess.run(
             [

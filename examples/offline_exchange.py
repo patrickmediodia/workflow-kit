@@ -110,7 +110,8 @@ def run_writer(identity: str) -> None:
     pathlib.Path("direct-dispatch.md").write_text(
         "Create greeting.sh so that bash greeting.sh prints hello. "
         "Edit only that file. Return one JSON object conforming to "
-        "schemas/handoff.schema.json with evidence of the command output.\n"
+        "schemas/handoff.schema.json; see examples/handoffs/completed.json "
+        "for the expected command evidence.\n"
     )
     envelope("direct-dispatch", identity)
     envelope("direct-reply", identity)
@@ -149,8 +150,8 @@ def run_reviewer(identity: str) -> None:
         "## Scope and constraints\n\nRead-only independent assessment.\n\n"
         "## Criteria and expected evidence\n\n"
         "Run bash greeting.sh, compare stdout with hello, and provide the "
-        "observed output and verdict on AC-1 using the review variant in "
-        "schemas/handoff.schema.json.\n"
+        "observed output and verdict on AC-1 in a result conforming to "
+        "schemas/handoff.schema.json and examples/handoffs/review.json.\n"
     )
     envelope("template-dispatch", identity)
     with pathlib.Path("reviewer-output.txt").open("wb") as output:
@@ -248,6 +249,7 @@ def main() -> None:
     schema = pathlib.Path("schemas/handoff.schema.json")
     schema.parent.mkdir()
     shutil.copyfile(ROOT / schema, schema)
+    shutil.copytree(SAMPLES, pathlib.Path("examples/handoffs"))
     record = initialize_record()
     writer, reviewer = record["children"]
     run_writer(writer["attempt"]["id"])

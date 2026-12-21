@@ -14,8 +14,8 @@
 
    The default files are AGENTS.md, LICENSE.workflow-kit, the standalone
    scripts/workflow_handoff.py result helper and the authoritative
-   schemas/handoff.schema.json result schema. Omit either
-   optional flag to skip those templates. For conflicts or
+   schemas/handoff.schema.json result schema with the five JSON examples in
+   examples/handoffs/. Omit either optional flag to skip those templates. For conflicts or
    unsupported environments, follow [manual adoption](#manual-adoption) using
    standard file tools and ZIP utilities.
 3. [Review the adoption](#review-adoption) before committing.
@@ -166,11 +166,12 @@ desired.
   as `scripts/workflow_handoff.py` and copy
   [the result schema](../schemas/handoff.schema.json) to
   `schemas/handoff.schema.json`. The helper requires only standard Python.
-  Keep the schema and helper from the same verified revision.
+  Copy all five [sample JSON replies](../examples/handoffs/) to their
+  original paths. Keep the schema, helper and examples from the same verified
+  revision.
 - Optionally add [dispatch](../templates/dispatch.md),
   [handoff](../templates/handoff.md) and [review](../templates/review.md)
-  at their original paths, together with the
-  [sample JSON replies](../examples/handoffs/) (`--templates`).
+  at their original paths (`--templates`).
 - Optionally add the GitHub [issue](../.github/ISSUE_TEMPLATE/task.md) and
   [pull request](../.github/pull_request_template.md) templates to the
   project's default branch (`--github`). Use your own project's workflows
@@ -198,18 +199,20 @@ a template-based exchange. No monitor installation or state directory is
 needed. An example of a concise direct dispatch is:
 
 > Create greeting.sh so that bash greeting.sh prints hello. Edit only that
-> file. Return one JSON object using `schemas/handoff.schema.json`, with
-> evidence of the observed command output.
+> file. Return one JSON object using `schemas/handoff.schema.json`. See
+> `examples/handoffs/completed.json` for the expected command evidence.
 
 See the corresponding [Completed reply](../examples/handoffs/completed.json),
 [Blocked reply](../examples/handoffs/blocked.json) and
-[Needs decision reply](../examples/handoffs/needs-decision.json). Templates
-link to the same samples, which `--templates` also adopts into the project.
+[Needs decision reply](../examples/handoffs/needs-decision.json). Review
+examples include the [approved review](../examples/handoffs/review.json) and
+[blocked review](../examples/handoffs/blocked-review.json). The default
+adoption includes these samples. Templates link to the same files.
 
 The host records the assignment UUID4, worker session and sender before
 dispatch. It resolves the assignment against the trusted session or envelope
-before validating the worker's reply. For example, from an adopted project
-with templates, the following command renders the completed sample using fixed
+before validating the worker's reply. For example, from an adopted project,
+the following command renders the completed sample using fixed
 example assignment context:
 
 ```sh

@@ -8,7 +8,8 @@ test evidence and applicable risks. Independently evaluate the criteria and
 invariants and return the report required by the shared review guidance. Do
 not edit, implement fixes, give human approval or publish the change.
 Read schemas/handoff.schema.json at the project root and return one raw JSON
-object conforming to its review variant. See examples/handoffs/review.json
-and examples/handoffs/blocked-review.json if adopted.
+object conforming to it, including verdict and criterion_evidence for the
+assigned review. See examples/handoffs/review.json and
+examples/handoffs/blocked-review.json.
 Questions and progress can be ordinary messages.
 """

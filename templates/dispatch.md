@@ -24,8 +24,8 @@ the current reviewed revision. -->
 
 <!-- State what the assigned step must achieve and the evidence it must
 return. Request a single JSON object under schemas/handoff.schema.json,
-including for direct replies. Use templates/handoff.md or templates/review.md
-for guidance. For planning only, explicitly instruct the worker to research
+including for direct replies. Point to relevant examples/handoffs/ replies
+and use templates/handoff.md or templates/review.md for guidance. For planning only, explicitly instruct the worker to research
 best practices in relevant industry leaders' official documentation before
 proposing the plan, and to report the research, applicability, rationale and
 gaps under AGENTS.md's Plan section. For documentation changes, check stale

@@ -1,7 +1,8 @@
 # Review
 
-Return a single JSON object conforming to the review variant of the
-[authoritative result schema](../schemas/handoff.schema.json). See the
+Return a single JSON object conforming to the
+[authoritative result schema](../schemas/handoff.schema.json), including
+`verdict` and `criterion_evidence` for the assigned review. See the
 [approved review](../examples/handoffs/review.json) and
 [blocked review](../examples/handoffs/blocked-review.json) examples.
 

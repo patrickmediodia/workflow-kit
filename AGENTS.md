@@ -19,9 +19,9 @@ JSON object conforming to the
 same contract in direct and template exchanges, including review assignments.
 Read the schema before returning a result. Use optional Markdown fields for
 additional facts, free-form technical rationale and observations. Keep required
-outcomes in their JSON fields. If the worker templates were adopted, see
-`templates/handoff.md`, `templates/review.md` and the JSON examples in
-`examples/handoffs/`.
+outcomes in their JSON fields. See the
+[worker result examples](examples/handoffs/) for illustration. If the worker
+templates were adopted, see `templates/handoff.md` and `templates/review.md`.
 The host validates the single raw JSON object with
 `scripts/workflow_handoff.py` (source: `src/workflow_monitor/handoff.py` in the
 kit), and renders its human summary from the result and trusted assignment
@@ -246,8 +246,10 @@ when available. Record material decisions in the plan.
 ## Review and handoff
 
 Give reviewers the agreed criteria, actual diff, revision and evidence. The
-[worker result schema](schemas/handoff.schema.json) defines the review variant.
-Cover each assigned AC and applicable INV with current criterion evidence.
+[worker result schema](schemas/handoff.schema.json) and
+[review example](examples/handoffs/review.json) show the review fields. Every
+assigned review requires `verdict` and `criterion_evidence`. Cover each
+assigned AC and applicable INV with current criterion evidence.
 Include blocking and advisory findings with remedies and dispositions in
 Markdown. The host supplies the reviewed revision. See `templates/review.md`.
 Keep independent reviews separate from implementer self-review and use a

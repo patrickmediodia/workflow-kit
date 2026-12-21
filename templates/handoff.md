@@ -24,6 +24,5 @@ lookups, gaps and unverified assumptions. For publication, link the confirmed
 result and applicable approval record. Flag missing or stale evidence as
 unverified.
 
-For review assignments use the schema’s review variant and
-[review guidance](review.md). The host supplies assignment
+For review assignments use the [review guidance](review.md). The host supplies assignment
 identity, revision, provider, model, effort and reporting metadata.
