@@ -26,7 +26,8 @@ or records. -->
 
 <!-- Link applicable checks, results by AC/INV, review reports and decisions.
 Include research findings, rationale and audit results as applicable for the
-issue or existing work record. Flag missing or stale evidence as unverified. -->
+issue or existing work record. For publication, link the confirmed result and
+applicable approval record. Flag missing or stale evidence as unverified. -->
 
 ## Outstanding
 

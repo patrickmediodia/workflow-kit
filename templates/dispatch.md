@@ -20,7 +20,9 @@ findings. -->
 ## Constraints
 
 <!-- Include applicable project rules, risk requirements, scope boundaries and
-human decisions. Reviewers produce their assessments independently. -->
+human decisions. Reviewers produce their assessments independently. For
+publication, include the applicable approval record and scope. A merge dispatch
+requires final human approval covering the current reviewed revision. -->
 
 - Worker settings are best-effort. Use an available, permitted assignment if
   preferred settings are unavailable. Record only Preferred, Fallback or

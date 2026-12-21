@@ -146,7 +146,8 @@ Review your coding agent's use of AGENTS.md and delegation. Optionally
 configure [Codex roles](../adapters/codex/README.md) or the
 [verification skill](#optional-acceptance-verification-skill) using files
 from the same verified archive. Preserve existing role names, skills and
-settings.
+settings. For existing work, confirm that recorded human approval covers the
+current mandate before using the delegated publication rules.
 
 Inspect `git status --short`, `git diff` (for Git projects) and each new file.
 Record the revision, selected files, adaptations, conflicts and outstanding

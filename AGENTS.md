@@ -56,8 +56,7 @@ outcomes and review summaries on the corresponding GitHub issue, including the
 reviewed commit SHA and links to supporting evidence where applicable. An issue
 comment is sufficient. Cross-link the issue and pull request. Keep native
 reviews and approvals on the pull request and link them from the issue. Without
-GitHub, use the existing work record. Existing human approval requirements
-apply to publication.
+GitHub, use the existing work record.
 
 Review changed documentation for stale snapshots and broken references. Before
 removing a historical report, verify that its evidence is accessible from the
@@ -86,14 +85,13 @@ record attempted lookups and gaps and flag unsupported assumptions as
 unverified. Project rules, host restrictions and human approval requirements
 still apply.
 
-Before implementation, record a plan in the remote GitHub issue or, without
-GitHub, the existing work record. Use `.github/ISSUE_TEMPLATE/task.md` when
+Draft the issue and plan using `.github/ISSUE_TEMPLATE/task.md` when
 available. Include scope, stories (US), testable criteria (AC), relevant failure
 cases, applicable invariants (INV), stable IDs, risk rationale, steps, checks,
 reviews and human decisions.
 
-The orchestrator checks the research evidence and decisions before implementation,
-returns incomplete plans to the planner and keeps implementation pending while
+The orchestrator checks the research evidence and decisions before seeking
+approval, returns incomplete plans to the planner and keeps work pending while
 required evidence or decisions remain unresolved. Reporting a gap leaves
 unsupported claims unverified.
 
@@ -107,41 +105,61 @@ Assess impact and reversibility, and select the highest applicable risk level.
 | Critical | Irreversible change or severe impact | Elevated requirements, independent verification and explicit human approval before action |
 
 Self-review, mandatory project checks and stronger project requirements apply
-at every level. Obtain human approval of the direction and plan before
-breaking, high-impact or hard-to-reverse changes. Pause for a human decision
-when scope or authority is unclear or materially changes.
+at every level.
 
-For every agreed change to the plan, scope, user stories or acceptance criteria,
-including minor edits, obtain explicit human publication approval and update the
-existing remote GitHub issue before proceeding. If approval is missing or the
-update fails or cannot be confirmed, keep work pending and report the blocker.
-A local draft or pull request alone leaves this gate pending. Without GitHub,
-update the existing work record before proceeding.
+At every risk level, obtain explicit designated human approval of the issue
+draft and plan before creating the issue. Record the approver and approved
+mandate in the issue and confirm the published issue, including the approval,
+before implementation. For existing issues, confirm that a recorded approval
+covers the current mandate or obtain approval and confirm its recording before
+proceeding. Without GitHub, apply the same approval and confirmation
+requirements when recording the plan in the existing work record.
+
+After initial approval, automatically dispatch issue creation and the remaining
+authorized in-scope steps, including implementation, verification, reviews,
+fixes, rechecks, issue and work record updates, issue-branch pushes, and pull
+request creation and updates. No further routine approval is required for
+these steps, including minor in-scope plan edits. Record plan changes in the
+issue or existing work record and confirm them before proceeding. Return to
+the initial approval gate for material changes beyond the approved mandate.
+Pause when scope or authority is unclear. If required approval is missing
+or a required recording or publication fails or cannot be confirmed, keep
+work pending and report the blocker.
+
+Follow host and managed restrictions and stronger consumer project rules.
+Obtain explicit human approval for irreversible actions. Setup, releases and
+publication outside the approved change remain subject to their existing
+approval requirements.
 
 ## Implement
 
-Name issue branches `<issue-id>-<issue-slug>` using the unpadded numeric issue
-ID and a lowercase kebab-case slug, without a provider prefix (for example,
-`12-document-cli-help`).
+For Git repositories, use one dedicated worktree per group of related changes.
+For numbered issues, name branches `<issue-id>-<issue-slug>` using the unpadded
+numeric issue ID and a lowercase kebab-case slug, without a provider prefix
+(for example, `12-document-cli-help`).
 
-Use one dedicated Git worktree per group of related changes. Inspect existing
-worktrees and their branches, and reuse the appropriate worktree for the group
-if one exists. For a new group, confirm the branch name and worktree path are
-unused, fetch `main` from its authoritative remote and create the issue branch
-in a separate worktree directly from that fetched revision (for example,
-`git worktree add -b 12-document-cli-help <path> origin/main` after fetching
-`main` from `origin` and updating `origin/main`). Use another worktree for
-unrelated groups. If the starting checkout has unrelated staged, modified or
-untracked files, leave them there. Resolve branch or path conflicts within the
-project rules without forcing a checkout, resetting a branch or transferring
-unrelated changes.
+Inspect existing worktrees and their branches, and reuse the appropriate
+worktree for the group if one exists. For a new group, confirm the branch name
+and worktree path are unused. If a remote exists, identify the authoritative
+remote, fetch its latest `main` and create the branch in a separate worktree
+directly from that fetched revision (for example,
+`git worktree add -b <branch> <path> origin/main` after fetching `main` from
+`origin` and updating `origin/main`). If the repository is genuinely local-only,
+confirm and use its local `main` revision. Keep work pending if remote authority
+or the base cannot be confirmed, or if the required fetch fails. Use another
+worktree for unrelated groups. If the starting checkout has unrelated staged,
+modified or untracked files, leave them there. Resolve branch or path conflicts
+within the project rules without forcing a checkout, resetting a branch or
+transferring unrelated changes. Without Git, follow the established project
+process and continue using the existing work record.
 
 Preserve behavior outside scope. Verify successful behavior and relevant failure
 cases and self-review every AC and applicable INV against current evidence.
-Return to planning for material scope or risk changes. Link the plan and record
-changes, deviations, story-to-criterion mapping and verification in the pull
-request or existing work record using `.github/pull_request_template.md` when
-available. Record material decisions in the plan.
+Return to planning for material scope or risk changes and apply the initial
+approval gate when the change exceeds the approved mandate. Link the plan and
+record changes, deviations, story-to-criterion mapping and verification in the
+pull request or existing work record using `.github/pull_request_template.md`
+when available. Record material decisions in the plan.
 
 ## Review and handoff
 
@@ -160,9 +178,21 @@ affected by edits. Missing or stale evidence is unverified. Keep work pending
 until required evidence, checks, reviews, human decisions and blocking findings
 are resolved. Report the blocker and resolution.
 
-Obtain explicit human approval before irreversible actions or publication.
-Merge through the established process after required checks and reviews pass
-and a human explicitly approves the current reviewed revision.
+After required checks and reviews pass, obtain explicit designated human final
+approval for the current reviewed revision. Record the approver and covered
+revision and confirm the approval in the pull request or existing work record
+before merging or accepting the final change through the established process.
+Initial approval, passing checks and review verdicts cannot substitute for final
+approval. If the revision changes, renew affected checks and reviews and obtain
+fresh final approval. Never enable or initiate auto-merge. When resuming an
+existing PR and before any action that could satisfy merge requirements,
+confirm auto-merge is disabled. This includes PR updates, branch pushes,
+remote rechecks, status updates and merge actions. If auto-merge is enabled,
+disable it within the approved authority before proceeding. Keep work pending
+if its disabled state cannot be confirmed. Avoid merge commands that can enable
+auto-merge implicitly, including `gh pr merge` on merge-queue branches if checks
+are pending or become pending. Preserve repository merge requirements and keep
+merge pending if no permitted path avoids auto-merge.
 
 For GitHub pull requests, before merge compare the PR base with the repository's
 current default branch. Check GitHub's recognized closing issues against the
@@ -172,7 +202,10 @@ GitHub's closing-issue links, for example with
 in the PR body alone is insufficient. If required evidence is unavailable,
 closures are missing or unexpected, or closures are intended on a non-default
 base, report the problem. Keep merge pending until it is resolved and the checks
-pass on recheck.
+pass on recheck. Confirm the current PR head matches the approved revision
+immediately before merge and use a revision-matching guard when supported
+(for example, the `gh pr merge` flag `--match-head-commit <approved-sha>`).
+Keep merge pending if the match cannot be confirmed.
 
 After merge, confirm each intended issue is closed on GitHub before reporting
 completion. Report any open or unverifiable issue and keep completion pending.
