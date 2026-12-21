@@ -81,6 +81,7 @@ pyproject.toml
 scripts/__init__.py
 scripts/ci/__init__.py
 scripts/ci/check-static.sh
+scripts/ci/check_shell.py
 scripts/ci/pylint_imports.py
 scripts/init.py
 scripts/package.py
@@ -99,6 +100,7 @@ tests/release/test_init.py
 tests/release/test_package.py
 tests/release/test_release.py
 tests/tooling/test_imports.py
+tests/tooling/test_shell.py
 uv.lock
 ```
 
