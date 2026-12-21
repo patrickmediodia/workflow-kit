@@ -1,28 +1,74 @@
 # Workflow documentation
 
+Read [AGENTS.md](../AGENTS.md) for project instructions and engineering
+standards. Use this index to identify required reading and gates for the
+current assignment.
+
+## Start or resume
+
+- **New change.** Start at Planning in the [stages](#stages) table.
+- **Existing pull request.** First follow the
+  [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards).
+  Check the latest handoff, approved mandate, current revision and
+  [evidence](workflow/verification.md#renew-evidence), then resume at the
+  first unmet gate.
+
+## Roles
+
+The orchestrator and all workers read [delegation](workflow/delegation.md) and
+[artifacts and work records](workflow/artifacts.md) before acting.
+
+- **Orchestrator.** Read the guidance for the current stage before dispatching,
+  checking gates, recording decisions or advancing to the next stage. Follow
+  the [exception routes](#exceptions) where applicable.
+- **Workers.** Read the linked sections in the stage row for your assignment.
+  Return evidence and outstanding items using the delegation guidance.
+- **Designated humans.** Make the decisions governed by
+  [approvals](workflow/approvals.md). The orchestrator confirms recorded
+  approval at the corresponding gate.
+- **Host.** Follow the [reflection instructions](../AGENTS.md#reflect-at-ticket-completion)
+  once per ticket after merge and any applicable deployment verification, or
+  immediately on an explicit “remember this” request.
+
+## Stages
+
+Follow the gates in order, returning to affected stages when requirements or
+evidence change. After initial approval, use the
+[changes after approval](workflow/approvals.md#changes-after-approval) rules
+to dispatch authorized work, including PR creation and updates as needed
+throughout the change. Apply the
+[auto-merge safeguards](workflow/publication.md#auto-merge-safeguards) before
+any action that could satisfy merge requirements.
+
+| Stage | Participant | Required reading | Decision or gate |
+| --- | --- | --- | --- |
+| Planning | Planner, orchestrator | [Planning](workflow/planning.md), [risk levels](workflow/risk.md#risk-levels) | Complete researched plan, risk and proposed mandate |
+| Initial approval | Orchestrator, designated human | [Initial approval](workflow/approvals.md#initial-approval) | Explicit approval of the draft and plan |
+| Issue publication | Publication worker, orchestrator | [Initial approval](workflow/approvals.md#initial-approval), [issue publication](workflow/publication.md#issue-publication) | Confirm the published approved mandate before implementation |
+| Implementation | Implementer or fix worker | [Implementation](workflow/implementation.md), [verification](workflow/verification.md#check-the-change) | In-scope change and self-review against current evidence |
+| PR creation and updates (throughout authorized work) | Publication worker, orchestrator | [Pull requests](workflow/publication.md#pull-requests), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards), [changes after approval](workflow/approvals.md#changes-after-approval) | Publish or update the work and its evidence within the approved scope |
+| Verification | Verification or recheck worker | [Verification](workflow/verification.md), [risk levels](workflow/risk.md#risk-levels) | Required current checks and evidence |
+| Review | Independent or specialist reviewer, synthesis worker | [Review](workflow/review.md), [risk levels](workflow/risk.md#risk-levels), [verification](workflow/verification.md#renew-evidence) | Required verdicts and dispositions, then fixes and rechecks where needed |
+| Reassess risk | Orchestrator, assigned reviewers | [Reassess the reviewed change](workflow/risk.md#reassess-the-reviewed-change), [verification](workflow/verification.md#renew-evidence) | Meet agreed and newly applicable requirements for the reviewed revision |
+| Final approval | Orchestrator, designated human | [Final approval](workflow/approvals.md#final-approval) | Confirm explicit final approval for the reviewed revision |
+| Merge and closure | Publication worker, orchestrator | [Final approval](workflow/approvals.md#final-approval), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards), [merge and closure](workflow/publication.md#merge-and-closure) | Merge through the established process and confirm intended issue closure |
+| Reflection | Host | [Reflect at ticket completion](../AGENTS.md#reflect-at-ticket-completion) | Evaluate reusable lessons at the designated time under the opt-in rules |
+
+## Exceptions
+
+| Situation | Follow |
+| --- | --- |
+| Worker unavailable | [Worker unavailability](workflow/delegation.md#worker-unavailability) |
+| Worker settings preference unavailable or unverified | [Worker settings](workflow/delegation.md#worker-settings) |
+| Minor in-scope plan edit | [Changes after approval](workflow/approvals.md#changes-after-approval) |
+| Material scope or risk change | [Planning](workflow/planning.md), [risk](workflow/risk.md), [changes after approval](workflow/approvals.md#changes-after-approval) |
+| Missing required approval or unconfirmed publication | [Changes after approval](workflow/approvals.md#changes-after-approval) |
+| Stale or missing evidence, or changed reviewed revision | [Renew evidence](workflow/verification.md#renew-evidence) and follow the affected review, risk and approval gates |
+| Local-only repository or no Git | [Worktrees and branches](workflow/implementation.md#worktrees-and-branches) |
+| No GitHub | [Work records](workflow/artifacts.md#documentation-and-work-records) and [approvals](workflow/approvals.md) |
+| Merge requirements, base, closing issues or head cannot be confirmed | [Auto-merge safeguards](workflow/publication.md#auto-merge-safeguards) and [merge and closure](workflow/publication.md#merge-and-closure) |
+
 ## Ticket files
 
-Use ticket-local IDs for user stories, acceptance criteria, invariants, tasks
-and planned checks, whether recorded in an issue or its associated files.
-Each ID must be unique within its ticket and artifact type, across all of the
-ticket's files. For example, two separate tickets may each define `AC-001`,
-but defining two acceptance criteria with that ID within the same ticket is
-invalid, even when they appear in different files. Multiple references to the
-same artifact are allowed.
-
-Keep an artifact's ID stable when editing its content or reordering the
-artifacts. Once an ID is retired, never assign it to another artifact.
-
-Use the appropriate reference for the artifact's location.
-
-| Reference | Meaning |
-| --- | --- |
-| `AC-001` | Criterion in the current ticket |
-| `#38/AC-001` | Criterion in ticket #38 of the current repository |
-| `owner/repo#38/AC-001` | Criterion in ticket #38 of the specified repository |
-
-An unqualified reference to an artifact in another ticket is ambiguous. Use
-the ticket prefix for cross-ticket references and include the repository
-when referencing another repository. These are documentation conventions.
-If you assign IDs to review findings, their scope remains local to the review
-report.
+Follow [ticket files](workflow/artifacts.md#ticket-files) for the rules on
+artifact definitions, stable IDs and references within and across tickets.
