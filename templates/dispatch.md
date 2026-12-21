@@ -1,15 +1,19 @@
 # Dispatch
 
+Omit fields and sections that do not apply to your assignment.
+
 ## Task
 
 - Role and procedure path:
+- Objective:
 - Scope:
 - Preferred model and reasoning effort (if specified):
 
 ## Context
 
 - Inputs and links:
-- Assigned worktree (for changes):
+- Current revision:
+- Assigned worktree or other working location:
 
 <!-- For implementation, supply the agreed plan and requirements. For review
 or verification, supply the criteria and invariants, actual diff, revision and
@@ -18,6 +22,8 @@ and their evidence. Include the issue or existing work record for the
 findings. -->
 
 ## Constraints
+
+- Task-specific constraints:
 
 <!-- Include the required reading for the assigned role and stage from
 docs/workflow.md, applicable project rules, risk requirements, scope boundaries
