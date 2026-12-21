@@ -332,6 +332,8 @@ def parse_report(value: object) -> Report:
         blockers=blockers,
         handoff=handoff,
     )
+    if report.sequence == 1:
+        check_report_progress(None, report)
     raw = json.dumps(report_data(report), ensure_ascii=True).encode("ascii")
     if len(raw) > MAX_REPORT_BYTES:
         raise InvalidRecordError("Record exceeds the size limit")
@@ -340,15 +342,18 @@ def parse_report(value: object) -> Report:
 
 def check_report_progress(previous: Report | None, report: Report) -> None:
     """Require ordinary progress to preserve status and unresolved blockers."""
-    if previous is None or report.event is not Event.PROGRESS:
+    if report.event is not Event.PROGRESS:
         return
-    if report.progress != previous.progress:
+    current_progress = previous.progress if previous else Progress.PLANNED
+    if report.progress != current_progress:
         raise InvalidRecordError(
             "Progress event must preserve current progress"
         )
-    if previous.progress is Progress.BLOCKED and not set(
-        previous.blockers
-    ).issubset(report.blockers):
+    if (
+        previous is not None
+        and previous.progress is Progress.BLOCKED
+        and not set(previous.blockers).issubset(report.blockers)
+    ):
         raise InvalidRecordError(
             "Progress event must preserve current blockers"
         )

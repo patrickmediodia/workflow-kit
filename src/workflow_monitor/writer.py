@@ -24,6 +24,7 @@ _BATCH_SECONDS = 0.01
 _MAX_CLIENTS = 64
 _FRAME_HEADER = struct.Struct("!I")
 _AGGREGATE_SIZE_REJECTION = "aggregate-size"
+_MANIFEST_REJECTION = "manifest-precommit"
 
 
 type Update = state.Manifest | state.Report
@@ -122,7 +123,8 @@ def publish(store: storage.StateStore, update: Update) -> dict[str, object]:
     A failed connection or missing acknowledgment is an uncertain save. The
     caller may reconcile against current state or retry the exact request.
     AggregateSizeRejectedError identifies a definitive capacity rejection
-    of a report before publication.
+    of a report before publication. ManifestRejectedError identifies a
+    definitive capacity or assignment ID refusal before manifest publication.
     """
     command = "manifest" if isinstance(update, state.Manifest) else "publish"
     deadline = time.monotonic() + _DEADLINE_SECONDS
@@ -150,6 +152,13 @@ def publish(store: storage.StateStore, update: Update) -> dict[str, object]:
         and isinstance(update, state.Report)
     ):
         raise storage.AggregateSizeRejectedError(response["error"])
+    if (
+        set(response) == {"error", "rejected"}
+        and response["rejected"] == _MANIFEST_REJECTION
+        and isinstance(response["error"], str)
+        and isinstance(update, state.Manifest)
+    ):
+        raise storage.ManifestRejectedError(response["error"])
     if set(response) == {"error"} and isinstance(response["error"], str):
         raise state.InvalidRecordError(response["error"])
     if set(response) != {"record"}:
@@ -180,6 +189,11 @@ def _handle(
                 response: dict[str, object] = {
                     "error": state.safe_text(str(outcome)),
                     "rejected": _AGGREGATE_SIZE_REJECTION,
+                }
+            elif isinstance(outcome, storage.ManifestRejectedError):
+                response = {
+                    "error": state.safe_text(str(outcome)),
+                    "rejected": _MANIFEST_REJECTION,
                 }
             elif isinstance(outcome, Exception):
                 raise state.InvalidRecordError(str(outcome))

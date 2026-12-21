@@ -36,6 +36,10 @@ class AggregateSizeRejectedError(state.InvalidRecordError):
     """A report exceeded aggregate capacity before any publication."""
 
 
+class ManifestRejectedError(state.InvalidRecordError):
+    """A manifest was refused before publication by the writer."""
+
+
 def default_root() -> pathlib.Path:
     """Resolve the configured state directory."""
     configured = os.environ.get(ROOT_ENV)
@@ -308,6 +312,18 @@ class StateStore:
         run = self.read_run(run_id)
         return run.manifest if run is not None else None
 
+    def read_manifest_checked(self, run_id: str) -> state.Manifest | None:
+        """Distinguish an absent run from invalid or unreadable state."""
+        if not state.valid_id(run_id):
+            raise state.InvalidRecordError("Invalid run ID")
+        with self.open_root() as root_fd:
+            try:
+                os.stat(run_id, dir_fd=root_fd, follow_symlinks=False)
+            except FileNotFoundError:
+                return None
+            with _open_run(root_fd, run_id) as fd:
+                return _read_run(fd, run_id).manifest
+
     def read_report(
         self, run_id: str, assignment_id: str
     ) -> state.Report | None:
@@ -329,16 +345,6 @@ class StateStore:
                 None,
             )
         return None
-
-    def write_manifest(self, manifest: state.Manifest) -> None:
-        """Publish via an exclusive writer, pending the host transport."""
-        with self.writer() as writer:
-            writer.write_manifest(manifest)
-
-    def write_report(self, report: state.Report) -> None:
-        """Publish via an exclusive writer, pending the host transport."""
-        with self.writer() as writer:
-            writer.write_report(report)
 
 
 def _run_ids(root_fd: int) -> set[str]:
@@ -372,7 +378,7 @@ def _stage_manifest(
     current = _assignments(value).keys()
     old = _assignments(previous.manifest).keys()
     if current & previous.retired_ids:
-        raise state.InvalidRecordError("Assignment ID already retired")
+        raise ManifestRejectedError("Assignment ID already retired")
     return RunState(
         value,
         tuple(
@@ -467,7 +473,7 @@ class StateWriter:
             if new_ids & (
                 _assignments(other.manifest).keys() | other.retired_ids
             ):
-                raise state.InvalidRecordError(
+                raise ManifestRejectedError(
                     "Assignment ID already allocated in another run"
                 )
 
@@ -479,11 +485,17 @@ class StateWriter:
                 previous = _read_run(fd, run_id)
                 staged = _stage_manifest(previous, value)
                 self._check_new_ids(staged, previous)
-                self._save(fd, previous, staged, (value,))
+                try:
+                    self._save(fd, previous, staged, (value,))
+                except _SizeLimitError as error:
+                    raise ManifestRejectedError(str(error)) from error
         else:
             staged = _stage_manifest(None, value)
             self._check_new_ids(staged, None)
-            raw = _encode_json(_state_data(staged), MAX_STATE_BYTES)
+            try:
+                raw = _encode_json(_state_data(staged), MAX_STATE_BYTES)
+            except _SizeLimitError as error:
+                raise ManifestRejectedError(str(error)) from error
             self._create_run(value, raw)
         return value
 
@@ -610,6 +622,12 @@ class StateWriter:
                     continue
                 try:
                     results[index] = self._manifest(value)
+                except ManifestRejectedError as error:
+                    results[index] = (
+                        state.InvalidRecordError(str(error))
+                        if value in self._uncertain.get(value.run_id, ())
+                        else error
+                    )
                 except (OSError, state.InvalidRecordError) as error:
                     results[index] = error
                 else:

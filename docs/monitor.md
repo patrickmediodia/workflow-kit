@@ -187,14 +187,17 @@ including JSON escaping. Terminal control characters are sanitized for display.
 | Event | Progress to publish |
 | --- | --- |
 | `start` | `running` |
-| `progress` | Current progress, including unresolved blockers |
+| `progress` | Previously reported progress, including unresolved blockers |
 | `block` | `blocked` |
 | `resume` | `running` |
 | `handoff` | Current progress, e.g. `done` or `blocked` |
 | `early-exit` | `blocked` |
 
-Planned progress comes from the manifest. Completed, Blocked and Needs decision
-are handoff outcomes. Review verdicts, acceptance and human decisions remain
+Planned progress comes from the manifest. An initial report requires an actual
+lifecycle event, such as start, block or handoff. Ordinary progress preserves
+the previously reported state and unresolved blockers. Completed, Blocked and
+Needs decision are handoff outcomes. Review verdicts, acceptance and human
+decisions remain
 separate in the host's work record.
 
 ## Host dispatch and reporting
@@ -219,8 +222,14 @@ and acceptance with reassignment. Store the following before dispatch:
   and submitting the manifest intent. Persist the updated manifest record with
   `manifest_record_data()` and reload with `parse_manifest_record()`.
 - An `AttemptRecord` for each bound session (trusted run, parent, task, attempt,
-  revision, owner, role, settings and review criteria). Capture a stable event
-  ID, predecessor ID and observation time from the bound session or adapter.
+  revision, owner, role, settings and review criteria). The session and owner
+  must be nonblank. The owner must exactly match the current manifest assignment
+  for reporting, reconciliation and independent verification. Record review role
+  and assigned criteria from trusted dispatch context before receiving the reply.
+  A review requires an explicit review verdict and evidence for every assigned
+  criterion, including reviews with no named criteria. Mark the binding
+  `review=True` for review work. Capture a stable event ID, predecessor ID and
+  observation time from the bound session or adapter.
   Submit a lifecycle `Observation` using `report_event()`. This records the
   exact pending request before sending it to the writer. The host stores and
   restores records with `record_data()` and `parse_record()`.
@@ -281,7 +290,11 @@ confers acceptance or approval.
   it through the same request, never by increasing the sequence to bypass
   uncertainty. A definitive aggregate capacity rejection before publication
   lets the host correct an attempt's intent once its confirmed predecessor is
-  still current; other uncertain saves retain the intent for reconciliation.
+  still current. A definitive pre-publication manifest refusal due to aggregate
+  capacity, retired UUID or a UUID allocated in another run lets the host correct
+  manifest intent only after confirming the prior acknowledged manifest is still
+  current (or the new run is absent). Invalid or unreadable state cannot establish
+  absence. Failed or uncertain verification retains the original pending intent.
 - If any run image is missing, malformed, unsafe or incompatible, withhold
   dispatch and acceptance while the orchestrator investigates. Preserve the
   affected root and recover work from independently established host history.

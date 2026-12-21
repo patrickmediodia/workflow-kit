@@ -31,7 +31,7 @@ class Binding:
     revision: int
     role: str = ""
     settings: str = ""
-    owner: str = ""
+    owner: str = dataclasses.field(kw_only=True)
     review: bool = False
     expected_criteria: tuple[str, ...] = ()
 
@@ -291,13 +291,12 @@ def parse_record(value: object) -> AttemptRecord:
         raise state.InvalidRecordError("Invalid work record revision")
     role = _optional_text(binding["role"])
     settings = _optional_text(binding["settings"])
-    owner = _optional_text(binding["owner"])
+    owner = _record_text(binding["owner"])
     review = binding["review"]
     criteria = binding["expected_criteria"]
     if (
         role is None
         or settings is None
-        or owner is None
         or type(review) is not bool
         or not isinstance(criteria, (list, tuple))
     ):
@@ -312,9 +311,9 @@ def parse_record(value: object) -> AttemptRecord:
             revision,
             role,
             settings,
-            owner,
             review,
             tuple(_record_text(criterion) for criterion in criteria),
+            owner=owner,
         ),
         _parse_prepared(fields["saved"]),
         _parse_prepared(fields["pending"]),
@@ -325,6 +324,8 @@ def parse_record(value: object) -> AttemptRecord:
 
 def _check_record(record: AttemptRecord) -> None:
     binding = record.binding
+    _record_text(binding.owner)
+    _record_text(binding.session_id)
     for prepared in (record.saved, record.pending):
         if prepared is None:
             continue
@@ -385,7 +386,7 @@ def _current(
         and task.task_id == binding.task_id
         and task.assignment_id == binding.assignment_id
         and task.revision == binding.revision
-        and (not binding.owner or task.owner == binding.owner)
+        and task.owner == binding.owner
         for parent, task in run.manifest.iter_tasks()
     ):
         raise state.InvalidRecordError("Assignment is no longer current")
@@ -550,7 +551,7 @@ def reconcile(
     except storage.AggregateSizeRejectedError:
         # Only an explicit pre-write rejection permits discarding intent,
         # and only if the acknowledged predecessor is still current.
-        if _current(store, record.binding) == previous:
+        if current == previous and _current(store, record.binding) == previous:
             save_record(dataclasses.replace(record, pending=None))
         raise
     if (
@@ -647,7 +648,15 @@ def publish_manifest(
         )
         record = dataclasses.replace(record, pending=manifest)
         save_manifest(record)
-    confirmation = state.parse_manifest(writer.publish(store, manifest))
+    try:
+        confirmation = state.parse_manifest(writer.publish(store, manifest))
+    except storage.ManifestRejectedError:
+        if (
+            current == record.saved
+            and store.read_manifest_checked(record.run_id) == record.saved
+        ):
+            save_manifest(dataclasses.replace(record, pending=None))
+        raise
     if (
         confirmation != manifest
         or store.read_manifest(record.run_id) != manifest
@@ -673,6 +682,7 @@ def report_event(
     Subsequent delivery must name the previous acknowledged event, and an
     unresolved pending event must be reconciled before processing new intent.
     """
+    _check_record(record)
     if record.pending is not None:
         if (
             _prepare(

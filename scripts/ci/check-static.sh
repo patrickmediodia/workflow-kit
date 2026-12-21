@@ -7,6 +7,11 @@ echo 'Check test scopes'
 if ! unassigned=$(git ls-files -- ':(top,glob)tests/**/*.py' \
   ':(top,exclude,glob)tests/release/**' \
   ':(top,exclude,glob)tests/tooling/**' \
+  ':(top,exclude)tests/__init__.py' \
+  ':(top,exclude)tests/conftest.py' \
+  ':(top,exclude)tests/monitor_support.py' \
+  ':(top,exclude)tests/test_queue_pressure.py' \
+  ':(top,exclude)tests/test_recovery.py' \
   ':(top,exclude)tests/test_monitor.py' \
   ':(top,exclude)tests/test_state.py' \
   ':(top,exclude)tests/test_storage_properties.py' \
