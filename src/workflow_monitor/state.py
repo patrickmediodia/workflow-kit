@@ -4,11 +4,14 @@ from collections.abc import Iterator
 import dataclasses
 import datetime
 import enum
+import hashlib
+import json
 import re
 from typing import cast
 import unicodedata
+import uuid
 
-MANIFEST_NAME = "manifest.json"
+STATE_NAME = "state.json"
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 MAX_REPORT_BYTES = 64 * 1024
 MAX_ID_LENGTH = 64
@@ -97,7 +100,8 @@ class Report:
     event: Event
     updated_at: str
     evidence: tuple[str, ...] = ()
-    next_steps: tuple[str, ...] = ()
+    summary: str = ""
+    details: str = ""
     blockers: tuple[str, ...] = ()
     handoff: Handoff | None = None
 
@@ -109,6 +113,15 @@ def valid_id(value: str) -> bool:
         and value != "manifest"
         and _ID.fullmatch(value) is not None
     )
+
+
+def valid_assignment_id(value: str) -> bool:
+    """Require the canonical lowercase UUID4 of an allocated attempt."""
+    try:
+        parsed = uuid.UUID(value)
+    except ValueError:
+        return False
+    return parsed.version == 4 and str(parsed) == value
 
 
 def safe_text(value: str) -> str:
@@ -151,6 +164,13 @@ def _identifier(value: object) -> str:
     return result
 
 
+def _attempt_id(value: object) -> str:
+    result = _string(value)
+    if not valid_assignment_id(result):
+        raise InvalidRecordError("Expected a canonical UUID4 assignment ID")
+    return result
+
+
 def _number(value: object) -> int:
     if type(value) is not int or not 1 <= value <= MAX_NUMBER:
         raise InvalidRecordError("Expected a positive bounded integer")
@@ -179,7 +199,7 @@ def _assignment(value: object) -> Assignment:
     return Assignment(
         task_id=_identifier(record["task_id"]),
         title=_title(record["title"]),
-        assignment_id=_identifier(record["assignment_id"]),
+        assignment_id=_attempt_id(record["assignment_id"]),
         revision=_number(record["revision"]),
         owner=owner,
     )
@@ -254,7 +274,7 @@ def parse_report(value: object) -> Report:
             "event",
             "updated_at",
         },
-        frozenset({"evidence", "next_steps", "blockers", "handoff"}),
+        frozenset({"evidence", "summary", "details", "blockers", "handoff"}),
     )
     try:
         progress = Progress(_string(record["progress"]))
@@ -278,19 +298,38 @@ def parse_report(value: object) -> Report:
         raise InvalidRecordError("Progress inconsistent with lifecycle event")
     if event is Event.HANDOFF and handoff is None:
         raise InvalidRecordError("Handoff event requires an outcome")
+    summary = safe_text(_string(record.get("summary", "")))
+    evidence = _strings(record.get("evidence", ()))
+    blockers = _strings(record.get("blockers", ()))
+    details = "\n".join(
+        safe_text(line)
+        for line in _string(record.get("details", "")).split("\n")
+    )
+    if handoff is not None:
+        if not summary.strip():
+            raise InvalidRecordError("Handoff requires a meaningful summary")
+        if handoff is Handoff.COMPLETED and not any(
+            item.strip() for item in evidence
+        ):
+            raise InvalidRecordError("Completed handoff requires evidence")
+        if handoff is Handoff.BLOCKED and not any(
+            item.strip() for item in blockers
+        ):
+            raise InvalidRecordError("Blocked handoff requires blockers")
     return Report(
         run_id=_identifier(record["run_id"]),
         parent_id=_identifier(record["parent_id"]),
         task_id=_identifier(record["task_id"]),
-        assignment_id=_identifier(record["assignment_id"]),
+        assignment_id=_attempt_id(record["assignment_id"]),
         revision=_number(record["revision"]),
         sequence=_number(record["sequence"]),
         progress=progress,
         event=event,
         updated_at=_timestamp(record["updated_at"]),
-        evidence=_strings(record.get("evidence", ())),
-        next_steps=_strings(record.get("next_steps", ())),
-        blockers=_strings(record.get("blockers", ())),
+        evidence=evidence,
+        summary=summary,
+        details=details,
+        blockers=blockers,
         handoff=handoff,
     )
 
@@ -303,6 +342,17 @@ def manifest_data(manifest: Manifest) -> dict[str, object]:
 def report_data(report: Report) -> dict[str, object]:
     """Produce the JSON report representation."""
     return dataclasses.asdict(report)
+
+
+def report_digest(report: Report) -> str:
+    """Return the SHA-256 digest of the canonical normalized report."""
+    raw = json.dumps(
+        report_data(report),
+        ensure_ascii=True,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("ascii")
+    return hashlib.sha256(raw).hexdigest()
 
 
 def match_report(

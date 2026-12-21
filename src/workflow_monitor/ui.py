@@ -151,7 +151,11 @@ def _details(
             ),
             text.Text(),
             _section("Blockers", report.blockers if report else (), "yellow"),
-            _section("Next steps", report.next_steps if report else (), "cyan"),
+            _section(
+                "Details",
+                (report.details,) if report and report.details else (),
+                "cyan",
+            ),
             _section("Evidence", report.evidence if report else (), "cyan"),
         )
     )

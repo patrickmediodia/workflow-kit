@@ -92,35 +92,11 @@ class _RunState:
     """Reader state, including sequence high-water marks for assignments."""
 
     manifest: state.Manifest
-    directory: pathlib.Path
     available: bool = True
     reports: dict[str, state.Report] = dataclasses.field(default_factory=dict)
-    pending_reports: set[str] = dataclasses.field(default_factory=set)
     high_water: dict[str, state.Report] = dataclasses.field(
         default_factory=dict
     )
-
-    report_paths: dict[str, tuple[pathlib.Path, ...]] = dataclasses.field(
-        init=False
-    )
-
-    def __post_init__(self) -> None:
-        """Build paths for the initial manifest."""
-        self._refresh_paths()
-
-    def _refresh_paths(self) -> None:
-        # Cache only immutable paths for current assignments. Reconciliation
-        # must still retrieve fresh metadata for every file.
-        self.report_paths = {
-            key: (
-                self.directory / f"{key}.json",
-                self.directory / f"{storage.WATERMARK_PREFIX}{key}",
-                self.directory / f"{storage.WATERMARK_REQUIRED_PREFIX}{key}",
-            )
-            for key in (
-                task.assignment_id for _, task in self.manifest.iter_tasks()
-            )
-        }
 
     def replace_manifest(self, manifest: state.Manifest) -> None:
         """Keep sequence history only for surviving identical assignments."""
@@ -142,9 +118,7 @@ class _RunState:
             for key, value in self.high_water.items()
             if key in retained_ids
         }
-        self.pending_reports.intersection_update(retained_ids)
         self.manifest = manifest
-        self._refresh_paths()
 
     def update(
         self,
@@ -237,79 +211,38 @@ class Monitor:
         self._fingerprints[path] = fingerprint
         return changed
 
-    def _refresh_manifest(self, run_id: str, *, force: bool) -> bool:
-        path = self.root / run_id / state.MANIFEST_NAME
+    def _refresh_run(self, run_id: str, *, force: bool) -> None:
+        path = self.root / run_id / state.STATE_NAME
         if not self._changed(path, force=force):
-            return False
-        manifest = self._store.read_manifest(run_id)
+            return
+        current = self._store.read_run(run_id)
         previous = self._runs.get(run_id)
-        if manifest is None:
+        if current is None:
             if previous is not None:
                 previous.available = False
                 previous.reports.clear()
-            else:
-                self._remove_run(run_id)
-            return True
+            return
+        manifest = current.manifest
         if previous is None:
-            self._runs[run_id] = _RunState(manifest, path.parent)
-            return True
-        if manifest == previous.manifest:
-            restored = not previous.available
-            previous.available = True
-            return restored
-        try:
-            state.check_manifest_update(previous.manifest, manifest)
-        except state.InvalidRecordError:
-            previous.available = False
-            previous.reports.clear()
-            return True
-        previous_ids = {
-            task.assignment_id for _, task in previous.manifest.iter_tasks()
-        }
-        current_ids = {task.assignment_id for _, task in manifest.iter_tasks()}
-        for assignment_id in previous_ids - current_ids:
-            for report_path in previous.report_paths[assignment_id]:
-                self._fingerprints.pop(report_path, None)
-        previous.replace_manifest(manifest)
+            previous = self._runs[run_id] = _RunState(manifest)
+        elif manifest != previous.manifest:
+            try:
+                state.check_manifest_update(previous.manifest, manifest)
+            except state.InvalidRecordError:
+                previous.available = False
+                previous.reports.clear()
+                return
+            previous.replace_manifest(manifest)
         previous.available = True
-        return True
+        reports = {report.assignment_id: report for report in current.reports}
+        for parent, assignment in manifest.iter_tasks():
+            previous.update(
+                parent, assignment, reports.get(assignment.assignment_id)
+            )
 
     def _remove_run(self, run_id: str) -> None:
         self._runs.pop(run_id, None)
-        parent = self.root / run_id
-        for path in tuple(self._fingerprints):
-            if path.parent == parent or path == parent:
-                self._fingerprints.pop(path)
-
-    def _refresh_reports(
-        self,
-        run_id: str,
-        assignment_ids: set[str] | None = None,
-        *,
-        force: bool,
-    ) -> None:
-        run = self._runs.get(run_id)
-        if run is None or not run.available:
-            return
-        for parent, assignment in run.manifest.iter_tasks():
-            key = assignment.assignment_id
-            if assignment_ids is not None and key not in assignment_ids:
-                continue
-            changed = False
-            for path in run.report_paths[key]:
-                changed |= self._changed(path, force=False)
-            if force or changed or key in run.pending_reports:
-                try:
-                    report = self._store.read_report(run_id, key)
-                except storage.ReportBusyError:
-                    # Keep a previously validated view only while its files
-                    # appear unchanged. Retry even if no further event arrives.
-                    if changed:
-                        run.update(parent, assignment, None)
-                    run.pending_reports.add(key)
-                    continue
-                run.pending_reports.discard(key)
-                run.update(parent, assignment, report)
+        self._fingerprints.pop(self.root / run_id / state.STATE_NAME, None)
 
     def _publish(self, run_ids: Iterable[str]) -> Delta:
         changed_runs = []
@@ -351,60 +284,24 @@ class Monitor:
         for run_id in removed:
             self._remove_run(run_id)
         for run_id in run_ids:
-            directory_changed = self._changed(self.root / run_id, force=force)
-            manifest_changed = self._refresh_manifest(
-                run_id, force=force or directory_changed
-            )
-            self._refresh_reports(run_id, force=force or manifest_changed)
+            self._refresh_run(run_id, force=force)
         return self._publish(run_ids | removed)
 
     def apply_changes(self, paths: Iterable[pathlib.Path]) -> Delta:
-        """Process one coalesced burst, rereading only affected records."""
-        changed_manifests: set[str] = set()
-        changed_reports: dict[str, set[str]] = {}
+        """Process coalesced replacements, refreshing each affected run once."""
+        run_ids: set[str] = set()
         for path in paths:
             if not path.is_relative_to(self.root):
                 continue
             parts = path.relative_to(self.root).parts
-            if len(parts) == 0:
+            if not parts:
                 return self.scan(force=True)
-            if not state.valid_id(parts[0]):
-                continue
-            if (
-                len(parts) == 1
-                or len(parts) == 2
-                and parts[1] == state.MANIFEST_NAME
+            if state.valid_id(parts[0]) and (
+                len(parts) == 1 or parts[1:] == (state.STATE_NAME,)
             ):
-                changed_manifests.add(parts[0])
-            elif len(parts) == 2 and path.suffix == ".json":
-                changed_reports.setdefault(parts[0], set()).add(path.stem)
-            elif len(parts) == 2:
-                for prefix in (
-                    storage.WATERMARK_PREFIX,
-                    storage.WATERMARK_REQUIRED_PREFIX,
-                ):
-                    if path.name.startswith(prefix):
-                        changed_reports.setdefault(parts[0], set()).add(
-                            path.name.removeprefix(prefix)
-                        )
-        run_ids = changed_manifests | changed_reports.keys()
+                run_ids.add(parts[0])
         for run_id in run_ids:
-            if (
-                run_id in changed_manifests or run_id not in self._runs
-            ) and self._refresh_manifest(run_id, force=True):
-                self._refresh_reports(run_id, force=True)
-                continue
-            self._refresh_reports(
-                run_id, changed_reports.get(run_id, set()), force=True
-            )
-        return self._publish(run_ids)
-
-    def _retry_pending_reports(self) -> Delta:
-        run_ids = set()
-        for run_id, run in self._runs.items():
-            if run.available and run.pending_reports:
-                self._refresh_reports(run_id, run.pending_reports, force=False)
-                run_ids.add(run_id)
+            self._refresh_run(run_id, force=True)
         return self._publish(run_ids)
 
     def updates(
@@ -461,8 +358,3 @@ class Monitor:
                 yield self.apply_changes(
                     pathlib.Path(path) for _, path in changes
                 )
-            if any(
-                run.available and run.pending_reports
-                for run in self._runs.values()
-            ):
-                yield self._retry_pending_reports()
