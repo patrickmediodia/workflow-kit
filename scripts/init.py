@@ -12,6 +12,16 @@ import sys
 BASE_FILES = (
     ("AGENTS.md", "AGENTS.md"),
     ("LICENSE", "LICENSE.workflow-kit"),
+    ("docs/workflow.md", "docs/workflow.md"),
+    ("docs/workflow/approvals.md", "docs/workflow/approvals.md"),
+    ("docs/workflow/artifacts.md", "docs/workflow/artifacts.md"),
+    ("docs/workflow/delegation.md", "docs/workflow/delegation.md"),
+    ("docs/workflow/implementation.md", "docs/workflow/implementation.md"),
+    ("docs/workflow/planning.md", "docs/workflow/planning.md"),
+    ("docs/workflow/publication.md", "docs/workflow/publication.md"),
+    ("docs/workflow/review.md", "docs/workflow/review.md"),
+    ("docs/workflow/risk.md", "docs/workflow/risk.md"),
+    ("docs/workflow/verification.md", "docs/workflow/verification.md"),
 )
 WORKER_TEMPLATES = (
     "templates/dispatch.md",
