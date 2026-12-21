@@ -12,6 +12,7 @@ import pytest
 from workflow_monitor import handoff
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+SAMPLES = ROOT / "examples/handoffs"
 CONTEXT = handoff.HandoffContext(
     assignment_id="host-assignment",
     task_id="review-1",
@@ -183,9 +184,7 @@ def test_standalone_render_matches_library(tmp_path: pathlib.Path) -> None:
     script = tmp_path / "workflow_handoff.py"
     shutil.copyfile(source, script)
     reply = tmp_path / "result.json"
-    reply.write_text(
-        '{"status":"Completed","summary":"Checks passed.","evidence":["test"]}'
-    )
+    shutil.copyfile(SAMPLES / "completed.json", reply)
     command = [
         sys.executable,
         "-I",
@@ -226,7 +225,7 @@ def test_standalone_render_matches_library(tmp_path: pathlib.Path) -> None:
 def test_offline_direct_and_template_exchange(tmp_path: pathlib.Path) -> None:
     """Exercise both exchanges, restarts and evidence checks with no monitor."""
     completed = subprocess.run(
-        ["bash", str(ROOT / "examples/offline-exchange.sh")],
+        [sys.executable, str(ROOT / "examples/offline_exchange.py")],
         cwd=tmp_path,
         env={**os.environ, "TMPDIR": str(tmp_path)},
         capture_output=True,
@@ -240,6 +239,37 @@ def test_offline_direct_and_template_exchange(tmp_path: pathlib.Path) -> None:
     assert record["children"][0]["accepted"]
     assert not record["children"][1]["accepted"]
     assert record["human_approval"] == "pending"
-    for name in ("direct-reply", "template-reply", "blocked-reply"):
-        assert (demo / (name + ".json")).is_file()
+    for name, sample in (
+        ("direct-reply", "completed"),
+        ("direct-blocked", "blocked"),
+        ("direct-needs-decision", "needs-decision"),
+        ("template-reply", "review"),
+        ("blocked-reply", "blocked-review"),
+    ):
+        assert (demo / (name + ".json")).read_bytes() == (
+            SAMPLES / (sample + ".json")
+        ).read_bytes()
         assert (demo / (name + ".summary.md")).is_file()
+
+
+@pytest.mark.parametrize(
+    ("sample", "status", "verdict"),
+    (
+        ("completed", handoff.Status.COMPLETED, None),
+        ("blocked", handoff.Status.BLOCKED, None),
+        ("needs-decision", handoff.Status.NEEDS_DECISION, None),
+        ("review", handoff.Status.COMPLETED, handoff.Verdict.APPROVED),
+        ("blocked-review", handoff.Status.BLOCKED, handoff.Verdict.BLOCKED),
+    ),
+)
+def test_example_handoff(
+    sample: str, status: handoff.Status, verdict: handoff.Verdict | None
+) -> None:
+    """Validate every documented sample using its actual assignment criteria."""
+    result = handoff.parse_result(
+        (SAMPLES / (sample + ".json")).read_text(),
+        review=verdict is not None,
+        expected_criteria=("AC-1",) if verdict is not None else (),
+    )
+    assert result.status is status
+    assert result.verdict is verdict

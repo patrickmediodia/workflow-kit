@@ -23,9 +23,17 @@ BASE = {
     "scripts/workflow_handoff.py": "src/workflow_monitor/handoff.py",
 }
 TEMPLATES = {
-    "templates/dispatch.md": "templates/dispatch.md",
-    "templates/handoff.md": "templates/handoff.md",
-    "templates/review.md": "templates/review.md",
+    path: path
+    for path in (
+        "templates/dispatch.md",
+        "templates/handoff.md",
+        "templates/review.md",
+        "examples/handoffs/blocked-review.json",
+        "examples/handoffs/blocked.json",
+        "examples/handoffs/completed.json",
+        "examples/handoffs/needs-decision.json",
+        "examples/handoffs/review.json",
+    )
 }
 GITHUB = {
     ".github/ISSUE_TEMPLATE/task.md": ".github/ISSUE_TEMPLATE/task.md",
