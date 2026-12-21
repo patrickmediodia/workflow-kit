@@ -2,23 +2,25 @@
 
 Workflow Kit helps coding agents plan changes, verify results, coordinate
 reviews and hand work back to you for approval. Its reusable
-[AGENTS.md](AGENTS.md) and optional templates work with your existing project
-rules and agent host.
+[AGENTS.md](AGENTS.md), [workflow guide](docs/workflow.md) and optional
+templates work with your existing project rules and agent host.
 
 ## Setup
 
 [Follow the quick start](docs/SETUP.md#quick-start) to verify and adopt the
 files in a new or existing project, using Python 3.14.x or manual adoption.
-Both methods work offline after the kit is verified.
+Both methods work offline after the kit is verified. When updating a prior adoption,
+follow the [upgrade and rollback guide](docs/SETUP.md#upgrade-or-roll-back).
 
 ## Workflow
 
 The orchestrator dispatches fresh workers and checks the evidence at each
-gate. Follow the [planning and risk rules](AGENTS.md#plan) and
-[review and human approval rules](AGENTS.md#review-and-handoff). After initial
-approval, workers carry out in-scope changes, including issue and pull request
-publication and updates, until the final approval gate. Follow the same gates
-in the existing work record when GitHub is unavailable.
+gate. The [workflow index](docs/workflow.md) directs the orchestrator and each
+worker to the required procedures, including planning, risk, review and human
+approval. After initial approval, workers carry out in-scope changes,
+including issue and pull request publication and updates, until the final
+approval gate. Follow the same gates in the existing work record when GitHub
+is unavailable.
 
 ```mermaid
 flowchart LR
@@ -39,15 +41,15 @@ Try a small, reversible change using the
 [issue template](.github/ISSUE_TEMPLATE/task.md) or your existing work record.
 For example, issue #12 might use branch `12-document-cli-help`.
 
-- US-1 — As a CLI user, I want help to describe the supported output formats so
+- US-001 — As a CLI user, I want help to describe the supported output formats so
   I can select a valid format.
-- AC-1 — Help lists text and JSON as supported formats.
-- AC-2 — Help lists only formats the CLI accepts.
-- INV-1 — In every valid CLI configuration, the default output format is
+- AC-001 — Help lists text and JSON as supported formats.
+- AC-002 — Help lists only formats the CLI accepts.
+- INV-001 — In every valid CLI configuration, the default output format is
   supported.
 
-Ask the orchestrator to follow `AGENTS.md` and inspect the resulting diff
-and evidence using the [pull request template](.github/pull_request_template.md).
+Ask the orchestrator to follow `AGENTS.md` and the workflow guide. Inspect
+the resulting diff and evidence using the [pull request template](.github/pull_request_template.md).
 
 ## Optional live terminal monitor
 
@@ -72,13 +74,14 @@ root and run `uv run --locked --extra ui workflow-monitor`.
 
 Use `--once` for a JSON snapshot or `--headless` for a stream. See the
 [monitor guide](docs/monitor.md) for state-root configuration, the JSON reporting
-contract, the minimal reporting pilot, host proxies, recovery, rollback and benchmark
-reproduction. The shared guidance and templates can still be adopted
+contract, the minimal reporting pilot, host proxies, recovery, rollback
+and benchmark reproduction. The shared guidance and templates can still be adopted
 independently of the monitor package.
 
 ## Resources
 
-- [Workflow rules](AGENTS.md) and
+- [Project entry](AGENTS.md), [workflow index](docs/workflow.md) and
+  [ticket artifact IDs](docs/workflow.md#ticket-files), and
   [worker result schema](schemas/handoff.schema.json)
 - [Worker dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
   [review](templates/review.md) templates

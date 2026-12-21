@@ -8,6 +8,7 @@ description: Prepare or refresh a human-facing decision brief for a reviewed rev
 Use the agreed issue or existing work record, agreed plan, reviewed revision,
 implementation handoff, required checks and required review reports. Follow
 the project's `AGENTS.md`, risk, verification, review and approval rules.
+For Workflow Kit, use the required reading routes in `docs/workflow.md`.
 Identify the reviewed revision (commit SHA where applicable, including relevant
 uncommitted changes).
 
