@@ -276,8 +276,8 @@ image, superseded attempt or failed evidence check leaves acceptance pending.
 
 Follow the [minimal exchange and pilot walkthrough](../examples/monitor-pilot.md)
 using a fresh private directory and the matching checkout or archive. The
-reference host demonstrates the durable callback and normalization of actual
-minimal JSON replies, with an independent evidence inspection for the example
+reference host demonstrates the durable callback and derives a report and
+readable summary directly from each actual single JSON reply, with an independent evidence inspection for the example
 criterion. It can be driven by the orchestrator of any host. Use fresh worker
 sessions and record real observations. The viewer can remain closed throughout.
 

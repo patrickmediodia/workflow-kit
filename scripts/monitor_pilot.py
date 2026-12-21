@@ -18,6 +18,7 @@ import tempfile
 from typing import cast
 import uuid
 
+from workflow_monitor import handoff
 from workflow_monitor import host
 from workflow_monitor import state
 from workflow_monitor import storage
@@ -29,11 +30,7 @@ TASKS = {
     "write": ("create", "Create greeting", "Write greeting", "implementer"),
     "review": ("inspect", "Inspect greeting", "Review greeting", "reviewer"),
 }
-STATUS_PROGRESS = {
-    state.Handoff.COMPLETED: state.Progress.DONE,
-    state.Handoff.BLOCKED: state.Progress.BLOCKED,
-    state.Handoff.NEEDS_DECISION: state.Progress.BLOCKED,
-}
+CRITERION_ID = "AC-1"
 
 
 def _object(value: object) -> dict[str, object]:
@@ -169,6 +166,13 @@ def _bind(record: dict[str, object], args: argparse.Namespace) -> None:
             and host.parse_record(existing).binding.session_id == args.session
         ):
             raise ValueError("Session already bound to an assignment")
+    for retired in cast(list[object], record["retired"]):
+        existing = _object(retired)["reporting"]
+        if (
+            existing is not None
+            and host.parse_record(existing).binding.session_id == args.session
+        ):
+            raise ValueError("Session belongs to a retired attempt")
     if (
         args.task == "review"
         and not _attempt_data(record, "write")["evidence_verified"]
@@ -181,6 +185,11 @@ def _bind(record: dict[str, object], args: argparse.Namespace) -> None:
         args.task,
         _text(task["assignment_id"]),
         cast(int, task["revision"]),
+        role=_text(task["role"]),
+        owner=_text(task["role"]),
+        settings=_text(args.settings),
+        review=args.task == "review",
+        expected_criteria=(CRITERION_ID,) if args.task == "review" else (),
     )
     task["reporting"] = host.record_data(host.AttemptRecord(binding))
     task["settings"] = args.settings
@@ -204,24 +213,29 @@ def _save_attempt(
     return save
 
 
-def _observation(args: argparse.Namespace) -> host.Observation:
-    # Source is a retained actual reply, or a host-authored normalization of
-    # actual conversational/lifecycle evidence. Metadata comes separately.
-    message = _read(args.message)
-    allowed = {"summary", "status", "evidence", "blockers", "details"}
-    if message.keys() - allowed:
-        raise ValueError("Unexpected worker reply fields")
+def _observation(
+    args: argparse.Namespace,
+) -> host.Observation | host.HandoffObservation:
     event = state.Event(args.event)
-    status = (
-        state.Handoff(_text(message["status"])) if "status" in message else None
-    )
-    if (event is state.Event.HANDOFF) != (status is not None):
-        raise ValueError("Only a handoff carries an outcome")
-    progress = (
-        STATUS_PROGRESS[status]
-        if status is not None
-        else (state.Progress.RUNNING if event is state.Event.PROGRESS else None)
-    )
+    observed_at = datetime.datetime.fromisoformat(args.observed_at)
+    if event is state.Event.HANDOFF:
+        # Read the original JSON reply verbatim. The host validates its
+        # schema, derives the report and renders the readable summary.
+        with args.message.open("rb") as source:
+            raw = source.read(handoff.MAX_RESULT_BYTES + 1).decode("utf-8")
+        return host.HandoffObservation(
+            _text(args.session),
+            _text(args.event_id),
+            args.predecessor,
+            observed_at,
+            raw,
+        )
+    # Ordinary conversational and lifecycle messages may be normalized by
+    # the host. A terminal result must use the result parser above.
+    message = _read(args.message)
+    allowed = {"summary", "evidence", "blockers", "details"}
+    if message.keys() - allowed:
+        raise ValueError("Unexpected lifecycle message fields")
     details = message.get("details", "")
     if not isinstance(details, str):
         raise TypeError("Details must be text")
@@ -229,14 +243,13 @@ def _observation(args: argparse.Namespace) -> host.Observation:
         _text(args.session),
         _text(args.event_id),
         args.predecessor,
-        datetime.datetime.fromisoformat(args.observed_at),
+        observed_at,
         event,
         _text(message.get("summary")),
-        progress,
+        state.Progress.RUNNING if event is state.Event.PROGRESS else None,
         _references(message.get("evidence", [])),
         _references(message.get("blockers", [])),
         details,
-        status,
     )
 
 
@@ -286,16 +299,32 @@ def _retry(record: dict[str, object], task_id: str) -> None:
     )
 
 
-def _inspect(root: pathlib.Path, report: state.Report) -> bool:
-    if report.handoff is not state.Handoff.COMPLETED:
-        return False
-    if "project/greeting.txt" not in report.evidence:
-        return False
-    if report.task_id == "review" and not (
-        "AC-1" in report.details and "Verdict: approved" in report.details
+def _inspect(
+    root: pathlib.Path, report: state.Report, attempt: host.AttemptRecord
+) -> bool:
+    if (
+        report.handoff is not state.Handoff.COMPLETED
+        or attempt.saved is None
+        or attempt.saved.raw_handoff is None
     ):
         return False
-    return (root / "project" / "greeting.txt").read_bytes() == b"hello\n"
+    binding = attempt.binding
+    result = handoff.parse_result(
+        attempt.saved.raw_handoff,
+        review=binding.review,
+        expected_criteria=binding.expected_criteria,
+    )
+    if binding.review:
+        if result.verdict is not handoff.Verdict.APPROVED or not any(
+            row.id == CRITERION_ID
+            and row.result is handoff.CriterionResult.PASS
+            for row in result.criterion_evidence
+        ):
+            return False
+    elif "project/greeting.txt" not in result.evidence:
+        return False
+    path = root / "project" / "greeting.txt"
+    return path.is_file() and path.read_bytes() == b"hello\n"
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -368,12 +397,18 @@ def main() -> None:
             elif args.command == "reconcile":
                 attempt = host.reconcile(store, attempt, save_record=save)
             else:
+                fields = _attempt_data(record, args.task)
+                # A failed reinspection must invalidate a previous success.
+                fields["evidence_verified"] = False
+                _durable_save(record_path, record)
                 host.verify_saved_handoff(
                     store,
                     attempt,
-                    inspect_evidence=lambda report: _inspect(root, report),
+                    inspect_evidence=lambda report: _inspect(
+                        root, report, attempt
+                    ),
                 )
-                _attempt_data(record, args.task)["evidence_verified"] = True
+                fields["evidence_verified"] = True
                 _durable_save(record_path, record)
             print(json.dumps(host.record_data(attempt), indent=2))
 

@@ -1,0 +1,215 @@
+"""Exercise the pilot CLI with script-generated worker-result fixtures."""
+
+import concurrent.futures
+import json
+import pathlib
+import subprocess
+import sys
+import threading
+
+from workflow_monitor import host
+from workflow_monitor import state
+from workflow_monitor import storage
+from workflow_monitor import writer
+
+_SCRIPT = (
+    pathlib.Path(__file__).resolve().parents[2] / "scripts/monitor_pilot.py"
+)
+_TIME = "2026-12-21T12:00:00+00:00"
+
+
+def _call(root: pathlib.Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(_SCRIPT), str(root), *args],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+
+
+def _ok(root: pathlib.Path, *args: str) -> str:
+    result = _call(root, *args)
+    assert result.returncode == 0, result.stderr
+    return result.stdout
+
+
+def _event(
+    root: pathlib.Path,
+    task: str,
+    session: str,
+    identity: str,
+    predecessor: str,
+    reply: pathlib.Path,
+    *extra: str,
+) -> subprocess.CompletedProcess[str]:
+    return _call(
+        root,
+        "event",
+        task,
+        session,
+        "handoff",
+        identity,
+        _TIME,
+        str(reply),
+        "--predecessor",
+        predecessor,
+        *extra,
+    )
+
+
+def _attempt(root: pathlib.Path, task: str) -> host.AttemptRecord:
+    record = json.loads((root / "work-record.json").read_text())
+    return host.parse_record(record["tasks"][task]["reporting"])
+
+
+def _start(root: pathlib.Path, task: str, session: str) -> None:
+    message = root / f"{task}-start.json"
+    message.write_text('{"summary":"Worker started"}')
+    _ok(root, "bind", task, session, "--settings", "Unverified")
+    _ok(
+        root,
+        "event",
+        task,
+        session,
+        "start",
+        f"{task}-start",
+        _TIME,
+        str(message),
+    )
+
+
+def test_pilot_uses_original_json_and_structured_review(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Reload raw handoffs after uncertain saves and inspect review facts."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    ready, stop = threading.Event(), threading.Event()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+        server = executor.submit(
+            writer.serve, store, stop=stop, ready=ready.set
+        )
+        try:
+            assert ready.wait(5)
+            _exercise_pilot(root, store)
+        finally:
+            stop.set()
+            server.result(timeout=10)
+
+
+def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
+    _ok(root, "publish-manifest")
+    _start(root, "write", "writer-session")
+    (root / "project/greeting.txt").write_bytes(b"hello\n")
+    reply = root / "write-reply.json"
+    raw = (
+        '{\n "status":"Completed", "summary":"Wrote hello",\n'
+        ' "evidence":["project/greeting.txt"],\n'
+        ' "next_steps":"Independent review"\n}\n'
+    )
+    reply.write_text(raw)
+    before = _attempt(root, "write")
+    assert (
+        _event(
+            root, "write", "wrong-session", "write-result", "write-start", reply
+        ).returncode
+        != 0
+    )
+    malformed = root / "invalid-reply.json"
+    malformed.write_text(raw + raw)
+    assert (
+        _event(
+            root,
+            "write",
+            "writer-session",
+            "write-result",
+            "write-start",
+            malformed,
+        ).returncode
+        != 0
+    )
+    assert _attempt(root, "write") == before
+    interrupted = _event(
+        root,
+        "write",
+        "writer-session",
+        "write-result",
+        "write-start",
+        reply,
+        "--lose-confirmation",
+    )
+    assert interrupted.returncode != 0
+    pending = _attempt(root, "write").pending
+    assert pending is not None and pending.raw_handoff == raw
+    assert pending.readable_summary is not None
+    assert "Independent review" in pending.readable_summary
+    _ok(root, "reconcile", "write")
+    assert _attempt(root, "write").saved == pending
+    assert _attempt(root, "write").pending is None
+    _ok(root, "inspect", "write")
+    _start(root, "review", "reviewer-session")
+    review = root / "review-reply.json"
+    review.write_text(
+        '{"status":"Completed","summary":"Reviewed",'
+        '"evidence":["project/greeting.txt"]}'
+    )
+    assert (
+        _event(
+            root,
+            "review",
+            "reviewer-session",
+            "review-result",
+            "review-start",
+            review,
+        ).returncode
+        != 0
+    )
+    raw = (
+        '{"status":"Completed","summary":"Inspected bytes",'
+        '"verdict":"approved","criterion_evidence":[{"id":"AC-1",'
+        '"result":"pass","evidence":"project/greeting.txt equals '
+        'hello followed by LF"}]}\n'
+    )
+    review.write_text(raw)
+    result = _event(
+        root,
+        "review",
+        "reviewer-session",
+        "review-result",
+        "review-start",
+        review,
+    )
+    assert result.returncode == 0, result.stderr
+    saved = _attempt(root, "review").saved
+    assert saved is not None
+    assert saved.raw_handoff == raw
+    assert saved.readable_summary is not None
+    assert "Verdict: approved" in saved.readable_summary
+    assert "AC-1 (pass)" in saved.readable_summary
+    assert saved.report.handoff is state.Handoff.COMPLETED
+    run = store.read_run(saved.report.run_id)
+    assert run is not None and saved.report in run.reports
+    _ok(root, "inspect", "review")
+    (root / "project/greeting.txt").unlink()
+    assert _call(root, "inspect", "review").returncode != 0
+    record = json.loads((root / "work-record.json").read_text())
+    assert record["tasks"]["review"]["evidence_verified"] is False
+    assert record["human_approval"] == "pending"
+    _ok(root, "retry", "review")
+    assert _call(root, "bind", "review", "reviewer-session").returncode != 0
+    (root / "project/greeting.txt").write_bytes(b"hello\n")
+    _start(root, "review", "reviewer-retry")
+    assert (
+        _event(
+            root,
+            "review",
+            "reviewer-session",
+            "review-result",
+            "review-start",
+            review,
+        ).returncode
+        != 0
+    )
