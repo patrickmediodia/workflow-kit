@@ -85,6 +85,11 @@ scripts/ci/pylint_imports.py
 scripts/init.py
 scripts/package.py
 scripts/verify_release.py
+skills/review-artifact/SKILL.md
+skills/review-artifact/agents/openai.yaml
+skills/review-artifact/assets/review.md
+skills/review-overview/SKILL.md
+skills/review-overview/agents/openai.yaml
 skills/verify-acceptance/SKILL.md
 skills/verify-acceptance/agents/openai.yaml
 templates/dispatch.md
@@ -143,10 +148,10 @@ desired.
 ## Review adoption
 
 Review your coding agent's use of AGENTS.md and delegation. Optionally
-configure [Codex roles](../adapters/codex/README.md) or the
-[verification skill](#optional-acceptance-verification-skill) using files
-from the same verified archive. Preserve existing role names, skills and
-settings.
+configure [Codex roles](../adapters/codex/README.md), the
+[verification skill](#optional-acceptance-verification-skill) or the
+[review skills](#optional-review-skills) using files from the same verified
+archive. Preserve existing role names, skills and settings.
 
 Inspect `git status --short`, `git diff` (for Git projects) and each new file.
 Record the revision, selected files, adaptations, conflicts and outstanding
@@ -169,3 +174,39 @@ supported. Custom roles are optional.
 To remove the skill, remove its reviewed additions and restore any prior
 files or settings changed for it. The
 [workflow rules](../AGENTS.md) apply with or without the skill.
+
+## Optional review skills
+
+Choose either or both skills and manually copy their entire directories from
+the same verified archive into your project's skill directory. For Codex,
+use the following source and destination paths.
+
+| Source | Project destination |
+| --- | --- |
+| [skills/review-overview](../skills/review-overview/) | `.agents/skills/review-overview/` |
+| [skills/review-artifact](../skills/review-artifact/) | `.agents/skills/review-artifact/` |
+
+Include each skill's `agents/openai.yaml` for Codex and the bundled
+[review brief template](../skills/review-artifact/assets/review.md) for
+`review-artifact`. Inspect paths and merge existing files and settings by
+hand, preserving local rules and other skills. For other hosts, use their
+documented skill location and invocation method.
+
+- Explicitly request `$review-overview` with the agreed issue or existing
+  work record, plan, assigned review scope, change and current evidence.
+  It returns a short introduction for the reviewer and preserves independent
+  review confidentiality.
+- Explicitly request `$review-artifact` with the agreed issue or existing
+  work record, plan, reviewed revision, implementation handoff, check
+  results and required review reports, plus synthesis where required. It
+  returns a human-facing decision brief. Supply any existing brief with
+  its previous human decisions when requesting a refresh.
+
+Both skills can be used without custom roles. Implicit selection is disabled
+where supported. Init's normal file selection does not install these skills.
+The [workflow rules](../AGENTS.md) and local approval and publication gates
+apply with or without them.
+
+To remove either skill, remove only its reviewed additions and restore
+any prior files or settings changed for it. Preserve existing project
+guidance, skills and any recorded human decisions.
