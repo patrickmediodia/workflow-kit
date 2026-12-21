@@ -1,0 +1,5 @@
+{
+  "status": "Completed",
+  "summary": "Created greeting.sh. Running bash greeting.sh exits with status 0 and prints hello followed by a newline.",
+  "evidence": ["greeting.sh", "writer-output.txt"]
+}

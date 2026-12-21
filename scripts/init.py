@@ -18,6 +18,11 @@ WORKER_TEMPLATES = (
     "templates/dispatch.md",
     "templates/handoff.md",
     "templates/review.md",
+    "examples/handoffs/blocked-review.json",
+    "examples/handoffs/blocked.json",
+    "examples/handoffs/completed.json",
+    "examples/handoffs/needs-decision.json",
+    "examples/handoffs/review.json",
 )
 GITHUB_TEMPLATES = (
     ".github/ISSUE_TEMPLATE/task.md",
