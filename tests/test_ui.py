@@ -706,14 +706,35 @@ def test_task_group_cycle_and_run_specific_collapse(
             assert "Status" in str(app.task_table.border_title)
             assert _task_labels(app) == [
                 "▾ (1) blocked",
-                "task-d",
+                "  task-d",
                 "▾ (1) running",
-                "task-c",
+                "  task-c",
                 "▾ (2) planned",
-                "task-b",
-                "task-e",
+                "  task-b",
+                "  task-e",
                 "▸ (1) done",
             ]
+            widths = tuple(
+                column.width for column in app.task_table.ordered_columns
+            )
+            lines = _rendered_lines(app.task_table)
+            header_column = next(
+                line.index("▾ (1) blocked")
+                for line in lines
+                if "▾ (1) blocked" in line
+            )
+            assert (
+                next(line.index("task-d") for line in lines if "task-d" in line)
+                == header_column + 2
+            )
+            assert (
+                next(
+                    line.index("▸ (1) done")
+                    for line in lines
+                    if "▸ (1) done" in line
+                )
+                == header_column
+            )
             assert app.run_table.get_row("one")[5].plain == "5"
             assert "Task: task-d" in _detail_text(app)
             await pilot.press("enter", "down", "down", "down", "enter")
@@ -728,6 +749,18 @@ def test_task_group_cycle_and_run_specific_collapse(
             await pilot.press("g")
             assert "Workflow" in str(app.task_table.border_title)
             assert _task_labels(app) == [task.task_id for task in tasks]
+            assert (
+                tuple(column.width for column in app.task_table.ordered_columns)
+                == widths
+            )
+            assert (
+                next(
+                    line.index("task-d")
+                    for line in _rendered_lines(app.task_table)
+                    if "task-d" in line
+                )
+                == header_column
+            )
             assert "Task: task-a" in _detail_text(app)
             await pilot.press("down", "down")
             assert "Task: task-c" in _detail_text(app)
@@ -735,18 +768,25 @@ def test_task_group_cycle_and_run_specific_collapse(
             assert "Status" in str(app.task_table.border_title)
             assert _task_labels(app) == [
                 "▾ (1) blocked",
-                "task-d",
+                "  task-d",
                 "▾ (1) running",
-                "task-c",
+                "  task-c",
                 "▸ (2) planned",
                 "▸ (1) done",
             ]
             assert "Task: task-c" in _detail_text(app)
+            assert app.task_table.cursor_row == app.task_table.get_row_index(
+                "task-c"
+            )
+            assert (
+                tuple(column.width for column in app.task_table.ordered_columns)
+                == widths
+            )
 
             await pilot.press("shift+tab", "down")
             assert _task_labels(app) == [
                 "▾ (5) planned",
-                *(task.task_id for task in tasks),
+                *(f"  {task.task_id}" for task in tasks),
             ]
             await pilot.press("up")
             assert "▸ (2) planned" in _task_labels(app)
@@ -795,8 +835,8 @@ def test_group_live_updates_reveal_selection_and_update_hidden_counts(
             assert _task_labels(app) == [
                 "▸ (1) running",
                 "▾ (2) planned",
-                "first",
-                "second",
+                "  first",
+                "  second",
             ]
             assert "Status: running" in _detail_text(app)
             await pilot.press("down", "down")
@@ -813,10 +853,10 @@ def test_group_live_updates_reveal_selection_and_update_hidden_counts(
                 await pilot.pause(0.1)
             assert _task_labels(app) == [
                 "▾ (2) running",
-                "first",
-                "third",
+                "  first",
+                "  third",
                 "▾ (1) planned",
-                "second",
+                "  second",
             ]
             assert "Task: first" in _detail_text(app)
             assert app.task_table.cursor_row == 1
@@ -840,8 +880,8 @@ def test_group_live_updates_reveal_selection_and_update_hidden_counts(
                 await pilot.pause(0.1)
             assert _task_labels(app) == [
                 "▾ (2) running",
-                "first",
-                "third",
+                "  first",
+                "  third",
                 "▸ (1) done",
             ]
             assert "Task: first" in _detail_text(app)
@@ -1093,7 +1133,11 @@ def test_owner_retry_and_removal_recover_selection(
                 if "Attempt: retry" in _detail_text(app):
                     break
                 await pilot.pause(0.1)
-            assert _task_labels(app) == ["▾ (2) planned", "first", "second"]
+            assert _task_labels(app) == [
+                "▾ (2) planned",
+                "  first",
+                "  second",
+            ]
             assert "Task: first" in _detail_text(app)
             assert "Attempt: retry" in _detail_text(app)
             assert app.task_table.get_row("first")[2].plain == owner
@@ -1115,7 +1159,7 @@ def test_owner_retry_and_removal_recover_selection(
                 )
             )
             await pilot.pause(0.1)
-            assert _task_labels(app) == ["▾ (1) planned", "second"]
+            assert _task_labels(app) == ["▾ (1) planned", "  second"]
             assert app.task_table.cursor_row == 1
             assert "Task: second" in _detail_text(app)
             assert "Attempt: a2" in _detail_text(app)
@@ -1169,8 +1213,8 @@ def test_all_done_run_and_literal_owners(tmp_path: pathlib.Path) -> None:
             await pilot.press("down", "g")
             assert _task_labels(app) == [
                 "▾ (2) done",
-                "missing",
-                "assigned",
+                "  missing",
+                "  assigned",
             ]
             assert "Owner: (no owner)" in _detail_text(app)
             assert app.task_table.get_row("assigned")[2].plain == "(no owner)"
@@ -1223,7 +1267,7 @@ def test_large_collapse_preserves_surviving_cells(
             assert app.task_table.scroll_offset.x == pan_x
             assert _task_labels(app) == [
                 "▾ (1) running",
-                "other",
+                "  other",
                 "▸ (40) planned",
             ]
             assert app.task_table.get_cell("other", "Task") is untouched

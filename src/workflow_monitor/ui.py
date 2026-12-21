@@ -192,12 +192,14 @@ def _run_cells(run: monitor.RunSnapshot) -> tuple[text.Text, ...]:
     )
 
 
-def _task_cells(task: monitor.TaskSnapshot) -> tuple[text.Text, ...]:
+def _task_cells(
+    task: monitor.TaskSnapshot, *, grouped: bool
+) -> tuple[text.Text, ...]:
     handoff = task.report.handoff if task.report else None
     return tuple(
         text.Text(str(value), overflow="ellipsis")
         for value in (
-            task.task_id,
+            f"  {task.task_id}" if grouped else task.task_id,
             RUNNING_LABEL
             if task.progress == state.Progress.RUNNING
             else task.progress.value,
@@ -898,7 +900,9 @@ class MonitorApp(app.App[None]):
     def _row_cells(self, key: str) -> tuple[text.Text, ...]:
         if key in self._groups:
             return self._groups[key].cells()
-        return _task_cells(self._tasks[key])
+        return _task_cells(
+            self._tasks[key], grouped=self._grouping == _Grouping.STATUS
+        )
 
     def _render_tasks(
         self, rows: tuple[str, ...], *, changed: set[str]
@@ -982,7 +986,7 @@ class MonitorApp(app.App[None]):
         modes = tuple(_Grouping)
         self._grouping = modes[(modes.index(self._grouping) + 1) % len(modes)]
         self.task_table.border_title = f"Tasks · {self._grouping}"
-        self._project_tasks(changed=set())
+        self._project_tasks(changed=set(self._tasks))
 
     def _refresh_details(self) -> None:
         if not self.is_running:

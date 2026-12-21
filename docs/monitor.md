@@ -422,3 +422,7 @@ For a quick smoke run, use `--tasks 100 --trials 1 --idle-seconds 1`.
 A shortened trial cannot establish the proposed budgets. Inspect and record
 any unmet budget, failed state comparison or unverified measurement before
 claiming performance.
+
+## Roadmap
+
+- [ ] View a task’s evidence directly in the workflow monitor.
