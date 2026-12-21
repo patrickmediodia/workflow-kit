@@ -7,6 +7,7 @@ import pathlib
 import threading
 from typing import ClassVar, cast
 
+from rich import cells
 from rich import text
 from textual import app
 from textual import containers
@@ -30,6 +31,8 @@ DETAIL_FRAME_WIDTH = 5  # Borders, padding and a scrollbar.
 CELL_PADDING_WIDTH = 2
 HANDOFF_COLUMN_WIDTH = 14
 PROGRESS_COLUMN_WIDTH = 10
+MIN_FIELD_VALUE_WIDTH = 10
+BULK_REMOVAL_THRESHOLD = 32
 RUNNING_LABEL = "⚙️ running"
 RUN_COLUMNS = ("Run", "Planned", "Running", "Blocked", "Done", "Total")
 TASK_COLUMNS = ("Task", "Progress", "Owner", "Handoff")
@@ -65,11 +68,19 @@ def _age(timestamp: str) -> str:
 
 
 def _field(
-    label: str, value: str, *, label_width: int, style: str = ""
+    label: str, value: str, *, label_width: int, width: int, style: str = ""
 ) -> text.Text:
-    return text.Text.assemble(
-        (f"{label:>{label_width}}: ", "dim"), (value, style)
-    )
+    indent = label_width + 2
+    value_width = width - indent
+    if value_width < MIN_FIELD_VALUE_WIDTH:
+        return text.Text.assemble((f"{label}:\n", "dim"), (value, style))
+    field = text.Text.assemble((f"{label:>{label_width}}: ", "dim"))
+    lines = cells.chop_cells(value, width=value_width) or [value]
+    field.append(lines[0], style=style)
+    for line in lines[1:]:
+        field.append("\n" + " " * indent)
+        field.append(line, style=style)
+    return field
 
 
 def _section(label: str, items: tuple[str, ...], color: str) -> text.Text:
@@ -118,14 +129,17 @@ def _details(
         ("Review", "unknown", "dim"),
         ("Human approval", "unknown", "dim"),
     )
-    # Keep values aligned, leaving narrow panes room for Rich to wrap.
-    label_width = max(
-        0, min(width - 2, max(len(label) for label, _, _ in fields))
-    )
+    label_width = max(len(label) for label, _, _ in fields)
     return text.Text("\n").join(
         (
             *(
-                _field(label, value, style=style, label_width=label_width)
+                _field(
+                    label,
+                    value,
+                    style=style,
+                    label_width=label_width,
+                    width=width,
+                )
                 for label, value, style in fields
             ),
             text.Text(),
@@ -237,14 +251,15 @@ def _group_tasks(
             continue
         # Colons cannot occur in validated task IDs.
         key = f"group:{grouping}:{value}"
-        groups[key] = _TaskGroup(
-            value or "(no owner)", tuple(members[value]), key in collapsed
-        )
+        label = value
+        if grouping == _Grouping.OWNER:
+            label = f'"{value}"' if value else "(no owner)"
+        groups[key] = _TaskGroup(label, tuple(members[value]), key in collapsed)
     return groups
 
 
 def _group_details(
-    run_id: str, grouping: _Grouping, group: _TaskGroup
+    run_id: str, grouping: _Grouping, group: _TaskGroup, *, width: int
 ) -> text.Text:
     fields = (
         (grouping.value, group.label),
@@ -256,7 +271,7 @@ def _group_details(
         (
             text.Text("Group details", style="bold"),
             *(
-                _field(label, value, label_width=label_width)
+                _field(label, value, label_width=label_width, width=width)
                 for label, value in fields
             ),
             text.Text("Collapsed" if group.collapsed else "Expanded"),
@@ -585,15 +600,33 @@ class MonitorApp(app.App[None]):
         table = self.task_table
         existing = set(self._visible_rows)
         current = set(rows)
+        pan_x = table.scroll_offset.x
         with table.prevent(widgets.DataTable.RowHighlighted):
-            if existing and existing.isdisjoint(current):
+            departing = existing - current
+            retained: dict[str, list[text.Text]] = {}
+            # Removing a row rebuilds Textual's index. Clear once for a
+            # large collapse and keep unchanged cells for the surviving rows.
+            bulk_removal = bool(existing & current) and len(departing) > max(
+                BULK_REMOVAL_THRESHOLD, len(current)
+            )
+            if existing and (existing.isdisjoint(current) or bulk_removal):
+                retained = {
+                    key: table.get_row(key)
+                    for key in (existing & current) - changed
+                }
                 table.clear()
                 existing.clear()
-            for key in existing - current:
+                departing.clear()
+            for key in departing:
                 table.remove_row(key)
             for key in rows:
                 if key not in existing:
-                    table.add_row(*self._row_cells(key), key=key)
+                    row_cells = (
+                        retained[key]
+                        if key in retained
+                        else self._row_cells(key)
+                    )
+                    table.add_row(*row_cells, key=key)
                 elif key in changed:
                     for column, cell in zip(
                         TASK_COLUMNS, self._row_cells(key), strict=True
@@ -620,6 +653,10 @@ class MonitorApp(app.App[None]):
                 row = table.get_row_index(self._selected_row)
                 if table.cursor_row != row:
                     table.move_cursor(row=row)
+            if bulk_removal:
+                table.call_after_refresh(
+                    table.scroll_to, x=pan_x, animate=False
+                )
         self._refresh_details()
 
     def _select_run(self, run_id: str | None) -> None:
@@ -669,7 +706,10 @@ class MonitorApp(app.App[None]):
                 )
             elif group is not None:
                 detail = _group_details(
-                    self._selected_run, self._grouping, group
+                    self._selected_run,
+                    self._grouping,
+                    group,
+                    width=self._detail_width,
                 )
         self.query_one("#details", widgets.Static).update(detail)
         # Live updates to the same assignment preserve the reader's scroll.

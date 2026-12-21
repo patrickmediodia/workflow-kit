@@ -6,8 +6,11 @@ import datetime
 import pathlib
 
 import pytest
+from rich import cells
 from rich import text
 from textual import containers
+from textual import geometry
+from textual import widget
 from textual import widgets
 from textual.widgets import data_table
 
@@ -23,6 +26,15 @@ def _detail_text(app: ui.MonitorApp) -> str:
         return content
     assert isinstance(content, text.Text)
     return content.plain
+
+
+def _rendered_lines(target: widget.Widget) -> list[str]:
+    return [
+        strip.text.rstrip()
+        for strip in target.render_lines(
+            geometry.Region(0, 0, target.size.width, target.size.height)
+        )
+    ]
 
 
 def test_empty_state_navigation(tmp_path: pathlib.Path) -> None:
@@ -165,7 +177,7 @@ def test_navigation_and_live_updates(tmp_path: pathlib.Path) -> None:
             assert app.task_table.get_row("third")[3].plain == "Completed"
             detail = _detail_text(app)
             assert "ago" in detail
-            assert report.updated_at in detail
+            assert report.updated_at in detail.replace("\n" + " " * 16, "")
             assert "Evidence\n  • checks passed [bold]" in detail
             assert "Next steps\n  • Review independently" in detail
             assert "Blockers\n  • Waiting for approval" in detail
@@ -681,12 +693,12 @@ def test_task_group_cycle_and_run_specific_collapse(
                 await pilot.pause(0.1)
             assert "Owner" in str(app.task_table.border_title)
             assert _task_labels(app) == [
-                "▾ (2) Alice",
+                '▾ (2) "Alice"',
                 "task-a",
                 "task-c",
-                "▾ (1) Bob",
+                '▾ (1) "Bob"',
                 "task-b",
-                "▾ (1) Unknown",
+                '▾ (1) "Unknown"',
                 "task-d",
                 "▾ (1) (no owner)",
                 "task-e",
@@ -694,9 +706,9 @@ def test_task_group_cycle_and_run_specific_collapse(
             assert app.run_table.get_row("one")[5].plain == "5"
             assert "Task: task-a" in _detail_text(app)
             await pilot.press("enter", "up", "enter")
-            assert _task_labels(app)[0] == "▸ (2) Alice"
+            assert _task_labels(app)[0] == '▸ (2) "Alice"'
             assert app.task_table.cursor_row == 0
-            assert "Owner: Alice" in _detail_text(app)
+            assert 'Owner: "Alice"' in _detail_text(app)
             assert "Total: 2" in _detail_text(app)
             assert "Task: " not in _detail_text(app)
             assert app.focused is app.task_table
@@ -724,13 +736,13 @@ def test_task_group_cycle_and_run_specific_collapse(
             assert "▸ (2) planned" in _task_labels(app)
             assert "Status: planned" in _detail_text(app)
             await pilot.press("g")
-            assert "▸ (2) Alice" in _task_labels(app)
+            assert '▸ (2) "Alice"' in _task_labels(app)
             assert "Task: task-b" in _detail_text(app)
 
             await pilot.press("shift+tab", "down")
-            assert "▾ (2) Alice" in _task_labels(app)
+            assert '▾ (2) "Alice"' in _task_labels(app)
             await pilot.press("up")
-            assert "▸ (2) Alice" in _task_labels(app)
+            assert '▸ (2) "Alice"' in _task_labels(app)
             await pilot.press("g", "g")
             # The status choice was remembered. Entering the mode with
             # a planned task selected reveals that task by design.
@@ -831,7 +843,9 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
     """Keep aligned literal details, wrapping and totals across retries."""
     store = storage.StateStore(tmp_path)
     task_id = "task-" + "x" * 59
-    assignment = state.Assignment(task_id, "a1", 1, "[bold]Alice | Bob")
+    attempt_id = "attempt-" + "y" * 56
+    owner = "[bold]Alice | Bob界" + "語" * 18
+    assignment = state.Assignment(task_id, attempt_id, 1, owner)
     manifest = state.Manifest(
         "run", 1, (assignment, state.Assignment("second", "a2", 1, "Bob"))
     )
@@ -840,7 +854,7 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
     report = state.Report(
         run_id="run",
         task_id=task_id,
-        assignment_id="a1",
+        assignment_id=attempt_id,
         revision=1,
         sequence=1,
         progress=state.Progress.RUNNING,
@@ -882,10 +896,14 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
             for width in (160, 118, 117, 42):
                 await pilot.resize_terminal(width, 40)
                 await pilot.pause(0.1)
-                content = app.query_one("#details", widgets.Static).content
+                details = app.query_one("#details", widgets.Static)
+                content = details.content
                 assert isinstance(content, text.Text)
-                metadata = content.plain.splitlines()[:11]
-                assert [line.split(":", 1)[0].strip() for line in metadata] == [
+                # Inspect the actual rendered widget: Rich may wrap a Text's
+                # plain lines differently once the terminal width is applied.
+                lines = _rendered_lines(details)
+                metadata = lines[: lines.index("Blockers  None reported")]
+                labels = [
                     "Task",
                     "Progress",
                     "Run",
@@ -898,14 +916,28 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
                     "Review",
                     "Human approval",
                 ]
-                assert len({line.index(":") for line in metadata}) == 1
-                assert "Task: " + task_id in metadata[0]
-                assert "Progress: ⚙️ running" in metadata[1]
-                assert "Owner: [bold]Alice | Bob" in metadata[4]
-                assert "Handoff: Unknown" in metadata[7]
-                assert "Acceptance: unknown" in metadata[8]
-                assert "Review: unknown" in metadata[9]
-                assert "Human approval: unknown" in metadata[10]
+                fields = {}
+                for line in metadata:
+                    if not line:
+                        continue
+                    if line[:16].endswith(": "):
+                        label = line[:14].strip()
+                        fields[label] = line[16:]
+                    else:
+                        assert line.startswith(" " * 16)
+                        fields[label] += line[16:]
+                    assert cells.cell_len(line) <= details.size.width
+                assert list(fields) == labels
+                assert fields["Task"] == task_id
+                assert fields["Run"] == "run"
+                assert fields["Latest event"] == "start"
+                assert fields["Progress"] == "⚙️ running"
+                assert fields["Attempt"] == attempt_id
+                assert fields["Owner"] == owner
+                assert fields["Handoff"] == "Unknown"
+                assert fields["Acceptance"] == "unknown"
+                assert fields["Review"] == "unknown"
+                assert fields["Human approval"] == "unknown"
                 assert "│" not in content.plain
                 assert report.evidence[0] in content.plain
                 assert report.next_steps[0] in content.plain
@@ -913,6 +945,21 @@ def test_vertical_fields_and_run_total(tmp_path: pathlib.Path) -> None:
                 await pilot.pause(0.3)
                 assert "finalmarker" in app.export_screenshot()
                 assert pane.max_scroll_x == 0
+
+            await pilot.resize_terminal(24, 40)
+            await pilot.pause(0.1)
+            lines = _rendered_lines(app.query_one("#details", widgets.Static))
+            assert lines[0] == "Task:"
+            progress_index = lines.index("Progress:")
+            assert "".join(lines[1:progress_index]) == task_id
+            assert lines[progress_index + 1] == "⚙️ running"
+            await pilot.press("end")
+            await pilot.pause(0.3)
+            assert "finalmarker" in app.export_screenshot()
+            assert pane.max_scroll_x == 0
+            await pilot.resize_terminal(42, 40)
+            await pilot.press("end")
+            await pilot.pause(0.3)
 
             previous_offset = pane.scroll_offset.y
             store.write_report(
@@ -989,8 +1036,8 @@ def test_owner_retry_and_removal_recover_selection(
                     break
                 await pilot.pause(0.1)
             await pilot.press("enter", "down", "enter")
-            assert _task_labels(app)[2] == f"▸ (1) {owner}"
-            assert owner in _detail_text(app)
+            assert _task_labels(app)[2] == f'▸ (1) "{owner}"'
+            assert owner in _detail_text(app).replace("\n" + " " * 7, "")
             assert "(1)" in app.export_screenshot()
             await pilot.press("up")
             assert "Task: first" in _detail_text(app)
@@ -1003,10 +1050,10 @@ def test_owner_retry_and_removal_recover_selection(
                 )
             )
             for _ in range(30):
-                if _task_labels(app) == [f"▾ (2) {owner}", "first", "second"]:
+                if _task_labels(app) == [f'▾ (2) "{owner}"', "first", "second"]:
                     break
                 await pilot.pause(0.1)
-            assert _task_labels(app) == [f"▾ (2) {owner}", "first", "second"]
+            assert _task_labels(app) == [f'▾ (2) "{owner}"', "first", "second"]
             assert "Task: first" in _detail_text(app)
             assert "Attempt: retry" in _detail_text(app)
 
@@ -1027,9 +1074,96 @@ def test_owner_retry_and_removal_recover_selection(
                 )
             )
             await pilot.pause(0.1)
-            assert _task_labels(app) == [f"▾ (1) {owner}", "second"]
+            assert _task_labels(app) == [f'▾ (1) "{owner}"', "second"]
             assert app.task_table.cursor_row == 1
             assert "Task: second" in _detail_text(app)
             assert "Attempt: a2" in _detail_text(app)
+
+    asyncio.run(inspect())
+
+
+def test_missing_and_literal_owner_groups(tmp_path: pathlib.Path) -> None:
+    """Distinguish literal and missing owners in rendered collapsed groups."""
+    store = storage.StateStore(tmp_path)
+    tasks = (
+        state.Assignment("missing", "a1", 1, ""),
+        state.Assignment("assigned", "a2", 1, "(no owner)"),
+    )
+    store.write_manifest(state.Manifest("run", 1, tasks))
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(118, 40)) as pilot:
+            for _ in range(30):
+                if app.task_table.row_count == 4:
+                    break
+                await pilot.pause(0.1)
+            await pilot.press("enter", "up", "enter", "down", "enter")
+            assert _task_labels(app) == [
+                "▸ (1) (no owner)",
+                '▸ (1) "(no owner)"',
+            ]
+            header_lines = _rendered_lines(app.task_table)
+            assert any("▸ (1) (no owner)" in line for line in header_lines)
+            assert any('▸ (1) "(no owner)"' in line for line in header_lines)
+            details = app.query_one("#details", widgets.Static)
+            lines = _rendered_lines(details)
+            assert 'Owner: "(no owner)"' in lines
+            assert "Total: 1" in lines
+            assert "Collapsed" in lines
+            await pilot.press("up")
+            lines = _rendered_lines(details)
+            assert "Owner: (no owner)" in lines
+            assert "Total: 1" in lines
+            assert "Collapsed" in lines
+            # Reopen only the missing owner group.
+            await pilot.press("enter")
+            assert _task_labels(app) == [
+                "▾ (1) (no owner)",
+                "missing",
+                '▸ (1) "(no owner)"',
+            ]
+            assert app.run_table.get_row("run")[5].plain == "2"
+
+    asyncio.run(inspect())
+
+
+def test_large_collapse_preserves_surviving_cells(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Bulk removal retains unaffected cell contents and header selection."""
+    store = storage.StateStore(tmp_path)
+    tasks = tuple(
+        state.Assignment(f"task-{index}", f"a{index}", 1, "Alice")
+        for index in range(40)
+    ) + (state.Assignment("other", "other", 1, "Bob"),)
+    store.write_manifest(state.Manifest("run", 1, tasks))
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(42, 40)) as pilot:
+            for _ in range(30):
+                if app.task_table.row_count == len(tasks) + 2:
+                    break
+                await pilot.pause(0.1)
+            untouched = app.task_table.get_cell("other", "Task")
+            await pilot.press("enter", "up", "right")
+            await pilot.pause(0.3)
+            pan_x = app.task_table.scroll_offset.x
+            assert pan_x > 0
+            await pilot.press("enter")
+            await pilot.pause(0.3)
+            assert app.task_table.scroll_offset.x == pan_x
+            assert _task_labels(app) == [
+                '▸ (40) "Alice"',
+                '▾ (1) "Bob"',
+                "other",
+            ]
+            assert app.task_table.get_cell("other", "Task") is untouched
+            assert app.task_table.cursor_row == 0
+            assert 'Owner: "Alice"' in _detail_text(app)
+            await pilot.press("enter")
+            assert app.task_table.row_count == len(tasks) + 2
+            assert app.task_table.get_cell("other", "Task") is untouched
 
     asyncio.run(inspect())

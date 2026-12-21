@@ -34,8 +34,9 @@ keys to select a task or group header. Enter toggles a group header or focuses
 the scrollable task details for a task. The task table starts in Owner mode,
 with groups expanded and the first task selected. Press G to cycle through
 Owner, Workflow (flat manifest order) and Status. Status groups appear in
-blocked, running, planned and done order. Each group's total includes its
-collapsed tasks. Collapse choices stay in memory for each run and mode.
+blocked, running, planned and done order. Owner group labels quote literal
+owners and display `(no owner)` for missing owners. Each group's total includes
+its collapsed tasks. Collapse choices stay in memory for each run and mode.
 A selected task stays visible when its group changes. Use Up and
 Down or Page Up and Page Down to scroll details, Left and Right to pan wide
 tables, Tab or Shift-Tab to cycle focus, and Ctrl+Q to exit. Ctrl+C displays a
@@ -55,11 +56,11 @@ collapsed groups. Task details highlight the task identity, progress and latest
 handoff, with owner, assignment, last update and event on separate aligned
 lines. Running tasks show a gear alongside the readable progress label.
 Blockers, next steps and evidence are shown as separate lists, with explicit
-empty states. The last update
-shows the exact saved timestamp and an age rounded to five-second ranges during
-the first minute, then whole minutes or hours. A task without a matching report
-has planned progress and unknown report details. Age is informational and a quiet worker's status never changes merely
-through elapsed time.
+empty states. The last update shows the exact saved timestamp and an age
+rounded to five-second ranges during the first minute, then whole minutes or
+hours. A task without a matching report has planned progress and unknown
+report details. Age is informational and a quiet worker's status never changes
+merely through elapsed time.
 
 For a headless installation, use `uv sync --locked` and omit `--extra ui`.
 Headless use does not require Textual:
