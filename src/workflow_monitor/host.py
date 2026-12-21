@@ -92,16 +92,8 @@ def record_data(record: AttemptRecord) -> dict[str, object]:
     return dataclasses.asdict(record)
 
 
-def _record_object(
-    value: object,
-    keys: set[str],
-    optional: frozenset[str] = frozenset(),
-) -> dict[str, object]:
-    if (
-        not isinstance(value, dict)
-        or keys - value.keys()
-        or value.keys() - keys - optional
-    ):
+def _record_object(value: object, keys: set[str]) -> dict[str, object]:
+    if not isinstance(value, dict) or set(value) != keys:
         raise state.InvalidRecordError("Invalid work record fields")
     return cast(dict[str, object], value)
 
@@ -123,16 +115,21 @@ def _parse_prepared(value: object) -> Prepared | None:
         return None
     fields = _record_object(
         value,
-        {"event_id", "predecessor", "report"},
-        frozenset({"raw_handoff", "readable_summary"}),
+        {
+            "event_id",
+            "predecessor",
+            "report",
+            "raw_handoff",
+            "readable_summary",
+        },
     )
     predecessor = fields["predecessor"]
     return Prepared(
         _record_text(fields["event_id"]),
         None if predecessor is None else _record_text(predecessor),
         state.parse_report(fields["report"]),
-        _optional_text(fields.get("raw_handoff")),
-        _optional_text(fields.get("readable_summary")),
+        _optional_text(fields["raw_handoff"]),
+        _optional_text(fields["readable_summary"]),
     )
 
 
@@ -148,17 +145,21 @@ def parse_record(value: object) -> AttemptRecord:
             "task_id",
             "assignment_id",
             "revision",
+            "role",
+            "settings",
+            "owner",
+            "review",
+            "expected_criteria",
         },
-        frozenset({"role", "settings", "owner", "review", "expected_criteria"}),
     )
     revision = binding["revision"]
     if type(revision) is not int or not 1 <= revision <= state.MAX_NUMBER:
         raise state.InvalidRecordError("Invalid work record revision")
-    role = _optional_text(binding.get("role", ""))
-    settings = _optional_text(binding.get("settings", ""))
-    owner = _optional_text(binding.get("owner", ""))
-    review = binding.get("review", False)
-    criteria = binding.get("expected_criteria", ())
+    role = _optional_text(binding["role"])
+    settings = _optional_text(binding["settings"])
+    owner = _optional_text(binding["owner"])
+    review = binding["review"]
+    criteria = binding["expected_criteria"]
     if (
         role is None
         or settings is None
@@ -212,9 +213,8 @@ def _check_record(record: AttemptRecord) -> None:
             )
         if prepared.raw_handoff is None:
             if (
-                prepared.readable_summary is not None
-                or prepared is record.pending
-                and report.handoff is not None
+                report.handoff is not None
+                or prepared.readable_summary is not None
             ):
                 raise state.InvalidRecordError("Unvalidated saved handoff")
             continue

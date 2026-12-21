@@ -789,66 +789,18 @@ def test_invalid_raw_handoff_never_persisted(
     assert store.read_current_report("run1", _ATTEMPT1) is None
 
 
-def test_legacy_host_record_can_resume_without_crediting_handoff(
-    tmp_path: pathlib.Path,
-) -> None:
-    """An earlier handoff stays visible but cannot prove acceptance."""
-    store = storage.StateStore(tmp_path / "root")
-    old_report = _report(_MANIFEST)
-    binding_data = {
-        "session_id": "session",
-        "run_id": "run1",
-        "parent_id": "parent1",
-        "task_id": "task1",
-        "assignment_id": _ATTEMPT1,
-        "revision": 1,
-    }
-    saved_data = {
-        "event_id": "old-handoff",
-        "predecessor": None,
-        "report": state.report_data(old_report),
-    }
-    record = host.parse_record(
-        {
-            "binding": binding_data,
-            "saved": saved_data,
-            "pending": None,
-        }
-    )
-    with pytest.raises(
-        state.InvalidRecordError, match="Unvalidated saved handoff"
+def test_restored_loose_handoff_cannot_be_accepted() -> None:
+    """A normalized snapshot alone cannot prove validated worker facts."""
+    binding = host.Binding("session", "run1", "parent1", "task1", _ATTEMPT1, 1)
+    prepared = host.Prepared("handoff", None, _report(_MANIFEST))
+    for record in (
+        host.AttemptRecord(binding, saved=prepared),
+        host.AttemptRecord(binding, pending=prepared),
     ):
-        host.parse_record(
-            {
-                "binding": binding_data,
-                "saved": None,
-                "pending": saved_data,
-            }
-        )
-    with _server(store):
-        writer.publish(store, _MANIFEST)
-        writer.publish(store, old_report)
-        with pytest.raises(state.InvalidRecordError):
-            host.verify_saved_handoff(
-                store, record, inspect_evidence=lambda _: True
-            )
-        updated = host.report_event(
-            store,
-            record,
-            host.Observation(
-                "session",
-                "resume",
-                "old-handoff",
-                datetime.datetime.now(datetime.UTC),
-                state.Event.RESUME,
-                "Resume to verify original evidence",
-            ),
-            save_record=lambda _: None,
-        )
-        assert updated.saved is not None
-        assert updated.saved.report.sequence == 2
-        assert updated.saved.report.event is state.Event.RESUME
-        assert updated.saved.raw_handoff is None
+        with pytest.raises(
+            state.InvalidRecordError, match="Unvalidated saved handoff"
+        ):
+            host.parse_record(host.record_data(record))
 
 
 def _verify_cli(
