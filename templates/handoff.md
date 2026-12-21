@@ -2,8 +2,13 @@
 
 Status: Completed / Blocked / Needs decision
 
+Worker settings: Preferred / Fallback / Unverified
+
 <!-- Status describes the assigned step. Use Completed only when its completion
-criteria are met. Record review verdicts and human approvals separately. -->
+criteria are met. Record review verdicts and human approvals separately.
+Choose one settings label based on available evidence: Preferred for a verified
+preferred assignment, Fallback for a verified alternative or Unverified when
+actual settings cannot be verified. No additional settings report is required. -->
 
 ## Summary
 

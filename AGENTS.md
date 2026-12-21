@@ -14,7 +14,19 @@ step pending.
 Use concise Markdown. Dispatch with `templates/dispatch.md` or specify the role,
 task, inputs, constraints and completion criteria. Use `templates/handoff.md`
 for replies or require status (Completed, Blocked or Needs decision), results,
-current evidence and outstanding items.
+current evidence and outstanding items. Include the worker settings outcome
+in every handoff, including reviews.
+
+Treat preferred worker models and reasoning efforts as best-effort. If a
+preference is unavailable, use an available, permitted assignment. Where no
+preference is specified, prefer the permitted host defaults. Based on available
+evidence, record just one settings outcome: Preferred for a verified preferred
+assignment, Fallback for a verified alternative or Unverified when the actual
+settings cannot be verified. A settings mismatch, unavailable preference or
+unverifiable setting alone requires no additional report, verification step,
+manual handoff or human approval and does not block work. Follow host and
+managed restrictions, project rules and applicable one-provider review council
+requirements.
 
 ## Python coding conventions
 
@@ -111,6 +123,18 @@ update the existing work record before proceeding.
 Name issue branches `<issue-id>-<issue-slug>` using the unpadded numeric issue
 ID and a lowercase kebab-case slug, without a provider prefix (for example,
 `12-document-cli-help`).
+
+Use one dedicated Git worktree per group of related changes. Inspect existing
+worktrees and their branches, and reuse the appropriate worktree for the group
+if one exists. For a new group, confirm the branch name and worktree path are
+unused, fetch `main` from its authoritative remote and create the issue branch
+in a separate worktree directly from that fetched revision (for example,
+`git worktree add -b 12-document-cli-help <path> origin/main` after fetching
+`main` from `origin` and updating `origin/main`). Use another worktree for
+unrelated groups. If the starting checkout has unrelated staged, modified or
+untracked files, leave them there. Resolve branch or path conflicts within the
+project rules without forcing a checkout, resetting a branch or transferring
+unrelated changes.
 
 Preserve behavior outside scope. Verify successful behavior and relevant failure
 cases and self-review every AC and applicable INV against current evidence.

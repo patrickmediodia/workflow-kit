@@ -4,10 +4,12 @@
 
 - Role:
 - Scope:
+- Preferred model and reasoning effort (if specified):
 
 ## Context
 
 - Inputs and links:
+- Assigned worktree (for changes):
 
 <!-- For implementation, supply the agreed plan and requirements. For review
 or verification, supply the criteria and invariants, actual diff, revision and
@@ -20,6 +22,11 @@ findings. -->
 <!-- Include applicable project rules, risk requirements, scope boundaries and
 human decisions. Reviewers produce their assessments independently. -->
 
+- Worker settings are best-effort. Use an available, permitted assignment if
+  preferred settings are unavailable. Record only Preferred, Fallback or
+  Unverified as the settings outcome in the handoff, following `AGENTS.md`.
+  Settings alone do not block the step or require further verification,
+  manual handoff or human approval.
 - Planning only: Before proposing every plan, research best practices in
   relevant industry leaders' official documentation. Consult authoritative
   guidance for the versions in use, supplement official sources as needed and
