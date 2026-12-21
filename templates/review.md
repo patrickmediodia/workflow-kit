@@ -1,5 +1,8 @@
 # Review
 
+Follow the [review procedure](../docs/workflow/review.md) and the required
+reading from the [workflow index](../docs/workflow.md).
+
 Return a single JSON object conforming to the
 [authoritative result schema](../schemas/handoff.schema.json), including
 `verdict` and `criterion_evidence` for the assigned review. See the

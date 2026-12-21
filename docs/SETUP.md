@@ -12,12 +12,13 @@
    python3 "/path/to/kit/scripts/init.py" "/path/to/project" --templates --github --apply
    ```
 
-   The default files are AGENTS.md, LICENSE.workflow-kit, the standalone
-   scripts/workflow_handoff.py result helper and the authoritative
-   schemas/handoff.schema.json result schema with the five JSON examples in
-   examples/handoffs/. Omit either optional flag to skip those templates. For conflicts or
-   unsupported environments, follow [manual adoption](#manual-adoption) using
-   standard file tools and ZIP utilities.
+   The default selection includes the project entry, the complete modular
+   workflow guide, the worker result contract and the Workflow Kit license. See the
+   [default file list](#default-files). Omit either optional flag to skip those
+   templates. For conflicts or unsupported environments, follow
+   [manual adoption](#manual-adoption) using standard file tools and ZIP
+   utilities. To migrate an existing installation, follow
+   [upgrade or roll back](#upgrade-or-roll-back).
 3. [Review the adoption](#review-adoption) before committing.
 
 The command works offline with the Python standard library, including from a
@@ -46,9 +47,10 @@ utilities.
   [local candidate](RELEASING.md#check-the-candidate).
 - Inspect names and types with `unzip -Z1 archive.zip` and
   `unzip -Z -l archive.zip`. Require one enclosing directory with the exact
-  expected regular files. Reject duplicate paths, unexpected directories,
-  symlinks and unsafe names such as absolute paths and traversal components
-  (`..`).
+  regular files for the approved revision. See
+  [expected source files](#expected-source-files).
+  Reject duplicate paths, unexpected directories, symlinks and unsafe names
+  such as absolute paths and traversal components (`..`).
 - Extract to a new directory outside the project. Compare its root with a
   reference copy verified against the approved commit using `diff -r`. A
   matching ZIP comment is insufficient. Stop if verification is unavailable
@@ -59,74 +61,50 @@ utilities.
 
 ### Expected source files
 
-Use this inventory for the revision containing this guide. For another
-release, use its approved file list. List the extracted files, including
-hidden paths, with `find . -type f | sort` from inside the root. Source ZIPs
-contain no Git history.
+Use the approved revision's file list, including hidden paths, or list the
+regular files of the verified reference source with `find . -type f | sort`
+from its root. Source ZIPs contain no Git history.
 
-```text
-.github/ISSUE_TEMPLATE/task.md
-.github/pull_request_template.md
-.github/workflows/checks.yml
-.github/workflows/release.yml
-.gitignore
-.python-version
-AGENTS.md
-LICENSE
-README.md
-adapters/codex/README.md
-adapters/codex/agents/implementer.toml
-adapters/codex/agents/planner.toml
-adapters/codex/agents/reviewer.toml
-adapters/codex/config.example.toml
-benchmarks/observe.py
-benchmarks/run.py
-docs/RELEASING.md
-docs/SETUP.md
-docs/monitor.md
-examples/check_reply.py
-examples/handoffs/blocked-review.json
-examples/handoffs/blocked.json
-examples/handoffs/completed.json
-examples/handoffs/needs-decision.json
-examples/handoffs/review.json
-examples/offline_exchange.py
-pyproject.toml
-schemas/handoff.schema.json
-scripts/__init__.py
-scripts/ci/__init__.py
-scripts/ci/check-static.sh
-scripts/ci/pylint_imports.py
-scripts/init.py
-scripts/package.py
-scripts/verify_release.py
-skills/verify-acceptance/SKILL.md
-skills/verify-acceptance/agents/openai.yaml
-src/workflow_monitor/__init__.py
-src/workflow_monitor/__main__.py
-src/workflow_monitor/handoff.py
-src/workflow_monitor/monitor.py
-src/workflow_monitor/py.typed
-src/workflow_monitor/report.py
-src/workflow_monitor/state.py
-src/workflow_monitor/storage.py
-src/workflow_monitor/ui.py
-templates/dispatch.md
-templates/handoff.md
-templates/review.md
-tests/release/test_init.py
-tests/release/test_package.py
-tests/release/test_release.py
-tests/test_monitor.py
-tests/test_state.py
-tests/test_storage_properties.py
-tests/test_ui.py
-tests/tooling/test_handoff.py
-tests/tooling/test_handoff_install.py
-tests/tooling/test_handoff_schema.py
-tests/tooling/test_imports.py
-uv.lock
-```
+After extraction, the kit root contains `AGENTS.md`, `LICENSE`, `README.md`
+and the following directories and contributor files.
+
+- `docs/` contains the workflow index, nine modules under `docs/workflow/`,
+  setup and contributor guidance.
+- `scripts/` contains the adoption and release tools.
+- `templates/` and `.github/` contain templates and contributor CI.
+- `adapters/` and `skills/` contain optional integrations.
+- `src/` contains the optional monitor package and standalone result helper.
+- `schemas/` and `examples/` contain the worker result schema and examples.
+- `tests/`, `benchmarks/`, `pyproject.toml` and `uv.lock` support
+  contributor checks.
+
+## Default files
+
+The entry and the following guide files form a single set. Adopt them
+together at their original paths, along with the result contract and license.
+
+| Source | Project destination |
+| --- | --- |
+| [AGENTS.md](../AGENTS.md) | `AGENTS.md` |
+| [docs/workflow.md](workflow.md) | `docs/workflow.md` |
+| [docs/workflow/approvals.md](workflow/approvals.md) | `docs/workflow/approvals.md` |
+| [docs/workflow/artifacts.md](workflow/artifacts.md) | `docs/workflow/artifacts.md` |
+| [docs/workflow/delegation.md](workflow/delegation.md) | `docs/workflow/delegation.md` |
+| [docs/workflow/implementation.md](workflow/implementation.md) | `docs/workflow/implementation.md` |
+| [docs/workflow/planning.md](workflow/planning.md) | `docs/workflow/planning.md` |
+| [docs/workflow/publication.md](workflow/publication.md) | `docs/workflow/publication.md` |
+| [docs/workflow/review.md](workflow/review.md) | `docs/workflow/review.md` |
+| [docs/workflow/risk.md](workflow/risk.md) | `docs/workflow/risk.md` |
+| [docs/workflow/verification.md](workflow/verification.md) | `docs/workflow/verification.md` |
+| [LICENSE](../LICENSE) | `LICENSE.workflow-kit` |
+| [Result helper](../src/workflow_monitor/handoff.py) | `scripts/workflow_handoff.py` |
+| [Result schema](../schemas/handoff.schema.json) | `schemas/handoff.schema.json` |
+| [Five JSON reply examples](../examples/handoffs/) | `examples/handoffs/*.json` |
+
+Worker and GitHub templates are optional selections. The Codex adapter
+and skills are optional manual installations. The remaining source files
+support distribution and development of Workflow Kit itself. In particular,
+`docs/RELEASING.md` and the kit's CI configuration are contributor guidance.
 
 ## Adopt selected files
 
@@ -157,9 +135,11 @@ Inspect source and destination paths, including links, parent directories and
 existing files. Create the project directory if needed and initialize Git if
 desired.
 
-- Copy [AGENTS.md](../AGENTS.md) if absent. Otherwise merge its guidance by
-  hand, preserving local rules, host controls, CI, human approvals and review
-  policies.
+- Copy the entry and every guide file in the [default file list](#default-files)
+  if absent. Merge guidance by hand where a destination already exists,
+  preserving local rules, host controls, CI, human approvals and review
+  policies. Check required links in the adopted guide within the project.
+  Keep conflicting local documentation and update routes to it if needed.
 - Copy [LICENSE](../LICENSE) as `LICENSE.workflow-kit` if absent. Preserve
   existing licenses. Merge any missing MIT copyright and permission notice
   into an existing `LICENSE.workflow-kit`.
@@ -180,12 +160,16 @@ desired.
 
 ## Review adoption
 
-Review your coding agent's use of AGENTS.md and delegation. Optionally
-configure [Codex roles](../adapters/codex/README.md) or the
-[verification skill](#optional-acceptance-verification-skill) using files
-from the same verified archive. Preserve existing role names, skills and
-settings. For existing work, confirm that recorded human approval covers the
-current mandate before using the delegated publication rules.
+Review your coding agent's use of AGENTS.md and the workflow index. Follow
+the index's routes for an assignment, a resumed change and an exception.
+Confirm that the agent reads the applicable procedures and respects the
+project's worker and approval rules. Optionally
+configure [Codex roles](../adapters/codex/README.md), the
+[verification skill](#optional-acceptance-verification-skill) or the
+[review skills](#optional-review-skills) using files from the same verified
+archive. Preserve existing role names, skills and settings. For existing work,
+confirm that recorded human approval covers the current mandate before using
+the delegated publication rules.
 
 Inspect `git status --short`, `git diff` (for Git projects) and each new file.
 Record the revision, selected files, adaptations, conflicts and outstanding
@@ -247,6 +231,38 @@ review. The latest recheck and human approval remain pending. Use the same
 exercise with real separate workers and record their actual session bindings,
 settings evidence and review results.
 
+## Upgrade or roll back
+
+Use a verified copy of the new kit and the recorded source revision of the
+prior adoption. Back up the current project versions of selected files and
+any local work before changing them. Record which paths already exist,
+including local documentation under `docs/`.
+
+1. Preview the new selection with the same optional flags you intend to use.
+   Inspect every conflict and every proposed addition. A conflict blocks
+   automatic application of the whole selection.
+2. Compare the previously adopted source, current project files and new
+   source. For a project with the former all-in-one AGENTS.md, migrate its
+   shared procedure rules to the new index and modules and keep its
+   project-specific instructions. Preserve stricter local rules, licenses,
+   host restrictions, approval authorities and project checks. Merge
+   conflicts manually, including conflicting content at the new paths.
+3. Adopt the entry, index, all nine modules and result contract together. Reconcile any
+   adopted templates, role instructions and local references to former
+   AGENTS.md headings. Verify that the merged routes resolve and lead workers
+   to the required procedures before the next assignment. Follow
+   [review adoption](#review-adoption) and record the former and new
+   revisions, edits and additions.
+
+To roll back, use the recorded pre-upgrade versions and additions. Compare
+with the current files to preserve subsequent unrelated edits. Restore the
+prior versions of the entry, guide files and updated references together.
+Remove only reviewed additions that remain unchanged and that the restored
+guidance does not require. Inspect and reconcile any added file that has
+since been edited before removing it. Preserve local content and license
+notices, recheck the former workflow routes and record the rollback through
+the established project process.
+
 ## Optional local monitor
 
 To adopt live reporting and the read-only terminal viewer on Linux, use a
@@ -270,4 +286,40 @@ supported. Custom roles are optional.
 
 To remove the skill, remove its reviewed additions and restore any prior
 files or settings changed for it. The
-[workflow rules](../AGENTS.md) apply with or without the skill.
+[workflow rules](workflow.md) apply with or without the skill.
+
+## Optional review skills
+
+Choose either or both skills and manually copy their entire directories from
+the same verified archive into your project's skill directory. For Codex,
+use the following source and destination paths.
+
+| Source | Project destination |
+| --- | --- |
+| [skills/review-overview](../skills/review-overview/) | `.agents/skills/review-overview/` |
+| [skills/review-artifact](../skills/review-artifact/) | `.agents/skills/review-artifact/` |
+
+Include each skill's `agents/openai.yaml` for Codex and the bundled
+[review brief template](../skills/review-artifact/assets/review.md) for
+`review-artifact`. Inspect paths and merge existing files and settings by
+hand, preserving local rules and other skills. For other hosts, use their
+documented skill location and invocation method.
+
+- Explicitly request `$review-overview` with the agreed issue or existing
+  work record, plan, assigned review scope, change and current evidence.
+  It returns a short introduction for the reviewer and preserves independent
+  review confidentiality.
+- Explicitly request `$review-artifact` with the agreed issue or existing
+  work record, plan, reviewed revision, implementation handoff, check
+  results and required review reports, plus synthesis where required. It
+  returns a human-facing decision brief. Supply any existing brief with
+  its previous human decisions when requesting a refresh.
+
+Both skills can be used without custom roles. Implicit selection is disabled
+where supported. Init's normal file selection does not install these skills.
+The [workflow rules](workflow.md) and local approval and publication gates
+apply with or without them.
+
+To remove either skill, remove only its reviewed additions and restore
+any prior files or settings changed for it. Preserve existing project
+guidance, skills and any recorded human decisions.
