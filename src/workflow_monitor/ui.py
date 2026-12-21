@@ -108,7 +108,12 @@ def _empty_details() -> text.Text:
 
 
 def _details(
-    run_id: str, task: monitor.TaskSnapshot, *, age: str, width: int
+    run_id: str,
+    task: monitor.TaskSnapshot,
+    *,
+    parent_title: str,
+    age: str,
+    width: int,
 ) -> text.Text:
     report = task.report
     updated = f"{age} ({report.updated_at})" if report else "Unknown"
@@ -123,6 +128,9 @@ def _details(
         ("Task", task.task_id, "bold"),
         ("Progress", progress, PROGRESS_STYLES[task.progress]),
         ("Run", run_id, ""),
+        ("Parent", task.parent_id, ""),
+        ("Parent title", parent_title, ""),
+        ("Title", task.title, ""),
         ("Attempt", task.assignment_id, ""),
         ("Owner", task.owner or "Unknown", ""),
         ("Latest event", event, ""),
@@ -166,7 +174,7 @@ def _navigation_hint() -> text.Text:
         ("Enter", "bold cyan"),
         " Select ",
         ("G", "bold cyan"),
-        " Group ",
+        " View ",
         ("R", "bold cyan"),
         " Resize ",
         ("Tab/Shift+Tab", "bold cyan"),
@@ -210,81 +218,64 @@ def _task_cells(
 
 
 class _Grouping(enum.StrEnum):
-    STATUS = "Status"
+    WORK = "Work"
     WORKFLOW = "Workflow"
 
 
-STATUS_ORDER = (
-    state.Progress.BLOCKED,
-    state.Progress.RUNNING,
-    state.Progress.PLANNED,
-    state.Progress.DONE,
-)
+def _parent_key(parent_id: str) -> str:
+    # Colons cannot occur in validated task IDs.
+    return f"parent:{parent_id}"
 
 
 @dataclasses.dataclass(frozen=True)
-class _TaskGroup:
-    label: str
-    members: tuple[str, ...]
+class _ParentRow:
+    summary: monitor.ParentSnapshot
     collapsed: bool
 
     def cells(self) -> tuple[text.Text, ...]:
-        """Render a disclosure row with its full current task count."""
+        """Render title and progress count even when children are hidden."""
         marker = "▸" if self.collapsed else "▾"
+        counts = self.summary.counts
         return (
             text.Text(
-                f"{marker} ({len(self.members)}) {self.label}",
+                f"{marker} {counts.done}/{self.summary.total} "
+                f"{self.summary.title}",
                 style="bold",
+                overflow="ellipsis",
+            ),
+            text.Text(
+                f"{counts.blocked} blocked" if counts.blocked else "",
+                style=PROGRESS_STYLES[state.Progress.BLOCKED],
                 overflow="ellipsis",
             ),
             text.Text(),
             text.Text(),
-            text.Text(),
         )
 
 
-def _group_tasks(
-    tasks: dict[str, monitor.TaskSnapshot],
-    grouping: _Grouping,
-    collapsed: dict[str, bool],
-) -> dict[str, _TaskGroup]:
-    if grouping == _Grouping.WORKFLOW:
-        return {}
-    members: dict[str, list[str]] = {}
-    for task in tasks.values():
-        members.setdefault(task.progress, []).append(task.task_id)
-    groups = {}
-    for value in STATUS_ORDER:
-        if value not in members:
-            continue
-        # Colons cannot occur in validated task IDs.
-        key = f"group:{grouping}:{value}"
-        groups[key] = _TaskGroup(
-            value,
-            tuple(members[value]),
-            collapsed.get(key, value == state.Progress.DONE),
-        )
-    return groups
-
-
-def _group_details(
-    run_id: str, grouping: _Grouping, group: _TaskGroup, *, width: int
-) -> text.Text:
+def _parent_details(run_id: str, row: _ParentRow, *, width: int) -> text.Text:
+    summary = row.summary
     fields = (
-        (grouping.value, group.label),
+        ("Parent", summary.parent_id),
+        ("Title", summary.title),
         ("Run", run_id),
-        ("Total", str(len(group.members))),
+        ("Done/total", f"{summary.counts.done}/{summary.total}"),
+        ("Planned", str(summary.counts.planned)),
+        ("Running", str(summary.counts.running)),
+        ("Blocked", str(summary.counts.blocked)),
+        ("Done", str(summary.counts.done)),
     )
     label_width = max(len(label) for label, _ in fields)
     return text.Text("\n").join(
         (
-            text.Text("Group details", style="bold"),
+            text.Text("Parent details", style="bold"),
             *(
                 _field(label, value, label_width=label_width, width=width)
                 for label, value in fields
             ),
-            text.Text("Collapsed" if group.collapsed else "Expanded"),
-            text.Text("Enter on the group header to toggle.", style="dim"),
+            _section("Blocked tasks", summary.blocked_task_ids, "yellow"),
+            text.Text("Collapsed" if row.collapsed else "Expanded"),
+            text.Text("Enter on the parent header to toggle.", style="dim"),
         )
     )
 
@@ -395,7 +386,7 @@ class MonitorApp(app.App[None]):
 
     TITLE = "Workflow monitor"
     BINDINGS: ClassVar = [
-        ("g", "cycle_grouping", "Group tasks"),
+        ("g", "cycle_grouping", "Change view"),
         binding.Binding("r", "resize_mode", "Resize panes", priority=True),
         binding.Binding(
             "up,left", "resize_move(-1)", show=False, priority=True
@@ -462,15 +453,16 @@ class MonitorApp(app.App[None]):
         self._tasks: dict[str, monitor.TaskSnapshot] = {}
         self._selected_run: str | None = None
         self._selected_row: str | None = None
-        self._grouping = _Grouping.STATUS
+        self._grouping = _Grouping.WORK
         self._collapsed: dict[str | None, dict[str, bool]] = {}
-        self._groups: dict[str, _TaskGroup] = {}
+        self._parents: dict[str, monitor.ParentSnapshot] = {}
+        self._groups: dict[str, _ParentRow] = {}
         self._visible_rows: tuple[str, ...] = ()
         self._detail_selection: (
             tuple[
                 str | None,
                 str | None,
-                monitor.TaskSnapshot | _TaskGroup | None,
+                monitor.TaskSnapshot | _ParentRow | None,
                 str,
                 int,
             ]
@@ -823,6 +815,7 @@ class MonitorApp(app.App[None]):
         delta = message.delta
         previous = self._runs
         self._runs = {run.run_id: run for run in delta.snapshot.runs}
+        self._reveal_renewed_work(previous)
         if previous.keys() != self._runs.keys():
             self._replace_run_rows()
         else:
@@ -865,13 +858,14 @@ class MonitorApp(app.App[None]):
         for key, group in self._groups.items():
             rows.append(key)
             if not group.collapsed:
-                rows.extend(group.members)
+                rows.extend(group.summary.task_ids)
         return tuple(rows)
 
     def _update_tasks(
         self, run: monitor.RunSnapshot, delta: monitor.Delta
     ) -> None:
         self._tasks = {task.task_id: task for task in run.tasks}
+        self._parents = {parent.parent_id: parent for parent in run.parents}
         self._project_tasks(
             changed={
                 task_id
@@ -880,17 +874,43 @@ class MonitorApp(app.App[None]):
             },
         )
 
+    def _reveal_renewed_work(
+        self, previous: dict[str, monitor.RunSnapshot]
+    ) -> None:
+        # Discard manual collapse when new blockers or renewed work appear,
+        # including in runs not currently selected and while in Workflow.
+        for run_id, choices in self._collapsed.items():
+            if run_id not in previous or run_id not in self._runs:
+                continue
+            old = {
+                parent.parent_id: parent for parent in previous[run_id].parents
+            }
+            for parent in self._runs[run_id].parents:
+                prior = old.get(parent.parent_id)
+                key = _parent_key(parent.parent_id)
+                if prior is None or not choices.get(key):
+                    continue
+                if set(parent.blocked_task_ids) - set(
+                    prior.blocked_task_ids
+                ) or (
+                    prior.counts.done == prior.total
+                    and parent.counts.done < parent.total
+                ):
+                    choices.pop(key)
+
     def _project_tasks(self, *, changed: set[str]) -> None:
         previous = self._groups
-        collapsed = self._collapse_choices()
-        groups = _group_tasks(self._tasks, self._grouping, collapsed)
-        # Reveal a selected task when a regrouping or live move puts it
-        # in a collapsed group. Explicit collapse selects the header first.
-        for key, group in groups.items():
-            if group.collapsed and self._selected_row in group.members:
-                collapsed[key] = False
-                groups[key] = dataclasses.replace(group, collapsed=False)
-                break
+        choices = self._collapse_choices()
+        groups: dict[str, _ParentRow] = {}
+        if self._grouping == _Grouping.WORK:
+            for parent in self._parents.values():
+                key = _parent_key(parent.parent_id)
+                collapsed = choices.get(key, parent.counts.done == parent.total)
+                # Retain task selection on completion or when leaving Workflow.
+                # A selection-driven expansion does not become a user choice.
+                if self._selected_row in parent.task_ids:
+                    collapsed = False
+                groups[key] = _ParentRow(parent, collapsed)
         self._groups = groups
         changed.update(
             key for key, group in groups.items() if previous.get(key) != group
@@ -901,7 +921,7 @@ class MonitorApp(app.App[None]):
         if key in self._groups:
             return self._groups[key].cells()
         return _task_cells(
-            self._tasks[key], grouped=self._grouping == _Grouping.STATUS
+            self._tasks[key], grouped=self._grouping == _Grouping.WORK
         )
 
     def _render_tasks(
@@ -974,15 +994,15 @@ class MonitorApp(app.App[None]):
             return
         self._selected_run = run_id
         self._selected_row = None
-        self._tasks = (
-            {task.task_id: task for task in self._runs[run_id].tasks}
-            if run_id
-            else {}
+        run = self._runs.get(run_id) if run_id is not None else None
+        self._tasks = {task.task_id: task for task in run.tasks} if run else {}
+        self._parents = (
+            {parent.parent_id: parent for parent in run.parents} if run else {}
         )
         self._project_tasks(changed=set(self._tasks))
 
     def action_cycle_grouping(self) -> None:
-        """Toggle between status groups and flat workflow order."""
+        """Toggle between parent hierarchy and flat workflow order."""
         modes = tuple(_Grouping)
         self._grouping = modes[(modes.index(self._grouping) + 1) % len(modes)]
         self.task_table.border_title = f"Tasks · {self._grouping}"
@@ -1012,12 +1032,15 @@ class MonitorApp(app.App[None]):
         if self._selected_run is not None:
             if task is not None:
                 detail = _details(
-                    self._selected_run, task, age=age, width=self._detail_width
+                    self._selected_run,
+                    task,
+                    parent_title=self._parents[task.parent_id].title,
+                    age=age,
+                    width=self._detail_width,
                 )
             elif group is not None:
-                detail = _group_details(
+                detail = _parent_details(
                     self._selected_run,
-                    self._grouping,
                     group,
                     width=self._detail_width,
                 )
@@ -1038,13 +1061,30 @@ class MonitorApp(app.App[None]):
                 "#detail-pane", containers.VerticalScroll
             ).scroll_home(animate=False)
 
+    def _current_row(
+        self,
+        event: widgets.DataTable.RowHighlighted | widgets.DataTable.RowSelected,
+    ) -> str | None:
+        # Row events can be queued while a live update rebuilds either table.
+        # Check the current cursor key before acting on an earlier event.
+        table = event.data_table
+        if (
+            not self.is_running
+            or not table.is_mounted
+            or event.row_key is None
+            or not table.is_valid_coordinate(table.cursor_coordinate)
+        ):
+            return None
+        current = table.coordinate_to_cell_key(table.cursor_coordinate).row_key
+        return current.value if current == event.row_key else None
+
     def on_data_table_row_highlighted(
         self, event: widgets.DataTable.RowHighlighted
     ) -> None:
         """Follow the keyboard cursor across runs and rows."""
-        if not self.is_running or event.row_key is None:
+        key = self._current_row(event)
+        if key is None:
             return
-        key = event.row_key.value
         if event.data_table.id == "run-table" and key in self._runs:
             self._select_run(key)
         elif event.data_table.id == "task-table" and key in self._visible_rows:
@@ -1054,10 +1094,10 @@ class MonitorApp(app.App[None]):
     def on_data_table_row_selected(
         self, event: widgets.DataTable.RowSelected
     ) -> None:
-        """Enter opens a run or task, or toggles a group header."""
-        if not self.is_running or event.row_key is None:
+        """Enter opens a run or task, or toggles a parent header."""
+        key = self._current_row(event)
+        if key is None or event.data_table is not self.focused:
             return
-        key = event.row_key.value
         if event.data_table.id == "run-table" and key in self._runs:
             self.task_table.focus()
         elif event.data_table.id == "task-table" and key in self._groups:
@@ -1066,4 +1106,6 @@ class MonitorApp(app.App[None]):
             collapsed[key] = not self._groups[key].collapsed
             self._project_tasks(changed=set())
         elif event.data_table.id == "task-table" and key in self._tasks:
+            self._selected_row = key
+            self._refresh_details()
             self.query_one("#detail-pane", containers.VerticalScroll).focus()
