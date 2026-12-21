@@ -21,7 +21,7 @@ _READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 _RETIRED_PREFIX = ".retired-"
 WATERMARK_PREFIX = ".watermark-"
 WATERMARK_REQUIRED_PREFIX = ".required-"
-_MAX_WATERMARK_BYTES = 256
+_MAX_WATERMARK_BYTES = 512
 
 
 def default_root() -> pathlib.Path:
@@ -44,6 +44,8 @@ def _open_directory(parent_fd: int, name: str, *, create: bool = False) -> int:
             os.mkdir(name, mode=_PRIVATE_MODE, dir_fd=parent_fd)
         except FileExistsError:
             pass
+        else:
+            os.fsync(parent_fd)
     return os.open(name, _DIRECTORY_FLAGS, dir_fd=parent_fd)
 
 
@@ -161,15 +163,10 @@ def _report(
     return value
 
 
-def _watermark_required(directory: int, assignment_id: str) -> bool:
-    # The existence of any marker requires a watermark. Like retirement
-    # markers, these markers have no payload and are never followed.
+def _marker_exists(directory: int, name: str) -> bool:
+    # Reserve any existing marker without following or opening it.
     try:
-        os.stat(
-            f"{WATERMARK_REQUIRED_PREFIX}{assignment_id}",
-            dir_fd=directory,
-            follow_symlinks=False,
-        )
+        os.stat(name, dir_fd=directory, follow_symlinks=False)
     except FileNotFoundError:
         return False
     return True
@@ -192,16 +189,35 @@ def _require_watermark(directory: int, assignment_id: str) -> None:
     os.fsync(directory)
 
 
-def _watermark(directory: int, assignment_id: str) -> tuple[int, str] | None:
+def _watermark_identity(report: state.Report) -> dict[str, object]:
+    return {
+        "run_id": report.run_id,
+        "parent_id": report.parent_id,
+        "task_id": report.task_id,
+        "assignment_id": report.assignment_id,
+        "revision": report.revision,
+    }
+
+
+def _watermark(directory: int, report: state.Report) -> tuple[int, str] | None:
+    assignment_id = report.assignment_id
     record = _read_json(
         directory, f"{WATERMARK_PREFIX}{assignment_id}", _MAX_WATERMARK_BYTES
     )
     if record is None:
-        if _watermark_required(directory, assignment_id):
+        if _marker_exists(
+            directory, f"{WATERMARK_REQUIRED_PREFIX}{assignment_id}"
+        ):
             raise state.InvalidRecordError("Required report watermark missing")
         return None
-    if not isinstance(record, dict) or record.keys() != {"sequence", "digest"}:
-        raise state.InvalidRecordError("Invalid report watermark")
+    identity = _watermark_identity(report)
+    if (
+        not isinstance(record, dict)
+        or record.keys() != identity.keys() | {"sequence", "digest"}
+        or type(record["revision"]) is not int
+        or any(record[key] != value for key, value in identity.items())
+    ):
+        raise state.InvalidRecordError("Invalid report watermark identity")
     sequence: object = record["sequence"]
     digest: object = record["digest"]
     if (
@@ -220,25 +236,11 @@ def _committed_report(
     report = _report(directory, run_id, assignment_id)
     if report is None:
         return None
-    watermark = _watermark(directory, assignment_id)
-    if watermark is not None:
-        raw = _encode_json(state.report_data(report), state.MAX_REPORT_BYTES)
-        if watermark != (report.sequence, hashlib.sha256(raw).hexdigest()):
-            return None
+    watermark = _watermark(directory, report)
+    raw = _encode_json(state.report_data(report), state.MAX_REPORT_BYTES)
+    if watermark != (report.sequence, hashlib.sha256(raw).hexdigest()):
+        return None
     return report
-
-
-def _is_retired(directory: int, assignment_id: str) -> bool:
-    # Any existing marker reserves the ID. Never follow or open its contents.
-    try:
-        os.stat(
-            f"{_RETIRED_PREFIX}{assignment_id}",
-            dir_fd=directory,
-            follow_symlinks=False,
-        )
-    except FileNotFoundError:
-        return False
-    return True
 
 
 def _reserve_retired(directory: int, assignment_ids: set[str]) -> None:
@@ -364,8 +366,8 @@ class StateStore:
                 manifest = _manifest(fd, run_id)
                 report = _committed_report(fd, run_id, assignment_id)
                 if manifest is not None and any(
-                    state.match_report(manifest, task, report)
-                    for task in manifest.tasks
+                    state.match_report(manifest, parent, task, report)
+                    for parent, task in manifest.iter_tasks()
                 ):
                     return report
         except state.InvalidRecordError, OSError:
@@ -383,27 +385,26 @@ class StateStore:
             existing = (
                 set()
                 if previous is None
-                else {task.assignment_id for task in previous.tasks}
+                else {task.assignment_id for _, task in previous.iter_tasks()}
             )
-            current = {task.assignment_id for task in value.tasks}
+            current = {task.assignment_id for _, task in value.iter_tasks()}
             for assignment_id in current - existing:
                 if (
-                    _is_retired(fd, assignment_id)
-                    or _watermark_required(fd, assignment_id)
-                    or _report(fd, value.run_id, assignment_id) is not None
-                    or _watermark(fd, assignment_id) is not None
+                    _marker_exists(fd, f"{_RETIRED_PREFIX}{assignment_id}")
+                    or _marker_exists(
+                        fd, f"{WATERMARK_REQUIRED_PREFIX}{assignment_id}"
+                    )
+                    or _marker_exists(fd, f"{assignment_id}.json")
+                    or _marker_exists(fd, f"{WATERMARK_PREFIX}{assignment_id}")
                 ):
                     raise state.InvalidRecordError(
                         "Assignment ID already published"
                     )
-            _reserve_retired(fd, existing - current)
-            _write_json(
-                fd,
-                state.MANIFEST_NAME,
-                _encode_json(
-                    state.manifest_data(value), state.MAX_MANIFEST_BYTES
-                ),
+            raw = _encode_json(
+                state.manifest_data(value), state.MAX_MANIFEST_BYTES
             )
+            _reserve_retired(fd, existing - current)
+            _write_json(fd, state.MANIFEST_NAME, raw)
 
     def write_report(self, report: state.Report) -> None:
         """Publish a current assignment report with increasing sequence."""
@@ -414,23 +415,31 @@ class StateStore:
             fcntl.flock(fd, fcntl.LOCK_EX)
             manifest = _manifest(fd, value.run_id)
             if manifest is None or not any(
-                state.match_report(manifest, task, value)
-                for task in manifest.tasks
+                state.match_report(manifest, parent, task, value)
+                for parent, task in manifest.iter_tasks()
             ):
                 raise state.InvalidRecordError(
                     "Report does not match current assignment"
                 )
             previous = _report(fd, value.run_id, value.assignment_id)
             if previous is not None and (
-                previous.task_id != value.task_id
+                previous.parent_id != value.parent_id
+                or previous.task_id != value.task_id
                 or previous.revision != value.revision
                 or previous.sequence >= value.sequence
             ):
                 raise state.InvalidRecordError(
                     "Report identity or sequence mismatch"
                 )
-            watermark = _watermark(fd, value.assignment_id)
-            if watermark is not None and watermark[0] >= value.sequence:
+            watermark = _watermark(fd, value)
+            if watermark is None:
+                if previous is not None:
+                    raise state.InvalidRecordError("Report watermark missing")
+                if value.sequence != 1:
+                    raise state.InvalidRecordError(
+                        "First report sequence must be 1"
+                    )
+            elif watermark[0] >= value.sequence:
                 raise state.InvalidRecordError("Report sequence mismatch")
             raw = _encode_json(state.report_data(value), state.MAX_REPORT_BYTES)
             # Retain independent evidence that a watermark must exist even
@@ -443,6 +452,7 @@ class StateStore:
                 f"{WATERMARK_PREFIX}{value.assignment_id}",
                 _encode_json(
                     {
+                        **_watermark_identity(value),
                         "sequence": value.sequence,
                         "digest": hashlib.sha256(raw).hexdigest(),
                     },

@@ -1,5 +1,6 @@
-"""Versioned, UI-independent workflow reporting records."""
+"""UI-independent workflow reporting records."""
 
+from collections.abc import Iterator
 import dataclasses
 import datetime
 import enum
@@ -7,7 +8,6 @@ import re
 from typing import cast
 import unicodedata
 
-SCHEMA_VERSION = 1
 MANIFEST_NAME = "manifest.json"
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 MAX_REPORT_BYTES = 64 * 1024
@@ -53,9 +53,19 @@ class Assignment:
     """A planned task and its current attempt."""
 
     task_id: str
+    title: str
     assignment_id: str
     revision: int
     owner: str
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Parent:
+    """A deliverable and its ordered assigned child tasks."""
+
+    parent_id: str
+    title: str
+    tasks: tuple[Assignment, ...]
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -64,7 +74,13 @@ class Manifest:
 
     run_id: str
     revision: int
-    tasks: tuple[Assignment, ...]
+    parents: tuple[Parent, ...]
+
+    def iter_tasks(self) -> Iterator[tuple[Parent, Assignment]]:
+        """Traverse all assignments with their parent in declared order."""
+        for parent in self.parents:
+            for task in parent.tasks:
+                yield parent, task
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -72,6 +88,7 @@ class Report:
     """Full latest snapshot of a worker's assigned attempt."""
 
     run_id: str
+    parent_id: str
     task_id: str
     assignment_id: str
     revision: int
@@ -140,9 +157,11 @@ def _number(value: object) -> int:
     return value
 
 
-def _version(record: dict[str, object]) -> None:
-    if _number(record.get("schema_version")) != SCHEMA_VERSION:
-        raise InvalidRecordError("Unsupported schema version")
+def _title(value: object) -> str:
+    title = _string(value)
+    if not title.strip() or safe_text(title) != title:
+        raise InvalidRecordError("Title must be nonblank and safe to display")
+    return title
 
 
 def _strings(value: object) -> tuple[str, ...]:
@@ -153,33 +172,58 @@ def _strings(value: object) -> tuple[str, ...]:
 
 def _assignment(value: object) -> Assignment:
     record = _object(value)
-    _keys(record, {"task_id", "assignment_id", "revision", "owner"})
+    _keys(record, {"task_id", "title", "assignment_id", "revision", "owner"})
+    owner = safe_text(_string(record["owner"]))
+    if not owner.strip():
+        raise InvalidRecordError("Assignment must have an owner")
     return Assignment(
         task_id=_identifier(record["task_id"]),
+        title=_title(record["title"]),
         assignment_id=_identifier(record["assignment_id"]),
         revision=_number(record["revision"]),
-        owner=safe_text(_string(record["owner"])),
+        owner=owner,
+    )
+
+
+def _parent(value: object) -> Parent:
+    record = _object(value)
+    _keys(record, {"parent_id", "title", "tasks"})
+    raw_tasks = record["tasks"]
+    if not isinstance(raw_tasks, (list, tuple)) or not raw_tasks:
+        raise InvalidRecordError("Expected a nonempty tasks array")
+    return Parent(
+        parent_id=_identifier(record["parent_id"]),
+        title=_title(record["title"]),
+        tasks=tuple(_assignment(task) for task in raw_tasks),
     )
 
 
 def parse_manifest(value: object) -> Manifest:
     """Validate JSON data as an immutable manifest."""
     record = _object(value)
-    _keys(record, {"schema_version", "run_id", "revision", "tasks"})
-    _version(record)
-    raw_tasks = record["tasks"]
-    if not isinstance(raw_tasks, (list, tuple)):
-        raise InvalidRecordError("Expected tasks array")
-    tasks = tuple(_assignment(task) for task in raw_tasks)
-    if len({task.task_id for task in tasks}) != len(tasks):
-        raise InvalidRecordError("Duplicate task ID")
-    if len({task.assignment_id for task in tasks}) != len(tasks):
-        raise InvalidRecordError("Duplicate assignment ID")
-    return Manifest(
+    _keys(record, {"run_id", "revision", "parents"})
+    raw_parents = record["parents"]
+    if not isinstance(raw_parents, (list, tuple)) or not raw_parents:
+        raise InvalidRecordError("Expected a nonempty parents array")
+    manifest = Manifest(
         run_id=_identifier(record["run_id"]),
         revision=_number(record["revision"]),
-        tasks=tasks,
+        parents=tuple(_parent(parent) for parent in raw_parents),
     )
+    if len({parent.parent_id for parent in manifest.parents}) != len(
+        manifest.parents
+    ):
+        raise InvalidRecordError("Duplicate parent ID")
+    task_ids: set[str] = set()
+    assignment_ids: set[str] = set()
+    for _, task in manifest.iter_tasks():
+        if task.task_id in task_ids:
+            raise InvalidRecordError("Duplicate task ID")
+        if task.assignment_id in assignment_ids:
+            raise InvalidRecordError("Duplicate assignment ID")
+        task_ids.add(task.task_id)
+        assignment_ids.add(task.assignment_id)
+    return manifest
 
 
 def _timestamp(value: object) -> str:
@@ -200,8 +244,8 @@ def parse_report(value: object) -> Report:
     _keys(
         record,
         {
-            "schema_version",
             "run_id",
+            "parent_id",
             "task_id",
             "assignment_id",
             "revision",
@@ -212,7 +256,6 @@ def parse_report(value: object) -> Report:
         },
         frozenset({"evidence", "next_steps", "blockers", "handoff"}),
     )
-    _version(record)
     try:
         progress = Progress(_string(record["progress"]))
         event = Event(_string(record["event"]))
@@ -237,6 +280,7 @@ def parse_report(value: object) -> Report:
         raise InvalidRecordError("Handoff event requires an outcome")
     return Report(
         run_id=_identifier(record["run_id"]),
+        parent_id=_identifier(record["parent_id"]),
         task_id=_identifier(record["task_id"]),
         assignment_id=_identifier(record["assignment_id"]),
         revision=_number(record["revision"]),
@@ -252,17 +296,18 @@ def parse_report(value: object) -> Report:
 
 
 def manifest_data(manifest: Manifest) -> dict[str, object]:
-    """Produce a versioned JSON manifest representation."""
-    return {"schema_version": SCHEMA_VERSION, **dataclasses.asdict(manifest)}
+    """Produce the JSON manifest representation."""
+    return dataclasses.asdict(manifest)
 
 
 def report_data(report: Report) -> dict[str, object]:
-    """Produce a versioned JSON report representation."""
-    return {"schema_version": SCHEMA_VERSION, **dataclasses.asdict(report)}
+    """Produce the JSON report representation."""
+    return dataclasses.asdict(report)
 
 
 def match_report(
     manifest: Manifest,
+    parent: Parent,
     assignment: Assignment,
     report: Report | None,
 ) -> bool:
@@ -270,6 +315,7 @@ def match_report(
     return (
         report is not None
         and manifest.run_id == report.run_id
+        and parent.parent_id == report.parent_id
         and assignment.task_id == report.task_id
         and assignment.assignment_id == report.assignment_id
         and assignment.revision == report.revision
@@ -282,17 +328,53 @@ def check_manifest_update(previous: Manifest, current: Manifest) -> None:
         raise InvalidRecordError("Manifest run ID cannot change")
     if current.revision <= previous.revision:
         raise InvalidRecordError("Manifest revision must increase")
-    previous_tasks = {task.task_id: task for task in previous.tasks}
-    if previous_tasks.keys() - {task.task_id for task in current.tasks}:
+    previous_parents = {
+        parent.parent_id: parent.title for parent in previous.parents
+    }
+    current_parents = {
+        parent.parent_id: parent.title for parent in current.parents
+    }
+    for parent_id, title in previous_parents.items():
+        if parent_id not in current_parents:
+            raise InvalidRecordError("Manifest cannot remove existing parents")
+        if current_parents[parent_id] != title:
+            raise InvalidRecordError("Parent title cannot change")
+    if tuple(
+        parent_id
+        for parent_id in current_parents
+        if parent_id in previous_parents
+    ) != tuple(previous_parents):
+        raise InvalidRecordError("Existing parent order cannot change")
+    previous_tasks = {
+        task.task_id: (parent.parent_id, task)
+        for parent, task in previous.iter_tasks()
+    }
+    current_tasks = {
+        task.task_id: (parent.parent_id, task)
+        for parent, task in current.iter_tasks()
+    }
+    if previous_tasks.keys() - current_tasks.keys():
         raise InvalidRecordError("Manifest cannot remove existing tasks")
-    previous_ids = {task.assignment_id for task in previous.tasks}
-    for task in current.tasks:
-        old = previous_tasks.get(task.task_id)
-        if task == old:
-            continue
+    if tuple(
+        task_id for task_id in current_tasks if task_id in previous_tasks
+    ) != tuple(previous_tasks):
+        raise InvalidRecordError("Existing task order cannot change")
+    previous_ids = {task.assignment_id for _, task in previous_tasks.values()}
+    for task_id, (parent_id, task) in current_tasks.items():
+        old = previous_tasks.get(task_id)
+        if old is not None:
+            old_parent_id, old_task = old
+            if parent_id != old_parent_id:
+                raise InvalidRecordError("Task parent cannot change")
+            if task.title != old_task.title:
+                raise InvalidRecordError("Task title cannot change")
+            if task == old_task:
+                continue
+            if task.revision <= old_task.revision:
+                raise InvalidRecordError(
+                    "Changed task requires a higher revision"
+                )
         if task.assignment_id in previous_ids:
             raise InvalidRecordError(
                 "Changed task requires a new assignment ID"
             )
-        if old is not None and task.revision <= old.revision:
-            raise InvalidRecordError("Changed task requires a higher revision")
