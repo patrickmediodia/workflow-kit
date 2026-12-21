@@ -28,7 +28,7 @@ This assessment works independently of custom agent roles.
 
 Report the assessed revision where available, the story-to-criterion mapping,
 and individual AC and applicable INV results. Use a table for a standalone
-assessment or optional Markdown within an assigned worker result where useful. Cite the actual check, observation
+assessment or worker handoff where useful. Cite the actual check, observation
 or evidence link and its revision where available for each result. Explain
 missing mappings, unresolved gaps and the next check needed for each. Account
 for relevant unverified and failing requirements when reporting readiness.
@@ -36,7 +36,6 @@ for relevant unverified and failing requirements when reporting readiness.
 Keep assessment results separate from human approvals and independent review
 verdicts. The project's existing verification, review and approval requirements
 continue to apply. For an assigned worker handoff, return the evidence within
-scope as one JSON object under the result schema referenced by
-`docs/workflow/delegation.md`.
+scope in natural language following `docs/workflow/delegation.md`.
 The skill itself grants no permission to modify work records, publish or approve
 changes.

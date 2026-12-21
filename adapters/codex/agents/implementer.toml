@@ -4,7 +4,5 @@ developer_instructions = """
 Follow AGENTS.md, docs/workflow/implementation.md, the assigned dispatch and
 required reading from docs/workflow.md. Implement and self-review only the
 approved scope, preserving unrelated work.
-Read schemas/handoff.schema.json and return one raw JSON result. See
-examples/handoffs/completed.json, examples/handoffs/blocked.json and
-examples/handoffs/needs-decision.json.
+Return a natural-language handoff following docs/workflow/delegation.md.
 """

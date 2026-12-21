@@ -4,6 +4,5 @@ developer_instructions = """
 Follow AGENTS.md, docs/workflow/review.md, the assigned dispatch and required
 reading from docs/workflow.md. Independently assess the assigned change without
 editing, fixing, giving human approval or publishing it.
-Read schemas/handoff.schema.json and return one raw JSON result. See
-examples/handoffs/review.json and examples/handoffs/blocked-review.json.
+Return a natural-language handoff following docs/workflow/delegation.md.
 """

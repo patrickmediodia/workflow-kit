@@ -1,9 +1,10 @@
 # Local workflow monitor
 
-Use the [worker contract](workflow/delegation.md#dispatch-and-handoff) offline.
-The CLI reference below describes the preceding reporting protocol. Live use
-of the worker contract awaits matching host/adapter reporting tools in the
-combined revision.
+This guide describes the monitor's existing reporting protocol pending the
+coordinated monitor cutover. Follow the
+[dispatch and handoff guidance](workflow/delegation.md#dispatch-and-handoff)
+for worker exchanges. The JSON below is the monitor's persisted state and
+reporting input.
 
 The monitor is an optional Linux terminal view and framework-independent
 reporting service. Reporting, coordination and the viewer have independent
@@ -297,10 +298,10 @@ and replacing the verify assignment with `verify-a2` at assignment revision 2.
 Keep review in the manifest with its existing assignment. The new verify task
 starts planned; its next publisher begins at sequence 1 for `verify-a2`.
 
-The worker returns a JSON result following the
-[authoritative result schema](../schemas/handoff.schema.json). The host
-verifies the saved report identity, revision and sequence from trusted
-reporting context. For the successful example, check:
+For a handoff reply, confirm the saved report identity, revision and sequence
+using the trusted reporting context and reporter's save confirmation. The
+worker can deliver the handoff in natural language. For the successful example,
+check:
 
 ```sh
 uv run --locked --extra ui workflow-monitor-report verify \

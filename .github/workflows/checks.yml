@@ -63,8 +63,6 @@ jobs:
       - *checkout
       - *setup-uv
       - *install
-      - name: Build wheel
-        run: uv build --wheel --python 3.14
       - name: Run tooling tests
         run: uv run --locked python -m pytest tests/tooling
 

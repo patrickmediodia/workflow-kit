@@ -14,14 +14,13 @@ Name the role procedure in role definitions and each dispatch. Give the worker
 an objective, current inputs and revision, scope, constraints and expected
 evidence. Use `templates/dispatch.md` if adopted, or a direct brief.
 
-Workers may send ordinary questions, discoveries and progress messages. Return
-one raw JSON object (no code fence, at most 64 KiB of UTF-8) as the final
-reply. Read and conform to the authoritative
-[worker result schema](../../schemas/handoff.schema.json). See the
-[example replies](../../examples/handoffs/). Optional Markdown fields carry
-rationale and observations. Keep required outcomes in their structured fields.
-The same contract applies to direct and template exchanges, including reviews,
-and to offline and live reporting.
+Workers may send ordinary questions, discoveries and progress messages. Give a
+clear final handoff in natural language, with optional Markdown, describing the
+outcome, results, current evidence and outstanding work. Completed means the
+assigned step meets its criteria. Explain blockers or decisions needed when
+work cannot be completed. Include material deviations, links and the relevant
+revision. For reviews, follow [review](review.md). The same guidance applies to
+direct and template dispatch and to workers with read-only access.
 
 ## Worker settings
 
@@ -30,8 +29,8 @@ or host defaults. The orchestrator verifies actual provider, model and effort
 from trusted metadata. Record Preferred for verified preferred settings,
 Fallback for a verified alternative or Unverified when settings cannot be
 verified. Settings gaps alone neither block work nor require extra verification,
-approval or manual handoff. Respect stronger project and host rules and any one-provider
-council requirement.
+approval or manual handoff. Respect stronger project and host rules and any
+one-provider council requirement.
 
 ## Coordinate assignments
 
@@ -47,32 +46,38 @@ after reconciling outstanding work.
 Dispatch eligible tasks only. Keep one current attempt per child. Durably bind
 it (owner, globally unique UUID4, assignment revision) to its trusted session
 or authenticated channel. Detached manual dispatch and reply envelopes carry
-the UUID. Verify the sender against the recorded owner. On retry or owner change, retire the old
-attempt, including silent ones, and issue a fresh UUID4 with an increased
-revision. Keep identity, settings, eligibility, decisions and acceptance in
-the host's record. Workers need not repeat metadata.
+the UUID. Verify the sender against the recorded owner. On retry or owner
+change, retire the old attempt, including silent ones, and issue a fresh UUID4
+with an increased revision. Keep identity, settings, eligibility, decisions and
+acceptance in the host's record. Workers need not repeat metadata.
 
-Resolve replies against the current binding. Preserve and validate the raw
-JSON. Derive its deterministic human summary with `scripts/workflow_handoff.py`
-(kit source: `src/workflow_monitor/handoff.py`), supplying trusted context and
-assigned review criteria. Keep supporting evidence inspectable. Reject malformed
-results, missing required fields, duplicate, unknown or conflicting fields and
-stale, misbound or superseded replies. Keep acceptance pending while identity,
-required facts or current evidence remain unverified. Independently inspect
-evidence against the current work and revision. Recheck identity if
-inspection could outlive the attempt and serialize reassignment with
-acceptance. When all children are done, parent worker progress is complete.
-Acceptance, review, publication and approval have separate gates.
+Preserve the original handoff or an inspectable reference in the work record.
+Resolve it against its current attempt binding, assignment, role and criteria.
+The orchestrator interprets its meaning and independently checks the evidence
+against the current work and revision. Record the resulting outcome (Completed,
+Blocked or Needs decision), verdict if applicable, evidence and separate
+acceptance decision in structured host-owned state, validated against the
+current assignments and allowed state values. Blocked and Needs decision keep
+the assigned work unresolved.
+
+Keep acceptance pending while the binding, required facts or evidence are
+missing, mismatched, conflicting, stale or unverified. Return previously
+accepted work to pending when its evidence or binding is no longer valid,
+including affected dependent work. Recheck prerequisites before
+dispatch and acceptance. Recheck identity if inspection could outlive the
+attempt and serialize reassignment with acceptance. When all children are
+done, parent worker progress is complete. Acceptance, review, publication and
+human approval have separate gates. A handoff or monitor report conveys no
+human approval.
 
 ## Live reporting
 
-Live reporting with this contract awaits the combined monitor cutover. Use the
-worker contract offline until matching tools and guidance are available in the
-approved revision. The current monitor guide describes the preceding reporting
-protocol. At cutover, follow the matching `docs/monitor.md` in the approved
-checkout or verified archive. The host verifies manifest saves before dispatch
-and independently confirms current handoff saves before acceptance. Keep either
-gate pending on failed or uncertain saves.
+The monitor's current reporting protocol remains in use pending the coordinated
+monitor cutover. For live reporting, follow the matching `docs/monitor.md` in
+the approved checkout or verified archive. Supply its location and reporting
+context in both direct and template briefs. Verify manifest saves before
+dispatch and current report saves before acceptance. Keep either gate pending
+on failed or uncertain saves.
 
 ## Worker unavailability
 

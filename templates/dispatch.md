@@ -21,6 +21,6 @@ approval records for publication. -->
 
 ## Criteria and expected evidence
 
-<!-- State what must be achieved and what evidence is required. Request one raw
-JSON object under schemas/handoff.schema.json. Point to relevant examples in
-examples/handoffs/. -->
+<!-- State what must be achieved and what evidence is required. Ask for a
+natural-language handoff, optionally using Markdown. For live reporting when
+adopted, supply the reporting context from docs/workflow/delegation.md. -->

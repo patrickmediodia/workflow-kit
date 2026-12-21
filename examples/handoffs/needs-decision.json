@@ -1,5 +1,0 @@
-{
-  "status": "Needs decision",
-  "summary": "AC-1 specifies hello but does not specify whether stdout ends with a newline. Should the command include one?",
-  "recommendations": "Include a trailing newline so the next shell prompt starts on a fresh line."
-}
