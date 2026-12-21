@@ -108,10 +108,12 @@ def remove_field(source: str, output: str, field: str) -> None:
 def run_writer(identity: str) -> None:
     """Dispatch directly, show two alternate results, then complete the work."""
     pathlib.Path("direct-dispatch.md").write_text(
-        "Create greeting.sh so that bash greeting.sh prints hello. "
-        "Edit only that file. Return one JSON object conforming to "
-        "schemas/handoff.schema.json; see examples/handoffs/completed.json "
-        "for the expected command evidence.\n"
+        "Follow docs/workflow/implementation.md and the required reading "
+        "in docs/workflow.md. Create greeting.sh so that bash greeting.sh "
+        "prints hello followed by a newline. Change only that script and "
+        "capture command output in writer-output.txt. Return one raw JSON "
+        "result under schemas/handoff.schema.json (see "
+        "examples/handoffs/completed.json).\n"
     )
     envelope("direct-dispatch", identity)
     envelope("direct-reply", identity)
@@ -145,13 +147,16 @@ def run_reviewer(identity: str) -> None:
     check_reply.recheck_dependencies(record, record["children"][1])
     pathlib.Path("template-dispatch.md").write_text(
         "# Dispatch\n\n"
-        "## Objective\n\nIndependently verify the greeting example.\n\n"
+        "## Objective\n\nIndependently review the greeting example. Follow "
+        "docs/workflow/review.md and the required reading in "
+        "docs/workflow.md.\n\n"
         "## Inputs\n\ngreeting.sh, AC-1 (example prints hello).\n\n"
         "## Scope and constraints\n\nRead-only independent assessment.\n\n"
         "## Criteria and expected evidence\n\n"
-        "Run bash greeting.sh, compare stdout with hello, and provide the "
-        "observed output and verdict on AC-1 in a result conforming to "
-        "schemas/handoff.schema.json and examples/handoffs/review.json.\n"
+        "Run bash greeting.sh, save stdout in reviewer-output.txt and "
+        "compare with hello followed by a newline. Return one raw JSON "
+        "result under schemas/handoff.schema.json with verdict and "
+        "criterion evidence for AC-1 (see examples/handoffs/review.json).\n"
     )
     envelope("template-dispatch", identity)
     with pathlib.Path("reviewer-output.txt").open("wb") as output:
@@ -246,6 +251,10 @@ def main() -> None:
     os.umask(0o077)
     demo = tempfile.mkdtemp(prefix="workflow-kit-exchange-")
     os.chdir(demo)
+    shutil.copyfile(ROOT / "AGENTS.md", "AGENTS.md")
+    pathlib.Path("docs").mkdir()
+    shutil.copyfile(ROOT / "docs/workflow.md", "docs/workflow.md")
+    shutil.copytree(ROOT / "docs/workflow", "docs/workflow")
     schema = pathlib.Path("schemas/handoff.schema.json")
     schema.parent.mkdir()
     shutil.copyfile(ROOT / schema, schema)

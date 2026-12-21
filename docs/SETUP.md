@@ -174,8 +174,8 @@ the delegated publication rules.
 Inspect `git status --short`, `git diff` (for Git projects) and each new file.
 Record the revision, selected files, adaptations, conflicts and outstanding
 checks in your issue or existing work record. Review with your team and
-commit through your established process. Without sub-agents, arrange separate
-manual worker handoffs or keep affected steps pending.
+commit through your established process. Follow the workflow index for
+worker unavailability.
 
 ### Check assignment exchanges offline
 
@@ -183,22 +183,15 @@ Use a disposable work record and separate workers for a direct exchange and
 a template-based exchange. No monitor installation or state directory is
 needed. An example of a concise direct dispatch is:
 
-> Create greeting.sh so that bash greeting.sh prints hello. Edit only that
-> file. Return one JSON object using `schemas/handoff.schema.json`. See
-> `examples/handoffs/completed.json` for the expected command evidence.
+> Follow `docs/workflow/implementation.md` and the required reading in
+> `docs/workflow.md`. Create `greeting.sh` so that `bash greeting.sh` prints
+> hello followed by a newline. Change only that script and capture the command
+> output in `writer-output.txt`. Return one raw JSON result under
+> `schemas/handoff.schema.json` (see `examples/handoffs/completed.json`).
 
-See the corresponding [Completed reply](../examples/handoffs/completed.json),
-[Blocked reply](../examples/handoffs/blocked.json) and
-[Needs decision reply](../examples/handoffs/needs-decision.json). Review
-examples include the [approved review](../examples/handoffs/review.json) and
-[blocked review](../examples/handoffs/blocked-review.json). The default
-adoption includes these samples. Templates link to the same files.
-
-The host records the assignment UUID4, worker session and sender before
-dispatch. It resolves the assignment against the trusted session or envelope
-before validating the worker's reply. For example, from an adopted project,
-the following command renders the completed sample using fixed
-example assignment context:
+Use the [example replies](../examples/handoffs/) and the host checks in the
+[delegation procedure](workflow/delegation.md). From an adopted project,
+render the completed sample with fixed example assignment context:
 
 ```sh
 python3 scripts/workflow_handoff.py examples/handoffs/completed.json \
@@ -207,8 +200,7 @@ python3 scripts/workflow_handoff.py examples/handoffs/completed.json \
 ```
 
 For real replies, supply the actual trusted context. For reviews, also pass
-`--review` and `--criterion` for each assigned criterion. The host retains
-raw replies and independently inspects current evidence before accepting work.
+`--review` and `--criterion` for each assigned criterion.
 
 Run the [Python exchange example](../examples/offline_exchange.py) from the
 kit checkout or extracted archive:
@@ -265,8 +257,9 @@ the established project process.
 
 ## Optional local monitor
 
-To adopt live reporting and the read-only terminal viewer on Linux, use a
-separate Workflow Kit checkout pinned to the approved revision, or keep the
+The minimal worker contract [awaits live reporting cutover](workflow/delegation.md#live-reporting).
+For the current monitor tools and terminal viewer on Linux, use a separate
+Workflow Kit checkout pinned to the approved revision, or keep the
 verified source archive extracted outside your project. The monitor requires
 uv and Python 3.14. Follow the [monitor guide](monitor.md) for installation,
 state-root configuration, the reporting contract and worker dispatch. Keep
