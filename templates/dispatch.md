@@ -14,6 +14,8 @@ required workflow state publication guide location in every dispatch.
 
 - Inputs and links:
 - Current revision:
+- Review only, assigned lens file paths (required reading):
+- Review or verification, risk and rationale:
 - Follow-up review or recheck only:
   - Prior reviewed revision and report links:
   - Intervening diff and open findings:
@@ -23,8 +25,12 @@ required workflow state publication guide location in every dispatch.
 
 <!-- For implementation, supply the agreed plan and requirements. For review
 or verification, supply the criteria and invariants, actual diff, revision and
-current verification evidence. Derive follow-up review and recheck assignments
-under docs/workflow/delegation.md and its linked review and verification rules.
+current verification evidence. For review, also supply relevant dependencies
+and constraints. Select lenses under docs/workflow/risk.md, require reading
+the assigned files and follow docs/workflow/review.md. Keep current peer
+conclusions separate until synthesis. Derive follow-up review and recheck
+assignments under docs/workflow/delegation.md and its linked review and
+verification rules.
 For synthesis, supply the independent reports and their evidence. Include the
 issue or existing work record for the findings. -->
 

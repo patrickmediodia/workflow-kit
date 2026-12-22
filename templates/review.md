@@ -6,6 +6,7 @@ rows.
 
 - Reviewed revision (commit SHA where applicable):
 - Inputs (requirements, diff, verification evidence):
+- Assigned review lenses (file paths):
 - Follow-up review only:
   - Prior reviewed revision and report links:
   - Assigned scope and any expansion with rationale:
@@ -19,10 +20,10 @@ can request changes.
 <!-- Follow docs/workflow/review.md and the required reading from
 docs/workflow.md for this stage.
 The orchestrator owns assignment identity, settings and acceptance.
-Assess the actual diff independently. Check correctness, relevant edge
-cases and failures, compatibility and regressions, simplicity, coverage and
-results of tests, and security or operational impact where relevant. Apply the
-agreed risk requirements and any additional requirements for the final risk.
+Assess the actual diff independently using the assigned lens files.
+Investigate material findings outside the assigned lenses when discovered.
+Apply the agreed risk requirements and any additional requirements for the
+final risk.
 Each reviewer gives a verdict on the assigned assessment. Use pending, blocked
 or changes requested while its required evidence or blocking findings remain
 unresolved. Final human approval of the current reviewed revision remains a

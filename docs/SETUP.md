@@ -76,8 +76,8 @@ from its root. Source ZIPs contain no Git history.
 After extraction, the kit root contains `AGENTS.md`, `LICENSE`, `README.md`
 and the following directories and contributor files.
 
-- `docs/` contains the workflow index, ten modules under `docs/workflow/`,
-  setup and contributor guidance.
+- `docs/` contains the workflow index, modules and review lenses under
+  `docs/workflow/`, setup and contributor guidance.
 - `scripts/` contains the adoption and release tools, contributor checks and
   monitor benchmarks under `scripts/monitor/benchmarks/`.
 - `templates/` and `.github/` contain templates and contributor CI.
@@ -105,6 +105,14 @@ together at their original paths, along with the license.
 | [docs/workflow/artifacts.md](workflow/artifacts.md) | `docs/workflow/artifacts.md` |
 | [docs/workflow/delegation.md](workflow/delegation.md) | `docs/workflow/delegation.md` |
 | [docs/workflow/implementation.md](workflow/implementation.md) | `docs/workflow/implementation.md` |
+| [docs/workflow/lenses/architecture.md](workflow/lenses/architecture.md) | `docs/workflow/lenses/architecture.md` |
+| [docs/workflow/lenses/compatibility.md](workflow/lenses/compatibility.md) | `docs/workflow/lenses/compatibility.md` |
+| [docs/workflow/lenses/correctness.md](workflow/lenses/correctness.md) | `docs/workflow/lenses/correctness.md` |
+| [docs/workflow/lenses/performance.md](workflow/lenses/performance.md) | `docs/workflow/lenses/performance.md` |
+| [docs/workflow/lenses/reliability.md](workflow/lenses/reliability.md) | `docs/workflow/lenses/reliability.md` |
+| [docs/workflow/lenses/security.md](workflow/lenses/security.md) | `docs/workflow/lenses/security.md` |
+| [docs/workflow/lenses/testing.md](workflow/lenses/testing.md) | `docs/workflow/lenses/testing.md` |
+| [docs/workflow/lenses/usability.md](workflow/lenses/usability.md) | `docs/workflow/lenses/usability.md` |
 | [docs/workflow/planning.md](workflow/planning.md) | `docs/workflow/planning.md` |
 | [docs/workflow/publication.md](workflow/publication.md) | `docs/workflow/publication.md` |
 | [docs/workflow/review.md](workflow/review.md) | `docs/workflow/review.md` |
@@ -294,10 +302,13 @@ including local documentation under `docs/`.
    Preserve stricter local rules, licenses, host restrictions, approval
    authorities and project checks. Merge conflicts manually, including
    conflicting content at the new paths.
-3. Adopt the entry, index and all ten modules together. Reconcile any
+3. Adopt the entry, index, modules and review lenses together. Reconcile any
    adopted templates, role instructions and local references to former
-   AGENTS.md headings. Verify that the merged routes resolve and lead workers
-   to the required procedures before the next assignment.
+   AGENTS.md headings. Reassess lens requirements for in-flight reviews
+   against the adopted [risk rules](workflow/risk.md), retaining agreed
+   minimum requirements and applicable prior evidence. Verify that the merged
+   routes resolve and lead workers to the required procedures before the next
+   assignment.
 4. Before the next dispatch, install and confirm the matching
    [required state publisher](#required-state-publication). Reconcile existing
    work and pending publication under the

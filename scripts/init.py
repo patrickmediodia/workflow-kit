@@ -17,6 +17,29 @@ BASE_FILES = (
     ("docs/workflow/artifacts.md", "docs/workflow/artifacts.md"),
     ("docs/workflow/delegation.md", "docs/workflow/delegation.md"),
     ("docs/workflow/implementation.md", "docs/workflow/implementation.md"),
+    (
+        "docs/workflow/lenses/architecture.md",
+        "docs/workflow/lenses/architecture.md",
+    ),
+    (
+        "docs/workflow/lenses/compatibility.md",
+        "docs/workflow/lenses/compatibility.md",
+    ),
+    (
+        "docs/workflow/lenses/correctness.md",
+        "docs/workflow/lenses/correctness.md",
+    ),
+    (
+        "docs/workflow/lenses/performance.md",
+        "docs/workflow/lenses/performance.md",
+    ),
+    (
+        "docs/workflow/lenses/reliability.md",
+        "docs/workflow/lenses/reliability.md",
+    ),
+    ("docs/workflow/lenses/security.md", "docs/workflow/lenses/security.md"),
+    ("docs/workflow/lenses/testing.md", "docs/workflow/lenses/testing.md"),
+    ("docs/workflow/lenses/usability.md", "docs/workflow/lenses/usability.md"),
     ("docs/workflow/planning.md", "docs/workflow/planning.md"),
     ("docs/workflow/publication.md", "docs/workflow/publication.md"),
     ("docs/workflow/review.md", "docs/workflow/review.md"),
