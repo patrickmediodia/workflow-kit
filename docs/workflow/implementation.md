@@ -52,25 +52,7 @@ aliases, permitted exceptions and ambiguous or unresolved imports even when
 lint passes. Check that aliases aid readability and exemptions for `typing`,
 `typing_extensions` and `collections.abc` serve type checking. Maintain strict
 typing, validate unvalidated JSON shapes and values before use and explain
-any permitted targeted lint and type suppressions.
-
-Never use `noqa` directives. Remove existing directives and fix the underlying
-violations without adding substitute ignores or exclusions. Check every tracked
-`.py` and `.pyi` file locally and in blocking CI. Reject blanket, rule-specific
-and file-level directives, including Ruff and Flake8 prefixes, mixed case and
-directives after another comment. Allow mentions in prose, strings and
-docstrings. Report each directive by path and line. Fail on any directive
-or incomplete scan.
-
-For Git projects, copy `scripts/ci/check_noqa.py` from the same approved
-Workflow Kit revision into your project at that path. Review any existing
-file before merging changes. With Git and Python 3.14.x, run the following
-from the project root locally and in CI, or use a check with equivalent
-coverage and failure behavior.
-
-```sh
-python3 scripts/ci/check_noqa.py
-```
+targeted lint and type suppressions.
 
 Run formatting, lint, type and test checks. Workflow Kit uses Ruff for
 formatting and lint, Pylint to check imports, strict mypy and pytest, with

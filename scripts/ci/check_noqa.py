@@ -1,4 +1,19 @@
-"""Reject noqa directives in tracked Python files using Git and Python 3.14."""
+"""Reject noqa directives in every Git-tracked .py and .pyi file.
+
+Copy this script from the approved Workflow Kit revision to
+scripts/ci/check_noqa.py in your project. Preserve any local changes.
+Stage new files and run the check from the project root with Python 3.14.
+
+    python3 scripts/ci/check_noqa.py
+
+Remove all reported directives and fix the underlying lint violations
+without substitute ignores or exclusions. Rerun the check and your linter.
+Require the same check locally and in blocking CI. Any directive or
+incomplete scan fails the check.
+
+To roll back, restore the previous script and CI configuration together,
+preserving unrelated edits.
+"""
 
 import os
 import pathlib
