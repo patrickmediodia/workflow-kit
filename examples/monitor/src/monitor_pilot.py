@@ -15,6 +15,7 @@ import os
 import pathlib
 import sys
 import tempfile
+import types
 from typing import cast
 import uuid
 
@@ -787,12 +788,21 @@ def main() -> None:
             print(json.dumps(host.record_data(attempt), indent=2))
 
 
+def _report_failure(
+    error_type: type[BaseException],
+    error: BaseException,
+    traceback: types.TracebackType | None,
+) -> None:
+    """Sanitize uncaught CLI errors and leave interrupts to Python."""
+    if not isinstance(error, Exception):
+        sys.__excepthook__(error_type, error, traceback)
+        return
+    print(
+        f"Pilot action failed: {records.safe_text(str(error))}",
+        file=sys.stderr,
+    )
+
+
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as error:  # noqa: BLE001 - CLI diagnostic boundary.
-        print(
-            f"Pilot action failed: {records.safe_text(str(error))}",
-            file=sys.stderr,
-        )
-        sys.exit(1)
+    sys.excepthook = _report_failure
+    main()

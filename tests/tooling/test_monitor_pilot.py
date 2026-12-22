@@ -8,6 +8,7 @@ import os
 import pathlib
 import runpy
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -297,6 +298,39 @@ def test_reopened_settled_pilot_validates_retired_history(
                 assert store.read_run("greeting-pilot") == before
         path.write_bytes(original)
     _ok(root, "check", "--settled")
+
+
+def test_pilot_distinguishes_unexpected_errors_from_interrupts() -> None:
+    """Sanitize unexpected exceptions while preserving Python's SIGINT exit."""
+    script = r"""
+import runpy
+import sys
+from unittest import mock
+
+error = KeyboardInterrupt() if sys.argv[2] == "interrupt" else AssertionError(
+    "unexpected\n\x1bmessage"
+)
+with mock.patch("argparse.ArgumentParser.parse_args", side_effect=error):
+    runpy.run_path(sys.argv[1], run_name="__main__")
+"""
+    for mode in ("error", "interrupt"):
+        result = subprocess.run(
+            [sys.executable, "-c", script, str(_SCRIPT), mode],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        assert result.stdout == ""
+        if mode == "error":
+            assert result.returncode == 1
+            assert result.stderr == (
+                "Pilot action failed: unexpected\ufffd\ufffdmessage\n"
+            )
+        else:
+            assert result.returncode == -signal.SIGINT
+            assert "KeyboardInterrupt" in result.stderr
+            assert "Pilot action failed" not in result.stderr
 
 
 def test_rejected_live_reply_diagnostics_escape_worker_control_characters(
