@@ -15,7 +15,9 @@ follow the [upgrade and rollback guide](docs/SETUP.md#upgrade-or-roll-back).
 Trusted Codex sessions in Workflow Kit include project rules for routine
 GitHub CLI reads. Consumer projects can review and opt into these
 [GitHub read permissions](docs/SETUP.md#optional-codex-github-read-permissions)
-with `--codex-github-reads`.
+with `--codex-github-reads`. A compatible host administrator can also adopt
+[scoped Git and GitHub operations](docs/SETUP.md#optional-scoped-git-and-github-operations)
+for approved issue worktrees.
 
 ## Workflow
 
