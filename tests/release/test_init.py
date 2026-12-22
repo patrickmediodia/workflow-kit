@@ -29,6 +29,7 @@ BASE = {
     "docs/workflow/publication.md": "docs/workflow/publication.md",
     "docs/workflow/review.md": "docs/workflow/review.md",
     "docs/workflow/risk.md": "docs/workflow/risk.md",
+    "docs/workflow/testing.md": "docs/workflow/testing.md",
     "docs/workflow/verification.md": "docs/workflow/verification.md",
 }
 TEMPLATES = {
@@ -170,6 +171,7 @@ class InitTest(unittest.TestCase):
             "LICENSE.workflow-kit": b"Existing notice",
             "docs/workflow.md": b"Existing workflow",
             "docs/workflow/implementation.md": b"Local implementation guide",
+            "docs/workflow/testing.md": b"Local testing guide",
             "templates/handoff.md": b"Local handoff",
         }
         for name, contents in custom.items():
@@ -235,12 +237,16 @@ class InitTest(unittest.TestCase):
         """Require all selected sources even for identical destinations."""
         license_bytes = (self.kit / "LICENSE").read_bytes()
         (self.kit / "templates/review.md").unlink()
+        (self.kit / "docs/workflow/testing.md").unlink()
         (self.kit / "LICENSE").unlink()
         for flags in ((), ("--apply",)):
             result = self.run_init("--templates", *flags)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("Missing kit source", result.stderr)
             self.assertIn(str(self.kit / "templates/review.md"), result.stderr)
+            self.assertIn(
+                str(self.kit / "docs/workflow/testing.md"), result.stderr
+            )
             self.assertIn(str(self.kit / "LICENSE"), result.stderr)
             self.assertFalse(self.project.exists())
 

@@ -68,7 +68,7 @@ from its root. Source ZIPs contain no Git history.
 After extraction, the kit root contains `AGENTS.md`, `LICENSE`, `README.md`
 and the following directories and contributor files.
 
-- `docs/` contains the workflow index, nine modules under `docs/workflow/`,
+- `docs/` contains the workflow index, ten modules under `docs/workflow/`,
   setup and contributor guidance.
 - `scripts/` contains the adoption and release tools.
 - `templates/` and `.github/` contain templates and contributor CI.
@@ -92,6 +92,7 @@ together at their original paths, along with the license.
 | [docs/workflow/publication.md](workflow/publication.md) | `docs/workflow/publication.md` |
 | [docs/workflow/review.md](workflow/review.md) | `docs/workflow/review.md` |
 | [docs/workflow/risk.md](workflow/risk.md) | `docs/workflow/risk.md` |
+| [docs/workflow/testing.md](workflow/testing.md) | `docs/workflow/testing.md` |
 | [docs/workflow/verification.md](workflow/verification.md) | `docs/workflow/verification.md` |
 | [LICENSE](../LICENSE) | `LICENSE.workflow-kit` |
 
@@ -164,6 +165,8 @@ checks in your issue or existing work record. Review with your team and
 commit through your established process. Without sub-agents, arrange separate
 manual worker handoffs or keep affected steps pending.
 
+If you're reviewing test coverage, see [Choosing tests](workflow/testing.md#where-to-start).
+
 ## Upgrade or roll back
 
 Use a verified copy of the new kit and the recorded source revision of the
@@ -180,7 +183,7 @@ including local documentation under `docs/`.
    project-specific instructions. Preserve stricter local rules, licenses,
    host restrictions, approval authorities and project checks. Merge
    conflicts manually, including conflicting content at the new paths.
-3. Adopt the entry, index and all nine modules together. Reconcile any
+3. Adopt the entry, index and all ten modules together. Reconcile any
    adopted templates, role instructions and local references to former
    AGENTS.md headings. Verify that the merged routes resolve and lead workers
    to the required procedures before the next assignment. Follow

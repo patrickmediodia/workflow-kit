@@ -21,6 +21,7 @@ BASE_FILES = (
     ("docs/workflow/publication.md", "docs/workflow/publication.md"),
     ("docs/workflow/review.md", "docs/workflow/review.md"),
     ("docs/workflow/risk.md", "docs/workflow/risk.md"),
+    ("docs/workflow/testing.md", "docs/workflow/testing.md"),
     ("docs/workflow/verification.md", "docs/workflow/verification.md"),
 )
 WORKER_TEMPLATES = (
