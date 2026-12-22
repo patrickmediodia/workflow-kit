@@ -14,6 +14,7 @@ dependencies = [
 ui = ["textual>=8,<9"]
 
 [project.scripts]
+workflow-kit = "workflow_kit.manager.cli:main"
 workflow-monitor = "workflow_kit.monitoring.cli:main"
 workflow-monitor-report = "workflow_kit.reporting.cli:main"
 

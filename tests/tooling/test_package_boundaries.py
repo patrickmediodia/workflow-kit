@@ -10,6 +10,7 @@ import pytest
 _PACKAGE_ROOT = pathlib.Path(__file__).resolve().parents[2] / "src/workflow_kit"
 # Prefixes cover child modules and symbols imported from a module.
 _INTERNAL = {
+    "manager.cli": ("manager.releases",),
     "state.models": (),
     "state.records": ("state.models",),
     "state.transitions": ("state.models", "state.records"),
