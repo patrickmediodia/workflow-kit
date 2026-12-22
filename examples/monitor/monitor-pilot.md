@@ -1,34 +1,26 @@
 # Minimal reporting pilot
 
-Use this disposable exercise with a real agent host. The reference host
-script implements a small work record, UUID4 allocation, session binding,
-durable pending-request callback and evidence check. The script cannot
-establish real worker session identities, settings or observations by itself.
-The orchestrator supplies those facts and evaluates actual work independently.
-Keep the raw messages, evidence, checks and decisions for the pinned candidate.
+Use the pinned candidate and a disposable project with a real agent host.
+The reference script persists records, bindings, pending requests and evidence
+checks. The orchestrator supplies actual session identities, settings and
+observations, evaluates replies and decides acceptance.
 
 ## Offline exchange
 
-Use a fresh private directory outside every Git checkout and separate, fresh
-workers for creation and review. Monitoring is disabled for this exercise.
-Use the same greeting plan as the live exercise below. Record both tasks, the
-outcome, criterion, dependencies, constraints, settings and fresh attempt UUIDs
-in a work record. Bind each attempt to its actual session before delivering
-the brief. Send the writer a direct dispatch using the
-[handoff guidance](../../docs/workflow/delegation.md#dispatch-and-handoff).
-Independently inspect its evidence before sending the reviewer the
-[dispatch template](../../templates/dispatch.md). Retain each worker's original
-plain text or Markdown reply in its own private file, together with the trusted
-session and attempt association.
+With locked dependencies available locally, follow the exercise below in a
+fresh private directory outside Git checkouts, leaving the viewer closed.
+Use the actual creation and review sessions, direct and template briefs
+with the matching reporting guide location, and the
+[host reporting procedure](../../docs/monitor.md#host-dispatch-and-reporting).
+Retain original replies, trusted bindings, interpreted facts, checks,
+acceptance and pending human approval in the work record.
 
-Interpret each reply against the binding, expected evidence, role and current
-criteria. Record outcome, meaningful summary, evidence, blockers, and any review
-verdict and criterion results. Verify the independently observable file bytes
-and record the technical decisions and pending human approval. Reopen the
-record in a fresh host session and confirm association, evidence and verdict.
-Exercise wrong sender or attempt envelopes, superseded attempts and missing
-required outcome, summary, evidence or blockers. No worker-side JSON parser
-or reporting tool is needed.
+Reopen the record in a fresh host session, reconcile publication and recheck
+saved state, association, evidence and verdict. Exercise the negative cases
+below, including wrong sender, superseded attempt, missing outcome or other
+facts, missing evidence, unavailable writer and uncertain save. Exercise a
+Needs decision handoff as well as a Blocked handoff. Both remain unresolved.
+Workers may respond in prose or Markdown.
 
 ## Live exercise
 
@@ -57,12 +49,9 @@ host_pilot publish-manifest \
   && host_pilot check --snapshot "$pilot/planned.json"
 ```
 
-The host persists the intended manifest before publishing and the confirmed
-manifest after comparing the writer receipt and validated current run image.
-Dispatch and checks require this confirmation, even if an uncertain manifest
-is visible. The host also checks the headless snapshot against the work record
-and fails on any mismatch. Keep the viewer closed until the settled-state
-comparison. The task briefs correspond to the following plan:
+The pilot requires verified durable manifest confirmation before dispatch
+and compares the headless snapshot with the work record. The viewer may stay
+closed. Use this task plan.
 
 - Create greeting. Write `project/greeting.txt` containing exactly `hello`
   followed by LF. Edit that file only. Evidence is the file and actual content.
@@ -77,8 +66,9 @@ verified settings (or Unverified) before delivering its concise direct brief:
 host_pilot bind write "$writer_session" --settings "$writer_settings"
 ```
 
-Use the relevant absolute project path in the brief. Request a concise
-conversational handoff, optionally Markdown. A
+Give the worker the absolute project path and matching reporting guide
+location (`docs/monitor.md` in the approved checkout or archive). Request a
+concise conversational handoff, optionally Markdown. A
 [completed example](monitor-fixtures/write-completed.md) illustrates the
 expected kind of evidence. Keep the actual reply verbatim in a private file
 such as `$pilot/write-reply.md`. Independently integrate the facts from the
@@ -125,7 +115,8 @@ reconciled observation before reinspection or dependent dispatch.
 
 After independent inspection, bind a fresh read-only reviewer before sending a
 filled copy of [dispatch.md](../../templates/dispatch.md), supplying the current
-file and AC-1. Request a review verdict and evidence against every assigned criterion.
+file, AC-1 and the same absolute reporting guide location. Request a review
+verdict and evidence against every assigned criterion.
 Use the [example approval](monitor-fixtures/review-approved.md) for orientation.
 The host retains the reviewer's prose and records the interpreted outcome,
 verdict and criterion evidence in a separate
@@ -227,14 +218,16 @@ The check compares parent order, task membership, attempt identity, revision,
 sequence, progress, handoff, summary, evidence, blockers, details, retired
 assignments and every progress count. It reloads the original replies
 and validates their host-interpreted facts, then independently rechecks both tasks' evidence.
-Every mismatch fails the command. Start the real terminal viewer on the same
-root. Check the mixed and all-done views,
+Every mismatch fails the command. To exercise the optional UI, start the
+[terminal viewer](../../docs/monitor/viewer.md#terminal-viewer-optional) on the
+same root. Check the mixed and all-done views,
 collapsed complete parents, parent counts, selection and the flat Workflow view
 with Ctrl+Home, Ctrl+End and Down. Check restart and negative identity/count
 fixtures using the untimed benchmark reader tests. Avoid timed trials when
 performance measurement is waived; record timing as unverified.
 
-Close the viewer, stop new updates and drain the writer with SIGTERM or Ctrl+C.
+Close the viewer if open, stop new updates and drain the writer with SIGTERM
+or Ctrl+C.
 Reconcile any pending work and evidence before switching guidance or packages.
 Retain the private state root, work record, original observations and artifacts
 for review. Use a separate fresh root for any incompatible revision; reconcile

@@ -87,20 +87,30 @@ human approval.
 
 ## Live reporting
 
-Live reporting is optional. The workflow and host work record support worker
-coordination and approval independently of the reporting tools and viewer.
-When adopting live reporting, follow the matching `docs/monitor.md` in the
-approved checkout or verified archive. Supply its location in direct and
-template briefs. The orchestrator or its adapter owns reporting through one
-shared writer. Publish and verify the ordered manifest before dispatch; record
-the trusted session binding and capture actual lifecycle events and original
-handoffs with interpreted facts. Keep exact pending intent in the host work
-record, including across restart. Reconcile pending manifest and attempt
-requests before dispatch, further reporting or reassignment. Verify the current
-saved handoff and independently inspect its evidence before acceptance. Keep
-both gates pending on failed or uncertain saves or evidence.
+Every orchestrated run requires the orchestrator or adapter to publish and
+verify the ordered manifest and current reports at `<root>/<run_id>/state.json`
+through the shared Linux writer. The viewer is optional.
+
+Use the matching `docs/monitor.md` in the approved Workflow Kit checkout or
+verified archive outside the adopting project. Include its absolute location
+in every brief, including direct and manual dispatch. Follow its procedure.
+
+- Before any dispatch (including planning), confirm writer readiness and
+  publish and verify the current manifest. Extend known work as needed.
+- Capture actual lifecycle events and publish reports based on observed events
+  and interpreted handoffs. Retain exact pending intent with the private
+  assignment and decision record across restart. Reconcile pending manifest
+  and attempt requests before dispatch, further reporting or reassignment.
+- Verify the saved current handoff and independently inspect its evidence
+  before acceptance or dependent work.
+
+Keep affected work pending if tools or writer are unavailable, existing state
+is missing, invalid or unsafe, or publication or verification fails or is
+uncertain. Follow the guide's recovery procedure. Publish only through the
+writer. A work record alone is insufficient.
 
 ## Worker unavailability
 
 Arrange manual separate-worker handoffs when sub-agents are unavailable, or
-keep the step pending.
+keep the step pending. Apply the same binding, publication and verification
+requirements to manual assignments.
