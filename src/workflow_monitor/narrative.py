@@ -96,10 +96,6 @@ def _looks_like_yaml(value: str) -> bool:
     lines = value.splitlines()
     first_line = value.lstrip().split("\n", 1)[0].rstrip()
     document = first_line == "---"
-    if first_line.startswith("--- ") and _YAML_BLOCK_HEADER.fullmatch(
-        first_line[4:].lstrip()
-    ):
-        return True
     sequence = False
     for line in lines:
         if not line.strip():
@@ -155,8 +151,12 @@ def _has_structured_suffix(value: str, start: int) -> bool:
         try:
             _, end = decoder.raw_decode(value, start)
         except json.JSONDecodeError as error:
-            # A missing value or failure within a structured value keeps
-            # the original source, even if the suffix cannot be decoded.
+            # A parsed link can continue prose after a scalar and delimiter.
+            if value[start:].startswith("[") and _starts_with_link(
+                markdown.Markdown(value[start:], hyperlinks=False)
+            ):
+                return False
+            # Missing or malformed values retain their literal source.
             return (
                 error.pos == len(value)
                 or error.pos > start
@@ -193,7 +193,16 @@ def _renderable(value: str, *, width: int) -> console.RenderableType:
     stripped = value.lstrip()
     if stripped.startswith("{"):
         return _syntax_block(value, "json")
-    if stripped.split(maxsplit=1)[:1] == ["%YAML"]:
+    first_line = stripped.split("\n", 1)[0].split(maxsplit=1)
+    # Inline YAML document markers and directives carry explicit format
+    # intent. A bare document marker can also be a Markdown rule.
+    if first_line[:1] == ["%YAML"] or (
+        first_line[:1] == ["---"]
+        and (
+            len(first_line) == 2
+            or any(line.rstrip() == "..." for line in stripped.splitlines())
+        )
+    ):
         return _syntax_block(value, "yaml")
     document = markdown.Markdown(value, hyperlinks=False)
     # Array-like labels can start ordinary Markdown links, including after

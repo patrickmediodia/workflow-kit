@@ -144,6 +144,8 @@ def test_json_narrative_preserves_literal_characters(source: str) -> None:
         '"**verbatim**", [1,}',
         '"**verbatim**", 2,',
         '"**verbatim**", 2, [3,',
+        '"**verbatim**", [1]',
+        '"**verbatim**", "[link](https://example.test)",',
     ],
 )
 def test_truncated_json_fragments_keep_source(source: str) -> None:
@@ -189,6 +191,14 @@ def test_json_shaped_markdown_links_are_inert(label: str) -> None:
         ("[unquoted] **proof**", "[unquoted] proof"),
         ("[truthful **proof**]", "[truthful proof]"),
         ('"A quote" with **proof**', '"A quote" with proof'),
+        (
+            '"See docs": [check](https://example.test) **next**',
+            '"See docs": check (https://example.test) next',
+        ),
+        (
+            "1, [link](https://example.test) **pass**",
+            "1, link (https://example.test) pass",
+        ),
         ("1, 2, and 3 **passed**", "1, 2, and 3 passed"),
         (
             '"Suite A": 2 failures **investigated**',
@@ -202,7 +212,12 @@ def test_json_shaped_markdown_links_are_inert(label: str) -> None:
 )
 def test_ordinary_prose_keeps_markdown(source: str, expected: str) -> None:
     """Leave ordinary narrative starting with JSON-like tokens as Markdown."""
-    assert narrative.render(source, width=80).plain == expected
+    rendered = narrative.render(source, width=80)
+    assert rendered.plain == expected
+    assert all(
+        not isinstance(span.style, style.Style) or span.style.link is None
+        for span in rendered.spans
+    )
 
 
 def test_explicit_yaml_and_markdown_heading_precedence() -> None:
@@ -254,10 +269,16 @@ def test_explicit_yaml_structured_source(marker: str, body: str) -> None:
         "%YAML 1.2\n---\n[**verbatim**](https://example.test)",
         "%YAML\n**verbatim**",
         "--- |2-\n  **verbatim**",
+        '--- {key: "**verbatim**"}',
+        '--- ["**verbatim**"]',
+        '--- # document\nkey: "**verbatim**"\n...',
+        '--- # document\nnotes: "[**verbatim**](https://example.test)"',
+        "---\n**verbatim**\n...",
+        "---\n[**verbatim**](https://example.test)\n...",
     ],
 )
-def test_explicit_yaml_directive_or_inline_scalar(source: str) -> None:
-    """Keep YAML directives and inline block scalar markers intact."""
+def test_explicit_yaml_document_markers(source: str) -> None:
+    """Keep explicit directives and document markers intact."""
     rendered = narrative.render(source, width=80)
     assert [
         line[1:].rstrip()
@@ -276,6 +297,8 @@ def test_standalone_markdown_rule() -> None:
     source = "---\n[1, 2](https://example.test) **proof**"
     rendered = narrative.render(source, width=80)
     assert "1, 2 (https://example.test) proof" in rendered.plain
+    rendered = narrative.render("---\nOrdinary **prose**.", width=80)
+    assert "Ordinary prose." in rendered.plain
 
 
 def test_available_tab_indentation_and_controls() -> None:
