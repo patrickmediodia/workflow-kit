@@ -1,0 +1,16 @@
+# Output path and tier-to-model map for each host. Paths are relative to the
+# repository root. Each host renders adapters/<host>/role.tmpl.
+
+[codex]
+output = "adapters/codex/agents/$name.toml"
+
+[codex.models]
+advanced = "gpt-6.3-astra"
+general = "gpt-6.2-sol"
+
+[claude]
+output = "adapters/claude/agents/$name.md"
+
+[claude.models]
+advanced = "claude-opus-5-6"
+general = "claude-sonnet-5-6"

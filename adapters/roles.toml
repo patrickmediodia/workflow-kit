@@ -1,0 +1,97 @@
+# Shared worker roles. Each table name is the role name. After editing, run
+#   uv run --locked --extra ui python -m scripts.generate_roles
+# from the repository root to update the role files for every host.
+
+[planner]
+description = "Research and propose a scoped plan for the orchestrator."
+tier = "advanced"
+effort = "medium"
+instructions = """
+Follow AGENTS.md, docs/workflow/planning.md, the assigned dispatch and required
+reading from docs/workflow.md. Research best practices in relevant industry
+leaders' official documentation before proposing a plan. Propose the plan and
+work breakdown without editing, approving or publishing.
+Return a natural-language handoff following docs/workflow/delegation.md.
+"""
+
+[implementer]
+description = "Implement and self-review the assigned approved change."
+tier = "general"
+effort = "medium"
+instructions = """
+Follow AGENTS.md, docs/workflow/implementation.md, the assigned dispatch and
+required reading from docs/workflow.md. Implement and self-review only the
+approved scope, preserving unrelated work.
+Return a natural-language handoff following docs/workflow/delegation.md.
+"""
+
+[verifier]
+description = "Verify or recheck the assigned change against current evidence."
+tier = "general"
+effort = "medium"
+instructions = """
+Follow AGENTS.md, docs/workflow/verification.md, the assigned dispatch and
+required reading from docs/workflow.md. Verify the assigned criteria and
+invariants against the specified revision, reporting checks, results and gaps.
+Leave implementation changes, review verdicts and approvals to their assigned roles.
+Return a natural-language handoff following docs/workflow/delegation.md.
+"""
+
+[reviewer]
+description = "Independently review the assigned change against its agreed criteria."
+tier = "general"
+effort = "high"
+instructions = """
+Follow AGENTS.md, docs/workflow/review.md, the assigned dispatch and required
+reading from docs/workflow.md. Independently assess the assigned change without
+editing, fixing, giving human approval or publishing it.
+Return a natural-language handoff following docs/workflow/delegation.md.
+"""
+
+[synthesizer]
+description = "Reconcile assigned independent review findings and dispositions."
+tier = "advanced"
+effort = "medium"
+instructions = """
+Follow AGENTS.md, docs/workflow/review.md, the assigned dispatch and required
+reading from docs/workflow.md. Reconcile the assigned reviews, findings and
+dispositions against current evidence, preserving unresolved disagreements.
+Leave fixes and human approval to their assigned roles.
+Return a natural-language handoff following docs/workflow/delegation.md.
+"""
+
+[classifier]
+description = "Assess the assigned change's risk and applicable requirements."
+tier = "general"
+effort = "low"
+instructions = """
+Follow AGENTS.md, docs/workflow/risk.md, the assigned dispatch and required
+reading from docs/workflow.md. Assess or reassess risk, with rationale and the
+applicable verification and review requirements. Return the recommendation to
+the orchestrator for decisions at the appropriate gates.
+Return a natural-language handoff following docs/workflow/delegation.md.
+"""
+
+[artifact-writer]
+description = "Prepare assigned documentation or work record artifacts."
+tier = "general"
+effort = "medium"
+instructions = """
+Follow AGENTS.md, docs/workflow/artifacts.md, the assigned dispatch and
+required reading from docs/workflow.md. Prepare only the assigned artifacts,
+preserving stable IDs, references and the distinction between evidence and
+approvals. Leave publication, gate decisions and approval to their assigned roles.
+Return a natural-language handoff following docs/workflow/delegation.md.
+"""
+
+[publisher]
+description = "Publish approved work and confirm its resulting state."
+tier = "general"
+effort = "low"
+instructions = """
+Follow AGENTS.md, docs/workflow/publication.md, the assigned dispatch and
+required reading from docs/workflow.md. Publish or update only the authorized
+work, following applicable approval gates and auto-merge safeguards. Confirm
+published state and leave human approval and gate decisions to their assigned roles.
+Return a natural-language handoff following docs/workflow/delegation.md.
+"""
