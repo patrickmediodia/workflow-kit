@@ -5,6 +5,10 @@ on Codex hosts that support custom subagents. You can use the core workflow
 without any of them. Keep the consumer project's rules, model choices, host
 controls and human approval requirements in force.
 
+The files in `agents/` are generated from a [shared role source](../roles.toml).
+You can still edit the copies in your project freely. Kit contributors should
+[change the source](../../docs/releasing.md#worker-roles) instead.
+
 ## Optional permissions
 
 Trusted Workflow Kit checkouts on supported Codex hosts may load the project

@@ -66,8 +66,9 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
   [ticket artifact IDs](docs/workflow.md#ticket-files)
 - [Worker dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
   [review](templates/review.md) templates
-- [Optional Codex role adapter](adapters/codex/README.md) and
-  [acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)
+- Optional role adapters for [Codex](adapters/codex/README.md) and
+  [Claude Code](adapters/claude/README.md)
+- [Optional acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)
 - [Optional review skills](docs/setup/integrations.md#optional-review-skills) for reviewer
   introductions and human decision briefs
 - [Contributor checks](docs/releasing.md#development-checks) and

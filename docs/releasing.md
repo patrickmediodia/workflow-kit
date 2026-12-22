@@ -79,6 +79,37 @@ boundaries and includes checks for the headless installation. The adoption
 and release scripts run without Bash using the Python 3.14 standard library.
 Packaging and release verification also require Git.
 
+### Worker roles
+
+The Codex and Claude Code role files are generated. Edit their sources.
+
+- [adapters/roles.toml](../adapters/roles.toml) defines each role's
+  description, tier, effort and instructions.
+- [adapters/hosts.toml](../adapters/hosts.toml) maps tiers to models and sets
+  the output path for each host.
+- `adapters/<host>/role.tmpl` lays out the file. Limit templates to plain
+  `$name` substitution, with no conditions or loops.
+
+To change a role, edit the source and regenerate from the repository root.
+
+```sh
+uv run --locked --extra ui python -m scripts.generate_roles
+```
+
+Review and commit the source and generated files together. When roles, models
+or effort change, also update the expected values in the
+[Codex](../tests/release/test_codex_adapter.py) and
+[Claude](../tests/release/test_claude_adapter.py) adapter tests. They are kept
+separate to catch unintended changes. The generator never deletes files, so
+delete the files of a removed or renamed role by hand.
+
+The static script fails if a role file is missing, stale or unexpected. Run
+this check alone with `--check`, which writes nothing.
+
+```sh
+uv run --locked --extra ui python -m scripts.generate_roles --check
+```
+
 ### Codex rules
 
 Follow the [Bazel Starlark style guide](https://bazel.build/rules/bzl-style)

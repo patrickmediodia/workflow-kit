@@ -1,6 +1,7 @@
 ---
 name: review-overview
 description: Write a short introduction for a reviewer explaining why a change matters, what changes and where to focus. Invoke explicitly to orient a reviewer using the agreed requirements and current evidence.
+disable-model-invocation: true
 ---
 
 # Give the reviewer the context

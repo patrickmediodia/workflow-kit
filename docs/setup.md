@@ -169,6 +169,7 @@ work record. Review and commit through your project's process.
 Follow the relevant guide using the same verified kit revision.
 
 - [Codex roles](../adapters/codex/README.md)
+- [Claude Code roles](../adapters/claude/README.md), copied manually
 - [Git and GitHub permissions](setup/integrations.md#optional-permissions)
 - [Acceptance-verification skill](setup/integrations.md#optional-acceptance-verification-skill)
 - [Review skills](setup/integrations.md#optional-review-skills)
