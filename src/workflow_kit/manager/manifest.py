@@ -41,13 +41,19 @@ class Selection:
             raise ProjectError("Invalid component selection.")
 
 
-def selected_paths(selection: Selection) -> dict[str, str]:
+def selected_paths(
+    selection: Selection, *, lenses: bool = False
+) -> dict[str, str]:
     """Derive source-to-destination mappings independent of manifest paths.
 
     Returns:
         The exact supported file mapping for the selection.
     """
     paths = {source: f"{KIT}/{source}" for source in releases.BASE_FILES}
+    if lenses:
+        paths.update(
+            (source, f"{KIT}/{source}") for source in releases.LENS_FILES
+        )
     if "templates" in selection.components:
         paths.update(
             (source, f"{KIT}/{source}") for source in releases.WORKER_TEMPLATES
@@ -69,7 +75,9 @@ def allowed_paths() -> frozenset[str]:
         The fixed set of supported paths.
     """
     selection = Selection(releases.ReleasePin("v0.0.0", "0" * 40), COMPONENTS)
-    return frozenset((*selected_paths(selection).values(), MANIFEST, ENTRY))
+    return frozenset(
+        (*selected_paths(selection, lenses=True).values(), MANIFEST, ENTRY)
+    )
 
 
 def digest(data: bytes) -> str:
@@ -169,7 +177,11 @@ class Manifest:
         Raises:
             ProjectError: The manifest does not describe a valid installation.
         """
-        if set(self.checksums) != set(selected_paths(self.selection).values()):
+        if not any(
+            set(self.checksums)
+            == set(selected_paths(self.selection, lenses=lenses).values())
+            for lenses in (False, True)
+        ):
             raise ProjectError(
                 "Manifest ownership does not match selected files."
             )

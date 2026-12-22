@@ -29,6 +29,16 @@ BASE_FILES = (
     "docs/workflow/testing.md",
     "docs/workflow/verification.md",
 )
+LENS_FILES = (
+    "docs/workflow/lenses/architecture.md",
+    "docs/workflow/lenses/compatibility.md",
+    "docs/workflow/lenses/correctness.md",
+    "docs/workflow/lenses/performance.md",
+    "docs/workflow/lenses/reliability.md",
+    "docs/workflow/lenses/security.md",
+    "docs/workflow/lenses/testing.md",
+    "docs/workflow/lenses/usability.md",
+)
 WORKER_TEMPLATES = (
     "templates/dispatch.md",
     "templates/handoff.md",
@@ -371,7 +381,9 @@ def _selected_objects(
     expected_modules = {
         path for path in BASE_FILES if path.startswith("docs/workflow/")
     }
-    if workflow_modules != expected_modules:
+    if workflow_modules == expected_modules.union(LENS_FILES):
+        paths = (*paths, *LENS_FILES)
+    elif workflow_modules != expected_modules:
         raise ReleaseError("Unsupported workflow documentation layout.")
     objects: dict[str, str] = {}
     for path in paths:

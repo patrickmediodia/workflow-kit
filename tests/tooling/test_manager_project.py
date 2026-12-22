@@ -26,7 +26,7 @@ def _content(selection: manifest.Selection = _SELECTION) -> dict[str, bytes]:
     """
     return {
         source: (_SOURCE / source).read_bytes()
-        for source in manifest.selected_paths(selection)
+        for source in manifest.selected_paths(selection, lenses=True)
     }
 
 
@@ -80,7 +80,9 @@ def test_install_and_repeat(
         installed.marker.remove((tmp_path / manifest.ENTRY).read_bytes())
         == entry
     )
-    for source, destination in manifest.selected_paths(_SELECTION).items():
+    for source, destination in manifest.selected_paths(
+        _SELECTION, lenses=True
+    ).items():
         assert (tmp_path / destination).read_bytes() == content[source]
     assert set(_tree(tmp_path)) == {
         *baseline,
@@ -193,6 +195,35 @@ def test_invalid_manifest(
     path.write_text(json.dumps(data))
     baseline = _tree(tmp_path)
     with pytest.raises(manifest.ProjectError):
+        target.installed_manifest()
+    assert _tree(tmp_path) == baseline
+
+
+def test_incomplete_lens_content(tmp_path: pathlib.Path) -> None:
+    """Reject a partial new layout even when acquisition is injected."""
+    content = _content()
+    del content[releases.LENS_FILES[0]]
+    with pytest.raises(manifest.ProjectError, match="Release files"):
+        project.Project(tmp_path).plan_init(_SELECTION, content)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("change", ["partial", "unknown"])
+def test_invalid_lens_manifest(tmp_path: pathlib.Path, change: str) -> None:
+    """Reject partial and unknown lens ownership before any file changes."""
+    target = project.Project(tmp_path)
+    target.plan_init(_SELECTION, _content()).execute()
+    path = tmp_path / manifest.MANIFEST
+    data = json.loads(path.read_bytes())
+    if change == "partial":
+        del data["checksums"][f"{manifest.KIT}/{releases.LENS_FILES[0]}"]
+    else:
+        data["checksums"][f"{manifest.KIT}/docs/workflow/lenses/local.md"] = (
+            "a" * 64
+        )
+    path.write_text(json.dumps(data))
+    baseline = _tree(tmp_path)
+    with pytest.raises(manifest.ProjectError, match="ownership"):
         target.installed_manifest()
     assert _tree(tmp_path) == baseline
 

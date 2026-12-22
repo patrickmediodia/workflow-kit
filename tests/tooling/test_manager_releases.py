@@ -208,7 +208,9 @@ def _fixture_repository(repository: pathlib.Path) -> str:
 
 def test_layout_matches_legacy_installer() -> None:
     """Keep standalone adoption and manager source selection aligned."""
-    assert releases.BASE_FILES == tuple(source for source, _ in init.BASE_FILES)
+    assert set(releases.BASE_FILES + releases.LENS_FILES) == {
+        source for source, _ in init.BASE_FILES
+    }
     assert releases.WORKER_TEMPLATES == init.WORKER_TEMPLATES
     assert releases.GITHUB_TEMPLATES == init.GITHUB_TEMPLATES
     assert init.CODEX_GITHUB_READ_RULES not in releases.CODEX_ROLES
@@ -219,6 +221,7 @@ def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
     commit = _fixture_repository(tmp_path)
     _git(tmp_path, "tag", "v0.1.0")
     (tmp_path / "AGENTS.md").write_bytes(b"Second release")
+    _write_paths(tmp_path, releases.LENS_FILES)
     second_commit = _commit(tmp_path, "second release")
     _git(tmp_path, "tag", "-a", "v0.2.0", "-m", "second")
     (tmp_path / "AGENTS.md").write_bytes(b"Uncommitted local content")
@@ -237,6 +240,7 @@ def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
     assert first == {path: path.encode() for path in releases.BASE_FILES}
     assert set(second) == {
         *releases.BASE_FILES,
+        *releases.LENS_FILES,
         *releases.WORKER_TEMPLATES,
         *releases.GITHUB_TEMPLATES,
         *releases.CODEX_ROLES,
@@ -261,7 +265,17 @@ def test_reject_moved_and_missing_tags(tmp_path: pathlib.Path) -> None:
         )
 
 
-@pytest.mark.parametrize("change", ["missing", "symlink", "new-module"])
+@pytest.mark.parametrize(
+    "change",
+    [
+        "missing",
+        "symlink",
+        "new-module",
+        "partial-lenses",
+        "unsafe-lens",
+        "unknown-lens",
+    ],
+)
 def test_unsupported_layout(tmp_path: pathlib.Path, change: str) -> None:
     """Reject missing core paths, links and unexpected workflow modules."""
     _fixture_repository(tmp_path)
@@ -271,8 +285,18 @@ def test_unsupported_layout(tmp_path: pathlib.Path, change: str) -> None:
         source = tmp_path / "LICENSE"
         source.unlink()
         source.symlink_to("AGENTS.md")
-    else:
+    elif change == "new-module":
         (tmp_path / "docs/workflow/unknown.md").write_bytes(b"unknown")
+    else:
+        _write_paths(tmp_path, releases.LENS_FILES)
+        lens = tmp_path / releases.LENS_FILES[0]
+        if change == "partial-lenses":
+            lens.unlink()
+        elif change == "unsafe-lens":
+            lens.unlink()
+            lens.symlink_to("compatibility.md")
+        else:
+            lens.with_name("unknown.md").write_bytes(b"unknown")
     commit = _commit(tmp_path, change)
     _git(tmp_path, "tag", "v0.1.0")
     with pytest.raises(releases.ReleaseError):

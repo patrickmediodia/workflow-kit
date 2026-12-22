@@ -83,10 +83,17 @@ class Catalog:
         ):
             if chosen:
                 paths.extend(component)
-        content = {path: (_SOURCE / path).read_bytes() for path in paths}
         if pin == _NEW:
-            content["docs/workflow.md"] += b"\nNew release guidance.\n"
-        return content
+            paths.extend(releases.LENS_FILES)
+            return {path: (_SOURCE / path).read_bytes() for path in paths}
+        return {
+            path: (
+                f"Legacy fixture: {path}\n".encode()
+                if path in releases.BASE_FILES
+                else (_SOURCE / path).read_bytes()
+            )
+            for path in paths
+        }
 
 
 def _command(
@@ -128,6 +135,8 @@ def test_switch_and_rollback(
     old_tree = _tree(tmp_path)
     assert installed.selection.pin == _OLD
     assert installed.selection.components == ("templates",)
+    lens_paths = {f"{manifest.KIT}/{path}" for path in releases.LENS_FILES}
+    assert lens_paths.isdisjoint(old_tree)
     assert _command(tmp_path, "upgrade", "--github", apply=False) == 0
     assert _tree(tmp_path) == old_tree
     assert _command(tmp_path, "upgrade", "--github") == 0
@@ -135,6 +144,11 @@ def test_switch_and_rollback(
     assert newer.selection.pin == _NEW
     assert newer.selection.components == ("templates", "github")
     assert newer.previous == installed.selection
+    assert lens_paths <= set(_tree(tmp_path))
+    for source in releases.LENS_FILES:
+        assert (tmp_path / manifest.KIT / source).read_bytes() == (
+            _SOURCE / source
+        ).read_bytes()
 
     unchanged = _tree(tmp_path)
     assert _command(tmp_path, "upgrade") == 0
@@ -163,6 +177,8 @@ def test_switch_and_rollback(
     )
     assert _installed(tmp_path).selection == manifest.Selection(_OLD)
     assert not (tmp_path / ".workflow-kit/templates/dispatch.md").exists()
+    assert lens_paths.isdisjoint(_tree(tmp_path))
+    assert not (tmp_path / manifest.KIT / "docs/workflow/lenses").exists()
 
 
 def test_role_and_template_references(
@@ -219,6 +235,20 @@ def test_new_integration_conflict_leaves_state(
     local.write_bytes(content)
     before = _tree(tmp_path)
     assert _command(tmp_path, "upgrade", "--github", "--codex") == 1
+    assert _tree(tmp_path) == before
+
+
+def test_new_lens_conflict_leaves_state(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep pre-existing local files at new lens destinations."""
+    Catalog(monkeypatch)
+    assert _command(tmp_path, "init", "--version", _OLD.version) == 0
+    path = tmp_path / manifest.KIT / releases.LENS_FILES[0]
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"Local lens guidance")
+    before = _tree(tmp_path)
+    assert _command(tmp_path, "upgrade") == 1
     assert _tree(tmp_path) == before
 
 
@@ -284,6 +314,27 @@ def test_uninstall_clean_round_trip(
     assert _command(tmp_path, "uninstall") == 0
     assert _tree(tmp_path) == before
     assert not (tmp_path / ".workflow-kit").exists()
+
+
+@pytest.mark.parametrize("command", ["uninstall", "eject"])
+def test_legacy_manifest_offline_exit(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    """Keep legacy schema-1 manifests usable without contacting GitHub."""
+    Catalog(monkeypatch)
+    assert _command(tmp_path, "init", "--version", _OLD.version) == 0
+    before = _tree(tmp_path)
+    monkeypatch.setattr(releases, "list_releases", _offline)
+    assert cli.main(["status", "--project", str(tmp_path)]) == 0
+    assert _command(tmp_path, command, apply=False) == 0
+    assert _tree(tmp_path) == before
+    assert _command(tmp_path, command) == 0
+    if command == "uninstall":
+        assert not list(tmp_path.iterdir())
+    else:
+        del before[manifest.MANIFEST]
+        before[manifest.ENTRY] = manifest.LINK + b"\n"
+        assert _tree(tmp_path) == before
 
 
 def _offline() -> tuple[releases.Release, ...]:

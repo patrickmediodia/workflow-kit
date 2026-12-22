@@ -403,7 +403,9 @@ def destination_files(
     Raises:
         manifest.ProjectError: The release content does not match the selection.
     """
-    paths = manifest.selected_paths(selection)
+    paths = manifest.selected_paths(
+        selection, lenses=any(path in content for path in releases.LENS_FILES)
+    )
     if set(paths) != set(content):
         raise manifest.ProjectError(
             "Release files do not match the selected components."
