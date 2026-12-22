@@ -768,6 +768,9 @@ def main() -> None:
                     save_record=save,
                 )
             elif args.command == "reconcile":
+                if attempt.pending is not None:
+                    # A failed directory sync can leave visible pending intent.
+                    _durable_save(record_path, record)
                 attempt = host.reconcile(store, attempt, save_record=save)
             else:
                 _verify_evidence(

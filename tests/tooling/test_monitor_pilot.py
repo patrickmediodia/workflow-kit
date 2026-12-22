@@ -6,6 +6,7 @@ import contextlib
 import json
 import os
 import pathlib
+import runpy
 import shutil
 import subprocess
 import sys
@@ -661,6 +662,69 @@ def test_manifest_confirmation_after_visible_failure(
         assert _call(root, "publish-manifest").returncode != 0
         assert not (store.root / run_id).exists()
         assert _call(root, "bind", "write", "worker-session").returncode != 0
+
+
+def _invoke(root: pathlib.Path, *args: str) -> None:
+    with mock.patch.object(sys, "argv", [str(_SCRIPT), str(root), *args]):
+        runpy.run_path(str(_SCRIPT))["main"]()
+
+
+def test_reconcile_requires_durable_host_pending_intent(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A visible but unsynced pending record cannot authorize publication."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    original_sync = os.fsync
+
+    def fail_pending_directory(fd: int) -> None:
+        if os.path.samestat(os.fstat(fd), root.stat()):
+            attempt = _attempt(root, "write")
+            if attempt.pending is not None or attempt.saved is not None:
+                raise OSError("Host directory sync interrupted")
+        original_sync(fd)
+
+    with _server(store):
+        _ok(root, "publish-manifest")
+        _ok(root, "bind", "write", "worker")
+        before = store.read_run("greeting-pilot")
+        assert before is not None and not before.reports
+        with mock.patch.object(writer, "publish", wraps=writer.publish) as send:
+            with mock.patch.object(
+                os, "fsync", side_effect=fail_pending_directory
+            ):
+                with pytest.raises(
+                    OSError, match="Host directory sync interrupted"
+                ):
+                    _invoke(
+                        root,
+                        "event",
+                        "write",
+                        "worker",
+                        "start",
+                        "start-id",
+                        _TIME,
+                        str(_FIXTURES / "start.json"),
+                    )
+                pending = _attempt(root, "write").pending
+                assert pending is not None
+                send.assert_not_called()
+                with pytest.raises(
+                    OSError, match="Host directory sync interrupted"
+                ):
+                    _invoke(root, "reconcile", "write")
+                send.assert_not_called()
+                assert _attempt(root, "write").pending == pending
+                assert store.read_run("greeting-pilot") == before
+            _invoke(root, "reconcile", "write")
+            send.assert_called_once_with(mock.ANY, pending.report)
+        confirmed = _attempt(root, "write")
+        assert confirmed.saved == pending and confirmed.pending is None
+        current = store.read_run("greeting-pilot")
+        assert current is not None and current.reports == (pending.report,)
+        _ok(root, "check")
 
 
 def test_ordinary_progress_preserves_blocked_status(
