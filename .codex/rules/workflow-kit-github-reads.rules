@@ -1,0 +1,79 @@
+# Routine GitHub reads in trusted Codex projects. See docs/SETUP.md.
+prefix_rule(
+    pattern=["gh", "issue", "view"],
+    decision="allow",
+    match=["gh issue view 119 --json body"],
+    not_match=["gh issue edit 119", "gh issue --repo owner/repo view 119"],
+)
+prefix_rule(
+    pattern=["gh", "issue", "list"],
+    decision="allow",
+    match=["gh issue list --state open"],
+    not_match=["gh issue create"],
+)
+prefix_rule(
+    pattern=["gh", "pr", "view"],
+    decision="allow",
+    match=["gh pr view 119 --json headRefOid"],
+    not_match=["gh pr edit 119", "gh pr --repo owner/repo view 119"],
+)
+prefix_rule(
+    pattern=["gh", "pr", "list"],
+    decision="allow",
+    match=["gh pr list --state open"],
+    not_match=["gh pr create"],
+)
+prefix_rule(
+    pattern=["gh", "pr", "checks"],
+    decision="allow",
+    match=["gh pr checks 119"],
+    not_match=["gh pr merge 119"],
+)
+prefix_rule(
+    pattern=["gh", "pr", "diff"],
+    decision="allow",
+    match=["gh pr diff 119 --name-only"],
+    not_match=["gh pr checkout 119"],
+)
+prefix_rule(
+    pattern=["gh", "repo", "view"],
+    decision="allow",
+    match=["gh repo view owner/repo --json name"],
+    not_match=["gh repo edit", "gh api repos/owner/repo"],
+)
+prefix_rule(
+    pattern=["gh", "run", "view"],
+    decision="allow",
+    match=["gh run view 123 --log"],
+    not_match=["gh run rerun 123"],
+)
+prefix_rule(
+    pattern=["gh", "run", "list"],
+    decision="allow",
+    match=["gh run list --limit 10"],
+    not_match=["gh run cancel 123"],
+)
+prefix_rule(
+    pattern=["gh", "release", "list"],
+    decision="allow",
+    match=["gh release list --limit 10"],
+    not_match=["gh release create v1.0.0"],
+)
+prefix_rule(
+    pattern=["gh", "release", "view"],
+    decision="allow",
+    match=["gh release view v1.0.0 --json tagName"],
+    not_match=["gh release edit v1.0.0"],
+)
+prefix_rule(
+    pattern=["gh", "label", "list"],
+    decision="allow",
+    match=["gh label list --json name"],
+    not_match=["gh label create example"],
+)
+prefix_rule(
+    pattern=["gh", "workflow", "list"],
+    decision="allow",
+    match=["gh workflow list --all"],
+    not_match=["gh workflow run checks.yml"],
+)

@@ -78,6 +78,32 @@ boundaries and includes checks for the headless installation. The
 adoption and release scripts run without Bash using the Python 3.14 standard
 library. Packaging and release verification also require Git.
 
+### Codex rules
+
+Follow the [Bazel Starlark style guide](https://bazel.build/rules/bzl-style)
+for `.codex/rules/*.rules`. Keep these files to literal `prefix_rule` calls
+with explicit keyword arguments. The restricted syntax is compatible with
+Python's parser. Use the locked Ruff formatter and targeted lint rules
+for that subset, with Ruff's keyword spacing and the kit's 80-column target.
+Ruff recognizes the Codex-provided `prefix_rule` builtin in this check.
+Run the same formatting and lint commands as the blocking static gate.
+
+```sh
+uv run --locked --extra ui ruff format --check --extension rules:python .codex/rules/*.rules
+uv run --locked --extra ui ruff check --extension rules:python \
+  --select E4,E7,E9,E501,F --config 'builtins = ["prefix_rule"]' .codex/rules/*.rules
+```
+
+To format the rules, omit `--check` from the first command. Ruff's version is
+locked in `uv.lock`. The
+[Codex adapter test](../tests/release/test_codex_adapter.py) checks the
+literal syntax, approved prefixes and decisions in blocking release tests.
+Reviewers must also manually assess rule semantics, authority, inline
+examples and compatibility with the actual Codex policy engine.
+Use `codex execpolicy check` with a compatible installed Codex CLI
+(verified with 0.179.0), as described in
+[permission setup](SETUP.md#optional-codex-github-read-permissions).
+
 ## Check the candidate
 
 Use Git and Bash for the candidate checks, which include tests of the
