@@ -7,15 +7,22 @@ templates work with your existing project rules and agent host.
 
 ## Setup
 
-[Follow the quick start](docs/SETUP.md#quick-start) to verify and adopt the
-files in a new or existing project, using Python 3.14.x or manual adoption.
-Both methods work offline after the kit is verified. When updating a prior adoption,
-follow the [upgrade and rollback guide](docs/SETUP.md#upgrade-or-roll-back).
+Install the `workflow-kit` command in an isolated uv tool environment from a
+verified checkout. Manage published releases independently in each project,
+using a preview before every change. The project tracks its guidance and
+version metadata under `.workflow-kit/`, with a link from its existing
+`AGENTS.md`. Contributors can follow the checked-in guidance offline without
+installing the manager.
+
+[Get started with the manager](docs/SETUP.md#manage-published-releases), or use
+the [standalone installer and manual adoption](docs/SETUP.md#quick-start).
+For a previous copy-based installation, follow the
+[migration guide](docs/SETUP.md#migrate-an-existing-installation).
 
 Trusted Codex sessions in Workflow Kit include project rules for routine
 GitHub CLI reads. Consumer projects can review and opt into these
 [GitHub read permissions](docs/SETUP.md#optional-codex-github-read-permissions)
-with `--codex-github-reads`.
+with the standalone installer's `--codex-github-reads` option.
 
 ## Workflow
 

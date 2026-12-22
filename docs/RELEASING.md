@@ -57,12 +57,13 @@ manual checks.
 The [contributor workflow](../.github/workflows/checks.yml) runs the same
 static script and separate release, tooling and monitor test jobs. The monitor
 job covers the state, persistence, reporting and monitoring packages, including
-the headless and optional UI environments. The tooling tests include the
-package dependency checks. Run any scope or an individual file locally.
+the headless and optional UI environments. The tooling tests include the package dependency checks and manager tests for
+release discovery, provenance, installation, lifecycle and recovery. Run any scope or an individual file locally.
 
 ```sh
 uv run --locked python -m pytest tests/release
 uv run --locked python -m pytest tests/tooling
+uv run --locked python -m pytest tests/tooling/test_manager_*.py
 uv run --locked --extra ui python -m pytest \
   tests/state tests/persistence tests/reporting tests/monitoring
 uv run --locked python -m pytest tests/release/test_init.py
@@ -137,6 +138,13 @@ Exercise [migration and rollback](SETUP.md#upgrade-or-roll-back) in the
 customized project, checking retained rules and restored paths. Check that a
 missing hidden file and a ZIP containing the wrong commit's bytes fail
 verification.
+Exercise the manager using the verified candidate and the local fixture tests.
+Install the manager as an isolated uv tool from the verified source and check
+`workflow-kit --version` and `workflow-kit --help`. Run the locked tooling tests
+and rehearse managed installation, version changes, rollback, migration and
+both exit operations in disposable projects. Use fixture releases for the
+unpublished candidate and older verified releases for live checks.
+
 Record the SHA and results and resolve failures before tagging.
 
 For a manual alternative using Git and ZIP tools, create the candidate in a
@@ -185,3 +193,27 @@ and compare each extracted root with the verified candidate using `diff -r`.
 
 Record the hosted run and live comparison results against the approved SHA.
 Resolve failures before announcing the release.
+
+
+## Release notes for the manager
+
+The release must be published and stable, with a `vMAJOR.MINOR.PATCH` tag.
+After completing the existing approval and verification gates, include exactly
+one machine-readable line with the previously approved full, lowercase,
+40-character commit SHA in the release notes.
+
+```text
+Approved-Commit: <approved full commit SHA>
+```
+
+Replace the placeholder with the actual approved commit. The tag must resolve
+to that commit. Older published releases without the field can be selected
+with the manager's explicit `--approved-commit` option using the approved
+release record. Existing managed installations retain their recorded pins.
+
+After publication, verify that `workflow-kit versions` lists the released
+version. Preview its installation with a verified installed manager in a
+disposable project, confirm the release SHA and selected files, apply the
+installation and check offline `status`. Review the resulting root entry and
+workflow routes. Exercise uninstall or eject and record the result before
+announcing the release. Follow the [manager guide](SETUP.md#manage-published-releases).

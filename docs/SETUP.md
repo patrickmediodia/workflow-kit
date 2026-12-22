@@ -1,6 +1,238 @@
 # Set up Workflow Kit
 
+## Manage published releases
+
+Use Git, uv and Python 3.14.x. Start with a verified checkout or source archive
+containing the manager, outside the project that will adopt the guidance.
+For trust and archive checks, see [download and check the archive](#download-and-check-the-archive).
+Install the manager from that directory as an isolated tool. Replace the path
+with the location of your verified source.
+
+```sh
+uv tool install --python 3.14 "/path/to/verified/kit"
+workflow-kit --version
+workflow-kit versions
+```
+
+The first version command identifies the installed manager package. The second
+lists published stable releases of `patrickmediodia/workflow-kit`, newest
+numeric version first. A release needs a maintainer-approved 40-character
+commit SHA. The manager obtains it from the `Approved-Commit:` field in the
+release notes, or from an explicit `--approved-commit` supplied by the user
+from an approved release record. A version tag alone is insufficient.
+The manager resolves the release tag to that commit and reads selected
+regular files from the verified Git tree without executing release code.
+Installing, updating and rolling back a release require access to GitHub.
+
+Create the project directory first. From its root, preview and then apply the
+installation.
+
+```sh
+workflow-kit init
+workflow-kit init --apply
+workflow-kit status
+```
+
+By default this selects the highest published stable version. To choose a
+particular version, use `workflow-kit init --version v0.1.0`. If the release
+record lacks the approval field, add
+`--approved-commit '<approved full commit SHA>'` to both the preview and apply
+commands. Substitute the actual approved SHA. If an explicit SHA conflicts
+with the release record or an existing pin, the operation stops.
+
+All project commands accept `--project "/path/to/project"` to use another
+existing directory. Use literal paths with symlink-free ancestors. Every mutation
+previews the affected paths by default. Add `--apply` after reviewing the
+selection and file changes. Use the same explicit version and approved commit
+when applying a previously reviewed selection. Conflicts and unsupported
+release layouts stop the operation. Keep the project stable during inspection
+and application.
+
+The default installation contains these paths.
+
+```text
+project/
+  AGENTS.md
+  .workflow-kit/
+    AGENTS.md
+    LICENSE
+    manifest.json
+    docs/
+      workflow.md
+      workflow/
+        (all ten workflow modules)
+```
+
+The root entry retains the project's own content and gains this block.
+
+```markdown
+<!-- workflow-kit:start -->
+Follow the [Workflow Kit instructions](.workflow-kit/AGENTS.md).
+<!-- workflow-kit:end -->
+```
+
+Keep project-specific instructions outside that block. The kit's internal
+layout preserves the shared guidance and its relative links. Commit the
+installed files, including the manifest, so a fresh clone can use the
+guidance without the manager, Python or network access. The manifest records
+the version, commit, components, owned paths and SHA-256 checksums, marker
+ownership, and the preceding successful selection. Keep it with the files.
+Check local modifications with `workflow-kit status`, which works offline.
+Inspect the available update with `workflow-kit status --check`.
+
+### Optional managed components
+
+| Flag | Installed files |
+| --- | --- |
+| `--templates` | Worker dispatch, handoff and review templates under `.workflow-kit/templates/` |
+| `--github` | Issue and pull request templates under `.github/` |
+| `--codex` | All eight adapter roles under `.codex/agents/` |
+
+Use these flags during `init`, `use` or an upgrade to a newer version.
+Version switches preserve the current component selection unless explicitly
+enabled or disabled with `--templates`, `--no-templates`, `--github`,
+`--no-github`, `--codex` or `--no-codex`. The manager adapts the applicable
+template and role references for the managed directory. Existing files at
+new destinations block the selection, even if their contents match.
+
+Before selecting Codex roles, check for name conflicts with personal and
+built-in roles. The manager checks project-local definitions and project
+configuration. Follow the [adapter setup](../adapters/codex/README.md#copy-selected-roles)
+to check host compatibility, trust and activation. Permission rules and
+skills remain separately managed using their respective setup instructions.
+To use individual roles, follow the manual adapter instructions. The manager
+preserves project settings, CI, permissions and trust.
+
+### Switch releases or roll back
+
+Review the installed state before changing it. Each command below previews
+the proposed change. Repeat the selected command with `--apply` to write it.
+
+```sh
+workflow-kit status --check
+workflow-kit upgrade
+workflow-kit use v0.1.0
+workflow-kit rollback
+```
+
+Upgrade selects the highest newer stable release. Use selects an exact
+published version in either direction. Use the current version with explicit
+component flags to change only those components. Rollback restores the
+preceding successful version and component selection by fetching and
+re-verifying its recorded pin. A successful rollback makes the formerly
+current selection the new preceding selection. Reapplying an identical
+selection leaves the installed files and history unchanged. Unavailable
+releases or missing rollback history stop the operation.
+
+Switching checks installed checksums and the root marker. Save and reconcile
+local edits before switching. Preserve project-specific instructions in root
+`AGENTS.md` or other project-owned files. If you need to customize shared
+guidance directly, consider ejecting it into ordinary project ownership.
+
+### Remove or eject the managed installation
+
+Both exit operations work offline. First preview the desired operation and
+review the paths.
+
+```sh
+workflow-kit uninstall
+workflow-kit eject
+```
+
+- Uninstall removes unchanged managed files, ownership metadata and the
+  marked root entry block. It preserves modified files, reports them, and
+  leaves pre-existing and unknown content alone. A manager-created root entry
+  is removed only if it would otherwise be empty. Review the retained files
+  and repair any dangling references in remaining project guidance.
+- Eject retains the installed guidance, license and integrations at the same
+  paths, removes the manifest and replaces the root marker with its ordinary
+  link. Edit those files as project-owned documentation afterwards. Eject
+  requires all managed files to be present.
+
+Repeat the chosen command with `--apply`. An edited, missing or ambiguous
+root marker prevents automatic exit. Reconcile the marker and local edits by
+hand. Review the resulting project and record the change.
+
+For a manual equivalent, first save a project snapshot. With the manifest
+from the last successful operation, identify the owned files, including
+selected external templates and roles, and review them against their recorded
+SHA-256 checksums. Use the fixed installation paths described above. For
+uninstall, remove only the owned unchanged files and the exact managed block,
+including the extra newline if the manifest's marker `separator` is true.
+Remove the root entry only if the manifest records `root_created` and it is
+otherwise empty. Retain modified files and all other content. For eject,
+retain all content, remove only the marker delimiters and keep the ordinary
+link intact. Verify that the guidance and integrations still resolve. In
+either case, remove the ownership manifest after reconciling the paths and
+remove only empty kit directories. Do not delete the entire kit directory
+if it contains unknown or locally edited files. If the manifest is missing
+or unreliable, establish ownership from a reviewed snapshot before deletion.
+
+### Recover interrupted changes
+
+If a process was interrupted, preserve the journal at
+`.workflow-kit/.transaction/`. Stop the original process before recovery.
+POSIX hosts enforce mutual exclusion with a directory lock; on other hosts
+confirm the original process has exited yourself and prevent concurrent
+operations. Keep other project writers stopped during recovery.
+
+```sh
+workflow-kit recover
+workflow-kit recover --apply
+workflow-kit status
+```
+
+Recovery uses the journal to restore the pre-operation file state. Changes
+made since the interrupted operation can block recovery. If that occurs,
+preserve the journal and current files, compare the pre-operation snapshots
+and expected results with the current state, and reconcile local edits before
+retrying. A snapshot or project history can also help you restore the prior
+version. Review the restored project before resuming work.
+
+### Migrate an existing installation
+
+A previous copy-based adoption may contain project-owned instructions mixed
+with shared guidance. The manager identifies likely older installs from
+`LICENSE.workflow-kit` or recognizable `docs/workflow.md` content and blocks
+installation while those signals remain. It cannot establish ownership
+from names alone. The following procedure also applies to earlier customized
+adoptions whose layout differs.
+
+1. Record the prior source revision and optional components. Back up the
+   project, including uncommitted and untracked work, in a snapshot outside
+   the project. Use a verified copy of the prior source and the
+   [standalone default files](#default-files) and optional component lists to
+   compare the adopted files to their original bytes.
+2. Retire exact duplicates of the prior source from the root entry, guide,
+   separate license and selected integrations, after confirming they were
+   previously adopted. For a customized install, separate shared instructions
+   from project-specific additions in `AGENTS.md`. Preserve local guidance
+   from modified modules, templates and role files in project-owned paths,
+   updating references as needed. Retain any stricter policies, approval
+   authorities, license notices, settings and permission rules. Resolve
+   conflicts with the new managed destinations, or leave that component
+   unmanaged. Never discard a file merely because its name resembles the
+   kit's.
+3. Preview and apply a managed installation using the desired version and
+   components. Review every destination and the newly added entry block.
+   Check `workflow-kit status`, update references to the managed directory
+   and verify that the entry, workflow routes and local integrations work.
+   Follow [review adoption](#review-adoption) with your actual project paths.
+4. Review the resulting changes against the snapshot with the project
+   maintainer and record the prior and new revisions and reconciled paths.
+
+To reverse the migration, compare the snapshot and current state, preserve
+any subsequent local edits, and reinstall the prior copied guidance and
+integrations from the snapshot while removing only reviewed managed
+additions. Restore the prior root entry and references together. Recheck the
+workflow routes, retained local policy and license before recording the
+rollback. This migration reversal differs from the manager's rollback of an
+already managed release selection.
+
 ## Quick start
+
+The standalone installer supports verified local sources and manual adoption.
+For version management, follow [manage published releases](#manage-published-releases).
 
 1. [Verify the source ZIP](#download-and-check-the-archive) or use a verified
    local candidate. Extract it outside your project.
@@ -81,8 +313,8 @@ and the following directories and contributor files.
 - `templates/` and `.github/` contain templates and contributor CI.
 - `.codex/rules/` contains the project-scoped GitHub read permission rules.
 - `adapters/` and `skills/` contain optional integrations.
-- `src/workflow_kit/` contains the state, persistence, reporting and monitoring
-  packages, including a typing marker.
+- `src/workflow_kit/` contains the manager, state, persistence, reporting and
+  monitoring packages, including a typing marker.
 - `examples/monitor/` contains the monitor pilot walkthrough, script and
   runnable sample inputs.
 - `tests/` contains package and contributor tests, including rejection-only
@@ -92,7 +324,8 @@ and the following directories and contributor files.
 
 ## Default files
 
-The entry and the following guide files form a single set. Adopt them
+For standalone installation and manual adoption, the entry and the following
+guide files form a single set. Adopt them
 together at their original paths, along with the license.
 
 | Source | Project destination |
@@ -172,6 +405,10 @@ Add a project overview, the actual development and verification commands,
 important local constraints, and links to relevant project documentation.
 Keep detailed shared procedures in the installed workflow modules and use
 the workflow index to select the required sections for the assignment.
+
+For a managed installation, keep these additions in the root entry outside
+the Workflow Kit marker. Follow its link to the bundled procedures. The
+following integration guidance applies to standalone and manual adoption.
 
 For an existing AGENTS.md, integrate the Workflow Kit entry with local
 instructions by hand. Preserve stricter requirements and configured checks,
@@ -296,6 +533,9 @@ remain distinct from final human approval.
 If you're reviewing test coverage, see [Choosing tests](workflow/testing.md#where-to-start).
 
 ## Upgrade or roll back
+
+This section applies to standalone and manual adoptions. For a managed
+installation, follow [switch releases or roll back](#switch-releases-or-roll-back).
 
 Use a verified copy of the new kit and the recorded source revision of the
 prior adoption. Back up the current project versions of selected files and
