@@ -170,32 +170,124 @@ def _project_manifest(
     )
 
 
-def _manifest(record: dict[str, object]) -> state.Manifest:
+def _check_binding(
+    task_id: str, fields: dict[str, object], sessions: set[str]
+) -> host.AttemptRecord | None:
+    if fields["reporting"] is None:
+        return None
+    attempt = host.parse_record(fields["reporting"])
+    binding = attempt.binding
+    parent_id, _, _, role = TASKS[task_id]
+    expected = host.Binding(
+        binding.session_id,
+        RUN_ID,
+        parent_id,
+        task_id,
+        _text(fields["assignment_id"]),
+        cast(int, fields["revision"]),
+        role=role,
+        owner=role,
+        settings=_text(fields["settings"]),
+        review=task_id == "review",
+        expected_criteria=(CRITERION_ID,) if task_id == "review" else (),
+    )
+    if binding != expected:
+        raise ValueError("Binding differs from the work record assignment")
+    if binding.session_id in sessions:
+        raise ValueError("Session belongs to multiple attempts")
+    sessions.add(binding.session_id)
+    return attempt
+
+
+def _check_retired_attempt(
+    fields: dict[str, object],
+    task: dict[str, object],
+    task_id: str,
+    sessions: set[str],
+) -> None:
+    if fields.keys() != task.keys() or any(
+        fields[key] != task[key]
+        for key in (
+            "role",
+            "objective",
+            "inputs",
+            "dependencies",
+            "constraints",
+            "expected_evidence",
+        )
+    ):
+        raise ValueError("Retired task assignment metadata mismatch")
+    attempt = _check_binding(task_id, fields, sessions)
+    verified = fields["evidence_verified"]
+    unresolved = fields["unresolved_observation"]
+    if unresolved is not None:
+        _text(unresolved)
+    if type(verified) is not bool or fields["acceptance"] != "pending":
+        raise ValueError("Invalid retired attempt acceptance state")
+    if attempt is None:
+        if (
+            fields["settings"] != "Unverified"
+            or verified
+            or unresolved is not None
+        ):
+            raise ValueError("Invalid unbound retired attempt")
+    elif attempt.pending is not None:
+        raise ValueError("Retired attempt has a pending request")
+    elif verified and (
+        unresolved is not None
+        or attempt.saved is None
+        or attempt.saved.report.handoff is not state.Handoff.COMPLETED
+    ):
+        raise ValueError("Invalid retired evidence verification")
+
+
+def _validated_manifest(
+    record: dict[str, object],
+) -> tuple[state.Manifest, frozenset[str]]:
     manifest = state.parse_manifest(record["manifest"])
     if manifest != _project_manifest(record, manifest.revision):
         raise ValueError("Manifest differs from the current work record")
-    for parent, assignment in manifest.iter_tasks():
+    sessions: set[str] = set()
+    current_ids = set()
+    next_revisions = dict.fromkeys(TASKS, 1)
+    for _, assignment in manifest.iter_tasks():
         task = _attempt_data(record, assignment.task_id)
-        if task["reporting"] is not None:
-            binding = _attempt(record, assignment.task_id).binding
-            expected = host.Binding(
-                binding.session_id,
-                RUN_ID,
-                parent.parent_id,
-                assignment.task_id,
-                assignment.assignment_id,
-                assignment.revision,
-                role=assignment.owner,
-                owner=assignment.owner,
-                settings=_text(task["settings"]),
-                review=assignment.task_id == "review",
-                expected_criteria=(CRITERION_ID,)
-                if assignment.task_id == "review"
-                else (),
-            )
-            if binding != expected:
-                raise ValueError("Binding differs from the current work record")
-    return manifest
+        _check_binding(assignment.task_id, task, sessions)
+        current_ids.add(assignment.assignment_id)
+    retired_ids: set[str] = set()
+    for retired in _retired_attempts(record):
+        fields = _object(retired)
+        identity = _text(fields["assignment_id"])
+        if (
+            not state.valid_assignment_id(identity)
+            or identity in current_ids
+            or identity in retired_ids
+        ):
+            raise ValueError("Invalid or duplicate retired assignment ID")
+        task_id = next(
+            (
+                key
+                for key, (_, _, title, role) in TASKS.items()
+                if fields["objective"] == title and fields["role"] == role
+            ),
+            None,
+        )
+        if task_id is None:
+            raise ValueError("Unknown retired task")
+        revision = fields["revision"]
+        if type(revision) is not int or revision != next_revisions[task_id]:
+            raise ValueError("Retired assignment revision mismatch")
+        _check_retired_attempt(
+            fields, _attempt_data(record, task_id), task_id, sessions
+        )
+        next_revisions[task_id] += 1
+        retired_ids.add(identity)
+    if manifest.revision != len(retired_ids) + 1 or any(
+        assignment.revision != next_revisions[assignment.task_id]
+        for _, assignment in manifest.iter_tasks()
+    ):
+        raise ValueError("Retirement history differs from current revisions")
+    return manifest, frozenset(retired_ids)
 
 
 def _publish_manifest(
@@ -204,12 +296,25 @@ def _publish_manifest(
     store: storage.StateStore,
 ) -> None:
     _require_no_pending(record)
-    manifest = _manifest(record)
+    manifest, retired = _validated_manifest(record)
     previous = record["confirmed_manifest"]
     confirmed = state.parse_manifest(previous) if previous is not None else None
-    current = store.read_manifest(RUN_ID)
+    run = store.read_run(RUN_ID)
+    current = run.manifest if run is not None else None
     if current != manifest and current != confirmed:
         raise ValueError("Manifest differs from prior and intended state")
+    intended_ids = {task.assignment_id for _, task in manifest.iter_tasks()}
+    expected_retired = (
+        run.retired_ids
+        | (
+            {task.assignment_id for _, task in run.manifest.iter_tasks()}
+            - intended_ids
+        )
+        if run is not None
+        else frozenset()
+    )
+    if retired != expected_retired:
+        raise ValueError("Retirement history differs from saved run")
     # Even an exact replay must obtain a durable receipt before dispatch.
     record["manifest_pending"] = True
     _durable_save(record_path, record)
@@ -224,14 +329,18 @@ def _publish_manifest(
 def _require_manifest(
     record: dict[str, object], store: storage.StateStore
 ) -> None:
-    manifest = _manifest(record)
+    manifest, retired = _validated_manifest(record)
+    run = store.read_run(RUN_ID)
     if (
         record["manifest_pending"] is not False
         or record["confirmed_manifest"] is None
         or state.parse_manifest(record["confirmed_manifest"]) != manifest
-        or store.read_manifest(RUN_ID) != manifest
+        or run is None
+        or run.manifest != manifest
     ):
         raise ValueError("Publish and confirm the current manifest first")
+    if run.retired_ids != retired:
+        raise ValueError("Retirement history differs from saved run")
 
 
 def _require_no_pending(record: dict[str, object]) -> None:
@@ -248,17 +357,13 @@ def _require_current_reports(
     record: dict[str, object], store: storage.StateStore
 ) -> storage.RunState:
     _require_no_pending(record)
-    manifest = _manifest(record)
+    manifest, retired = _validated_manifest(record)
     expected = []
     for task_id in TASKS:
         if _attempt_data(record, task_id)["reporting"] is not None:
             attempt = _attempt(record, task_id)
             if attempt.saved is not None:
                 expected.append(attempt.saved.report)
-    retired = frozenset(
-        _text(_object(attempt)["assignment_id"])
-        for attempt in _retired_attempts(record)
-    )
     run = store.read_run(RUN_ID)
     if (
         run is None
@@ -613,7 +718,6 @@ def main() -> None:
             _init(root, record_path)
             return
         record = _read(record_path)
-        _retired_attempts(record)
         if args.command == "publish-manifest":
             _publish_manifest(record, record_path, store)
             return

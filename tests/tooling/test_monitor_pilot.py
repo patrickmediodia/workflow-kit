@@ -181,6 +181,120 @@ def test_invalid_retired_attempts_array_is_rejected(
             assert store.read_run("greeting-pilot") == before
 
 
+def test_reopened_settled_pilot_validates_retired_history(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Correlate retired identities, sessions and reports before mutations."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    with _server(store):
+        _ok(root, "publish-manifest")
+        _ok(root, "retry", "write")  # Retire an undispatched assignment.
+        _start(root, "write", "writer-session")
+        (root / "project/greeting.txt").write_bytes(b"hello\n")
+        result = _event(
+            root,
+            "write",
+            "writer-session",
+            "write-result",
+            "write-start",
+            _FIXTURES / "write-completed.json",
+        )
+        assert result.returncode == 0, result.stderr
+        _ok(root, "inspect", "write")
+        _start(root, "review", "reviewer-first")
+        result = _event(
+            root,
+            "review",
+            "reviewer-first",
+            "review-result",
+            "review-start",
+            _FIXTURES / "review-approved.json",
+        )
+        assert result.returncode == 0, result.stderr
+        _ok(root, "inspect", "review")
+        _ok(root, "retry", "review")
+        _ok(root, "bind", "review", "reviewer-silent")
+        _ok(root, "retry", "review")
+        _start(root, "review", "reviewer-current")
+        result = _event(
+            root,
+            "review",
+            "reviewer-current",
+            "review-result",
+            "review-start",
+            _FIXTURES / "review-approved.json",
+        )
+        assert result.returncode == 0, result.stderr
+        _ok(root, "check", "--settled")
+
+        path = root / "work-record.json"
+        original = path.read_bytes()
+        record = json.loads(original)
+        retired = record["retired"]
+        before = store.read_run("greeting-pilot")
+        assert before is not None
+        assert len(retired) == 3
+        assert retired[0]["reporting"] is None
+        assert retired[1]["reporting"]["saved"] is not None
+        assert retired[2]["reporting"]["saved"] is None
+        for keys, value in (
+            (("retired",), [*retired, retired[1]]),
+            (("retired",), retired[1:]),
+            (("retired", 0, "assignment_id"), "not-a-uuid"),
+            (
+                ("retired", 0, "assignment_id"),
+                "954329a9-7b81-478b-b8ff-4f3db85a0ded",
+            ),
+            (("retired", 0, "revision"), True),
+            (("retired", 0, "evidence_verified"), True),
+            (("retired", 1, "objective"), "Write greeting"),
+            (("retired", 1, "revision"), 2),
+            (("retired", 1, "reporting"), "invalid"),
+            (
+                ("retired", 1, "reporting", "binding", "assignment_id"),
+                retired[0]["assignment_id"],
+            ),
+            (
+                ("retired", 1, "reporting", "binding", "settings"),
+                "Different settings",
+            ),
+            (
+                ("retired", 1, "reporting", "binding", "session_id"),
+                "reviewer-current",
+            ),
+            (
+                ("retired", 2, "reporting", "binding", "session_id"),
+                "reviewer-first",
+            ),
+            (
+                ("retired", 1, "reporting", "saved", "facts", "summary"),
+                "Altered facts",
+            ),
+        ):
+            corrupted = json.loads(original)
+            target = corrupted
+            for key in keys[:-1]:
+                target = target[key]
+            target[keys[-1]] = value
+            malformed = json.dumps(corrupted)
+            path.write_text(malformed)
+            for command in (
+                ("check", "--settled"),
+                ("publish-manifest",),
+                ("inspect", "write"),
+            ):
+                result = _call(root, *command)
+                assert result.returncode == 1, (keys, result.stdout)
+                assert not result.stdout
+                assert path.read_text() == malformed
+                assert store.read_run("greeting-pilot") == before
+        path.write_bytes(original)
+    _ok(root, "check", "--settled")
+
+
 def test_rejected_live_reply_diagnostics_escape_worker_control_characters(
     tmp_path: pathlib.Path,
 ) -> None:
