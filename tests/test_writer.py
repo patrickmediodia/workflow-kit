@@ -4,6 +4,7 @@ from collections.abc import Sequence
 import concurrent.futures
 import dataclasses
 import datetime
+import functools
 import json
 import os
 import pathlib
@@ -74,23 +75,94 @@ def _report(manifest: state.Manifest, index: int = 0) -> state.Report:
     )
 
 
-def _command(root: pathlib.Path, *args: str) -> list[str]:
+def _command(
+    root: pathlib.Path, *args: str, bin_dir: pathlib.Path | None = None
+) -> list[str]:
+    if bin_dir is None:
+        bin_dir = pathlib.Path(sys.executable).parent
     return [
-        str(pathlib.Path(sys.executable).with_name("workflow-monitor-report")),
+        str(bin_dir / "workflow-monitor-report"),
         "--root",
         str(root),
         *args,
     ]
 
 
-def _cli(root: pathlib.Path, *args: str) -> subprocess.CompletedProcess[str]:
+def _cli(
+    root: pathlib.Path, *args: str, bin_dir: pathlib.Path | None = None
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        _command(root, *args),
+        _command(root, *args, bin_dir=bin_dir),
+        cwd=root.parent if bin_dir is not None else None,
+        env=_outside_environment() if bin_dir is not None else None,
         check=False,
         text=True,
         capture_output=True,
         timeout=10,
     )
+
+
+def _outside_environment() -> dict[str, str]:
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    return env
+
+
+@pytest.fixture(scope="module")
+def wheel_bin(tmp_path_factory: pytest.TempPathFactory) -> pathlib.Path:
+    """Build and install the real headless wheel in a disposable environment."""
+    repo = pathlib.Path(__file__).resolve().parents[1]
+    directory = tmp_path_factory.mktemp("monitor-wheel")
+    environment = directory / "env"
+    bin_dir = environment / "bin"
+    subprocess.run(
+        [
+            "uv",
+            "build",
+            "--offline",
+            "--wheel",
+            "--python",
+            sys.executable,
+            "--out-dir",
+            str(directory),
+        ],
+        cwd=repo,
+        check=True,
+        timeout=60,
+    )
+    subprocess.run(
+        [
+            "uv",
+            "sync",
+            "--offline",
+            "--locked",
+            "--no-default-groups",
+            "--no-install-project",
+            "--python",
+            sys.executable,
+        ],
+        cwd=repo,
+        env={**os.environ, "UV_PROJECT_ENVIRONMENT": str(environment)},
+        check=True,
+        timeout=60,
+    )
+    (wheel,) = directory.glob("*.whl")
+    subprocess.run(
+        [
+            "uv",
+            "pip",
+            "install",
+            "--offline",
+            "--no-deps",
+            "--python",
+            str(bin_dir / "python"),
+            str(wheel),
+        ],
+        cwd=directory,
+        check=True,
+        timeout=60,
+    )
+    return bin_dir
 
 
 def _ready(process: subprocess.Popen[str]) -> None:
@@ -99,31 +171,42 @@ def _ready(process: subprocess.Popen[str]) -> None:
     assert json.loads(process.stdout.readline()) == {"ready": True}
 
 
-def test_cli_writer_required_and_exclusive(tmp_path: pathlib.Path) -> None:
+def test_cli_writer_required_and_exclusive(
+    tmp_path: pathlib.Path, wheel_bin: pathlib.Path
+) -> None:
     """CLI processes share a writer; read-only verification survives it."""
+    cli = functools.partial(_cli, bin_dir=wheel_bin)
     root = tmp_path / "root"
     manifest = _manifest()
     report = _report(manifest)
     input_file = tmp_path / "request.json"
     input_file.write_text(json.dumps(state.manifest_data(manifest)))
-    assert _cli(root, "manifest", str(input_file)).returncode != 0
+    assert cli(root, "manifest", str(input_file)).returncode == 1
     assert not root.exists()
     with subprocess.Popen(
-        _command(root, "serve"),
+        _command(root, "serve", bin_dir=wheel_bin),
+        cwd=tmp_path,
+        env=_outside_environment(),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
     ) as process:
         try:
             _ready(process)
-            assert _cli(root, "serve").returncode != 0
-            result = _cli(root, "manifest", str(input_file))
+            assert cli(root, "serve").returncode != 0
+            result = cli(root, "manifest", str(input_file))
             assert result.returncode == 0, result.stderr
             assert state.parse_manifest(json.loads(result.stdout)) == manifest
             input_file.write_text(json.dumps(state.report_data(report)))
-            saved = _cli(root, "publish", str(input_file))
+            saved = cli(root, "publish", str(input_file))
             assert saved.returncode == 0, saved.stderr
             assert state.parse_report(json.loads(saved.stdout)) == report
+            input_file.write_text("{}")
+            invalid = cli(root, "publish", str(input_file))
+            assert invalid.returncode == 1
+            assert invalid.stdout == ""
+            assert invalid.stderr == "Unexpected or missing record fields\n"
+            input_file.write_text(json.dumps(state.report_data(report)))
             # Only the next writer may remove the socket after a crash.
             process.kill()
             process.wait(timeout=10)
@@ -132,8 +215,8 @@ def test_cli_writer_required_and_exclusive(tmp_path: pathlib.Path) -> None:
                 process.terminate()
                 process.wait(timeout=10)
     assert (root / ".writer.sock").is_socket()
-    assert _cli(root, "publish", str(input_file)).returncode != 0
-    verified = _cli(
+    assert cli(root, "publish", str(input_file)).returncode == 1
+    verified = cli(
         root,
         "verify",
         "--run-id",
@@ -151,11 +234,125 @@ def test_cli_writer_required_and_exclusive(tmp_path: pathlib.Path) -> None:
     )
     assert verified.returncode == 0, verified.stderr
     assert state.parse_report(json.loads(verified.stdout)) == report
+    assert (
+        verified.stderr
+        == "Acceptance remains pending host evidence verification.\n"
+    )
+    invalid = cli(root, "verify")
+    assert invalid.returncode == 2
+    assert invalid.stdout == ""
+    assert "required" in invalid.stderr
     with monitor_support.server(storage.StateStore(root)):
-        replay = _cli(root, "publish", str(input_file))
+        replay = cli(root, "publish", str(input_file))
         assert replay.returncode == 0, replay.stderr
         assert replay.stdout == saved.stdout
     assert not (root / ".writer.sock").exists()
+
+
+def test_installed_monitor_interfaces(
+    tmp_path: pathlib.Path, wheel_bin: pathlib.Path
+) -> None:
+    """Keep documented Python paths and module entry points in the wheel."""
+    root = tmp_path / "state"
+    with storage.StateStore(root).writer() as owner:
+        owner.write_manifest(_MANIFEST)
+        owner.write_report(_START)
+    environment = _outside_environment()
+    environment["WORKFLOW_MONITOR_ROOT"] = str(root)
+    environment["HOME"] = str(tmp_path / "home")
+    probe = subprocess.run(
+        [
+            str(wheel_bin / "python"),
+            "-I",
+            "-c",
+            """
+import importlib.metadata
+import importlib.util
+import os
+import pathlib
+import sys
+from workflow_monitor import host, report, state, storage, writer
+
+assert 'watchfiles' not in sys.modules and 'textual' not in sys.modules
+assert importlib.util.find_spec('textual') is None
+distribution = importlib.metadata.distribution('workflow-monitor')
+assert any(path.name == 'py.typed' for path in distribution.files)
+for module in (host, report, state, storage, writer):
+    assert pathlib.Path(module.__file__).is_relative_to(sys.prefix)
+record = host.ManifestRecord('run1')
+assert host.parse_manifest_record(host.manifest_record_data(record)) == record
+binding = host.Binding('session', 'run1', 'parent1', 'task1',
+                       '2034bfc9-0e38-497e-b976-d5d7cf0d0c74', 1,
+                       owner='worker')
+attempt = host.AttemptRecord(binding)
+assert host.parse_record(host.record_data(attempt)) == attempt
+assert all(callable(function) for function in (
+    host.Observation, host.HandoffObservation, host.HandoffFacts,
+    host.CriterionEvidence, host.Verdict, host.CriterionResult,
+    host.report_event, host.publish_manifest,
+    host.reconcile, host.verify_saved_handoff, report.verify_handoff,
+    writer.serve, writer.publish,
+))
+from workflow_monitor import monitor
+assert pathlib.Path(monitor.__file__).is_relative_to(sys.prefix)
+store = storage.StateStore(storage.default_root())
+manifest = store.read_run('run1').manifest
+assert state.parse_manifest(state.manifest_data(manifest)) == manifest
+snapshot = monitor.Monitor(store.root).scan().snapshot
+assert snapshot.runs[0].tasks[0].progress == state.Progress.RUNNING
+del os.environ['WORKFLOW_MONITOR_ROOT']
+assert storage.default_root() == (
+    pathlib.Path.home() / '.local/state/workflow-monitor'
+)
+""",
+        ],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert probe.returncode == 0, probe.stderr
+
+    def invoke(
+        command: list[str], *args: str
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [*command, *args],
+            cwd=tmp_path,
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+
+    for command in (
+        [str(wheel_bin / "python"), "-I", "-m", "workflow_monitor"],
+        [str(wheel_bin / "workflow-monitor")],
+    ):
+        populated = invoke(command, "--once")
+        assert populated.returncode == 0, populated.stderr
+        assert populated.stderr == ""
+        runs = json.loads(populated.stdout)["runs"]
+        assert runs[0]["run_id"] == "run1"
+        assert runs[0]["counts"] == {
+            "planned": 0,
+            "running": 1,
+            "blocked": 0,
+            "done": 0,
+        }
+        empty = invoke(command, "--once", "--root", str(tmp_path / "missing"))
+        assert (empty.returncode, empty.stdout, empty.stderr) == (
+            0,
+            '{"runs": []}\n',
+            "",
+        )
+        invalid = invoke(command, "--invalid")
+        assert invalid.returncode == 2
+        assert invalid.stdout == ""
+        assert "unrecognized arguments: --invalid" in invalid.stderr
 
 
 def test_same_run_batch_and_isolated_outcomes(tmp_path: pathlib.Path) -> None:
