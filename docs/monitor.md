@@ -52,10 +52,10 @@ Navigate the viewer with these keyboard shortcuts.
 
 | Key | Action |
 | --- | --- |
-| Arrow keys | Select a run, task or group header in the focused table |
+| Up / Down | Select a run, task or group header in the focused table |
 | Enter | Focus a run's task table, toggle a group header or focus a task's scrollable details |
 | G | Switch between Work and Workflow views |
-| Up / Down or Page Up / Page Down | Scroll task details |
+| Up / Down or Page Up / Page Down | Scroll focused task details |
 | Left / Right | Pan wide tables |
 | Tab / Shift-Tab | Cycle focus |
 | Ctrl+Q | Exit |
@@ -80,13 +80,13 @@ between Runs and Tasks up or down. Drag the divider at the left edge of Task
 details horizontally in wide terminals, or its top edge vertically in stacked
 terminals. Release the mouse anywhere to finish, or press Esc to cancel a drag.
 
-For keyboard resizing, press R to enter resize mode.
+For keyboard resizing, press R to enter resize mode with the Runs divider selected.
 
 | Key | Action in resize mode |
 | --- | --- |
-| Up / Down | Move the Runs divider |
-| Tab | Switch to the Task details divider |
-| Left / Right (wide) or Up / Down (stacked) | Move the Task details divider |
+| Up / Down | Move the selected Runs divider or stacked Task details divider |
+| Left / Right | Move the selected Task details divider in wide layouts |
+| Tab / Shift-Tab | Switch between dividers |
 | 0 | Restore automatic sizes for the current layout |
 | Esc | Return to navigation |
 
