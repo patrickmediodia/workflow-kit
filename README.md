@@ -42,6 +42,12 @@ flowchart LR
     Merge --> Outcome["Confirm and<br/>record outcome"]
 ```
 
+After merge and closure the host attempts
+[post-merge cleanup](docs/workflow/publication.md#post-merge-cleanup).
+Preview historical worktrees and branches with
+[`workflow-housekeeping --dry-run`](docs/workflow/publication.md#historical-inventory)
+from the verified kit checkout.
+
 ## First use
 
 Try a small, reversible change using the

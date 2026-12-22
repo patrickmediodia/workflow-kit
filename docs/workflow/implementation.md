@@ -22,6 +22,14 @@ within the project rules without forcing a checkout, resetting a branch or
 transferring unrelated changes. Without Git, follow the established project
 process and continue using the existing work record.
 
+Record the ticket's repository and authoritative remote, dedicated worktree
+path, feature branch and any explicitly disposable worker file paths and
+identities at creation in the host work record. Record the PR, base and
+approved head as they become known. Keep records and evidence outside
+disposable paths and record dependencies and owners so the host can confirm
+when their use ends. See
+[post-merge cleanup](publication.md#post-merge-cleanup).
+
 ## Implement and update the plan
 
 See [Choosing tests](testing.md#where-to-start) when adding or adapting tests.
