@@ -100,16 +100,29 @@ def test_persisted_narrative_survives_resize(tmp_path: pathlib.Path) -> None:
     "source",
     [
         '"**verbatim**"',
+        '"**verbatim**',
+        r'"\q**verbatim**"',
         '["**verbatim**"',
         '["unterminated **verbatim**',
         '[null,"**verbatim**"',
+        '[NaN, "**verbatim**"]',
+        '[Infinity, "**verbatim**"]',
+        '[+Infinity, "**verbatim**"]',
+        '[-Infinity, "**verbatim**"]',
+        '[unquoted, "**verbatim**"]',
+        '[foo,bar,"**verbatim**"]',
+        '[foo-bar, "**verbatim**"]',
+        '[foo,bar,"**verbatim**"',
+        "['**verbatim**']",
+        'NaN, "**verbatim**"',
+        '01, "**verbatim**"',
         '{"result":"**verbatim**"',
         '```json\n["**verbatim**"\n```',
     ],
 )
 def test_json_narrative_preserves_literal_characters(source: str) -> None:
     """Complete scalars and malformed JSON-shaped snippets keep asterisks."""
-    rendered = narrative.render(source, width=40)
+    rendered = narrative.render(source, width=34)
     assert "**verbatim**" in rendered.plain
     assert any(
         isinstance(span.style, style.Style) and span.style.bgcolor
@@ -117,11 +130,90 @@ def test_json_narrative_preserves_literal_characters(source: str) -> None:
     )
 
 
-@pytest.mark.parametrize("label", ["1, 2", '"quoted"', "site"])
+@pytest.mark.parametrize(
+    "source",
+    [
+        '"**verbatim**", [1,',
+        '"**verbatim**", "unterminated',
+        '"**verbatim**",',
+        '"**verbatim**":',
+        '"**verbatim**"]',
+        '"**verbatim**"}',
+        'true, "**verbatim**',
+        '"**verbatim**": {"key":',
+        '"**verbatim**", [1,}',
+        '"**verbatim**", 2,',
+        '"**verbatim**", 2, [3,',
+        '"**verbatim**", [1]',
+        '"**verbatim**", "[link](https://example.test)",',
+    ],
+)
+def test_truncated_json_fragments_keep_source(source: str) -> None:
+    """Incomplete suffixes after a scalar retain every original character."""
+    rendered = narrative.render(source, width=80)
+    assert rendered.plain.strip() == source
+    assert any(
+        isinstance(span.style, style.Style) and span.style.bgcolor
+        for span in rendered.spans
+    )
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        "1, 2",
+        '"quoted"',
+        "site",
+        "NaN",
+        "-Infinity",
+        'unquoted, "foo"',
+        'foo,bar,"quoted"',
+        'foo-bar, "quoted"',
+    ],
+)
 def test_json_shaped_markdown_links_are_inert(label: str) -> None:
     """An explicit Markdown link wins over an array-shaped fragment."""
     rendered = narrative.render(f"[{label}](https://example.test)", width=80)
     assert rendered.plain == f"{label} (https://example.test)"
+    assert all(
+        not isinstance(span.style, style.Style) or span.style.link is None
+        for span in rendered.spans
+    )
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("true **proof**", "true proof"),
+        ("NaN: **proof**", "NaN: proof"),
+        ("1, **proof**", "1, proof"),
+        ('"A quote": **proof**', '"A quote": proof'),
+        ("[unquoted] **proof**", "[unquoted] proof"),
+        ("[truthful **proof**]", "[truthful proof]"),
+        ('"A quote" with **proof**', '"A quote" with proof'),
+        (
+            '"See docs": [check](https://example.test) **next**',
+            '"See docs": check (https://example.test) next',
+        ),
+        (
+            "1, [link](https://example.test) **pass**",
+            "1, link (https://example.test) pass",
+        ),
+        ("1, 2, and 3 **passed**", "1, 2, and 3 passed"),
+        (
+            '"Suite A": 2 failures **investigated**',
+            '"Suite A": 2 failures investigated',
+        ),
+        (
+            '"Issue A", "Issue B" and **proof**',
+            '"Issue A", "Issue B" and proof',
+        ),
+    ],
+)
+def test_ordinary_prose_keeps_markdown(source: str, expected: str) -> None:
+    """Leave ordinary narrative starting with JSON-like tokens as Markdown."""
+    rendered = narrative.render(source, width=80)
+    assert rendered.plain == expected
     assert all(
         not isinstance(span.style, style.Style) or span.style.link is None
         for span in rendered.spans
@@ -143,6 +235,70 @@ def test_explicit_yaml_and_markdown_heading_precedence() -> None:
         isinstance(span.style, style.Style) and span.style.bgcolor
         for span in yaml.spans
     )
+
+
+@pytest.mark.parametrize("marker", ["---", "%YAML 1.2\n---"])
+@pytest.mark.parametrize(
+    "body",
+    [
+        '[foo-bar, "**verbatim**"]',
+        '{key: "**verbatim**"}',
+        "|\n  **verbatim**\n...",
+        ">-2 # scalar\n  **verbatim**",
+    ],
+)
+def test_explicit_yaml_structured_source(marker: str, body: str) -> None:
+    """Keep explicitly marked YAML collections and block scalars as source."""
+    source = f"{marker}\n{body}"
+    rendered = narrative.render(source, width=80)
+    assert [
+        line[1:].rstrip()
+        for line in rendered.plain.splitlines()
+        if line.strip()
+    ] == source.splitlines()
+    assert any(
+        isinstance(span.style, style.Style) and span.style.bgcolor
+        for span in rendered.spans
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "%YAML 1.2\n---\n**verbatim**\n...",
+        "%YAML 1.2\n---\n[**verbatim**](https://example.test)",
+        "%YAML\n**verbatim**",
+        "--- |2-\n  **verbatim**",
+        '--- {key: "**verbatim**"}',
+        '--- ["**verbatim**"]',
+        '--- # document\nkey: "**verbatim**"\n...',
+        '--- # document\nnotes: "[**verbatim**](https://example.test)"',
+        "---\n**verbatim**\n...",
+        "---\n[**verbatim**](https://example.test)\n...",
+    ],
+)
+def test_explicit_yaml_document_markers(source: str) -> None:
+    """Keep explicit directives and document markers intact."""
+    rendered = narrative.render(source, width=80)
+    assert [
+        line[1:].rstrip()
+        for line in rendered.plain.splitlines()
+        if line.strip()
+    ] == source.splitlines()
+    assert any(
+        isinstance(span.style, style.Style) and span.style.bgcolor
+        for span in rendered.spans
+    )
+
+
+def test_standalone_markdown_rule() -> None:
+    """A rule without a structured YAML body remains Markdown."""
+    assert narrative.render("---", width=20).plain.strip() == "-" * 20
+    source = "---\n[1, 2](https://example.test) **proof**"
+    rendered = narrative.render(source, width=80)
+    assert "1, 2 (https://example.test) proof" in rendered.plain
+    rendered = narrative.render("---\nOrdinary **prose**.", width=80)
+    assert "Ordinary prose." in rendered.plain
 
 
 def test_available_tab_indentation_and_controls() -> None:

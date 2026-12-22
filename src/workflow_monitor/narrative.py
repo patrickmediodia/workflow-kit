@@ -22,21 +22,22 @@ MARKDOWN_THEME = theme.Theme(
     {f"markdown.h{level}": "bold underline" for level in range(1, 7)}
 )
 _JSON_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[{}\[\],:]|[^\s{}\[\],:"]+')
-_JSON_ARRAY_FRAGMENT = re.compile(
-    r'\[(?:[ \r]*\n|\s*(?:["{\[\]]|-?\d|true|false|null))'
+_JSON_WORD = r"(?:true|false|null|NaN|[+-]?Infinity)\b"
+_JSON_VALUE_START = re.compile(rf"(?:[\"'{{}}\[\]]|[+-]?\d|{_JSON_WORD})")
+_JSON_ARRAY_START = re.compile(
+    rf"\[(?:[ \r]*\n|\s*{_JSON_VALUE_START.pattern})"
 )
+_JSON_DELIMITER = re.compile(r"\s*[,:]\s*")
 _MARKDOWN_HEADING = re.compile(r"#{1,6}(?:\s|$)")
 _YAML_KEY = re.compile(r"(?:- +)?(?:[\w.-]+|'[^']+'|\"[^\"]+\"):(?:\s|$)")
+_YAML_BLOCK_HEADER = re.compile(r"[|>](?:[1-9][+-]?|[+-][1-9]?)?(?:\s+#.*)?\s*")
 
 
 def _reject_constant(value: str) -> str:
     raise ValueError(f"Not a JSON constant: {value}")
 
 
-def _pretty_json(value: str) -> str | None:
-    stripped = value.lstrip()
-    if not stripped or stripped[0] not in '{["-0123456789tfn':
-        return None
+def _is_complete_json(value: str) -> bool:
     try:
         json.loads(
             value,
@@ -45,6 +46,15 @@ def _pretty_json(value: str) -> str | None:
             parse_constant=_reject_constant,
         )
     except ValueError, RecursionError:
+        return False
+    return True
+
+
+def _pretty_json(value: str) -> str | None:
+    stripped = value.lstrip()
+    if not stripped or stripped[0] not in '{["-0123456789tfn':
+        return None
+    if not _is_complete_json(value):
         return None
 
     # Validation above establishes a complete JSON document. Reformat its
@@ -84,8 +94,8 @@ def _looks_like_yaml(value: str) -> bool:
     keys = 0
     structure = False
     lines = value.splitlines()
-    first_line = value.lstrip().split("\n", 1)[0]
-    document = first_line == "---" or first_line.startswith("%YAML ")
+    first_line = value.lstrip().split("\n", 1)[0].rstrip()
+    document = first_line == "---"
     sequence = False
     for line in lines:
         if not line.strip():
@@ -94,8 +104,13 @@ def _looks_like_yaml(value: str) -> bool:
             if not document and _MARKDOWN_HEADING.match(line):
                 return False
             continue
-        if line in ("---", "...") or line.startswith("%YAML "):
+        if line.rstrip() in ("---", "..."):
             continue
+        elif document and (
+            line.lstrip().startswith(("[", "{"))
+            or _YAML_BLOCK_HEADER.fullmatch(line.lstrip())
+        ):
+            return True
         elif line.startswith(" "):
             structure = True
         elif _YAML_KEY.match(line):
@@ -119,10 +134,56 @@ def _syntax_block(value: str, language: str) -> syntax.Syntax:
 def _starts_with_link(document: markdown.Markdown) -> bool:
     # An array-shaped label can still be an ordinary Markdown link.
     tokens = document.parsed
+    if tokens and tokens[0].type == "hr":
+        tokens = tokens[1:]
     if len(tokens) < 2 or tokens[0].type != "paragraph_open":
         return False
     children = tokens[1].children or []
     return bool(children and children[0].type == "link_open")
+
+
+def _has_structured_suffix(value: str, start: int) -> bool:
+    decoder = json.JSONDecoder(parse_int=str, parse_float=str)
+    delimiter = _JSON_DELIMITER.match(value, start)
+    end = start
+    while delimiter is not None:
+        start = delimiter.end()
+        try:
+            _, end = decoder.raw_decode(value, start)
+        except json.JSONDecodeError as error:
+            # A parsed link can continue prose after a scalar and delimiter.
+            if value[start:].startswith("[") and _starts_with_link(
+                markdown.Markdown(value[start:], hyperlinks=False)
+            ):
+                return False
+            # Missing or malformed values retain their literal source.
+            return (
+                error.pos == len(value)
+                or error.pos > start
+                or bool(_JSON_VALUE_START.match(value, start))
+            )
+        delimiter = _JSON_DELIMITER.match(value, end)
+    remainder = value[end:].lstrip()
+    return not remainder or remainder.startswith(("]", "}"))
+
+
+def _looks_like_json_fragment(value: str) -> bool:
+    if value.startswith("["):
+        # A comma-delimited initial bracket looks like an array even when
+        # the elements are invalid. A lone bracketed phrase is ambiguous.
+        return "," in value.partition("]")[0] or bool(
+            _JSON_ARRAY_START.match(value)
+        )
+    if not value or not _JSON_VALUE_START.match(value):
+        return False
+    first = _JSON_TOKEN.match(value)
+    if first is None:
+        # An opening double quote without a matching string token.
+        return value.startswith('"')
+    remainder = value[first.end() :].strip()
+    if not remainder:
+        return value.startswith('"')
+    return _has_structured_suffix(value, first.end())
 
 
 def _renderable(value: str, *, width: int) -> console.RenderableType:
@@ -132,14 +193,25 @@ def _renderable(value: str, *, width: int) -> console.RenderableType:
     stripped = value.lstrip()
     if stripped.startswith("{"):
         return _syntax_block(value, "json")
-    if _looks_like_yaml(value):
+    first_line = stripped.split("\n", 1)[0].split(maxsplit=1)
+    # Inline YAML document markers and directives carry explicit format
+    # intent. A bare document marker can also be a Markdown rule.
+    if first_line[:1] == ["%YAML"] or (
+        first_line[:1] == ["---"]
+        and (
+            len(first_line) == 2
+            or any(line.rstrip() == "..." for line in stripped.splitlines())
+        )
+    ):
         return _syntax_block(value, "yaml")
-
     document = markdown.Markdown(value, hyperlinks=False)
-    # Keep malformed JSON-shaped source intact, while allowing ordinary links
-    # such as [1, 2](url) and ["quoted"](url) to render as Markdown.
-    if _JSON_ARRAY_FRAGMENT.match(stripped) and not _starts_with_link(document):
-        return _syntax_block(value, "json")
+    # Array-like labels can start ordinary Markdown links, including after
+    # a horizontal rule. Keep those links in the Markdown document.
+    if not _starts_with_link(document):
+        if _looks_like_yaml(value):
+            return _syntax_block(value, "yaml")
+        if _looks_like_json_fragment(stripped):
+            return _syntax_block(value, "json")
 
     # Rich tables can ellipsize cells and quotations can silently clip nested
     # content. Keep their source visible at every width. Deeply nested lists
