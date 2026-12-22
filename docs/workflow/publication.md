@@ -152,9 +152,19 @@ force deletion, reset, stash, broadly clean or remove retained evidence.
    Retain locks and skip the entire prune if any entry is unrelated or
    uncertain.
 4. **Remove feature branches.** Confirm the current branch tip equals the
-   approved head and the fetched base preserves that commit. Confirm
-   no worktree uses the local branch. Use `git branch -d -- <branch>` from a
-   surviving checkout and honor refusal. For the remote branch, use a single
+   approved head and the fetched base preserves that commit. Before each
+   deletion, identify all affected refs, including local remote-tracking
+   refs mapped by the remote's refspecs, and confirm each is authorized and
+   belongs to this ticket. Inspect their reflogs, including old and new
+   tips, and trusted lifecycle records of local and remote prior tips.
+   Confirm all recorded commits are reachable from the fetched base.
+   Check branch configuration and other metadata removed by the operation
+   for retained information. Skip if any commits or information would be
+   lost or if the affected refs, recovery history or disposability of
+   metadata cannot be established. An absent reflog alone does not establish
+   that no prior tips exist. Confirm no worktree uses the local branch.
+   Use `git branch -d -- <branch>` from a surviving checkout and honor
+   refusal. For the remote branch, use a single
    explicit refspec and expected-value lease, within existing authority:
    `git push --no-mirror --no-follow-tags --no-prune --recurse-submodules=no
    --force-with-lease=refs/heads/<branch>:<approved-sha>
