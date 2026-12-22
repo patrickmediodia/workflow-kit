@@ -230,6 +230,28 @@ def test_inventory_discloses_broken_ref(
     assert _snapshot(repo.parent) == before
 
 
+def test_inventory_discloses_possible_ref_omissions(
+    repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Disclose a partial view even when Git silently omits a dangling ref."""
+    repo = repository
+    _git(
+        repo,
+        "symbolic-ref",
+        "refs/remotes/origin/HEAD",
+        "refs/remotes/origin/missing",
+    )
+    before = _snapshot(repo.parent)
+
+    assert housekeeping.main(["--dry-run", "--repo", str(repo)]) == 0
+    output = capsys.readouterr().out
+    assert (
+        "Git may silently omit refs, including dangling symbolic refs" in output
+    )
+    assert "No changes applied" in output
+    assert _snapshot(repo.parent) == before
+
+
 @pytest.mark.parametrize("concealment", ["mtime", "filter"])
 def test_raw_inspection_detects_hidden_changes(
     repository: pathlib.Path, concealment: str

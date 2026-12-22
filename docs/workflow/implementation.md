@@ -22,16 +22,9 @@ within the project rules without forcing a checkout, resetting a branch or
 transferring unrelated changes. Without Git, follow the established project
 process and continue using the existing work record.
 
-For Git repositories, at creation record the ticket's repository and
-authoritative remote if present, the absolute paths and filesystem
-identities of the common Git directory,
-worktree and its registration (device, inode and creation time if available),
-local and remote feature ref names and creation evidence, and paths and
-identities of explicitly disposable worker files. Preserve trusted lifecycle
-evidence of continued ownership, including ref updates, transfers, removals and
-recreations, and record the PR, base, approved head, dependencies and owners
-as they become known. Keep this evidence in the host work record outside
-disposable paths. See [post-merge cleanup](publication.md#post-merge-cleanup).
+For Git repositories, retain [cleanup ownership records](verification.md#cleanup-ownership)
+in the host work record from resource creation through ticket completion.
+Keep the records outside disposable paths.
 
 ## Implement and update the plan
 

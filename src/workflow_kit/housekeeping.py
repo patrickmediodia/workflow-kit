@@ -180,6 +180,7 @@ def _inventory(repo: pathlib.Path) -> None:
         )
     print(
         "Incomplete eligibility: no network lookups or file status checks. "
+        "Git may silently omit refs, including dangling symbolic refs. "
         "Current remote branches, PRs, protection, approvals, disposable "
         "files and ownership records are unverified. No changes applied."
     )
