@@ -1,7 +1,7 @@
 # Workflow monitor viewer
 
 The viewer and headless readers consume saved state independently of the
-[required publication procedure](monitor.md). Use the same private state root
+[required publication procedure](../monitor.md). Use the same private state root
 as the writer, with the matching Workflow Kit checkout or archive.
 
 ## Terminal viewer (optional)

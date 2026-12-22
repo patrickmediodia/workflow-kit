@@ -239,7 +239,7 @@ sequence, progress, handoff, summary, evidence, blockers, details, retired
 assignments and every progress count. It reloads the original replies
 and validates their host-interpreted facts, then independently rechecks both tasks' evidence.
 Every mismatch fails the command. To exercise the optional UI, start the
-[terminal viewer](../../docs/monitor-viewer.md#terminal-viewer-optional) on the
+[terminal viewer](../../docs/monitor/viewer.md#terminal-viewer-optional) on the
 same root. Check the mixed and all-done views,
 collapsed complete parents, parent counts, selection and the flat Workflow view
 with Ctrl+Home, Ctrl+End and Down. Check restart and negative identity/count

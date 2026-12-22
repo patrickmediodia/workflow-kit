@@ -60,8 +60,8 @@ and manifest changes per run, and acceptance with reassignment.
    Recheck identity and sequence after inspecting evidence. Keep acceptance
    and human approval separate from reported progress.
 
-Use the [host API or CLI reporting procedure](monitor-reporting.md#host-dispatch-and-reporting)
-and the [JSON contract](monitor-reporting.md#json-contract) for record shapes,
+Use the [host API or CLI reporting procedure](monitor/reporting.md#host-dispatch-and-reporting)
+and the [JSON contract](monitor/reporting.md#json-contract) for record shapes,
 limits, lifecycle rules and exact confirmation checks. The Python host API
 provides `publish_manifest()`, `report_event()`, `reconcile()` and
 `verify_saved_handoff()`. A CLI-based host using
@@ -78,7 +78,7 @@ the publication gate.
 - If publication fails, retain the exact pending request and recover the
   writer. Reconcile the same request and confirm durability before advancing.
   Do not increment the sequence or discard pending intent to bypass uncertainty.
-  See [definitive rejection handling](monitor-reporting.md#correct-a-definitively-rejected-request)
+  See [definitive rejection handling](monitor/reporting.md#correct-a-definitively-rejected-request)
   for when an intent can be corrected.
 - If a run image is missing, malformed, unsafe or incompatible, withhold
   dispatch and acceptance. Preserve the affected root and recover from
@@ -104,7 +104,7 @@ the publication gate.
 
 - [Reporting pilot](../examples/monitor/monitor-pilot.md) for a disposable
   end-to-end exchange including the headless path and failure recovery.
-- [Optional viewer and headless readers](monitor-viewer.md) for controls and
+- [Optional viewer and headless readers](monitor/viewer.md) for controls and
   read-only snapshots.
-- [Contributor reference](monitor-development.md) for architecture, checks
+- [Contributor reference](monitor/development.md) for architecture, checks
   and benchmarks.

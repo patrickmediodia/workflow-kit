@@ -1,6 +1,6 @@
 # Workflow monitor development
 
-Contributor reference for the [reporting and monitoring tools](monitor.md).
+Contributor reference for the [reporting and monitoring tools](../monitor.md).
 
 ## Package responsibilities
 
@@ -21,8 +21,8 @@ The contributor tooling suite checks package boundaries.
 
 ## Verification and performance
 
-Run the [development checks](RELEASING.md#development-checks), plus the build
-and headless checks. [CI](../.github/workflows/checks.yml) checks both environments.
+Run the [development checks](../RELEASING.md#development-checks), plus the build
+and headless checks. [CI](../../.github/workflows/checks.yml) checks both environments.
 
 ```sh
 uv build --python 3.14

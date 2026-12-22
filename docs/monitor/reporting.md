@@ -1,6 +1,6 @@
 # Workflow state reporting reference
 
-Use this reference with the [operational guide](monitor.md) for the writer's
+Use this reference with the [operational guide](../monitor.md) for the writer's
 input records, host API, CLI and verification contract.
 
 ## JSON contract
@@ -93,7 +93,7 @@ decisions stay in the host's work record.
 
 ## Host dispatch and reporting
 
-Implement the [host procedure](monitor.md#host-dispatch-and-reporting) using
+Implement the [host procedure](../monitor.md#host-dispatch-and-reporting) using
 `workflow_kit.reporting.host` with the durable work record. The host supplies
 callbacks that atomically persist records and return only after durability.
 Store the manifest record before dispatch and bind each attempt in the work
@@ -155,7 +155,7 @@ Use `verify_saved_handoff()` with the corresponding acknowledged `AttemptRecord`
 and an independent evidence inspection callback. It compares the full saved
 report and rechecks current identity and sequence after evidence inspection.
 CLI verification prints the saved report and a pending-acceptance notice.
-Apply the full [independent verification procedure](monitor.md#host-dispatch-and-reporting).
+Apply the full [independent verification procedure](../monitor.md#host-dispatch-and-reporting).
 Keep acceptance pending for missing, invalid, stale, superseded or mismatched
 reports, unconfirmed saves, inconsistent interpreted facts or unavailable
 evidence.
@@ -168,11 +168,11 @@ definitive pre-publication manifest refusal (aggregate capacity, retired UUID
 or UUID allocated in another run), correct manifest intent only after confirming
 the acknowledged manifest is current or the new run is absent. Invalid or
 unreadable state cannot establish absence. Failed or uncertain verification
-retains the original intent. See [recovery](monitor.md#recovery-and-rollback).
+retains the original intent. See [recovery](../monitor.md#recovery-and-rollback).
 
 ## Pilot
 
-The [pilot reference host](../examples/monitor/monitor-pilot.md) demonstrates
+The [pilot reference host](../../examples/monitor/monitor-pilot.md) demonstrates
 durable callbacks and real handoffs. Its `inspect` command checks saved handoffs
 against actual evidence. Its `check` command compares the planned projection
 and confirmed reports with the run image and optional headless snapshot.
