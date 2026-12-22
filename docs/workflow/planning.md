@@ -29,7 +29,7 @@ available. Include scope, stories (US), testable criteria (AC), relevant failure
 cases, applicable invariants (INV), stable IDs, risk rationale, steps, checks,
 reviews and human decisions.
 
-See [Choosing tests](testing.md) for ways to match planned checks to likely
+See [Choosing tests](testing.md#where-to-start) to match checks to likely
 failures.
 
 Assess risk using the [risk rules](risk.md#risk-levels).

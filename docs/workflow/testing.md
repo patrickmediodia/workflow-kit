@@ -1,15 +1,26 @@
 # Choosing tests
 
+## Where to start
+
+Read only the sections relevant to the failure you want to catch.
+
+- [Test examples](#test-examples) for choosing a check or reusing coverage.
+- [User interfaces](#user-interfaces) for risks to how people use the product.
+- [Performance](#performance) for a reported slowdown, an agreed target or a
+  likely change in latency, throughput, memory use or responsiveness.
+
+Keep the project's required checks, [risk minimums](risk.md#risk-levels) and
+[approval gates](approvals.md). These examples imply no fixed test mix,
+coverage target or framework.
+
+## Test examples
+
 Start with a concrete failure. What would a user or another component observe?
 Check the repository's architecture, test conventions, existing coverage and
 constraints such as available services and CI time. Prefer the simplest check
 that reliably exposes the failure. Reuse an existing test if it already catches
 the problem. If a new fixture, service or tool would help, explain what it
 would catch and what it would cost to run and maintain.
-
-These examples are options. Keep the project's required checks,
-[risk minimums](risk.md#risk-levels) and [approval gates](approvals.md). No fixed
-test mix, coverage target or framework is implied.
 
 | Test | When it helps | Example |
 | --- | --- | --- |
@@ -43,3 +54,13 @@ and still leave someone unable to finish.
 
 Automated checks alone cannot establish usability or accessibility. Flag
 questions that need human evaluation and distinguish them from observed results.
+
+## Performance
+
+Measure the affected operation under a representative workload. For a slow
+query, compare response times using the same data, concurrency and environment.
+The previous revision gives a baseline for detecting regressions. An agreed
+budget tells you whether the result meets expectations.
+
+Report the conditions, results and uncertainty. Flag missing measurements
+and limit conclusions to the workload you tested.

@@ -2,7 +2,7 @@
 
 ## Check the change
 
-See [Choosing tests](testing.md) when assessing gaps in the evidence.
+See [Choosing tests](testing.md#where-to-start) when assessing evidence gaps.
 
 Verify successful behavior and relevant failure cases and self-review every
 AC and applicable INV against current evidence. Separate verification and

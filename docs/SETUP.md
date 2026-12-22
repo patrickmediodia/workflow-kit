@@ -168,7 +168,8 @@ manual worker handoffs or keep affected steps pending.
 ## Optional testing assessment
 
 You can skip this assessment. To get recommendations after adoption, ask your
-agent to use [Choosing tests](workflow/testing.md) with this prompt.
+agent to use [Choosing tests](workflow/testing.md#where-to-start) with this
+prompt.
 
 > Review this repository without making changes. Identify the most important
 > failures our tests might miss and rank them by likelihood and impact. Cite
@@ -177,7 +178,8 @@ agent to use [Choosing tests](workflow/testing.md) with this prompt.
 > If there are no tests, suggest a first check for the highest risk. If
 > existing tests suffice, say so. For user interfaces, consider usability,
 > accessibility and visual regressions where relevant. Flag questions that
-> need observation with actual users.
+> need observation with actual users. For performance risks, identify
+> missing measurements.
 
 ## Upgrade or roll back
 

@@ -24,7 +24,7 @@ process and continue using the existing work record.
 
 ## Implement and update the plan
 
-See [Choosing tests](testing.md) when adding or adapting tests for the change.
+See [Choosing tests](testing.md#where-to-start) when adding or adapting tests.
 
 Preserve behavior outside scope. Follow [verification](verification.md) for
 self-review. Return to [planning](planning.md) for material scope or risk
