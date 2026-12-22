@@ -20,9 +20,10 @@ from workflow_monitor import storage
 from workflow_monitor import writer
 
 _SCRIPT = (
-    pathlib.Path(__file__).resolve().parents[2] / "scripts/monitor_pilot.py"
+    pathlib.Path(__file__).resolve().parents[2]
+    / "examples/monitor/src/monitor_pilot.py"
 )
-_FIXTURES = _SCRIPT.parents[1] / "examples/monitor-fixtures"
+_FIXTURES = _SCRIPT.parents[1] / "monitor-fixtures"
 _TIME = "2026-12-21T12:00:00+00:00"
 
 

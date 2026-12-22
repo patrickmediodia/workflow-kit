@@ -74,7 +74,7 @@ and the following directories and contributor files.
 - `templates/` and `.github/` contain templates and contributor CI.
 - `adapters/` and `skills/` contain optional integrations.
 - `src/` contains the optional monitor package.
-- `examples/` contains the monitor pilot walkthrough and fixtures.
+- `examples/monitor/` contains the monitor pilot walkthrough, script and fixtures.
 - `tests/`, `benchmarks/`, `pyproject.toml` and `uv.lock` support
   contributor checks.
 

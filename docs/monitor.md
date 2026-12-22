@@ -300,7 +300,7 @@ confers acceptance or approval.
 
 ## Try the reporting workflow
 
-Follow the [minimal exchange and pilot walkthrough](../examples/monitor-pilot.md)
+Follow the [minimal exchange and pilot walkthrough](../examples/monitor/monitor-pilot.md)
 using a fresh private directory and the matching checkout or archive. The
 reference host demonstrates the durable callback and derives a report from
 each retained conversational handoff and the host-interpreted facts. Its

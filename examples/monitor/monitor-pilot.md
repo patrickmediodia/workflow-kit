@@ -15,9 +15,9 @@ Use the same greeting plan as the live exercise below. Record both tasks, the
 outcome, criterion, dependencies, constraints, settings and fresh attempt UUIDs
 in a work record. Bind each attempt to its actual session before delivering
 the brief. Send the writer a direct dispatch using the
-[handoff guidance](../docs/workflow/delegation.md#dispatch-and-handoff).
+[handoff guidance](../../docs/workflow/delegation.md#dispatch-and-handoff).
 Independently inspect its evidence before sending the reviewer the
-[dispatch template](../templates/dispatch.md). Retain each worker's original
+[dispatch template](../../templates/dispatch.md). Retain each worker's original
 plain text or Markdown reply in its own private file, together with the trusted
 session and attempt association.
 
@@ -39,7 +39,7 @@ an empty work record and project:
 ```sh
 pilot=$(mktemp -d)
 export WORKFLOW_MONITOR_ROOT="$pilot/state"
-uv run --locked python scripts/monitor_pilot.py "$pilot" init
+uv run --locked python examples/monitor/src/monitor_pilot.py "$pilot" init
 uv run --locked workflow-monitor-report serve
 ```
 
@@ -48,7 +48,7 @@ second shell with `pilot` set to the same absolute path, run:
 
 ```sh
 export WORKFLOW_MONITOR_ROOT="$pilot/state"
-host_pilot() { uv run --locked python scripts/monitor_pilot.py "$pilot" "$@"; }
+host_pilot() { uv run --locked python examples/monitor/src/monitor_pilot.py "$pilot" "$@"; }
 host_pilot publish-manifest
 uv run --locked workflow-monitor --once > "$pilot/planned.json"
 host_pilot check --snapshot "$pilot/planned.json"
@@ -117,7 +117,7 @@ even if validation or publication fails. Resolve it through a corrected or
 reconciled observation before reinspection or dependent dispatch.
 
 After independent inspection, bind a fresh read-only reviewer before sending a
-filled copy of [dispatch.md](../templates/dispatch.md), supplying the current
+filled copy of [dispatch.md](../../templates/dispatch.md), supplying the current
 file and AC-1. Request a review verdict and evidence against every assigned criterion.
 Use the [example approval](monitor-fixtures/review-approved.md) for orientation.
 The host retains the reviewer's prose and records the interpreted outcome,

@@ -44,4 +44,4 @@ echo 'Check types'
 uv run --locked --extra ui mypy
 
 echo 'Check imports'
-uv run --locked --extra ui python -m pylint scripts src tests benchmarks
+uv run --locked --extra ui python -m pylint scripts src tests benchmarks examples
