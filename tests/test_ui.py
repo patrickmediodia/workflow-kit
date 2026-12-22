@@ -3,11 +3,15 @@
 import asyncio
 import dataclasses
 import datetime
+import hashlib
 import pathlib
+from typing import cast
 import uuid
 
 import pytest
 from rich import cells
+from rich import console
+from rich import style
 from rich import text
 from textual import containers
 from textual import geometry
@@ -16,14 +20,23 @@ from textual import widgets
 from textual.widgets import data_table
 
 from workflow_monitor import monitor
+from workflow_monitor import narrative
 from workflow_monitor import state
 from workflow_monitor import storage
 from workflow_monitor import ui
 
 
-def _fresh_attempts(
+def _attempt(label: str) -> str:
+    """Build repeatable UUID4 fixtures for named attempts."""
+    return str(
+        uuid.UUID(bytes=hashlib.sha256(label.encode()).digest()[:16], version=4)
+    )
+
+
+def _fresh_tasks(
     tasks: tuple[state.Assignment, ...],
 ) -> tuple[state.Assignment, ...]:
+    """Assign independent attempts when another run has the same tasks."""
     return tuple(
         dataclasses.replace(task, assignment_id=str(uuid.uuid4()))
         for task in tasks
@@ -45,6 +58,14 @@ def _rendered_lines(target: widget.Widget) -> list[str]:
             geometry.Region(0, 0, target.size.width, target.size.height)
         )
     ]
+
+
+def _assert_screen_cell_width(app: ui.MonitorApp) -> None:
+    # Some terminals measure emoji presentation selectors independently of
+    # their preceding glyph. Ensure the frame fits under either width policy.
+    for strip in app.screen._compositor.render_strips():
+        width = sum(cells.get_character_cell_size(char) for char in strip.text)
+        assert width == strip.cell_length == app.size.width, strip.text
 
 
 def test_empty_state_navigation(tmp_path: pathlib.Path) -> None:
@@ -74,12 +95,8 @@ def test_navigation_recovers_after_runs_removed(
     """Navigate after losing selected rows and again when runs reappear."""
     store = storage.StateStore(tmp_path)
     tasks = (
-        state.Assignment(
-            "first", "first", "8a8bb7cd-343a-42ad-99b7-d762030857a2", 1, "Alice"
-        ),
-        state.Assignment(
-            "second", "second", "693a9fdd-4c2f-4070-8968-fba0d07ff3c0", 1, "Bob"
-        ),
+        state.Assignment("first", "first", _attempt("a1"), 1, "Alice"),
+        state.Assignment("second", "second", _attempt("a2"), 1, "Bob"),
     )
     with store.writer() as owner:
         owner.write_manifest(
@@ -101,6 +118,22 @@ def test_navigation_recovers_after_runs_removed(
             await pilot.press("enter", "down")
             assert "Task: second" in _detail_text(app)
 
+            # Delayed events may refer to missing or previously highlighted
+            # rows; they must not change selection or steal focus.
+            table = app.task_table
+            for key in (
+                cast(data_table.RowKey, None),
+                data_table.RowKey("missing"),
+                data_table.RowKey("first"),
+            ):
+                app.post_message(
+                    widgets.DataTable.RowHighlighted(table, 1, key)
+                )
+                app.post_message(widgets.DataTable.RowSelected(table, 1, key))
+            await pilot.pause()
+            assert app.focused is table
+            assert "Task: second" in _detail_text(app)
+
             (tmp_path / "initial" / state.STATE_NAME).unlink()
             (tmp_path / "initial").rmdir()
             for _ in range(30):
@@ -109,6 +142,8 @@ def test_navigation_recovers_after_runs_removed(
                 await pilot.pause(0.1)
             assert app.run_table.row_count == 0
             assert app.task_table.row_count == 0
+            assert "initial" not in app._run_indexes
+            assert "initial" not in app._collapse_recovery
             assert _detail_text(app).startswith("No tasks available\n")
             await pilot.press("up", "down", "enter")
             assert app.focused is app.task_table
@@ -124,7 +159,7 @@ def test_navigation_recovers_after_runs_removed(
                             state.Parent(
                                 "deliverable",
                                 "Deliverable",
-                                _fresh_attempts(tasks),
+                                _fresh_tasks(tasks),
                             ),
                         ),
                     )
@@ -157,11 +192,7 @@ def test_navigation_and_live_updates(
                     "Deliverable",
                     (
                         state.Assignment(
-                            "first",
-                            "first",
-                            "8a8bb7cd-343a-42ad-99b7-d762030857a2",
-                            1,
-                            "Alice",
+                            "first", "first", _attempt("a1"), 1, "Alice"
                         ),
                     ),
                 ),
@@ -178,16 +209,12 @@ def test_navigation_and_live_updates(
                     "Deliverable",
                     (
                         state.Assignment(
-                            "second",
-                            "second",
-                            "edbab455-72c7-4a5d-9440-b40bcc0500c0",
-                            1,
-                            "Bob",
+                            "second", "second", _attempt("b1"), 1, "Bob"
                         ),
                         state.Assignment(
                             "third",
                             "third",
-                            "a9f7e979-65d6-4f79-9a52-9102a973b8b9",
+                            _attempt("c1"),
                             1,
                             "[red]Carol\x1b]0;",
                         ),
@@ -200,7 +227,7 @@ def test_navigation_and_live_updates(
         run_id="two",
         parent_id="deliverable",
         task_id="third",
-        assignment_id="a9f7e979-65d6-4f79-9a52-9102a973b8b9",
+        assignment_id=_attempt("c1"),
         revision=1,
         sequence=1,
         progress=state.Progress.DONE,
@@ -209,7 +236,7 @@ def test_navigation_and_live_updates(
         evidence=("checks passed [bold]",),
         details="Review independently",
         blockers=("Waiting for approval",),
-        summary="Worker outcome",
+        summary="Work reported",
         handoff=state.Handoff.COMPLETED,
     )
 
@@ -243,7 +270,7 @@ def test_navigation_and_live_updates(
             assert "ago" in detail
             assert report.updated_at in detail.replace("\n" + " " * 16, "")
             assert "Evidence\n  • checks passed [bold]" in detail
-            assert "Details\n  • Review independently" in detail
+            assert "Details\nReview independently" in detail
             assert "Blockers\n  • Waiting for approval" in detail
             assert "Acceptance: unknown" in detail
             assert "Review: unknown" in detail
@@ -251,10 +278,7 @@ def test_navigation_and_live_updates(
             assert "\x1b" not in detail
 
     asyncio.run(navigate())
-    assert (
-        store.read_report("two", "a9f7e979-65d6-4f79-9a52-9102a973b8b9")
-        == report
-    )
+    assert store.read_report("two", _attempt("c1")) == report
 
 
 def test_live_cell_updates_keep_layout_and_selection(
@@ -264,15 +288,9 @@ def test_live_cell_updates_keep_layout_and_selection(
 ) -> None:
     """Update shorter values and retry owners with fixed-width columns."""
     tasks = (
+        state.Assignment("first", "first", _attempt("a1"), 1, "Alice"),
         state.Assignment(
-            "first", "first", "8a8bb7cd-343a-42ad-99b7-d762030857a2", 1, "Alice"
-        ),
-        state.Assignment(
-            "second",
-            "second",
-            "693a9fdd-4c2f-4070-8968-fba0d07ff3c0",
-            1,
-            "A-long-worker-name",
+            "second", "second", _attempt("a2"), 1, "A-long-worker-name"
         ),
     )
     manifest = state.Manifest(
@@ -283,7 +301,7 @@ def test_live_cell_updates_keep_layout_and_selection(
         run_id="run",
         parent_id="deliverable",
         task_id="second",
-        assignment_id="693a9fdd-4c2f-4070-8968-fba0d07ff3c0",
+        assignment_id=_attempt("a2"),
         revision=1,
         sequence=1,
         progress=state.Progress.RUNNING,
@@ -296,15 +314,15 @@ def test_live_cell_updates_keep_layout_and_selection(
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
             for _ in range(30):
-                if app.task_table.row_count == 4:
+                if app.task_table.row_count == 3:
                     break
                 await pilot.pause(0.1)
-            assert app.task_table.row_count == 4
-            await pilot.press("enter", "enter")
+            assert app.task_table.row_count == 3
+            await pilot.press("enter", "down", "enter")
             assert app.task_table.cursor_row == app.task_table.get_row_index(
                 "second"
             )
-            assert app.task_table.get_row("second")[1].plain == "⚙️ running"
+            assert app.task_table.get_row("second")[1].plain == "⚙ running"
             # The columns belong to the layout. A content update must not
             # request Textual's potentially whole-column remeasurement.
             update_cell = widgets.DataTable.update_cell
@@ -329,8 +347,8 @@ def test_live_cell_updates_keep_layout_and_selection(
                     sequence=2,
                     progress=state.Progress.DONE,
                     event=state.Event.HANDOFF,
-                    summary="Worker outcome",
-                    evidence=("checks",),
+                    summary="Work reported",
+                    evidence=("Checks recorded",),
                     handoff=state.Handoff.COMPLETED,
                 )
             )
@@ -345,11 +363,7 @@ def test_live_cell_updates_keep_layout_and_selection(
 
             await pilot.resize_terminal(80, 24)
             retry = state.Assignment(
-                "second",
-                "second",
-                "9d607a66-3f3e-4b0a-90c3-c8d4426640dc",
-                2,
-                "Bob",
+                "second", "second", _attempt("a3"), 2, "Bob"
             )
             state_writer.write_manifest(
                 dataclasses.replace(
@@ -392,18 +406,10 @@ def test_navigation_help_and_scroll(
                     "Deliverable",
                     (
                         state.Assignment(
-                            "task-one",
-                            "task-one",
-                            "8a8bb7cd-343a-42ad-99b7-d762030857a2",
-                            1,
-                            "Alice",
+                            "task-one", "task-one", _attempt("a1"), 1, "Alice"
                         ),
                         state.Assignment(
-                            "task-two",
-                            "task-two",
-                            "693a9fdd-4c2f-4070-8968-fba0d07ff3c0",
-                            1,
-                            "Bob",
+                            "task-two", "task-two", _attempt("a2"), 1, "Bob"
                         ),
                     ),
                 ),
@@ -415,7 +421,7 @@ def test_navigation_help_and_scroll(
             run_id="run",
             parent_id="deliverable",
             task_id="task-one",
-            assignment_id="8a8bb7cd-343a-42ad-99b7-d762030857a2",
+            assignment_id=_attempt("a1"),
             revision=1,
             sequence=1,
             progress=state.Progress.BLOCKED,
@@ -424,7 +430,7 @@ def test_navigation_help_and_scroll(
             evidence=("Evidence entry one", "Evidence entry two [bold]"),
             details="Run checks\nReview results",
             blockers=("Waiting for approval",),
-            summary="Worker outcome",
+            summary="Work reported",
             handoff=state.Handoff.NEEDS_DECISION,
         )
     )
@@ -433,7 +439,7 @@ def test_navigation_help_and_scroll(
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(80, 24)) as pilot:
             for _ in range(30):
-                if app.task_table.row_count == 4:
+                if app.task_table.row_count == 3:
                     break
                 await pilot.pause(0.1)
             navigation = app.query_one("#navigation", widgets.Static)
@@ -477,7 +483,7 @@ def test_navigation_help_and_scroll(
             assert "Evidence&#160;entry&#160;two" in app.export_screenshot()
             assert navigation.region.bottom == app.size.height
 
-            await pilot.press("shift+tab", "down", "down")
+            await pilot.press("shift+tab", "down")
             await pilot.pause(0.1)
             assert app.focused is not None
             assert app.focused.id == app.task_table.id
@@ -499,18 +505,10 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
     store = storage.StateStore(tmp_path)
     tasks = (
         state.Assignment(
-            "task-one",
-            "task-one",
-            "212f4c05-db67-46d8-b3b2-f25e59cbfa22",
-            1,
-            "Alice",
+            "task-one", "task-one", _attempt("attempt-one"), 1, "Alice"
         ),
         state.Assignment(
-            "task-two",
-            "task-two",
-            "e90efb8c-ad08-4f7b-8db1-1134e5bf2409",
-            1,
-            "Bob",
+            "task-two", "task-two", _attempt("attempt-two"), 1, "Bob"
         ),
     )
     with store.writer() as owner:
@@ -523,9 +521,9 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
                         state.Parent(
                             "deliverable",
                             "Deliverable",
-                            _fresh_attempts(tasks)
-                            if run_id in {"run-three", "two"}
-                            else tasks,
+                            tasks
+                            if run_id == "run-two"
+                            else _fresh_tasks(tasks),
                         ),
                     ),
                 )
@@ -559,7 +557,7 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
                             state.Parent(
                                 "deliverable",
                                 "Deliverable",
-                                _fresh_attempts(tasks),
+                                _fresh_tasks(tasks),
                             ),
                         ),
                     )
@@ -588,11 +586,7 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
             assert "Task: task-two" in _detail_text(app)
 
             added_task = state.Assignment(
-                "task-new",
-                "task-new",
-                "83f5a1e4-4251-4dea-89c3-8f84e56fcc6f",
-                1,
-                "Cara",
+                "task-new", "task-new", _attempt("attempt-new"), 1, "Cara"
             )
             with store.writer() as owner:
                 owner.write_manifest(
@@ -641,11 +635,7 @@ def test_age_clock_repaints_visible_details(
                     "Deliverable",
                     (
                         state.Assignment(
-                            "task",
-                            "task",
-                            "8a8bb7cd-343a-42ad-99b7-d762030857a2",
-                            1,
-                            "Bob",
+                            "task", "task", _attempt("a1"), 1, "Bob"
                         ),
                     ),
                 ),
@@ -657,7 +647,7 @@ def test_age_clock_repaints_visible_details(
             run_id="run",
             parent_id="deliverable",
             task_id="task",
-            assignment_id="8a8bb7cd-343a-42ad-99b7-d762030857a2",
+            assignment_id=_attempt("a1"),
             revision=1,
             sequence=1,
             progress=state.Progress.RUNNING,
@@ -717,7 +707,7 @@ def test_responsive_layout_and_resize(
         state.Assignment(
             f"verify-results-{index:02}",
             f"verify-results-{index:02}",
-            str(uuid.uuid4()),
+            _attempt(f"attempt-{index:02}"),
             1,
             "verification-worker",
         )
@@ -746,7 +736,7 @@ def test_responsive_layout_and_resize(
         ),
         details="Resume after reviewing the long evidence list",
         blockers=("Waiting for approval",),
-        summary="Worker outcome",
+        summary="Work reported",
         handoff=state.Handoff.NEEDS_DECISION,
     )
     state_writer.write_report(report)
@@ -755,10 +745,10 @@ def test_responsive_layout_and_resize(
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
             for _ in range(30):
-                if app.task_table.row_count == len(tasks) + 2:
+                if app.task_table.row_count == len(tasks) + 1:
                     break
                 await pilot.pause(0.1)
-            assert app.task_table.row_count == len(tasks) + 2
+            assert app.task_table.row_count == len(tasks) + 1
             pane = app.query_one("#detail-pane", containers.VerticalScroll)
             navigation = app.query_one("#navigation", widgets.Static)
 
@@ -855,65 +845,39 @@ def _task_labels(app: ui.MonitorApp) -> list[str]:
     ]
 
 
-def test_task_group_cycle_and_run_specific_collapse(
-    tmp_path: pathlib.Path,
-    state_writer: storage.StateWriter,
+def test_work_cycle_and_run_specific_collapse(
+    tmp_path: pathlib.Path, state_writer: storage.StateWriter
 ) -> None:
-    """Keep manifest order within groups and retain collapse choices by run."""
+    """Show declared hierarchy, full parent details and per-run choices."""
     tasks = (
-        state.Assignment(
-            "task-a",
-            "task-a",
-            "8a8bb7cd-343a-42ad-99b7-d762030857a2",
-            1,
-            "Alice",
-        ),
-        state.Assignment(
-            "task-b", "task-b", "edbab455-72c7-4a5d-9440-b40bcc0500c0", 1, "Bob"
-        ),
-        state.Assignment(
-            "task-c",
-            "task-c",
-            "a9f7e979-65d6-4f79-9a52-9102a973b8b9",
-            1,
-            "Alice",
-        ),
-        state.Assignment(
-            "task-d",
-            "task-d",
-            "9948c645-c094-4477-94f4-c7acdbeb2bb6",
-            1,
-            "Unknown",
-        ),
-        state.Assignment(
-            "task-e", "task-e", "cd3dc8b6-cffb-41e4-963d-cbd857ca87da", 1, "Eve"
-        ),
+        state.Assignment("task-a", "First", _attempt("a1"), 1, "Alice"),
+        state.Assignment("task-b", "Second", _attempt("b1"), 1, "Bob"),
+        state.Assignment("task-c", "Verify", _attempt("c1"), 1, "Cara"),
+        state.Assignment("task-d", "Publish", _attempt("d1"), 1, "Dan"),
+    )
+    parents = (
+        state.Parent("complete", "Completed work", tasks[:1]),
+        state.Parent("delivery", "Prepare [bold] delivery", tasks[1:3]),
+        state.Parent("publish", "Publication", tasks[3:]),
     )
     for run_id in ("one", "two"):
-        state_writer.write_manifest(
-            state.Manifest(
-                run_id,
-                1,
-                (
-                    state.Parent(
-                        "deliverable",
-                        "Deliverable",
-                        _fresh_attempts(tasks)
-                        if run_id in {"run-three", "two"}
-                        else tasks,
-                    ),
-                ),
+        run_parents = (
+            parents
+            if run_id == "one"
+            else tuple(
+                dataclasses.replace(parent, tasks=_fresh_tasks(parent.tasks))
+                for parent in parents
             )
         )
-    for task, progress, event in (
-        (tasks[0], state.Progress.DONE, state.Event.HANDOFF),
-        (tasks[2], state.Progress.RUNNING, state.Event.START),
-        (tasks[3], state.Progress.BLOCKED, state.Event.BLOCK),
+        state_writer.write_manifest(state.Manifest(run_id, 1, run_parents))
+    for parent_id, task, progress, event in (
+        ("complete", tasks[0], state.Progress.DONE, state.Event.HANDOFF),
+        ("delivery", tasks[2], state.Progress.BLOCKED, state.Event.BLOCK),
     ):
         state_writer.write_report(
             state.Report(
                 run_id="one",
-                parent_id="deliverable",
+                parent_id=parent_id,
                 task_id=task.task_id,
                 assignment_id=task.assignment_id,
                 revision=1,
@@ -921,278 +885,733 @@ def test_task_group_cycle_and_run_specific_collapse(
                 progress=progress,
                 event=event,
                 updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
-                blockers=("Waiting",)
-                if progress == state.Progress.BLOCKED
-                else (),
-                evidence=("Complete",)
+                summary="Work reported",
+                evidence=("Checks recorded",),
+                handoff=state.Handoff.COMPLETED
                 if progress == state.Progress.DONE
-                else (),
-                summary="Worker outcome",
-                handoff=(
-                    state.Handoff.COMPLETED
-                    if progress == state.Progress.DONE
-                    else None
-                ),
+                else None,
             )
         )
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
-        async with app.run_test(size=(120, 40)) as pilot:
+        async with app.run_test(size=(180, 40)) as pilot:
             for _ in range(30):
-                if app.task_table.row_count == 8:
+                if app.task_table.row_count == 6:
                     break
                 await pilot.pause(0.1)
-            assert "Status" in str(app.task_table.border_title)
-            assert _task_labels(app) == [
-                "▾ (1) blocked",
-                "  task-d",
-                "▾ (1) running",
-                "  task-c",
-                "▾ (2) planned",
+            labels = [
+                "▸ 1/1 Completed work",
+                "▾ 0/2 Prepare [bold] delivery",
                 "  task-b",
-                "  task-e",
-                "▸ (1) done",
+                "  task-c",
+                "▾ 0/1 Publication",
+                "  task-d",
             ]
-            widths = tuple(
-                column.width for column in app.task_table.ordered_columns
+            assert "Work" in str(app.task_table.border_title)
+            assert _task_labels(app) == labels
+            assert "Task: task-b" in _detail_text(app)
+            assert "Parent: delivery" in _detail_text(app)
+            assert "Parent title: Prepare [bold] delivery" in _detail_text(app)
+            assert "Title: Second" in _detail_text(app)
+            assert (
+                app.task_table.get_row("parent:delivery")[1].plain
+                == "1 blocked"
             )
             lines = _rendered_lines(app.task_table)
             header_column = next(
-                line.index("▾ (1) blocked")
-                for line in lines
-                if "▾ (1) blocked" in line
+                line.index("▸ 1/1") for line in lines if "▸ 1/1" in line
             )
             assert (
-                next(line.index("task-d") for line in lines if "task-d" in line)
+                next(line.index("task-b") for line in lines if "task-b" in line)
                 == header_column + 2
             )
-            assert (
-                next(
-                    line.index("▸ (1) done")
-                    for line in lines
-                    if "▸ (1) done" in line
-                )
-                == header_column
-            )
-            assert app.run_table.get_row("one")[5].plain == "5"
-            assert "Task: task-d" in _detail_text(app)
-            await pilot.press("enter", "down", "down", "down", "enter")
-            assert "▸ (2) planned" in _task_labels(app)
-            assert app.task_table.cursor_row == 4
-            assert "Status: planned" in _detail_text(app)
-            assert "Total: 2" in _detail_text(app)
-            assert "Task: " not in _detail_text(app)
+            await pilot.press("enter", "up", "enter")
+            assert _task_labels(app)[1] == "▸ 0/2 Prepare [bold] delivery"
+            detail = _detail_text(app)
+            assert "Title: Prepare [bold] delivery" in detail
+            assert "Done/total: 0/2" in detail
+            assert "Planned: 1" in detail
+            assert "Running: 0" in detail
+            assert "Blocked: 1" in detail
+            assert "Blocked tasks\n  • task-c" in detail
+            assert "Attempt:" not in detail
             assert app.focused is app.task_table
-
-            # A selected header has no equivalent row in Workflow mode.
-            await pilot.press("g")
+            await pilot.press("g", "ctrl+home")
             assert "Workflow" in str(app.task_table.border_title)
             assert _task_labels(app) == [task.task_id for task in tasks]
-            assert (
-                tuple(column.width for column in app.task_table.ordered_columns)
-                == widths
-            )
-            assert (
-                next(
-                    line.index("task-d")
-                    for line in _rendered_lines(app.task_table)
-                    if "task-d" in line
-                )
-                == header_column
-            )
             assert "Task: task-a" in _detail_text(app)
             await pilot.press("down", "down")
             assert "Task: task-c" in _detail_text(app)
             await pilot.press("g")
-            assert "Status" in str(app.task_table.border_title)
-            assert _task_labels(app) == [
-                "▾ (1) blocked",
-                "  task-d",
-                "▾ (1) running",
-                "  task-c",
-                "▸ (2) planned",
-                "▸ (1) done",
-            ]
+            assert _task_labels(app) == labels
             assert "Task: task-c" in _detail_text(app)
-            assert app.task_table.cursor_row == app.task_table.get_row_index(
-                "task-c"
-            )
-            assert (
-                tuple(column.width for column in app.task_table.ordered_columns)
-                == widths
-            )
-
-            await pilot.press("shift+tab", "down")
-            assert _task_labels(app) == [
-                "▾ (5) planned",
-                *(f"  {task.task_id}" for task in tasks),
-            ]
-            await pilot.press("up")
-            assert "▸ (2) planned" in _task_labels(app)
+            await pilot.press("ctrl+end")
+            assert _task_labels(app)[1] == "▸ 0/2 Prepare [bold] delivery"
             assert "Task: task-d" in _detail_text(app)
-            await pilot.press("enter", "ctrl+end", "enter")
-            assert "▾ (1) done" in _task_labels(app)
+            # Explicit collapse remains remembered after selecting another run.
+            await pilot.press("shift+tab", "down")
+            assert app.task_table.row_count == 7
+            await pilot.press("up")
+            assert _task_labels(app)[1] == "▸ 0/2 Prepare [bold] delivery"
+            await pilot.press("enter", "ctrl+home", "enter")
+            assert _task_labels(app)[0] == "▾ 1/1 Completed work"
             await pilot.press("shift+tab", "down", "up")
-            assert "▾ (1) done" in _task_labels(app)
-            assert "▸ (2) planned" in _task_labels(app)
-            await pilot.press("ctrl+q")
+            assert _task_labels(app)[0] == "▾ 1/1 Completed work"
+            assert _task_labels(app)[2] == "▸ 0/2 Prepare [bold] delivery"
+
+            # A new blocker must reveal a collapsed parent even when its run
+            # is inactive and the operator is using the other view.
+            await pilot.press("down", "g")
+            state_writer.write_report(
+                state.Report(
+                    run_id="one",
+                    parent_id="delivery",
+                    task_id="task-b",
+                    assignment_id=_attempt("b1"),
+                    revision=1,
+                    sequence=1,
+                    progress=state.Progress.BLOCKED,
+                    event=state.Event.BLOCK,
+                    updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+                )
+            )
+            for _ in range(30):
+                if app.run_table.get_row("one")[3].plain == "2":
+                    break
+                await pilot.pause(0.1)
+            assert app.run_table.get_row("one")[3].plain == "2"
+            await pilot.press("up", "g")
+            assert _task_labels(app)[2] == "▾ 0/2 Prepare [bold] delivery"
+            assert (
+                app.task_table.get_row("parent:delivery")[1].plain
+                == "2 blocked"
+            )
 
     asyncio.run(inspect())
 
 
-def test_group_live_updates_reveal_selection_and_update_hidden_counts(
+def test_work_live_updates_reveal_blockers_and_renewed_work(
     tmp_path: pathlib.Path,
     state_writer: storage.StateWriter,
 ) -> None:
-    """Update collapsed counts and reveal a selected task moved by reports."""
+    """Auto-collapse completed parents, reopen on retry and new blockers."""
     tasks = (
-        state.Assignment(
-            "first", "first", "8a8bb7cd-343a-42ad-99b7-d762030857a2", 1, "Alice"
-        ),
-        state.Assignment(
-            "second",
-            "second",
-            "693a9fdd-4c2f-4070-8968-fba0d07ff3c0",
-            1,
-            "Alice",
-        ),
-        state.Assignment(
-            "third", "third", "9d607a66-3f3e-4b0a-90c3-c8d4426640dc", 1, "Bob"
-        ),
+        state.Assignment("first", "First task", _attempt("a1"), 1, "Alice"),
+        state.Assignment("second", "Second task", _attempt("a2"), 1, "Bob"),
+        state.Assignment("third", "Third task", _attempt("a3"), 1, "Cara"),
     )
-    state_writer.write_manifest(
-        state.Manifest(
-            "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
-        )
+    parents = (
+        state.Parent("primary", "Primary", tasks[:2]),
+        state.Parent("secondary", "Secondary", tasks[2:]),
     )
-    running = state.Report(
+    state_writer.write_manifest(state.Manifest("run", 1, parents))
+    first = state.Report(
         run_id="run",
-        parent_id="deliverable",
-        task_id="third",
-        assignment_id="9d607a66-3f3e-4b0a-90c3-c8d4426640dc",
+        parent_id="primary",
+        task_id="first",
+        assignment_id=_attempt("a1"),
         revision=1,
         sequence=1,
         progress=state.Progress.RUNNING,
         event=state.Event.START,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
     )
-    state_writer.write_report(running)
+    state_writer.write_report(first)
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
-        async with app.run_test(size=(80, 24)) as pilot:
+        async with app.run_test(size=(100, 40)) as pilot:
             for _ in range(30):
                 if app.task_table.row_count == 5:
                     break
                 await pilot.pause(0.1)
+            untouched = app.task_table.get_cell("third", "Task")
             await pilot.press("enter", "up", "enter")
             assert _task_labels(app) == [
-                "▸ (1) running",
-                "▾ (2) planned",
-                "  first",
-                "  second",
+                "▸ 0/2 Primary",
+                "▾ 0/1 Secondary",
+                "  third",
             ]
-            assert "Status: running" in _detail_text(app)
-            await pilot.press("down", "down")
-            assert "Task: first" in _detail_text(app)
-            untouched = app.task_table.get_cell("second", "Task")
-            state_writer.write_report(
-                dataclasses.replace(
-                    running,
-                    task_id="first",
-                    assignment_id="8a8bb7cd-343a-42ad-99b7-d762030857a2",
-                )
+            blocked = dataclasses.replace(
+                first,
+                sequence=2,
+                progress=state.Progress.BLOCKED,
+                event=state.Event.BLOCK,
+                blockers=("Review pending",),
             )
+            state_writer.write_report(blocked)
             for _ in range(30):
-                if app.task_table.get_row("first")[1].plain == "⚙️ running":
+                if app.task_table.row_count == 5:
                     break
                 await pilot.pause(0.1)
-            assert _task_labels(app) == [
-                "▾ (2) running",
-                "  first",
-                "  third",
-                "▾ (1) planned",
-                "  second",
-            ]
-            assert "Task: first" in _detail_text(app)
-            assert app.task_table.cursor_row == 1
-            assert app.task_table.get_cell("second", "Task") is untouched
+            assert "Blocked tasks\n  • first" in _detail_text(app)
+            assert app.task_table.cursor_row == 0
+            assert "Attempt:" not in _detail_text(app)
+            assert app.task_table.get_cell("third", "Task") is untouched
 
-            # A new Done group begins collapsed even if the run was already
-            # visible. Restore the task afterward with a fresh assignment.
+            await pilot.press("ctrl+end")
+            assert "Task: third" in _detail_text(app)
+            done = dataclasses.replace(
+                first,
+                sequence=3,
+                progress=state.Progress.DONE,
+                event=state.Event.HANDOFF,
+                summary="Work reported",
+                evidence=("Checks recorded",),
+                handoff=state.Handoff.COMPLETED,
+            )
+            state_writer.write_report(done)
             state_writer.write_report(
                 dataclasses.replace(
-                    running,
+                    done,
                     task_id="second",
-                    assignment_id="693a9fdd-4c2f-4070-8968-fba0d07ff3c0",
-                    progress=state.Progress.DONE,
-                    event=state.Event.HANDOFF,
-                    summary="Worker outcome",
-                    evidence=("checks",),
-                    handoff=state.Handoff.COMPLETED,
+                    assignment_id=_attempt("a2"),
+                    sequence=1,
                 )
             )
             for _ in range(30):
-                if "▸ (1) done" in _task_labels(app):
+                if _task_labels(app)[0] == "▸ 2/2 Primary":
                     break
                 await pilot.pause(0.1)
-            assert _task_labels(app) == [
-                "▾ (2) running",
-                "  first",
-                "  third",
-                "▸ (1) done",
-            ]
-            assert "Task: first" in _detail_text(app)
+            assert _task_labels(app)[0] == "▸ 2/2 Primary"
+            assert "Task: third" in _detail_text(app)
+            assert app.task_table.cursor_row == 2
             retry = dataclasses.replace(
-                tasks[1],
-                assignment_id="165e6d21-e0a2-4c9e-bb32-ca05f90e0fa7",
+                tasks[0],
+                assignment_id=_attempt("retry"),
                 revision=2,
+                owner="New owner",
             )
             state_writer.write_manifest(
                 state.Manifest(
                     "run",
                     2,
                     (
-                        state.Parent(
-                            "deliverable",
-                            "Deliverable",
-                            (tasks[0], retry, tasks[2]),
+                        dataclasses.replace(
+                            parents[0], tasks=(retry, tasks[1])
                         ),
+                        parents[1],
                     ),
                 )
             )
             for _ in range(30):
-                if "▾ (1) planned" in _task_labels(app):
+                if _task_labels(app)[0] == "▾ 1/2 Primary":
                     break
                 await pilot.pause(0.1)
-            assert "▾ (1) planned" in _task_labels(app)
-            assert "Task: first" in _detail_text(app)
-
-            await pilot.press("up", "enter")
-            assert _task_labels(app)[0] == "▸ (2) running"
+            assert _task_labels(app)[0] == "▾ 1/2 Primary"
+            assert app.task_table.get_row("first")[2].plain == "New owner"
+            assert app.task_table.get_cell("third", "Task") is untouched
+            assert app.task_table.cursor_row == 4
+            assert "Task: third" in _detail_text(app)
+            await pilot.press("ctrl+home", "down")
+            assert f"Attempt: {_attempt('retry')}" in _detail_text(app).replace(
+                "\n" + " " * 16, ""
+            )
             state_writer.write_report(
                 dataclasses.replace(
-                    running,
-                    task_id="second",
-                    assignment_id="165e6d21-e0a2-4c9e-bb32-ca05f90e0fa7",
+                    done,
+                    assignment_id=_attempt("retry"),
                     revision=2,
+                    sequence=1,
                 )
             )
             for _ in range(30):
-                if _task_labels(app) == ["▸ (3) running"]:
+                if app.run_table.get_row("run")[4].plain == "2":
                     break
                 await pilot.pause(0.1)
-            assert _task_labels(app) == ["▸ (3) running"]
-            assert app.run_table.get_row("run")[5].plain == "3"
-            assert "Total: 3" in _detail_text(app)
-            assert "Task: " not in _detail_text(app)
-            await pilot.resize_terminal(118, 40)
-            assert app.task_table.cursor_row == 0
-            assert "Total: 3" in _detail_text(app)
-            await pilot.press("enter", "down", "enter")
-            assert "Task: first" in _detail_text(app)
-            assert app.focused is app.query_one("#detail-pane")
+            assert _task_labels(app)[0] == "▾ 2/2 Primary"
+            assert f"Attempt: {_attempt('retry')}" in _detail_text(app).replace(
+                "\n" + " " * 16, ""
+            )
+            # Leaving a selected completed leaf restores automatic collapse
+            # immediately, without waiting for another monitor delta.
+            await pilot.press("ctrl+end")
+            assert _task_labels(app)[0] == "▸ 2/2 Primary"
+            assert "Task: third" in _detail_text(app)
+            assert app.focused is app.task_table
+            await pilot.press("ctrl+home", "enter", "ctrl+end")
+            assert _task_labels(app)[0] == "▾ 2/2 Primary"
+            assert "Task: third" in _detail_text(app)
+            await pilot.press("ctrl+home", "enter")
+            assert _task_labels(app)[0] == "▸ 2/2 Primary"
+            assert "Attempt:" not in _detail_text(app)
+
+    asyncio.run(inspect())
+
+
+def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
+    tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Process only changed groups; preserve cells and reopen renewed work."""
+    tasks = tuple(
+        state.Assignment(name, name, _attempt(name), 1, "Alice")
+        for name in ("first", "second", "third")
+    )
+    parents = (
+        state.Parent("primary", "Primary", tasks[:2]),
+        state.Parent("secondary", "Secondary", tasks[2:]),
+    )
+    second_parents = tuple(
+        dataclasses.replace(parent, tasks=_fresh_tasks(parent.tasks))
+        for parent in parents
+    )
+    manifest = state.Manifest("one", 1, parents)
+    state_writer.write_manifest(manifest)
+    state_writer.write_manifest(state.Manifest("two", 1, second_parents))
+    done = state.Report(
+        run_id="one",
+        parent_id="primary",
+        task_id="first",
+        assignment_id=tasks[0].assignment_id,
+        revision=1,
+        sequence=1,
+        progress=state.Progress.DONE,
+        event=state.Event.HANDOFF,
+        updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        summary="Completed",
+        evidence=("Checks recorded",),
+        handoff=state.Handoff.COMPLETED,
+    )
+    state_writer.write_report(done)
+    running = dataclasses.replace(
+        done,
+        parent_id="secondary",
+        task_id="third",
+        assignment_id=tasks[2].assignment_id,
+        progress=state.Progress.RUNNING,
+        event=state.Event.START,
+        handoff=None,
+    )
+    state_writer.write_report(running)
+
+    projected: list[str] = []
+    checked_runs: list[str] = []
+    group_row = ui.MonitorApp._group_row
+    reveal = ui.MonitorApp._reveal_renewed_work
+
+    def track_group(
+        viewer: ui.MonitorApp, parent: monitor.ParentSnapshot
+    ) -> ui._ParentRow:
+        projected.append(parent.parent_id)
+        return group_row(viewer, parent)
+
+    def track_reveal(
+        viewer: ui.MonitorApp,
+        old: ui._RunIndex | ui._CollapseRecovery,
+        current: ui._RunIndex,
+        task_ids: set[str],
+    ) -> set[str]:
+        checked_runs.append(current.run.run_id)
+        return reveal(viewer, old, current, task_ids)
+
+    monkeypatch.setattr(ui.MonitorApp, "_group_row", track_group)
+    monkeypatch.setattr(ui.MonitorApp, "_reveal_renewed_work", track_reveal)
+    monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
+    reader = monitor.Monitor(tmp_path)
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+
+            async def refresh() -> None:
+                app.post_message(ui.MonitorUpdate(reader.scan(force=True)))
+                await pilot.pause()
+
+            await refresh()
+            await pilot.press("enter", "ctrl+home", "enter")
+            assert _task_labels(app)[0] == "▸ 1/2 Primary"
+            await pilot.press("shift+tab", "down", "enter", "up", "enter")
+            assert _task_labels(app)[0] == "▸ 0/2 Primary"
+            await pilot.press("shift+tab", "up", "enter", "ctrl+end")
+            assert "Task: third" in _detail_text(app)
+            groups = app._groups.copy()
+            task_index = app._tasks
+            parent_index = app._parents
+            rows = app._visible_rows
+            third_cell = app.task_table.get_cell("third", "Task")
+            secondary_cell = app.task_table.get_cell("parent:secondary", "Task")
+            projected.clear()
+            checked_runs.clear()
+            state_writer.write_report(
+                dataclasses.replace(running, sequence=2, details="New note")
+            )
+            await refresh()
+            assert "New note" in _detail_text(app)
+            assert projected == []
+            assert checked_runs == ["one"]
+            assert app._tasks is task_index
+            assert app._parents is parent_index
+            assert app._visible_rows is rows
+            assert app._groups["parent:primary"] is groups["parent:primary"]
+            assert app._groups["parent:secondary"] is groups["parent:secondary"]
+            assert app.task_table.get_cell("third", "Task") is third_cell
+
+            # An inactive, previously visited run changes while the selected
+            # run's indexes, groups and table cells retain their identities.
+            projected.clear()
+            checked_runs.clear()
+            state_writer.write_report(
+                dataclasses.replace(
+                    running,
+                    run_id="two",
+                    parent_id="primary",
+                    task_id="first",
+                    assignment_id=second_parents[0].tasks[0].assignment_id,
+                    progress=state.Progress.BLOCKED,
+                    event=state.Event.BLOCK,
+                )
+            )
+            await refresh()
+            assert projected == []
+            assert checked_runs == ["two"]
+            assert app._visible_rows is rows
+            assert app.task_table.get_cell("third", "Task") is third_cell
+
+            # Ordinary progress in a manually collapsed parent leaves the
+            # choice intact, updating only that parent header.
+            projected.clear()
+            checked_runs.clear()
+            state_writer.write_report(
+                dataclasses.replace(
+                    running,
+                    parent_id="primary",
+                    task_id="second",
+                    assignment_id=tasks[1].assignment_id,
+                )
+            )
+            await refresh()
+            assert _task_labels(app)[0] == "▸ 1/2 Primary"
+            assert projected == ["primary"]
+            assert checked_runs == ["one"]
+
+            # The primary parent is only partly done. Retrying its done leaf
+            # must reopen it, without reprojecting the secondary parent.
+            projected.clear()
+            checked_runs.clear()
+            retry = dataclasses.replace(
+                tasks[0], assignment_id=_attempt("retry"), revision=2
+            )
+            revised = dataclasses.replace(
+                manifest,
+                revision=2,
+                parents=(
+                    dataclasses.replace(parents[0], tasks=(retry, tasks[1])),
+                    parents[1],
+                ),
+            )
+            state_writer.write_manifest(revised)
+            await refresh()
+            assert _task_labels(app)[0] == "▾ 0/2 Primary"
+            assert projected == ["primary"]
+            assert checked_runs == ["one"]
+            assert app._groups["parent:secondary"] is groups["parent:secondary"]
+            assert app.task_table.get_cell("third", "Task") is third_cell
+            assert (
+                app.task_table.get_cell("parent:secondary", "Task")
+                is secondary_cell
+            )
+            assert "Task: third" in _detail_text(app)
+            assert app.focused is app.task_table
+
+            # Newly added, unfinished children also renew a collapsed parent.
+            await pilot.press("ctrl+home", "enter")
+            new_task = state.Assignment(
+                "added", "Added", _attempt("added"), 1, "Alice"
+            )
+            enlarged = dataclasses.replace(
+                revised,
+                revision=3,
+                parents=(
+                    dataclasses.replace(
+                        revised.parents[0],
+                        tasks=(*revised.parents[0].tasks, new_task),
+                    ),
+                    parents[1],
+                ),
+            )
+            state_writer.write_manifest(enlarged)
+            await refresh()
+            assert _task_labels(app)[:4] == [
+                "▾ 0/3 Primary",
+                "  first",
+                "  second",
+                "  added",
+            ]
+            assert app.task_table.get_cell("third", "Task") is third_cell
+
+            # Simultaneous retry and completion can leave all parent counts
+            # identical. Lost leaf credit still reopens the collapsed group.
+            state_writer.write_report(
+                dataclasses.replace(
+                    done, assignment_id=retry.assignment_id, revision=2
+                )
+            )
+            await refresh()
+            await pilot.press("enter")
+            assert _task_labels(app)[0] == "▸ 1/3 Primary"
+            retry_again = dataclasses.replace(
+                retry, assignment_id=_attempt("retry-again"), revision=3
+            )
+            state_writer.write_manifest(
+                dataclasses.replace(
+                    enlarged,
+                    revision=4,
+                    parents=(
+                        dataclasses.replace(
+                            enlarged.parents[0],
+                            tasks=(retry_again, tasks[1], new_task),
+                        ),
+                        parents[1],
+                    ),
+                )
+            )
+            state_writer.write_report(
+                dataclasses.replace(
+                    running,
+                    parent_id="primary",
+                    task_id="first",
+                    assignment_id=retry_again.assignment_id,
+                    revision=3,
+                )
+            )
+            state_writer.write_report(
+                dataclasses.replace(
+                    done,
+                    task_id="second",
+                    assignment_id=tasks[1].assignment_id,
+                    sequence=2,
+                )
+            )
+            delta = reader.scan(force=True)
+            assert delta.changed_parents == ()
+            projected.clear()
+            app.post_message(ui.MonitorUpdate(delta))
+            await pilot.pause()
+            assert _task_labels(app)[0] == "▾ 1/3 Primary"
+            assert projected == ["primary"]
+            await pilot.press("shift+tab", "down")
+            assert _task_labels(app)[0] == "▾ 0/2 Primary"
+            assert (
+                app.task_table.get_cell("parent:primary", "Progress").plain
+                == "1 blocked"
+            )
+
+    asyncio.run(inspect())
+
+
+@pytest.mark.parametrize(
+    ("progress", "retry_progress", "inactive", "unavailable"),
+    (
+        (state.Progress.PLANNED, state.Progress.PLANNED, False, False),
+        (state.Progress.RUNNING, state.Progress.PLANNED, False, False),
+        (state.Progress.BLOCKED, state.Progress.PLANNED, False, False),
+        (state.Progress.BLOCKED, state.Progress.BLOCKED, True, False),
+        (state.Progress.BLOCKED, state.Progress.BLOCKED, True, True),
+    ),
+)
+def test_unfinished_retry_reopens_collapsed_parent(
+    tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
+    monkeypatch: pytest.MonkeyPatch,
+    progress: state.Progress,
+    retry_progress: state.Progress,
+    inactive: bool,
+    unavailable: bool,
+) -> None:
+    """Reveal new attempts even when unfinished progress is unchanged."""
+    task = state.Assignment("first", "First", _attempt("first"), 1, "Alice")
+    other = state.Assignment("other", "Other", _attempt("other"), 1, "Bob")
+    parent = state.Parent("primary", "Primary", (task,))
+    secondary = state.Parent("secondary", "Secondary", (other,))
+    manifest = state.Manifest("one", 1, (parent, secondary))
+    state_writer.write_manifest(manifest)
+    state_writer.write_manifest(
+        state.Manifest(
+            "two",
+            1,
+            (dataclasses.replace(parent, tasks=_fresh_tasks((task,))),),
+        )
+    )
+    report = state.Report(
+        run_id="one",
+        parent_id="primary",
+        task_id=task.task_id,
+        assignment_id=task.assignment_id,
+        revision=1,
+        sequence=1,
+        progress=progress,
+        event=(
+            state.Event.BLOCK
+            if progress == state.Progress.BLOCKED
+            else state.Event.START
+        ),
+        updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        details="Original attempt details",
+    )
+    if progress != state.Progress.PLANNED:
+        state_writer.write_report(report)
+    monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
+    reader = monitor.Monitor(tmp_path)
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+
+            async def refresh() -> None:
+                app.post_message(ui.MonitorUpdate(reader.scan(force=True)))
+                await pilot.pause()
+
+            await refresh()
+            await pilot.press("enter", "ctrl+home", "enter")
+            assert _task_labels(app)[0] == "▸ 0/1 Primary"
+            if inactive:
+                await pilot.press("shift+tab", "down")
+                assert app._selected_run == "two"
+            retry = dataclasses.replace(
+                task, assignment_id=_attempt("retry"), revision=2
+            )
+            state_writer.write_manifest(
+                dataclasses.replace(
+                    manifest,
+                    revision=2,
+                    parents=(
+                        dataclasses.replace(parent, tasks=(retry,)),
+                        secondary,
+                    ),
+                )
+            )
+            if retry_progress == state.Progress.BLOCKED:
+                state_writer.write_report(
+                    dataclasses.replace(
+                        report,
+                        assignment_id=retry.assignment_id,
+                        revision=2,
+                        details="New attempt details",
+                    )
+                )
+            if unavailable:
+                path = tmp_path / "one" / state.STATE_NAME
+                valid = path.read_bytes()
+                path.write_bytes(b"invalid")
+                await refresh()
+                assert "one" not in app._run_indexes
+                assert app._collapse_recovery["one"].tasks == {
+                    task.task_id: ui._AttemptState(
+                        parent.parent_id,
+                        task.assignment_id,
+                        task.revision,
+                        progress,
+                    )
+                }
+                path.write_bytes(valid)
+            delta = reader.scan(force=True)
+            if progress == retry_progress and not unavailable:
+                assert delta.changed_parents == ()
+            app.post_message(ui.MonitorUpdate(delta))
+            await pilot.pause()
+            assert "one" not in app._collapse_recovery
+            if inactive:
+                await pilot.press("up")
+            assert _task_labels(app) == [
+                "▾ 0/1 Primary",
+                "  first",
+                "▾ 0/1 Secondary",
+                "  other",
+            ]
+            assert app._tasks[task.task_id].assignment_id == retry.assignment_id
+            assert app._tasks[task.task_id].progress == retry_progress
+
+    asyncio.run(inspect())
+
+
+def test_recovered_run_reveals_new_blockers_and_preserves_other_choices(
+    tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Compare a recovered image to the last valid state of an inactive run."""
+    tasks = tuple(
+        state.Assignment(name, name, _attempt(name), 1, "Alice")
+        for name in ("first", "second")
+    )
+    parents = (
+        state.Parent("primary", "Primary", tasks[:1]),
+        state.Parent("secondary", "Secondary", tasks[1:]),
+    )
+    state_writer.write_manifest(state.Manifest("one", 1, parents))
+    state_writer.write_manifest(
+        state.Manifest(
+            "two",
+            1,
+            (dataclasses.replace(parents[0], tasks=_fresh_tasks(tasks[:1])),),
+        )
+    )
+    state_writer.write_report(
+        state.Report(
+            run_id="one",
+            parent_id="secondary",
+            task_id="second",
+            assignment_id=tasks[1].assignment_id,
+            revision=1,
+            sequence=1,
+            progress=state.Progress.BLOCKED,
+            event=state.Event.BLOCK,
+            updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        )
+    )
+    monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
+    reader = monitor.Monitor(tmp_path)
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+
+            async def refresh() -> None:
+                app.post_message(ui.MonitorUpdate(reader.scan(force=True)))
+                await pilot.pause()
+
+            await refresh()
+            await pilot.press("enter", "up", "enter", "down", "enter")
+            assert _task_labels(app) == ["▸ 0/1 Primary", "▸ 0/1 Secondary"]
+            await pilot.press("shift+tab", "down")
+            state_writer.write_report(
+                state.Report(
+                    run_id="one",
+                    parent_id="primary",
+                    task_id="first",
+                    assignment_id=tasks[0].assignment_id,
+                    revision=1,
+                    sequence=1,
+                    progress=state.Progress.BLOCKED,
+                    event=state.Event.BLOCK,
+                    updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+                )
+            )
+            # Deliver invalidation before the valid blocked report is observed.
+            path = tmp_path / "one" / state.STATE_NAME
+            valid = path.read_bytes()
+            path.write_bytes(b"invalid")
+            await refresh()
+            assert [run.run_id for run in app.visible_snapshot.runs] == ["two"]
+            path.write_bytes(valid)
+            await refresh()
+            assert [run.run_id for run in app.visible_snapshot.runs] == [
+                "one",
+                "two",
+            ]
+            await pilot.press("up")
+            assert _task_labels(app) == [
+                "▾ 0/1 Primary",
+                "  first",
+                "▸ 0/1 Secondary",
+            ]
+            assert (
+                app.task_table.get_cell("parent:primary", "Progress").plain
+                == "1 blocked"
+            )
 
     asyncio.run(inspect())
 
@@ -1200,9 +1619,9 @@ def test_group_live_updates_reveal_selection_and_update_hidden_counts(
 def test_vertical_fields_and_run_total(
     tmp_path: pathlib.Path, state_writer: storage.StateWriter
 ) -> None:
-    """Keep aligned literal details, wrapping and totals across retries."""
+    """Keep aligned literal metadata, wrapping and totals across retries."""
     task_id = "task-" + "x" * 59
-    attempt_id = str(uuid.uuid4())
+    attempt_id = _attempt("long attempt")
     owner = "[bold]Alice | Bob界" + "語" * 18
     assignment = state.Assignment(task_id, task_id, attempt_id, 1, owner)
     manifest = state.Manifest(
@@ -1215,11 +1634,7 @@ def test_vertical_fields_and_run_total(
                 (
                     assignment,
                     state.Assignment(
-                        "second",
-                        "second",
-                        "693a9fdd-4c2f-4070-8968-fba0d07ff3c0",
-                        1,
-                        "Bob",
+                        "second", "second", _attempt("a2"), 1, "Bob"
                     ),
                 ),
             ),
@@ -1235,11 +1650,7 @@ def test_vertical_fields_and_run_total(
                     "Deliverable",
                     (
                         state.Assignment(
-                            "other",
-                            "Other",
-                            "367960dd-bcd2-47bc-8d2d-3799ec306bd1",
-                            1,
-                            "Bob",
+                            "other", "Other", _attempt("other-v1"), 1, "Bob"
                         ),
                     ),
                 ),
@@ -1287,24 +1698,30 @@ def test_vertical_fields_and_run_total(
                 "2",
             ]
             await pilot.press("down", "enter")
-            assert app.task_table.get_row(task_id)[1].plain == "⚙️ running"
+            assert app.task_table.get_row(task_id)[1].plain == "⚙ running"
             pane = app.query_one("#detail-pane", containers.VerticalScroll)
             pane.focus()
             for width in (160, 118, 117, 42):
                 await pilot.resize_terminal(width, 40)
                 await pilot.pause(0.1)
+                _assert_screen_cell_width(app)
                 details = app.query_one("#details", widgets.Static)
                 content = details.content
                 assert isinstance(content, text.Text)
                 # Inspect the actual rendered widget: Rich may wrap a Text's
                 # plain lines differently once the terminal width is applied.
                 lines = _rendered_lines(details)
-                metadata = lines[: lines.index("Blockers  None reported")]
+                metadata = lines[: lines.index("Summary  None reported")]
                 labels = [
                     "Task",
                     "Progress",
                     "Run",
+                    "Parent",
+                    "Parent title",
+                    "Title",
                     "Attempt",
+                    "Revision",
+                    "Sequence",
                     "Owner",
                     "Latest event",
                     "Last update",
@@ -1327,9 +1744,14 @@ def test_vertical_fields_and_run_total(
                 assert list(fields) == labels
                 assert fields["Task"] == task_id
                 assert fields["Run"] == "run"
+                assert fields["Parent"] == "deliverable"
+                assert fields["Parent title"] == "Deliverable"
+                assert fields["Title"] == task_id
                 assert fields["Latest event"] == "start"
-                assert fields["Progress"] == "⚙️ running"
+                assert fields["Progress"] == "⚙ running"
                 assert fields["Attempt"] == attempt_id
+                assert fields["Revision"] == "1"
+                assert fields["Sequence"] == "1"
                 assert fields["Owner"] == owner
                 assert fields["Handoff"] == "Unknown"
                 assert fields["Acceptance"] == "unknown"
@@ -1337,9 +1759,13 @@ def test_vertical_fields_and_run_total(
                 assert fields["Human approval"] == "unknown"
                 assert "│" not in content.plain
                 assert report.evidence[0] in content.plain
-                assert report.details in content.plain
+                narrative_lines = content.plain.split("\nDetails\n", 1)[1]
+                narrative_lines = narrative_lines.split("\n\nEvidence", 1)[0]
+                assert report.details == " ".join(
+                    line.strip() for line in narrative_lines.splitlines()
+                )
                 await pilot.press("end")
-                await pilot.pause(0.3)
+                await pilot.wait_for_scheduled_animations()
                 assert "finalmarker" in app.export_screenshot()
                 assert pane.max_scroll_x == 0
 
@@ -1349,14 +1775,14 @@ def test_vertical_fields_and_run_total(
             assert lines[0] == "Task:"
             progress_index = lines.index("Progress:")
             assert "".join(lines[1:progress_index]) == task_id
-            assert lines[progress_index + 1] == "⚙️ running"
+            assert lines[progress_index + 1] == "⚙ running"
             await pilot.press("end")
-            await pilot.pause(0.3)
+            await pilot.wait_for_scheduled_animations()
             assert "finalmarker" in app.export_screenshot()
             assert pane.max_scroll_x == 0
             await pilot.resize_terminal(42, 40)
             await pilot.press("end")
-            await pilot.pause(0.3)
+            await pilot.wait_for_scheduled_animations()
 
             previous_offset = pane.scroll_offset.y
             state_writer.write_report(
@@ -1386,7 +1812,7 @@ def test_vertical_fields_and_run_total(
                             tasks=(
                                 dataclasses.replace(
                                     assignment,
-                                    assignment_id="165e6d21-e0a2-4c9e-bb32-ca05f90e0fa7",
+                                    assignment_id=_attempt("retry"),
                                     revision=2,
                                 ),
                                 manifest.parents[0].tasks[1],
@@ -1410,9 +1836,8 @@ def test_vertical_fields_and_run_total(
             assert app.task_table.get_row(task_id)[1].plain == "planned"
             content = app.query_one("#details", widgets.Static).content
             assert isinstance(content, text.Text)
-            assert "Attempt:" in content.plain
-            assert "165e6d21-e0a2-4c9e-bb32-ca05f90e0fa7" in "".join(
-                content.plain.split()
+            assert f"Attempt: {_attempt('retry')}" in content.plain.replace(
+                "\n" + " " * 16, ""
             )
             assert "Last update: Unknown" in content.plain
             assert "Evidence  None reported" in content.plain
@@ -1429,12 +1854,8 @@ def test_owner_retry_and_removal_recover_selection(
     """Keep a retried task selected after its owner changes, then lose it."""
     owner = "Bob-" + "long-owner-" * 8
     tasks = (
-        state.Assignment(
-            "first", "first", "8a8bb7cd-343a-42ad-99b7-d762030857a2", 1, "Alice"
-        ),
-        state.Assignment(
-            "second", "second", "693a9fdd-4c2f-4070-8968-fba0d07ff3c0", 1, owner
-        ),
+        state.Assignment("first", "first", _attempt("a1"), 1, "Alice"),
+        state.Assignment("second", "second", _attempt("a2"), 1, owner),
     )
     manifest = state.Manifest(
         "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
@@ -1452,7 +1873,7 @@ def test_owner_retry_and_removal_recover_selection(
             assert "Task: first" in _detail_text(app)
             retry = dataclasses.replace(
                 tasks[0],
-                assignment_id="165e6d21-e0a2-4c9e-bb32-ca05f90e0fa7",
+                assignment_id=_attempt("retry"),
                 revision=2,
                 owner=owner,
             )
@@ -1468,29 +1889,44 @@ def test_owner_retry_and_removal_recover_selection(
                 )
             )
             for _ in range(30):
-                if (
-                    "Attempt: 165e6d21-e0a2-4c9e-bb32-ca05f90e0fa7"
-                    in _detail_text(app)
+                if f"Attempt: {_attempt('retry')}" in _detail_text(app).replace(
+                    "\n" + " " * 16, ""
                 ):
                     break
                 await pilot.pause(0.1)
             assert _task_labels(app) == [
-                "▾ (2) planned",
+                "▾ 0/2 Deliverable",
                 "  first",
                 "  second",
             ]
             assert "Task: first" in _detail_text(app)
-            assert (
-                "Attempt: 165e6d21-e0a2-4c9e-bb32-ca05f90e0fa7"
-                in _detail_text(app)
+            assert f"Attempt: {_attempt('retry')}" in _detail_text(app).replace(
+                "\n" + " " * 16, ""
             )
             assert app.task_table.get_row("first")[2].plain == owner
 
             # Valid manifest writes retain prior tasks. Exercise the UI's
             # removal handling separately through its snapshot interface.
-            remaining = monitor.TaskSnapshot.from_assignment(tasks[1], None)
+            parent = state.Parent("deliverable", "Deliverable", (tasks[1],))
+            remaining = monitor.TaskSnapshot.from_assignment(
+                parent, tasks[1], None
+            )
+            counts = monitor.Counts(planned=1)
             run = monitor.RunSnapshot(
-                "run", 3, monitor.Counts(planned=1), (remaining,)
+                run_id="run",
+                revision=3,
+                counts=counts,
+                tasks=(remaining,),
+                parents=(
+                    monitor.ParentSnapshot(
+                        parent_id=parent.parent_id,
+                        title=parent.title,
+                        task_ids=(remaining.task_id,),
+                        counts=counts,
+                        total=1,
+                        blocked_task_ids=(),
+                    ),
+                ),
             )
             app.post_message(
                 ui.MonitorUpdate(
@@ -1499,16 +1935,16 @@ def test_owner_retry_and_removal_recover_selection(
                         ("run",),
                         (("run", "first"),),
                         (),
+                        (("run", "deliverable"),),
                     )
                 )
             )
             await pilot.pause(0.1)
-            assert _task_labels(app) == ["▾ (1) planned", "  second"]
+            assert _task_labels(app) == ["▾ 0/1 Deliverable", "  second"]
             assert app.task_table.cursor_row == 1
             assert "Task: second" in _detail_text(app)
-            assert (
-                "Attempt: 693a9fdd-4c2f-4070-8968-fba0d07ff3c0"
-                in _detail_text(app)
+            assert f"Attempt: {_attempt('a2')}" in _detail_text(app).replace(
+                "\n" + " " * 16, ""
             )
 
     asyncio.run(inspect())
@@ -1519,19 +1955,9 @@ def test_all_done_run_and_literal_owners(
 ) -> None:
     """Start an all-done run on its header and preserve owner values."""
     tasks = (
+        state.Assignment("missing", "missing", _attempt("a1"), 1, "Unknown"),
         state.Assignment(
-            "missing",
-            "missing",
-            "8a8bb7cd-343a-42ad-99b7-d762030857a2",
-            1,
-            "Unknown",
-        ),
-        state.Assignment(
-            "assigned",
-            "assigned",
-            "693a9fdd-4c2f-4070-8968-fba0d07ff3c0",
-            1,
-            "(no owner)",
+            "assigned", "assigned", _attempt("a2"), 1, "(no owner)"
         ),
     )
     state_writer.write_manifest(
@@ -1551,8 +1977,8 @@ def test_all_done_run_and_literal_owners(
                 progress=state.Progress.DONE,
                 event=state.Event.HANDOFF,
                 updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
-                summary="Worker outcome",
-                evidence=("checks",),
+                summary="Work reported",
+                evidence=("Checks recorded",),
                 handoff=state.Handoff.COMPLETED,
             )
         )
@@ -1567,13 +1993,13 @@ def test_all_done_run_and_literal_owners(
             # Static's auto height is assigned during the screen refresh,
             # which can follow completion of the table row update.
             await pilot.pause()
-            assert _task_labels(app) == ["▸ (2) done"]
+            assert _task_labels(app) == ["▸ 2/2 Deliverable"]
             header_lines = _rendered_lines(app.task_table)
-            assert any("▸ (2) done" in line for line in header_lines)
+            assert any("▸ 2/2" in line for line in header_lines)
             details = app.query_one("#details", widgets.Static)
             lines = _rendered_lines(details)
-            assert "Status: done" in lines
-            assert " Total: 2" in lines
+            assert any("Parent: deliverable" in line for line in lines)
+            assert any("Done/total: 2/2" in line for line in lines)
             assert "Collapsed" in lines
             assert app.task_table.cursor_row == 0
             await pilot.press("enter", "g")
@@ -1582,14 +2008,14 @@ def test_all_done_run_and_literal_owners(
             assert "Owner: Unknown" in _detail_text(app)
             await pilot.press("down", "g")
             assert _task_labels(app) == [
-                "▾ (2) done",
+                "▾ 2/2 Deliverable",
                 "  missing",
                 "  assigned",
             ]
             assert "Owner: (no owner)" in _detail_text(app)
             assert app.task_table.get_row("assigned")[2].plain == "(no owner)"
-            await pilot.press("ctrl+home", "enter")
-            assert _task_labels(app) == ["▸ (2) done"]
+            await pilot.press("ctrl+home")
+            assert _task_labels(app) == ["▸ 2/2 Deliverable"]
             assert app.run_table.get_row("run")[5].plain == "2"
             await pilot.press("enter", "down")
             assert "Task: missing" in _detail_text(app)
@@ -1604,25 +2030,26 @@ def test_large_collapse_preserves_surviving_cells(
     """Bulk removal retains unaffected cell contents and header selection."""
     tasks = tuple(
         state.Assignment(
-            f"task-{index}", f"task-{index}", str(uuid.uuid4()), 1, "Alice"
+            f"task-{index}", f"task-{index}", _attempt(f"a{index}"), 1, "Alice"
         )
         for index in range(40)
-    ) + (
-        state.Assignment(
-            "other", "other", "ae18461d-0e9a-43d0-913b-e1cef03afc01", 1, "Bob"
-        ),
-    )
+    ) + (state.Assignment("other", "other", _attempt("other"), 1, "Bob"),)
     state_writer.write_manifest(
         state.Manifest(
-            "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+            "run",
+            1,
+            (
+                state.Parent("other-parent", "Other", (tasks[-1],)),
+                state.Parent("deliverable", "Deliverable", tasks[:-1]),
+            ),
         )
     )
     state_writer.write_report(
         state.Report(
             run_id="run",
-            parent_id="deliverable",
+            parent_id="other-parent",
             task_id="other",
-            assignment_id="ae18461d-0e9a-43d0-913b-e1cef03afc01",
+            assignment_id=_attempt("other"),
             revision=1,
             sequence=1,
             progress=state.Progress.RUNNING,
@@ -1647,13 +2074,13 @@ def test_large_collapse_preserves_surviving_cells(
             await pilot.pause(0.3)
             assert app.task_table.scroll_offset.x == pan_x
             assert _task_labels(app) == [
-                "▾ (1) running",
+                "▾ 0/1 Other",
                 "  other",
-                "▸ (40) planned",
+                "▸ 0/40 Deliverable",
             ]
             assert app.task_table.get_cell("other", "Task") is untouched
             assert app.task_table.cursor_row == 2
-            assert "Status: planned" in _detail_text(app)
+            assert "Parent: deliverable" in _detail_text(app)
             await pilot.press("enter")
             assert app.task_table.row_count == len(tasks) + 2
             assert app.task_table.get_cell("other", "Task") is untouched
@@ -1667,7 +2094,7 @@ def test_drag_panes_across_layouts(
     """Drag outside handles, clamp pane sizes and retain data during updates."""
     tasks = tuple(
         state.Assignment(
-            f"task-{i}", f"task-{i}", str(uuid.uuid4()), 1, "worker"
+            f"task-{i}", f"task-{i}", _attempt(f"attempt-{i}"), 1, "worker"
         )
         for i in range(30)
     )
@@ -1686,6 +2113,11 @@ def test_drag_panes_across_layouts(
         progress=state.Progress.RUNNING,
         event=state.Event.START,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        details=(
+            "Review the example. 界\n\n```python\nvalue = '"
+            + "long" * 30
+            + "'\n```"
+        ),
         evidence=tuple(f"Evidence line {i}" for i in range(60)),
     )
     state_writer.write_report(report)
@@ -1694,10 +2126,10 @@ def test_drag_panes_across_layouts(
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
             for _ in range(30):
-                if app.task_table.row_count == len(tasks) + 2:
+                if app.task_table.row_count == len(tasks) + 1:
                     break
                 await pilot.pause(0.1)
-            assert app.task_table.row_count == len(tasks) + 2
+            assert app.task_table.row_count == len(tasks) + 1
             await pilot.press("g", "enter", "ctrl+end", "enter", "pagedown")
             await pilot.pause(0.3)
             table = app.task_table
@@ -1706,6 +2138,7 @@ def test_drag_panes_across_layouts(
             detail_divider = app.query_one("#detail-divider")
             assert app.focused is pane
             assert pane.scroll_offset.y > 0
+            _assert_screen_cell_width(app)
             first = table.get_row(tasks[0].task_id)[0]
             assert run_divider.region.y == 7
             await pilot.mouse_down(run_divider, offset=(3, 0))
@@ -1720,6 +2153,7 @@ def test_drag_panes_across_layouts(
             assert app.mouse_captured is detail_divider
             await pilot.hover(offset=(42, 5))
             assert table.region.width == 42
+            _assert_screen_cell_width(app)
             assert table.get_row(tasks[0].task_id)[0] is first
             for seq in range(2, 8):
                 state_writer.write_report(
@@ -1764,6 +2198,7 @@ def test_drag_panes_across_layouts(
             await pilot.resize_terminal(117, 40)
             assert app.mouse_captured is None
             assert table.region.width == 117
+            _assert_screen_cell_width(app)
             default_extent = detail_divider.region.y
             await pilot.hover(offset=(50, default_extent + 3))
             assert detail_divider.region.y == default_extent
@@ -1789,6 +2224,7 @@ def test_drag_panes_across_layouts(
             assert table.region.width == wide_width
             await pilot.resize_terminal(117, 40)
             assert detail_divider.region.y == stacked_extent
+            _assert_screen_cell_width(app)
             assert app.run_table.region.height == stacked_run
             assert app.focused is pane
 
@@ -1801,7 +2237,7 @@ def test_keyboard_resize_and_reset(
     """Resize both dividers without moving selection or keyboard focus."""
     tasks = tuple(
         state.Assignment(
-            f"task-{i}", f"task-{i}", str(uuid.uuid4()), 1, "worker"
+            f"task-{i}", f"task-{i}", _attempt(f"a{i}"), 1, "worker"
         )
         for i in range(8)
     )
@@ -1855,3 +2291,238 @@ def test_keyboard_resize_and_reset(
             assert table.cursor_row == cursor + 1
 
     asyncio.run(inspect())
+
+
+def test_formatted_handoff_details_and_observer_restart(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Keep detail-only updates local and allow writes with no viewer."""
+    store = storage.StateStore(tmp_path)
+    assignment = state.Assignment("task", "Task", str(uuid.uuid4()), 1, "Alice")
+    manifest = state.Manifest(
+        "run", 1, (state.Parent("deliverable", "Deliverable", (assignment,)),)
+    )
+    first = state.Report(
+        run_id="run",
+        parent_id="deliverable",
+        task_id="task",
+        assignment_id=assignment.assignment_id,
+        revision=1,
+        sequence=1,
+        progress=state.Progress.RUNNING,
+        event=state.Event.START,
+        updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        summary="Starting work",
+    )
+    progress = dataclasses.replace(
+        first,
+        sequence=2,
+        event=state.Event.PROGRESS,
+        summary="Discovery [bold]",
+        details=(
+            "## Findings\n\n- **Result**\n- [Link](https://example.test)"
+            '\n\n\x1b[2J\n\n```json\n{"ok":true}\n```'
+        ),
+    )
+    completed = dataclasses.replace(
+        progress,
+        sequence=3,
+        event=state.Event.HANDOFF,
+        progress=state.Progress.DONE,
+        handoff=state.Handoff.COMPLETED,
+        summary="Implemented and verified",
+        evidence=("pytest passed",),
+        details="## Details\n\n**Completed**\n\n## Findings\n\n- Review passed",
+    )
+
+    async def inspect() -> None:
+        with store.writer() as writer:
+            writer.write_manifest(manifest)
+            writer.write_report(first)
+            app = ui.MonitorApp(tmp_path)
+            async with app.run_test(size=(160, 40)) as pilot:
+                for _ in range(30):
+                    if app.task_table.row_count == 2:
+                        break
+                    await pilot.pause(0.1)
+                assert "Starting work" in _detail_text(app)
+                task_cell = app.task_table.get_cell("task", "Task")
+                parent_cell = app.task_table.get_cell(
+                    "parent:deliverable", "Task"
+                )
+                run_cell = app.run_table.get_cell("run", "Running")
+                writer.write_report(progress)
+                for _ in range(30):
+                    if "Discovery [bold]" in _detail_text(app):
+                        break
+                    await pilot.pause(0.1)
+                detail = _detail_text(app)
+                assert "Summary\nDiscovery [bold]" in detail
+                assert "Discovery [bold]\n\nBlockers" in detail
+                assert "None reported\n\nDetails\nFindings" in detail
+                assert "• Result" in detail
+                assert "• Link (https://example.test)" in detail
+                assert '   "ok": true' in detail
+                assert "�[2J" in detail
+                assert "\n\nEvidence" in detail
+                detail_widget = app.query_one("#details", widgets.Static)
+                formatted = detail_widget.content
+                assert isinstance(formatted, text.Text)
+                styles = {
+                    formatted.plain[span.start : span.end]: str(span.style)
+                    for span in formatted.spans
+                }
+                assert styles["Result"] == "bold"
+                assert styles["Findings"] == "bold underline"
+                for label in ("Summary", "Blockers", "Details", "Evidence"):
+                    assert styles[label] == "bold reverse"
+                prose_style = formatted.get_style_at_offset(
+                    console.Console(), formatted.plain.index("Discovery [bold]")
+                )
+                assert not prose_style.bold and not prose_style.reverse
+                rendered_lines = detail_widget.render_lines(
+                    geometry.Region(
+                        0,
+                        0,
+                        detail_widget.size.width,
+                        detail_widget.size.height,
+                    )
+                )
+                summary_line = next(
+                    line
+                    for line in rendered_lines
+                    if line.text.rstrip() == "Summary"
+                )
+                label_part, *padding = summary_line
+                assert label_part.style is not None
+                assert label_part.style.bold and label_part.style.reverse
+                assert all(
+                    not part.style or not part.style.reverse for part in padding
+                )
+                assert all(
+                    not isinstance(span.style, style.Style)
+                    or (span.style.link is None and not span.style.meta)
+                    for span in formatted.spans
+                )
+                assert "\x1b" not in detail
+                assert "Sequence: 2" in detail
+                assert app.task_table.get_cell("task", "Task") is task_cell
+                assert (
+                    app.task_table.get_cell("parent:deliverable", "Task")
+                    is parent_cell
+                )
+                assert app.run_table.get_cell("run", "Running") is run_cell
+                assert (
+                    app.visible_snapshot
+                    == monitor.Monitor(tmp_path).scan().snapshot
+                )
+            writer.write_report(completed)
+        reopened = ui.MonitorApp(tmp_path)
+        async with reopened.run_test(size=(160, 40)) as pilot:
+            for _ in range(30):
+                if reopened.task_table.row_count == 1:
+                    break
+                await pilot.pause(0.1)
+            await pilot.press("g")
+            assert "Implemented and verified" in _detail_text(reopened)
+            assert "\nDetails\nCompleted\n\nFindings" in _detail_text(reopened)
+            assert "• Review passed" in _detail_text(reopened)
+            assert "pytest passed" in _detail_text(reopened)
+            assert "Acceptance: unknown" in _detail_text(reopened)
+            assert (
+                reopened.visible_snapshot
+                == monitor.Monitor(tmp_path).scan().snapshot
+            )
+
+    asyncio.run(inspect())
+
+
+def test_narrative_structured_snippets() -> None:
+    """Highlight fenced and complete JSON and YAML while preserving data."""
+    json_source = '{"x":[1,{},1e999],"x":"\\u001b"}'
+    yaml_source = "name: example\nsteps:\n  # keep this note\n  - task: check"
+    for source in (json_source, f"```json\n{json_source}\n```"):
+        rendered = narrative.render(source, width=36)
+        assert [line.rstrip() for line in rendered.plain.splitlines()] == [
+            "",
+            " {",
+            '   "x": [',
+            "     1,",
+            "     {},",
+            "     1e999",
+            "   ],",
+            '   "x": "\\u001b"',
+            " }",
+            "",
+        ]
+        assert any(
+            isinstance(span.style, style.Style) and span.style.bgcolor
+            for span in rendered.spans
+        )
+    for source in (yaml_source, f"```yaml\n{yaml_source}\n```"):
+        rendered = narrative.render(source, width=36)
+        assert [line.rstrip() for line in rendered.plain.splitlines()] == [
+            "",
+            " name: example",
+            " steps:",
+            "   # keep this note",
+            "   - task: check",
+            "",
+        ]
+        assert any(
+            isinstance(span.style, style.Style) and span.style.bgcolor
+            for span in rendered.spans
+        )
+    arr = narrative.render('[{"x":1},2]', width=32)
+    assert [line.rstrip() for line in arr.plain.splitlines()] == [
+        "",
+        " [",
+        "   {",
+        '     "x": 1',
+        "   },",
+        "   2",
+        " ]",
+        "",
+    ]
+
+
+def test_narrative_untrusted_and_large_input() -> None:
+    """Keep rendered links inert, controls absent and fallbacks readable."""
+    value = (
+        "**Title** and &#x1b;[2J and &#x202e;abc\n\n"
+        "- [site](https://example.test)\n"
+        "- ![image](https://example.test/image.png)\n\n"
+        "<kbd>key</kbd> </kbd>\n\n"
+        "```unknown-language\n  " + "a" * 200 + "\n```"
+    )
+    rendered = narrative.render(value, width=25)
+    assert "Title" in rendered.plain
+    assert "• site" in rendered.plain
+    assert "• image" in rendered.plain
+    assert "\x1b" not in rendered.plain
+    assert "\u202e" not in rendered.plain
+    assert "</kbd>" in rendered.plain
+    assert rendered.plain.count("a") >= 200
+    assert all(
+        cells.cell_len(line) <= 25 for line in rendered.plain.splitlines()
+    )
+    assert all(
+        not isinstance(span.style, style.Style)
+        or (span.style.link is None and not span.style.meta)
+        for span in rendered.spans
+    )
+    malformed = narrative.render("```json\n{broken\n```", width=25)
+    assert "{broken" in malformed.plain
+    fragment = narrative.render('{\n  "key": "**verbatim**"', width=25)
+    assert '   "key": "**verbatim**"' in fragment.plain
+    array_fragment = narrative.render('[1,"**verbatim**"', width=25)
+    assert '[1,"**verbatim**"' in array_fragment.plain
+    heading = narrative.render(
+        "## Findings\n\nTests: passed\nBuild: success", width=32
+    )
+    assert heading.plain.startswith("Findings\n")
+    assert "##" not in heading.plain
+    large = "# Title\n" + "x" * narrative.MAX_FORMAT_INPUT + "\x1bEND"
+    fallback = narrative.render(large, width=25)
+    assert fallback.plain == large.replace("\x1b", "�")
+    assert not fallback.spans
