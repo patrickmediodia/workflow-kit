@@ -435,6 +435,26 @@ class _RunIndex:
         return self.run.parents[position] if position is not None else None
 
 
+@dataclasses.dataclass(frozen=True)
+class _AttemptState:
+    """Only the fields needed to recognize renewed work after recovery."""
+
+    parent_id: str
+    assignment_id: str
+    revision: int
+    progress: state.Progress
+
+
+@dataclasses.dataclass(frozen=True)
+class _CollapseRecovery:
+    """Remember attempts in explicitly collapsed parents of unavailable runs."""
+
+    tasks: dict[str, _AttemptState]
+
+    def task(self, task_id: str) -> _AttemptState | None:
+        return self.tasks.get(task_id)
+
+
 class MonitorUpdate(message.Message):
     """Immutable service update posted from the filesystem reader thread."""
 
@@ -514,6 +534,7 @@ class MonitorApp(app.App[None]):
         self.visible_snapshot = monitor.Snapshot()
         self._runs: dict[str, monitor.RunSnapshot] = {}
         self._run_indexes: dict[str, _RunIndex] = {}
+        self._collapse_recovery: dict[str, _CollapseRecovery] = {}
         self._tasks: dict[str, monitor.TaskSnapshot] = {}
         self._selected_run: str | None = None
         self._selected_row: str | None = None
@@ -884,12 +905,16 @@ class MonitorApp(app.App[None]):
         parent_changes = _by_run(delta.changed_parents)
         for run_id in delta.changed_runs:
             old_index = self._run_indexes.get(run_id)
-            if old_index is None:
-                continue
             run = self._runs[run_id]
-            reindex = (
-                run_id not in previous or run.revision != old_index.run.revision
-            )
+            changed_tasks = task_changes.get(run_id, set())
+            if old_index is None:
+                recovered = self._collapse_recovery.pop(run_id, None)
+                if recovered is not None:
+                    index = _RunIndex.build(run)
+                    self._reveal_renewed_work(recovered, index, changed_tasks)
+                    self._run_indexes[run_id] = index
+                continue
+            reindex = run.revision != old_index.run.revision
             index = (
                 _RunIndex.build(run)
                 if reindex
@@ -899,10 +924,9 @@ class MonitorApp(app.App[None]):
                 index.tasks != old_index.tasks
                 or index.parents != old_index.parents
             )
-            changed_tasks = task_changes.get(run_id, set())
             changed_parents = parent_changes.get(run_id, set())
             revealed = self._reveal_renewed_work(
-                old_index, index, changed_tasks, changed_parents
+                old_index, index, changed_tasks
             )
             self._run_indexes[run_id] = index
             if run_id == self._selected_run:
@@ -912,6 +936,8 @@ class MonitorApp(app.App[None]):
                     changed_parents | revealed,
                     structural=structural,
                 )
+        for run_id in delta.removed_runs:
+            self._remember_collapsed_attempts(run_id)
         if previous.keys() != self._runs.keys():
             self._replace_run_rows()
         else:
@@ -990,32 +1016,38 @@ class MonitorApp(app.App[None]):
             self._parents[parent_id] = parent
         self._refresh_groups(parent_ids, changed=changed)
 
+    def _remember_collapsed_attempts(self, run_id: str) -> None:
+        # Release the run's full report payloads, even if it never returns.
+        # Only explicitly collapsed parents need a recovery comparison.
+        index = self._run_indexes.pop(run_id, None)
+        choices = self._collapsed.get(run_id, {})
+        if index is None or not any(choices.values()):
+            return
+        self._collapse_recovery[run_id] = _CollapseRecovery(
+            {
+                task.task_id: _AttemptState(
+                    task.parent_id,
+                    task.assignment_id,
+                    task.revision,
+                    task.progress,
+                )
+                for task in index.run.tasks
+                if choices.get(_parent_key(task.parent_id))
+            }
+        )
+
     def _reveal_renewed_work(
         self,
-        old: _RunIndex,
+        old: _RunIndex | _CollapseRecovery,
         current: _RunIndex,
         task_ids: set[str],
-        parent_ids: set[str],
     ) -> set[str]:
-        # Keep last valid indexes across unavailable images. Reopen only
-        # affected collapsed parents, even while their run is inactive.
         choices = self._collapsed.get(current.run.run_id, {})
         renewed: set[str] = set()
         if not choices:
             return renewed
-        for parent_id in parent_ids:
-            key = _parent_key(parent_id)
-            if not choices.get(key):
-                continue
-            parent = current.parent(parent_id)
-            previous = old.parent(parent_id)
-            if parent is None:
-                continue
-            prior_blocked = previous.blocked_task_ids if previous else ()
-            if set(parent.blocked_task_ids) - set(prior_blocked):
-                renewed.add(parent_id)
-        # Net counts can be unchanged when one child loses done credit and
-        # another completes in the same delta. Inspect changed leaves only.
+        # Net counts can stay the same when a retry and another report are
+        # coalesced. Inspect changed leaves, including their attempt identity.
         for task_id in task_ids:
             task = current.task(task_id)
             previous_task = old.task(task_id)
@@ -1027,6 +1059,12 @@ class MonitorApp(app.App[None]):
                     previous_task is None
                     or previous_task.progress == state.Progress.DONE
                     or previous_task.parent_id != task.parent_id
+                    or previous_task.assignment_id != task.assignment_id
+                    or previous_task.revision != task.revision
+                    or (
+                        task.progress == state.Progress.BLOCKED
+                        and previous_task.progress != state.Progress.BLOCKED
+                    )
                 )
             ):
                 renewed.add(task.parent_id)
