@@ -72,8 +72,10 @@ human approval.
 
 ## Live reporting
 
-For the coordinated monitor cutover, follow the matching `docs/monitor.md` in
-the approved checkout or verified archive. Supply its location in direct and
+Live reporting is optional. The workflow and host work record support worker
+coordination and approval independently of the reporting tools and viewer.
+When adopting live reporting, follow the matching `docs/monitor.md` in the
+approved checkout or verified archive. Supply its location in direct and
 template briefs. The orchestrator or its adapter owns reporting through one
 shared writer. Publish and verify the ordered manifest before dispatch; record
 the trusted session binding and capture actual lifecycle events and original

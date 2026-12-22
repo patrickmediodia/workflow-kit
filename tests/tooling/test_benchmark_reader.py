@@ -5,36 +5,27 @@ import json
 import os
 import pathlib
 import threading
-from typing import TYPE_CHECKING
 
 import pyte
 import pytest
 
-from workflow_monitor import monitor
-from workflow_monitor import state
-from workflow_monitor import storage
-
-if TYPE_CHECKING:
-    import run
-
-
-@pytest.fixture(autouse=True)
-def _benchmark_path(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.syspath_prepend(
-        str(pathlib.Path(__file__).resolve().parents[2] / "benchmarks")
-    )
+from scripts.monitor.benchmarks import run
+from workflow_kit.monitoring import backend
+from workflow_kit.persistence import storage
+from workflow_kit.state import models
+from workflow_kit.state import records
 
 
-def _reports() -> list[state.Report]:
-    running = state.Report(
+def _reports() -> list[models.Report]:
+    running = models.Report(
         "benchmark",
         "prepare",
         "task-0000",
         "00000000-0000-4000-8000-000000000001",
         1,
         1,
-        state.Progress.RUNNING,
-        state.Event.START,
+        models.Progress.RUNNING,
+        models.Event.START,
         "2026-12-21T00:00:00+00:00",
     )
     blocked = dataclasses.replace(
@@ -42,17 +33,17 @@ def _reports() -> list[state.Report]:
         parent_id="capture",
         task_id="task-0001",
         assignment_id="00000000-0000-4000-8000-000000000002",
-        progress=state.Progress.BLOCKED,
-        event=state.Event.BLOCK,
+        progress=models.Progress.BLOCKED,
+        event=models.Event.BLOCK,
     )
     done = dataclasses.replace(
         running,
         parent_id="verify",
         task_id="task-0002",
         assignment_id="00000000-0000-4000-8000-000000000003",
-        progress=state.Progress.DONE,
-        event=state.Event.HANDOFF,
-        handoff=state.Handoff.COMPLETED,
+        progress=models.Progress.DONE,
+        event=models.Event.HANDOFF,
+        handoff=models.Handoff.COMPLETED,
         summary="Completed fixture",
         evidence=("Fixture result",),
     )
@@ -60,13 +51,11 @@ def _reports() -> list[state.Report]:
 
 
 def _screen(
-    report: state.Report, *, original: str = "", replacement: str = ""
+    report: models.Report, *, original: str = "", replacement: str = ""
 ) -> run.Observation:
-    import run
-
     progress = (
         "⚙ running"
-        if report.progress == state.Progress.RUNNING
+        if report.progress == models.Progress.RUNNING
         else report.progress
     )
     labels = (
@@ -171,8 +160,6 @@ def test_terminal_reader_rejects_wrong_identity_or_mode(
 @pytest.mark.parametrize("suffix", ["", "f"])
 def test_wrapped_attempt_requires_exact_value(suffix: str) -> None:
     """Reject extra continuation text after an otherwise matching UUID."""
-    import run
-
     assignment = _reports()[0].assignment_id
     lines = [
         f"│          Attempt: {assignment[:18]} │",
@@ -189,8 +176,6 @@ def test_headless_reader_agrees_with_hierarchical_seed(
     tmp_path: pathlib.Path, all_done: bool
 ) -> None:
     """Check manifest grouping and every report in an untimed real reader."""
-    import run
-
     root = tmp_path / "state"
     store = storage.StateStore(root)
     with store.writer() as owner:
@@ -259,15 +244,13 @@ def test_headless_reader_rejects_wrong_or_malformed_fields(
     matches: bool,
 ) -> None:
     """Reject changed assignments and malformed JSON without crashing."""
-    import run
-
     root = tmp_path / "state"
     with storage.StateStore(root).writer() as owner:
         reports = run._seed(root, 8, owner=owner)
-    snapshot = monitor.Monitor(root).scan().snapshot
+    snapshot = backend.Monitor(root).scan().snapshot
     observation = run.Observation.__new__(run.Observation)
     observation.headless = True
-    observation.snapshot = state._object(
+    observation.snapshot = records._object(
         json.loads(json.dumps(dataclasses.asdict(snapshot)))
     )
     assert observation.matches(reports)
@@ -279,7 +262,7 @@ def test_headless_reader_rejects_wrong_or_malformed_fields(
         "snapshot": observation.snapshot,
         "run": run_record,
         "task": task_record,
-        "report": state._object(task_record["report"]),
+        "report": records._object(task_record["report"]),
         "parent": parent_record,
     }[level]
     record[field] = value
@@ -291,8 +274,6 @@ def test_disk_reader_rejects_manifest_revision_change(
     tmp_path: pathlib.Path,
 ) -> None:
     """Reject a valid new manifest revision with unchanged reports."""
-    import run
-
     root = tmp_path / "state"
     store = storage.StateStore(root)
     with store.writer() as owner:
@@ -309,8 +290,6 @@ def test_disk_reader_rejects_different_ordered_assignments(
     tmp_path: pathlib.Path, field: str
 ) -> None:
     """Reject matching committed reports with different manifest metadata."""
-    import run
-
     root = tmp_path / "seed"
     store = storage.StateStore(root)
     with store.writer() as owner:
@@ -341,8 +320,6 @@ def test_disk_reader_rejects_different_ordered_assignments(
 @pytest.mark.parametrize("payload", [b"null\n", b"[]\n", b"123\n", b"\n"])
 def test_headless_reader_records_invalid_json_root(payload: bytes) -> None:
     """Treat non-object snapshots as reader failures."""
-    import run
-
     observation = run.Observation.__new__(run.Observation)
     observation.headless = True
     observation.pending = b""

@@ -70,13 +70,18 @@ and the following directories and contributor files.
 
 - `docs/` contains the workflow index, nine modules under `docs/workflow/`,
   setup and contributor guidance.
-- `scripts/` contains the adoption and release tools.
+- `scripts/` contains the adoption and release tools, contributor checks and
+  monitor benchmarks under `scripts/monitor/benchmarks/`.
 - `templates/` and `.github/` contain templates and contributor CI.
 - `adapters/` and `skills/` contain optional integrations.
-- `src/` contains the optional monitor package.
-- `examples/monitor/` contains the monitor pilot walkthrough, script and fixtures.
-- `tests/`, `benchmarks/`, `pyproject.toml` and `uv.lock` support
-  contributor checks.
+- `src/workflow_kit/` contains the state, persistence, reporting and monitoring
+  packages. `src/workflow_monitor/` provides supported legacy import paths.
+- `examples/monitor/` contains the monitor pilot walkthrough, script and
+  runnable sample inputs.
+- `tests/` contains package and contributor tests, including rejection-only
+  monitor fixtures under `tests/tooling/fixtures/monitor/`.
+- `pyproject.toml` and `uv.lock` define the Python package and contributor
+  dependencies.
 
 ## Default files
 
@@ -238,13 +243,16 @@ the established project process.
 
 ## Optional local monitor
 
-For the current monitor tools and terminal viewer on Linux, use a separate
-Workflow Kit checkout pinned to the approved revision, or keep the
-verified source archive extracted outside your project. The monitor requires
-uv and Python 3.14. Follow the [monitor guide](monitor.md) for installation,
+For live reporting and the optional terminal viewer on Linux, use a separate
+Workflow Kit checkout pinned to the approved revision, or keep the verified
+source archive extracted outside your project. These tools require uv and
+Python 3.14. Follow the [monitor guide](monitor.md) for installation,
 state-root configuration, the reporting contract and worker dispatch. Keep
-the monitor package and its state outside the project adopting the guidance.
+the package and its state outside the project adopting the guidance.
 Use the same approved revision for the guidance, templates and reporting tools.
+Projects can adopt the workflow guide and coordinate work using their existing
+host work record without installing these tools. Hosts that adopt live reporting
+can publish and verify progress without running a viewer.
 When switching from an incompatible revision, follow the monitor guide’s
 [cutover and rollback instructions](monitor.md#recovery-and-rollback).
 

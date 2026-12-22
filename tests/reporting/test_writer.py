@@ -22,55 +22,59 @@ import uuid
 import pytest
 
 from tests import monitor_support
-from workflow_monitor import host
-from workflow_monitor import report as report_module
-from workflow_monitor import state
-from workflow_monitor import storage
-from workflow_monitor import writer
+from workflow_kit.persistence import storage
+from workflow_kit.reporting import cli
+from workflow_kit.reporting import host
+from workflow_kit.reporting import writer
+from workflow_kit.state import models
+from workflow_kit.state import records
+from workflow_kit.state import transitions
 
 _ATTEMPT1 = "2034bfc9-0e38-497e-b976-d5d7cf0d0c74"
 _ATTEMPT2 = "d401b46f-bfcd-41c6-9f6f-8c07202d70fc"
-_ASSIGNMENT = state.Assignment("task1", "Task one", _ATTEMPT1, 1, "worker")
-_PARENT = state.Parent("parent1", "Parent one", (_ASSIGNMENT,))
-_MANIFEST = state.Manifest("run1", 1, (_PARENT,))
-_START = state.Report(
+_ASSIGNMENT = models.Assignment("task1", "Task one", _ATTEMPT1, 1, "worker")
+_PARENT = models.Parent("parent1", "Parent one", (_ASSIGNMENT,))
+_MANIFEST = models.Manifest("run1", 1, (_PARENT,))
+_START = models.Report(
     run_id="run1",
     parent_id="parent1",
     task_id="task1",
     assignment_id=_ATTEMPT1,
     revision=1,
     sequence=1,
-    progress=state.Progress.RUNNING,
-    event=state.Event.START,
+    progress=models.Progress.RUNNING,
+    event=models.Event.START,
     updated_at="2026-12-20T12:00:00+00:00",
 )
 
 
-def _manifest(run_id: str = "run", count: int = 1) -> state.Manifest:
+def _manifest(run_id: str = "run", count: int = 1) -> models.Manifest:
     tasks = tuple(
-        state.Assignment(
+        models.Assignment(
             f"task{i}", f"Task {i}", str(uuid.uuid4()), 1, "worker"
         )
         for i in range(count)
     )
-    return state.Manifest(run_id, 1, (state.Parent("parent", "Parent", tasks),))
+    return models.Manifest(
+        run_id, 1, (models.Parent("parent", "Parent", tasks),)
+    )
 
 
-def _report(manifest: state.Manifest, index: int = 0) -> state.Report:
+def _report(manifest: models.Manifest, index: int = 0) -> models.Report:
     parent = manifest.parents[0]
     task = parent.tasks[index]
-    return state.Report(
+    return models.Report(
         manifest.run_id,
         parent.parent_id,
         task.task_id,
         task.assignment_id,
         task.revision,
         1,
-        state.Progress.DONE,
-        state.Event.HANDOFF,
+        models.Progress.DONE,
+        models.Event.HANDOFF,
         "2026-12-20T12:00:00+00:00",
         summary="Checked work",
-        handoff=state.Handoff.COMPLETED,
+        handoff=models.Handoff.COMPLETED,
         evidence=("check output",),
     )
 
@@ -108,11 +112,14 @@ def _outside_environment() -> dict[str, str]:
     return env
 
 
-@pytest.fixture(scope="module")
-def wheel_bin(tmp_path_factory: pytest.TempPathFactory) -> pathlib.Path:
-    """Build and install the real headless wheel in a disposable environment."""
-    repo = pathlib.Path(__file__).resolve().parents[1]
-    directory = tmp_path_factory.mktemp("monitor-wheel")
+@pytest.fixture(scope="module", params=("wheel", "sdist"))
+def installed_bin(
+    tmp_path_factory: pytest.TempPathFactory, request: pytest.FixtureRequest
+) -> pathlib.Path:
+    """Install each distribution artifact in a private headless environment."""
+    repo = pathlib.Path(__file__).resolve().parents[2]
+    artifact_type = request.param
+    directory = tmp_path_factory.mktemp(f"monitor-{artifact_type}")
     environment = directory / "env"
     bin_dir = environment / "bin"
     subprocess.run(
@@ -120,7 +127,7 @@ def wheel_bin(tmp_path_factory: pytest.TempPathFactory) -> pathlib.Path:
             "uv",
             "build",
             "--offline",
-            "--wheel",
+            f"--{artifact_type}",
             "--python",
             sys.executable,
             "--out-dir",
@@ -146,7 +153,8 @@ def wheel_bin(tmp_path_factory: pytest.TempPathFactory) -> pathlib.Path:
         check=True,
         timeout=60,
     )
-    (wheel,) = directory.glob("*.whl")
+    pattern = "*.whl" if artifact_type == "wheel" else "*.tar.gz"
+    (artifact,) = directory.glob(pattern)
     subprocess.run(
         [
             "uv",
@@ -156,7 +164,7 @@ def wheel_bin(tmp_path_factory: pytest.TempPathFactory) -> pathlib.Path:
             "--no-deps",
             "--python",
             str(bin_dir / "python"),
-            str(wheel),
+            str(artifact),
         ],
         cwd=directory,
         check=True,
@@ -172,19 +180,19 @@ def _ready(process: subprocess.Popen[str]) -> None:
 
 
 def test_cli_writer_required_and_exclusive(
-    tmp_path: pathlib.Path, wheel_bin: pathlib.Path
+    tmp_path: pathlib.Path, installed_bin: pathlib.Path
 ) -> None:
     """CLI processes share a writer; read-only verification survives it."""
-    cli = functools.partial(_cli, bin_dir=wheel_bin)
+    cli = functools.partial(_cli, bin_dir=installed_bin)
     root = tmp_path / "root"
     manifest = _manifest()
     report = _report(manifest)
     input_file = tmp_path / "request.json"
-    input_file.write_text(json.dumps(state.manifest_data(manifest)))
+    input_file.write_text(json.dumps(records.manifest_data(manifest)))
     assert cli(root, "manifest", str(input_file)).returncode == 1
     assert not root.exists()
     with subprocess.Popen(
-        _command(root, "serve", bin_dir=wheel_bin),
+        _command(root, "serve", bin_dir=installed_bin),
         cwd=tmp_path,
         env=_outside_environment(),
         stdout=subprocess.PIPE,
@@ -196,17 +204,17 @@ def test_cli_writer_required_and_exclusive(
             assert cli(root, "serve").returncode != 0
             result = cli(root, "manifest", str(input_file))
             assert result.returncode == 0, result.stderr
-            assert state.parse_manifest(json.loads(result.stdout)) == manifest
-            input_file.write_text(json.dumps(state.report_data(report)))
+            assert records.parse_manifest(json.loads(result.stdout)) == manifest
+            input_file.write_text(json.dumps(records.report_data(report)))
             saved = cli(root, "publish", str(input_file))
             assert saved.returncode == 0, saved.stderr
-            assert state.parse_report(json.loads(saved.stdout)) == report
+            assert records.parse_report(json.loads(saved.stdout)) == report
             input_file.write_text("{}")
             invalid = cli(root, "publish", str(input_file))
             assert invalid.returncode == 1
             assert invalid.stdout == ""
             assert invalid.stderr == "Unexpected or missing record fields\n"
-            input_file.write_text(json.dumps(state.report_data(report)))
+            input_file.write_text(json.dumps(records.report_data(report)))
             # Only the next writer may remove the socket after a crash.
             process.kill()
             process.wait(timeout=10)
@@ -233,7 +241,7 @@ def test_cli_writer_required_and_exclusive(
         "1",
     )
     assert verified.returncode == 0, verified.stderr
-    assert state.parse_report(json.loads(verified.stdout)) == report
+    assert records.parse_report(json.loads(verified.stdout)) == report
     assert (
         verified.stderr
         == "Acceptance remains pending host evidence verification.\n"
@@ -250,9 +258,9 @@ def test_cli_writer_required_and_exclusive(
 
 
 def test_installed_monitor_interfaces(
-    tmp_path: pathlib.Path, wheel_bin: pathlib.Path
+    tmp_path: pathlib.Path, installed_bin: pathlib.Path
 ) -> None:
-    """Keep documented Python paths and module entry points in the wheel."""
+    """Keep installed canonical and documented legacy Python entry points."""
     root = tmp_path / "state"
     with storage.StateStore(root).writer() as owner:
         owner.write_manifest(_MANIFEST)
@@ -262,7 +270,7 @@ def test_installed_monitor_interfaces(
     environment["HOME"] = str(tmp_path / "home")
     probe = subprocess.run(
         [
-            str(wheel_bin / "python"),
+            str(installed_bin / "python"),
             "-I",
             "-c",
             """
@@ -271,13 +279,50 @@ import importlib.util
 import os
 import pathlib
 import sys
+from workflow_kit import state as canonical_state
+from workflow_kit.persistence import storage as canonical_storage
+from workflow_kit.reporting import cli as reporting_cli
+from workflow_kit.reporting import host as canonical_host
+from workflow_kit.reporting import verify
+from workflow_kit.reporting import writer as canonical_writer
+from workflow_kit.state import models, records, transitions
 from workflow_monitor import host, report, state, storage, writer
 
 assert 'watchfiles' not in sys.modules and 'textual' not in sys.modules
+assert 'workflow_kit.monitoring' not in sys.modules
 assert importlib.util.find_spec('textual') is None
 distribution = importlib.metadata.distribution('workflow-monitor')
-assert any(path.name == 'py.typed' for path in distribution.files)
-for module in (host, report, state, storage, writer):
+files = {str(path) for path in distribution.files}
+assert {'workflow_kit/py.typed', 'workflow_monitor/py.typed'} <= files
+expected = (
+    '__init__.py',
+    'state/__init__.py', 'state/models.py', 'state/records.py',
+    'state/transitions.py', 'persistence/__init__.py', 'persistence/storage.py',
+    'reporting/__init__.py', 'reporting/host.py', 'reporting/writer.py',
+    'reporting/cli.py', 'reporting/verify.py',
+    'monitoring/__init__.py', 'monitoring/backend.py', 'monitoring/cli.py',
+    'monitoring/tui/__init__.py', 'monitoring/tui/app.py',
+    'monitoring/tui/narrative.py',
+)
+assert {f'workflow_kit/{path}' for path in expected} <= files
+legacy = ('__init__', '__main__', 'state', 'storage', 'host', 'writer',
+          'report', 'monitor', 'ui', 'narrative')
+assert {f'workflow_monitor/{name}.py' for name in legacy} <= files
+assert not any(path.startswith(('tests/', 'scripts/', 'examples/'))
+               for path in files)
+assert state.Report is models.Report
+assert state.parse_report is records.parse_report
+assert state.match_report is transitions.match_report
+assert storage.RunState is models.RunState
+assert storage.StateStore is canonical_storage.StateStore
+assert host.Binding is canonical_host.Binding
+assert host.report_event is canonical_host.report_event
+assert writer.serve is canonical_writer.serve
+assert report.main is reporting_cli.main
+assert report.verify_handoff is verify.verify_handoff
+for module in (host, report, state, storage, writer, canonical_state,
+               canonical_storage, reporting_cli, canonical_host,
+               canonical_writer, verify, models, records, transitions):
     assert pathlib.Path(module.__file__).is_relative_to(sys.prefix)
 record = host.ManifestRecord('run1')
 assert host.parse_manifest_record(host.manifest_record_data(record)) == record
@@ -293,7 +338,11 @@ assert all(callable(function) for function in (
     host.reconcile, host.verify_saved_handoff, report.verify_handoff,
     writer.serve, writer.publish,
 ))
-from workflow_monitor import monitor
+from workflow_kit.monitoring import backend, cli
+from workflow_monitor import monitor, __main__
+assert monitor.Monitor is backend.Monitor
+assert __main__.main is cli.main
+assert 'textual' not in sys.modules
 assert pathlib.Path(monitor.__file__).is_relative_to(sys.prefix)
 store = storage.StateStore(storage.default_root())
 manifest = store.read_run('run1').manifest
@@ -329,8 +378,14 @@ assert storage.default_root() == (
         )
 
     for command in (
-        [str(wheel_bin / "python"), "-I", "-m", "workflow_monitor"],
-        [str(wheel_bin / "workflow-monitor")],
+        [str(installed_bin / "python"), "-I", "-m", "workflow_monitor"],
+        [
+            str(installed_bin / "python"),
+            "-I",
+            "-m",
+            "workflow_kit.monitoring.cli",
+        ],
+        [str(installed_bin / "workflow-monitor")],
     ):
         populated = invoke(command, "--once")
         assert populated.returncode == 0, populated.stderr
@@ -380,7 +435,7 @@ def test_same_run_batch_and_isolated_outcomes(tmp_path: pathlib.Path) -> None:
             assert replace.call_count == 2
         assert queued[0].receipt.result() == requests[0]
         assert queued[1].receipt.result() == requests[1]
-        assert isinstance(queued[2].receipt.result(), state.InvalidRecordError)
+        assert isinstance(queued[2].receipt.result(), models.InvalidRecordError)
         assert queued[3].receipt.result() == requests[3]
     assert (
         store.read_current_report(left.run_id, requests[0].assignment_id)
@@ -417,7 +472,7 @@ def test_shutdown_drains_disconnect(tmp_path: pathlib.Path) -> None:
             sock.connect(writer._socket_path(fd))
             writer._send(
                 sock,
-                {"command": "publish", "record": state.report_data(report)},
+                {"command": "publish", "record": records.report_data(report)},
                 time.monotonic() + 5,
             )
             assert accepted.wait(5)
@@ -445,7 +500,7 @@ def test_invalid_frame_and_client_saturation(tmp_path: pathlib.Path) -> None:
             sock.sendall(writer._FRAME_HEADER.pack(writer._MAX_FRAME_BYTES + 1))
             result = writer._receive(sock, time.monotonic() + 5)
             assert "error" in result
-            assert state.parse_manifest(task.result(timeout=5)) == manifest
+            assert records.parse_manifest(task.result(timeout=5)) == manifest
 
 
 def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
@@ -475,7 +530,7 @@ def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
         "start",
         None,
         datetime.datetime.now(datetime.UTC),
-        state.Event.START,
+        models.Event.START,
         "Started",
     )
     original = writer.publish
@@ -510,7 +565,7 @@ def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
             host.report_event(store, saved, observation, save_record=save)
             == saved
         )
-        with pytest.raises(state.InvalidRecordError):
+        with pytest.raises(models.InvalidRecordError):
             host.report_event(
                 store,
                 saved,
@@ -521,13 +576,13 @@ def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
             observation,
             event_id="handoff",
             predecessor="start",
-            event=state.Event.HANDOFF,
+            event=models.Event.HANDOFF,
             summary="Finished checks",
-            progress=state.Progress.DONE,
+            progress=models.Progress.DONE,
             evidence=("current check output",),
         )
         with pytest.raises(
-            state.InvalidRecordError,
+            models.InvalidRecordError,
             match="original prose and interpreted facts",
         ):
             host.report_event(store, saved, loose, save_record=save)
@@ -537,23 +592,23 @@ def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
             "start",
             observation.observed_at,
             "Finished checks.",
-            host.HandoffFacts(state.Handoff.COMPLETED, "Finished checks"),
+            host.HandoffFacts(models.Handoff.COMPLETED, "Finished checks"),
         )
-        with pytest.raises(state.InvalidRecordError):
+        with pytest.raises(models.InvalidRecordError):
             host.report_event(store, saved, handoff, save_record=save)
         handoff = dataclasses.replace(
             handoff,
             raw_handoff="Finished checks. Evidence: current check output.",
             facts=host.HandoffFacts(
-                state.Handoff.COMPLETED,
+                models.Handoff.COMPLETED,
                 "Finished checks",
                 evidence=("current check output",),
             ),
         )
         done = host.report_event(store, saved, handoff, save_record=save)
-        with pytest.raises(state.InvalidRecordError):
+        with pytest.raises(models.InvalidRecordError):
             host.report_event(store, done, observation, save_record=save)
-        with pytest.raises(state.InvalidRecordError):
+        with pytest.raises(models.InvalidRecordError):
             host.verify_saved_handoff(
                 store, done, inspect_evidence=lambda _: False
             )
@@ -572,18 +627,18 @@ def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
             parents=(dataclasses.replace(manifest.parents[0], tasks=(retry,)),),
         )
 
-        def supersede(report: state.Report) -> bool:
+        def supersede(report: models.Report) -> bool:
             assert report.sequence == 2
             writer.publish(store, replacement)
             return True
 
-        with pytest.raises(state.InvalidRecordError):
+        with pytest.raises(models.InvalidRecordError):
             host.verify_saved_handoff(store, done, inspect_evidence=supersede)
 
 
 @pytest.mark.parametrize(
     "summary",
-    ("x" * state.MAX_REPORT_BYTES, "界" * (state.MAX_REPORT_BYTES // 6)),
+    ("x" * models.MAX_REPORT_BYTES, "界" * (models.MAX_REPORT_BYTES // 6)),
     ids=("ascii", "escaped-unicode"),
 )
 def test_host_oversized_observation_can_be_corrected(
@@ -606,7 +661,7 @@ def test_host_oversized_observation_can_be_corrected(
         "start",
         None,
         datetime.datetime.now(datetime.UTC),
-        state.Event.START,
+        models.Event.START,
         "Started",
     )
     with (
@@ -622,11 +677,11 @@ def test_host_oversized_observation_can_be_corrected(
             start,
             event_id="progress",
             predecessor=start.event_id,
-            event=state.Event.PROGRESS,
-            progress=state.Progress.RUNNING,
+            event=models.Event.PROGRESS,
+            progress=models.Progress.RUNNING,
             summary=summary,
         )
-        with pytest.raises(state.InvalidRecordError, match="size limit"):
+        with pytest.raises(models.InvalidRecordError, match="size limit"):
             host.report_event(store, saved, progress, save_record=save)
         assert submit.call_count == 1
         assert work.read_bytes() == acknowledged
@@ -670,15 +725,15 @@ def test_host_aggregate_rejection_can_be_corrected(
         "start",
         None,
         datetime.datetime.now(datetime.UTC),
-        state.Event.START,
+        models.Event.START,
         "Started",
     )
     progress = dataclasses.replace(
         start,
         event_id="progress",
         predecessor=start.event_id,
-        event=state.Event.PROGRESS,
-        progress=state.Progress.RUNNING,
+        event=models.Event.PROGRESS,
+        progress=models.Progress.RUNNING,
         summary="x" * 1024,
     )
     with monitor_support.server(store):
@@ -688,7 +743,7 @@ def test_host_aggregate_rejection_can_be_corrected(
         )
         assert saved.saved is not None
         acknowledged = work.read_bytes()
-        limit = (store.root / "run1" / state.STATE_NAME).stat().st_size + 128
+        limit = (store.root / "run1" / models.STATE_NAME).stat().st_size + 128
         with (
             mock.patch.object(storage, "MAX_STATE_BYTES", limit),
             pytest.raises(
@@ -739,15 +794,15 @@ def test_host_uncertain_write_retains_intent_on_size_error(
         "start",
         None,
         datetime.datetime.now(datetime.UTC),
-        state.Event.START,
+        models.Event.START,
         "Started",
     )
     progress = dataclasses.replace(
         start,
         event_id="progress",
         predecessor=start.event_id,
-        event=state.Event.PROGRESS,
-        progress=state.Progress.RUNNING,
+        event=models.Event.PROGRESS,
+        progress=models.Progress.RUNNING,
         summary="x" * 1024,
     )
     with monitor_support.server(store):
@@ -766,7 +821,7 @@ def test_host_uncertain_write_retains_intent_on_size_error(
                 side_effect=OSError("Record exceeds the size limit"),
             ),
             pytest.raises(
-                state.InvalidRecordError, match="size limit"
+                models.InvalidRecordError, match="size limit"
             ) as error,
         ):
             host.report_event(
@@ -779,11 +834,11 @@ def test_host_uncertain_write_retains_intent_on_size_error(
         assert (
             store.read_current_report("run1", _ATTEMPT1) == saved.saved.report
         )
-        limit = (store.root / "run1" / state.STATE_NAME).stat().st_size + 128
+        limit = (store.root / "run1" / models.STATE_NAME).stat().st_size + 128
         with (
             mock.patch.object(storage, "MAX_STATE_BYTES", limit),
             pytest.raises(
-                state.InvalidRecordError, match="size limit"
+                models.InvalidRecordError, match="size limit"
             ) as error,
         ):
             host.reconcile(store, pending, save_record=records.append)
@@ -810,7 +865,7 @@ def test_uncertain_directory_sync_replay(tmp_path: pathlib.Path) -> None:
         writer.publish(store, manifest)
         with (
             mock.patch.object(os, "fsync", fail_directory),
-            pytest.raises(state.InvalidRecordError, match="Uncertain"),
+            pytest.raises(models.InvalidRecordError, match="Uncertain"),
         ):
             writer.publish(store, report)
         assert (
@@ -818,7 +873,7 @@ def test_uncertain_directory_sync_replay(tmp_path: pathlib.Path) -> None:
             == report
         )
         with mock.patch.object(os, "fsync", wraps=os.fsync) as sync:
-            assert state.parse_report(writer.publish(store, report)) == report
+            assert records.parse_report(writer.publish(store, report)) == report
             assert sync.call_count >= 1
 
 
@@ -844,7 +899,7 @@ def test_blocked_handoff_and_proxy_resume(tmp_path: pathlib.Path) -> None:
         datetime.datetime.now(datetime.UTC),
         "Blocked on a decision. " + details,
         host.HandoffFacts(
-            state.Handoff.BLOCKED,
+            models.Handoff.BLOCKED,
             "Missing input",
             blockers=("Need a decision",),
             details=details,
@@ -862,22 +917,22 @@ def test_blocked_handoff_and_proxy_resume(tmp_path: pathlib.Path) -> None:
         verified = host.verify_saved_handoff(
             store, record, inspect_evidence=lambda report: bool(report.blockers)
         )
-        assert verified.handoff == state.Handoff.BLOCKED
+        assert verified.handoff == models.Handoff.BLOCKED
         assert details in verified.details
         resume = host.Observation(
             "session",
             "resume",
             "blocked",
             datetime.datetime.now(datetime.UTC),
-            state.Event.RESUME,
+            models.Event.RESUME,
             "Input arrived",
         )
         confirmed = host.report_event(
             store, record, resume, save_record=recorded.append
         )
         assert confirmed.saved is not None
-        assert confirmed.saved.report.progress == state.Progress.RUNNING
-        with pytest.raises(state.InvalidRecordError):
+        assert confirmed.saved.report.progress == models.Progress.RUNNING
+        with pytest.raises(models.InvalidRecordError):
             host.verify_saved_handoff(
                 store, confirmed, inspect_evidence=lambda _: True
             )
@@ -900,14 +955,14 @@ def test_blocked_progress_preserves_status_until_resume(
         "start",
         None,
         datetime.datetime.now(datetime.UTC),
-        state.Event.START,
+        models.Event.START,
         "Started",
     )
     blocked = dataclasses.replace(
         start,
         event_id="block",
         predecessor="start",
-        event=state.Event.BLOCK,
+        event=models.Event.BLOCK,
         blockers=("Missing input",),
         summary="Waiting for input",
     )
@@ -915,8 +970,8 @@ def test_blocked_progress_preserves_status_until_resume(
         blocked,
         event_id="progress",
         predecessor="block",
-        event=state.Event.PROGRESS,
-        progress=state.Progress.BLOCKED,
+        event=models.Event.PROGRESS,
+        progress=models.Progress.BLOCKED,
         summary="Checked again; still waiting",
     )
     with monitor_support.server(store):
@@ -930,21 +985,28 @@ def test_blocked_progress_preserves_status_until_resume(
         before = record.saved.report
         saved_count = len(saves)
         for change in (
-            {"progress": state.Progress.RUNNING},
+            {"progress": models.Progress.RUNNING},
             {"blockers": ()},
         ):
-            with pytest.raises(state.InvalidRecordError, match="must preserve"):
+            with pytest.raises(
+                models.InvalidRecordError, match="must preserve"
+            ):
                 host.report_event(
                     store,
                     record,
                     dataclasses.replace(progress, **change),
                     save_record=saves.append,
                 )
-            with pytest.raises(state.InvalidRecordError, match="must preserve"):
+            with pytest.raises(
+                models.InvalidRecordError, match="must preserve"
+            ):
                 writer.publish(
                     store,
                     dataclasses.replace(
-                        before, sequence=3, event=state.Event.PROGRESS, **change
+                        before,
+                        sequence=3,
+                        event=models.Event.PROGRESS,
+                        **change,
                     ),
                 )
             assert len(saves) == saved_count
@@ -955,7 +1017,7 @@ def test_blocked_progress_preserves_status_until_resume(
         assert record.saved is not None
         saved = record.saved.report
         assert saved.sequence == 3
-        assert saved.progress is state.Progress.BLOCKED
+        assert saved.progress is models.Progress.BLOCKED
         assert saved.blockers == blocked.blockers
         assert (
             host.report_event(store, record, progress, save_record=saves.append)
@@ -967,8 +1029,8 @@ def test_blocked_progress_preserves_status_until_resume(
             progress,
             event_id="resume",
             predecessor="progress",
-            event=state.Event.RESUME,
-            progress=state.Progress.RUNNING,
+            event=models.Event.RESUME,
+            progress=models.Progress.RUNNING,
             blockers=(),
             summary="Input arrived",
         )
@@ -976,7 +1038,7 @@ def test_blocked_progress_preserves_status_until_resume(
             store, record, resume, save_record=saves.append
         )
         assert resumed.saved is not None
-        assert resumed.saved.report.progress is state.Progress.RUNNING
+        assert resumed.saved.report.progress is models.Progress.RUNNING
         assert resumed.saved.report.sequence == 4
         assert resumed.saved.report.blockers == ()
         assert (
@@ -991,7 +1053,7 @@ def test_blocked_progress_preserves_status_until_resume(
         (
             "Completed. Checked the output in log 測試.",
             host.HandoffFacts(
-                state.Handoff.COMPLETED, "Checked", evidence=("log 測試",)
+                models.Handoff.COMPLETED, "Checked", evidence=("log 測試",)
             ),
             False,
             (),
@@ -999,7 +1061,7 @@ def test_blocked_progress_preserves_status_until_resume(
         (
             "Blocked while waiting for input.",
             host.HandoffFacts(
-                state.Handoff.BLOCKED, "Waiting", blockers=("Input",)
+                models.Handoff.BLOCKED, "Waiting", blockers=("Input",)
             ),
             False,
             (),
@@ -1007,7 +1069,7 @@ def test_blocked_progress_preserves_status_until_resume(
         (
             "Please choose a path.\n- Option A\n- Option B",
             host.HandoffFacts(
-                state.Handoff.NEEDS_DECISION,
+                models.Handoff.NEEDS_DECISION,
                 "Choose a path",
                 details="- Option A\n- Option B",
             ),
@@ -1020,7 +1082,7 @@ def test_blocked_progress_preserves_status_until_resume(
                 "Approved."
             ),
             host.HandoffFacts(
-                state.Handoff.COMPLETED,
+                models.Handoff.COMPLETED,
                 "Reviewed",
                 details="Review Markdown",
                 verdict=host.Verdict.APPROVED,
@@ -1115,7 +1177,7 @@ def test_raw_handoff_direct_proxy_restart(
             )
         pending = host.parse_record(json.loads(work.read_text()))
         assert pending.pending == first.saved
-        with pytest.raises(state.InvalidRecordError, match="confirmed"):
+        with pytest.raises(models.InvalidRecordError, match="confirmed"):
             host.verify_saved_handoff(
                 proxy, pending, inspect_evidence=lambda _: True
             )
@@ -1143,7 +1205,7 @@ def test_raw_handoff_direct_proxy_restart(
             first.saved,
             facts=dataclasses.replace(facts, summary="Different facts"),
         )
-        with pytest.raises(state.InvalidRecordError, match="facts mismatch"):
+        with pytest.raises(models.InvalidRecordError, match="facts mismatch"):
             host.parse_record(
                 host.record_data(dataclasses.replace(first, saved=tampered))
             )
@@ -1158,7 +1220,7 @@ def test_handoff_report_bound(tmp_path: pathlib.Path, char: str) -> None:
     raw = "Completed. See the evidence reference."
     reference = char * 5000
     facts = host.HandoffFacts(
-        state.Handoff.COMPLETED, "Completed", evidence=(reference,)
+        models.Handoff.COMPLETED, "Completed", evidence=(reference,)
     )
     observation = host.HandoffObservation(
         "session",
@@ -1174,7 +1236,7 @@ def test_handoff_report_bound(tmp_path: pathlib.Path, char: str) -> None:
     with monitor_support.server(store):
         writer.publish(store, _MANIFEST)
         oversized = dataclasses.replace(facts, evidence=(reference * 3,))
-        with pytest.raises(state.InvalidRecordError, match="size limit"):
+        with pytest.raises(models.InvalidRecordError, match="size limit"):
             host.report_event(
                 store,
                 record,
@@ -1208,33 +1270,33 @@ def test_handoff_report_bound(tmp_path: pathlib.Path, char: str) -> None:
         (
             " ",
             host.HandoffFacts(
-                state.Handoff.COMPLETED, "Checked", evidence=("log",)
+                models.Handoff.COMPLETED, "Checked", evidence=("log",)
             ),
             False,
             (),
         ),
         (
             "Checked",
-            host.HandoffFacts(state.Handoff.COMPLETED, "Checked"),
+            host.HandoffFacts(models.Handoff.COMPLETED, "Checked"),
             False,
             (),
         ),
         (
             "Waiting",
-            host.HandoffFacts(state.Handoff.BLOCKED, "Waiting"),
+            host.HandoffFacts(models.Handoff.BLOCKED, "Waiting"),
             False,
             (),
         ),
         (
             "Please decide",
-            host.HandoffFacts(state.Handoff.NEEDS_DECISION, "   "),
+            host.HandoffFacts(models.Handoff.NEEDS_DECISION, "   "),
             False,
             (),
         ),
         (
             "Checked",
             host.HandoffFacts(
-                state.Handoff.COMPLETED, "Checked", evidence=("log\x1b",)
+                models.Handoff.COMPLETED, "Checked", evidence=("log\x1b",)
             ),
             False,
             (),
@@ -1242,7 +1304,7 @@ def test_handoff_report_bound(tmp_path: pathlib.Path, char: str) -> None:
         (
             "Checked",
             host.HandoffFacts(
-                state.Handoff.COMPLETED, "Checked", evidence=("log",)
+                models.Handoff.COMPLETED, "Checked", evidence=("log",)
             ),
             True,
             ("AC-1",),
@@ -1250,7 +1312,7 @@ def test_handoff_report_bound(tmp_path: pathlib.Path, char: str) -> None:
         (
             "Checked",
             host.HandoffFacts(
-                state.Handoff.COMPLETED,
+                models.Handoff.COMPLETED,
                 "Reviewed",
                 verdict=host.Verdict.APPROVED,
                 criterion_evidence=(
@@ -1265,7 +1327,7 @@ def test_handoff_report_bound(tmp_path: pathlib.Path, char: str) -> None:
         (
             "Checked",
             host.HandoffFacts(
-                state.Handoff.COMPLETED,
+                models.Handoff.COMPLETED,
                 "Reviewed",
                 verdict=host.Verdict.APPROVED,
                 criterion_evidence=(
@@ -1311,7 +1373,7 @@ def test_invalid_handoff_facts_never_persisted(
         facts,
     )
     saves: list[host.AttemptRecord] = []
-    with pytest.raises(state.InvalidRecordError):
+    with pytest.raises(models.InvalidRecordError):
         host.report_event(store, record, observation, save_record=saves.append)
     assert saves == []
     assert store.read_current_report("run1", _ATTEMPT1) is None
@@ -1328,13 +1390,13 @@ def test_restored_loose_handoff_cannot_be_accepted() -> None:
         host.AttemptRecord(binding, pending=prepared),
     ):
         with pytest.raises(
-            state.InvalidRecordError, match="Unvalidated saved handoff"
+            models.InvalidRecordError, match="Unvalidated saved handoff"
         ):
             host.parse_record(host.record_data(record))
 
 
 def _verify_cli(
-    root: pathlib.Path, handoff: state.Report
+    root: pathlib.Path, handoff: models.Report
 ) -> subprocess.CompletedProcess[str]:
     return _cli(
         root,
@@ -1358,40 +1420,42 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
     """A proxy publishes and confirms full reports with the viewer closed."""
     root = tmp_path / "root"
     input_file = tmp_path / "report-input.json"
-    other_task = state.Assignment(
+    other_task = models.Assignment(
         "task2", "Task two", str(uuid.uuid4()), 1, "other"
     )
-    other_parent = state.Parent("parent2", "Parent two", (other_task,))
+    other_parent = models.Parent("parent2", "Parent two", (other_task,))
     manifest = dataclasses.replace(_MANIFEST, parents=(_PARENT, other_parent))
     with monitor_support.server(storage.StateStore(root)):
-        input_file.write_text(json.dumps(state.manifest_data(manifest)))
+        input_file.write_text(json.dumps(records.manifest_data(manifest)))
         saved = _cli(root, "manifest", str(input_file))
         assert saved.returncode == 0, saved.stderr
-        assert state.parse_manifest(json.loads(saved.stdout)) == manifest
+        assert records.parse_manifest(json.loads(saved.stdout)) == manifest
         assert storage.StateStore(root).read_manifest("run1") == manifest
         reports = (
             _START,
-            dataclasses.replace(_START, sequence=2, event=state.Event.PROGRESS),
+            dataclasses.replace(
+                _START, sequence=2, event=models.Event.PROGRESS
+            ),
             dataclasses.replace(
                 _START,
                 sequence=3,
-                event=state.Event.BLOCK,
-                progress=state.Progress.BLOCKED,
+                event=models.Event.BLOCK,
+                progress=models.Progress.BLOCKED,
             ),
-            dataclasses.replace(_START, sequence=4, event=state.Event.RESUME),
+            dataclasses.replace(_START, sequence=4, event=models.Event.RESUME),
             dataclasses.replace(
                 _START,
                 sequence=5,
-                event=state.Event.EARLY_EXIT,
-                progress=state.Progress.BLOCKED,
+                event=models.Event.EARLY_EXIT,
+                progress=models.Progress.BLOCKED,
                 blockers=("worker exited",),
             ),
             dataclasses.replace(
                 _START,
                 sequence=6,
-                event=state.Event.HANDOFF,
-                progress=state.Progress.BLOCKED,
-                handoff=state.Handoff.NEEDS_DECISION,
+                event=models.Event.HANDOFF,
+                progress=models.Progress.BLOCKED,
+                handoff=models.Handoff.NEEDS_DECISION,
                 summary="Decision needed",
                 evidence=("host proxy log",),
             ),
@@ -1399,39 +1463,39 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
         previous = None
         for report in reports:
             wrong = dataclasses.replace(report, parent_id="parent2")
-            input_file.write_text(json.dumps(state.report_data(wrong)))
+            input_file.write_text(json.dumps(records.report_data(wrong)))
             rejected = _cli(root, "publish", str(input_file))
             assert rejected.returncode == 1
             assert not rejected.stdout
             assert "current assignment" in rejected.stderr
             restarted = storage.StateStore(root)
             assert restarted.read_current_report("run1", _ATTEMPT1) == previous
-            input_file.write_text(json.dumps(state.report_data(report)))
+            input_file.write_text(json.dumps(records.report_data(report)))
             saved = _cli(root, "publish", str(input_file))
             assert saved.returncode == 0, saved.stderr
-            confirmed = state.parse_report(json.loads(saved.stdout))
+            confirmed = records.parse_report(json.loads(saved.stdout))
             # A worker acknowledges a proxy confirmation only when the full
             # normalized report matches the one it requested.
             assert confirmed == report
-            wrong_confirmation = state.report_data(confirmed)
+            wrong_confirmation = records.report_data(confirmed)
             wrong_confirmation["parent_id"] = wrong.parent_id
-            received = state.parse_report(
+            received = records.parse_report(
                 json.loads(json.dumps(wrong_confirmation))
             )
             assert received == wrong
             assert received != report
-            assert not state.match_report(
+            assert not transitions.match_report(
                 manifest, _PARENT, _ASSIGNMENT, received
             )
             assert restarted.read_current_report("run1", _ATTEMPT1) == confirmed
             previous = report
         replay = _cli(root, "publish", str(input_file))
         assert replay.returncode == 0
-        assert state.parse_report(json.loads(replay.stdout)) == reports[-1]
+        assert records.parse_report(json.loads(replay.stdout)) == reports[-1]
         conflict = dataclasses.replace(
             reports[-1], summary="Conflicting replay"
         )
-        input_file.write_text(json.dumps(state.report_data(conflict)))
+        input_file.write_text(json.dumps(records.report_data(conflict)))
         rejected = _cli(root, "publish", str(input_file))
         assert rejected.returncode == 1
         assert not rejected.stdout
@@ -1443,10 +1507,10 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
         assert _verify_cli(root, reports[-2]).returncode == 1
         verified = _verify_cli(root, handoff)
         assert verified.returncode == 0, verified.stderr
-        assert state.parse_report(json.loads(verified.stdout)) == handoff
+        assert records.parse_report(json.loads(verified.stdout)) == handoff
         assert "Acceptance remains pending" in verified.stderr
         newer = dataclasses.replace(handoff, sequence=handoff.sequence + 1)
-        input_file.write_text(json.dumps(state.report_data(newer)))
+        input_file.write_text(json.dumps(records.report_data(newer)))
         assert _cli(root, "publish", str(input_file)).returncode == 0
         # The earlier handoff cannot authorize acceptance.
         assert _verify_cli(root, handoff).returncode == 1
@@ -1462,7 +1526,7 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
                 other_parent,
             ),
         )
-        input_file.write_text(json.dumps(state.manifest_data(retry)))
+        input_file.write_text(json.dumps(records.manifest_data(retry)))
         assert _cli(root, "manifest", str(input_file)).returncode == 0
         assert _verify_cli(root, newer).returncode == 1
 
@@ -1472,9 +1536,9 @@ def test_handoff_verify_does_not_write(tmp_path: pathlib.Path) -> None:
     store = storage.StateStore(tmp_path / "root")
     handoff = dataclasses.replace(
         _START,
-        event=state.Event.HANDOFF,
-        progress=state.Progress.DONE,
-        handoff=state.Handoff.COMPLETED,
+        event=models.Event.HANDOFF,
+        progress=models.Progress.DONE,
+        handoff=models.Handoff.COMPLETED,
         summary="Checks completed",
         evidence=("revision checks",),
     )
@@ -1518,34 +1582,32 @@ def test_report_lost_confirmation_requires_inspection(
         owner.write_manifest(_MANIFEST)
     handoff = dataclasses.replace(
         _START,
-        event=state.Event.HANDOFF,
-        progress=state.Progress.DONE,
-        handoff=state.Handoff.COMPLETED,
+        event=models.Event.HANDOFF,
+        progress=models.Progress.DONE,
+        handoff=models.Handoff.COMPLETED,
         summary="Checks completed",
         evidence=("revision checks",),
     )
     source = tmp_path / "handoff.json"
-    source.write_text(json.dumps(state.report_data(handoff)))
+    source.write_text(json.dumps(records.report_data(handoff)))
     replace = os.replace
 
     def replace_then_fail(
         src: str, dst: str, *, src_dir_fd: int, dst_dir_fd: int
     ) -> None:
         replace(src, dst, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
-        if dst == state.STATE_NAME:
+        if dst == models.STATE_NAME:
             raise OSError("injected failure after replacement")
 
     with (
         monitor_support.server(store),
         mock.patch(
-            "workflow_monitor.storage.os.replace", side_effect=replace_then_fail
+            "workflow_kit.persistence.storage.os.replace",
+            side_effect=replace_then_fail,
         ),
     ):
         assert (
-            report_module.main(
-                ["--root", str(store.root), "publish", str(source)]
-            )
-            == 1
+            cli.main(["--root", str(store.root), "publish", str(source)]) == 1
         )
     captured = capsys.readouterr()
     assert not captured.out
@@ -1555,7 +1617,7 @@ def test_report_lost_confirmation_requires_inspection(
     with monitor_support.server(restarted):
         retry = _cli(store.root, "publish", str(source))
         assert retry.returncode == 0, retry.stderr
-        assert state.parse_report(json.loads(retry.stdout)) == handoff
+        assert records.parse_report(json.loads(retry.stdout)) == handoff
     assert _verify_cli(store.root, handoff).returncode == 0
     assert (
         _verify_cli(
@@ -1573,16 +1635,16 @@ def test_handoff_without_freshness_is_unverified_after_restart(
     store = storage.StateStore(tmp_path / "root")
     handoff = dataclasses.replace(
         _START,
-        progress=state.Progress.DONE,
-        event=state.Event.HANDOFF,
-        handoff=state.Handoff.COMPLETED,
+        progress=models.Progress.DONE,
+        event=models.Event.HANDOFF,
+        handoff=models.Handoff.COMPLETED,
         summary="Checks completed",
         evidence=("revision checks",),
     )
     with store.writer() as owner:
         owner.write_manifest(_MANIFEST)
         owner.write_report(handoff)
-    path = store.root / handoff.run_id / state.STATE_NAME
+    path = store.root / handoff.run_id / models.STATE_NAME
     if damage == "missing":
         path.unlink()
     else:
@@ -1594,17 +1656,17 @@ def test_handoff_without_freshness_is_unverified_after_restart(
     assert not result.stdout
 
 
-@pytest.mark.parametrize("handoff", list(state.Handoff))
+@pytest.mark.parametrize("handoff", list(models.Handoff))
 def test_handoff_separate_from_acceptance(
-    tmp_path: pathlib.Path, handoff: state.Handoff
+    tmp_path: pathlib.Path, handoff: models.Handoff
 ) -> None:
     """Verification matches handoff identity without granting gate authority."""
     store = storage.StateStore(tmp_path / "root")
     report = dataclasses.replace(
         _START,
-        event=state.Event.HANDOFF,
+        event=models.Event.HANDOFF,
         handoff=handoff,
-        progress=state.Progress.DONE,
+        progress=models.Progress.DONE,
         summary="Outcome reported",
         evidence=("check results",),
         blockers=("missing input",),
@@ -1618,13 +1680,13 @@ def test_handoff_separate_from_acceptance(
     assert _verify_cli(store.root, report).returncode == 1
     result = _verify_cli(store.root, newer)
     assert result.returncode == 0, result.stderr
-    assert state.parse_report(json.loads(result.stdout)) == newer
+    assert records.parse_report(json.loads(result.stdout)) == newer
     assert "Acceptance remains pending" in result.stderr
     assert store.read_report("run1", _ATTEMPT1) == newer
-    data = state.report_data(newer)
+    data = records.report_data(newer)
     data["acceptance"] = "approved"
-    with pytest.raises(state.InvalidRecordError, match="fields"):
-        state.parse_report(data)
+    with pytest.raises(models.InvalidRecordError, match="fields"):
+        records.parse_report(data)
 
 
 def test_manifest_intent_survives_failed_root_sync_after_restart(
@@ -1683,7 +1745,7 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
         with (
             mock.patch.object(os, "fsync", fail_root),
             pytest.raises(
-                state.InvalidRecordError, match="root sync interrupted"
+                models.InvalidRecordError, match="root sync interrupted"
             ),
         ):
             host.publish_manifest(
@@ -1696,7 +1758,7 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
             )
         restored = host.parse_manifest_record(json.loads(work.read_text()))
         assert restored == pending
-        with pytest.raises(state.InvalidRecordError, match="pending manifest"):
+        with pytest.raises(models.InvalidRecordError, match="pending manifest"):
             host.publish_manifest(
                 store,
                 restored,
@@ -1715,7 +1777,7 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
             save_manifest=save,
         )
         assert confirmed.pending is None
-        with pytest.raises(state.InvalidRecordError, match="every current"):
+        with pytest.raises(models.InvalidRecordError, match="every current"):
             host.publish_manifest(
                 store,
                 confirmed,
@@ -1751,7 +1813,7 @@ def test_manifest_transition_reconciles_pending_attempt_first(
         "start",
         None,
         datetime.datetime.now(datetime.UTC),
-        state.Event.START,
+        models.Event.START,
         "Started",
     )
     retry = dataclasses.replace(
@@ -1795,7 +1857,7 @@ def test_manifest_transition_reconciles_pending_attempt_first(
     assert pending.pending is not None
     with monitor_support.server(store):
         with pytest.raises(
-            state.InvalidRecordError, match="Missing bound attempt"
+            models.InvalidRecordError, match="Missing bound attempt"
         ):
             host.publish_manifest(
                 store,

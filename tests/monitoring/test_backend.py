@@ -11,24 +11,24 @@ import uuid
 import pytest
 import watchfiles
 
-from workflow_monitor import monitor as monitor_module
-from workflow_monitor import state
-from workflow_monitor import storage
+from workflow_kit.monitoring import backend
+from workflow_kit.persistence import storage
+from workflow_kit.state import models
 
 _FIRST = str(uuid.uuid4())
 _SECOND = str(uuid.uuid4())
 
 
-def _manifest(run_id: str = "one") -> state.Manifest:
+def _manifest(run_id: str = "one") -> models.Manifest:
     tasks = (
-        state.Assignment(
+        models.Assignment(
             "first",
             "first",
             _FIRST if run_id == "one" else str(uuid.uuid4()),
             1,
             "Alice",
         ),
-        state.Assignment(
+        models.Assignment(
             "second",
             "second",
             _SECOND if run_id == "one" else str(uuid.uuid4()),
@@ -36,21 +36,21 @@ def _manifest(run_id: str = "one") -> state.Manifest:
             "Bob",
         ),
     )
-    return state.Manifest(
-        run_id, 1, (state.Parent("deliverable", "Deliverable", tasks),)
+    return models.Manifest(
+        run_id, 1, (models.Parent("deliverable", "Deliverable", tasks),)
     )
 
 
-def _report(*, task_id: str = "first", sequence: int = 1) -> state.Report:
-    return state.Report(
+def _report(*, task_id: str = "first", sequence: int = 1) -> models.Report:
+    return models.Report(
         run_id="one",
         parent_id="deliverable",
         task_id=task_id,
         assignment_id=_FIRST if task_id == "first" else _SECOND,
         revision=1,
         sequence=sequence,
-        progress=state.Progress.RUNNING,
-        event=state.Event.START,
+        progress=models.Progress.RUNNING,
+        event=models.Event.START,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
     )
 
@@ -61,18 +61,18 @@ def test_multiple_runs_and_restart(tmp_path: pathlib.Path) -> None:
     with store.writer() as writer:
         writer.write_manifest(_manifest())
         writer.write_manifest(_manifest("two"))
-        reader = monitor_module.Monitor(tmp_path)
+        reader = backend.Monitor(tmp_path)
         initial = reader.scan().snapshot
         assert [run.counts for run in initial.runs] == [
-            monitor_module.Counts(planned=2)
+            backend.Counts(planned=2)
         ] * 2
         report = _report()
         writer.write_report(report)
-        path = tmp_path / "one" / state.STATE_NAME
+        path = tmp_path / "one" / models.STATE_NAME
         delta = reader.apply_changes([path, path])
         assert delta.changed_runs == ("one",)
         assert delta.changed_tasks == (("one", "first"),)
-        assert delta.snapshot.runs[0].counts == monitor_module.Counts(
+        assert delta.snapshot.runs[0].counts == backend.Counts(
             planned=1, running=1
         )
         assert delta.snapshot.runs[1] is initial.runs[1]
@@ -81,27 +81,27 @@ def test_multiple_runs_and_restart(tmp_path: pathlib.Path) -> None:
             dataclasses.replace(
                 report,
                 sequence=2,
-                progress=state.Progress.BLOCKED,
-                event=state.Event.BLOCK,
+                progress=models.Progress.BLOCKED,
+                event=models.Event.BLOCK,
                 blockers=("Waiting for decision",),
             )
         )
         assert reader.apply_changes([path]).snapshot.runs[
             0
-        ].counts == monitor_module.Counts(planned=1, blocked=1)
+        ].counts == backend.Counts(planned=1, blocked=1)
         writer.write_report(
             dataclasses.replace(
                 report,
                 sequence=3,
-                progress=state.Progress.DONE,
-                event=state.Event.HANDOFF,
-                handoff=state.Handoff.NEEDS_DECISION,
+                progress=models.Progress.DONE,
+                event=models.Event.HANDOFF,
+                handoff=models.Handoff.NEEDS_DECISION,
                 summary="Review requested",
             )
         )
         final = reader.apply_changes([path]).snapshot
-        assert final.runs[0].counts == monitor_module.Counts(planned=1, done=1)
-        assert monitor_module.Monitor(tmp_path).scan().snapshot == final
+        assert final.runs[0].counts == backend.Counts(planned=1, done=1)
+        assert backend.Monitor(tmp_path).scan().snapshot == final
 
 
 def test_incremental_and_monotonic_reader(
@@ -112,20 +112,20 @@ def test_incremental_and_monotonic_reader(
     state_writer.write_manifest(manifest)
     start = _report()
     state_writer.write_report(start)
-    path = tmp_path / "one" / state.STATE_NAME
+    path = tmp_path / "one" / models.STATE_NAME
     old = path.read_bytes()
     finished = dataclasses.replace(
         start,
         sequence=2,
-        progress=state.Progress.DONE,
-        event=state.Event.HANDOFF,
-        handoff=state.Handoff.COMPLETED,
+        progress=models.Progress.DONE,
+        event=models.Event.HANDOFF,
+        handoff=models.Handoff.COMPLETED,
         summary="Done",
         evidence=("checks",),
     )
     state_writer.write_report(finished)
     latest = path.read_bytes()
-    reader = monitor_module.Monitor(tmp_path)
+    reader = backend.Monitor(tmp_path)
     current = reader.scan().snapshot
     tmp_path.chmod(0o755)
     try:
@@ -135,7 +135,7 @@ def test_incremental_and_monotonic_reader(
     path.write_bytes(old)
     assert reader.apply_changes([path]).snapshot.runs[
         0
-    ].counts == monitor_module.Counts(planned=2)
+    ].counts == backend.Counts(planned=2)
     path.write_bytes(latest)
     assert reader.apply_changes([path]).snapshot == current
     retry = dataclasses.replace(
@@ -158,7 +158,7 @@ def test_incremental_and_monotonic_reader(
     )
     assert reader.apply_changes([path]).snapshot.runs[
         0
-    ].counts == monitor_module.Counts(planned=2)
+    ].counts == backend.Counts(planned=2)
     state_writer.write_report(
         dataclasses.replace(
             start, assignment_id=retry.assignment_id, revision=2
@@ -166,7 +166,7 @@ def test_incremental_and_monotonic_reader(
     )
     assert reader.apply_changes([path]).snapshot.runs[
         0
-    ].counts == monitor_module.Counts(planned=1, running=1)
+    ].counts == backend.Counts(planned=1, running=1)
 
 
 @pytest.mark.parametrize("damage", ["corrupt", "missing"])
@@ -177,9 +177,9 @@ def test_invalid_or_missing_run_is_isolated(
     state_writer.write_manifest(_manifest())
     state_writer.write_manifest(_manifest("two"))
     state_writer.write_report(_report())
-    reader = monitor_module.Monitor(tmp_path)
+    reader = backend.Monitor(tmp_path)
     current = reader.scan().snapshot
-    path = tmp_path / "one" / state.STATE_NAME
+    path = tmp_path / "one" / models.STATE_NAME
     saved = path.read_bytes()
     if damage == "missing":
         path.unlink()
@@ -188,7 +188,7 @@ def test_invalid_or_missing_run_is_isolated(
     delta = reader.apply_changes([path])
     assert delta.removed_runs == ("one",)
     assert delta.snapshot.runs == (current.runs[1],)
-    assert monitor_module.Monitor(tmp_path).scan().snapshot == delta.snapshot
+    assert backend.Monitor(tmp_path).scan().snapshot == delta.snapshot
     path.write_bytes(saved)
     path.chmod(0o600)
     assert reader.scan().snapshot == current
@@ -200,16 +200,16 @@ def test_dropped_notifications_and_explicit_rescan(
 ) -> None:
     """Metadata and force reconciliation discover unannounced replacements."""
     state_writer.write_manifest(_manifest())
-    reader = monitor_module.Monitor(tmp_path)
+    reader = backend.Monitor(tmp_path)
     reader.scan()
     state_writer.write_report(_report())
-    assert reader.scan().snapshot.runs[0].counts == monitor_module.Counts(
+    assert reader.scan().snapshot.runs[0].counts == backend.Counts(
         planned=1, running=1
     )
     state_writer.write_report(_report(task_id="second"))
-    assert reader.scan(force=True).snapshot.runs[
-        0
-    ].counts == monitor_module.Counts(running=2)
+    assert reader.scan(force=True).snapshot.runs[0].counts == backend.Counts(
+        running=2
+    )
     assert not reader.scan().changed
 
 
@@ -226,30 +226,30 @@ def test_reconciliation_tracks_run_directory_privacy(
         dataclasses.replace(
             report,
             sequence=2,
-            progress=state.Progress.DONE,
-            event=state.Event.HANDOFF,
-            handoff=state.Handoff.COMPLETED,
+            progress=models.Progress.DONE,
+            event=models.Event.HANDOFF,
+            handoff=models.Handoff.COMPLETED,
             summary="Done",
             evidence=("checks",),
         )
     )
-    reader = monitor_module.Monitor(tmp_path)
+    reader = backend.Monitor(tmp_path)
     initial = reader.scan().snapshot
-    assert initial.runs[0].counts == monitor_module.Counts(planned=1, done=1)
+    assert initial.runs[0].counts == backend.Counts(planned=1, done=1)
 
     directory = tmp_path / "one"
     directory.chmod(0o755)
     removed = reader.scan()
     assert removed.removed_runs == ("one",)
     assert removed.snapshot.runs == (initial.runs[1],)
-    assert monitor_module.Monitor(tmp_path).scan().snapshot == removed.snapshot
+    assert backend.Monitor(tmp_path).scan().snapshot == removed.snapshot
     assert not reader.scan().changed
 
     directory.chmod(0o700)
     recovered = reader.scan()
     assert recovered.changed_runs == ("one",)
     assert recovered.snapshot == initial
-    assert monitor_module.Monitor(tmp_path).scan().snapshot == initial
+    assert backend.Monitor(tmp_path).scan().snapshot == initial
     assert not reader.scan().changed
 
 
@@ -264,8 +264,8 @@ def test_reconciliation_retries_failed_read(
     state_writer.write_manifest(_manifest())
     state_writer.write_manifest(_manifest("two"))
     state_writer.write_report(_report())
-    expected = monitor_module.Monitor(tmp_path).scan().snapshot
-    reader = monitor_module.Monitor(tmp_path)
+    expected = backend.Monitor(tmp_path).scan().snapshot
+    reader = backend.Monitor(tmp_path)
     if previously_seen:
         assert reader.scan().snapshot == expected
 
@@ -275,7 +275,7 @@ def test_reconciliation_retries_failed_read(
 
     def read_run(
         store: storage.StateStore, run_id: str
-    ) -> storage.RunState | None:
+    ) -> models.RunState | None:
         nonlocal fail_next
         reads.append(run_id)
         if run_id == "one" and fail_next:
@@ -290,7 +290,7 @@ def test_reconciliation_retries_failed_read(
         return original_read(store, run_id)
 
     monkeypatch.setattr(storage.StateStore, "read_run", read_run)
-    path = tmp_path / "one" / state.STATE_NAME
+    path = tmp_path / "one" / models.STATE_NAME
     failed = reader.apply_changes([path]) if previously_seen else reader.scan()
     assert failed.snapshot.runs == (expected.runs[1],)
     if previously_seen:
@@ -316,25 +316,23 @@ def test_live_watch_observes_atomic_replacement(
     state_writer.write_manifest(_manifest())
     stop = threading.Event()
     reconcile = threading.Event()
-    monitor = monitor_module.Monitor(tmp_path)
+    monitor = backend.Monitor(tmp_path)
     updates = monitor.updates(stop=stop, reconcile=reconcile)
     try:
         initial = next(updates)
-        assert initial.snapshot.runs[0].counts == monitor_module.Counts(
-            planned=2
-        )
+        assert initial.snapshot.runs[0].counts == backend.Counts(planned=2)
         state_writer.write_report(_report())
         # Explicit request covers the race before native watching starts.
         reconcile.set()
-        assert next(updates).snapshot.runs[0].counts == monitor_module.Counts(
+        assert next(updates).snapshot.runs[0].counts == backend.Counts(
             planned=1, running=1
         )
         state_writer.write_report(_report(task_id="second"))
         start = time.monotonic()
-        assert next(updates).snapshot.runs[0].counts == monitor_module.Counts(
+        assert next(updates).snapshot.runs[0].counts == backend.Counts(
             running=2
         )
-        assert time.monotonic() - start < monitor_module.RECONCILE_SECONDS
+        assert time.monotonic() - start < backend.RECONCILE_SECONDS
     finally:
         stop.set()
         updates.close()
@@ -354,12 +352,12 @@ def test_watch_failure_and_polling_recovery(
         raise OSError("event queue overflow")
 
     monkeypatch.setattr(watchfiles, "watch", overflow)
-    updates = monitor_module.Monitor(tmp_path).updates(stop=stop)
+    updates = backend.Monitor(tmp_path).updates(stop=stop)
     try:
-        assert next(updates).snapshot.runs[0].counts == monitor_module.Counts(
+        assert next(updates).snapshot.runs[0].counts == backend.Counts(
             planned=2
         )
-        assert next(updates).snapshot.runs[0].counts == monitor_module.Counts(
+        assert next(updates).snapshot.runs[0].counts == backend.Counts(
             planned=1, running=1
         )
     finally:
@@ -382,14 +380,14 @@ def test_periodic_reconciliation_recovers_silent_event_loss(
         yield set()
 
     monkeypatch.setattr(watchfiles, "watch", dropped)
-    monkeypatch.setattr(monitor_module, "RECONCILE_SECONDS", 0.01)
-    updates = monitor_module.Monitor(tmp_path).updates(stop=stop)
+    monkeypatch.setattr(backend, "RECONCILE_SECONDS", 0.01)
+    updates = backend.Monitor(tmp_path).updates(stop=stop)
     try:
-        assert next(updates).snapshot.runs[0].counts == monitor_module.Counts(
+        assert next(updates).snapshot.runs[0].counts == backend.Counts(
             planned=2
         )
         assert not next(updates).changed
-        assert next(updates).snapshot.runs[0].counts == monitor_module.Counts(
+        assert next(updates).snapshot.runs[0].counts == backend.Counts(
             planned=1, running=1
         )
     finally:

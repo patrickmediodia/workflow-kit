@@ -15,8 +15,8 @@ from hypothesis import stateful
 from hypothesis import strategies
 import pytest
 
-from workflow_monitor import state
-from workflow_monitor import storage
+from workflow_kit.persistence import storage
+from workflow_kit.state import models
 
 
 class _Operation(enum.Enum):
@@ -38,12 +38,12 @@ class _Operation(enum.Enum):
 
 @dataclasses.dataclass
 class _Run:
-    manifest: state.Manifest
-    reports: dict[str, state.Report] = dataclasses.field(default_factory=dict)
-    retired: dict[str, state.Assignment] = dataclasses.field(
+    manifest: models.Manifest
+    reports: dict[str, models.Report] = dataclasses.field(default_factory=dict)
+    retired: dict[str, models.Assignment] = dataclasses.field(
         default_factory=dict
     )
-    old_manifests: list[state.Manifest] = dataclasses.field(
+    old_manifests: list[models.Manifest] = dataclasses.field(
         default_factory=list
     )
 
@@ -79,13 +79,13 @@ class _SerialOracle:
 
     def _create_run(self, index: int) -> _Run:
         tasks = tuple(
-            state.Assignment(
+            models.Assignment(
                 f"task{slot}", f"Task {slot}", self._fresh_id(), 1, "worker"
             )
             for slot in range(2)
         )
-        parent = state.Parent("parent", "Parent", tasks)
-        return _Run(state.Manifest(f"run{index}", 1, (parent,)))
+        parent = models.Parent("parent", "Parent", tasks)
+        return _Run(models.Manifest(f"run{index}", 1, (parent,)))
 
     def _manifest_request(
         self, run: _Run, index: int, slot: int, operation: _Operation
@@ -146,17 +146,17 @@ class _SerialOracle:
         task = run.manifest.parents[0].tasks[slot]
         previous = run.reports.get(task.assignment_id)
         sequence = 1 if previous is None else previous.sequence + 1
-        report = state.Report(
+        report = models.Report(
             run_id=run.manifest.run_id,
             parent_id="parent",
             task_id=task.task_id,
             assignment_id=task.assignment_id,
             revision=task.revision,
             sequence=sequence,
-            progress=state.Progress.RUNNING,
-            event=state.Event.START
+            progress=models.Progress.RUNNING,
+            event=models.Event.START
             if previous is None
-            else state.Event.PROGRESS,
+            else models.Event.PROGRESS,
             updated_at="2026-01-01T00:00:00+00:00",
             summary=f"Progress {sequence}",
         )
@@ -232,23 +232,23 @@ class _DurableHistory(stateful.RuleBasedStateMachine):
             if accepted:
                 assert result == request
             else:
-                assert isinstance(result, state.InvalidRecordError)
+                assert isinstance(result, models.InvalidRecordError)
 
     @stateful.rule(action=_ACTIONS)
     def serial(self, action: _Action) -> None:
         """The same reference model applies to single-request writes."""
         request, accepted = self.oracle.prepare(action)
-        if isinstance(request, state.Manifest):
+        if isinstance(request, models.Manifest):
             write = self.writer.write_manifest
             if accepted:
                 assert write(request) == request
             else:
-                with pytest.raises(state.InvalidRecordError):
+                with pytest.raises(models.InvalidRecordError):
                     write(request)
         elif accepted:
             assert self.writer.write_report(request) == request
         else:
-            with pytest.raises(state.InvalidRecordError):
+            with pytest.raises(models.InvalidRecordError):
                 self.writer.write_report(request)
 
     @stateful.rule()
@@ -269,7 +269,7 @@ class _DurableHistory(stateful.RuleBasedStateMachine):
             (index, slot, _Operation.ADVANCE)
         )
         assert accepted
-        assert isinstance(request, state.Report)
+        assert isinstance(request, models.Report)
         real_fsync = os.fsync
 
         def fsync(fd: int) -> None:
@@ -280,7 +280,8 @@ class _DurableHistory(stateful.RuleBasedStateMachine):
         if sync_failure:
             with (
                 mock.patch(
-                    "workflow_monitor.storage.os.fsync", side_effect=fsync
+                    "workflow_kit.persistence.storage.os.fsync",
+                    side_effect=fsync,
                 ),
                 pytest.raises(OSError, match="directory sync interrupted"),
             ):

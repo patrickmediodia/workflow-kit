@@ -1,40 +1,42 @@
 # Local workflow monitor
 
-This guide describes the host reporting protocol for the coordinated
-monitor cutover. Follow the
-[dispatch and handoff guidance](workflow/delegation.md#dispatch-and-handoff)
+This guide describes the optional host reporting tools and terminal viewer.
+Follow the [dispatch and handoff guidance](workflow/delegation.md#dispatch-and-handoff)
 for worker exchanges. The JSON below is the monitor's persisted state and
 reporting input.
 
-The monitor is an optional Linux terminal view and framework-independent
-reporting service. Reporting, coordination and the viewer have independent
+The workflow can operate using the host's existing work record alone. On
+Linux, hosts can adopt live reporting to publish and verify progress for each
+bound assignment. The terminal viewer is an optional read-only consumer of the
+saved records. Reporting, coordination and the viewer have independent
 lifecycles. The orchestrator owns the planned tasks, assignments and workflow
-gates. The host or its adapter publishes progress for each bound assignment.
+gates, including acceptance and human approvals.
 
 ## Setup and use
 
 Install uv and Python 3.14. When adopting the guidance in another project,
 keep the approved Workflow Kit checkout or verified extracted archive outside
 that project. Record the location of its `docs/monitor.md` and provide it to
-reporters. From that checkout or archive:
+reporters. From that checkout or archive, install the base package and start the
+writer.
 
 ```sh
 uv python install 3.14 \
-  && uv sync --locked --extra ui \
+  && uv sync --locked \
   && export WORKFLOW_MONITOR_ROOT="$HOME/.local/state/workflow-monitor" \
-  && uv run --locked --extra ui workflow-monitor
-```
-
-Start the writer in a separate terminal at the same root:
-
-```sh
-uv run --locked workflow-monitor-report serve
+  && uv run --locked workflow-monitor-report serve
 ```
 
 Wait for `{"ready": true}` before attempting publication. One writer can run
 per root. Stop it with Ctrl+C or SIGTERM after coordinating report delivery.
 The writer drains accepted requests before releasing ownership. The viewer
-can start and stop independently.
+can start and stop independently. To open it, set the same root in another
+terminal and install the optional UI extra.
+
+```sh
+export WORKFLOW_MONITOR_ROOT="$HOME/.local/state/workflow-monitor"
+uv run --locked --extra ui workflow-monitor
+```
 
 The state root defaults to the path above. Both CLI tools accept
 `--root /absolute/private/path` before subcommands and honor
@@ -114,12 +116,32 @@ manifest revision, counts, ordered tasks and ordered parents. The second emits
 an initial snapshot and new snapshots on state changes, one per line.
 Applications can also consume
 immutable snapshots and changed run, task and parent identities from the Python
-`workflow_monitor.monitor.Monitor` service without importing the UI. The service
-scans at startup, processes coalesced directory events and reconciles regularly
-(every five seconds). Native watching uses a 50 ms step and debounce. The
+`workflow_kit.monitoring.backend.Monitor` service without importing the UI. The
+service scans at startup, processes coalesced directory events and reconciles
+regularly (every five seconds). Native watching uses a 50 ms step and debounce. The
 reader reuses validated run images based on fresh filesystem metadata during
 reconciliation, retrying failed reads. On Linux, sending SIGUSR1 to the viewer
 or headless process requests an immediate full reconciliation.
+
+## Package responsibilities
+
+The installed distribution remains `workflow-monitor`. New Python callers
+import the relevant module from `workflow_kit`. Supported
+`workflow_monitor` imports and `python -m workflow_monitor` continue to work
+through compatibility modules.
+
+| Package | Responsibility and dependency rules |
+| --- | --- |
+| `workflow_kit.state` | Models, record validation and serialization, identity and transition rules. Uses only the standard library. Models are independent, records may import models, and transitions may import both. State performs no filesystem, socket, watcher, clock or UI operations. |
+| `workflow_kit.persistence` | Validates and durably publishes run images, with ownership, locking, batching and recovery. Depends on state. |
+| `workflow_kit.reporting` | Host observations, durable pending intent and reconciliation, writer protocol, CLI and saved evidence verification. Uses state and persistence, without importing watchfiles or Textual. |
+| `workflow_kit.monitoring.backend` | Read-only state snapshots, deltas, directory watching and reconciliation. Reads state and persistence. |
+| `workflow_kit.monitoring.tui` | Interprets snapshots and deltas for terminal presentation and interaction. Read-only. |
+
+The monitoring CLI loads the TUI only for interactive use. The base
+installation retains watchfiles, and the optional `ui` extra adds Textual.
+Entry points assemble dependencies for their respective services. Package
+dependency checks run in the contributor tooling suite.
 
 ## JSON contract
 
@@ -224,8 +246,8 @@ records verified settings and role, and captures actual start, meaningful
 progress, block, resume, handoff and early-exit events. Silence alone establishes
 no lifecycle event.
 
-The host or adapter uses `workflow_monitor.host` with its existing durable work
-record. The host provides callbacks that atomically persist records and return
+The host or adapter uses `workflow_kit.reporting.host` with its existing
+durable work record. The host provides callbacks that atomically persist records and return
 only after durability. It serializes publication and manifest changes per run,
 and acceptance with reassignment. Store the following before dispatch:
 
@@ -342,12 +364,11 @@ Run the locked [CI checks](../.github/workflows/checks.yml):
 ```sh
 uv lock --check
 bash scripts/ci/check-static.sh
-uv build --wheel --python 3.14
+uv build --python 3.14
 uv run --locked --extra ui python -m pytest
 uv sync --locked --python 3.14
-uv run --locked python -m pytest tests/test_monitor.py tests/test_observer.py \
-  tests/test_queue_pressure.py tests/test_recovery.py tests/test_state.py \
-  tests/test_storage_properties.py tests/test_writer.py
+uv run --locked python -m pytest tests/state tests/persistence \
+  tests/reporting tests/monitoring --ignore=tests/monitoring/tui
 ```
 
 Run the benchmark from the repository on Linux with local SSD storage and a
@@ -355,7 +376,8 @@ private, existing parent directory outside the checkout. For example:
 
 ```sh
 bench=$(mktemp -d) \
-  && uv run --locked --extra ui python benchmarks/run.py --parent "$bench" \
+  && uv run --locked --extra ui python -m scripts.monitor.benchmarks.run \
+    --parent "$bench" \
     >"$bench/results.jsonl"
 ```
 

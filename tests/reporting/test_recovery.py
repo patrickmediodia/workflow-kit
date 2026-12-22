@@ -10,25 +10,27 @@ import uuid
 import pytest
 
 from tests import monitor_support
-from workflow_monitor import host
-from workflow_monitor import state
-from workflow_monitor import storage
-from workflow_monitor import writer
+from workflow_kit.persistence import storage
+from workflow_kit.reporting import host
+from workflow_kit.reporting import writer
+from workflow_kit.state import models
 
 
-def _assignment(task_id: str, revision: int = 1) -> state.Assignment:
-    return state.Assignment(
+def _assignment(task_id: str, revision: int = 1) -> models.Assignment:
+    return models.Assignment(
         task_id, task_id, str(uuid.uuid4()), revision, "owner"
     )
 
 
-def _manifest(run_id: str, *tasks: state.Assignment) -> state.Manifest:
-    return state.Manifest(run_id, 1, (state.Parent("parent", "Parent", tasks),))
+def _manifest(run_id: str, *tasks: models.Assignment) -> models.Manifest:
+    return models.Manifest(
+        run_id, 1, (models.Parent("parent", "Parent", tasks),)
+    )
 
 
 def _revise(
-    manifest: state.Manifest, *tasks: state.Assignment
-) -> state.Manifest:
+    manifest: models.Manifest, *tasks: models.Assignment
+) -> models.Manifest:
     return dataclasses.replace(
         manifest,
         revision=manifest.revision + 1,
@@ -40,7 +42,7 @@ def _refusal_fixture(
     store: storage.StateStore,
     reason: str,
     monkeypatch: pytest.MonkeyPatch,
-) -> tuple[host.ManifestRecord, state.Manifest, state.Manifest]:
+) -> tuple[host.ManifestRecord, models.Manifest, models.Manifest]:
     original = _assignment("task")
     manifest = _manifest("run", original)
     with store.writer() as owner:
@@ -97,7 +99,7 @@ def test_definitive_manifest_refusal_can_be_corrected_after_restart(
     def lose_refusal(
         destination: storage.StateStore, update: writer.Update
     ) -> dict[str, object]:
-        with pytest.raises(storage.ManifestRejectedError, match=reason):
+        with pytest.raises(models.ManifestRejectedError, match=reason):
             publish(destination, update)
         raise TimeoutError("Lost refusal")
 
@@ -121,7 +123,7 @@ def test_definitive_manifest_refusal_can_be_corrected_after_restart(
 
     store = storage.StateStore(store.root)
     with monitor_support.server(store):
-        with pytest.raises(storage.ManifestRejectedError, match=reason):
+        with pytest.raises(models.ManifestRejectedError, match=reason):
             host.publish_manifest(
                 store,
                 pending,
@@ -166,17 +168,17 @@ def test_manifest_refusal_with_ambiguous_absence_retains_intent(
     def corrupt_after_refusal(
         destination: storage.StateStore, update: writer.Update
     ) -> dict[str, object]:
-        with pytest.raises(storage.ManifestRejectedError, match="another run"):
+        with pytest.raises(models.ManifestRejectedError, match="another run"):
             publish(destination, update)
         (store.root / rejected.run_id).mkdir(mode=0o700)
-        raise storage.ManifestRejectedError(
+        raise models.ManifestRejectedError(
             "Assignment ID already allocated in another run"
         )
 
     with (
         monitor_support.server(store),
         mock.patch.object(writer, "publish", corrupt_after_refusal),
-        pytest.raises(state.InvalidRecordError, match="invalid run state"),
+        pytest.raises(models.InvalidRecordError, match="invalid run state"),
     ):
         host.publish_manifest(
             store,
@@ -210,7 +212,7 @@ def _start(binding: host.Binding) -> host.Observation:
         "start",
         None,
         datetime.datetime.now(datetime.UTC),
-        state.Event.START,
+        models.Event.START,
         "Started",
     )
 
@@ -234,12 +236,12 @@ def test_blank_typed_and_restored_bindings_rejected_before_delivery(
     )
     empty = host.AttemptRecord(binding)
     save = mock.Mock()
-    with pytest.raises(state.InvalidRecordError, match="identity"):
+    with pytest.raises(models.InvalidRecordError, match="identity"):
         host.parse_record(json.loads(json.dumps(host.record_data(empty))))
     with mock.patch.object(writer, "publish") as publish:
-        with pytest.raises(state.InvalidRecordError, match="identity"):
+        with pytest.raises(models.InvalidRecordError, match="identity"):
             host.report_event(store, empty, _start(binding), save_record=save)
-        with pytest.raises(state.InvalidRecordError, match="identity"):
+        with pytest.raises(models.InvalidRecordError, match="identity"):
             host.reconcile(store, empty, save_record=save)
     save.assert_not_called()
     publish.assert_not_called()
@@ -264,11 +266,13 @@ def test_owner_mismatch_blocks_publication_and_handoff_inspection(
         datetime.datetime.now(datetime.UTC),
         "Completed and checked",
         host.HandoffFacts(
-            state.Handoff.COMPLETED, "Checked", evidence=("output",)
+            models.Handoff.COMPLETED, "Checked", evidence=("output",)
         ),
     )
     with monitor_support.server(store):
-        with pytest.raises(state.InvalidRecordError, match="no longer current"):
+        with pytest.raises(
+            models.InvalidRecordError, match="no longer current"
+        ):
             host.report_event(
                 store,
                 host.AttemptRecord(wrong),
@@ -288,7 +292,7 @@ def test_owner_mismatch_blocks_publication_and_handoff_inspection(
         dataclasses.replace(binding, owner=""),
         dataclasses.replace(binding, session_id=""),
     ):
-        with pytest.raises(state.InvalidRecordError):
+        with pytest.raises(models.InvalidRecordError):
             host.verify_saved_handoff(
                 store,
                 dataclasses.replace(confirmed, binding=invalid),
@@ -304,19 +308,19 @@ def test_owner_mismatch_blocks_publication_and_handoff_inspection(
 
 @pytest.mark.parametrize(
     "progress",
-    [state.Progress.RUNNING, state.Progress.BLOCKED, state.Progress.DONE],
+    [models.Progress.RUNNING, models.Progress.BLOCKED, models.Progress.DONE],
 )
 def test_initial_ordinary_progress_requires_lifecycle_event(
-    tmp_path: pathlib.Path, progress: state.Progress
+    tmp_path: pathlib.Path, progress: models.Progress
 ) -> None:
     """Ordinary progress cannot move a planned attempt at either boundary."""
     store = storage.StateStore(tmp_path / "root")
     binding = _binding(store)
     start = _start(binding)
     initial = dataclasses.replace(
-        start, event=state.Event.PROGRESS, progress=progress
+        start, event=models.Event.PROGRESS, progress=progress
     )
-    report = state.Report(
+    report = models.Report(
         binding.run_id,
         binding.parent_id,
         binding.task_id,
@@ -324,20 +328,20 @@ def test_initial_ordinary_progress_requires_lifecycle_event(
         binding.revision,
         1,
         progress,
-        state.Event.PROGRESS,
+        models.Event.PROGRESS,
         initial.observed_at.isoformat(),
     )
     saves: list[host.AttemptRecord] = []
     with (
         store.writer() as owner,
         pytest.raises(
-            state.InvalidRecordError, match="preserve current progress"
+            models.InvalidRecordError, match="preserve current progress"
         ),
     ):
         owner.write_report(report)
     with monitor_support.server(store):
         with pytest.raises(
-            state.InvalidRecordError, match="preserve current progress"
+            models.InvalidRecordError, match="preserve current progress"
         ):
             host.report_event(
                 store,
@@ -347,7 +351,7 @@ def test_initial_ordinary_progress_requires_lifecycle_event(
             )
         assert not saves
         with pytest.raises(
-            state.InvalidRecordError, match="preserve current progress"
+            models.InvalidRecordError, match="preserve current progress"
         ):
             writer.publish(store, report)
         assert (
@@ -358,4 +362,4 @@ def test_initial_ordinary_progress_requires_lifecycle_event(
             store, host.AttemptRecord(binding), start, save_record=saves.append
         )
         assert saved.saved is not None
-        assert saved.saved.report.progress is state.Progress.RUNNING
+        assert saved.saved.report.progress is models.Progress.RUNNING

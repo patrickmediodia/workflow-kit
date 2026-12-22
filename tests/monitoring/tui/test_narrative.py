@@ -9,10 +9,10 @@ from rich import text
 from textual import geometry
 from textual import widgets
 
-from workflow_monitor import narrative
-from workflow_monitor import state
-from workflow_monitor import storage
-from workflow_monitor import ui
+from workflow_kit.monitoring.tui import app as ui
+from workflow_kit.monitoring.tui import narrative
+from workflow_kit.persistence import storage
+from workflow_kit.state import models
 
 _TABLE = (
     "## Result\n\n"
@@ -37,22 +37,22 @@ def test_lossy_markdown_falls_back_to_source(source: str, width: int) -> None:
 
 def test_persisted_narrative_survives_resize(tmp_path: pathlib.Path) -> None:
     """Evidence from a saved report remains in the actual rendered widget."""
-    assignment = state.Assignment(
+    assignment = models.Assignment(
         "task", "Task", "2034bfc9-0e38-497e-b976-d5d7cf0d0c74", 1, "worker"
     )
-    manifest = state.Manifest(
-        "run", 1, (state.Parent("parent", "Parent", (assignment,)),)
+    manifest = models.Manifest(
+        "run", 1, (models.Parent("parent", "Parent", (assignment,)),)
     )
     source = f"{_TABLE}\n\n{_QUOTE}"
-    report = state.Report(
+    report = models.Report(
         run_id="run",
         parent_id="parent",
         task_id="task",
         assignment_id=assignment.assignment_id,
         revision=1,
         sequence=1,
-        progress=state.Progress.RUNNING,
-        event=state.Event.START,
+        progress=models.Progress.RUNNING,
+        event=models.Event.START,
         updated_at="2026-12-20T12:00:00+00:00",
         details=source,
     )

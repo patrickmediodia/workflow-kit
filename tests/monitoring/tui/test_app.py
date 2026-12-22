@@ -19,11 +19,20 @@ from textual import widget
 from textual import widgets
 from textual.widgets import data_table
 
-from workflow_monitor import monitor
-from workflow_monitor import narrative
-from workflow_monitor import state
-from workflow_monitor import storage
-from workflow_monitor import ui
+from workflow_kit.monitoring import backend
+from workflow_kit.monitoring.tui import app as ui
+from workflow_kit.monitoring.tui import narrative
+from workflow_kit.persistence import storage
+from workflow_kit.state import models
+from workflow_monitor import narrative as legacy_narrative
+from workflow_monitor import ui as legacy_ui
+
+
+def test_legacy_tui_interfaces_forward_to_canonical_modules() -> None:
+    """Legacy interactive imports expose the same application and renderer."""
+    assert legacy_ui.MonitorApp is ui.MonitorApp
+    assert legacy_ui.MonitorUpdate is ui.MonitorUpdate
+    assert legacy_narrative.render is narrative.render
 
 
 def _attempt(label: str) -> str:
@@ -34,8 +43,8 @@ def _attempt(label: str) -> str:
 
 
 def _fresh_tasks(
-    tasks: tuple[state.Assignment, ...],
-) -> tuple[state.Assignment, ...]:
+    tasks: tuple[models.Assignment, ...],
+) -> tuple[models.Assignment, ...]:
     """Assign independent attempts when another run has the same tasks."""
     return tuple(
         dataclasses.replace(task, assignment_id=str(uuid.uuid4()))
@@ -95,15 +104,15 @@ def test_navigation_recovers_after_runs_removed(
     """Navigate after losing selected rows and again when runs reappear."""
     store = storage.StateStore(tmp_path)
     tasks = (
-        state.Assignment("first", "first", _attempt("a1"), 1, "Alice"),
-        state.Assignment("second", "second", _attempt("a2"), 1, "Bob"),
+        models.Assignment("first", "first", _attempt("a1"), 1, "Alice"),
+        models.Assignment("second", "second", _attempt("a2"), 1, "Bob"),
     )
     with store.writer() as owner:
         owner.write_manifest(
-            state.Manifest(
+            models.Manifest(
                 "initial",
                 1,
-                (state.Parent("deliverable", "Deliverable", tasks),),
+                (models.Parent("deliverable", "Deliverable", tasks),),
             )
         )
 
@@ -134,7 +143,7 @@ def test_navigation_recovers_after_runs_removed(
             assert app.focused is table
             assert "Task: second" in _detail_text(app)
 
-            (tmp_path / "initial" / state.STATE_NAME).unlink()
+            (tmp_path / "initial" / models.STATE_NAME).unlink()
             (tmp_path / "initial").rmdir()
             for _ in range(30):
                 if app.run_table.row_count == 0:
@@ -152,11 +161,11 @@ def test_navigation_recovers_after_runs_removed(
 
             with store.writer() as owner:
                 owner.write_manifest(
-                    state.Manifest(
+                    models.Manifest(
                         "restored",
                         1,
                         (
-                            state.Parent(
+                            models.Parent(
                                 "deliverable",
                                 "Deliverable",
                                 _fresh_tasks(tasks),
@@ -183,15 +192,15 @@ def test_navigation_and_live_updates(
     """Use the keyboard to inspect assignments, unknowns and worker handoff."""
     store = storage.StateStore(tmp_path)
     state_writer.write_manifest(
-        state.Manifest(
+        models.Manifest(
             "one",
             1,
             (
-                state.Parent(
+                models.Parent(
                     "deliverable",
                     "Deliverable",
                     (
-                        state.Assignment(
+                        models.Assignment(
                             "first", "first", _attempt("a1"), 1, "Alice"
                         ),
                     ),
@@ -200,18 +209,18 @@ def test_navigation_and_live_updates(
         )
     )
     state_writer.write_manifest(
-        state.Manifest(
+        models.Manifest(
             "two",
             1,
             (
-                state.Parent(
+                models.Parent(
                     "deliverable",
                     "Deliverable",
                     (
-                        state.Assignment(
+                        models.Assignment(
                             "second", "second", _attempt("b1"), 1, "Bob"
                         ),
-                        state.Assignment(
+                        models.Assignment(
                             "third",
                             "third",
                             _attempt("c1"),
@@ -223,21 +232,21 @@ def test_navigation_and_live_updates(
             ),
         )
     )
-    report = state.Report(
+    report = models.Report(
         run_id="two",
         parent_id="deliverable",
         task_id="third",
         assignment_id=_attempt("c1"),
         revision=1,
         sequence=1,
-        progress=state.Progress.DONE,
-        event=state.Event.HANDOFF,
+        progress=models.Progress.DONE,
+        event=models.Event.HANDOFF,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
         evidence=("checks passed [bold]",),
         details="Review independently",
         blockers=("Waiting for approval",),
         summary="Work reported",
-        handoff=state.Handoff.COMPLETED,
+        handoff=models.Handoff.COMPLETED,
     )
 
     async def navigate() -> None:
@@ -288,24 +297,24 @@ def test_live_cell_updates_keep_layout_and_selection(
 ) -> None:
     """Update shorter values and retry owners with fixed-width columns."""
     tasks = (
-        state.Assignment("first", "first", _attempt("a1"), 1, "Alice"),
-        state.Assignment(
+        models.Assignment("first", "first", _attempt("a1"), 1, "Alice"),
+        models.Assignment(
             "second", "second", _attempt("a2"), 1, "A-long-worker-name"
         ),
     )
-    manifest = state.Manifest(
-        "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+    manifest = models.Manifest(
+        "run", 1, (models.Parent("deliverable", "Deliverable", tasks),)
     )
     state_writer.write_manifest(manifest)
-    report = state.Report(
+    report = models.Report(
         run_id="run",
         parent_id="deliverable",
         task_id="second",
         assignment_id=_attempt("a2"),
         revision=1,
         sequence=1,
-        progress=state.Progress.RUNNING,
-        event=state.Event.START,
+        progress=models.Progress.RUNNING,
+        event=models.Event.START,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
     )
     state_writer.write_report(report)
@@ -345,11 +354,11 @@ def test_live_cell_updates_keep_layout_and_selection(
                 dataclasses.replace(
                     report,
                     sequence=2,
-                    progress=state.Progress.DONE,
-                    event=state.Event.HANDOFF,
+                    progress=models.Progress.DONE,
+                    event=models.Event.HANDOFF,
                     summary="Work reported",
                     evidence=("Checks recorded",),
-                    handoff=state.Handoff.COMPLETED,
+                    handoff=models.Handoff.COMPLETED,
                 )
             )
             for _ in range(30):
@@ -362,7 +371,7 @@ def test_live_cell_updates_keep_layout_and_selection(
             assert "Handoff: Completed" in _detail_text(app)
 
             await pilot.resize_terminal(80, 24)
-            retry = state.Assignment(
+            retry = models.Assignment(
                 "second", "second", _attempt("a3"), 2, "Bob"
             )
             state_writer.write_manifest(
@@ -397,18 +406,18 @@ def test_navigation_help_and_scroll(
 ) -> None:
     """Keep keyboard help visible and task detail scroll positions useful."""
     state_writer.write_manifest(
-        state.Manifest(
+        models.Manifest(
             "run",
             1,
             (
-                state.Parent(
+                models.Parent(
                     "deliverable",
                     "Deliverable",
                     (
-                        state.Assignment(
+                        models.Assignment(
                             "task-one", "task-one", _attempt("a1"), 1, "Alice"
                         ),
-                        state.Assignment(
+                        models.Assignment(
                             "task-two", "task-two", _attempt("a2"), 1, "Bob"
                         ),
                     ),
@@ -417,21 +426,21 @@ def test_navigation_help_and_scroll(
         )
     )
     state_writer.write_report(
-        state.Report(
+        models.Report(
             run_id="run",
             parent_id="deliverable",
             task_id="task-one",
             assignment_id=_attempt("a1"),
             revision=1,
             sequence=1,
-            progress=state.Progress.BLOCKED,
-            event=state.Event.HANDOFF,
+            progress=models.Progress.BLOCKED,
+            event=models.Event.HANDOFF,
             updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
             evidence=("Evidence entry one", "Evidence entry two [bold]"),
             details="Run checks\nReview results",
             blockers=("Waiting for approval",),
             summary="Work reported",
-            handoff=state.Handoff.NEEDS_DECISION,
+            handoff=models.Handoff.NEEDS_DECISION,
         )
     )
 
@@ -504,21 +513,21 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
     """Keep the highlighted run and task while other manifest rows change."""
     store = storage.StateStore(tmp_path)
     tasks = (
-        state.Assignment(
+        models.Assignment(
             "task-one", "task-one", _attempt("attempt-one"), 1, "Alice"
         ),
-        state.Assignment(
+        models.Assignment(
             "task-two", "task-two", _attempt("attempt-two"), 1, "Bob"
         ),
     )
     with store.writer() as owner:
         for run_id in ("run-three", "run-two"):
             owner.write_manifest(
-                state.Manifest(
+                models.Manifest(
                     run_id,
                     1,
                     (
-                        state.Parent(
+                        models.Parent(
                             "deliverable",
                             "Deliverable",
                             tasks
@@ -550,11 +559,11 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
 
             with store.writer() as owner:
                 owner.write_manifest(
-                    state.Manifest(
+                    models.Manifest(
                         "run-one",
                         1,
                         (
-                            state.Parent(
+                            models.Parent(
                                 "deliverable",
                                 "Deliverable",
                                 _fresh_tasks(tasks),
@@ -572,7 +581,7 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
             assert app.task_table.cursor_row == 2
             assert "Task: task-two" in _detail_text(app)
 
-            (tmp_path / "run-three" / state.STATE_NAME).unlink()
+            (tmp_path / "run-three" / models.STATE_NAME).unlink()
             (tmp_path / "run-three").rmdir()
             for _ in range(30):
                 if app.run_table.row_count == 2:
@@ -585,16 +594,16 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
             assert "Run: run-two" in _detail_text(app)
             assert "Task: task-two" in _detail_text(app)
 
-            added_task = state.Assignment(
+            added_task = models.Assignment(
                 "task-new", "task-new", _attempt("attempt-new"), 1, "Cara"
             )
             with store.writer() as owner:
                 owner.write_manifest(
-                    state.Manifest(
+                    models.Manifest(
                         "run-two",
                         2,
                         (
-                            state.Parent(
+                            models.Parent(
                                 "deliverable",
                                 "Deliverable",
                                 (added_task, *tasks),
@@ -626,15 +635,15 @@ def test_age_clock_repaints_visible_details(
 ) -> None:
     """Refresh age buckets at both equal and different display widths."""
     state_writer.write_manifest(
-        state.Manifest(
+        models.Manifest(
             "run",
             1,
             (
-                state.Parent(
+                models.Parent(
                     "deliverable",
                     "Deliverable",
                     (
-                        state.Assignment(
+                        models.Assignment(
                             "task", "task", _attempt("a1"), 1, "Bob"
                         ),
                     ),
@@ -643,15 +652,15 @@ def test_age_clock_repaints_visible_details(
         )
     )
     state_writer.write_report(
-        state.Report(
+        models.Report(
             run_id="run",
             parent_id="deliverable",
             task_id="task",
             assignment_id=_attempt("a1"),
             revision=1,
             sequence=1,
-            progress=state.Progress.RUNNING,
-            event=state.Event.START,
+            progress=models.Progress.RUNNING,
+            event=models.Event.START,
             updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
         )
     )
@@ -704,7 +713,7 @@ def test_responsive_layout_and_resize(
 ) -> None:
     """Reflow the workspace at runtime with the same selection and focus."""
     tasks = tuple(
-        state.Assignment(
+        models.Assignment(
             f"verify-results-{index:02}",
             f"verify-results-{index:02}",
             _attempt(f"attempt-{index:02}"),
@@ -714,21 +723,21 @@ def test_responsive_layout_and_resize(
         for index in range(60)
     )
     state_writer.write_manifest(
-        state.Manifest(
+        models.Manifest(
             "demo-report-recovery",
             1,
-            (state.Parent("deliverable", "Deliverable", tasks),),
+            (models.Parent("deliverable", "Deliverable", tasks),),
         )
     )
-    report = state.Report(
+    report = models.Report(
         run_id="demo-report-recovery",
         parent_id="deliverable",
         task_id=tasks[-1].task_id,
         assignment_id=tasks[-1].assignment_id,
         revision=1,
         sequence=1,
-        progress=state.Progress.BLOCKED,
-        event=state.Event.HANDOFF,
+        progress=models.Progress.BLOCKED,
+        event=models.Event.HANDOFF,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
         evidence=tuple(
             f"Evidence {index:02} from independent verification"
@@ -737,7 +746,7 @@ def test_responsive_layout_and_resize(
         details="Resume after reviewing the long evidence list",
         blockers=("Waiting for approval",),
         summary="Work reported",
-        handoff=state.Handoff.NEEDS_DECISION,
+        handoff=models.Handoff.NEEDS_DECISION,
     )
     state_writer.write_report(report)
 
@@ -850,15 +859,15 @@ def test_work_cycle_and_run_specific_collapse(
 ) -> None:
     """Show declared hierarchy, full parent details and per-run choices."""
     tasks = (
-        state.Assignment("task-a", "First", _attempt("a1"), 1, "Alice"),
-        state.Assignment("task-b", "Second", _attempt("b1"), 1, "Bob"),
-        state.Assignment("task-c", "Verify", _attempt("c1"), 1, "Cara"),
-        state.Assignment("task-d", "Publish", _attempt("d1"), 1, "Dan"),
+        models.Assignment("task-a", "First", _attempt("a1"), 1, "Alice"),
+        models.Assignment("task-b", "Second", _attempt("b1"), 1, "Bob"),
+        models.Assignment("task-c", "Verify", _attempt("c1"), 1, "Cara"),
+        models.Assignment("task-d", "Publish", _attempt("d1"), 1, "Dan"),
     )
     parents = (
-        state.Parent("complete", "Completed work", tasks[:1]),
-        state.Parent("delivery", "Prepare [bold] delivery", tasks[1:3]),
-        state.Parent("publish", "Publication", tasks[3:]),
+        models.Parent("complete", "Completed work", tasks[:1]),
+        models.Parent("delivery", "Prepare [bold] delivery", tasks[1:3]),
+        models.Parent("publish", "Publication", tasks[3:]),
     )
     for run_id in ("one", "two"):
         run_parents = (
@@ -869,13 +878,13 @@ def test_work_cycle_and_run_specific_collapse(
                 for parent in parents
             )
         )
-        state_writer.write_manifest(state.Manifest(run_id, 1, run_parents))
+        state_writer.write_manifest(models.Manifest(run_id, 1, run_parents))
     for parent_id, task, progress, event in (
-        ("complete", tasks[0], state.Progress.DONE, state.Event.HANDOFF),
-        ("delivery", tasks[2], state.Progress.BLOCKED, state.Event.BLOCK),
+        ("complete", tasks[0], models.Progress.DONE, models.Event.HANDOFF),
+        ("delivery", tasks[2], models.Progress.BLOCKED, models.Event.BLOCK),
     ):
         state_writer.write_report(
-            state.Report(
+            models.Report(
                 run_id="one",
                 parent_id=parent_id,
                 task_id=task.task_id,
@@ -887,8 +896,8 @@ def test_work_cycle_and_run_specific_collapse(
                 updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
                 summary="Work reported",
                 evidence=("Checks recorded",),
-                handoff=state.Handoff.COMPLETED
-                if progress == state.Progress.DONE
+                handoff=models.Handoff.COMPLETED
+                if progress == models.Progress.DONE
                 else None,
             )
         )
@@ -952,7 +961,7 @@ def test_work_cycle_and_run_specific_collapse(
             ) == child.get_style_at_offset(output, child_column)
             assert parent.get_style_at_offset(output, child_column).bold
             assert parent.get_style_at_offset(output, 8).dim
-            for progress in state.Progress:
+            for progress in models.Progress:
                 label = progress.value.capitalize()
                 value_offset = detail.index(f"{label}: ") + len(label) + 2
                 assert parent.get_style_at_offset(
@@ -1019,15 +1028,15 @@ def test_work_cycle_and_run_specific_collapse(
             # is inactive and the operator is using the other view.
             await pilot.press("down", "g")
             state_writer.write_report(
-                state.Report(
+                models.Report(
                     run_id="one",
                     parent_id="delivery",
                     task_id="task-b",
                     assignment_id=_attempt("b1"),
                     revision=1,
                     sequence=1,
-                    progress=state.Progress.BLOCKED,
-                    event=state.Event.BLOCK,
+                    progress=models.Progress.BLOCKED,
+                    event=models.Event.BLOCK,
                     updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
                 )
             )
@@ -1052,24 +1061,24 @@ def test_work_live_updates_reveal_blockers_and_renewed_work(
 ) -> None:
     """Auto-collapse completed parents, reopen on retry and new blockers."""
     tasks = (
-        state.Assignment("first", "First task", _attempt("a1"), 1, "Alice"),
-        state.Assignment("second", "Second task", _attempt("a2"), 1, "Bob"),
-        state.Assignment("third", "Third task", _attempt("a3"), 1, "Cara"),
+        models.Assignment("first", "First task", _attempt("a1"), 1, "Alice"),
+        models.Assignment("second", "Second task", _attempt("a2"), 1, "Bob"),
+        models.Assignment("third", "Third task", _attempt("a3"), 1, "Cara"),
     )
     parents = (
-        state.Parent("primary", "Primary", tasks[:2]),
-        state.Parent("secondary", "Secondary", tasks[2:]),
+        models.Parent("primary", "Primary", tasks[:2]),
+        models.Parent("secondary", "Secondary", tasks[2:]),
     )
-    state_writer.write_manifest(state.Manifest("run", 1, parents))
-    first = state.Report(
+    state_writer.write_manifest(models.Manifest("run", 1, parents))
+    first = models.Report(
         run_id="run",
         parent_id="primary",
         task_id="first",
         assignment_id=_attempt("a1"),
         revision=1,
         sequence=1,
-        progress=state.Progress.RUNNING,
-        event=state.Event.START,
+        progress=models.Progress.RUNNING,
+        event=models.Event.START,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
     )
     state_writer.write_report(first)
@@ -1091,8 +1100,8 @@ def test_work_live_updates_reveal_blockers_and_renewed_work(
             blocked = dataclasses.replace(
                 first,
                 sequence=2,
-                progress=state.Progress.BLOCKED,
-                event=state.Event.BLOCK,
+                progress=models.Progress.BLOCKED,
+                event=models.Event.BLOCK,
                 blockers=("Review pending",),
             )
             state_writer.write_report(blocked)
@@ -1110,11 +1119,11 @@ def test_work_live_updates_reveal_blockers_and_renewed_work(
             done = dataclasses.replace(
                 first,
                 sequence=3,
-                progress=state.Progress.DONE,
-                event=state.Event.HANDOFF,
+                progress=models.Progress.DONE,
+                event=models.Event.HANDOFF,
                 summary="Work reported",
                 evidence=("Checks recorded",),
-                handoff=state.Handoff.COMPLETED,
+                handoff=models.Handoff.COMPLETED,
             )
             state_writer.write_report(done)
             state_writer.write_report(
@@ -1139,7 +1148,7 @@ def test_work_live_updates_reveal_blockers_and_renewed_work(
                 owner="New owner",
             )
             state_writer.write_manifest(
-                state.Manifest(
+                models.Manifest(
                     "run",
                     2,
                     (
@@ -1202,33 +1211,33 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
 ) -> None:
     """Process only changed groups; preserve cells and reopen renewed work."""
     tasks = tuple(
-        state.Assignment(name, name, _attempt(name), 1, "Alice")
+        models.Assignment(name, name, _attempt(name), 1, "Alice")
         for name in ("first", "second", "third")
     )
     parents = (
-        state.Parent("primary", "Primary", tasks[:2]),
-        state.Parent("secondary", "Secondary", tasks[2:]),
+        models.Parent("primary", "Primary", tasks[:2]),
+        models.Parent("secondary", "Secondary", tasks[2:]),
     )
     second_parents = tuple(
         dataclasses.replace(parent, tasks=_fresh_tasks(parent.tasks))
         for parent in parents
     )
-    manifest = state.Manifest("one", 1, parents)
+    manifest = models.Manifest("one", 1, parents)
     state_writer.write_manifest(manifest)
-    state_writer.write_manifest(state.Manifest("two", 1, second_parents))
-    done = state.Report(
+    state_writer.write_manifest(models.Manifest("two", 1, second_parents))
+    done = models.Report(
         run_id="one",
         parent_id="primary",
         task_id="first",
         assignment_id=tasks[0].assignment_id,
         revision=1,
         sequence=1,
-        progress=state.Progress.DONE,
-        event=state.Event.HANDOFF,
+        progress=models.Progress.DONE,
+        event=models.Event.HANDOFF,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
         summary="Completed",
         evidence=("Checks recorded",),
-        handoff=state.Handoff.COMPLETED,
+        handoff=models.Handoff.COMPLETED,
     )
     state_writer.write_report(done)
     running = dataclasses.replace(
@@ -1236,8 +1245,8 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
         parent_id="secondary",
         task_id="third",
         assignment_id=tasks[2].assignment_id,
-        progress=state.Progress.RUNNING,
-        event=state.Event.START,
+        progress=models.Progress.RUNNING,
+        event=models.Event.START,
         handoff=None,
     )
     state_writer.write_report(running)
@@ -1248,7 +1257,7 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
     reveal = ui.MonitorApp._reveal_renewed_work
 
     def track_group(
-        viewer: ui.MonitorApp, parent: monitor.ParentSnapshot
+        viewer: ui.MonitorApp, parent: backend.ParentSnapshot
     ) -> ui._ParentRow:
         projected.append(parent.parent_id)
         return group_row(viewer, parent)
@@ -1265,7 +1274,7 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
     monkeypatch.setattr(ui.MonitorApp, "_group_row", track_group)
     monkeypatch.setattr(ui.MonitorApp, "_reveal_renewed_work", track_reveal)
     monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
-    reader = monitor.Monitor(tmp_path)
+    reader = backend.Monitor(tmp_path)
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
@@ -1315,8 +1324,8 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
                     parent_id="primary",
                     task_id="first",
                     assignment_id=second_parents[0].tasks[0].assignment_id,
-                    progress=state.Progress.BLOCKED,
-                    event=state.Event.BLOCK,
+                    progress=models.Progress.BLOCKED,
+                    event=models.Event.BLOCK,
                 )
             )
             await refresh()
@@ -1373,7 +1382,7 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
 
             # Newly added, unfinished children also renew a collapsed parent.
             await pilot.press("ctrl+home", "enter")
-            new_task = state.Assignment(
+            new_task = models.Assignment(
                 "added", "Added", _attempt("added"), 1, "Alice"
             )
             enlarged = dataclasses.replace(
@@ -1460,37 +1469,37 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
 @pytest.mark.parametrize(
     ("progress", "retry_progress", "inactive", "unavailable"),
     (
-        (state.Progress.PLANNED, state.Progress.PLANNED, False, False),
-        (state.Progress.RUNNING, state.Progress.PLANNED, False, False),
-        (state.Progress.BLOCKED, state.Progress.PLANNED, False, False),
-        (state.Progress.BLOCKED, state.Progress.BLOCKED, True, False),
-        (state.Progress.BLOCKED, state.Progress.BLOCKED, True, True),
+        (models.Progress.PLANNED, models.Progress.PLANNED, False, False),
+        (models.Progress.RUNNING, models.Progress.PLANNED, False, False),
+        (models.Progress.BLOCKED, models.Progress.PLANNED, False, False),
+        (models.Progress.BLOCKED, models.Progress.BLOCKED, True, False),
+        (models.Progress.BLOCKED, models.Progress.BLOCKED, True, True),
     ),
 )
 def test_unfinished_retry_reopens_collapsed_parent(
     tmp_path: pathlib.Path,
     state_writer: storage.StateWriter,
     monkeypatch: pytest.MonkeyPatch,
-    progress: state.Progress,
-    retry_progress: state.Progress,
+    progress: models.Progress,
+    retry_progress: models.Progress,
     inactive: bool,
     unavailable: bool,
 ) -> None:
     """Reveal new attempts even when unfinished progress is unchanged."""
-    task = state.Assignment("first", "First", _attempt("first"), 1, "Alice")
-    other = state.Assignment("other", "Other", _attempt("other"), 1, "Bob")
-    parent = state.Parent("primary", "Primary", (task,))
-    secondary = state.Parent("secondary", "Secondary", (other,))
-    manifest = state.Manifest("one", 1, (parent, secondary))
+    task = models.Assignment("first", "First", _attempt("first"), 1, "Alice")
+    other = models.Assignment("other", "Other", _attempt("other"), 1, "Bob")
+    parent = models.Parent("primary", "Primary", (task,))
+    secondary = models.Parent("secondary", "Secondary", (other,))
+    manifest = models.Manifest("one", 1, (parent, secondary))
     state_writer.write_manifest(manifest)
     state_writer.write_manifest(
-        state.Manifest(
+        models.Manifest(
             "two",
             1,
             (dataclasses.replace(parent, tasks=_fresh_tasks((task,))),),
         )
     )
-    report = state.Report(
+    report = models.Report(
         run_id="one",
         parent_id="primary",
         task_id=task.task_id,
@@ -1499,17 +1508,17 @@ def test_unfinished_retry_reopens_collapsed_parent(
         sequence=1,
         progress=progress,
         event=(
-            state.Event.BLOCK
-            if progress == state.Progress.BLOCKED
-            else state.Event.START
+            models.Event.BLOCK
+            if progress == models.Progress.BLOCKED
+            else models.Event.START
         ),
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
         details="Original attempt details",
     )
-    if progress != state.Progress.PLANNED:
+    if progress != models.Progress.PLANNED:
         state_writer.write_report(report)
     monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
-    reader = monitor.Monitor(tmp_path)
+    reader = backend.Monitor(tmp_path)
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
@@ -1538,7 +1547,7 @@ def test_unfinished_retry_reopens_collapsed_parent(
                     ),
                 )
             )
-            if retry_progress == state.Progress.BLOCKED:
+            if retry_progress == models.Progress.BLOCKED:
                 state_writer.write_report(
                     dataclasses.replace(
                         report,
@@ -1548,7 +1557,7 @@ def test_unfinished_retry_reopens_collapsed_parent(
                     )
                 )
             if unavailable:
-                path = tmp_path / "one" / state.STATE_NAME
+                path = tmp_path / "one" / models.STATE_NAME
                 valid = path.read_bytes()
                 path.write_bytes(b"invalid")
                 await refresh()
@@ -1589,36 +1598,36 @@ def test_recovered_run_reveals_new_blockers_and_preserves_other_choices(
 ) -> None:
     """Compare a recovered image to the last valid state of an inactive run."""
     tasks = tuple(
-        state.Assignment(name, name, _attempt(name), 1, "Alice")
+        models.Assignment(name, name, _attempt(name), 1, "Alice")
         for name in ("first", "second")
     )
     parents = (
-        state.Parent("primary", "Primary", tasks[:1]),
-        state.Parent("secondary", "Secondary", tasks[1:]),
+        models.Parent("primary", "Primary", tasks[:1]),
+        models.Parent("secondary", "Secondary", tasks[1:]),
     )
-    state_writer.write_manifest(state.Manifest("one", 1, parents))
+    state_writer.write_manifest(models.Manifest("one", 1, parents))
     state_writer.write_manifest(
-        state.Manifest(
+        models.Manifest(
             "two",
             1,
             (dataclasses.replace(parents[0], tasks=_fresh_tasks(tasks[:1])),),
         )
     )
     state_writer.write_report(
-        state.Report(
+        models.Report(
             run_id="one",
             parent_id="secondary",
             task_id="second",
             assignment_id=tasks[1].assignment_id,
             revision=1,
             sequence=1,
-            progress=state.Progress.BLOCKED,
-            event=state.Event.BLOCK,
+            progress=models.Progress.BLOCKED,
+            event=models.Event.BLOCK,
             updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
         )
     )
     monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
-    reader = monitor.Monitor(tmp_path)
+    reader = backend.Monitor(tmp_path)
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
@@ -1633,20 +1642,20 @@ def test_recovered_run_reveals_new_blockers_and_preserves_other_choices(
             assert _task_labels(app) == ["▸ 0/1 Primary", "▸ 0/1 Secondary"]
             await pilot.press("shift+tab", "down")
             state_writer.write_report(
-                state.Report(
+                models.Report(
                     run_id="one",
                     parent_id="primary",
                     task_id="first",
                     assignment_id=tasks[0].assignment_id,
                     revision=1,
                     sequence=1,
-                    progress=state.Progress.BLOCKED,
-                    event=state.Event.BLOCK,
+                    progress=models.Progress.BLOCKED,
+                    event=models.Event.BLOCK,
                     updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
                 )
             )
             # Deliver invalidation before the valid blocked report is observed.
-            path = tmp_path / "one" / state.STATE_NAME
+            path = tmp_path / "one" / models.STATE_NAME
             valid = path.read_bytes()
             path.write_bytes(b"invalid")
             await refresh()
@@ -1678,17 +1687,17 @@ def test_vertical_fields_and_run_total(
     task_id = "task-" + "x" * 59
     attempt_id = _attempt("long attempt")
     owner = "[bold]Alice | Bob界" + "語" * 18
-    assignment = state.Assignment(task_id, task_id, attempt_id, 1, owner)
-    manifest = state.Manifest(
+    assignment = models.Assignment(task_id, task_id, attempt_id, 1, owner)
+    manifest = models.Manifest(
         "run",
         1,
         (
-            state.Parent(
+            models.Parent(
                 "deliverable",
                 "Deliverable",
                 (
                     assignment,
-                    state.Assignment(
+                    models.Assignment(
                         "second", "second", _attempt("a2"), 1, "Bob"
                     ),
                 ),
@@ -1696,15 +1705,15 @@ def test_vertical_fields_and_run_total(
         ),
     )
     state_writer.write_manifest(
-        state.Manifest(
+        models.Manifest(
             "other",
             1,
             (
-                state.Parent(
+                models.Parent(
                     "deliverable",
                     "Deliverable",
                     (
-                        state.Assignment(
+                        models.Assignment(
                             "other", "Other", _attempt("other-v1"), 1, "Bob"
                         ),
                     ),
@@ -1713,15 +1722,15 @@ def test_vertical_fields_and_run_total(
         )
     )
     state_writer.write_manifest(manifest)
-    report = state.Report(
+    report = models.Report(
         run_id="run",
         parent_id="deliverable",
         task_id=task_id,
         assignment_id=attempt_id,
         revision=1,
         sequence=1,
-        progress=state.Progress.RUNNING,
-        event=state.Event.START,
+        progress=models.Progress.RUNNING,
+        event=models.Event.START,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
         details="Inspect [italic]outputs | logs",
         evidence=("Artifact | [bold] " + "long" * 40, "finalmarker"),
@@ -1909,11 +1918,11 @@ def test_owner_retry_and_removal_recover_selection(
     """Keep a retried task selected after its owner changes, then lose it."""
     owner = "Bob-" + "long-owner-" * 8
     tasks = (
-        state.Assignment("first", "first", _attempt("a1"), 1, "Alice"),
-        state.Assignment("second", "second", _attempt("a2"), 1, owner),
+        models.Assignment("first", "first", _attempt("a1"), 1, "Alice"),
+        models.Assignment("second", "second", _attempt("a2"), 1, owner),
     )
-    manifest = state.Manifest(
-        "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+    manifest = models.Manifest(
+        "run", 1, (models.Parent("deliverable", "Deliverable", tasks),)
     )
     state_writer.write_manifest(manifest)
 
@@ -1962,18 +1971,18 @@ def test_owner_retry_and_removal_recover_selection(
 
             # Valid manifest writes retain prior tasks. Exercise the UI's
             # removal handling separately through its snapshot interface.
-            parent = state.Parent("deliverable", "Deliverable", (tasks[1],))
-            remaining = monitor.TaskSnapshot.from_assignment(
+            parent = models.Parent("deliverable", "Deliverable", (tasks[1],))
+            remaining = backend.TaskSnapshot.from_assignment(
                 parent, tasks[1], None
             )
-            counts = monitor.Counts(planned=1)
-            run = monitor.RunSnapshot(
+            counts = backend.Counts(planned=1)
+            run = backend.RunSnapshot(
                 run_id="run",
                 revision=3,
                 counts=counts,
                 tasks=(remaining,),
                 parents=(
-                    monitor.ParentSnapshot(
+                    backend.ParentSnapshot(
                         parent_id=parent.parent_id,
                         title=parent.title,
                         task_ids=(remaining.task_id,),
@@ -1985,8 +1994,8 @@ def test_owner_retry_and_removal_recover_selection(
             )
             app.post_message(
                 ui.MonitorUpdate(
-                    monitor.Delta(
-                        monitor.Snapshot((run,)),
+                    backend.Delta(
+                        backend.Snapshot((run,)),
                         ("run",),
                         (("run", "first"),),
                         (),
@@ -2010,31 +2019,31 @@ def test_all_done_run_and_literal_owners(
 ) -> None:
     """Start an all-done run on its header and preserve owner values."""
     tasks = (
-        state.Assignment("missing", "missing", _attempt("a1"), 1, "Unknown"),
-        state.Assignment(
+        models.Assignment("missing", "missing", _attempt("a1"), 1, "Unknown"),
+        models.Assignment(
             "assigned", "assigned", _attempt("a2"), 1, "(no owner)"
         ),
     )
     state_writer.write_manifest(
-        state.Manifest(
-            "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+        models.Manifest(
+            "run", 1, (models.Parent("deliverable", "Deliverable", tasks),)
         )
     )
     for task in tasks:
         state_writer.write_report(
-            state.Report(
+            models.Report(
                 run_id="run",
                 parent_id="deliverable",
                 task_id=task.task_id,
                 assignment_id=task.assignment_id,
                 revision=1,
                 sequence=1,
-                progress=state.Progress.DONE,
-                event=state.Event.HANDOFF,
+                progress=models.Progress.DONE,
+                event=models.Event.HANDOFF,
                 updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
                 summary="Work reported",
                 evidence=("Checks recorded",),
-                handoff=state.Handoff.COMPLETED,
+                handoff=models.Handoff.COMPLETED,
             )
         )
 
@@ -2084,31 +2093,31 @@ def test_large_collapse_preserves_surviving_cells(
 ) -> None:
     """Bulk removal retains unaffected cell contents and header selection."""
     tasks = tuple(
-        state.Assignment(
+        models.Assignment(
             f"task-{index}", f"task-{index}", _attempt(f"a{index}"), 1, "Alice"
         )
         for index in range(40)
-    ) + (state.Assignment("other", "other", _attempt("other"), 1, "Bob"),)
+    ) + (models.Assignment("other", "other", _attempt("other"), 1, "Bob"),)
     state_writer.write_manifest(
-        state.Manifest(
+        models.Manifest(
             "run",
             1,
             (
-                state.Parent("other-parent", "Other", (tasks[-1],)),
-                state.Parent("deliverable", "Deliverable", tasks[:-1]),
+                models.Parent("other-parent", "Other", (tasks[-1],)),
+                models.Parent("deliverable", "Deliverable", tasks[:-1]),
             ),
         )
     )
     state_writer.write_report(
-        state.Report(
+        models.Report(
             run_id="run",
             parent_id="other-parent",
             task_id="other",
             assignment_id=_attempt("other"),
             revision=1,
             sequence=1,
-            progress=state.Progress.RUNNING,
-            event=state.Event.START,
+            progress=models.Progress.RUNNING,
+            event=models.Event.START,
             updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
         )
     )
@@ -2148,25 +2157,25 @@ def test_drag_panes_across_layouts(
 ) -> None:
     """Drag outside handles, clamp pane sizes and retain data during updates."""
     tasks = tuple(
-        state.Assignment(
+        models.Assignment(
             f"task-{i}", f"task-{i}", _attempt(f"attempt-{i}"), 1, "worker"
         )
         for i in range(30)
     )
     state_writer.write_manifest(
-        state.Manifest(
-            "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+        models.Manifest(
+            "run", 1, (models.Parent("deliverable", "Deliverable", tasks),)
         )
     )
-    report = state.Report(
+    report = models.Report(
         run_id="run",
         parent_id="deliverable",
         task_id=tasks[-1].task_id,
         assignment_id=tasks[-1].assignment_id,
         revision=1,
         sequence=1,
-        progress=state.Progress.RUNNING,
-        event=state.Event.START,
+        progress=models.Progress.RUNNING,
+        event=models.Event.START,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
         details=(
             "Review the example. 界\n\n```python\nvalue = '"
@@ -2215,7 +2224,7 @@ def test_drag_panes_across_layouts(
                     dataclasses.replace(
                         report,
                         sequence=seq,
-                        event=state.Event.PROGRESS,
+                        event=models.Event.PROGRESS,
                         evidence=(*report.evidence, f"Latest evidence {seq}"),
                     )
                 )
@@ -2291,14 +2300,14 @@ def test_keyboard_resize_and_reset(
 ) -> None:
     """Resize both dividers without moving selection or keyboard focus."""
     tasks = tuple(
-        state.Assignment(
+        models.Assignment(
             f"task-{i}", f"task-{i}", _attempt(f"a{i}"), 1, "worker"
         )
         for i in range(8)
     )
     state_writer.write_manifest(
-        state.Manifest(
-            "run", 1, (state.Parent("deliverable", "Deliverable", tasks),)
+        models.Manifest(
+            "run", 1, (models.Parent("deliverable", "Deliverable", tasks),)
         )
     )
 
@@ -2353,26 +2362,28 @@ def test_formatted_handoff_details_and_observer_restart(
 ) -> None:
     """Keep detail-only updates local and allow writes with no viewer."""
     store = storage.StateStore(tmp_path)
-    assignment = state.Assignment("task", "Task", str(uuid.uuid4()), 1, "Alice")
-    manifest = state.Manifest(
-        "run", 1, (state.Parent("deliverable", "Deliverable", (assignment,)),)
+    assignment = models.Assignment(
+        "task", "Task", str(uuid.uuid4()), 1, "Alice"
     )
-    first = state.Report(
+    manifest = models.Manifest(
+        "run", 1, (models.Parent("deliverable", "Deliverable", (assignment,)),)
+    )
+    first = models.Report(
         run_id="run",
         parent_id="deliverable",
         task_id="task",
         assignment_id=assignment.assignment_id,
         revision=1,
         sequence=1,
-        progress=state.Progress.RUNNING,
-        event=state.Event.START,
+        progress=models.Progress.RUNNING,
+        event=models.Event.START,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
         summary="Starting work",
     )
     progress = dataclasses.replace(
         first,
         sequence=2,
-        event=state.Event.PROGRESS,
+        event=models.Event.PROGRESS,
         summary="Discovery [bold]",
         details=(
             "## Findings\n\n- **Result**\n- [Link](https://example.test)"
@@ -2382,9 +2393,9 @@ def test_formatted_handoff_details_and_observer_restart(
     completed = dataclasses.replace(
         progress,
         sequence=3,
-        event=state.Event.HANDOFF,
-        progress=state.Progress.DONE,
-        handoff=state.Handoff.COMPLETED,
+        event=models.Event.HANDOFF,
+        progress=models.Progress.DONE,
+        handoff=models.Handoff.COMPLETED,
         summary="Implemented and verified",
         evidence=("pytest passed",),
         details="## Details\n\n**Completed**\n\n## Findings\n\n- Review passed",
@@ -2469,7 +2480,7 @@ def test_formatted_handoff_details_and_observer_restart(
                 assert app.run_table.get_cell("run", "Running") is run_cell
                 assert (
                     app.visible_snapshot
-                    == monitor.Monitor(tmp_path).scan().snapshot
+                    == backend.Monitor(tmp_path).scan().snapshot
                 )
             writer.write_report(completed)
         reopened = ui.MonitorApp(tmp_path)
@@ -2486,7 +2497,7 @@ def test_formatted_handoff_details_and_observer_restart(
             assert "Acceptance: unknown" in _detail_text(reopened)
             assert (
                 reopened.visible_snapshot
-                == monitor.Monitor(tmp_path).scan().snapshot
+                == backend.Monitor(tmp_path).scan().snapshot
             )
 
     asyncio.run(inspect())

@@ -10,7 +10,7 @@ import types
 
 import watchfiles
 
-from workflow_monitor import __main__ as cli
+from workflow_kit.monitoring import cli
 
 RECOVERY_REQUEST = "recovery-request"
 RECOVERY_READY = "recovery-ready"
@@ -61,9 +61,9 @@ def main() -> None:
     if args.headless:
         cli._headless(args.root, reconcile=reconcile)
     else:
-        from workflow_monitor import ui
+        from workflow_kit.monitoring.tui import app
 
-        ui.MonitorApp(args.root, reconcile=reconcile).run()
+        app.MonitorApp(args.root, reconcile=reconcile).run()
 
 
 if __name__ == "__main__":

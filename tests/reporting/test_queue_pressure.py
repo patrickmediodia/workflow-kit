@@ -13,16 +13,17 @@ import uuid
 import pytest
 
 from tests import monitor_support
-from workflow_monitor import host
-from workflow_monitor import state
-from workflow_monitor import storage
-from workflow_monitor import writer
+from workflow_kit.persistence import storage
+from workflow_kit.reporting import host
+from workflow_kit.reporting import writer
+from workflow_kit.state import models
+from workflow_kit.state import records
 
 
-def _manifest(run_id: str) -> state.Manifest:
-    task = state.Assignment("task", "Task", str(uuid.uuid4()), 1, "worker")
-    return state.Manifest(
-        run_id, 1, (state.Parent("parent", "Parent", (task,)),)
+def _manifest(run_id: str) -> models.Manifest:
+    task = models.Assignment("task", "Task", str(uuid.uuid4()), 1, "worker")
+    return models.Manifest(
+        run_id, 1, (models.Parent("parent", "Parent", (task,)),)
     )
 
 
@@ -49,20 +50,20 @@ def test_full_pending_queue_preserves_host_intent(
         "start",
         None,
         datetime.datetime(2026, 12, 20, 12, tzinfo=datetime.UTC),
-        state.Event.START,
+        models.Event.START,
         "Started",
     )
     expected = host.Prepared(
         observation.event_id,
         observation.predecessor,
-        state.Report(
+        models.Report(
             binding.run_id,
             binding.parent_id,
             binding.task_id,
             binding.assignment_id,
             binding.revision,
             1,
-            state.Progress.RUNNING,
+            models.Progress.RUNNING,
             observation.event,
             observation.observed_at.isoformat(),
             summary=observation.summary,
@@ -118,7 +119,7 @@ def test_full_pending_queue_preserves_host_intent(
             accepted = executor.submit(writer.publish, store, peer)
             assert enqueued.wait(5)
             assert not accepted.done()
-            with pytest.raises(state.InvalidRecordError):
+            with pytest.raises(models.InvalidRecordError):
                 host.report_event(
                     store,
                     host.AttemptRecord(binding),
@@ -135,7 +136,7 @@ def test_full_pending_queue_preserves_host_intent(
             stop.set()
         finally:
             release.set()
-        assert state.parse_manifest(accepted.result(timeout=5)) == peer
+        assert records.parse_manifest(accepted.result(timeout=5)) == peer
 
     assert store.read_manifest(peer.run_id) == peer
     assert (
@@ -150,7 +151,7 @@ def test_full_pending_queue_preserves_host_intent(
         assert confirmed == host.AttemptRecord(binding, saved=expected)
         assert host.parse_record(json.loads(work.read_text())) == confirmed
         assert (
-            state.parse_report(writer.publish(restarted, expected.report))
+            records.parse_report(writer.publish(restarted, expected.report))
             == expected.report
         )
         assert (

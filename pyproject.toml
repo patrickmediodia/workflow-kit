@@ -14,8 +14,11 @@ dependencies = [
 ui = ["textual>=8,<9"]
 
 [project.scripts]
-workflow-monitor = "workflow_monitor.__main__:main"
-workflow-monitor-report = "workflow_monitor.report:main"
+workflow-monitor = "workflow_kit.monitoring.cli:main"
+workflow-monitor-report = "workflow_kit.reporting.cli:main"
+
+[tool.uv.build-backend]
+module-name = ["workflow_kit", "workflow_monitor"]
 
 [dependency-groups]
 dev = [
@@ -34,8 +37,8 @@ dev = [
 
 [tool.mypy]
 python_version = "3.14"
-files = ["scripts", "src", "tests", "benchmarks", "examples"]
-mypy_path = ["src", "benchmarks"]
+files = ["scripts", "src", "tests", "examples"]
+mypy_path = ["src"]
 explicit_package_bases = true
 strict = true
 disallow_any_explicit = true

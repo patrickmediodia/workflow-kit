@@ -13,10 +13,10 @@ import uuid
 
 import pytest
 
-from workflow_monitor import __main__ as cli
-from workflow_monitor import monitor as monitor_module
-from workflow_monitor import state
-from workflow_monitor import storage
+from workflow_kit.monitoring import backend
+from workflow_kit.monitoring import cli
+from workflow_kit.persistence import storage
+from workflow_kit.state import models
 
 
 def _attempt(label: str) -> str:
@@ -26,19 +26,19 @@ def _attempt(label: str) -> str:
     )
 
 
-def _manifest(run_id: str = "one") -> state.Manifest:
-    return state.Manifest(
+def _manifest(run_id: str = "one") -> models.Manifest:
+    return models.Manifest(
         run_id,
         1,
         (
-            state.Parent(
+            models.Parent(
                 "deliverable",
                 "Deliverable",
                 (
-                    state.Assignment(
+                    models.Assignment(
                         "first", "first", _attempt("first-v1"), 1, "Alice"
                     ),
-                    state.Assignment(
+                    models.Assignment(
                         "second", "second", _attempt("second-v1"), 1, "Bob"
                     ),
                 ),
@@ -53,38 +53,38 @@ def _report(
     sequence: int = 1,
     task_id: str = "first",
     parent_id: str = "deliverable",
-) -> state.Report:
-    return state.Report(
+) -> models.Report:
+    return models.Report(
         run_id=run_id,
         parent_id=parent_id,
         task_id=task_id,
         assignment_id=_attempt(f"{task_id}-v1"),
         revision=1,
         sequence=sequence,
-        progress=state.Progress.RUNNING,
-        event=state.Event.START,
+        progress=models.Progress.RUNNING,
+        event=models.Event.START,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
     )
 
 
-def _hierarchical_manifest() -> state.Manifest:
+def _hierarchical_manifest() -> models.Manifest:
     manifest = _manifest()
     parent = manifest.parents[0]
     return dataclasses.replace(
         manifest,
         parents=(
             dataclasses.replace(parent, tasks=tuple(reversed(parent.tasks))),
-            state.Parent(
+            models.Parent(
                 "first",
                 "A second deliverable",
                 (
-                    state.Assignment(
+                    models.Assignment(
                         "third", "Third", _attempt("third-v1"), 1, "Carol"
                     ),
-                    state.Assignment(
+                    models.Assignment(
                         "fourth", "Fourth", _attempt("fourth-v1"), 1, "Dan"
                     ),
-                    state.Assignment(
+                    models.Assignment(
                         "fifth", "Fifth", _attempt("fifth-v1"), 1, "Eve"
                     ),
                 ),
@@ -99,7 +99,7 @@ def test_parent_projection_and_deltas(
     """Use manifest order and derive summaries from only current leaves."""
     manifest = _hierarchical_manifest()
     state_writer.write_manifest(manifest)
-    reader = monitor_module.Monitor(tmp_path)
+    reader = backend.Monitor(tmp_path)
     initial = reader.scan()
     assert initial.changed_parents == (("one", "deliverable"), ("one", "first"))
     run = initial.snapshot.runs[0]
@@ -114,15 +114,15 @@ def test_parent_projection_and_deltas(
         "fourth",
         "fifth",
     ]
-    assert run.parents[0] == monitor_module.ParentSnapshot(
+    assert run.parents[0] == backend.ParentSnapshot(
         parent_id="deliverable",
         title="Deliverable",
         task_ids=("second", "first"),
-        counts=monitor_module.Counts(planned=2),
+        counts=backend.Counts(planned=2),
         total=2,
         blocked_task_ids=(),
     )
-    assert run.counts == monitor_module.Counts(planned=5)
+    assert run.counts == backend.Counts(planned=5)
     first = _report()
     second = _report(task_id="second")
     third = _report(task_id="third", parent_id="first")
@@ -132,15 +132,15 @@ def test_parent_projection_and_deltas(
     blocked = dataclasses.replace(
         first,
         sequence=2,
-        progress=state.Progress.BLOCKED,
-        event=state.Event.BLOCK,
+        progress=models.Progress.BLOCKED,
+        event=models.Event.BLOCK,
     )
     completed = dataclasses.replace(
         fourth,
         sequence=2,
-        progress=state.Progress.DONE,
-        event=state.Event.HANDOFF,
-        handoff=state.Handoff.NEEDS_DECISION,
+        progress=models.Progress.DONE,
+        event=models.Event.HANDOFF,
+        handoff=models.Handoff.NEEDS_DECISION,
         summary="Decision pending",
     )
     state_writer.write_report(blocked)
@@ -149,16 +149,14 @@ def test_parent_projection_and_deltas(
     # mixed-state summary a reader starting from disk would obtain.
     delta = reader.scan()
     run = delta.snapshot.runs[0]
-    assert run.counts == monitor_module.Counts(
-        planned=1, running=2, blocked=1, done=1
-    )
-    assert run.parents[0].counts == monitor_module.Counts(running=1, blocked=1)
+    assert run.counts == backend.Counts(planned=1, running=2, blocked=1, done=1)
+    assert run.parents[0].counts == backend.Counts(running=1, blocked=1)
     assert run.parents[0].blocked_task_ids == ("first",)
-    assert run.parents[1] == monitor_module.ParentSnapshot(
+    assert run.parents[1] == backend.ParentSnapshot(
         parent_id="first",
         title="A second deliverable",
         task_ids=("third", "fourth", "fifth"),
-        counts=monitor_module.Counts(planned=1, running=1, done=1),
+        counts=backend.Counts(planned=1, running=1, done=1),
         total=3,
         blocked_task_ids=(),
     )
@@ -168,7 +166,7 @@ def test_parent_projection_and_deltas(
     assert delta.changed_parents == initial.changed_parents
     # A blocker can move between tasks without changing any state counts.
     state_writer.write_report(
-        dataclasses.replace(first, sequence=3, event=state.Event.RESUME)
+        dataclasses.replace(first, sequence=3, event=models.Event.RESUME)
     )
     state_writer.write_report(
         dataclasses.replace(
@@ -177,19 +175,19 @@ def test_parent_projection_and_deltas(
     )
     changed = reader.apply_changes(
         [
-            tmp_path / "one" / state.STATE_NAME,
-            tmp_path / "one" / state.STATE_NAME,
+            tmp_path / "one" / models.STATE_NAME,
+            tmp_path / "one" / models.STATE_NAME,
         ]
     )
     assert changed.changed_parents == (("one", "deliverable"),)
     assert changed.snapshot.runs[0].counts == run.counts
     assert changed.snapshot.runs[0].parents[0].blocked_task_ids == ("second",)
     assert changed.snapshot.runs[0].parents[1] == run.parents[1]
-    assert monitor_module.Monitor(tmp_path).scan().snapshot == changed.snapshot
+    assert backend.Monitor(tmp_path).scan().snapshot == changed.snapshot
     assert not reader.scan().changed
     state_writer.write_report(dataclasses.replace(blocked, sequence=4))
     both_blocked = reader.scan(force=True).snapshot.runs[0].parents[0]
-    assert both_blocked.counts == monitor_module.Counts(blocked=2)
+    assert both_blocked.counts == backend.Counts(blocked=2)
     assert both_blocked.blocked_task_ids == ("second", "first")
     state_writer.write_report(
         dataclasses.replace(blocked, sequence=5, blockers=("new",))
@@ -215,18 +213,20 @@ def test_parent_reassignment_and_unavailable_manifest(
         dataclasses.replace(
             report,
             sequence=2,
-            event=state.Event.BLOCK,
-            progress=state.Progress.BLOCKED,
+            event=models.Event.BLOCK,
+            progress=models.Progress.BLOCKED,
         )
     )
-    reader = monitor_module.Monitor(tmp_path)
+    reader = backend.Monitor(tmp_path)
     previous = reader.scan().snapshot.runs[0]
     assert previous.parents[0].blocked_task_ids == ("second",)
     parent = manifest.parents[0]
-    replacement = state.Assignment(
+    replacement = models.Assignment(
         "second", "second", _attempt("second-v2"), 2, "New owner"
     )
-    extra = state.Assignment("sixth", "Sixth", _attempt("sixth-v1"), 1, "Frank")
+    extra = models.Assignment(
+        "sixth", "Sixth", _attempt("sixth-v1"), 1, "Frank"
+    )
     state_writer.write_manifest(
         dataclasses.replace(
             manifest,
@@ -243,20 +243,20 @@ def test_parent_reassignment_and_unavailable_manifest(
     assert updated.changed_parents == (("one", "deliverable"),)
     assert updated.changed_tasks == (("one", "second"), ("one", "sixth"))
     run = updated.snapshot.runs[0]
-    assert run.parents[0].counts == monitor_module.Counts(planned=3)
+    assert run.parents[0].counts == backend.Counts(planned=3)
     assert run.parents[0].total == 3
     assert run.parents[0].task_ids == ("second", "first", "sixth")
     assert run.parents[0].blocked_task_ids == ()
     assert run.tasks[0].assignment_id == _attempt("second-v2")
     assert run.tasks[0].owner == "New owner"
     assert run.tasks[0].report is None
-    path = tmp_path / "one" / state.STATE_NAME
+    path = tmp_path / "one" / models.STATE_NAME
     raw = path.read_bytes()
     path.write_text("invalid run image")
     missing = reader.apply_changes([path])
     assert missing.removed_runs == ("one",)
     assert not missing.snapshot.runs
-    assert monitor_module.Monitor(tmp_path).scan().snapshot == missing.snapshot
+    assert backend.Monitor(tmp_path).scan().snapshot == missing.snapshot
     path.write_bytes(raw)
     restored = reader.scan()
     assert restored.snapshot == updated.snapshot
@@ -264,7 +264,7 @@ def test_parent_reassignment_and_unavailable_manifest(
         ("one", "deliverable"),
         ("one", "first"),
     )
-    assert monitor_module.Monitor(tmp_path).scan().snapshot == restored.snapshot
+    assert backend.Monitor(tmp_path).scan().snapshot == restored.snapshot
 
 
 def test_headless_parent_projection(
@@ -279,10 +279,10 @@ def test_headless_parent_projection(
     latest = dataclasses.replace(
         _report(),
         sequence=2,
-        event=state.Event.BLOCK,
-        progress=state.Progress.BLOCKED,
+        event=models.Event.BLOCK,
+        progress=models.Progress.BLOCKED,
     )
-    reader = monitor_module.Monitor(tmp_path)
+    reader = backend.Monitor(tmp_path)
     initial = reader.scan().snapshot
     expected = json.loads(json.dumps(dataclasses.asdict(initial)))
     monkeypatch.setattr(signal, "signal", lambda *_args: None)
@@ -293,17 +293,17 @@ def test_headless_parent_projection(
     assert json.loads(capsys.readouterr().out) == expected
 
     def updates(
-        self: monitor_module.Monitor,
+        self: backend.Monitor,
         *,
         stop: threading.Event,
         reconcile: threading.Event | None = None,
-    ) -> Generator[monitor_module.Delta]:
+    ) -> Generator[backend.Delta]:
         yield self.scan()
         yield self.scan()  # unchanged views are not emitted again
         state_writer.write_report(latest)
         yield self.scan()
 
-    monkeypatch.setattr(monitor_module.Monitor, "updates", updates)
+    monkeypatch.setattr(backend.Monitor, "updates", updates)
     monkeypatch.setattr(
         sys, "argv", ["workflow-monitor", "--root", str(tmp_path), "--headless"]
     )
@@ -333,15 +333,15 @@ def test_coalesced_run_reads_and_invalid_sibling_recovery(
     """Read each changed run once while retaining unrelated healthy views."""
     store = storage.StateStore(tmp_path)
     manifest = _hierarchical_manifest()
-    other = state.Manifest(
+    other = models.Manifest(
         "two",
         1,
         (
-            state.Parent(
+            models.Parent(
                 "other",
                 "Other",
                 (
-                    state.Assignment(
+                    models.Assignment(
                         "task", "Task", str(uuid.uuid4()), 1, "Bob"
                     ),
                 ),
@@ -351,17 +351,17 @@ def test_coalesced_run_reads_and_invalid_sibling_recovery(
     with store.writer() as writer:
         writer.write_manifest(manifest)
         writer.write_manifest(other)
-        reader = monitor_module.Monitor(tmp_path)
+        reader = backend.Monitor(tmp_path)
         initial = reader.scan().snapshot
         first = _report()
         writer.write_report(first)
-        path = tmp_path / "one" / state.STATE_NAME
+        path = tmp_path / "one" / models.STATE_NAME
         calls: list[str] = []
         read_run = storage.StateStore.read_run
 
         def read_once(
             store: storage.StateStore, run_id: str
-        ) -> storage.RunState | None:
+        ) -> models.RunState | None:
             calls.append(run_id)
             return read_run(store, run_id)
 
@@ -378,14 +378,9 @@ def test_coalesced_run_reads_and_invalid_sibling_recovery(
         missing = reader.apply_changes([path])
         assert missing.removed_runs == ("one",)
         assert missing.snapshot.runs == (initial.runs[1],)
-        assert (
-            monitor_module.Monitor(tmp_path).scan().snapshot == missing.snapshot
-        )
+        assert backend.Monitor(tmp_path).scan().snapshot == missing.snapshot
         path.write_bytes(saved)
         # No event reached this observer for the recovery.
         recovered = reader.scan()
         assert recovered.snapshot == delta.snapshot
-        assert (
-            monitor_module.Monitor(tmp_path).scan().snapshot
-            == recovered.snapshot
-        )
+        assert backend.Monitor(tmp_path).scan().snapshot == recovered.snapshot

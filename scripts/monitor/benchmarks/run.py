@@ -29,11 +29,12 @@ import time
 from typing import cast
 import uuid
 
-import observe
 import pyte
 
-from workflow_monitor import state
-from workflow_monitor import storage
+from scripts.monitor.benchmarks import observe
+from workflow_kit.persistence import storage
+from workflow_kit.state import models
+from workflow_kit.state import records
 
 RUN_ID = "benchmark"
 MANIFEST_REVISION = 1
@@ -49,7 +50,7 @@ WAIT_TIMEOUT = 20
 RECOVERY_WRITES = 10
 TASK_COUNTS = (100, 1000)
 TRIALS = 3
-PROGRESSES = tuple(state.Progress)
+PROGRESSES = tuple(models.Progress)
 DOWN = b"\x1b[B"
 TOP = b"\x1b[1;5H"
 BOTTOM = b"\x1b[1;5F"
@@ -73,7 +74,7 @@ METRICS = (
 )
 
 
-def _counts(reports: list[state.Report]) -> tuple[int, ...]:
+def _counts(reports: list[models.Report]) -> tuple[int, ...]:
     count = collections.Counter(report.progress for report in reports)
     return tuple(count[progress] for progress in PROGRESSES)
 
@@ -84,9 +85,9 @@ def _timestamp() -> str:
 
 def _seed(
     root: pathlib.Path, count: int, *, owner: storage.StateWriter
-) -> list[state.Report]:
+) -> list[models.Report]:
     tasks = tuple(
-        state.Assignment(
+        models.Assignment(
             f"task-{index:04}",
             f"task-{index:04}",
             str(uuid.uuid4()),
@@ -102,26 +103,26 @@ def _seed(
     for index, (parent_id, title) in enumerate(groups):
         start = index * count // len(groups)
         end = (index + 1) * count // len(groups)
-        parents.append(state.Parent(parent_id, title, tasks[start:end]))
-    manifest = state.Manifest(RUN_ID, MANIFEST_REVISION, tuple(parents))
+        parents.append(models.Parent(parent_id, title, tasks[start:end]))
+    manifest = models.Manifest(RUN_ID, MANIFEST_REVISION, tuple(parents))
     reports = []
     for parent, task in manifest.iter_tasks():
-        report = state.Report(
+        report = models.Report(
             RUN_ID,
             parent.parent_id,
             task.task_id,
             task.assignment_id,
             1,
             1,
-            state.Progress.RUNNING,
-            state.Event.START,
+            models.Progress.RUNNING,
+            models.Event.START,
             _timestamp(),
             evidence=("",),
             summary="Benchmark start",
         )
         unpadded_size = len(
             storage._encode_json(
-                state.report_data(report), state.MAX_REPORT_BYTES
+                records.report_data(report), models.MAX_REPORT_BYTES
             )
         )
         report = dataclasses.replace(
@@ -136,7 +137,7 @@ def _seed(
     if any(
         len(
             storage._encode_json(
-                state.report_data(report), state.MAX_REPORT_BYTES
+                records.report_data(report), models.MAX_REPORT_BYTES
             )
         )
         != SNAPSHOT_BYTES
@@ -144,18 +145,18 @@ def _seed(
     ):
         raise RuntimeError("Unexpected seeded report size")
     # Warm the filesystem cache without warming any monitor instance.
-    (root / RUN_ID / state.STATE_NAME).read_bytes()
+    (root / RUN_ID / models.STATE_NAME).read_bytes()
     return reports
 
 
 def _write_next(
-    reports: list[state.Report],
+    reports: list[models.Report],
     index: int,
     *,
     owner: storage.StateWriter,
-    event: state.Event,
-    progress: state.Progress,
-    handoff: state.Handoff | None = None,
+    event: models.Event,
+    progress: models.Progress,
+    handoff: models.Handoff | None = None,
 ) -> float:
     previous = reports[index]
     report = dataclasses.replace(
@@ -174,38 +175,40 @@ def _write_next(
 
 
 def _update(
-    reports: list[state.Report], index: int, *, owner: storage.StateWriter
+    reports: list[models.Report], index: int, *, owner: storage.StateWriter
 ) -> float:
-    running = reports[index].progress is state.Progress.BLOCKED
+    running = reports[index].progress is models.Progress.BLOCKED
     return _write_next(
         reports,
         index,
         owner=owner,
-        event=state.Event.RESUME if running else state.Event.BLOCK,
-        progress=state.Progress.RUNNING if running else state.Progress.BLOCKED,
+        event=models.Event.RESUME if running else models.Event.BLOCK,
+        progress=models.Progress.RUNNING
+        if running
+        else models.Progress.BLOCKED,
     )
 
 
 def _finish(
-    reports: list[state.Report], index: int, *, owner: storage.StateWriter
+    reports: list[models.Report], index: int, *, owner: storage.StateWriter
 ) -> float:
     return _write_next(
         reports,
         index,
         owner=owner,
-        event=state.Event.HANDOFF,
-        progress=state.Progress.DONE,
-        handoff=state.Handoff.COMPLETED,
+        event=models.Event.HANDOFF,
+        progress=models.Progress.DONE,
+        handoff=models.Handoff.COMPLETED,
     )
 
 
-def _expected_manifest(reports: list[state.Report]) -> state.Manifest:
+def _expected_manifest(reports: list[models.Report]) -> models.Manifest:
     parents = tuple(
-        state.Parent(
+        models.Parent(
             parent_id,
             PARENT_TITLES[parent_id],
             tuple(
-                state.Assignment(
+                models.Assignment(
                     report.task_id,
                     report.task_id,
                     report.assignment_id,
@@ -219,10 +222,10 @@ def _expected_manifest(reports: list[state.Report]) -> state.Manifest:
             reports, key=lambda report: report.parent_id
         )
     )
-    return state.Manifest(RUN_ID, MANIFEST_REVISION, parents)
+    return models.Manifest(RUN_ID, MANIFEST_REVISION, parents)
 
 
-def _disk_matches(root: pathlib.Path, reports: list[state.Report]) -> bool:
+def _disk_matches(root: pathlib.Path, reports: list[models.Report]) -> bool:
     run = storage.StateStore(root).read_run(RUN_ID)
     if run is None or run.manifest != _expected_manifest(reports):
         return False
@@ -256,7 +259,7 @@ def _fields_match(
     )
 
 
-def _task_matches(task: dict[str, object], report: state.Report) -> bool:
+def _task_matches(task: dict[str, object], report: models.Report) -> bool:
     actual_report = task.get("report")
     return (
         isinstance(actual_report, dict)
@@ -276,14 +279,14 @@ def _task_matches(task: dict[str, object], report: state.Report) -> bool:
     )
 
 
-def _expected_reports(reports: list[state.Report]) -> list[dict[str, object]]:
+def _expected_reports(reports: list[models.Report]) -> list[dict[str, object]]:
     return [
-        state._object(json.loads(json.dumps(state.report_data(report))))
+        records._object(json.loads(json.dumps(records.report_data(report))))
         for report in reports
     ]
 
 
-def _expected_parents(reports: list[state.Report]) -> list[dict[str, object]]:
+def _expected_parents(reports: list[models.Report]) -> list[dict[str, object]]:
     parents = []
     for parent_id, group in itertools.groupby(
         reports, key=lambda report: report.parent_id
@@ -299,7 +302,7 @@ def _expected_parents(reports: list[state.Report]) -> list[dict[str, object]]:
                 "blocked_task_ids": [
                     report.task_id
                     for report in children
-                    if report.progress == state.Progress.BLOCKED
+                    if report.progress == models.Progress.BLOCKED
                 ],
             }
         )
@@ -403,7 +406,7 @@ class Observation:
                         continue
                     line = self.pending[:last_newline].rsplit(b"\n", 1)[-1]
                     self.pending = self.pending[last_newline + 1 :]
-                    self.snapshot = state._object(json.loads(line))
+                    self.snapshot = records._object(json.loads(line))
                 else:
                     self.stream.feed(chunk)
                 self.observed_at = time.monotonic()
@@ -439,7 +442,7 @@ class Observation:
         return _objects(self.snapshot.get("runs"))
 
     def _matching_run(
-        self, reports: list[state.Report]
+        self, reports: list[models.Report]
     ) -> dict[str, object] | None:
         runs = self._runs()
         if len(runs) != 1:
@@ -460,7 +463,7 @@ class Observation:
             return None
         return run
 
-    def matches(self, reports: list[state.Report]) -> bool:
+    def matches(self, reports: list[models.Report]) -> bool:
         """Compare headless assignment data or visible PTY run counts.
 
         Returns:
@@ -478,7 +481,7 @@ class Observation:
             re.search(pattern, line) for line in lines
         )
 
-    def verify_final_rows(self, reports: list[state.Report]) -> bool:
+    def verify_final_rows(self, reports: list[models.Report]) -> bool:
         """Compare every report or page through the real terminal task table.
 
         Returns:
@@ -537,19 +540,19 @@ class Observation:
             return None
         return runs, tasks
 
-    def _workflow_task_matches(self, report: state.Report) -> bool:
+    def _workflow_task_matches(self, report: models.Report) -> bool:
         return self._mode_visible("Workflow") and self._selected_task_matches(
             report
         )
 
-    def _navigate_to(self, key: bytes, report: state.Report) -> None:
+    def _navigate_to(self, key: bytes, report: models.Report) -> None:
         os.write(self.fd, key)
         self.await_state(functools.partial(self._workflow_task_matches, report))
 
-    def _selected_task_matches(self, report: state.Report) -> bool:
+    def _selected_task_matches(self, report: models.Report) -> bool:
         progress = (
             "⚙ running"
-            if report.progress is state.Progress.RUNNING
+            if report.progress is models.Progress.RUNNING
             else report.progress
         )
         expected = (
@@ -655,8 +658,8 @@ def _trial(
                     reports,
                     index % task_count,
                     owner=owner,
-                    event=state.Event.PROGRESS,
-                    progress=state.Progress.RUNNING,
+                    event=models.Event.PROGRESS,
+                    progress=models.Progress.RUNNING,
                 )
             else:
                 # Each completion increases the done count on a distinct task.
@@ -721,7 +724,7 @@ def _environment(parent: pathlib.Path) -> dict[str, object]:
             ),
             "Unavailable",
         ),
-        "storage": state._object(
+        "storage": records._object(
             json.loads(
                 subprocess.check_output(
                     ["findmnt", "-J", "-T", str(parent)], text=True
