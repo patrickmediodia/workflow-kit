@@ -35,9 +35,9 @@ like a commit log.
   verification results and review summaries.
 
 Treat comments as append-only. Correct one by posting another that links to it.
-Keep credentials and private host or session data out of both. If any is
-posted, remove it, including from the edit history, and note the removal in a
-new comment.
+Keep credentials out of all records, and private host or session data out of
+public issues and comments. If any is posted, remove it, including from the
+edit history, and note the removal in a new comment.
 
 ### Change the body
 
@@ -45,19 +45,22 @@ Get any approval the change needs under the [approval rules](approvals.md),
 then save it in this order.
 
 1. Post a numbered change comment.
-2. Read the live body again, edit it to match and link the comment as the
-   latest change in its Status section.
+2. Read the live body again, edit it to match and link the comment in its
+   Status section as the latest change, and as the approval if it records a new
+   one.
 3. Confirm both on GitHub before proceeding.
 
-If the newest change comment is not the one linked in Status, the update is
-incomplete. Finish it before other work. Look for an existing comment before
-retrying, so that a change is posted once.
+The update is incomplete if Status does not link the newest change comment or
+the body does not reflect every change so far. Finish it before other work.
+Look for an existing issue or comment before retrying, so that each is posted
+once.
 
 For a new issue, create the issue, then post Change 1 with the research,
-rationale and approval of the initial plan, and link it in Status. Approval is
-unrecorded until that link is confirmed.
+rationale and approval of the initial plan, and link it in Status. Until that
+link is confirmed, the issue is incomplete and its approval is unrecorded.
 
-Typos, formatting, checkbox and Status updates need no change comment.
+Typos and formatting outside criteria and invariants, checkbox updates and
+Status updates need no change comment.
 
 ### Change comments
 
