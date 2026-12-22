@@ -12,8 +12,13 @@ Start with one role or select any combination.
 | Role | Assigned step |
 | --- | --- |
 | [planner](agents/planner.toml) | Research and planning |
-| [implementer](agents/implementer.toml) | Implementation and self-review |
+| [implementer](agents/implementer.toml) | Implementation, fixes and self-review |
+| [verifier](agents/verifier.toml) | Verification and rechecks |
 | [reviewer](agents/reviewer.toml) | Independent general review |
+| [synthesizer](agents/synthesizer.toml) | Review synthesis and dispositions |
+| [classifier](agents/classifier.toml) | Risk assessment and reassessment |
+| [artifact-writer](agents/artifact-writer.toml) | Documentation and work record preparation |
+| [publisher](agents/publisher.toml) | Authorized publication |
 
 1. Follow the kit's [setup instructions](../../docs/SETUP.md) for the core
    guidance. Obtain the adapter from the same source revision in a separate
@@ -56,29 +61,24 @@ Role instructions describe responsibilities; host permissions govern access.
 
 ## Model and reasoning defaults
 
-No shipped role sets `model` or `model_reasoning_effort`. Codex resolves these
-from the spawn request, then `[agents]` defaults, then the parent settings.
-When a model comes from a spawn request or an `[agents]` default and neither
-supplies an effort, Codex uses the selected model's default effort. An
-explicit setting in a custom agent file takes priority over the resolved
-value. For an example of optional local pins, add both fields to your selected
-role's copy as top-level TOML keys.
+Each shipped role defines its preferred `model` and `model_reasoning_effort`
+as top-level TOML keys. These preferences are maintained in the named role
+files linked above. An explicit setting in a custom agent file takes priority
+over the settings resolved from the spawn request, `[agents]` defaults and
+parent settings. When a model comes from a spawn request or an `[agents]`
+default and neither supplies an effort, Codex uses the selected model's
+default effort.
 
 | Role | `model` | `model_reasoning_effort` |
 | --- | --- | --- |
-| planner | `"gpt-6.3-astra"` | `"high"` |
-| implementer | `"gpt-6.2-sol"` | `"high"` |
-| reviewer | `"gpt-6.3-astra"` | `"high"` |
+| planner, synthesizer | `gpt-6.3-astra` | medium |
+| implementer, verifier, artifact-writer | `gpt-6.2-sol` | medium |
+| reviewer | `gpt-6.2-sol` | high |
+| classifier, publisher | `gpt-6.2-sol` | low |
 
-For a local `planner.toml`, the two additional keys would look like this.
-
-```toml
-model = "gpt-6.3-astra"
-model_reasoning_effort = "high"
-```
-
-Treat pins as preferences. If a pin prevents dispatch, choose a permitted
-setting or remove the pin to inherit existing settings. Follow the
+Adapt these preferences in local copies for the models supported by your host.
+If a pin prevents dispatch, choose a permitted setting or remove the pin to
+inherit existing settings. Follow the
 [worker settings procedure](../../docs/workflow/delegation.md#worker-settings).
 
 CLI overrides, trusted project config, profiles, user settings and host
