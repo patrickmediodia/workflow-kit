@@ -54,8 +54,11 @@ shows its completed and total task counts, and its details list blocked tasks.
 Completed parents start collapsed. The first visible task is selected, or the
 first parent header when all tasks are done. Press G to switch between Work
 and Workflow (flat manifest order). Explicit collapse choices stay in memory
-for each run. Parents reopen on new blockers or renewed work, and a selected
-task stays visible when changing views. Use Up and Down or Page Up and Page
+for each run. Parents reopen on new blockers, including after a run becomes
+available again, or renewed work such as a retry or newly added unfinished
+child. A selected task stays visible when changing views or completing its
+parent. A temporary expansion ends when selection leaves that parent, while
+explicit expansion choices persist. Use Up and Down or Page Up and Page
 Down to scroll details, Left and Right to pan wide tables, Tab or Shift-Tab to
 cycle focus, and Ctrl+Q to exit. Ctrl+C displays a quit hint.
 The navigation bar stays visible, and an accented border identifies the pane
@@ -83,12 +86,15 @@ collapsed groups. Task details highlight the task identity, progress and latest
 handoff, with owner, assignment, last update and event on separate aligned
 lines. Running tasks show a gear alongside the readable progress label.
 The single-line summary and multiline details render Markdown. Fenced code
-in details has syntax highlighting. Complete JSON objects and arrays display
-with indentation. Recognizable block YAML displays with its comments and
-structure intact, and fenced YAML is syntax highlighted. Links are inert,
-images display as text, and large or unrenderable narrative can fall back to
-literal text. Blockers and evidence are shown as separate literal lists with
-explicit empty states.
+in details has syntax highlighting. Complete JSON values retain their literal
+contents, with objects and arrays indented. Malformed JSON-shaped snippets
+also retain their literal source. Recognizable block YAML displays with its
+comments and structure intact, and fenced YAML is syntax highlighted. An
+explicit top-level Markdown heading takes precedence over bare YAML, while an initial
+YAML document marker or directive takes precedence over headings. Links are
+inert and images display as text. Tables, block quotations and narrative that
+cannot be safely formatted fall back to wrapped literal source. Blockers and
+evidence are shown as separate literal lists with explicit empty states.
 The last update shows the exact saved timestamp and an age
 rounded to five-second ranges during the first minute, then whole minutes or
 hours. A task without a matching report has planned progress and unknown
@@ -105,13 +111,13 @@ uv run --locked workflow-monitor --headless
 
 The first command emits one JSON snapshot. The second emits an initial snapshot
 and new snapshots on state changes, one per line. Applications can also consume
-immutable snapshots and changed run/task identities from the Python
+immutable snapshots and changed run, task and parent identities from the Python
 `workflow_monitor.monitor.Monitor` service without importing the UI. The service
 scans at startup, processes coalesced directory events and reconciles regularly
 (every five seconds). Native watching uses a 50 ms step and debounce. The
-reader reuses file paths only for current assignments and checks fresh metadata
-during reconciliation. On Linux, sending SIGUSR1 to the viewer or headless
-process requests an immediate full reconciliation.
+reader reuses validated run images based on fresh filesystem metadata during
+reconciliation, retrying failed reads. On Linux, sending SIGUSR1 to the viewer
+or headless process requests an immediate full reconciliation.
 
 ## JSON contract
 

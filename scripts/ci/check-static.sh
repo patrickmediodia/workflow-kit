@@ -16,6 +16,7 @@ if ! unassigned=$(git ls-files -- ':(top,glob)tests/**/*.py' \
   ':(top,exclude)tests/test_observer.py' \
   ':(top,exclude)tests/test_state.py' \
   ':(top,exclude)tests/test_storage_properties.py' \
+  ':(top,exclude)tests/test_narrative.py' \
   ':(top,exclude)tests/test_ui.py' \
   ':(top,exclude)tests/test_writer.py'); then
   echo 'Unable to list tracked test files. Run from a Git checkout.' >&2

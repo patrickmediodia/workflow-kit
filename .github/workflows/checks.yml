@@ -81,7 +81,7 @@ jobs:
           uv run --locked --extra ui python -m pytest
           tests/test_monitor.py tests/test_observer.py tests/test_queue_pressure.py
           tests/test_recovery.py tests/test_state.py tests/test_storage_properties.py
-          tests/test_ui.py tests/test_writer.py
+          tests/test_narrative.py tests/test_ui.py tests/test_writer.py
       - name: Run headless monitor tests without the optional UI
         run: |
           uv sync --locked --python 3.14
