@@ -134,8 +134,8 @@ def _details(
     handoff = report.handoff if report else None
     details = report.details if report else ""
     if handoff:
-        # The host projects this leading heading into handoff narrative. The
-        # pane already supplies it, while later subsection headings are useful.
+        # The pane already supplies a Details heading. Avoid repeating an
+        # optional leading heading while retaining later subsections.
         details = details.removeprefix("## Details\n\n")
     progress = (
         RUNNING_LABEL
@@ -246,6 +246,13 @@ def _task_cells(
             handoff or "Unknown",
         )
     )
+
+
+def _by_run(identities: tuple[tuple[str, str], ...]) -> dict[str, set[str]]:
+    grouped: dict[str, set[str]] = {}
+    for run_id, identity in identities:
+        grouped.setdefault(run_id, set()).add(identity)
+    return grouped
 
 
 class _Grouping(enum.StrEnum):
@@ -403,11 +410,36 @@ class _Drag:
     original: _PaneSizes
 
 
+@dataclasses.dataclass(frozen=True)
+class _RunIndex:
+    """Locate changed identities without scanning an unchanged manifest."""
+
+    run: monitor.RunSnapshot
+    tasks: dict[str, int]
+    parents: dict[str, int]
+
+    @classmethod
+    def build(cls, run: monitor.RunSnapshot) -> _RunIndex:
+        return cls(
+            run,
+            {task.task_id: i for i, task in enumerate(run.tasks)},
+            {parent.parent_id: i for i, parent in enumerate(run.parents)},
+        )
+
+    def task(self, task_id: str) -> monitor.TaskSnapshot | None:
+        position = self.tasks.get(task_id)
+        return self.run.tasks[position] if position is not None else None
+
+    def parent(self, parent_id: str) -> monitor.ParentSnapshot | None:
+        position = self.parents.get(parent_id)
+        return self.run.parents[position] if position is not None else None
+
+
 class MonitorUpdate(message.Message):
     """Immutable service update posted from the filesystem reader thread."""
 
     def __init__(self, delta: monitor.Delta) -> None:
-        """Carry the snapshot and changed task identities."""
+        """Carry the snapshot and changed task and parent identities."""
         super().__init__()
         self.delta = delta
 
@@ -481,6 +513,7 @@ class MonitorApp(app.App[None]):
         self._reconcile = reconcile
         self.visible_snapshot = monitor.Snapshot()
         self._runs: dict[str, monitor.RunSnapshot] = {}
+        self._run_indexes: dict[str, _RunIndex] = {}
         self._tasks: dict[str, monitor.TaskSnapshot] = {}
         self._selected_run: str | None = None
         self._selected_row: str | None = None
@@ -489,6 +522,7 @@ class MonitorApp(app.App[None]):
         self._parents: dict[str, monitor.ParentSnapshot] = {}
         self._groups: dict[str, _ParentRow] = {}
         self._visible_rows: tuple[str, ...] = ()
+        self._visible_row_keys: set[str] = set()
         self._detail_selection: (
             tuple[
                 str | None,
@@ -846,20 +880,51 @@ class MonitorApp(app.App[None]):
         delta = message.delta
         previous = self._runs
         self._runs = {run.run_id: run for run in delta.snapshot.runs}
-        self._reveal_renewed_work(previous)
+        task_changes = _by_run(delta.changed_tasks)
+        parent_changes = _by_run(delta.changed_parents)
+        for run_id in delta.changed_runs:
+            old_index = self._run_indexes.get(run_id)
+            if old_index is None:
+                continue
+            run = self._runs[run_id]
+            reindex = (
+                run_id not in previous or run.revision != old_index.run.revision
+            )
+            index = (
+                _RunIndex.build(run)
+                if reindex
+                else dataclasses.replace(old_index, run=run)
+            )
+            structural = reindex and (
+                index.tasks != old_index.tasks
+                or index.parents != old_index.parents
+            )
+            changed_tasks = task_changes.get(run_id, set())
+            changed_parents = parent_changes.get(run_id, set())
+            revealed = self._reveal_renewed_work(
+                old_index, index, changed_tasks, changed_parents
+            )
+            self._run_indexes[run_id] = index
+            if run_id == self._selected_run:
+                self._update_tasks(
+                    index,
+                    changed_tasks,
+                    changed_parents | revealed,
+                    structural=structural,
+                )
         if previous.keys() != self._runs.keys():
             self._replace_run_rows()
         else:
             for run_id in delta.changed_runs:
                 run = self._runs[run_id]
-                if run.counts != previous[run_id].counts:
+                if run.counts != previous[run_id].counts or len(
+                    run.tasks
+                ) != len(previous[run_id].tasks):
                     self._update_run_row(run)
         selected_run = self._selected_run
         if selected_run not in self._runs:
             selected_run = next(iter(self._runs), None)
             self._select_run(selected_run)
-        elif selected_run in delta.changed_runs:
-            self._update_tasks(self._runs[selected_run], delta)
         self.visible_snapshot = delta.snapshot
         self._refresh_details()
 
@@ -895,67 +960,130 @@ class MonitorApp(app.App[None]):
         return tuple(rows)
 
     def _update_tasks(
-        self, run: monitor.RunSnapshot, delta: monitor.Delta
+        self,
+        index: _RunIndex,
+        task_ids: set[str],
+        parent_ids: set[str],
+        *,
+        structural: bool,
     ) -> None:
-        previous = self._tasks
-        self._tasks = {task.task_id: task for task in run.tasks}
-        self._parents = {parent.parent_id: parent for parent in run.parents}
         grouped = self._grouping == _Grouping.WORK
-        changed = set()
-        for run_id, task_id in delta.changed_tasks:
-            if run_id != run.run_id or task_id not in self._tasks:
+        changed: set[str] = set()
+        for task_id in task_ids:
+            old = self._tasks.get(task_id)
+            task = index.task(task_id)
+            if task is None:
                 continue
-            # Detail-only changes should preserve existing table cells and
-            # allow the detail pane to refresh independently.
-            old = previous.get(task_id)
+            # Detail-only changes leave table cells untouched.
             if old is None or _task_cells(old, grouped=grouped) != _task_cells(
-                self._tasks[task_id], grouped=grouped
+                task, grouped=grouped
             ):
                 changed.add(task_id)
-        self._project_tasks(changed=changed)
+            self._tasks[task_id] = task
+        if structural:
+            self._load_task_indexes(index.run)
+            self._project_tasks(changed=changed)
+            return
+        for parent_id in parent_ids:
+            parent = index.parent(parent_id)
+            assert parent is not None
+            self._parents[parent_id] = parent
+        self._refresh_groups(parent_ids, changed=changed)
 
     def _reveal_renewed_work(
-        self, previous: dict[str, monitor.RunSnapshot]
-    ) -> None:
-        # Discard manual collapse when new blockers or renewed work appear,
-        # including in runs not currently selected and while in Workflow.
-        for run_id, choices in self._collapsed.items():
-            if run_id not in previous or run_id not in self._runs:
+        self,
+        old: _RunIndex,
+        current: _RunIndex,
+        task_ids: set[str],
+        parent_ids: set[str],
+    ) -> set[str]:
+        # Keep last valid indexes across unavailable images. Reopen only
+        # affected collapsed parents, even while their run is inactive.
+        choices = self._collapsed.get(current.run.run_id, {})
+        renewed: set[str] = set()
+        if not choices:
+            return renewed
+        for parent_id in parent_ids:
+            key = _parent_key(parent_id)
+            if not choices.get(key):
                 continue
-            old = {
-                parent.parent_id: parent for parent in previous[run_id].parents
-            }
-            for parent in self._runs[run_id].parents:
-                prior = old.get(parent.parent_id)
-                key = _parent_key(parent.parent_id)
-                if prior is None or not choices.get(key):
-                    continue
-                if set(parent.blocked_task_ids) - set(
-                    prior.blocked_task_ids
-                ) or (
-                    prior.counts.done == prior.total
-                    and parent.counts.done < parent.total
-                ):
-                    choices.pop(key)
+            parent = current.parent(parent_id)
+            previous = old.parent(parent_id)
+            if parent is None:
+                continue
+            prior_blocked = previous.blocked_task_ids if previous else ()
+            if set(parent.blocked_task_ids) - set(prior_blocked):
+                renewed.add(parent_id)
+        # Net counts can be unchanged when one child loses done credit and
+        # another completes in the same delta. Inspect changed leaves only.
+        for task_id in task_ids:
+            task = current.task(task_id)
+            previous_task = old.task(task_id)
+            if (
+                task is not None
+                and choices.get(_parent_key(task.parent_id))
+                and task.progress != state.Progress.DONE
+                and (
+                    previous_task is None
+                    or previous_task.progress == state.Progress.DONE
+                    or previous_task.parent_id != task.parent_id
+                )
+            ):
+                renewed.add(task.parent_id)
+        for parent_id in renewed:
+            choices.pop(_parent_key(parent_id))
+        return renewed
+
+    def _group_row(self, parent: monitor.ParentSnapshot) -> _ParentRow:
+        choices = self._collapse_choices()
+        key = _parent_key(parent.parent_id)
+        collapsed = choices.get(key, parent.counts.done == parent.total)
+        # Retain a selected leaf on completion or when leaving Workflow.
+        # A selection-driven expansion does not become a user choice.
+        if self._selected_row in parent.task_ids:
+            collapsed = False
+        return _ParentRow(parent, collapsed)
 
     def _project_tasks(self, *, changed: set[str]) -> None:
         previous = self._groups
-        choices = self._collapse_choices()
         groups: dict[str, _ParentRow] = {}
         if self._grouping == _Grouping.WORK:
             for parent in self._parents.values():
                 key = _parent_key(parent.parent_id)
-                collapsed = choices.get(key, parent.counts.done == parent.total)
-                # Retain task selection on completion or when leaving Workflow.
-                # A selection-driven expansion does not become a user choice.
-                if self._selected_row in parent.task_ids:
-                    collapsed = False
-                groups[key] = _ParentRow(parent, collapsed)
+                group = self._group_row(parent)
+                old = previous.get(key)
+                if old is not None and old == group:
+                    group = old
+                else:
+                    changed.add(key)
+                groups[key] = group
         self._groups = groups
-        changed.update(
-            key for key, group in groups.items() if previous.get(key) != group
-        )
         self._render_tasks(self._visible_task_rows(), changed=changed)
+
+    def _refresh_groups(
+        self, parent_ids: set[str], *, changed: set[str]
+    ) -> None:
+        structure_changed = False
+        if self._grouping == _Grouping.WORK:
+            for parent_id in parent_ids:
+                key = _parent_key(parent_id)
+                old = self._groups[key]
+                group = self._group_row(self._parents[parent_id])
+                if old != group:
+                    self._groups[key] = group
+                    changed.add(key)
+                    structure_changed |= old.collapsed != group.collapsed
+        if structure_changed:
+            self._render_tasks(self._visible_task_rows(), changed=changed)
+        else:
+            self._update_visible_cells(changed)
+
+    def _update_visible_cells(self, changed: set[str]) -> None:
+        for key in changed & self._visible_row_keys:
+            for column, cell in zip(
+                TASK_COLUMNS, self._row_cells(key), strict=True
+            ):
+                self.task_table.update_cell(key, column, cell)
 
     def _row_cells(self, key: str) -> tuple[text.Text, ...]:
         if key in self._groups:
@@ -1014,6 +1142,7 @@ class MonitorApp(app.App[None]):
                     TASK_COLUMNS[0], key=lambda cell: positions[id(cell)]
                 )
             self._visible_rows = rows
+            self._visible_row_keys = current
             if self._selected_row not in current:
                 self._selected_row = next(
                     (key for key in rows if key in self._tasks),
@@ -1035,11 +1164,26 @@ class MonitorApp(app.App[None]):
         self._selected_run = run_id
         self._selected_row = None
         run = self._runs.get(run_id) if run_id is not None else None
+        if run is not None and run.run_id not in self._run_indexes:
+            self._run_indexes[run.run_id] = _RunIndex.build(run)
+        self._load_task_indexes(run)
+        self._project_tasks(changed=set(self._tasks))
+
+    def _load_task_indexes(self, run: monitor.RunSnapshot | None) -> None:
         self._tasks = {task.task_id: task for task in run.tasks} if run else {}
         self._parents = (
             {parent.parent_id: parent for parent in run.parents} if run else {}
         )
-        self._project_tasks(changed=set(self._tasks))
+
+    def _select_row(self, key: str) -> None:
+        previous = self._tasks.get(self._selected_row or "")
+        current = self._tasks.get(key)
+        self._selected_row = key
+        if previous is not None and (
+            current is None or current.parent_id != previous.parent_id
+        ):
+            self._refresh_groups({previous.parent_id}, changed=set())
+        self._refresh_details()
 
     def action_cycle_grouping(self) -> None:
         """Toggle between parent hierarchy and flat workflow order."""
@@ -1128,8 +1272,7 @@ class MonitorApp(app.App[None]):
         if event.data_table.id == "run-table" and key in self._runs:
             self._select_run(key)
         elif event.data_table.id == "task-table" and key in self._visible_rows:
-            self._selected_row = key
-            self._refresh_details()
+            self._select_row(key)
 
     def on_data_table_row_selected(
         self, event: widgets.DataTable.RowSelected
@@ -1143,9 +1286,10 @@ class MonitorApp(app.App[None]):
         elif event.data_table.id == "task-table" and key in self._groups:
             self._selected_row = key
             collapsed = self._collapse_choices()
-            collapsed[key] = not self._groups[key].collapsed
-            self._project_tasks(changed=set())
-        elif event.data_table.id == "task-table" and key in self._tasks:
-            self._selected_row = key
+            group = self._groups[key]
+            collapsed[key] = not group.collapsed
+            self._refresh_groups({group.summary.parent_id}, changed=set())
             self._refresh_details()
+        elif event.data_table.id == "task-table" and key in self._tasks:
+            self._select_row(key)
             self.query_one("#detail-pane", containers.VerticalScroll).focus()

@@ -944,6 +944,9 @@ def test_work_cycle_and_run_specific_collapse(
             await pilot.press("g")
             assert _task_labels(app) == labels
             assert "Task: task-c" in _detail_text(app)
+            await pilot.press("ctrl+end")
+            assert _task_labels(app)[1] == "▸ 0/2 Prepare [bold] delivery"
+            assert "Task: task-d" in _detail_text(app)
             # Explicit collapse remains remembered after selecting another run.
             await pilot.press("shift+tab", "down")
             assert app.task_table.row_count == 7
@@ -1119,9 +1122,370 @@ def test_work_live_updates_reveal_blockers_and_renewed_work(
             assert f"Attempt: {_attempt('retry')}" in _detail_text(app).replace(
                 "\n" + " " * 16, ""
             )
+            # Leaving a selected completed leaf restores automatic collapse
+            # immediately, without waiting for another monitor delta.
+            await pilot.press("ctrl+end")
+            assert _task_labels(app)[0] == "▸ 2/2 Primary"
+            assert "Task: third" in _detail_text(app)
+            assert app.focused is app.task_table
+            await pilot.press("ctrl+home", "enter", "ctrl+end")
+            assert _task_labels(app)[0] == "▾ 2/2 Primary"
+            assert "Task: third" in _detail_text(app)
             await pilot.press("ctrl+home", "enter")
             assert _task_labels(app)[0] == "▸ 2/2 Primary"
             assert "Attempt:" not in _detail_text(app)
+
+    asyncio.run(inspect())
+
+
+def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
+    tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Process only changed groups; preserve cells and reopen renewed work."""
+    tasks = tuple(
+        state.Assignment(name, name, _attempt(name), 1, "Alice")
+        for name in ("first", "second", "third")
+    )
+    parents = (
+        state.Parent("primary", "Primary", tasks[:2]),
+        state.Parent("secondary", "Secondary", tasks[2:]),
+    )
+    second_parents = tuple(
+        dataclasses.replace(parent, tasks=_fresh_tasks(parent.tasks))
+        for parent in parents
+    )
+    manifest = state.Manifest("one", 1, parents)
+    state_writer.write_manifest(manifest)
+    state_writer.write_manifest(state.Manifest("two", 1, second_parents))
+    done = state.Report(
+        run_id="one",
+        parent_id="primary",
+        task_id="first",
+        assignment_id=tasks[0].assignment_id,
+        revision=1,
+        sequence=1,
+        progress=state.Progress.DONE,
+        event=state.Event.HANDOFF,
+        updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        summary="Completed",
+        evidence=("Checks recorded",),
+        handoff=state.Handoff.COMPLETED,
+    )
+    state_writer.write_report(done)
+    running = dataclasses.replace(
+        done,
+        parent_id="secondary",
+        task_id="third",
+        assignment_id=tasks[2].assignment_id,
+        progress=state.Progress.RUNNING,
+        event=state.Event.START,
+        handoff=None,
+    )
+    state_writer.write_report(running)
+
+    projected: list[str] = []
+    checked_runs: list[str] = []
+    group_row = ui.MonitorApp._group_row
+    reveal = ui.MonitorApp._reveal_renewed_work
+
+    def track_group(
+        viewer: ui.MonitorApp, parent: monitor.ParentSnapshot
+    ) -> ui._ParentRow:
+        projected.append(parent.parent_id)
+        return group_row(viewer, parent)
+
+    def track_reveal(
+        viewer: ui.MonitorApp,
+        old: ui._RunIndex,
+        current: ui._RunIndex,
+        task_ids: set[str],
+        parent_ids: set[str],
+    ) -> set[str]:
+        checked_runs.append(current.run.run_id)
+        return reveal(viewer, old, current, task_ids, parent_ids)
+
+    monkeypatch.setattr(ui.MonitorApp, "_group_row", track_group)
+    monkeypatch.setattr(ui.MonitorApp, "_reveal_renewed_work", track_reveal)
+    monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
+    reader = monitor.Monitor(tmp_path)
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+
+            async def refresh() -> None:
+                app.post_message(ui.MonitorUpdate(reader.scan(force=True)))
+                await pilot.pause()
+
+            await refresh()
+            await pilot.press("enter", "ctrl+home", "enter")
+            assert _task_labels(app)[0] == "▸ 1/2 Primary"
+            await pilot.press("shift+tab", "down", "enter", "up", "enter")
+            assert _task_labels(app)[0] == "▸ 0/2 Primary"
+            await pilot.press("shift+tab", "up", "enter", "ctrl+end")
+            assert "Task: third" in _detail_text(app)
+            groups = app._groups.copy()
+            task_index = app._tasks
+            parent_index = app._parents
+            rows = app._visible_rows
+            third_cell = app.task_table.get_cell("third", "Task")
+            secondary_cell = app.task_table.get_cell("parent:secondary", "Task")
+            projected.clear()
+            checked_runs.clear()
+            state_writer.write_report(
+                dataclasses.replace(running, sequence=2, details="New note")
+            )
+            await refresh()
+            assert "New note" in _detail_text(app)
+            assert projected == []
+            assert checked_runs == ["one"]
+            assert app._tasks is task_index
+            assert app._parents is parent_index
+            assert app._visible_rows is rows
+            assert app._groups["parent:primary"] is groups["parent:primary"]
+            assert app._groups["parent:secondary"] is groups["parent:secondary"]
+            assert app.task_table.get_cell("third", "Task") is third_cell
+
+            # An inactive, previously visited run changes while the selected
+            # run's indexes, groups and table cells retain their identities.
+            projected.clear()
+            checked_runs.clear()
+            state_writer.write_report(
+                dataclasses.replace(
+                    running,
+                    run_id="two",
+                    parent_id="primary",
+                    task_id="first",
+                    assignment_id=second_parents[0].tasks[0].assignment_id,
+                    progress=state.Progress.BLOCKED,
+                    event=state.Event.BLOCK,
+                )
+            )
+            await refresh()
+            assert projected == []
+            assert checked_runs == ["two"]
+            assert app._visible_rows is rows
+            assert app.task_table.get_cell("third", "Task") is third_cell
+
+            # Ordinary progress in a manually collapsed parent leaves the
+            # choice intact, updating only that parent header.
+            projected.clear()
+            checked_runs.clear()
+            state_writer.write_report(
+                dataclasses.replace(
+                    running,
+                    parent_id="primary",
+                    task_id="second",
+                    assignment_id=tasks[1].assignment_id,
+                )
+            )
+            await refresh()
+            assert _task_labels(app)[0] == "▸ 1/2 Primary"
+            assert projected == ["primary"]
+            assert checked_runs == ["one"]
+
+            # The primary parent is only partly done. Retrying its done leaf
+            # must reopen it, without reprojecting the secondary parent.
+            projected.clear()
+            checked_runs.clear()
+            retry = dataclasses.replace(
+                tasks[0], assignment_id=_attempt("retry"), revision=2
+            )
+            revised = dataclasses.replace(
+                manifest,
+                revision=2,
+                parents=(
+                    dataclasses.replace(parents[0], tasks=(retry, tasks[1])),
+                    parents[1],
+                ),
+            )
+            state_writer.write_manifest(revised)
+            await refresh()
+            assert _task_labels(app)[0] == "▾ 0/2 Primary"
+            assert projected == ["primary"]
+            assert checked_runs == ["one"]
+            assert app._groups["parent:secondary"] is groups["parent:secondary"]
+            assert app.task_table.get_cell("third", "Task") is third_cell
+            assert (
+                app.task_table.get_cell("parent:secondary", "Task")
+                is secondary_cell
+            )
+            assert "Task: third" in _detail_text(app)
+            assert app.focused is app.task_table
+
+            # Newly added, unfinished children also renew a collapsed parent.
+            await pilot.press("ctrl+home", "enter")
+            new_task = state.Assignment(
+                "added", "Added", _attempt("added"), 1, "Alice"
+            )
+            enlarged = dataclasses.replace(
+                revised,
+                revision=3,
+                parents=(
+                    dataclasses.replace(
+                        revised.parents[0],
+                        tasks=(*revised.parents[0].tasks, new_task),
+                    ),
+                    parents[1],
+                ),
+            )
+            state_writer.write_manifest(enlarged)
+            await refresh()
+            assert _task_labels(app)[:4] == [
+                "▾ 0/3 Primary",
+                "  first",
+                "  second",
+                "  added",
+            ]
+            assert app.task_table.get_cell("third", "Task") is third_cell
+
+            # Simultaneous retry and completion can leave all parent counts
+            # identical. Lost leaf credit still reopens the collapsed group.
+            state_writer.write_report(
+                dataclasses.replace(
+                    done, assignment_id=retry.assignment_id, revision=2
+                )
+            )
+            await refresh()
+            await pilot.press("enter")
+            assert _task_labels(app)[0] == "▸ 1/3 Primary"
+            retry_again = dataclasses.replace(
+                retry, assignment_id=_attempt("retry-again"), revision=3
+            )
+            state_writer.write_manifest(
+                dataclasses.replace(
+                    enlarged,
+                    revision=4,
+                    parents=(
+                        dataclasses.replace(
+                            enlarged.parents[0],
+                            tasks=(retry_again, tasks[1], new_task),
+                        ),
+                        parents[1],
+                    ),
+                )
+            )
+            state_writer.write_report(
+                dataclasses.replace(
+                    running,
+                    parent_id="primary",
+                    task_id="first",
+                    assignment_id=retry_again.assignment_id,
+                    revision=3,
+                )
+            )
+            state_writer.write_report(
+                dataclasses.replace(
+                    done,
+                    task_id="second",
+                    assignment_id=tasks[1].assignment_id,
+                    sequence=2,
+                )
+            )
+            delta = reader.scan(force=True)
+            assert delta.changed_parents == ()
+            projected.clear()
+            app.post_message(ui.MonitorUpdate(delta))
+            await pilot.pause()
+            assert _task_labels(app)[0] == "▾ 1/3 Primary"
+            assert projected == ["primary"]
+            await pilot.press("shift+tab", "down")
+            assert _task_labels(app)[0] == "▾ 0/2 Primary"
+            assert (
+                app.task_table.get_cell("parent:primary", "Progress").plain
+                == "1 blocked"
+            )
+
+    asyncio.run(inspect())
+
+
+def test_recovered_run_reveals_new_blockers_and_preserves_other_choices(
+    tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Compare a recovered image to the last valid state of an inactive run."""
+    tasks = tuple(
+        state.Assignment(name, name, _attempt(name), 1, "Alice")
+        for name in ("first", "second")
+    )
+    parents = (
+        state.Parent("primary", "Primary", tasks[:1]),
+        state.Parent("secondary", "Secondary", tasks[1:]),
+    )
+    state_writer.write_manifest(state.Manifest("one", 1, parents))
+    state_writer.write_manifest(
+        state.Manifest(
+            "two",
+            1,
+            (dataclasses.replace(parents[0], tasks=_fresh_tasks(tasks[:1])),),
+        )
+    )
+    state_writer.write_report(
+        state.Report(
+            run_id="one",
+            parent_id="secondary",
+            task_id="second",
+            assignment_id=tasks[1].assignment_id,
+            revision=1,
+            sequence=1,
+            progress=state.Progress.BLOCKED,
+            event=state.Event.BLOCK,
+            updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        )
+    )
+    monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
+    reader = monitor.Monitor(tmp_path)
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+
+            async def refresh() -> None:
+                app.post_message(ui.MonitorUpdate(reader.scan(force=True)))
+                await pilot.pause()
+
+            await refresh()
+            await pilot.press("enter", "up", "enter", "down", "enter")
+            assert _task_labels(app) == ["▸ 0/1 Primary", "▸ 0/1 Secondary"]
+            await pilot.press("shift+tab", "down")
+            state_writer.write_report(
+                state.Report(
+                    run_id="one",
+                    parent_id="primary",
+                    task_id="first",
+                    assignment_id=tasks[0].assignment_id,
+                    revision=1,
+                    sequence=1,
+                    progress=state.Progress.BLOCKED,
+                    event=state.Event.BLOCK,
+                    updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+                )
+            )
+            # Deliver invalidation before the valid blocked report is observed.
+            path = tmp_path / "one" / state.STATE_NAME
+            valid = path.read_bytes()
+            path.write_bytes(b"invalid")
+            await refresh()
+            assert [run.run_id for run in app.visible_snapshot.runs] == ["two"]
+            path.write_bytes(valid)
+            await refresh()
+            assert [run.run_id for run in app.visible_snapshot.runs] == [
+                "one",
+                "two",
+            ]
+            await pilot.press("up")
+            assert _task_labels(app) == [
+                "▾ 0/1 Primary",
+                "  first",
+                "▸ 0/1 Secondary",
+            ]
+            assert (
+                app.task_table.get_cell("parent:primary", "Progress").plain
+                == "1 blocked"
+            )
 
     asyncio.run(inspect())
 
@@ -1524,7 +1888,7 @@ def test_all_done_run_and_literal_owners(
             ]
             assert "Owner: (no owner)" in _detail_text(app)
             assert app.task_table.get_row("assigned")[2].plain == "(no owner)"
-            await pilot.press("ctrl+home", "enter")
+            await pilot.press("ctrl+home")
             assert _task_labels(app) == ["▸ 2/2 Deliverable"]
             assert app.run_table.get_row("run")[5].plain == "2"
             await pilot.press("enter", "down")
