@@ -110,6 +110,9 @@ def test_persisted_narrative_survives_resize(tmp_path: pathlib.Path) -> None:
         '[+Infinity, "**verbatim**"]',
         '[-Infinity, "**verbatim**"]',
         '[unquoted, "**verbatim**"]',
+        '[foo,bar,"**verbatim**"]',
+        '[foo-bar, "**verbatim**"]',
+        '[foo,bar,"**verbatim**"',
         "['**verbatim**']",
         'NaN, "**verbatim**"',
         '01, "**verbatim**"',
@@ -129,7 +132,16 @@ def test_json_narrative_preserves_literal_characters(source: str) -> None:
 
 @pytest.mark.parametrize(
     "label",
-    ["1, 2", '"quoted"', "site", "NaN", "-Infinity", 'unquoted, "foo"'],
+    [
+        "1, 2",
+        '"quoted"',
+        "site",
+        "NaN",
+        "-Infinity",
+        'unquoted, "foo"',
+        'foo,bar,"quoted"',
+        'foo-bar, "quoted"',
+    ],
 )
 def test_json_shaped_markdown_links_are_inert(label: str) -> None:
     """An explicit Markdown link wins over an array-shaped fragment."""
@@ -151,6 +163,15 @@ def test_json_shaped_markdown_links_are_inert(label: str) -> None:
         ("[unquoted] **proof**", "[unquoted] proof"),
         ("[truthful **proof**]", "[truthful proof]"),
         ('"A quote" with **proof**', '"A quote" with proof'),
+        ("1, 2, and 3 **passed**", "1, 2, and 3 passed"),
+        (
+            '"Suite A": 2 failures **investigated**',
+            '"Suite A": 2 failures investigated',
+        ),
+        (
+            '"Issue A", "Issue B" and **proof**',
+            '"Issue A", "Issue B" and proof',
+        ),
     ],
 )
 def test_ordinary_prose_keeps_markdown(source: str, expected: str) -> None:
@@ -173,6 +194,31 @@ def test_explicit_yaml_and_markdown_heading_precedence() -> None:
         isinstance(span.style, style.Style) and span.style.bgcolor
         for span in yaml.spans
     )
+
+
+@pytest.mark.parametrize("marker", ["---", "%YAML 1.2\n---"])
+@pytest.mark.parametrize(
+    "body", ['[foo-bar, "**verbatim**"]', '{key: "**verbatim**"}']
+)
+def test_explicit_yaml_flow_source(marker: str, body: str) -> None:
+    """Keep an explicitly marked YAML flow collection as source."""
+    source = f"{marker}\n{body}"
+    rendered = narrative.render(source, width=80)
+    assert [
+        line.strip() for line in rendered.plain.splitlines() if line.strip()
+    ] == source.splitlines()
+    assert any(
+        isinstance(span.style, style.Style) and span.style.bgcolor
+        for span in rendered.spans
+    )
+
+
+def test_standalone_markdown_rule() -> None:
+    """A rule without a structured YAML body remains Markdown."""
+    assert narrative.render("---", width=20).plain.strip() == "-" * 20
+    source = "---\n[1, 2](https://example.test) **proof**"
+    rendered = narrative.render(source, width=80)
+    assert "1, 2 (https://example.test) proof" in rendered.plain
 
 
 def test_available_tab_indentation_and_controls() -> None:
