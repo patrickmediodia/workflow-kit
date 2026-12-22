@@ -472,6 +472,19 @@ class InitTest(unittest.TestCase):
             runpy.run_path(str(self.kit / "scripts/init.py"))["main"],
         )
 
+    def test_missing_kit_directory(self) -> None:
+        """Report a kit removed after the script was loaded."""
+        main = self.load_main()
+        self.kit.rename(self.root / "moved kit")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            result = main([str(self.project), "--apply"])
+        self.assertEqual(result, 1)
+        self.assertEqual(
+            err.getvalue(), f"Error: Missing kit directory: {self.kit}\n"
+        )
+        self.assertFalse(self.project.exists())
+
     def test_preflight_lstat_error(self) -> None:
         """Reject inaccessible selected paths before writing."""
         main = self.load_main()
@@ -524,6 +537,29 @@ class InitTest(unittest.TestCase):
         self.assertNotEqual(result, 0)
         self.assertIn("Injected stat failure", err.getvalue())
         self.assertEqual(list(self.project.iterdir()), [])
+
+    def test_destination_occupied_before_creation(self) -> None:
+        """Recheck a destination occupied between preflight and application."""
+        apply = cast(
+            Callable[[Sequence[tuple[pathlib.Path, bytes]]], int],
+            runpy.run_path(str(self.kit / "scripts/init.py"))[
+                "apply_additions"
+            ],
+        )
+        self.project.mkdir()
+        first = self.project / "AGENTS.md"
+        raced = self.project / "LICENSE.workflow-kit"
+        raced.write_bytes(b"Concurrent addition")
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            result = apply([(first, b"Guide"), (raced, b"License")])
+        self.assertEqual(result, 1)
+        self.assertEqual(raced.read_bytes(), b"Concurrent addition")
+        self.assertEqual(out.getvalue(), f"Added: {first}\n")
+        self.assertIn(
+            f"Application stopped: Destination appeared: {raced}",
+            err.getvalue(),
+        )
 
     def test_file_appearing_during_application(self) -> None:
         """Exclusive creation preserves a file appearing after all checks."""

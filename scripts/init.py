@@ -137,7 +137,7 @@ def preflight(
 
     Returns:
         Missing destinations and their source bytes, or None on any error.
-    """  # noqa: DOC501 - Missing sources become a blocked preflight.
+    """
     additions: list[tuple[pathlib.Path, bytes]] = []
     blocked = False
     for source_name, destination_name in selection:
@@ -146,7 +146,12 @@ def preflight(
         location = f"{destination} <- {source}"
         try:
             if not path_exists(source, directory=False):
-                raise ValueError(f"Missing kit source: {source}")
+                print(
+                    f"Error: {location}: Missing kit source: {source}",
+                    file=sys.stderr,
+                )
+                blocked = True
+                continue
             contents = source.read_bytes()
             destination_exists = path_exists(destination, directory=False)
             check_outside_kit(destination, kit_root=kit_root)
@@ -172,11 +177,23 @@ def preflight(
     return additions
 
 
-def create_directories(path: pathlib.Path) -> None:
-    """Create missing directories after checking every component again."""
-    for directory in (*reversed(path.parents), path):
+def prepare_destination(destination: pathlib.Path) -> None:
+    """Create missing parents and recheck the destination before opening it.
+
+    Args:
+        destination: Absolute file path found missing during preflight.
+
+    Raises:
+        FileExistsError: A file appeared at the destination or a parent
+            was created concurrently.
+        ValueError: A component is a symlink or has an invalid type.
+        OSError: A path could not be inspected or a directory created.
+    """
+    for directory in reversed(destination.parents):
         if not path_exists(directory, directory=True):
             directory.mkdir()
+    if path_exists(destination, directory=False):
+        raise FileExistsError(f"Destination appeared: {destination}")
 
 
 def apply_additions(additions: Sequence[tuple[pathlib.Path, bytes]]) -> int:
@@ -187,14 +204,12 @@ def apply_additions(additions: Sequence[tuple[pathlib.Path, bytes]]) -> int:
 
     Returns:
         Zero on success, or one if application was interrupted or failed.
-    """  # noqa: DOC501 - FileExistsError is caught as OSError.
+    """
     completed: list[pathlib.Path] = []
     incomplete: pathlib.Path | None = None
     try:
         for destination, contents in additions:
-            create_directories(destination.parent)
-            if path_exists(destination, directory=False):
-                raise FileExistsError(f"Destination appeared: {destination}")
+            prepare_destination(destination)
             with destination.open("xb") as output:
                 incomplete = destination
                 output.write(contents)
@@ -223,7 +238,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     Returns:
         Zero on a successful preview or application, or one if setup fails.
-    """  # noqa: DOC501 - Missing kit errors become status one.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project_dir", type=pathlib.Path)
     parser.add_argument(
@@ -240,7 +255,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     kit_root = pathlib.Path(__file__).absolute().parent.parent
     try:
         if not path_exists(kit_root, directory=True):
-            raise ValueError(f"Missing kit directory: {kit_root}")
+            print(f"Error: Missing kit directory: {kit_root}", file=sys.stderr)
+            return 1
         kit_root = pathlib.Path(os.path.abspath(kit_root))
         target = project_path(args.project_dir, kit_root=kit_root)
     except (OSError, ValueError) as error:
