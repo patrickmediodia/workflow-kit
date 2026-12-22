@@ -1,6 +1,6 @@
 """Discover published releases and read their approved Git content."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 import dataclasses
 import http.client
 import json
@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 from typing import cast
 import urllib.request
+
+from workflow_kit.manager import roles
 
 REPOSITORY = "patrickmediodia/workflow-kit"
 GITHUB_REMOTE = f"https://github.com/{REPOSITORY}.git"
@@ -47,19 +49,6 @@ WORKER_TEMPLATES = (
 GITHUB_TEMPLATES = (
     ".github/ISSUE_TEMPLATE/task.md",
     ".github/pull_request_template.md",
-)
-CODEX_ROLES = tuple(
-    f"adapters/codex/agents/{role}.toml"
-    for role in (
-        "artifact-writer",
-        "classifier",
-        "implementer",
-        "planner",
-        "publisher",
-        "reviewer",
-        "synthesizer",
-        "verifier",
-    )
 )
 _VERSION = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 _SHA = re.compile(r"[0-9a-f]{40}")
@@ -398,12 +387,31 @@ def _selected_objects(
     return objects
 
 
+def _require_role_sources(
+    entries: Collection[str], pin: ReleasePin, hosts: Sequence[str]
+) -> None:
+    """Require the role source and a template for each selected host.
+
+    Raises:
+        ReleaseError: The release cannot supply roles for a host.
+    """
+    missing = [
+        host
+        for host in hosts
+        if any(path not in entries for path in roles.sources((host,)))
+    ]
+    if missing:
+        raise ReleaseError(
+            f"{pin.version} has no worker roles for {' or '.join(missing)} "
+            "that this version can install. Choose a newer release, or select "
+            "it without roles: --host none with init or use."
+        )
+
+
 def load_release(
     pin: ReleasePin,
+    components: Collection[str] = (),
     *,
-    templates: bool = False,
-    github: bool = False,
-    codex: bool = False,
     remote: str = GITHUB_REMOTE,
 ) -> dict[str, bytes]:
     """Acquire selected regular file bytes from the approved Git commit.
@@ -419,16 +427,17 @@ def load_release(
         OSError: Temporary repository creation or cleanup failed.
     """
     paths = list(BASE_FILES)
-    if templates:
+    if "templates" in components:
         paths.extend(WORKER_TEMPLATES)
-    if github:
+    if "github" in components:
         paths.extend(GITHUB_TEMPLATES)
-    if codex:
-        paths.extend(CODEX_ROLES)
+    hosts = [host for host in roles.HOSTS if host in components]
+    paths.extend(roles.sources(hosts))
     with tempfile.TemporaryDirectory(prefix="workflow-kit-fetch-") as temp:
         directory = pathlib.Path(temp)
         _resolve_tag(directory, pin, remote)
         entries = _tree_entries(directory, pin)
+        _require_role_sources(entries, pin, hosts)
         objects = _selected_objects(entries, paths)
         return {
             path: _git(directory, "cat-file", "blob", object_id)

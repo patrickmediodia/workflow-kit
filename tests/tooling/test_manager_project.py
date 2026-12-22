@@ -131,7 +131,7 @@ def test_cli_preview_and_status(
         ),
     )
     monkeypatch.setattr(
-        releases, "load_release", lambda pin, **kwargs: _content()
+        releases, "load_release", lambda pin, components: _content()
     )
     args = ["init", "--project", str(tmp_path)]
     assert cli.main(args) == 0

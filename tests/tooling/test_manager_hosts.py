@@ -1,0 +1,747 @@
+"""Exercise host selection and worker roles through the manager commands.
+
+Releases are commits in a local Git repository, so these tests cover the
+commands, release loading and rendering together.
+"""
+
+from collections.abc import Callable, Sequence
+import dataclasses
+import functools
+import itertools
+import json
+import pathlib
+import subprocess
+
+import pytest
+
+from workflow_kit.manager import cli
+from workflow_kit.manager import manifest
+from workflow_kit.manager import project
+from workflow_kit.manager import releases
+from workflow_kit.manager import transaction
+
+_SOURCE = pathlib.Path(__file__).resolve().parents[2]
+_ROLES_TOML = "adapters/roles.toml"
+_CODEX_TEMPLATE = "adapters/codex/role.tmpl"
+_CLAUDE_TEMPLATE = "adapters/claude/role.tmpl"
+_CODEX_PLANNER = ".codex/agents/planner.toml"
+_CLAUDE_PLANNER = ".claude/agents/planner.md"
+_HOST_SETS = (("codex",), ("claude",), ("codex", "claude"))
+
+
+def _git(directory: pathlib.Path, *args: str) -> str:
+    """Run Git without the user's configuration.
+
+    Returns:
+        Decoded standard output.
+    """
+    options = (
+        "user.name=Fixture",
+        "user.email=fixture@example.invalid",
+        "commit.gpgsign=false",
+        "core.excludesFile=/dev/null",
+    )
+    flags = itertools.chain.from_iterable(("-c", item) for item in options)
+    return subprocess.check_output(
+        ["git", *flags, *args],
+        cwd=directory,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    ).strip()
+
+
+def _write(root: pathlib.Path, relative: str, data: bytes) -> None:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
+@dataclasses.dataclass
+class Catalog:
+    """Local fixture releases.
+
+    v0.2.0 has the old layout without role templates, v0.3.0 has the current
+    files and v0.4.0 changes every role. The other two are broken.
+    """
+
+    remote: pathlib.Path
+    pins: dict[str, releases.ReleasePin]
+    published: Sequence[str] = ("v0.2.0", "v0.3.0", "v0.4.0")
+
+    def list_releases(self) -> tuple[releases.Release, ...]:
+        """List the published fixture releases.
+
+        Returns:
+            Records whose notes approve the tagged commits.
+        """
+        return tuple(
+            releases.Release(
+                version, f"Approved-Commit: {self.pins[version].commit}"
+            )
+            for version in self.published
+        )
+
+
+@pytest.fixture(scope="module")
+def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
+    """Commit and tag the fixture releases once.
+
+    Returns:
+        The catalog of all releases.
+    """
+    root = tmp_path_factory.mktemp("releases")
+    _git(root, "init")
+    pins = {}
+
+    def release(version: str) -> None:
+        _git(root, "add", ".")
+        _git(root, "commit", "-m", version)
+        _git(root, "tag", version)
+        pins[version] = releases.ReleasePin(
+            version, _git(root, "rev-parse", "HEAD")
+        )
+
+    for path in (
+        *releases.BASE_FILES,
+        *releases.LENS_FILES,
+        *releases.WORKER_TEMPLATES,
+        *releases.GITHUB_TEMPLATES,
+    ):
+        _write(root, path, (_SOURCE / path).read_bytes())
+    release("v0.2.0")
+    for path in (_ROLES_TOML, _CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
+        _write(root, path, (_SOURCE / path).read_bytes())
+    release("v0.3.0")
+    source = (root / _ROLES_TOML).read_bytes()
+    _write(
+        root,
+        _ROLES_TOML,
+        source.replace(b'instructions = """\n', b'instructions = """\nNew.\n'),
+    )
+    release("v0.4.0")
+    _write(root, _ROLES_TOML, source.replace(b'tier = "', b'tier = "un', 1))
+    release("v0.5.0")
+    _write(root, _ROLES_TOML, source)
+    for path in (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
+        _write(root, path, (root / path).read_bytes() + b"$tools\n")
+    release("v0.6.0")
+    return Catalog(root, pins)
+
+
+@pytest.fixture
+def catalog(repository: Catalog, monkeypatch: pytest.MonkeyPatch) -> Catalog:
+    """Point the commands at the fixture releases.
+
+    Returns:
+        A catalog whose published versions the test can change.
+    """
+    current = dataclasses.replace(repository)
+    monkeypatch.setattr(releases, "list_releases", current.list_releases)
+    monkeypatch.setattr(
+        releases,
+        "load_release",
+        functools.partial(releases.load_release, remote=str(current.remote)),
+    )
+    return current
+
+
+@pytest.fixture
+def root(tmp_path: pathlib.Path) -> pathlib.Path:
+    """Create a project with settings that no command may touch.
+
+    Returns:
+        The project root.
+    """
+    path = tmp_path / "project"
+    _write(path, "CLAUDE.md", b"Local instructions\n")
+    _write(path, ".claude/settings.json", b"{}\n")
+    _write(path, ".claude/agents/helper.md", b"---\nname: helper\n---\n")
+    _write(path, ".codex/config.toml", b"[agents]\nenabled = true\n")
+    _write(path, ".codex/agents/helper.toml", b'name = "helper"\n')
+    return path
+
+
+def _snapshot(root: pathlib.Path) -> dict[str, tuple[int, bytes]]:
+    """Record every file, link and directory below a project.
+
+    Returns:
+        Modes with file contents or link targets.
+    """
+    entries = {}
+    for path in root.rglob("*"):
+        data = b""
+        if path.is_symlink():
+            data = bytes(path.readlink())
+        elif path.is_file():
+            data = path.read_bytes()
+        entries[path.relative_to(root).as_posix()] = path.lstat().st_mode, data
+    return entries
+
+
+def _run(root: pathlib.Path, command: str, *args: str) -> int:
+    return cli.main([command, *args, "--project", str(root)])
+
+
+def _apply(root: pathlib.Path, command: str, *args: str) -> None:
+    assert _run(root, command, *args, "--apply") == 0
+
+
+def _selection(root: pathlib.Path) -> manifest.Selection:
+    installed = project.Project(root).installed_manifest()
+    assert installed is not None
+    return installed.selection
+
+
+def _hosts_on_disk(root: pathlib.Path) -> tuple[str, ...]:
+    """Identify hosts with all eight kit roles.
+
+    Returns:
+        Host names, after checking that no host has only some roles.
+    """
+    found = []
+    for host, directory in (("codex", ".codex"), ("claude", ".claude")):
+        count = len(list((root / directory / "agents").iterdir())) - 1
+        assert count in (0, 8)
+        if count:
+            found.append(host)
+    return tuple(found)
+
+
+@pytest.mark.parametrize(
+    "current, options, expected",
+    [
+        (("codex",), (), ("codex",)),
+        (("codex",), ("--host", "claude"), ("claude",)),
+        (("codex",), ("--host", "claude", "codex"), ("codex", "claude")),
+        (
+            ("claude",),
+            ("--host", "codex", "--host", "claude"),
+            ("codex", "claude"),
+        ),
+        (("codex", "claude"), ("--host", "codex"), ("codex",)),
+        (("codex", "claude"), ("--host", "none"), ()),
+        ((), ("--host", "claude"), ("claude",)),
+    ],
+)
+@pytest.mark.parametrize("command", ["use", "upgrade"])
+def test_host_option_replaces_or_keeps_hosts(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+    current: tuple[str, ...],
+    options: tuple[str, ...],
+    expected: tuple[str, ...],
+) -> None:
+    """The listed hosts replace the current ones, and omission keeps them."""
+    catalog.published = ("v0.3.0",)
+    _apply(root, "init", "--templates", "--host", *(current or ("none",)))
+    assert _hosts_on_disk(root) == current
+    catalog.published = ("v0.3.0", "v0.4.0")
+    before = _snapshot(root)
+    capsys.readouterr()
+
+    assert _run(root, command, *options) == 0
+    assert _snapshot(root) == before
+    output = capsys.readouterr().out
+    line = f"Hosts: {', '.join(expected) or 'none'}"
+    if expected != current:
+        line += f" (was: {', '.join(current) or 'none'})"
+    assert line in output.splitlines()
+
+    _apply(root, command, *options)
+    version = "v0.3.0" if command == "use" else "v0.4.0"
+    assert _selection(root) == manifest.Selection(
+        catalog.pins[version], ("templates", *expected)
+    )
+    assert _hosts_on_disk(root) == expected
+    capsys.readouterr()
+    assert _run(root, "status") == 0
+    assert capsys.readouterr().out.splitlines()[1:] == [
+        f"Hosts: {', '.join(expected) or 'none'}",
+        "Components: templates",
+        "Managed files and marker match the manifest.",
+    ]
+
+
+def test_use_keeps_version_and_changes_templates(
+    root: pathlib.Path, catalog: Catalog
+) -> None:
+    """Neither a newer release nor the hosts affect a template change."""
+    _apply(root, "init", "--version", "v0.3.0", "--host", "claude")
+    _apply(root, "use", "--templates")
+    pin = catalog.pins["v0.3.0"]
+    assert _selection(root) == manifest.Selection(pin, ("templates", "claude"))
+    _apply(root, "use", "v0.4.0", "--no-templates", "--host", "codex")
+    pin = catalog.pins["v0.4.0"]
+    assert _selection(root) == manifest.Selection(pin, ("codex",))
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ("--host", "none", "codex"),
+        ("--host", "claude", "--host", "none"),
+        ("--host", "cursor"),
+        ("--host",),
+        ("--host", "claude", "v0.3.0"),
+        ("--codex",),
+        ("--no-codex",),
+    ],
+)
+@pytest.mark.parametrize("command", ["init", "use", "upgrade"])
+def test_usage_errors(
+    root: pathlib.Path,
+    catalog: Catalog,
+    command: str,
+    arguments: tuple[str, ...],
+) -> None:
+    """Contradictory, unknown and removed options stop before any change."""
+    _apply(root, "init", "--version", "v0.3.0", "--host", "codex")
+    before = _snapshot(root)
+    with pytest.raises(SystemExit) as caught:
+        cli.main([command, "--project", str(root), "--apply", *arguments])
+    assert caught.value.code == 2
+    assert _snapshot(root) == before
+
+
+def test_first_install_previews(
+    root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Previews name the hosts and list their files, or suggest --host."""
+    before = _snapshot(root)
+    assert _run(root, "init") == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[:2] == [
+        f"Release: v0.4.0 ({catalog.pins['v0.4.0'].commit})",
+        "Hosts: none (add worker roles with --host codex or --host claude)",
+    ]
+    assert not any("agents/" in line for line in lines)
+
+    assert _run(root, "init", "--host", "codex", "claude") == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[1] == "Hosts: codex, claude"
+    assert sum(line.startswith("Add: .codex/agents/") for line in lines) == 8
+    assert sum(line.startswith("Add: .claude/agents/") for line in lines) == 8
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize("hosts", _HOST_SETS)
+def test_lifecycle(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    hosts: tuple[str, ...],
+) -> None:
+    """Install, repeat, upgrade, roll back and uninstall each host set."""
+    before = _snapshot(root)
+    _apply(root, "init", "--version", "v0.3.0", "--host", *hosts)
+    installed = _snapshot(root)
+    assert before.items() <= installed.items()
+    capsys.readouterr()
+    _apply(root, "init")
+    assert "No changes." in capsys.readouterr().out
+    assert _snapshot(root) == installed
+
+    _apply(root, "upgrade")
+    for host, path in (("codex", _CODEX_PLANNER), ("claude", _CLAUDE_PLANNER)):
+        if host in hosts:
+            text = (root / path).read_text()
+            assert "New.\nFollow AGENTS.md, .workflow-kit/docs/" in text
+    # A rollback restores the earlier hosts, not only the release.
+    _apply(root, "use", "--host", "none")
+    _apply(root, "rollback")
+    assert _selection(root).hosts == hosts
+    _apply(root, "use", "v0.3.0")
+    restored = _snapshot(root)
+    del restored[manifest.MANIFEST], installed[manifest.MANIFEST]
+    assert restored == installed
+
+    _apply(root, "uninstall")
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize("hosts", _HOST_SETS)
+def test_eject_keeps_roles(
+    root: pathlib.Path, catalog: Catalog, hosts: tuple[str, ...]
+) -> None:
+    """Ejecting keeps every role as an ordinary project file."""
+    _apply(root, "init", "--host", *hosts)
+    before = _snapshot(root)
+    _apply(root, "eject")
+    after = _snapshot(root)
+    del before[manifest.MANIFEST]
+    assert after.keys() == before.keys()
+    assert _hosts_on_disk(root) == hosts
+
+
+@pytest.mark.parametrize("path", [_CODEX_PLANNER, _CLAUDE_PLANNER])
+def test_edited_role_blocks_changes(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    path: str,
+) -> None:
+    """An edit is named, survives an uninstall and is never overwritten."""
+    _apply(root, "init", "--version", "v0.3.0", "--host", "codex", "claude")
+    edited = (root / path).read_bytes() + b"# Local edit\n"
+    (root / path).write_bytes(edited)
+    before = _snapshot(root)
+    for command in (("use", "--host", "none"), ("upgrade",)):
+        capsys.readouterr()
+        assert _run(root, *command, "--apply") == 1
+        assert capsys.readouterr().err == (
+            f"Error: Modified: {path}. Restore it or move your changes, then "
+            "retry. Run workflow-kit status to list every edit.\n"
+        )
+        assert _snapshot(root) == before
+    assert _run(root, "status") == 0
+    assert f"Modified: {path}" in capsys.readouterr().out
+    _apply(root, "uninstall")
+    assert (root / path).read_bytes() == edited
+
+
+def _interrupt_after(
+    monkeypatch: pytest.MonkeyPatch, writes: int, action: Callable[[], None]
+) -> None:
+    """Run an action, simulating a process exit after some file writes."""
+    original = transaction._write
+    count = itertools.count(1)
+
+    def write(root: pathlib.Path, change: transaction.Change) -> None:
+        """Stop once enough files changed.
+
+        Raises:
+            SystemExit: Simulated process interruption.
+        """
+        original(root, change)
+        if next(count) == writes:
+            raise SystemExit(99)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(transaction, "_write", write)
+        with pytest.raises(SystemExit):
+            action()
+
+
+@pytest.mark.parametrize("hosts", _HOST_SETS)
+@pytest.mark.parametrize("writes", [1, 9])
+def test_interrupted_host_change_recovers(
+    root: pathlib.Path,
+    catalog: Catalog,
+    monkeypatch: pytest.MonkeyPatch,
+    hosts: tuple[str, ...],
+    writes: int,
+) -> None:
+    """Recovery restores the files and hosts from before the change."""
+    _apply(root, "init", "--host", *hosts)
+    before = _snapshot(root)
+    target = "claude" if hosts == ("codex",) else "codex"
+    _interrupt_after(
+        monkeypatch, writes, lambda: _apply(root, "use", "--host", target)
+    )
+    assert transaction.pending(root)
+    assert _run(root, "use", "--host", target) == 1
+    _apply(root, "recover")
+    assert _snapshot(root) == before
+
+
+def test_old_release_with_roles(
+    root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Cross the role layout boundary in both directions."""
+    # A v0.2.0 installation has the same Codex files as v0.3.0.
+    selection = manifest.Selection(catalog.pins["v0.2.0"], ("codex",))
+    content = releases.load_release(catalog.pins["v0.3.0"], ("codex",))
+    project.Project(root).plan_init(selection, content).execute()
+    assert _run(root, "status") == 0
+    catalog.published = ("v0.2.0", "v0.3.0")
+    _apply(root, "upgrade")
+    assert _hosts_on_disk(root) == ("codex",)
+
+    before = _snapshot(root)
+    for command, reported in (
+        (("rollback",), "codex"),
+        (("use", "v0.2.0"), "codex"),
+        (("use", "v0.2.0", "--host", "codex", "claude"), "codex or claude"),
+    ):
+        capsys.readouterr()
+        assert _run(root, *command, "--apply") == 1
+        assert capsys.readouterr().err.startswith(
+            f"Error: v0.2.0 has no worker roles for {reported} that this"
+        )
+        assert _snapshot(root) == before
+    _apply(root, "use", "v0.2.0", "--host", "none")
+    assert _selection(root) == manifest.Selection(catalog.pins["v0.2.0"])
+    assert _hosts_on_disk(root) == ()
+
+
+@pytest.mark.parametrize(
+    "version, message",
+    [
+        ("v0.5.0", "adapters/roles.toml [roles.planner]: unknown tier"),
+        ("v0.6.0", "role.tmpl: undefined variable 'tools'"),
+    ],
+)
+@pytest.mark.parametrize("host", ["codex", "claude"])
+@pytest.mark.parametrize("command", ["init", "use", "upgrade"])
+def test_invalid_role_source_changes_nothing(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    version: str,
+    message: str,
+    host: str,
+    command: str,
+) -> None:
+    """A role fault in a release is reported before any write."""
+    if command != "init":
+        _apply(root, "init", "--version", "v0.3.0", "--host", host)
+    before = _snapshot(root)
+    catalog.published = ("v0.3.0", version)
+    args = (version,) if command == "use" else ()
+    capsys.readouterr()
+    assert _run(root, command, *args, "--host", host, "--apply") == 1
+    error = capsys.readouterr().err
+    assert error.startswith("Error: ")
+    assert message in error
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize(
+    "host, path, content",
+    [
+        ("codex", ".codex/agents/local.toml", 'name = "planner"'),
+        ("codex", ".codex/agents/a/b/local.toml", "name = 'planner'"),
+        ("codex", _CODEX_PLANNER, 'name = "planner"'),
+        ("codex", ".codex/config.toml", "[agents.planner]"),
+        ("claude", ".claude/agents/local.md", "---\nname: planner\n---\n"),
+        ("claude", ".claude/agents/a/b/x.md", "---\nname: 'planner'\n---\n"),
+        ("claude", ".claude/agents/x.md", '---\nname: "planner" # x\n---\n'),
+        ("claude", ".claude/agents/x.md", "---\r\nname: planner\r\n---\r\n"),
+        ("claude", _CLAUDE_PLANNER, "---\nname: planner\n---\n"),
+    ],
+)
+@pytest.mark.parametrize("command", ["init", "use"])
+def test_competing_role_blocks(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+    host: str,
+    path: str,
+    content: str,
+) -> None:
+    """Another definition of a kit role blocks only its own host."""
+    other = "claude" if host == "codex" else "codex"
+    if command == "use":
+        _apply(root, "init", "--host", other)
+    _write(root, path, content.encode())
+    before = _snapshot(root)
+    capsys.readouterr()
+    assert _run(root, command, "--host", "codex", "claude", "--apply") == 1
+    assert capsys.readouterr().err == (
+        f'Error: {path} already defines the role "planner". '
+        f"Rename or remove it, or leave out --host {host}.\n"
+    )
+    assert _snapshot(root) == before
+    _apply(root, command, "--host", other)
+
+
+@pytest.mark.parametrize(
+    "path, content",
+    [
+        (".claude/agents/x.md", "# No frontmatter\nname: planner\n"),
+        (".claude/agents/x.md", "---\nname: x\n---\nname: planner\n"),
+        (".claude/agents/x.md", "---\nmeta:\n  name: planner\n---\n"),
+        (".claude/agents/notes.txt", "---\nname: planner\n---\n"),
+        (".codex/agents/x.toml", 'title = "planner"\n'),
+        (".codex/agents/x.toml", '[meta]\nname = "planner"\n'),
+    ],
+)
+def test_unrelated_files_do_not_block(
+    root: pathlib.Path, catalog: Catalog, path: str, content: str
+) -> None:
+    """Files that declare no kit role are left alone."""
+    _write(root, path, content.encode())
+    _apply(root, "init", "--host", "codex", "claude")
+    assert (root / path).read_text() == content
+
+
+@pytest.mark.parametrize(
+    "host, path, content, message",
+    [
+        ("codex", ".codex/agents/x.toml", b"name =", "Could not read the role"),
+        ("codex", ".codex/agents/x.toml", b"\xff", "Could not read the role"),
+        ("codex", ".codex/config.toml", b"[", "Could not read .codex/config"),
+        ("codex", _CODEX_PLANNER, b'name = "x"', "Existing unmanaged file"),
+        ("claude", _CLAUDE_PLANNER, b"Notes", "Existing unmanaged file"),
+    ],
+)
+def test_unusable_file_blocks(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    host: str,
+    path: str,
+    content: bytes,
+    message: str,
+) -> None:
+    """Unreadable TOML and occupied destinations block with the file named."""
+    _write(root, path, content)
+    before = _snapshot(root)
+    assert _run(root, "init", "--host", host, "--apply") == 1
+    error = capsys.readouterr().err
+    assert message in error
+    assert path in error
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize("host", ["codex", "claude"])
+@pytest.mark.parametrize("linked", ["agents", "agents/team", "agents/role"])
+def test_links_block(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: pathlib.Path,
+    host: str,
+    linked: str,
+) -> None:
+    """A link that could hide a role is named, and its target is untouched."""
+    path = f".{host}/{linked}"
+    outside = tmp_path / "outside"
+    if linked == "agents/role":
+        path += ".toml" if host == "codex" else ".md"
+        outside.write_bytes(b"")
+    else:
+        _write(outside, "planner.md", b"---\nname: planner\n---\n")
+    if linked == "agents":
+        for file in (root / path).iterdir():
+            file.unlink()
+        (root / path).rmdir()
+    (root / path).symlink_to(outside)
+    before = _snapshot(tmp_path)
+    assert _run(root, "init", "--host", host, "--apply") == 1
+    assert f"Error: {path} is a symbolic link" in capsys.readouterr().err
+    assert _snapshot(tmp_path) == before
+
+
+def test_old_manifest_component_order(
+    root: pathlib.Path, catalog: Catalog
+) -> None:
+    """A stored v0.2.0 component list still parses."""
+    _apply(root, "init", "--templates", "--github", "--host", "codex")
+    path = root / manifest.MANIFEST
+    data = json.loads(path.read_bytes())
+    assert data["schema"] == 1
+    assert data["components"] == ["templates", "github", "codex"]
+    assert manifest.parse(path.read_bytes()).selection.hosts == ("codex",)
+
+
+@pytest.fixture
+def checkout(tmp_path: pathlib.Path) -> pathlib.Path:
+    """Commit a minimal Workflow Kit checkout with the real ignore rules.
+
+    Returns:
+        The checkout root.
+    """
+    root = tmp_path / "checkout"
+    for path in (
+        ".gitignore",
+        _ROLES_TOML,
+        _CODEX_TEMPLATE,
+        _CLAUDE_TEMPLATE,
+    ):
+        _write(root, path, (_SOURCE / path).read_bytes())
+    _git(root, "init")
+    _git(root, "add", ".")
+    _git(root, "commit", "-m", "checkout")
+    return root
+
+
+def test_checkout_roles(
+    checkout: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Preview, create and refresh ignored roles from the working copy."""
+    before = _snapshot(checkout)
+    assert _run(checkout, "roles") == 0
+    output = capsys.readouterr().out
+    assert output.count("Add: ") == 16
+    assert "Preview only." in output
+    assert _snapshot(checkout) == before
+
+    _apply(checkout, "roles")
+    created = _snapshot(checkout).keys() - before.keys()
+    assert created >= {_CODEX_PLANNER, _CLAUDE_PLANNER}
+    assert len(created) == 16 + 4
+    assert not (checkout / manifest.KIT).exists()
+    assert not _git(checkout, "status", "--porcelain")
+    planner = (checkout / _CLAUDE_PLANNER).read_text()
+    assert "Follow AGENTS.md, docs/workflow/planning.md" in planner
+
+    capsys.readouterr()
+    assert _run(checkout, "roles") == 0
+    assert "No changes." in capsys.readouterr().out
+    source = checkout / _ROLES_TOML
+    source.write_text(source.read_text().replace("Research and", "Study and"))
+    _apply(checkout, "roles")
+    lines = capsys.readouterr().out.splitlines()
+    assert lines == [
+        f"Update: {_CODEX_PLANNER}",
+        f"Update: {_CLAUDE_PLANNER}",
+        "Complete.",
+    ]
+    assert "Study and" in (checkout / _CODEX_PLANNER).read_text()
+
+
+def test_checkout_roles_refuse_old_link(
+    checkout: pathlib.Path,
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The former link is ignored by Git, named and never written through."""
+    target = checkout / "adapters/codex/agents"
+    _write(target, "planner.toml", b"keep me")
+    _git(checkout, "add", ".")
+    _git(checkout, "commit", "-m", "old layout")
+    link = checkout / ".codex/agents"
+    link.parent.mkdir()
+    link.symlink_to("../adapters/codex/agents")
+    assert not _git(checkout, "status", "--porcelain")
+    before = _snapshot(tmp_path)
+    assert _run(checkout, "roles", "--apply") == 1
+    assert "Error: .codex/agents is a symbolic link" in capsys.readouterr().err
+    assert _snapshot(tmp_path) == before
+    link.unlink()
+    _apply(checkout, "roles")
+    assert (target / "planner.toml").read_bytes() == b"keep me"
+
+
+def test_checkout_roles_need_a_checkout(
+    root: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Point users of ordinary projects to init."""
+    before = _snapshot(root)
+    assert _run(root, "roles", "--apply") == 1
+    assert capsys.readouterr().err == (
+        "Error: No adapters/roles.toml here. Run this from a Workflow Kit "
+        "checkout. In your own project, use workflow-kit init --host.\n"
+    )
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_interrupted_checkout_roles_recover(
+    checkout: pathlib.Path, monkeypatch: pytest.MonkeyPatch, existing: bool
+) -> None:
+    """Recovery restores a checkout and creates no kit directory."""
+    if existing:
+        _apply(checkout, "roles")
+        source = checkout / _ROLES_TOML
+        source.write_text(source.read_text().replace("Follow ", "Read "))
+    before = _snapshot(checkout)
+    _interrupt_after(monkeypatch, 9, lambda: _apply(checkout, "roles"))
+    assert transaction.pending(checkout)
+    assert _run(checkout, "roles") == 1
+    _apply(checkout, "recover")
+    assert _snapshot(checkout) == before

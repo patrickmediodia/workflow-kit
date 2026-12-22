@@ -9,9 +9,15 @@ import pytest
 from scripts import init
 from workflow_kit.manager import cli
 from workflow_kit.manager import releases
+from workflow_kit.manager import roles
 
 _SHA = "a" * 40
 _OTHER_SHA = "b" * 40
+_ROLE_SOURCES = (
+    "adapters/roles.toml",
+    "adapters/codex/role.tmpl",
+    "adapters/claude/role.tmpl",
+)
 
 
 def _metadata(
@@ -200,7 +206,7 @@ def _fixture_repository(repository: pathlib.Path) -> str:
             *releases.BASE_FILES,
             *releases.WORKER_TEMPLATES,
             *releases.GITHUB_TEMPLATES,
-            *releases.CODEX_ROLES,
+            *_ROLE_SOURCES,
         ),
     )
     return _commit(repository, "source fixture")
@@ -213,7 +219,7 @@ def test_layout_matches_legacy_installer() -> None:
     }
     assert releases.WORKER_TEMPLATES == init.WORKER_TEMPLATES
     assert releases.GITHUB_TEMPLATES == init.GITHUB_TEMPLATES
-    assert init.CODEX_GITHUB_READ_RULES not in releases.CODEX_ROLES
+    assert init.CODEX_GITHUB_READ_RULES not in roles.sources(roles.HOSTS)
 
 
 def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
@@ -231,9 +237,7 @@ def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
     )
     second = releases.load_release(
         releases.ReleasePin("v0.2.0", second_commit),
-        templates=True,
-        github=True,
-        codex=True,
+        ("templates", "github", "codex", "claude"),
         remote=str(tmp_path),
     )
 
@@ -243,9 +247,44 @@ def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
         *releases.LENS_FILES,
         *releases.WORKER_TEMPLATES,
         *releases.GITHUB_TEMPLATES,
-        *releases.CODEX_ROLES,
+        *_ROLE_SOURCES,
     }
     assert second["AGENTS.md"] == b"Second release"
+
+
+@pytest.mark.parametrize(
+    "removed, hosts, reported",
+    [
+        ("adapters/claude/role.tmpl", ("codex",), None),
+        ("adapters/claude/role.tmpl", ("codex", "claude"), "claude"),
+        ("adapters/codex/role.tmpl", ("codex",), "codex"),
+        ("adapters/roles.toml", ("codex", "claude"), "codex or claude"),
+        ("adapters/roles.toml", (), None),
+    ],
+)
+def test_release_without_role_sources(
+    tmp_path: pathlib.Path,
+    removed: str,
+    hosts: tuple[str, ...],
+    reported: str | None,
+) -> None:
+    """Name the release and only the hosts it has no roles for."""
+    _fixture_repository(tmp_path)
+    (tmp_path / removed).unlink()
+    commit = _commit(tmp_path, "remove role source")
+    _git(tmp_path, "tag", "v0.1.0")
+    pin = releases.ReleasePin("v0.1.0", commit)
+    if reported is None:
+        loaded = releases.load_release(pin, hosts, remote=str(tmp_path))
+        assert set(roles.sources(hosts)) <= set(loaded)
+        return
+    with pytest.raises(releases.ReleaseError) as caught:
+        releases.load_release(pin, hosts, remote=str(tmp_path))
+    assert str(caught.value) == (
+        f"v0.1.0 has no worker roles for {reported} that this version can "
+        "install. Choose a newer release, or select it without roles: "
+        "--host none with init or use."
+    )
 
 
 def test_reject_moved_and_missing_tags(tmp_path: pathlib.Path) -> None:

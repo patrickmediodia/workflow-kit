@@ -1,8 +1,8 @@
 """Exercise version transitions, optional integrations and offline exit."""
 
+from collections.abc import Collection
 import pathlib
 import re
-import tomllib
 
 import pytest
 
@@ -10,10 +10,12 @@ from workflow_kit.manager import cli
 from workflow_kit.manager import manifest
 from workflow_kit.manager import project
 from workflow_kit.manager import releases
+from workflow_kit.manager import roles
 
 _OLD = releases.ReleasePin("v0.1.0", "a" * 40)
 _NEW = releases.ReleasePin("v0.2.0", "b" * 40)
 _SOURCE = pathlib.Path(__file__).resolve().parents[2]
+_EVERYTHING = ("--templates", "--github", "--host", "codex", "claude")
 
 
 def _tree(root: pathlib.Path) -> dict[str, bytes]:
@@ -59,10 +61,7 @@ class Catalog:
     def acquire(
         self,
         pin: releases.ReleasePin,
-        *,
-        templates: bool = False,
-        github: bool = False,
-        codex: bool = False,
+        components: Collection[str] = (),
     ) -> dict[str, bytes]:
         """Read selected source files for a known fixture release.
 
@@ -76,13 +75,13 @@ class Catalog:
             raise releases.ReleaseError("Fixture tag moved.")
         self.acquired.append(pin)
         paths = list(releases.BASE_FILES)
-        for chosen, component in (
-            (templates, releases.WORKER_TEMPLATES),
-            (github, releases.GITHUB_TEMPLATES),
-            (codex, releases.CODEX_ROLES),
-        ):
-            if chosen:
-                paths.extend(component)
+        if "templates" in components:
+            paths.extend(releases.WORKER_TEMPLATES)
+        if "github" in components:
+            paths.extend(releases.GITHUB_TEMPLATES)
+        paths.extend(
+            roles.sources([host for host in roles.HOSTS if host in components])
+        )
         if pin == _NEW:
             paths.extend(releases.LENS_FILES)
             return {path: (_SOURCE / path).read_bytes() for path in paths}
@@ -186,30 +185,30 @@ def test_role_and_template_references(
 ) -> None:
     """Install opt-in integrations with working root-relative references."""
     Catalog(monkeypatch)
-    assert _command(tmp_path, "init", "--templates", "--github", "--codex") == 0
+    assert _command(tmp_path, "init", *_EVERYTHING) == 0
     installed = _installed(tmp_path)
     assert installed.selection.components == manifest.COMPONENTS
     for relative in installed.checksums:
         path = tmp_path / relative
-        if relative.startswith(".codex/agents/"):
-            role = tomllib.loads(path.read_text())
-            assert role["name"] == path.stem
-            content = role["developer_instructions"]
-        elif relative.startswith((".workflow-kit/templates/", ".github/")):
-            content = path.read_text()
-        else:
+        if relative.startswith(".workflow-kit/") and not relative.startswith(
+            ".workflow-kit/templates/"
+        ):
             continue
-        for route in re.findall(
+        routes = re.findall(
             r"(?<![\w./-])(?:\.workflow-kit/)?(?:docs/workflow[\w/.-]*\.md"
             r"|templates/[\w-]+\.md)",
-            content,
-        ):
+            path.read_text(),
+        )
+        assert routes or "/agents/" not in relative
+        for route in routes:
             assert (tmp_path / route).is_file(), route
             assert route.startswith(".workflow-kit/")
     delegation = tmp_path / ".workflow-kit/docs/workflow/delegation.md"
     assert ".workflow-kit/templates/dispatch.md" in delegation.read_text()
     assert not (tmp_path / ".codex/config.toml").exists()
     assert not (tmp_path / ".codex/rules").exists()
+    assert not (tmp_path / "CLAUDE.md").exists()
+    assert not list((tmp_path / ".claude").glob("settings*"))
 
 
 @pytest.mark.parametrize(
@@ -234,7 +233,7 @@ def test_new_integration_conflict_leaves_state(
     local.parent.mkdir(parents=True, exist_ok=True)
     local.write_bytes(content)
     before = _tree(tmp_path)
-    assert _command(tmp_path, "upgrade", "--github", "--codex") == 1
+    assert _command(tmp_path, "upgrade", "--github", "--host", "codex") == 1
     assert _tree(tmp_path) == before
 
 
@@ -306,7 +305,7 @@ def test_uninstall_clean_round_trip(
     rules.parent.mkdir(parents=True)
     rules.write_bytes(b"Existing permissions")
     before = _tree(tmp_path)
-    assert _command(tmp_path, "init", "--templates", "--github", "--codex") == 0
+    assert _command(tmp_path, "init", *_EVERYTHING) == 0
     installed = _tree(tmp_path)
     monkeypatch.setattr(releases, "list_releases", _offline)
     assert _command(tmp_path, "uninstall", apply=False) == 0
@@ -353,7 +352,7 @@ def test_uninstall_retains_edits_and_unknown_paths(
 ) -> None:
     """Retain locally modified files and report which files survive."""
     Catalog(monkeypatch)
-    assert _command(tmp_path, "init", "--codex") == 0
+    assert _command(tmp_path, "init", "--host", "codex") == 0
     entry = tmp_path / manifest.ENTRY
     entry.write_bytes(entry.read_bytes() + b"Added local entry guidance\n")
     changed = tmp_path / ".codex/agents/planner.toml"
@@ -379,7 +378,7 @@ def test_eject_preserves_contents_offline(
     Catalog(monkeypatch)
     entry = tmp_path / manifest.ENTRY
     entry.write_bytes(b"Local instructions\r\nNext line")
-    assert _command(tmp_path, "init", "--templates", "--github", "--codex") == 0
+    assert _command(tmp_path, "init", *_EVERYTHING) == 0
     changed = tmp_path / ".workflow-kit/docs/workflow.md"
     changed.write_bytes(changed.read_bytes() + b"Local guidance.\n")
     before = _tree(tmp_path)

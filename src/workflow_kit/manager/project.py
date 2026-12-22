@@ -1,12 +1,13 @@
 """Inspect managed projects and construct installation previews."""
 
-from collections.abc import Collection
+from collections.abc import Collection, Iterator
 import pathlib
 import re
 import tomllib
 
 from workflow_kit.manager import manifest
 from workflow_kit.manager import releases
+from workflow_kit.manager import roles
 from workflow_kit.manager import transaction
 
 
@@ -162,8 +163,8 @@ class Project:
         """
         if selection != installed.selection:
             raise manifest.ProjectError(
-                "Already installed. Use version management commands "
-                "to change selections."
+                "Already installed. Run workflow-kit use to change the "
+                "version, hosts or templates."
             )
         new_manifest = manifest.build_manifest(
             selection, files, installed.marker, installed.previous
@@ -302,28 +303,118 @@ class Project:
         selection: manifest.Selection,
         owned: Collection[str],
     ) -> None:
-        """Reject competing project-local Codex declarations.
+        """Reject unmanaged declarations of the selected hosts' kit roles.
 
         Raises:
-            manifest.ProjectError: A project role conflicts with the selection.
+            manifest.ProjectError: A role conflicts or cannot be inspected.
         """
-        if "codex" not in selection.components:
-            return
-        names = {
-            pathlib.PurePosixPath(path).stem for path in releases.CODEX_ROLES
-        }
-        _check_registered_roles(self.root, names)
-        directory = ".codex/agents"
-        if not transaction.directory_exists(self.root, directory):
-            return
-        for path in (self.root / directory).glob("*.toml"):
-            relative = path.relative_to(self.root).as_posix()
-            if relative in owned:
-                continue
-            role = _read_toml(self.root, relative)
-            name = role.get("name")
-            if path.stem in names or (isinstance(name, str) and name in names):
-                raise manifest.ProjectError(f"Existing Codex role: {relative}")
+        if "codex" in selection.hosts:
+            _check_registered_roles(self.root)
+        for host in selection.hosts:
+            for path in _role_files(self.root, host):
+                if path in owned:
+                    continue
+                state = transaction.read(self.root, path)
+                if state is None:
+                    continue
+                try:
+                    name = roles.HOSTS[host].declared_name(state.data)
+                except ValueError as error:
+                    raise manifest.ProjectError(
+                        f"Could not read the role name in {path}: {error}. "
+                        f"Fix or remove it, or leave out --host {host}."
+                    ) from error
+                if name in roles.NAMES:
+                    raise manifest.ProjectError(
+                        _role_conflict(path, name, host)
+                    )
+
+    def plan_checkout_roles(self) -> transaction.Plan:
+        """Preview both hosts' roles from this Workflow Kit checkout.
+
+        Returns:
+            A plan that adds or replaces only the kit role files.
+
+        Raises:
+            manifest.ProjectError: This is not a Workflow Kit checkout, or an
+                agents directory is a link.
+        """
+        transaction.require_idle(self.root)
+        contents = {}
+        for path in roles.sources(tuple(roles.HOSTS)):
+            source = transaction.read(self.root, path)
+            if source is None:
+                raise manifest.ProjectError(
+                    f"No {path} here. Run this from a Workflow Kit checkout. "
+                    "In your own project, use workflow-kit init --host."
+                )
+            contents[path] = source.data
+        for host in roles.HOSTS:
+            _require_unlinked_roles(self.root, host)
+        changes = []
+        for path, data in roles.render(tuple(roles.HOSTS), contents).items():
+            current = self.read(path)
+            changes.append(
+                transaction.Change(path, current, with_contents(current, data))
+            )
+        return transaction.Plan(self.root, tuple(changes))
+
+
+def _role_files(root: pathlib.Path, host: str) -> Iterator[str]:
+    """Find a host's role files, including those in subfolders.
+
+    Yields:
+        Project-relative paths.
+
+    Raises:
+        manifest.ProjectError: A link could hide roles from this check.
+    """
+    _require_unlinked_roles(root, host)
+    settings = roles.HOSTS[host]
+    if not transaction.directory_exists(root, settings.directory):
+        return
+    for path in sorted((root / settings.directory).rglob("*")):
+        relative = path.relative_to(root).as_posix()
+        is_role = path.suffix == settings.suffix
+        if path.is_symlink() and (is_role or path.is_dir()):
+            raise manifest.ProjectError(_role_link(relative))
+        if is_role and not path.is_dir():
+            yield relative
+
+
+def _require_unlinked_roles(root: pathlib.Path, host: str) -> None:
+    """Explain a linked agents directory, which no command writes through.
+
+    Raises:
+        manifest.ProjectError: The host's agents directory is a link.
+    """
+    directory = roles.HOSTS[host].directory
+    if (root / directory).is_symlink():
+        raise manifest.ProjectError(_role_link(directory))
+
+
+def _role_link(path: str) -> str:
+    """Describe a link that keeps roles from being checked or managed.
+
+    Returns:
+        The error message.
+    """
+    return (
+        f"{path} is a symbolic link, so the roles behind it cannot be "
+        "checked or managed. Remove the link, not its target, then retry."
+    )
+
+
+def _role_conflict(path: str, name: str, host: str) -> str:
+    """Describe an unmanaged role that would compete with a kit role.
+
+    Returns:
+        The error message.
+    """
+    return (
+        f'{path} already defines the role "{name}". '
+        f"Rename or remove it, or leave out --host {host}."
+    )
 
 
 def _require_clean(
@@ -338,43 +429,38 @@ def _require_clean(
     for path, expected in installed.checksums.items():
         state = states[path]
         if state is None:
-            raise manifest.ProjectError(f"Missing: {path}")
+            raise manifest.ProjectError(
+                f"Missing: {path}. Restore it, then retry. "
+                "Run workflow-kit status to list every edit."
+            )
         if manifest.digest(state.data) != expected:
-            raise manifest.ProjectError(f"Modified: {path}")
+            raise manifest.ProjectError(
+                f"Modified: {path}. Restore it or move your changes, then "
+                "retry. Run workflow-kit status to list every edit."
+            )
 
 
-def _read_toml(root: pathlib.Path, relative: str) -> dict[str, object]:
-    """Inspect project-local role registration or definition metadata.
-
-    Returns:
-        The existing TOML document, or an empty mapping if absent.
+def _check_registered_roles(root: pathlib.Path) -> None:
+    """Check role declarations in the project's Codex configuration.
 
     Raises:
-        manifest.ProjectError: Existing TOML could not be inspected.
+        manifest.ProjectError: A kit role is registered or the file is invalid.
     """
-    state = transaction.read(root, relative)
+    path = ".codex/config.toml"
+    state = transaction.read(root, path)
     if state is None:
-        return {}
+        return
     try:
-        return tomllib.loads(state.data.decode("utf-8"))
+        agents = tomllib.loads(state.data.decode("utf-8")).get("agents")
     except ValueError as error:
         raise manifest.ProjectError(
-            f"Invalid Codex TOML: {relative}"
+            f"Could not read {path}: {error}. "
+            "Fix it, or leave out --host codex."
         ) from error
-
-
-def _check_registered_roles(root: pathlib.Path, names: set[str]) -> None:
-    """Check project-local config role declarations without changing config.
-
-    Raises:
-        manifest.ProjectError: A registration conflicts with a selected role.
-    """
-    config = _read_toml(root, ".codex/config.toml")
-    agents = config.get("agents")
-    if isinstance(agents, dict) and names.intersection(agents):
-        raise manifest.ProjectError(
-            "Existing role declaration in .codex/config.toml."
-        )
+    if isinstance(agents, dict):
+        for name in roles.NAMES:
+            if name in agents:
+                raise manifest.ProjectError(_role_conflict(path, name, "codex"))
 
 
 def with_contents(
@@ -402,54 +488,47 @@ def destination_files(
 
     Raises:
         manifest.ProjectError: The release content does not match the selection.
+        roles.RoleError: The release's role source or a template is invalid.
     """
     paths = manifest.selected_paths(
         selection, lenses=any(path in content for path in releases.LENS_FILES)
     )
-    if set(paths) != set(content):
+    if set(content) != {*paths, *roles.sources(selection.hosts)}:
         raise manifest.ProjectError(
             "Release files do not match the selected components."
         )
-    return {
+    files = {
         target: _adapt_references(source, content[source], selection)
         for source, target in paths.items()
     }
+    for target, data in roles.render(selection.hosts, content).items():
+        files[target] = _adapt_workflow_routes(data)
+    return files
+
+
+def _adapt_workflow_routes(data: bytes) -> bytes:
+    """Route project-root workflow references to the kit.
+
+    Returns:
+        The adapted bytes.
+    """
+    return re.sub(
+        rb"(?<![\w./-])docs/workflow(?=\.md|/)",
+        b".workflow-kit/docs/workflow",
+        data,
+    )
 
 
 def _adapt_references(
     source: str, data: bytes, selection: manifest.Selection
 ) -> bytes:
-    """Adapt project-root references for the managed layout.
+    """Adapt a copied file's project-root references for the managed layout.
 
     Returns:
         Installed bytes with project-root references routed to the kit.
-
-    Raises:
-        manifest.ProjectError: A release role has an unexpected format or name.
     """
-    if source in releases.CODEX_ROLES:
-        try:
-            role = tomllib.loads(data.decode("utf-8"))
-        except ValueError as error:
-            raise manifest.ProjectError(
-                f"Invalid release role: {source}"
-            ) from error
-        if role.get("name") != pathlib.PurePosixPath(source).stem or not (
-            isinstance(role.get("developer_instructions"), str)
-        ):
-            raise manifest.ProjectError(
-                f"Unexpected release role name: {source}"
-            )
-    if source in (
-        *releases.WORKER_TEMPLATES,
-        *releases.GITHUB_TEMPLATES,
-        *releases.CODEX_ROLES,
-    ):
-        data = re.sub(
-            rb"(?<![\w./-])docs/workflow(?=\.md|/)",
-            b".workflow-kit/docs/workflow",
-            data,
-        )
+    if source in (*releases.WORKER_TEMPLATES, *releases.GITHUB_TEMPLATES):
+        data = _adapt_workflow_routes(data)
     if source in releases.WORKER_TEMPLATES or (
         source == "docs/workflow/delegation.md"
         and "templates" in selection.components

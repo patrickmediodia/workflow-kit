@@ -3,16 +3,16 @@
 import dataclasses
 import hashlib
 import json
-import pathlib
 import re
 from typing import cast
 
 from workflow_kit.manager import releases
+from workflow_kit.manager import roles
 
 KIT = ".workflow-kit"
 MANIFEST = f"{KIT}/manifest.json"
 ENTRY = "AGENTS.md"
-COMPONENTS = ("templates", "github", "codex")
+COMPONENTS = ("templates", "github", *roles.HOSTS)
 START = b"<!-- workflow-kit:start -->"
 END = b"<!-- workflow-kit:end -->"
 LINK = b"Follow the [Workflow Kit instructions](.workflow-kit/AGENTS.md)."
@@ -40,14 +40,19 @@ class Selection:
         ):
             raise ProjectError("Invalid component selection.")
 
+    @property
+    def hosts(self) -> tuple[str, ...]:
+        """The components that install worker roles for a host."""
+        return tuple(name for name in self.components if name in roles.HOSTS)
+
 
 def selected_paths(
     selection: Selection, *, lenses: bool = False
 ) -> dict[str, str]:
-    """Derive source-to-destination mappings independent of manifest paths.
+    """Map copied release files to destinations fixed by the selection.
 
     Returns:
-        The exact supported file mapping for the selection.
+        Source paths and destinations. Rendered roles are not included.
     """
     paths = {source: f"{KIT}/{source}" for source in releases.BASE_FILES}
     if lenses:
@@ -60,12 +65,19 @@ def selected_paths(
         )
     if "github" in selection.components:
         paths.update((source, source) for source in releases.GITHUB_TEMPLATES)
-    if "codex" in selection.components:
-        paths.update(
-            (source, f".codex/agents/{pathlib.PurePosixPath(source).name}")
-            for source in releases.CODEX_ROLES
-        )
     return paths
+
+
+def _managed_paths(selection: Selection, *, lenses: bool) -> set[str]:
+    """List the copied files and rendered roles a selection installs.
+
+    Returns:
+        Destinations, without the manifest and entry.
+    """
+    return {
+        *selected_paths(selection, lenses=lenses).values(),
+        *roles.destinations(selection.hosts),
+    }
 
 
 def allowed_paths() -> frozenset[str]:
@@ -75,9 +87,7 @@ def allowed_paths() -> frozenset[str]:
         The fixed set of supported paths.
     """
     selection = Selection(releases.ReleasePin("v0.0.0", "0" * 40), COMPONENTS)
-    return frozenset(
-        (*selected_paths(selection, lenses=True).values(), MANIFEST, ENTRY)
-    )
+    return frozenset((*_managed_paths(selection, lenses=True), MANIFEST, ENTRY))
 
 
 def digest(data: bytes) -> str:
@@ -178,8 +188,7 @@ class Manifest:
             ProjectError: The manifest does not describe a valid installation.
         """
         if not any(
-            set(self.checksums)
-            == set(selected_paths(self.selection, lenses=lenses).values())
+            set(self.checksums) == _managed_paths(self.selection, lenses=lenses)
             for lenses in (False, True)
         ):
             raise ProjectError(

@@ -152,7 +152,7 @@ def _missing_dirs(
     Returns:
         Missing parent paths in creation order.
     """
-    paths = {manifest.KIT}
+    paths: set[str] = set()
     for change in changes:
         if change.after is not None:
             paths.update(_parents(root, change.path))
