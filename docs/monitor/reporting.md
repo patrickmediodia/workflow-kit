@@ -86,9 +86,9 @@ durable storage.
 - **`AttemptRecord`** — Bind trusted run, parent, task, attempt, revision,
   owner, session, role, settings and review criteria before dispatch.
   Session and owner must be nonblank and owner must match the manifest
-  for reporting, reconciliation and verification. Set `review=True` for
-  reviews with criteria from dispatch. Require explicit verdict even without
-  named criteria, and evidence for each assigned criterion.
+  for reporting, reconciliation and verification. Set `review=True` for every
+  review. Take criteria from trusted dispatch context. Require an explicit
+  verdict even without named criteria and evidence for each assigned criterion.
   Submit an `Observation` (stable event ID, predecessor ID and observation
   time from trusted session or adapter) using `report_event()`. It persists
   exact intent and verifies the full confirmation and saved state. Serialize
