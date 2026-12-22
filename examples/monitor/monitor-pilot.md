@@ -70,8 +70,8 @@ The host persists the intended manifest before publishing and the confirmed
 manifest after comparing the writer receipt and validated current run image.
 Dispatch and checks require this confirmation, even if an uncertain manifest
 is visible. The host also checks the headless snapshot against the work record
-and fails on any mismatch. Keep the viewer closed until the settled-state
-comparison. The task briefs correspond to the following plan:
+and fails on any mismatch. The viewer may remain closed throughout. The task
+briefs correspond to the following plan:
 
 - Create greeting. Write `project/greeting.txt` containing exactly `hello`
   followed by LF. Edit that file only. Evidence is the file and actual content.
@@ -86,8 +86,9 @@ verified settings (or Unverified) before delivering its concise direct brief:
 host_pilot bind write "$writer_session" --settings "$writer_settings"
 ```
 
-Use the relevant absolute project path in the brief. Request a concise
-conversational handoff, optionally Markdown. A
+Give the worker the absolute project path and matching reporting guide
+location (`docs/monitor.md` in the approved checkout or archive). Request a
+concise conversational handoff, optionally Markdown. A
 [completed example](monitor-fixtures/write-completed.md) illustrates the
 expected kind of evidence. Keep the actual reply verbatim in a private file
 such as `$pilot/write-reply.md`. Independently integrate the facts from the
@@ -134,7 +135,8 @@ reconciled observation before reinspection or dependent dispatch.
 
 After independent inspection, bind a fresh read-only reviewer before sending a
 filled copy of [dispatch.md](../../templates/dispatch.md), supplying the current
-file and AC-1. Request a review verdict and evidence against every assigned criterion.
+file, AC-1 and the same absolute reporting guide location. Request a review
+verdict and evidence against every assigned criterion.
 Use the [example approval](monitor-fixtures/review-approved.md) for orientation.
 The host retains the reviewer's prose and records the interpreted outcome,
 verdict and criterion evidence in a separate
@@ -236,14 +238,16 @@ The check compares parent order, task membership, attempt identity, revision,
 sequence, progress, handoff, summary, evidence, blockers, details, retired
 assignments and every progress count. It reloads the original replies
 and validates their host-interpreted facts, then independently rechecks both tasks' evidence.
-Every mismatch fails the command. Start the real terminal viewer on the same
-root. Check the mixed and all-done views,
+Every mismatch fails the command. To exercise the optional UI, start the
+[terminal viewer](../../docs/monitor-viewer.md#terminal-viewer-optional) on the
+same root. Check the mixed and all-done views,
 collapsed complete parents, parent counts, selection and the flat Workflow view
 with Ctrl+Home, Ctrl+End and Down. Check restart and negative identity/count
 fixtures using the untimed benchmark reader tests. Avoid timed trials when
 performance measurement is waived; record timing as unverified.
 
-Close the viewer, stop new updates and drain the writer with SIGTERM or Ctrl+C.
+Close the viewer if open, stop new updates and drain the writer with SIGTERM
+or Ctrl+C.
 Reconcile any pending work and evidence before switching guidance or packages.
 Retain the private state root, work record, original observations and artifacts
 for review. Use a separate fresh root for any incompatible revision; reconcile

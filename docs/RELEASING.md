@@ -74,9 +74,10 @@ or use package markers in nested directories for unittest discovery.
 Development dependencies, including the shell checking tools, are
 contributor-only. The required reporting tools have their own runtime
 dependencies. The terminal viewer uses the optional UI extra. The
-[monitor guide](monitor.md) describes the package boundaries and includes
-checks for the headless installation. The adoption and release scripts run
-without Bash using the Python 3.14 standard library. Packaging and release verification also require Git.
+[monitor development reference](monitor-development.md) describes package
+boundaries and includes checks for the headless installation. The adoption
+and release scripts run without Bash using the Python 3.14 standard library.
+Packaging and release verification also require Git.
 
 ### Codex rules
 

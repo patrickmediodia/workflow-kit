@@ -9,9 +9,9 @@ templates work with your existing project rules and agent host.
 
 [Follow the quick start](docs/SETUP.md#quick-start) to verify and adopt the
 files in a new or existing project, using Python 3.14.x or manual adoption.
-File adoption works offline after the kit is verified. Prepare the required
-[state publisher](docs/SETUP.md#required-state-publication) before dispatching
-work. When updating a prior adoption, follow the
+File adoption works offline after the kit is verified. Every orchestrated run
+requires [state publication](docs/SETUP.md#required-state-publication). The
+viewer is optional. When updating a prior adoption, follow the
 [upgrade and rollback guide](docs/SETUP.md#upgrade-or-roll-back).
 
 Trusted Codex sessions in Workflow Kit include project rules for routine
@@ -57,36 +57,6 @@ For example, issue #12 might use branch `12-document-cli-help`.
 
 Ask the orchestrator to follow `AGENTS.md` and the workflow guide. Inspect
 the resulting diff and evidence using the [pull request template](.github/pull_request_template.md).
-
-## Required state publication and optional terminal monitor
-
-Every orchestrated run requires verified publication of its assignments and
-progress to `<root>/<run_id>/state.json`. The orchestrator uses the Linux
-reporting writer and its private work record from the first planning dispatch
-through closure. Keep work pending if required publication or verification
-cannot be confirmed. The terminal viewer is optional.
-
-Start the writer from a separate Workflow Kit checkout with uv installed.
-
-```sh
-uv python install 3.14
-uv sync --locked
-uv run --locked workflow-monitor-report serve
-```
-
-After the writer announces readiness, follow the
-[host reporting procedure](docs/monitor.md#host-dispatch-and-reporting) before
-dispatching workers. Optionally open another shell with the
-same state root and run `uv run --locked --extra ui workflow-monitor`.
-The read-only Work view shows each deliverable, its child tasks, progress and
-blockers. Switch to Workflow for a flat task list in planned order. Task
-details show assignment context and the latest worker-reported evidence and
-handoff. Reports persist while the viewer is closed.
-
-Use `--once` for a JSON snapshot or `--headless` for a stream. See the
-[monitor guide](docs/monitor.md) for state-root configuration, the host reporting
-contract, the minimal reporting pilot, host proxies, recovery, rollback and
-benchmark reproduction.
 
 ## Resources
 
