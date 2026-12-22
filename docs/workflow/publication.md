@@ -14,6 +14,13 @@ and verification in the pull request or existing work record using
 
 Follow [work record requirements](artifacts.md#documentation-and-work-records).
 
+Use issue references in non-default-branch PRs and reserve closing directives
+for default-branch PRs. When merging into an integration branch, record the
+completed child issues intended for eventual closure in the PR or work record.
+Carry them forward into the final default-branch integration PR, together with
+its own intended completed issues. Exclude partial, deferred and unrelated
+work from the intended closing set.
+
 ## Auto-merge safeguards
 
 Never enable or initiate auto-merge. When resuming an existing PR and before
@@ -32,9 +39,12 @@ After confirming [final approval](approvals.md#final-approval) and meeting the
 [auto-merge safeguards](#auto-merge-safeguards), follow these checks.
 
 For GitHub pull requests, before merge compare the PR base with the repository's
-current default branch. Check GitHub's recognized closing issues against the
-intended set, including an empty set when the PR only references issues. Inspect
-GitHub's closing-issue links, for example with
+current default branch. Determine the complete intended closing set from the
+completed work and its record, independently of closing directives already in
+the PR body. Include carried-forward completed child issues and the integration
+PR's own intended completed issues. Use an empty set when no closures are
+intended. Reconcile the intended set with GitHub's recognized closing issues in
+both directions. Inspect GitHub's closing-issue links, for example with
 `gh pr view <pr> --json baseRefName,closingIssuesReferences`. Matching keywords
 in the PR body alone is insufficient. If required evidence is unavailable,
 closures are missing or unexpected, or closures are intended on a non-default
@@ -45,4 +55,5 @@ immediately before merge and use a revision-matching guard when supported
 Keep merge pending if the match cannot be confirmed.
 
 After merge, confirm each intended issue is closed on GitHub before reporting
-completion. Report any open or unverifiable issue and keep completion pending.
+completion. Report any open or unverifiable issue and keep completion pending
+until resolved.
