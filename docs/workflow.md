@@ -15,14 +15,16 @@ current assignment.
 
 ## Roles
 
-The orchestrator and all workers read [delegation](workflow/delegation.md) and
-[artifacts and work records](workflow/artifacts.md) before acting.
+Before acting, the orchestrator reads [delegation](workflow/delegation.md) and
+workers read its [worker separation](workflow/delegation.md#worker-separation)
+and [dispatch and handoff](workflow/delegation.md#dispatch-and-handoff) sections.
+Both read [artifacts and work records](workflow/artifacts.md).
 
 - **Orchestrator.** Read the guidance for the current stage before dispatching,
   checking gates, recording decisions or advancing to the next stage. Follow
   the [exception routes](#exceptions) where applicable.
 - **Workers.** Read the linked sections in the stage row for your assignment.
-  Return evidence and outstanding items using the delegation guidance.
+  Follow the assigned role procedure and return the required handoff.
 - **Designated humans.** Make the decisions governed by
   [approvals](workflow/approvals.md). The orchestrator confirms recorded
   approval at the corresponding gate.

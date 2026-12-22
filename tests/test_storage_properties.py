@@ -154,7 +154,9 @@ class _SerialOracle:
             revision=task.revision,
             sequence=sequence,
             progress=state.Progress.RUNNING,
-            event=state.Event.PROGRESS,
+            event=state.Event.START
+            if previous is None
+            else state.Event.PROGRESS,
             updated_at="2026-01-01T00:00:00+00:00",
             summary=f"Progress {sequence}",
         )

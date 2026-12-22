@@ -93,11 +93,12 @@ def _hierarchical_manifest() -> state.Manifest:
     )
 
 
-def test_parent_projection_and_deltas(tmp_path: pathlib.Path) -> None:
+def test_parent_projection_and_deltas(
+    tmp_path: pathlib.Path, state_writer: storage.StateWriter
+) -> None:
     """Use manifest order and derive summaries from only current leaves."""
-    store = storage.StateStore(tmp_path)
     manifest = _hierarchical_manifest()
-    store.write_manifest(manifest)
+    state_writer.write_manifest(manifest)
     reader = monitor_module.Monitor(tmp_path)
     initial = reader.scan()
     assert initial.changed_parents == (("one", "deliverable"), ("one", "first"))
@@ -127,7 +128,7 @@ def test_parent_projection_and_deltas(tmp_path: pathlib.Path) -> None:
     third = _report(task_id="third", parent_id="first")
     fourth = _report(task_id="fourth", parent_id="first")
     for report in (first, second, third, fourth):
-        store.write_report(report)
+        state_writer.write_report(report)
     blocked = dataclasses.replace(
         first,
         sequence=2,
@@ -142,8 +143,8 @@ def test_parent_projection_and_deltas(tmp_path: pathlib.Path) -> None:
         handoff=state.Handoff.NEEDS_DECISION,
         summary="Decision pending",
     )
-    store.write_report(blocked)
-    store.write_report(completed)
+    state_writer.write_report(blocked)
+    state_writer.write_report(completed)
     # All notifications were lost. Periodic reconciliation derives the same
     # mixed-state summary a reader starting from disk would obtain.
     delta = reader.scan()
@@ -166,10 +167,10 @@ def test_parent_projection_and_deltas(tmp_path: pathlib.Path) -> None:
     assert run.tasks[2].owner == "Carol"
     assert delta.changed_parents == initial.changed_parents
     # A blocker can move between tasks without changing any state counts.
-    store.write_report(
+    state_writer.write_report(
         dataclasses.replace(first, sequence=3, event=state.Event.RESUME)
     )
-    store.write_report(
+    state_writer.write_report(
         dataclasses.replace(
             blocked, task_id="second", assignment_id=_attempt("second-v1")
         )
@@ -186,11 +187,11 @@ def test_parent_projection_and_deltas(tmp_path: pathlib.Path) -> None:
     assert changed.snapshot.runs[0].parents[1] == run.parents[1]
     assert monitor_module.Monitor(tmp_path).scan().snapshot == changed.snapshot
     assert not reader.scan().changed
-    store.write_report(dataclasses.replace(blocked, sequence=4))
+    state_writer.write_report(dataclasses.replace(blocked, sequence=4))
     both_blocked = reader.scan(force=True).snapshot.runs[0].parents[0]
     assert both_blocked.counts == monitor_module.Counts(blocked=2)
     assert both_blocked.blocked_task_ids == ("second", "first")
-    store.write_report(
+    state_writer.write_report(
         dataclasses.replace(blocked, sequence=5, blockers=("new",))
     )
     detail_delta = reader.scan()
@@ -203,14 +204,14 @@ def test_parent_projection_and_deltas(tmp_path: pathlib.Path) -> None:
 
 def test_parent_reassignment_and_unavailable_manifest(
     tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
 ) -> None:
     """Revoke old credit and rebuild all summaries when a manifest recovers."""
-    store = storage.StateStore(tmp_path)
     manifest = _hierarchical_manifest()
-    store.write_manifest(manifest)
+    state_writer.write_manifest(manifest)
     report = _report(task_id="second")
-    store.write_report(report)
-    store.write_report(
+    state_writer.write_report(report)
+    state_writer.write_report(
         dataclasses.replace(
             report,
             sequence=2,
@@ -226,7 +227,7 @@ def test_parent_reassignment_and_unavailable_manifest(
         "second", "second", _attempt("second-v2"), 2, "New owner"
     )
     extra = state.Assignment("sixth", "Sixth", _attempt("sixth-v1"), 1, "Frank")
-    store.write_manifest(
+    state_writer.write_manifest(
         dataclasses.replace(
             manifest,
             revision=2,
@@ -268,13 +269,13 @@ def test_parent_reassignment_and_unavailable_manifest(
 
 def test_headless_parent_projection(
     tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """One-shot and streaming JSON expose the same hierarchy and counts."""
-    store = storage.StateStore(tmp_path)
-    store.write_manifest(_hierarchical_manifest())
-    store.write_report(_report())
+    state_writer.write_manifest(_hierarchical_manifest())
+    state_writer.write_report(_report())
     latest = dataclasses.replace(
         _report(),
         sequence=2,
@@ -299,7 +300,7 @@ def test_headless_parent_projection(
     ) -> Generator[monitor_module.Delta]:
         yield self.scan()
         yield self.scan()  # unchanged views are not emitted again
-        store.write_report(latest)
+        state_writer.write_report(latest)
         yield self.scan()
 
     monkeypatch.setattr(monitor_module.Monitor, "updates", updates)

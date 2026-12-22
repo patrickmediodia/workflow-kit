@@ -1,32 +1,43 @@
 # Handoff
 
-Follow the assigned role procedure and [workflow index](../docs/workflow.md).
+Use this template if helpful, or reply in natural language (Markdown optional).
+Omit fields and sections that do not apply to your assignment.
 
-Return one JSON object as the final reply, conforming to the
-[authoritative result schema](../schemas/handoff.schema.json). Use the same
-format in direct replies and template exchanges. Do not wrap it in a Markdown
-code fence or repeat its contents as prose. The reply must fit within 64 KiB
-(65,536 bytes) of UTF-8 JSON, including JSON syntax. The host validates it and
-renders the summary.
+Status: Completed / Blocked / Needs decision
 
-Examples of raw final replies:
+<!-- Status describes the assigned step. Use Completed only when its completion
+criteria are met. Record review verdicts and human approvals separately.
+The orchestrator owns assignment identity, settings and acceptance. -->
 
-- [Completed](../examples/handoffs/completed.json)
-- [Blocked](../examples/handoffs/blocked.json)
-- [Needs decision](../examples/handoffs/needs-decision.json)
+## Summary
 
-Describe the outcome clearly and explain decisions and blockers when
-applicable. Use the optional Markdown fields for free-form technical rationale
-and observations. Keep required
-outcomes in their JSON fields. Omit unused fields. Include material deviations
-and outstanding work. Use JSON string escapes for multiline Markdown.
+<!-- Describe work performed, changes and deviations. Link material decisions
+or records. -->
 
-Planning evidence includes links to official guidance, applicable versions,
-relevance, decisions, material alternatives and rationale. Distinguish
-documented findings, local evidence and recommendations. Record attempted
-lookups, gaps and unverified assumptions. For publication, link the confirmed
-result and applicable approval record. Flag missing or stale evidence as
-unverified.
+## Evidence
 
-For review assignments use the [review guidance](review.md). The host supplies assignment
-identity, revision, provider, model, effort and reporting metadata.
+- Revision (commit SHA where applicable):
+- Results and links:
+- Planning only: Link official best-practice guidance and applicable versions.
+  Explain relevance, decisions and rationale, including material alternatives,
+  trade-offs and compatibility. Distinguish documented findings, local evidence
+  and recommendations. Record attempted lookups, gaps and unverified assumptions.
+
+<!-- Link applicable checks, results by AC/INV, review reports and decisions.
+Include research findings, rationale and audit results as applicable for the
+issue or existing work record. For publication, link the confirmed result and
+applicable approval record. Flag missing or stale evidence as unverified. -->
+
+## Live reporting (when adopted)
+
+<!-- Communicate the handoff and any reporting failure to the host. The host
+or its adapter interprets the handoff, publishes the attempt report and
+confirms the saved sequence. The orchestrator verifies the saved report and
+its evidence independently. -->
+
+## Outstanding
+
+- Outstanding work, blocker or decision needed:
+
+<!-- Report pending evidence, checks, reviews and unresolved findings as
+applicable, with the required next step. Omit inapplicable details. -->

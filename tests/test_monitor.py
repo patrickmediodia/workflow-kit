@@ -104,13 +104,14 @@ def test_multiple_runs_and_restart(tmp_path: pathlib.Path) -> None:
         assert monitor_module.Monitor(tmp_path).scan().snapshot == final
 
 
-def test_incremental_and_monotonic_reader(tmp_path: pathlib.Path) -> None:
+def test_incremental_and_monotonic_reader(
+    tmp_path: pathlib.Path, state_writer: storage.StateWriter
+) -> None:
     """A previously observed sequence cannot regress within the reader."""
-    store = storage.StateStore(tmp_path)
     manifest = _manifest()
-    store.write_manifest(manifest)
+    state_writer.write_manifest(manifest)
     start = _report()
-    store.write_report(start)
+    state_writer.write_report(start)
     path = tmp_path / "one" / state.STATE_NAME
     old = path.read_bytes()
     finished = dataclasses.replace(
@@ -122,7 +123,7 @@ def test_incremental_and_monotonic_reader(tmp_path: pathlib.Path) -> None:
         summary="Done",
         evidence=("checks",),
     )
-    store.write_report(finished)
+    state_writer.write_report(finished)
     latest = path.read_bytes()
     reader = monitor_module.Monitor(tmp_path)
     current = reader.scan().snapshot
@@ -138,7 +139,7 @@ def test_incremental_and_monotonic_reader(tmp_path: pathlib.Path) -> None:
         revision=2,
         owner="Carol",
     )
-    store.write_manifest(
+    state_writer.write_manifest(
         dataclasses.replace(
             manifest,
             revision=2,
@@ -153,7 +154,7 @@ def test_incremental_and_monotonic_reader(tmp_path: pathlib.Path) -> None:
     assert reader.apply_changes([path]).snapshot.runs[
         0
     ].counts == monitor_module.Counts(planned=2)
-    store.write_report(
+    state_writer.write_report(
         dataclasses.replace(
             start, assignment_id=retry.assignment_id, revision=2
         )
@@ -165,13 +166,12 @@ def test_incremental_and_monotonic_reader(tmp_path: pathlib.Path) -> None:
 
 @pytest.mark.parametrize("damage", ["corrupt", "missing"])
 def test_invalid_or_missing_run_is_isolated(
-    tmp_path: pathlib.Path, damage: str
+    tmp_path: pathlib.Path, state_writer: storage.StateWriter, damage: str
 ) -> None:
     """An invalidated run loses completion while healthy runs stay visible."""
-    store = storage.StateStore(tmp_path)
-    store.write_manifest(_manifest())
-    store.write_manifest(_manifest("two"))
-    store.write_report(_report())
+    state_writer.write_manifest(_manifest())
+    state_writer.write_manifest(_manifest("two"))
+    state_writer.write_report(_report())
     reader = monitor_module.Monitor(tmp_path)
     current = reader.scan().snapshot
     path = tmp_path / "one" / state.STATE_NAME
@@ -191,17 +191,17 @@ def test_invalid_or_missing_run_is_isolated(
 
 def test_dropped_notifications_and_explicit_rescan(
     tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
 ) -> None:
     """Metadata and force reconciliation discover unannounced replacements."""
-    store = storage.StateStore(tmp_path)
-    store.write_manifest(_manifest())
+    state_writer.write_manifest(_manifest())
     reader = monitor_module.Monitor(tmp_path)
     reader.scan()
-    store.write_report(_report())
+    state_writer.write_report(_report())
     assert reader.scan().snapshot.runs[0].counts == monitor_module.Counts(
         planned=1, running=1
     )
-    store.write_report(_report(task_id="second"))
+    state_writer.write_report(_report(task_id="second"))
     assert reader.scan(force=True).snapshot.runs[
         0
     ].counts == monitor_module.Counts(running=2)
@@ -210,14 +210,14 @@ def test_dropped_notifications_and_explicit_rescan(
 
 def test_reconciliation_tracks_run_directory_privacy(
     tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
 ) -> None:
     """Missed directory mode changes invalidate and restore completed work."""
-    store = storage.StateStore(tmp_path)
-    store.write_manifest(_manifest())
-    store.write_manifest(_manifest("two"))
+    state_writer.write_manifest(_manifest())
+    state_writer.write_manifest(_manifest("two"))
     report = _report()
-    store.write_report(report)
-    store.write_report(
+    state_writer.write_report(report)
+    state_writer.write_report(
         dataclasses.replace(
             report,
             sequence=2,
@@ -248,10 +248,11 @@ def test_reconciliation_tracks_run_directory_privacy(
     assert not reader.scan().changed
 
 
-def test_live_watch_observes_atomic_replacement(tmp_path: pathlib.Path) -> None:
+def test_live_watch_observes_atomic_replacement(
+    tmp_path: pathlib.Path, state_writer: storage.StateWriter
+) -> None:
     """The watcher reads current reports published as sibling replacements."""
-    store = storage.StateStore(tmp_path)
-    store.write_manifest(_manifest())
+    state_writer.write_manifest(_manifest())
     stop = threading.Event()
     reconcile = threading.Event()
     monitor = monitor_module.Monitor(tmp_path)
@@ -261,13 +262,13 @@ def test_live_watch_observes_atomic_replacement(tmp_path: pathlib.Path) -> None:
         assert initial.snapshot.runs[0].counts == monitor_module.Counts(
             planned=2
         )
-        store.write_report(_report())
+        state_writer.write_report(_report())
         # Explicit request covers the race before native watching starts.
         reconcile.set()
         assert next(updates).snapshot.runs[0].counts == monitor_module.Counts(
             planned=1, running=1
         )
-        store.write_report(_report(task_id="second"))
+        state_writer.write_report(_report(task_id="second"))
         start = time.monotonic()
         assert next(updates).snapshot.runs[0].counts == monitor_module.Counts(
             running=2
@@ -279,15 +280,16 @@ def test_live_watch_observes_atomic_replacement(tmp_path: pathlib.Path) -> None:
 
 
 def test_watch_failure_and_polling_recovery(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A failed watcher rebuilds state and retries without discarding data."""
-    store = storage.StateStore(tmp_path)
-    store.write_manifest(_manifest())
+    state_writer.write_manifest(_manifest())
     stop = threading.Event()
 
     def overflow(*_args: object, **_kwargs: object) -> None:
-        store.write_report(_report())
+        state_writer.write_report(_report())
         raise OSError("event queue overflow")
 
     monkeypatch.setattr(watchfiles, "watch", overflow)
@@ -305,15 +307,16 @@ def test_watch_failure_and_polling_recovery(
 
 
 def test_periodic_reconciliation_recovers_silent_event_loss(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An empty native watcher batch eventually discovers an unseen write."""
-    store = storage.StateStore(tmp_path)
-    store.write_manifest(_manifest())
+    state_writer.write_manifest(_manifest())
     stop = threading.Event()
 
     def dropped(*_args: object, **_kwargs: object) -> Generator[set[object]]:
-        store.write_report(_report())
+        state_writer.write_report(_report())
         time.sleep(0.02)
         yield set()
 

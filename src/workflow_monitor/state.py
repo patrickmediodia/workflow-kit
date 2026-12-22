@@ -11,16 +11,9 @@ from typing import cast
 import unicodedata
 import uuid
 
-from workflow_monitor import handoff as handoff_contract
-
 STATE_NAME = "state.json"
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
-# A worker's 64 KiB UTF-8 JSON reply can expand during projection. ASCII JSON
-# escaping costs up to 3 bytes per input byte of text; criterion evidence is
-# copied twice (6x). Indentation after escaped newlines and added variable
-# separators fit in another 1x of input bytes. Fixed metadata and headings
-# need less than 1 KiB, so 8x covers the complete projection.
-MAX_REPORT_BYTES = 8 * handoff_contract.MAX_RESULT_BYTES
+MAX_REPORT_BYTES = 64 * 1024
 MAX_ID_LENGTH = 64
 MAX_NUMBER = 2**63 - 1
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
@@ -50,7 +43,12 @@ class Event(enum.StrEnum):
     EARLY_EXIT = "early-exit"
 
 
-Handoff = handoff_contract.Status
+class Handoff(enum.StrEnum):
+    """Existing workflow handoff outcomes."""
+
+    COMPLETED = "Completed"
+    BLOCKED = "Blocked"
+    NEEDS_DECISION = "Needs decision"
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -334,6 +332,8 @@ def parse_report(value: object) -> Report:
         blockers=blockers,
         handoff=handoff,
     )
+    if report.sequence == 1:
+        check_report_progress(None, report)
     raw = json.dumps(report_data(report), ensure_ascii=True).encode("ascii")
     if len(raw) > MAX_REPORT_BYTES:
         raise InvalidRecordError("Record exceeds the size limit")
@@ -342,15 +342,18 @@ def parse_report(value: object) -> Report:
 
 def check_report_progress(previous: Report | None, report: Report) -> None:
     """Require ordinary progress to preserve status and unresolved blockers."""
-    if previous is None or report.event is not Event.PROGRESS:
+    if report.event is not Event.PROGRESS:
         return
-    if report.progress != previous.progress:
+    current_progress = previous.progress if previous else Progress.PLANNED
+    if report.progress != current_progress:
         raise InvalidRecordError(
             "Progress event must preserve current progress"
         )
-    if previous.progress is Progress.BLOCKED and not set(
-        previous.blockers
-    ).issubset(report.blockers):
+    if (
+        previous is not None
+        and previous.progress is Progress.BLOCKED
+        and not set(previous.blockers).issubset(report.blockers)
+    ):
         raise InvalidRecordError(
             "Progress event must preserve current blockers"
         )

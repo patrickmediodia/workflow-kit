@@ -30,26 +30,11 @@ BASE = {
     "docs/workflow/review.md": "docs/workflow/review.md",
     "docs/workflow/risk.md": "docs/workflow/risk.md",
     "docs/workflow/verification.md": "docs/workflow/verification.md",
-    "scripts/workflow_handoff.py": "src/workflow_monitor/handoff.py",
-    "schemas/handoff.schema.json": "schemas/handoff.schema.json",
-    **{
-        f"examples/handoffs/{name}.json": f"examples/handoffs/{name}.json"
-        for name in (
-            "blocked-review",
-            "blocked",
-            "completed",
-            "needs-decision",
-            "review",
-        )
-    },
 }
 TEMPLATES = {
-    path: path
-    for path in (
-        "templates/dispatch.md",
-        "templates/handoff.md",
-        "templates/review.md",
-    )
+    "templates/dispatch.md": "templates/dispatch.md",
+    "templates/handoff.md": "templates/handoff.md",
+    "templates/review.md": "templates/review.md",
 }
 GITHUB = {
     ".github/ISSUE_TEMPLATE/task.md": ".github/ISSUE_TEMPLATE/task.md",
@@ -155,39 +140,6 @@ class InitTest(unittest.TestCase):
         self.assert_selection(BASE)
         self.assertFalse((self.kit / "scripts/__pycache__").exists())
 
-    def test_adopted_handoff_from_another_directory(self) -> None:
-        """The standalone helper finds its adopted schema without the kit."""
-        result = self.run_init("--apply")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assert_selection(BASE)
-        sample = self.project / "examples/handoffs/completed.json"
-        shutil.rmtree(self.kit)
-        checked = subprocess.run(
-            [
-                sys.executable,
-                "-I",
-                "-S",
-                str(self.project / "scripts/workflow_handoff.py"),
-                str(sample),
-                "--assignment-id",
-                "8383b201-26be-4c91-8ba6-c824c0f39a90",
-                "--task-id",
-                "write",
-                "--role",
-                "implementer",
-                "--revision",
-                "1",
-                "--settings",
-                "Unverified",
-            ],
-            cwd=self.root,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(checked.returncode, 0, checked.stderr)
-        self.assertIn("Created greeting.sh.", checked.stdout)
-
     def test_optional_flags(self) -> None:
         """Each flag selects its own templates and no other files."""
         cases = (
@@ -219,7 +171,6 @@ class InitTest(unittest.TestCase):
             "docs/workflow.md": b"Existing workflow",
             "docs/workflow/implementation.md": b"Local implementation guide",
             "templates/handoff.md": b"Local handoff",
-            "schemas/handoff.schema.json": b"Local schema",
         }
         for name, contents in custom.items():
             path = self.project / name

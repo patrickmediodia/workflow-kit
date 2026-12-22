@@ -10,12 +10,11 @@ from rich import syntax
 from rich import text
 from rich import theme
 
-from workflow_monitor import handoff
 from workflow_monitor import state
 
 # Fall back to literal text for exceptionally large input or expanded output.
-# Ordinary replies fit within the worker handoff budget.
-MAX_FORMAT_INPUT = handoff.MAX_RESULT_BYTES
+# Ordinary report fields fit within the persisted report budget.
+MAX_FORMAT_INPUT = state.MAX_REPORT_BYTES
 MAX_RENDERED_CHARS = 8 * MAX_FORMAT_INPUT
 MAX_JSON_DEPTH = 64
 # Bold underlined narrative headings sit below the reversed pane labels.
