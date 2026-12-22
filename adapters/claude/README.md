@@ -104,7 +104,8 @@ to record what was used.
 
 ## Check adoption
 
-1. Check that the role files parse. This does not detect a missing `name`.
+1. Check that the role files parse. This does not check that their values are
+   valid.
 
    ```sh
    claude plugin validate .claude/agents

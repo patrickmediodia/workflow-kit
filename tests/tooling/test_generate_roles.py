@@ -15,10 +15,11 @@ HOSTS = "adapters/hosts.toml"
 CODEX_AGENTS = "adapters/codex/agents"
 CLAUDE_AGENTS = "adapters/claude/agents"
 CLAUDE_TEMPLATE = "adapters/claude/role.tmpl"
-# One role whose text would break unquoted or repeatedly expanded output.
+# One role whose text would break unquoted, ASCII-escaped or repeatedly
+# expanded output.
 AWKWARD_ROLE = r"""
 [odd-role]
-description = '''Say "yes": it's #1, not C:\new or $name — ${effort} $$'''
+description = '''Say "yes": it's #1, not C:\new or $name — ${effort} $$ 🚀'''
 tier = "general"
 effort = "low"
 instructions = '''
