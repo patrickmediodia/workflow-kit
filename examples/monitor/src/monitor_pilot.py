@@ -54,6 +54,13 @@ def _references(value: object) -> tuple[str, ...]:
     return tuple(_text(item) for item in value)
 
 
+def _retired_attempts(record: dict[str, object]) -> list[object]:
+    retired = record["retired"]
+    if not isinstance(retired, list):
+        raise TypeError("Expected an array of retired attempts")
+    return retired
+
+
 def _read(path: pathlib.Path) -> dict[str, object]:
     return _object(storage.read_json(path, limit=storage.MAX_STATE_BYTES))
 
@@ -250,7 +257,7 @@ def _require_current_reports(
                 expected.append(attempt.saved.report)
     retired = frozenset(
         _text(_object(attempt)["assignment_id"])
-        for attempt in cast(list[object], record["retired"])
+        for attempt in _retired_attempts(record)
     )
     run = store.read_run(RUN_ID)
     if (
@@ -331,7 +338,7 @@ def _bind(record: dict[str, object], args: argparse.Namespace) -> None:
             and host.parse_record(existing).binding.session_id == args.session
         ):
             raise ValueError("Session already bound to an assignment")
-    for retired in cast(list[object], record["retired"]):
+    for retired in _retired_attempts(record):
         existing = _object(retired)["reporting"]
         if (
             existing is not None
@@ -484,7 +491,7 @@ def _retry(record: dict[str, object], task_id: str) -> None:
         and _attempt(record, task_id).pending is not None
     ):
         raise ValueError("Reconcile the pending observation first")
-    retired = cast(list[object], record["retired"])
+    retired = _retired_attempts(record)
     retired.append(dict(task))
     assignment_id = str(uuid.uuid4())
     revision = cast(int, task["revision"]) + 1
@@ -606,6 +613,7 @@ def main() -> None:
             _init(root, record_path)
             return
         record = _read(record_path)
+        _retired_attempts(record)
         if args.command == "publish-manifest":
             _publish_manifest(record, record_path, store)
             return

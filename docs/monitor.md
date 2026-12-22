@@ -19,10 +19,10 @@ that project. Record the location of its `docs/monitor.md` and provide it to
 reporters. From that checkout or archive:
 
 ```sh
-uv python install 3.14
-uv sync --locked --extra ui
-export WORKFLOW_MONITOR_ROOT="$HOME/.local/state/workflow-monitor"
-uv run --locked --extra ui workflow-monitor
+uv python install 3.14 \
+  && uv sync --locked --extra ui \
+  && export WORKFLOW_MONITOR_ROOT="$HOME/.local/state/workflow-monitor" \
+  && uv run --locked --extra ui workflow-monitor
 ```
 
 Start the writer in a separate terminal at the same root:
@@ -282,9 +282,9 @@ identity and sequence (substitute the actual confirmed sequence):
 
 ```sh
 uv run --locked workflow-monitor-report verify \
-    --run-id issue-12 --parent-id validation --task-id verify \
-    --assignment-id cc7ecccb-4d9f-4d23-afd6-66c715884de9 \
-    --revision 1 --sequence 5
+  --run-id issue-12 --parent-id validation --task-id verify \
+  --assignment-id cc7ecccb-4d9f-4d23-afd6-66c715884de9 \
+  --revision 1 --sequence 5
 ```
 
 Use `verify_saved_handoff()` with the corresponding acknowledged `AttemptRecord`
@@ -354,9 +354,9 @@ Run the benchmark from the repository on Linux with local SSD storage and a
 private, existing parent directory outside the checkout. For example:
 
 ```sh
-bench=$(mktemp -d)
-uv run --locked --extra ui python benchmarks/run.py --parent "$bench" \
-    > "$bench/results.jsonl"
+bench=$(mktemp -d) \
+  && uv run --locked --extra ui python benchmarks/run.py --parent "$bench" \
+    >"$bench/results.jsonl"
 ```
 
 The default workload runs three trials at each of 100 and 1,000 tasks, divided

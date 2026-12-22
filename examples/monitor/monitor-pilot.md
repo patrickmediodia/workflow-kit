@@ -37,10 +37,11 @@ Python environment. From the candidate checkout or verified archive, prepare
 an empty work record and project:
 
 ```sh
-pilot=$(mktemp -d)
-export WORKFLOW_MONITOR_ROOT="$pilot/state"
-uv run --locked python examples/monitor/src/monitor_pilot.py "$pilot" init
-uv run --locked workflow-monitor-report serve
+pilot=$(mktemp -d) \
+  && export WORKFLOW_MONITOR_ROOT="$pilot/state" \
+  && uv run --locked python examples/monitor/src/monitor_pilot.py \
+    "$pilot" init \
+  && uv run --locked workflow-monitor-report serve
 ```
 
 The final command runs in the foreground. Wait for `{"ready": true}`. In a
@@ -48,10 +49,12 @@ second shell with `pilot` set to the same absolute path, run:
 
 ```sh
 export WORKFLOW_MONITOR_ROOT="$pilot/state"
-host_pilot() { uv run --locked python examples/monitor/src/monitor_pilot.py "$pilot" "$@"; }
-host_pilot publish-manifest
-uv run --locked workflow-monitor --once > "$pilot/planned.json"
-host_pilot check --snapshot "$pilot/planned.json"
+host_pilot() {
+  uv run --locked python examples/monitor/src/monitor_pilot.py "$pilot" "$@"
+}
+host_pilot publish-manifest \
+  && uv run --locked workflow-monitor --once >"$pilot/planned.json" \
+  && host_pilot check --snapshot "$pilot/planned.json"
 ```
 
 The host persists the intended manifest before publishing and the confirmed
@@ -95,10 +98,14 @@ The script uses `host.HandoffObservation` to validate the host's interpreted
 facts and derive the report. The host checks those facts against the reply. The following calls illustrate the actual captured values:
 
 ```sh
-host_pilot event write "$writer_session" start "$start_id" "$start_time" "$pilot/start.json"
-host_pilot event write "$writer_session" progress "$update_id" "$update_time" "$pilot/update.json" --predecessor "$start_id"
-host_pilot event write "$writer_session" handoff "$result_id" "$result_time" "$pilot/write-reply.md" --facts "$pilot/write-facts.json" --predecessor "$update_id" > "$pilot/write-confirmation.json"
-host_pilot inspect write --reply "$pilot/write-reply.md"
+host_pilot event write "$writer_session" start "$start_id" "$start_time" \
+  "$pilot/start.json" \
+  && host_pilot event write "$writer_session" progress "$update_id" \
+    "$update_time" "$pilot/update.json" --predecessor "$start_id" \
+  && host_pilot event write "$writer_session" handoff "$result_id" \
+    "$result_time" "$pilot/write-reply.md" --facts "$pilot/write-facts.json" \
+    --predecessor "$update_id" >"$pilot/write-confirmation.json" \
+  && host_pilot inspect write --reply "$pilot/write-reply.md"
 ```
 
 Use the actual predecessor of each event. Questions and discoveries should be
@@ -136,9 +143,13 @@ Retain and report the reviewer's exact prose and interpreted facts using separat
 review observation metadata:
 
 ```sh
-host_pilot event review "$review_session" start "$review_start_id" "$review_start_time" "$pilot/review-start.json"
-host_pilot event review "$review_session" handoff "$review_result_id" "$review_result_time" "$pilot/review-reply.md" --facts "$pilot/review-facts.json" --predecessor "$review_start_id" > "$pilot/review-confirmation.json"
-host_pilot inspect review --reply "$pilot/review-reply.md"
+host_pilot event review "$review_session" start "$review_start_id" \
+  "$review_start_time" "$pilot/review-start.json" \
+  && host_pilot event review "$review_session" handoff "$review_result_id" \
+    "$review_result_time" "$pilot/review-reply.md" \
+    --facts "$pilot/review-facts.json" --predecessor "$review_start_id" \
+    >"$pilot/review-confirmation.json" \
+  && host_pilot inspect review --reply "$pilot/review-reply.md"
 ```
 
 Adjust the predecessor to the actual last review event. To exercise blocking,
@@ -206,8 +217,8 @@ Save and compare `workflow-monitor --once` output against the current work
 record and the validated run image:
 
 ```sh
-uv run --locked workflow-monitor --once > "$pilot/settled.json"
-host_pilot check --snapshot "$pilot/settled.json" --settled
+uv run --locked workflow-monitor --once >"$pilot/settled.json" \
+  && host_pilot check --snapshot "$pilot/settled.json" --settled
 ```
 
 The check compares parent order, task membership, attempt identity, revision,

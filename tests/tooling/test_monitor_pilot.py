@@ -151,6 +151,36 @@ def _server(store: storage.StateStore) -> Iterator[None]:
             server.result(timeout=10)
 
 
+@pytest.mark.parametrize("retired", ({}, "", None))
+def test_invalid_retired_attempts_array_is_rejected(
+    tmp_path: pathlib.Path, retired: object
+) -> None:
+    """Reject malformed retirement history before any state change."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    with _server(store):
+        _ok(root, "publish-manifest")
+        before = store.read_run("greeting-pilot")
+        record_path = root / "work-record.json"
+        record = json.loads(record_path.read_text())
+        record["retired"] = retired
+        corrupted = json.dumps(record)
+        record_path.write_text(corrupted)
+        for command in (
+            ("check",),
+            ("publish-manifest",),
+            ("bind", "write", "worker"),
+            ("retry", "write"),
+        ):
+            result = _call(root, *command)
+            assert result.returncode == 1
+            assert "Expected an array of retired attempts" in result.stderr
+            assert record_path.read_text() == corrupted
+            assert store.read_run("greeting-pilot") == before
+
+
 def test_rejected_live_reply_diagnostics_escape_worker_control_characters(
     tmp_path: pathlib.Path,
 ) -> None:
