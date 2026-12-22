@@ -297,12 +297,17 @@ documented skill location and invocation method.
 
 - Explicitly request `$review-overview` with the agreed issue or existing
   work record, plan, assigned review scope, change and current evidence.
-  It returns a short introduction for the reviewer and preserves independent
-  review confidentiality.
+  It returns a plain-language benefit and short overview by default. Ask
+  directly for component and interface detail or an end-to-end walkthrough
+  when you need more depth. Independent review confidentiality applies
+  throughout.
 - Explicitly request `$review-artifact` with the agreed issue or existing
   work record, plan, reviewed revision, implementation handoff, check
   results and required review reports, plus synthesis where required. It
-  returns a human-facing decision brief. Supply any existing brief with
+  returns a human-facing decision brief with the requested decision, attention
+  items, outcome, readiness and recommendation visible first, followed by the
+  plain-language benefit, overview, component detail and end-to-end walkthrough
+  as applicable. Supply any existing brief with
   its previous human decisions when requesting a refresh.
 
 Both skills can be used without custom roles. Implicit selection is disabled
