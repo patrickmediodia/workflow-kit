@@ -17,11 +17,11 @@ installing the manager.
 [Get started with the manager](docs/SETUP.md#manage-published-releases), or use
 the [standalone installer and manual adoption](docs/SETUP.md#quick-start).
 For a previous copy-based installation, follow the
-[migration guide](docs/SETUP.md#migrate-an-existing-installation).
+[migration guide](docs/MANAGER.md#migrate-an-existing-installation).
 
 Trusted Codex sessions in Workflow Kit include project rules for routine
 GitHub CLI reads. Consumer projects can review and opt into these
-[GitHub read permissions](docs/SETUP.md#optional-codex-github-read-permissions)
+[GitHub read permissions](docs/INTEGRATIONS.md#optional-codex-github-read-permissions)
 with the standalone installer's `--codex-github-reads` option.
 
 ## Workflow
@@ -97,8 +97,8 @@ benchmark reproduction.
 - [Worker dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
   [review](templates/review.md) templates
 - [Optional Codex role adapter](adapters/codex/README.md) and
-  [acceptance-verification skill](docs/SETUP.md#optional-acceptance-verification-skill)
-- [Optional review skills](docs/SETUP.md#optional-review-skills) for reviewer
+  [acceptance-verification skill](docs/INTEGRATIONS.md#optional-acceptance-verification-skill)
+- [Optional review skills](docs/INTEGRATIONS.md#optional-review-skills) for reviewer
   introductions and human decision briefs
 - [Contributor checks](docs/RELEASING.md#development-checks) and
   [maintainer release checks](docs/RELEASING.md)

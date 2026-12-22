@@ -103,7 +103,7 @@ Reviewers must also manually assess rule semantics, authority, inline
 examples and compatibility with the actual Codex policy engine.
 Use `codex execpolicy check` with a compatible installed Codex CLI
 (verified with 0.179.0), as described in
-[permission setup](SETUP.md#optional-codex-github-read-permissions).
+[permission setup](INTEGRATIONS.md#optional-codex-github-read-permissions).
 
 ## Check the candidate
 
@@ -128,13 +128,13 @@ SHA and output path. Failure exits nonzero and cleans temporary files.
 Existing files and dangling links block creation. Keep the output directory
 stable and choose a new output path when retrying.
 
-Confirm the candidate's [file list](SETUP.md#expected-source-files) matches
-the approved commit and exercise [setup](SETUP.md#adopt-selected-files) in a
+Confirm the candidate's [file list](STANDALONE.md#expected-source-files) matches
+the approved commit and exercise [setup](STANDALONE.md#adopt-selected-files) in a
 new project and one with local guidance, license, settings and conflicting
 paths. Confirm the default selection contains the
-[complete guide](SETUP.md#default-files), with working required links and
+[complete guide](STANDALONE.md#default-files), with working required links and
 optional templates selected only by their flags.
-Exercise [migration and rollback](SETUP.md#upgrade-or-roll-back) in the
+Exercise [migration and rollback](STANDALONE.md#upgrade-or-roll-back) in the
 customized project, checking retained rules and restored paths. Check that a
 missing hidden file and a ZIP containing the wrong commit's bytes fail
 verification.
@@ -157,7 +157,7 @@ git archive --format=zip --prefix=workflow-kit/ \
   --output="$check_dir/candidate.zip" "$revision"
 ```
 
-Follow the [archive checks](SETUP.md#download-and-check-the-archive) before
+Follow the [archive checks](STANDALONE.md#download-and-check-the-archive) before
 extraction and require the SHA comment. Compare its relative file list with
 `git ls-tree -r --name-only "$revision"` and each file with
 `git show "$revision:<path>"`. Use the verified candidate as the adoption
@@ -188,7 +188,7 @@ python3 scripts/verify_release.py patrickmediodia/workflow-kit v0.1.0 "$revision
 [Verification](../scripts/verify_release.py) checks both the tag and full-SHA
 ZIPs against Git, allowing variations in root names and encoding. It reports
 each result and exits nonzero on any failure. Alternatively, repeat the
-[manual archive checks](SETUP.md#download-and-check-the-archive) for both URLs
+[manual archive checks](STANDALONE.md#download-and-check-the-archive) for both URLs
 and compare each extracted root with the verified candidate using `diff -r`.
 
 Record the hosted run and live comparison results against the approved SHA.
