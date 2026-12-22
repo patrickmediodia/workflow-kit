@@ -72,7 +72,11 @@ class InitTest(unittest.TestCase):
     def run_init(
         self, *flags: str, project: pathlib.Path | None = None
     ) -> subprocess.CompletedProcess[str]:
-        """Run the extracted script with no Git or Python tools on PATH."""
+        """Run the extracted script with no Git or Python tools on PATH.
+
+        Returns:
+            The process result with its exit status and captured streams.
+        """
         return subprocess.run(
             [
                 sys.executable,
@@ -458,7 +462,11 @@ class InitTest(unittest.TestCase):
         self.assertFalse((self.kit / "dispatch.md").exists())
 
     def load_main(self) -> Callable[[Sequence[str]], int]:
-        """Load the extracted script for deterministic fault injection."""
+        """Load the extracted script for deterministic fault injection.
+
+        Returns:
+            The extracted main function accepting command-line arguments.
+        """
         return cast(
             Callable[[Sequence[str]], int],
             runpy.run_path(str(self.kit / "scripts/init.py"))["main"],

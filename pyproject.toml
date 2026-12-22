@@ -39,6 +39,8 @@ line-length = 80
 indent-width = 4
 
 [tool.ruff.lint]
+# DOC501 runs in the separate preview pass. Review its suppressions manually.
+external = ["DOC501"]
 extend-select = [
     "ANN",     # Function annotations
     "B006",    # Mutable argument defaults

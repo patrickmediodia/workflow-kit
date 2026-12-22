@@ -9,7 +9,11 @@ import sys
 def _lint(
     project: pathlib.Path, source: str
 ) -> subprocess.CompletedProcess[str]:
-    """Runs Pylint with only the module import rule enabled."""
+    """Runs Pylint with only the module import rule enabled.
+
+    Returns:
+        The Pylint process result with captured diagnostics.
+    """
     (project / "example.py").write_text(source, encoding="utf-8")
     repo = pathlib.Path(__file__).resolve().parents[2]
     return subprocess.run(

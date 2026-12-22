@@ -19,7 +19,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def workflow_script(step: str) -> str:
-    """Read an inline shell block from the actual release workflow."""
+    """Read an inline shell block from the actual release workflow.
+
+    Returns:
+        The named step's run block with indentation and outer space removed.
+    """
     workflow = (ROOT / ".github/workflows/release.yml").read_text()
     _, section = workflow.split(f"      - name: {step}\n", 1)
     _, block = section.split("        run: |\n", 1)
@@ -27,7 +31,11 @@ def workflow_script(step: str) -> str:
 
 
 def git(repo: pathlib.Path, *args: str) -> str:
-    """Run Git in a temporary repository."""
+    """Run Git in a temporary repository.
+
+    Returns:
+        Git's standard output stripped of surrounding whitespace.
+    """
     return subprocess.run(
         ["git", "-C", str(repo), *args],
         capture_output=True,
@@ -76,7 +84,11 @@ class ReleaseTest(unittest.TestCase):
         event_sha: str | None = None,
         repo: pathlib.Path | None = None,
     ) -> subprocess.CompletedProcess[str]:
-        """Run an actual workflow gate with synthetic event inputs."""
+        """Run an actual workflow gate with synthetic event inputs.
+
+        Returns:
+            The gate process with its exit status and captured streams.
+        """
         env = os.environ | {
             "GITHUB_REF": ref,
             "GITHUB_SHA": event_sha or self.commit,
@@ -192,7 +204,11 @@ class ReleaseTest(unittest.TestCase):
         comment: bytes = b"",
         root: str = "unrelated-root-name",
     ) -> bytes:
-        """Create a simulated GitHub ZIP with arbitrary members."""
+        """Create a simulated GitHub ZIP with arbitrary members.
+
+        Returns:
+            The complete ZIP bytes, including the supplied archive comment.
+        """
         output = io.BytesIO()
         with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.comment = comment
@@ -203,7 +219,11 @@ class ReleaseTest(unittest.TestCase):
         return output.getvalue()
 
     def run_release(self, downloads: list[bytes | Exception]) -> int:
-        """Run the release CLI against the supplied simulated downloads."""
+        """Run the release CLI against the supplied simulated downloads.
+
+        Returns:
+            The exit status reported by the release command.
+        """
         original_cwd = pathlib.Path.cwd()
         inputs = [
             io.BytesIO(value) if isinstance(value, bytes) else value

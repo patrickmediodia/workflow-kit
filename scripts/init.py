@@ -137,7 +137,7 @@ def preflight(
 
     Returns:
         Missing destinations and their source bytes, or None on any error.
-    """
+    """  # noqa: DOC501 - Missing sources become a blocked preflight.
     additions: list[tuple[pathlib.Path, bytes]] = []
     blocked = False
     for source_name, destination_name in selection:
@@ -187,7 +187,7 @@ def apply_additions(additions: Sequence[tuple[pathlib.Path, bytes]]) -> int:
 
     Returns:
         Zero on success, or one if application was interrupted or failed.
-    """
+    """  # noqa: DOC501 - FileExistsError is caught as OSError.
     completed: list[pathlib.Path] = []
     incomplete: pathlib.Path | None = None
     try:
@@ -219,7 +219,11 @@ def apply_additions(additions: Sequence[tuple[pathlib.Path, bytes]]) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run initialization in preview mode unless application is requested."""
+    """Run initialization in preview mode unless application is requested.
+
+    Returns:
+        Zero on a successful preview or application, or one if setup fails.
+    """  # noqa: DOC501 - Missing kit errors become status one.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project_dir", type=pathlib.Path)
     parser.add_argument(
