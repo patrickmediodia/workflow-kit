@@ -17,7 +17,7 @@ a commit log. Without GitHub, use the same split in the work record.
 - **Body.** Current stories, criteria, invariants, scope, risk, plan and
   decision outcomes, linked to the comments that explain them.
 - **Comments.** Changes, rationale, research, approvals, verification results
-  and review summaries. Correct a comment by posting another.
+  and review summaries. Correct a comment by posting another that links to it.
 - **Neither.** Keep credentials out of all records, and private host or session
   data out of public issues, pull requests and comments. If any is posted,
   remove it from the edit history too.
@@ -29,8 +29,8 @@ Get any required [approval](approvals.md), then:
 1. Post a numbered change comment with the before, after, reason, approval and
    anything it supersedes. Quote criteria and invariants exactly. If the plan
    is replaced in full, include the previous body in a `<details>` block.
-2. Read the live body again, update it and add the comment's link to Status,
-   including any new approval.
+2. Read the live body again, update it and link the comment in Status. Add a
+   new approval next to earlier ones.
 3. Confirm both before proceeding.
 
 If Status does not link the newest change, or the body misses one still in
@@ -40,7 +40,7 @@ that update before other work. Before retrying, check what was already posted.
 ### New issues and exceptions
 
 For a new issue, post the approved initial plan as Change 1 after creating it.
-Its approval is unrecorded until Status links it.
+Until Status links it, the issue is incomplete and its approval is unrecorded.
 
 Typos and formatting outside criteria and invariants, checkboxes and Status
 updates need no change comment. Older tickets can keep their format.

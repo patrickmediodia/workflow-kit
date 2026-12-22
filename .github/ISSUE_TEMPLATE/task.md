@@ -10,7 +10,7 @@ docs/workflow/publication.md. -->
 ## Status
 
 - Stage:
-- Approval (link to the comment recording the approver and approved mandate):
+- Approvals (link each comment recording an approver and approved mandate):
 - Pull request:
 - Latest change (link to the newest change comment):
 
@@ -35,20 +35,47 @@ inapplicable. -->
 <!-- Check off criteria and invariants only with current passing evidence,
 linked from the work record. Missing or stale evidence is unverified. -->
 
-## Scope and plan
+## Scope
 
-- In scope / out of scope:
-- Impact, affected consumers, compatibility and reversibility:
+- In scope:
+- Out of scope:
+- Impact (affected consumers, compatibility and reversibility):
+
+## Decisions
+
+<!-- State outcomes only. Link each to the comment that explains it. -->
+
+- ...
+
+## Risk and review
+
 - Risk and rationale (highest applicable level in docs/workflow/risk.md):
-- Deliverables and child tasks (T-001, ...; define each parent ID, title,
-  outcome and completion criteria before child IDs, titles, objectives,
-  roles, inputs, dependencies, constraints and expected evidence):
-- Planned checks (with CHECK IDs, successful behavior, relevant failures and
-  regressions):
 - Required review (based on docs/workflow/risk.md):
-- Migration and rollback assessment (when required):
-- Decisions (state each outcome and link to the comment that explains it):
-- Required human decisions:
+
+## Tasks
+
+<!-- Define each parent ID, title, outcome and completion criteria before its
+child tasks. Give each child an ID, title, objective, role, inputs,
+dependencies, constraints and expected evidence. -->
+
+- **T-001** ...
+
+## Planned checks
+
+<!-- Cover successful behavior, relevant failures and regressions. -->
+
+- **CHECK-001** (AC-001) ...
+
+## Migration and rollback
+
+<!-- Remove if not required. -->
+
+- ...
+
+## Human decisions
+
+- Initial approval of the issue and plan
+- Final approval before merge
 
 <!-- Obtain approval before issue creation and confirm the published issue,
 including its approval comment, before implementation. Revisit the initial
