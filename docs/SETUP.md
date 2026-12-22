@@ -306,13 +306,16 @@ including local documentation under `docs/`.
    Inspect every conflict and every proposed addition. A conflict blocks
    automatic application of the whole selection.
 2. Compare the previously adopted source, current project files and new
-   source. For a project with the former all-in-one AGENTS.md, migrate its
-   shared procedure rules to the new index and modules and keep its
-   project-specific instructions. For an entry from an earlier modular
-   version, move detailed engineering principles, general coding requirements
-   and reflection rules to their updated module sections, reconciling local
-   additions there. Keep the entry headings as routes for existing references
-   and [preserve local context](#customize-the-project-entry).
+   source. Choose the migration path for the current AGENTS.md.
+
+   - **Former all-in-one entry.** Move shared procedure rules to the new
+     index and modules. Keep project-specific instructions.
+   - **Earlier modular entry.** Move detailed engineering principles, general
+     coding requirements and reflection rules to their updated module
+     sections. Reconcile local additions there.
+
+   Keep the entry headings as routes for existing references and
+   [preserve local context](#customize-the-project-entry).
    Preserve stricter local rules, licenses, host restrictions, approval
    authorities and project checks. Merge conflicts manually, including
    conflicting content at the new paths.

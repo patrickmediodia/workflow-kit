@@ -38,21 +38,25 @@ merge pending if no permitted path avoids auto-merge.
 After confirming [final approval](approvals.md#final-approval) and meeting the
 [auto-merge safeguards](#auto-merge-safeguards), follow these checks.
 
-For GitHub pull requests, before merge compare the PR base with the repository's
-current default branch. Determine the complete intended closing set from the
-completed work and its record, independently of closing directives already in
-the PR body. Include carried-forward completed child issues and the integration
-PR's own intended completed issues. Use an empty set when no closures are
-intended. Reconcile the intended set with GitHub's recognized closing issues in
-both directions. Inspect GitHub's closing-issue links, for example with
-`gh pr view <pr> --json baseRefName,closingIssuesReferences`. Matching keywords
-in the PR body alone is insufficient. If required evidence is unavailable,
-closures are missing or unexpected, or closures are intended on a non-default
-base, report the problem. Keep merge pending until it is resolved and the checks
-pass on recheck. Confirm the current PR head matches the approved revision
-immediately before merge and use a revision-matching guard when supported
-(for example, the `gh pr merge` flag `--match-head-commit <approved-sha>`).
-Keep merge pending if the match cannot be confirmed.
+For GitHub pull requests, complete these checks before merging.
+
+1. Compare the PR base with the repository's current default branch.
+2. Determine the complete intended closing set from the completed work and
+   its record, independently of closing directives already in the PR body.
+   Include carried-forward completed child issues and the integration PR's
+   own intended completed issues. Use an empty set when no closures are
+   intended.
+3. Reconcile the intended set with GitHub's recognized closing issues in both
+   directions. Inspect GitHub's closing-issue links, for example with
+   `gh pr view <pr> --json baseRefName,closingIssuesReferences`. Matching
+   keywords in the PR body alone is insufficient.
+4. Report any unavailable required evidence, missing or unexpected closures,
+   or intended closures on a non-default base. Keep merge pending until the
+   problem is resolved and the checks pass on recheck.
+5. Immediately before merge, confirm the current PR head matches the approved
+   revision. Use a revision-matching guard when supported (for example, the
+   `gh pr merge` flag `--match-head-commit <approved-sha>`). Keep merge
+   pending if the match cannot be confirmed.
 
 After merge, confirm each intended issue is closed on GitHub before reporting
 completion. Report any open or unverifiable issue and keep completion pending

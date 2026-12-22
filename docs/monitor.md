@@ -48,23 +48,30 @@ state files (normally modes 0700 and 0600). Keep this directory out of version
 control. Same-account filesystem access is trusted. Route read-only or otherwise
 restricted workers through the host proxy.
 
-Use the arrow keys to select a run, Enter to focus its task table and the arrow
-keys to select a task or group header. Enter toggles a group header or focuses
-the scrollable task details for a task. The task table starts in Work mode,
-with tasks grouped by their declared parent in manifest order. Each parent
+Navigate the viewer with these keyboard shortcuts.
+
+| Key | Action |
+| --- | --- |
+| Arrow keys | Select a run, task or group header in the focused table |
+| Enter | Focus a run's task table, toggle a group header or focus a task's scrollable details |
+| G | Switch between Work and Workflow views |
+| Up / Down or Page Up / Page Down | Scroll task details |
+| Left / Right | Pan wide tables |
+| Tab / Shift-Tab | Cycle focus |
+| Ctrl+Q | Exit |
+| Ctrl+C | Display a quit hint |
+
+The task table starts in Work mode, with tasks grouped by their declared parent
+in manifest order. Workflow mode displays a flat manifest order. Each parent
 shows its completed and total task counts, and its details list blocked tasks.
 Completed parents start collapsed. The first visible task is selected, or the
-first parent header when all tasks are done. Press G to switch between Work
-and Workflow (flat manifest order). Explicit collapse choices stay in memory
-for each run. Parents reopen on new blockers, including after a run becomes
-available again, or renewed work such as a retry or newly added unfinished
-child. A selected task stays visible when changing views or completing its
-parent. A temporary expansion ends when selection leaves that parent, while
-explicit expansion choices persist. Use Up and Down or Page Up and Page
-Down to scroll details, Left and Right to pan wide tables, Tab or Shift-Tab to
-cycle focus, and Ctrl+Q to exit. Ctrl+C displays a quit hint.
-The navigation bar stays visible, and an accented border identifies the pane
-with keyboard focus.
+first parent header when all tasks are done. Explicit collapse choices stay
+in memory for each run. Parents reopen on new blockers, including after a run
+becomes available again, or renewed work such as a retry or newly added
+unfinished child. A selected task stays visible when changing views or
+completing its parent. A temporary expansion ends when selection leaves that
+parent, while explicit expansion choices persist. The navigation bar stays
+visible, and an accented border identifies the pane with keyboard focus.
 
 On terminals at least 118 columns wide, the run and task tables share the
 left side, and the selected task's scrollable details fill the right side.
@@ -72,15 +79,23 @@ On narrower terminals, all three panes stack vertically. Drag the divider
 between Runs and Tasks up or down. Drag the divider at the left edge of Task
 details horizontally in wide terminals, or its top edge vertically in stacked
 terminals. Release the mouse anywhere to finish, or press Esc to cancel a drag.
-For keyboard resizing, press R, use Up or Down to move the Runs divider and
-press Tab to switch to the Task details divider. Use Left or Right in wide
-terminals and Up or Down in stacked terminals. Press 0 to restore automatic
-sizes for the current layout and Esc to return to navigation. Sizes are remembered
-separately for wide and stacked layouts for the current viewer session. Small
-terminals limit resize ranges or hide the dividers to keep rows and details
-visible where space permits. Terminal resizing ends a drag, reflows the layout
-and retains the selected run and task. Table columns adapt to the available
-width, with longer identifiers and owners visible in the task details.
+
+For keyboard resizing, press R to enter resize mode.
+
+| Key | Action in resize mode |
+| --- | --- |
+| Up / Down | Move the Runs divider |
+| Tab | Switch to the Task details divider |
+| Left / Right (wide) or Up / Down (stacked) | Move the Task details divider |
+| 0 | Restore automatic sizes for the current layout |
+| Esc | Return to navigation |
+
+Sizes are remembered separately for wide and stacked layouts for the current
+viewer session. Small terminals limit resize ranges or hide the dividers to
+keep rows and details visible where space permits. Terminal resizing ends a
+drag, reflows the layout and retains the selected run and task. Table columns
+adapt to the available width, with longer identifiers and owners visible in
+the task details.
 
 The viewer shows each run's planned, running, blocked and done counts, followed
 by a total of all current tasks, including those without reports or hidden by

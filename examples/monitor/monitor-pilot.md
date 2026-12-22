@@ -123,24 +123,36 @@ A newer correctly bound observation invalidates previous evidence verification
 even if validation or publication fails. Resolve it through a corrected or
 reconciled observation before reinspection or dependent dispatch.
 
-After independent inspection, bind a fresh read-only reviewer before sending a
-filled copy of [dispatch.md](../../templates/dispatch.md), supplying the current
-file and AC-1. Request a review verdict and evidence against every assigned criterion.
-Use the [example approval](monitor-fixtures/review-approved.md) for orientation.
-The host retains the reviewer's prose and records the interpreted outcome,
-verdict and criterion evidence in a separate
-[host facts file](monitor-fixtures/review-approved.json).
-For this pilot its AC-1 evidence must reference `project/greeting.txt` exactly.
-Include the observed bytes in the summary. The reviewer bases the reply on
-independently observed evidence. Bind the reviewer before delivering its
-dispatch:
+After independent inspection, bind a fresh read-only reviewer. Binding checks
+the writer's confirmed report and rechecks the exact file bytes.
 
 ```sh
 host_pilot bind review "$review_session" --settings "$review_settings"
 ```
 
-Retain and report the reviewer's exact prose and interpreted facts using separate files and the actual
-review observation metadata:
+To exercise blocking, temporarily move `project/greeting.txt` within the
+private pilot root now, before delivering the review brief. Record the move.
+
+Send a filled copy of [dispatch.md](../../templates/dispatch.md), supplying the
+current file and AC-1. Request a review verdict and evidence against every
+assigned criterion. Use the [example approval](monitor-fixtures/review-approved.md)
+for orientation. The reviewer bases the reply on independently observed evidence.
+
+If exercising blocking, let the reviewer discover the missing file and report
+the blocker, with an unverified AC-1 row if it returns a blocked handoff.
+Restore the exact original file, record the restoration and observe actual
+resumption by the same bound worker if the host supports it. Capture actual
+block and resume events as they occur. Keep a distinct file for every raw
+reply, including blocked replies.
+
+The host retains the reviewer's exact prose and records the interpreted
+outcome, verdict and criterion evidence in a separate
+[host facts file](monitor-fixtures/review-approved.json).
+For this pilot its AC-1 evidence must reference `project/greeting.txt` exactly.
+Include the observed bytes in the summary. Report the prose and interpreted
+facts using separate files and the actual review observation metadata. The
+following shows a review with no intervening events. Adjust the predecessor
+to the actual last review event.
 
 ```sh
 host_pilot event review "$review_session" start "$review_start_id" \
@@ -152,19 +164,9 @@ host_pilot event review "$review_session" start "$review_start_id" \
   && host_pilot inspect review --reply "$pilot/review-reply.md"
 ```
 
-Adjust the predecessor to the actual last review event. To exercise blocking,
-temporarily move `project/greeting.txt` within the private pilot root after
-binding the reviewer, before delivering its brief. Binding checks the writer's
-confirmed report and rechecks the exact file bytes.
-Record the move. Let the reviewer discover the actual missing file and report
-the blocker, with an unverified AC-1 row if it returns a blocked handoff.
-Restore the exact original file, record the restoration and observe actual
-resumption by the same bound worker if the host supports it. Capture actual
-block and resume events as they occur. Independently inspect the completed
-review response and exercise a fresh retry as described below. Keep a distinct
-file for every raw reply, including blocked replies. The reviewer has no
-reporting state write obligation: the orchestrator processes the actual
-session events as its proxy.
+Independently inspect the completed review response and exercise a fresh retry
+as described below. The reviewer has no reporting state write obligation.
+The orchestrator processes the actual session events as its proxy.
 
 ## Negative cases and recovery
 
