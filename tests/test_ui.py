@@ -142,6 +142,8 @@ def test_navigation_recovers_after_runs_removed(
                 await pilot.pause(0.1)
             assert app.run_table.row_count == 0
             assert app.task_table.row_count == 0
+            assert "initial" not in app._run_indexes
+            assert "initial" not in app._collapse_recovery
             assert _detail_text(app).startswith("No tasks available\n")
             await pilot.press("up", "down", "enter")
             assert app.focused is app.task_table
@@ -1198,13 +1200,12 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
 
     def track_reveal(
         viewer: ui.MonitorApp,
-        old: ui._RunIndex,
+        old: ui._RunIndex | ui._CollapseRecovery,
         current: ui._RunIndex,
         task_ids: set[str],
-        parent_ids: set[str],
     ) -> set[str]:
         checked_runs.append(current.run.run_id)
-        return reveal(viewer, old, current, task_ids, parent_ids)
+        return reveal(viewer, old, current, task_ids)
 
     monkeypatch.setattr(ui.MonitorApp, "_group_row", track_group)
     monkeypatch.setattr(ui.MonitorApp, "_reveal_renewed_work", track_reveal)
@@ -1397,6 +1398,131 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
                 app.task_table.get_cell("parent:primary", "Progress").plain
                 == "1 blocked"
             )
+
+    asyncio.run(inspect())
+
+
+@pytest.mark.parametrize(
+    ("progress", "retry_progress", "inactive", "unavailable"),
+    (
+        (state.Progress.PLANNED, state.Progress.PLANNED, False, False),
+        (state.Progress.RUNNING, state.Progress.PLANNED, False, False),
+        (state.Progress.BLOCKED, state.Progress.PLANNED, False, False),
+        (state.Progress.BLOCKED, state.Progress.BLOCKED, True, False),
+        (state.Progress.BLOCKED, state.Progress.BLOCKED, True, True),
+    ),
+)
+def test_unfinished_retry_reopens_collapsed_parent(
+    tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
+    monkeypatch: pytest.MonkeyPatch,
+    progress: state.Progress,
+    retry_progress: state.Progress,
+    inactive: bool,
+    unavailable: bool,
+) -> None:
+    """Reveal new attempts even when unfinished progress is unchanged."""
+    task = state.Assignment("first", "First", _attempt("first"), 1, "Alice")
+    other = state.Assignment("other", "Other", _attempt("other"), 1, "Bob")
+    parent = state.Parent("primary", "Primary", (task,))
+    secondary = state.Parent("secondary", "Secondary", (other,))
+    manifest = state.Manifest("one", 1, (parent, secondary))
+    state_writer.write_manifest(manifest)
+    state_writer.write_manifest(
+        state.Manifest(
+            "two",
+            1,
+            (dataclasses.replace(parent, tasks=_fresh_tasks((task,))),),
+        )
+    )
+    report = state.Report(
+        run_id="one",
+        parent_id="primary",
+        task_id=task.task_id,
+        assignment_id=task.assignment_id,
+        revision=1,
+        sequence=1,
+        progress=progress,
+        event=(
+            state.Event.BLOCK
+            if progress == state.Progress.BLOCKED
+            else state.Event.START
+        ),
+        updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+        details="Original attempt details",
+    )
+    if progress != state.Progress.PLANNED:
+        state_writer.write_report(report)
+    monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
+    reader = monitor.Monitor(tmp_path)
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+
+            async def refresh() -> None:
+                app.post_message(ui.MonitorUpdate(reader.scan(force=True)))
+                await pilot.pause()
+
+            await refresh()
+            await pilot.press("enter", "ctrl+home", "enter")
+            assert _task_labels(app)[0] == "▸ 0/1 Primary"
+            if inactive:
+                await pilot.press("shift+tab", "down")
+                assert app._selected_run == "two"
+            retry = dataclasses.replace(
+                task, assignment_id=_attempt("retry"), revision=2
+            )
+            state_writer.write_manifest(
+                dataclasses.replace(
+                    manifest,
+                    revision=2,
+                    parents=(
+                        dataclasses.replace(parent, tasks=(retry,)),
+                        secondary,
+                    ),
+                )
+            )
+            if retry_progress == state.Progress.BLOCKED:
+                state_writer.write_report(
+                    dataclasses.replace(
+                        report,
+                        assignment_id=retry.assignment_id,
+                        revision=2,
+                        details="New attempt details",
+                    )
+                )
+            if unavailable:
+                path = tmp_path / "one" / state.STATE_NAME
+                valid = path.read_bytes()
+                path.write_bytes(b"invalid")
+                await refresh()
+                assert "one" not in app._run_indexes
+                assert app._collapse_recovery["one"].tasks == {
+                    task.task_id: ui._AttemptState(
+                        parent.parent_id,
+                        task.assignment_id,
+                        task.revision,
+                        progress,
+                    )
+                }
+                path.write_bytes(valid)
+            delta = reader.scan(force=True)
+            if progress == retry_progress and not unavailable:
+                assert delta.changed_parents == ()
+            app.post_message(ui.MonitorUpdate(delta))
+            await pilot.pause()
+            assert "one" not in app._collapse_recovery
+            if inactive:
+                await pilot.press("up")
+            assert _task_labels(app) == [
+                "▾ 0/1 Primary",
+                "  first",
+                "▾ 0/1 Secondary",
+                "  other",
+            ]
+            assert app._tasks[task.task_id].assignment_id == retry.assignment_id
+            assert app._tasks[task.task_id].progress == retry_progress
 
     asyncio.run(inspect())
 
