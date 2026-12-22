@@ -15,7 +15,9 @@
    The default selection includes the project entry, the complete modular
    workflow guide and the Workflow Kit license. See the
    [default file list](#default-files). Omit either optional flag to skip those
-   templates. For conflicts or unsupported environments, follow
+   templates. Codex projects can also select the
+   [GitHub read permissions](#optional-codex-github-read-permissions).
+   For conflicts or unsupported environments, follow
    [manual adoption](#manual-adoption) using standard file tools and ZIP
    utilities. To migrate an existing installation, follow
    [upgrade or roll back](#upgrade-or-roll-back).
@@ -76,6 +78,7 @@ and the following directories and contributor files.
 - `scripts/` contains the adoption and release tools, contributor checks and
   monitor benchmarks under `scripts/monitor/benchmarks/`.
 - `templates/` and `.github/` contain templates and contributor CI.
+- `.codex/rules/` contains the project-scoped GitHub read permission rules.
 - `adapters/` and `skills/` contain optional integrations.
 - `src/workflow_kit/` contains the state, persistence, reporting and monitoring
   packages, including a typing marker.
@@ -107,8 +110,9 @@ together at their original paths, along with the license.
 | [docs/workflow/verification.md](workflow/verification.md) | `docs/workflow/verification.md` |
 | [LICENSE](../LICENSE) | `LICENSE.workflow-kit` |
 
-Worker and GitHub templates are optional selections. The Codex adapter
-and skills are optional manual installations. The remaining source files
+Worker and GitHub templates and Codex GitHub read permissions are optional
+selections. The Codex roles and skills are optional manual installations.
+The remaining source files
 support distribution and development of Workflow Kit itself. In particular,
 `docs/RELEASING.md` and the kit's CI configuration are contributor guidance.
 
@@ -132,8 +136,8 @@ and directories. Keep correct additions and retry after correcting the
 problem, or undo only reviewed additions that remain unchanged. Remove a
 confirmed incomplete new file before retrying.
 
-Git initialization, staging, skill installation, role activation and
-publication are manual decisions.
+Git initialization, staging, skill installation, role activation, permission
+selection and publication are manual decisions.
 
 ## Manual adoption
 
@@ -156,6 +160,9 @@ desired.
   [pull request](../.github/pull_request_template.md) templates to the
   project's default branch (`--github`). Use your own project's workflows
   and checks.
+- Optionally adopt the reviewed
+  [Codex GitHub read permissions](#optional-codex-github-read-permissions)
+  at their original path (`--codex-github-reads`).
 
 ## Review adoption
 
@@ -246,6 +253,74 @@ guidance does not require. Inspect and reconcile any added file that has
 since been edited before removing it. Preserve local content and license
 notices, recheck the former workflow routes and record the rollback through
 the established project process.
+
+## Optional Codex GitHub read permissions
+
+The kit includes a [project rules file](../.codex/rules/workflow-kit-github-reads.rules)
+for Codex hosts that support trusted project rules. Codex can run matching
+commands outside the sandbox without requesting permission each time.
+The allowed command prefixes are
+
+- `gh issue view`, `gh issue list`
+- `gh pr view`, `gh pr list`, `gh pr checks`, `gh pr diff`
+- `gh repo view`
+- `gh run view`, `gh run list`
+- `gh release list`, `gh release view`
+- `gh label list`
+- `gh workflow list`
+
+Codex matches these prefixes at the start of the command and permits
+additional arguments. They can select any repository accessible to the
+user's GitHub credentials, including private repositories, and can use
+supported options such as `--log` and `--web`. The rules grant no permissions
+for other command prefixes, including `gh api`, Git commands and GitHub
+writes. Existing host restrictions, more restrictive rules, project trust
+and the workflow's formal approvals still apply. See
+[Codex rules](https://developers.openai.com/codex/rules/) for host compatibility
+and matching behavior.
+
+1. Have the project maintainer review and approve the rules and their scope.
+   Workflow Kit itself tracks the rules at the active project path, so a
+   trusted checkout may load them on restart. For a consumer project, use the
+   verified source to preview and apply the explicit selection.
+
+   ```sh
+   python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads
+   python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads --apply
+   ```
+
+   The flag includes the policy alongside the default files. The default
+   selection, `--github` and `--templates` by themselves leave permissions
+   as they are. If the project has customized files that block the selection,
+   manually copy just the reviewed rules file to
+   `.codex/rules/workflow-kit-github-reads.rules` in the project. Check every
+   path component for symlinks and preserve existing rules, config and
+   credentials. Reconcile a differing file at the destination by hand.
+2. From the destination project, inspect the policy with the installed Codex
+   CLI. The following command checks the rule without performing the GitHub
+   operation.
+
+   ```sh
+   codex --version
+   codex execpolicy check --pretty --rules .codex/rules/workflow-kit-github-reads.rules -- gh pr view 119
+   codex execpolicy check --pretty --rules .codex/rules/workflow-kit-github-reads.rules -- gh pr merge 119
+   ```
+
+   The first policy result should match an `allow` rule, and the second
+   should have no match from this file. Confirm the other listed reads and
+   representative excluded commands and check any additional applicable rules.
+3. Review the new or changed file with the project maintainer and record the
+   source revision. Restart Codex in the already trusted project and check a
+   routine authorized read. Preserve the project's existing trust decision.
+   Local computer access with Work Cloud uses managed command rules in
+   Agent Security. That host may not load project rules files. Work Cloud
+   containers use their existing policies. Some hosts may still prompt.
+
+For updates, compare the previously adopted rules file with the current
+project copy and the new verified source. Review and merge the selected
+changes using the project's established process. To roll back, remove only
+the reviewed added rules file or restore its prior version, preserving
+unrelated local changes. Restart Codex and check the resulting policy.
 
 ## Optional local monitor
 

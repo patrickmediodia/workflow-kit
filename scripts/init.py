@@ -33,6 +33,7 @@ GITHUB_TEMPLATES = (
     ".github/ISSUE_TEMPLATE/task.md",
     ".github/pull_request_template.md",
 )
+CODEX_GITHUB_READ_RULES = ".codex/rules/workflow-kit-github-reads.rules"
 
 
 def path_exists(path: pathlib.Path, *, directory: bool) -> bool:
@@ -248,6 +249,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--github", action="store_true", help="Include two GitHub templates."
     )
     parser.add_argument(
+        "--codex-github-reads",
+        action="store_true",
+        help="Include project-scoped Codex rules allowing GitHub CLI reads.",
+    )
+    parser.add_argument(
         "--apply", action="store_true", help="Create files after preflight."
     )
     args = parser.parse_args(argv)
@@ -268,6 +274,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         selection.extend((path, path) for path in WORKER_TEMPLATES)
     if args.github:
         selection.extend((path, path) for path in GITHUB_TEMPLATES)
+    if args.codex_github_reads:
+        selection.append((CODEX_GITHUB_READ_RULES, CODEX_GITHUB_READ_RULES))
 
     additions = preflight(kit_root=kit_root, target=target, selection=selection)
     if additions is None:
