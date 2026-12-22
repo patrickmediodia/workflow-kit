@@ -15,10 +15,8 @@
    The default selection includes the project entry, the complete modular
    workflow guide and the Workflow Kit license. See the
    [default file list](#default-files). Omit either optional flag to skip those
-   templates. Codex projects can also select the
-   [GitHub read permissions](#optional-codex-github-read-permissions) and
-   separately adopt [scoped Git and GitHub operations](#optional-scoped-git-and-github-operations)
-   on a compatible host.
+   templates. Compatible hosts can also adopt
+   [optional Git and GitHub permissions](#optional-permissions).
    For conflicts or unsupported environments, follow
    [manual adoption](#manual-adoption) using standard file tools and ZIP
    utilities. To migrate an existing installation, follow
@@ -78,9 +76,9 @@ and the following directories and contributor files.
 
 - `docs/` contains the workflow index, ten modules under `docs/workflow/`,
   setup and contributor guidance.
-- `scripts/` contains the adoption and release tools, the optional scoped Git
-  and GitHub helper, contributor checks and
-  monitor benchmarks under `scripts/monitor/benchmarks/`.
+- `scripts/` contains adoption and release tools, contributor checks,
+  monitor benchmarks under `scripts/monitor/benchmarks/` and the optional
+  scoped Git and GitHub helper under `scripts/permissions/`.
 - `templates/` and `.github/` contain templates and contributor CI.
 - `.codex/rules/` contains the project-scoped GitHub read permission rules.
 - `adapters/` and `skills/` contain optional integrations.
@@ -115,9 +113,9 @@ together at their original paths, along with the license.
 | [LICENSE](../LICENSE) | `LICENSE.workflow-kit` |
 
 Worker and GitHub templates and Codex GitHub read permissions are optional
-selections. The Codex roles and skills are optional manual installations.
-The remaining source files
-support distribution and development of Workflow Kit itself. In particular,
+selections. The Codex roles, scoped helper and skills are optional manual
+installations. The remaining source files support distribution and
+development of Workflow Kit itself. In particular,
 `docs/RELEASING.md` and the kit's CI configuration are contributor guidance.
 
 ## Adopt selected files
@@ -165,7 +163,7 @@ desired.
   project's default branch (`--github`). Use your own project's workflows
   and checks.
 - Optionally adopt the reviewed
-  [Codex GitHub read permissions](#optional-codex-github-read-permissions)
+  [Codex GitHub read permissions](../adapters/codex/github-reads.md)
   at their original path (`--codex-github-reads`).
 
 ## Customize the project entry
@@ -335,260 +333,18 @@ since been edited before removing it. Preserve local content and license
 notices, recheck the former workflow routes and record the rollback through
 the established project process.
 
-## Optional Codex GitHub read permissions
+## Optional permissions
 
-The kit includes a [project rules file](../.codex/rules/workflow-kit-github-reads.rules)
-for Codex hosts that support trusted project rules. Codex can run matching
-commands outside the sandbox without requesting permission each time.
-The allowed command prefixes are
+Choose either or both options on a compatible host after maintainer approval.
 
-- `gh issue view`, `gh issue list`, `gh issue status`
-- `gh pr view`, `gh pr list`, `gh pr checks`, `gh pr diff`, `gh pr status`
-- `gh repo view`, `gh repo list`
-- `gh run view`, `gh run list`, `gh run watch`
-- `gh release list`, `gh release view`
-- `gh label list`
-- `gh workflow list`, `gh workflow view`
-- `gh search issues`, `gh search prs`, `gh search commits`, `gh search code`,
-  `gh search repos`
+- [GitHub CLI read permissions for Codex](../adapters/codex/github-reads.md)
+  enable routine reads with `--codex-github-reads`.
+- [Scoped Git and GitHub operations](../scripts/permissions/README.md) use a
+  separately protected helper for one approved issue and worktree.
 
-Codex matches these prefixes at the start of the command and permits
-additional arguments. They can select any repository accessible to the
-user's GitHub credentials, including private repositories, and can use
-supported options such as `--log` and `--web`. Searches and repository
-lists can span repositories. Run watching polls until completion and can
-consume time and API quota. Review these scopes against the installed
-[GitHub CLI](https://cli.github.com/manual/) and the user's credentials.
-The rules grant no permissions for other command prefixes, including
-`gh api`, Git commands and GitHub writes. Existing host restrictions, more
-restrictive rules, project trust and the workflow's formal approvals still apply. See
-[Codex rules](https://developers.openai.com/codex/rules/) for host compatibility
-and matching behavior.
-
-Before adopting or activating the read rules, confirm that the host protects
-its execution grant, GitHub CLI executable and executable resolution,
-configuration, credentials, and process environment. Some permitted read
-commands can start local programs, such as browsers and pagers. The host must
-also ensure those programs and their configuration are trusted and protected
-from agent modification. See the [GitHub CLI environment documentation](https://cli.github.com/manual/gh_help_environment).
-If the host cannot establish these protections, use the ordinary approval
-route. Keep these rules out of the active policy, and confirm that the host
-requires the ordinary approval for those commands before using them.
-
-1. Have the project maintainer review and approve the rules and their scope.
-   Confirm the host requirements before enabling the rules. Workflow Kit
-   itself tracks the rules at the active project path, so a trusted checkout
-   may load them on restart. For a consumer project, use the verified source
-   to preview and apply the explicit selection.
-
-   ```sh
-   python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads
-   python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads --apply
-   ```
-
-   The flag includes the policy alongside the default files. The default
-   selection, `--github` and `--templates` by themselves leave permissions
-   as they are. If the project has customized files that block the selection,
-   manually copy just the reviewed rules file to
-   `.codex/rules/workflow-kit-github-reads.rules` in the project. Check every
-   path component for symlinks and preserve existing rules, config and
-   credentials. Reconcile a differing file at the destination by hand.
-2. From the destination project, inspect the policy with the installed Codex
-   CLI. The following command checks the rule without performing the GitHub
-   operation.
-
-   ```sh
-   codex --version
-   codex execpolicy check --pretty --rules .codex/rules/workflow-kit-github-reads.rules -- gh pr view 119
-   codex execpolicy check --pretty --rules .codex/rules/workflow-kit-github-reads.rules -- gh pr merge 119
-   ```
-
-   The first policy result should match an `allow` rule, and the second
-   should have no match from this file. Confirm the other listed reads and
-   representative excluded commands and check any additional applicable rules.
-3. Review the new or changed file with the project maintainer and record the
-   source revision. Recheck the host protections before restarting Codex in
-   the already trusted project. Check a routine authorized read. Preserve the
-   project's existing trust decision.
-   Local computer access with Work Cloud uses managed command rules in
-   Agent Security. That host may not load project rules files. Work Cloud
-   containers use their existing policies. Some hosts may still prompt.
-
-For updates, compare the previously adopted rules file with the current
-project copy and the new verified source. Review and merge the selected
-changes using the project's established process. To roll back, remove only
-the reviewed added rules file or restore its prior version, preserving
-unrelated local changes. Restart Codex and check the resulting policy.
-
-## Optional scoped Git and GitHub operations
-
-The scoped helper is a separate, manual opt-in for hosts that can protect its
-installation and authorization. Use normal workflow approvals for supported
-operations until the host administrator confirms that the requirements below
-hold. The ordinary approval route also remains available for unsupported
-operations.
-
-### Host requirements
-
-A Codex command-prefix rule can match an executable and its arguments.
-It cannot establish which repository, branch or worktree is active. The
-scoped helper validates these identities against an administrator-issued
-binding. A project script or editable copy of its binding is unsuitable for
-an automatic execution grant.
-
-The host administrator must establish all of the following before enabling
-a grant.
-
-- A root-owned installation outside agent-writable directories, including
-  root-owned ancestor directories without symlinks or group/other write
-  access, holding the verified helper code, its interpreter, dependencies
-  and binding. Agents cannot alter or
-  replace the executable, imports, binding or the host's grant.
-- Protection of the Git repository metadata and common directory, Git and
-  GitHub CLI configuration, credentials, hooks, filters and executable
-  resolution. The host controls the process environment and all programs
-  launched by the helper. Agent-writable executable lookup locations and
-  Git/GitHub configuration overrides are incompatible with this grant.
-- Stable identity of the authoritative repository and issue worktree,
-  including protection against substitution of either path or their
-  ancestors. The host serializes Git writers and relevant remote branch,
-  authorization and auto-merge changes with helper execution. Independent
-  checks of the current branch and pull request are subject to these host
-  guarantees.
-- The authoritative repository uses GitHub.com. Its default branch is
-  `main`, protected on GitHub according to the project's requirements.
-  The approved issue exists and names the operation scope. Local
-  [worktree](workflow/implementation.md#worktrees-and-branches),
-  [approval](workflow/approvals.md) and
-  [publication](workflow/publication.md) gates continue to apply.
-
-If the host lacks any of these protections or cannot verify them, use the
-ordinary approval route. Read-only project rules can still be adopted
-independently when their own host requirements above are met. A trusted
-project, an executable with a fixed name, and a local prefix-rule check do
-not establish these host guarantees.
-
-### Prepare a scoped installation
-
-1. Obtain the verified source at the approved revision. The administrator
-   prepares a dedicated, protected installation for one approved issue and
-   repository using the following files at their original relative paths.
-   The executable uses the system Python interpreter in isolated mode.
-   Confirm the installed system Python version and trusted Git and GitHub
-   CLI executables at `/usr/bin/git` and `/usr/bin/gh` on the host.
-
-   - [scripts/scoped_git.py](../scripts/scoped_git.py) (executable)
-   - [scripts/scoped_github.py](../scripts/scoped_github.py)
-   - [scripts/__init__.py](../scripts/__init__.py)
-
-2. Record the approved issue and the actual canonical absolute paths of the
-   authoritative checkout, planned issue worktree and Git common directory.
-   Confirm the authoritative remote's fetch and push locations. Prepare
-   `binding.json` in the installation root, with the values for this work.
-   The following illustrates the schema for a hypothetical issue #12.
-
-   ```json
-   {
-       "repository": "owner/repo",
-       "checkout": "/srv/projects/repo",
-       "worktree": "/srv/projects/repo-12",
-       "git_common_dir": "/srv/projects/repo/.git",
-       "branch": "12-document-cli-help",
-       "issue": 12,
-       "origin_url": "https://github.com/owner/repo.git",
-       "default_branch": "main"
-   }
-   ```
-
-   Keep this binding under the administrator's control. Record the source
-   revision and approved scope in your work record. Confirm the issue
-   publication before making a binding. Use a new or re-authorized
-   installation for a different issue. Revoke the scoped grant when the
-   approved work is completed or cancelled, or when its mandate changes.
-   Reopening an issue requires a fresh authorization before the grant is
-   enabled again.
-
-3. Check the helper under the ordinary approval route in a disposable
-   repository first. Verify the binding, successful reads, expected
-   mutations and refusal cases below. Confirm the host protections above
-   independently. If the host supports a suitably scoped execution grant,
-   have its administrator approve only the exact absolute executable path
-   in this protected installation. Keep the host's existing approval
-   settings, restrictions and unrelated rules. A reusable grant for
-   arbitrary Git commands, GitHub CLI/API calls, a shell or a Python
-   interpreter exceeds this scope.
-
-### Use the helper
-
-Invoke the protected executable directly from the bound issue worktree
-root. Use the authoritative checkout root only for `worktree-create`
-before the bound worktree exists. The helper accepts the following
-operations, with each word in capitals denoting a positional argument.
-Quote values containing spaces as individual arguments. Use repository
-and worktree paths from the authorized binding.
-
-| Operation | Scope |
-| --- | --- |
-| `worktree-create` | Create the bound branch and dedicated worktree from authoritative `main` when the branch and path are unused. |
-| `refs`, `fetch` | Inspect or fetch the scoped refs. |
-| `stage PATH...` | Stage explicit regular file paths or tracked file deletions relative to the worktree root. |
-| `commit MESSAGE PATH...` | Commit the selected staged files with the supplied message. Selected files must have no unstaged changes. |
-| `sync`, `push` | Fast-forward synchronize a clean worktree or push the bound branch. |
-| `lease EXPECTED_SHA` | Check the expected current remote commit before a separately approved destructive operation. |
-| `repo-read`, `branch-read` | Read the bound GitHub repository or branch. |
-| `protection-read`, `rulesets-read` | Read protection for `main` or repository rulesets. |
-| `issue-edit TITLE BODY`, `issue-comment BODY` | Update the bound approved issue or its work record. |
-| `pr-create TITLE BODY`, `pr-edit TITLE BODY`, `pr-comment BODY`, `pr-ready` | Publish or update the associated PR with its verified head and base. |
-
-For example, from the authorized issue worktree root, an installation at
-`/opt/workflow-kit-scoped-12` accepts these operations when their bindings
-and preconditions match. Before each mutation, the helper confirms the
-bound issue remains open in the approved repository. If the issue cannot
-be verified or is closed, the operation is refused.
-
-```sh
-/opt/workflow-kit-scoped-12/scripts/scoped_git.py refs
-/opt/workflow-kit-scoped-12/scripts/scoped_git.py stage docs/guide.md
-/opt/workflow-kit-scoped-12/scripts/scoped_git.py commit "Update guide" docs/guide.md
-/opt/workflow-kit-scoped-12/scripts/scoped_git.py push
-```
-
-Issue creation continues through the ordinary approved publication route,
-because the helper cannot verify and consume a one-time issue-creation
-authorization using its fixed binding. History rewrites and branch
-deletions use the separate approval route and require the verified expected
-remote revision to be checked at the time of the action. The lease check
-is a read-only preflight and cannot authorize or execute a rewrite or deletion. Merging, changing repository settings or secrets, releases,
-workflow execution, arbitrary Git arguments and unrelated mutations
-remain outside the helper's scope.
-
-### Check adoption and roll back
-
-Use the intended host's policy inspection tools to confirm that the
-approved executable and routine read prefixes are the only new grants.
-Verify that direct Git and GitHub API writes, merges into `main`,
-unapproved issue or PR updates and alternate executable paths retain
-their normal approval requirements. In a disposable fixture, verify that
-the helper refuses the default branch, detached HEAD, another checkout
-or repository, a changed branch or destination, invalid paths, unknown
-actions, unexpected arguments, a missing, mismatched or closed issue, a
-stale lease and unresolved auto-merge state. Verify successful scoped staging
-and committing while unrelated changes remain untouched, and synchronization
-and pushing only the approved branch. Confirm the live repository's `main`
-protection with read-only checks.
-
-Record actual host settings, policy, test outcomes and the source revision.
-Compare an authorized routine operation before and after adoption in a
-fresh trusted session. If reliable prompt reduction or scope enforcement
-cannot be demonstrated, remove the grant and continue through the ordinary
-approval route.
-
-To update or roll back, the administrator first removes the scoped grant
-and confirms that it is inactive on the host. Restore the previous
-binding and code or remove only this installation as appropriate,
-preserving other rules and installations. Review any replacement helper
-and binding before granting execution again. Existing repository
-protection and workflow gates remain in force.
+Follow each option's host requirements, setup, verification and rollback
+instructions. Ordinary approvals apply when the host cannot establish the
+required protections.
 
 ## Optional local monitor
 

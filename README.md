@@ -12,12 +12,10 @@ files in a new or existing project, using Python 3.14.x or manual adoption.
 Both methods work offline after the kit is verified. When updating a prior adoption,
 follow the [upgrade and rollback guide](docs/SETUP.md#upgrade-or-roll-back).
 
-Trusted Codex sessions in Workflow Kit include project rules for routine
-GitHub CLI reads. Consumer projects can review and opt into these
-[GitHub read permissions](docs/SETUP.md#optional-codex-github-read-permissions)
-with `--codex-github-reads`. A compatible host administrator can also adopt
-[scoped Git and GitHub operations](docs/SETUP.md#optional-scoped-git-and-github-operations)
-for approved issue worktrees.
+Compatible hosts can opt into
+[GitHub reads for Codex](adapters/codex/github-reads.md) or
+[scoped Git and GitHub operations](scripts/permissions/README.md) for approved
+issue worktrees.
 
 ## Workflow
 

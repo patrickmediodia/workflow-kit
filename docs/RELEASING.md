@@ -102,7 +102,7 @@ Reviewers must also manually assess rule semantics, authority, inline
 examples and compatibility with the actual Codex policy engine.
 Use `codex execpolicy check` with a compatible installed Codex CLI
 (verified with 0.179.0), as described in
-[permission setup](SETUP.md#optional-codex-github-read-permissions).
+[permission setup](../adapters/codex/github-reads.md#check-adoption-and-roll-back).
 
 ## Check the candidate
 
