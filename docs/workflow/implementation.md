@@ -33,6 +33,14 @@ when the change exceeds the approved mandate. Record material decisions in
 the plan and follow the [pull request rules](publication.md#pull-requests)
 for the handoff.
 
+Follow the planned [reuse decision](planning.md#reuse-or-implement-locally).
+If its assumptions fail, revisit it under the
+[existing change controls](approvals.md#changes-after-approval).
+
+When using or changing a library integration, consult its official
+documentation for the version in use as needed to confirm APIs, behavior,
+constraints and recommended practices. Reuse applicable research from planning.
+
 ## Coding conventions
 
 ### Python

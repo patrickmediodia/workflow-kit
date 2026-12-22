@@ -22,6 +22,18 @@ record attempted lookups and gaps and flag unsupported assumptions as
 unverified. Project rules, host restrictions and human approval requirements
 still apply.
 
+### Reuse or implement locally
+
+Before adding a dependency or writing new code, check whether project code,
+the standard library or existing dependencies already meet the need.
+Prefer a trusted, established library when it fits the requirements and
+reduces risk or upkeep. Choose a small local implementation when it fits
+better or is simpler to maintain.
+
+For a new library, weigh its provenance, maintenance, license, compatibility,
+security and the cost of transitive dependencies in proportion to the risk.
+Popularity alone cannot establish trust. Explain material trade-offs in the plan.
+
 ## Draft the plan
 
 Draft the issue and plan using `.github/ISSUE_TEMPLATE/task.md` when
