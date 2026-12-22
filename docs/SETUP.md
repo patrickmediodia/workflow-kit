@@ -170,8 +170,13 @@ or unreliable, establish ownership from a reviewed snapshot before deletion.
 
 ### Recover interrupted changes
 
-If a process was interrupted, preserve the journal at
-`.workflow-kit/.transaction/`. Stop the original process before recovery.
+An initial installation requires an absent `.workflow-kit/` directory.
+Move or reconcile any existing unmanaged directory before installing, even
+if the directory is empty.
+
+If a process was interrupted, preserve the temporary journal at
+`.workflow-kit.transaction/` in the project root. Stop the original process
+before recovery.
 POSIX hosts enforce mutual exclusion with a directory lock; on other hosts
 confirm the original process has exited yourself and prevent concurrent
 operations. Keep other project writers stopped during recovery.
@@ -182,8 +187,12 @@ workflow-kit recover --apply
 workflow-kit status
 ```
 
-Recovery uses the journal to restore the pre-operation file state. Changes
-made since the interrupted operation can block recovery. If that occurs,
+Recovery restores the pre-operation file state for an uncommitted change.
+Once all file mutations have succeeded and the journal records the commit,
+the new file state is retained. If final cleanup fails, the applied operation
+reports success with a warning and recovery finishes cleanup of the temporary
+journal and empty managed directories. Changes made since an interrupted
+uncommitted operation can block recovery. If that occurs,
 preserve the journal and current files, compare the pre-operation snapshots
 and expected results with the current state, and reconcile local edits before
 retrying. A snapshot or project history can also help you restore the prior

@@ -16,10 +16,11 @@ from workflow_kit.manager import manifest
 if os.name == "posix":
     import fcntl
 
-JOURNAL = f"{manifest.KIT}/.transaction"
+JOURNAL = f"{manifest.KIT}.transaction"
 _RECORD = f"{JOURNAL}/journal.json"
 _STAGE = f"{JOURNAL}/stage"
-_RESERVED = {"journal.json", "stage"}
+_COMMITTED = f"{JOURNAL}/committed.json"
+_RESERVED = {"journal.json", "stage", "committed.json"}
 
 
 @dataclasses.dataclass(frozen=True)
@@ -424,7 +425,7 @@ def _clean_journal(root: pathlib.Path) -> None:
     directory = root / JOURNAL
     if {entry.name for entry in directory.iterdir()} - _RESERVED:
         raise manifest.ProjectError("Unknown content in transaction directory.")
-    for relative in (_STAGE, _RECORD):
+    for relative in (_STAGE, _RECORD, _COMMITTED):
         if read(root, relative) is not None:
             (root / relative).unlink()
     directory.rmdir()
@@ -452,13 +453,13 @@ def _restore(root: pathlib.Path, changes: Sequence[Change]) -> None:
         _write(root, change)
 
 
-def recovery_plan(
+def _journal(
     root: pathlib.Path,
-) -> tuple[tuple[Change, ...], tuple[str, ...]]:
-    """Inspect the pending journal before attempting rollback.
+) -> tuple[bool, tuple[Change, ...], tuple[str, ...]]:
+    """Inspect the pending transaction and its commit status.
 
     Returns:
-        Changes and originally missing directories from the journal.
+        Commit status, changes and originally missing directories.
 
     Raises:
         manifest.ProjectError: Missing journal or unexpected content.
@@ -468,10 +469,40 @@ def recovery_plan(
     if {entry.name for entry in (root / JOURNAL).iterdir()} - _RESERVED:
         raise manifest.ProjectError("Unknown content in transaction directory.")
     record = read(root, _RECORD)
-    if record is None:
-        # No replacements can start until the completed journal is published.
-        return (), ()
-    return _decode_journal(root, record.data)
+    committed = read(root, _COMMITTED)
+    if record is not None and committed is not None:
+        raise manifest.ProjectError("Conflicting transaction records.")
+    state = committed if committed is not None else record
+    if state is None:
+        # Either no replacements started or final cleanup already ran.
+        return False, (), ()
+    changes, created = _decode_journal(root, state.data)
+    return committed is not None, changes, created
+
+
+def recovery_plan(
+    root: pathlib.Path,
+) -> tuple[tuple[Change, ...], tuple[str, ...]]:
+    """Inspect prior state to restore, or identify cleanup-only recovery.
+
+    Returns:
+        Changes and originally missing directories for an uncommitted operation.
+    """
+    committed, changes, created = _journal(root)
+    return ((), ()) if committed else (changes, created)
+
+
+def _prune_removed(root: pathlib.Path, changes: Sequence[Change]) -> None:
+    """Remove empty kit directories after committed file removals."""
+    # External parent directories may have existed before installation.
+    removed_dirs = [
+        directory
+        for change in changes
+        if change.after is None
+        for directory in _parents(root, change.path)
+        if directory == manifest.KIT or directory.startswith(f"{manifest.KIT}/")
+    ]
+    _prune(root, removed_dirs)
 
 
 def recover(root: pathlib.Path) -> None:
@@ -482,10 +513,13 @@ def recover(root: pathlib.Path) -> None:
 
 def _recover(root: pathlib.Path) -> None:
     """Restore an interrupted operation under the caller's exclusive lock."""
-    changes, created = recovery_plan(root)
-    _restore(root, changes)
+    committed, changes, created = _journal(root)
+    if committed:
+        _prune_removed(root, changes)
+    else:
+        _restore(root, changes)
+        _prune(root, created)
     _clean_journal(root)
-    _prune(root, created)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -511,13 +545,20 @@ class Plan:
             lines.append(f"{action}: {change.path}")
         return tuple(lines)
 
-    def execute(self) -> None:
-        """Apply the full plan or restore its pre-operation state."""
-        with _exclusive(self.root):
-            self._execute()
+    def execute(self) -> str | None:
+        """Apply the full plan or restore its pre-operation state.
 
-    def _execute(self) -> None:
+        Returns:
+            A cleanup warning if committed changes need further cleanup.
+        """
+        with _exclusive(self.root):
+            return self._execute()
+
+    def _execute(self) -> str | None:
         """Apply the plan under the caller's exclusive lock.
+
+        Returns:
+            A cleanup warning if committed changes need further cleanup.
 
         Raises:
             manifest.ProjectError: Failed precondition or recovery required.
@@ -533,38 +574,64 @@ class Plan:
             change for change in self.changes if change.before != change.after
         )
         if not changes:
-            return
-        created = _missing_dirs(self.root, changes)
-        if manifest.KIT in created:
-            (self.root / manifest.KIT).mkdir()
+            return None
         (self.root / JOURNAL).mkdir(mode=0o700)
         writes_started = False
         try:
+            _check_snapshot(self.root, self.changes)
+            _check_new_kit(self.root, changes)
+            created = _missing_dirs(self.root, changes)
             stage = _write_stage(
                 self.root, FileState(_encode_journal(changes, created), 0o600)
             )
             os.replace(stage, self.root / _RECORD)
             _check_snapshot(self.root, self.changes)
-            _ensure_dirs(self.root, created)
             writes_started = True
+            _ensure_dirs(self.root, created)
             for change in changes:
                 _write(self.root, change)
+            # Atomic publication of the committed record ends rollback.
+            os.replace(self.root / _RECORD, self.root / _COMMITTED)
         except OSError, ValueError, KeyboardInterrupt:
+            if read(self.root, _COMMITTED) is not None:
+                return _finish_committed(self.root, changes)
             if writes_started:
                 _recover(self.root)
             else:
                 _clean_journal(self.root)
-            _prune(self.root, created)
             raise
-        _clean_journal(self.root)
-        # Clean only empty kit directories after deletions. External parent
-        # directories may have existed before installation.
-        removed_dirs = [
-            directory
-            for change in changes
-            if change.after is None
-            for directory in _parents(self.root, change.path)
-            if directory == manifest.KIT
-            or directory.startswith(f"{manifest.KIT}/")
-        ]
-        _prune(self.root, removed_dirs)
+        return _finish_committed(self.root, changes)
+
+
+def _check_new_kit(root: pathlib.Path, changes: Sequence[Change]) -> None:
+    """Reject an unmanaged kit directory appearing after preview.
+
+    Raises:
+        manifest.ProjectError: An unmanaged kit directory was found.
+    """
+    if any(
+        change.path == manifest.MANIFEST and change.before is None
+        for change in changes
+    ) and directory_exists(root, manifest.KIT):
+        raise manifest.ProjectError(
+            "Existing unmanaged .workflow-kit directory."
+        )
+
+
+def _finish_committed(
+    root: pathlib.Path, changes: Sequence[Change]
+) -> str | None:
+    """Finish post-commit cleanup, keeping the new file state on failure.
+
+    Returns:
+        A warning if cleanup failed and recovery is needed.
+    """
+    try:
+        _prune_removed(root, changes)
+        _clean_journal(root)
+    except (OSError, ValueError, KeyboardInterrupt) as error:
+        return (
+            f"Changes committed, but transaction cleanup failed: {error}. "
+            "Run workflow-kit recover to finish cleanup."
+        )
+    return None

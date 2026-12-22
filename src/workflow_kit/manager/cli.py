@@ -120,7 +120,9 @@ def _present(plan: transaction.Plan, *, apply: bool) -> None:
     if not lines:
         print("No changes.")
     if apply:
-        plan.execute()
+        warning = plan.execute()
+        if warning:
+            print(f"Warning: {warning}", file=sys.stderr)
         print("Complete.")
     else:
         print("Preview only. Use --apply to apply changes.")
@@ -320,6 +322,8 @@ def _recover(target: project.Project, *, apply: bool) -> None:
     changes, _ = transaction.recovery_plan(target.root)
     for change in changes:
         print(f"Restore prior state: {change.path}")
+    if not changes:
+        print("Finish transaction cleanup.")
     if apply:
         transaction.recover(target.root)
         print("Recovery complete.")

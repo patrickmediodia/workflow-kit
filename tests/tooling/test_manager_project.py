@@ -327,3 +327,217 @@ def test_concurrent_mutations_blocked(tmp_path: pathlib.Path) -> None:
         with pytest.raises(manifest.ProjectError, match="operation is active"):
             transaction.recover(tmp_path)
     assert not list(tmp_path.iterdir())
+
+
+def _directories(root: pathlib.Path) -> set[str]:
+    """Record directories, including empty ones, in a disposable project.
+
+    Returns:
+        All relative directory paths.
+    """
+    return {
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if path.is_dir()
+    }
+
+
+@pytest.mark.parametrize("stale_preview", [False, True])
+def test_empty_unmanaged_kit_is_preserved(
+    tmp_path: pathlib.Path, stale_preview: bool
+) -> None:
+    """Reject even an empty unmanaged directory at preview or application."""
+    target = project.Project(tmp_path)
+    plan = target.plan_init(_SELECTION, _content())
+    (tmp_path / manifest.KIT).mkdir()
+
+    with pytest.raises(manifest.ProjectError, match="unmanaged"):
+        if stale_preview:
+            plan.execute()
+        else:
+            target.plan_init(_SELECTION, _content())
+    assert _tree(tmp_path) == {}
+    assert _directories(tmp_path) == {manifest.KIT}
+
+
+def test_journal_creation_failure(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failed journal creation cannot leave an unmanaged kit directory."""
+    plan = project.Project(tmp_path).plan_init(_SELECTION, _content())
+    original = pathlib.Path.mkdir
+
+    def fail(
+        path: pathlib.Path,
+        mode: int = 0o777,
+        parents: bool = False,
+        exist_ok: bool = False,
+    ) -> None:
+        """Fail journal creation.
+
+        Raises:
+            OSError: Injected journal creation failure.
+        """
+        if path == tmp_path / transaction.JOURNAL:
+            raise OSError("injected mkdir failure")
+        original(path, mode, parents, exist_ok)
+
+    monkeypatch.setattr(pathlib.Path, "mkdir", fail)
+    with pytest.raises(OSError, match="injected mkdir failure"):
+        plan.execute()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("error_type", [OSError, SystemExit])
+def test_failure_before_journal_record(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    error_type: type[BaseException],
+) -> None:
+    """Early failure or interruption restores both files and directories."""
+    (tmp_path / "local").mkdir()
+    baseline = _directories(tmp_path)
+    plan = project.Project(tmp_path).plan_init(_SELECTION, _content())
+
+    def fail(root: pathlib.Path, state: transaction.FileState) -> pathlib.Path:
+        """Simulate an incomplete initial record.
+
+        Raises:
+            BaseException: Injected error of the selected type.
+        """
+        (root / transaction._STAGE).write_bytes(state.data[:8])
+        raise error_type("injected record failure")
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(transaction, "_write_stage", fail)
+        with pytest.raises(error_type):
+            plan.execute()
+    if error_type is SystemExit:
+        assert transaction.pending(tmp_path)
+        transaction.recover(tmp_path)
+    assert _tree(tmp_path) == {}
+    assert _directories(tmp_path) == baseline
+
+
+def test_failed_commit_restores_tree(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failure publishing the commit marker is still a rollback."""
+    (tmp_path / "local").mkdir()
+    baseline = _directories(tmp_path)
+    plan = project.Project(tmp_path).plan_init(_SELECTION, _content())
+    original = os.replace
+
+    def fail(source: pathlib.Path, destination: pathlib.Path) -> None:
+        """Inject a failure immediately before the commit point.
+
+        Raises:
+            OSError: Injected commit failure.
+        """
+        if destination == tmp_path / transaction._COMMITTED:
+            raise OSError("injected commit failure")
+        original(source, destination)
+
+    monkeypatch.setattr(os, "replace", fail)
+    with pytest.raises(OSError, match="injected commit failure"):
+        plan.execute()
+    assert _tree(tmp_path) == {}
+    assert _directories(tmp_path) == baseline
+
+
+@pytest.mark.parametrize("destination", ["record", "journal", "prune"])
+@pytest.mark.parametrize("error_type", [OSError, SystemExit])
+def test_cleanup_failure_retains_committed_changes(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    destination: str,
+    error_type: type[BaseException],
+) -> None:
+    """Cleanup failure or interruption never rolls back committed changes."""
+    (tmp_path / "local").mkdir()
+    baseline = _directories(tmp_path)
+    target = project.Project(tmp_path)
+    target.plan_init(_SELECTION, _content()).execute()
+    installed = target.installed_manifest()
+    assert installed is not None
+    plan = target.plan_exit(installed, eject=False)
+    unlink = pathlib.Path.unlink
+    rmdir = pathlib.Path.rmdir
+
+    def fail_unlink(path: pathlib.Path, missing_ok: bool = False) -> None:
+        """Simulate a failure removing the committed recovery record.
+
+        Raises:
+            BaseException: Injected error of the selected type.
+        """
+        if (
+            destination == "record"
+            and path == tmp_path / transaction._COMMITTED
+        ):
+            raise error_type("injected record cleanup failure")
+        unlink(path, missing_ok=missing_ok)
+
+    def fail_rmdir(path: pathlib.Path) -> None:
+        """Simulate a failure removing a journal or empty kit directory.
+
+        Raises:
+            BaseException: Injected error of the selected type.
+        """
+        if (
+            destination == "journal" and path == tmp_path / transaction.JOURNAL
+        ) or (destination == "prune" and path == tmp_path / manifest.KIT):
+            raise error_type("injected directory cleanup failure")
+        rmdir(path)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(pathlib.Path, "unlink", fail_unlink)
+        scoped.setattr(pathlib.Path, "rmdir", fail_rmdir)
+        if error_type is SystemExit:
+            with pytest.raises(SystemExit):
+                plan.execute()
+        else:
+            assert (
+                cli.main(["uninstall", "--project", str(tmp_path), "--apply"])
+                == 0
+            )
+            output = capsys.readouterr()
+            assert "Complete." in output.out
+            assert "Warning: Changes committed" in output.err
+
+    assert transaction.pending(tmp_path)
+    assert _tree(tmp_path).keys() <= {transaction._COMMITTED}
+    args = ["recover", "--project", str(tmp_path)]
+    assert cli.main(args) == 0
+    assert "Finish transaction cleanup." in capsys.readouterr().out
+    assert cli.main([*args, "--apply"]) == 0
+    assert _tree(tmp_path) == {}
+    assert _directories(tmp_path) == baseline
+
+
+def test_failure_creating_kit_children(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Recover directories created before a later directory creation fails."""
+    plan = project.Project(tmp_path).plan_init(_SELECTION, _content())
+    original = pathlib.Path.mkdir
+
+    def fail(
+        path: pathlib.Path,
+        mode: int = 0o777,
+        parents: bool = False,
+        exist_ok: bool = False,
+    ) -> None:
+        """Fail directory creation after the kit root has been created.
+
+        Raises:
+            OSError: Injected directory creation failure.
+        """
+        if path == tmp_path / manifest.KIT / "docs":
+            raise OSError("injected child mkdir failure")
+        original(path, mode, parents, exist_ok)
+
+    monkeypatch.setattr(pathlib.Path, "mkdir", fail)
+    with pytest.raises(OSError, match="injected child mkdir failure"):
+        plan.execute()
+    assert not list(tmp_path.iterdir())

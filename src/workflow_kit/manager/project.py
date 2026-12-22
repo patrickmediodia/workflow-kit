@@ -103,9 +103,7 @@ class Project:
                 + ", ".join(legacy)
                 + ". Review the migration instructions before installing."
             )
-        if transaction.directory_exists(self.root, manifest.KIT) and any(
-            (self.root / manifest.KIT).iterdir()
-        ):
+        if transaction.directory_exists(self.root, manifest.KIT):
             raise manifest.ProjectError(
                 "Existing unmanaged .workflow-kit directory."
             )
