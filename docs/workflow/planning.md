@@ -40,7 +40,7 @@ Draft the issue and plan using `.github/ISSUE_TEMPLATE/task.md` when
 available. Include scope, stories (US), testable criteria (AC), relevant failure
 cases, applicable invariants (INV), stable IDs, risk rationale, steps, checks,
 reviews and human decisions. Draft the first
-[change comment](artifacts.md#issue-body-and-comments) with it, holding the
+[change comment](publication.md#issue-body-and-comments) with it, holding the
 research, rationale and alternatives.
 
 See [Choosing tests](testing.md#where-to-start) to match checks to likely

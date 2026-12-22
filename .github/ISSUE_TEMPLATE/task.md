@@ -5,7 +5,7 @@ about: Define the outcome, acceptance criteria and plan for a change.
 
 <!-- Keep this body current. Record changes, rationale, research, approvals and
 evidence in comments, following "Issue body and comments" in
-docs/workflow/artifacts.md. -->
+docs/workflow/publication.md. -->
 
 ## Status
 

@@ -30,7 +30,7 @@ Preserve behavior outside scope. Follow [verification](verification.md) for
 self-review. Return to [planning](planning.md) for material scope or risk
 changes and apply the [initial approval gate](approvals.md#initial-approval)
 when the change exceeds the approved mandate. Record material decisions
-under [issue body and comments](artifacts.md#issue-body-and-comments) and
+under [issue body and comments](publication.md#issue-body-and-comments) and
 follow the [pull request rules](publication.md#pull-requests) for the handoff.
 
 Follow the planned [reuse decision](planning.md#reuse-or-implement-locally).
