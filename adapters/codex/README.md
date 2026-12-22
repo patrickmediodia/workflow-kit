@@ -7,13 +7,21 @@ controls and human approval requirements in force.
 
 ## Adopt the roles you need
 
-Start with one role or select any combination.
+Copy one or more selected roles into a project, or optionally link all eight
+roles in a local Workflow Kit checkout.
 
 | Role | Assigned step |
 | --- | --- |
 | [planner](agents/planner.toml) | Research and planning |
-| [implementer](agents/implementer.toml) | Implementation and self-review |
+| [implementer](agents/implementer.toml) | Implementation, fixes and self-review |
+| [verifier](agents/verifier.toml) | Verification and rechecks |
 | [reviewer](agents/reviewer.toml) | Independent general review |
+| [synthesizer](agents/synthesizer.toml) | Review synthesis and dispositions |
+| [classifier](agents/classifier.toml) | Risk assessment and reassessment |
+| [artifact-writer](agents/artifact-writer.toml) | Documentation and work record preparation |
+| [publisher](agents/publisher.toml) | Authorized publication |
+
+### Copy selected roles
 
 1. Follow the kit's [setup instructions](../../docs/SETUP.md) for the core
    guidance. Obtain the adapter from the same source revision in a separate
@@ -27,8 +35,10 @@ Start with one role or select any combination.
    dispatch guidance together. Avoid relying on discovery order to resolve
    duplicates.
 3. Copy only the selected role TOML files into the project's `.codex/agents/`
-   directory. Each is a standalone definition, so no registration or project
-   configuration change is required for hosts supporting this format.
+   directory. If switching from the local symlink below, remove it first
+   using [Update or roll back](#update-or-roll-back). Each role is a standalone
+   definition, so no registration or project configuration change is required
+   for hosts supporting this format.
 4. If you want to change additional subagent defaults, use
    [config.example.toml](config.example.toml) as a reference. Merge only chosen
    settings into the existing `[agents]` table of `.codex/config.toml` (or
@@ -40,6 +50,65 @@ Start with one role or select any combination.
    skips project-local configuration in untrusted projects. Do not change trust
    to make the adapter load. Commit selected changes through the project's
    established process.
+
+### Link all roles locally in Workflow Kit
+
+Use this option on Linux or macOS with symlink support when working in a local
+Workflow Kit checkout. The link uses the eight definitions directly from the
+adapter in that checkout, so there is no need to copy or register them. Work
+from the Workflow Kit root in an already-trusted project.
+
+1. Check the project and personal agent directories, configuration, dispatch
+   guidance and role names as described under
+   [Copy selected roles](#copy-selected-roles).
+   This option requires all eight names to be available. Ensure `.codex` is
+   either absent or a real directory and `.codex/agents` does not exist,
+   including as a dangling symlink. If these requirements are unmet, keep
+   existing files and use the copy option as appropriate. In a Git checkout,
+   check `git ls-files -- .codex` and stop if `.codex` itself or any path at or
+   under `.codex/agents` is tracked. Record whether `.codex` already exists.
+2. In a Git checkout, find the local exclude file and open it in an editor.
+
+   ```sh
+   git rev-parse --git-path info/exclude
+   ```
+
+   Add the following line if it is absent, preserving all existing entries.
+
+   ```gitignore
+   /.codex/agents
+   ```
+
+   Git shares this file between linked worktrees of the same repository.
+   Record whether you added the entry, so it can be removed when no worktree
+   needs it. Keep the exclusion local.
+3. From the Workflow Kit root, create the relative directory symlink.
+
+   ```sh
+   (
+     if [ -L .codex ] || [ -e .codex/agents ] || [ -L .codex/agents ]; then
+       printf '%s\n' 'Existing .codex symlink or .codex/agents path. Stop.' >&2
+       exit 1
+     fi
+     if [ ! -d adapters/codex/agents ]; then
+       printf '%s\n' 'Run from the Workflow Kit root with the adapter present.' >&2
+       exit 1
+     fi
+     mkdir -p .codex && ln -s ../adapters/codex/agents .codex/agents
+   )
+   ```
+
+   Check `readlink .codex/agents` reports `../adapters/codex/agents` and the
+   eight role files are accessible through the link. In a Git checkout,
+   `git check-ignore -v .codex/agents` must confirm the local exclusion,
+   `git ls-files -- .codex/agents` must be empty, and
+   `git status --short -- .codex` should show no changes from this setup.
+   Resolve any discrepancies before proceeding. Record the source revision.
+4. Follow [Check adoption](#check-adoption) in a fresh session with the
+   project's existing trust approval. Confirm the eight configured names and
+   settings are loaded and verify a named worker through an authorized live
+   dispatch. Keep the symlink untracked and leave the shared role definitions,
+   project configuration and trust settings intact.
 
 ## Dispatch
 
@@ -56,29 +125,19 @@ Role instructions describe responsibilities; host permissions govern access.
 
 ## Model and reasoning defaults
 
-No shipped role sets `model` or `model_reasoning_effort`. Codex resolves these
-from the spawn request, then `[agents]` defaults, then the parent settings.
-When a model comes from a spawn request or an `[agents]` default and neither
-supplies an effort, Codex uses the selected model's default effort. An
-explicit setting in a custom agent file takes priority over the resolved
-value. For an example of optional local pins, add both fields to your selected
-role's copy as top-level TOML keys.
+Each shipped role defines its preferred `model` and `model_reasoning_effort`
+as top-level TOML keys. These preferences are maintained in the named role
+files linked above. An explicit setting in a custom agent file takes priority
+over the settings resolved from the spawn request, `[agents]` defaults and
+parent settings. When a model comes from a spawn request or an `[agents]`
+default and neither supplies an effort, Codex uses the selected model's
+default effort.
 
-| Role | `model` | `model_reasoning_effort` |
-| --- | --- | --- |
-| planner | `"gpt-6.3-astra"` | `"high"` |
-| implementer | `"gpt-6.2-sol"` | `"high"` |
-| reviewer | `"gpt-6.3-astra"` | `"high"` |
-
-For a local `planner.toml`, the two additional keys would look like this.
-
-```toml
-model = "gpt-6.3-astra"
-model_reasoning_effort = "high"
-```
-
-Treat pins as preferences. If a pin prevents dispatch, choose a permitted
-setting or remove the pin to inherit existing settings. Follow the
+Adapt these preferences in local copies for the models supported by your host.
+When using the local symlink, changes through it affect the source role files.
+Remove the local link before switching to the copy option for local edits.
+If a pin prevents dispatch, choose a permitted setting or remove the pin to
+inherit existing settings. Follow the
 [worker settings procedure](../../docs/workflow/delegation.md#worker-settings).
 
 CLI overrides, trusted project config, profiles, user settings and host
@@ -120,15 +179,33 @@ keep required workflow steps pending until any blocking gap is resolved.
 
 ## Update or roll back
 
-Compare the recorded source revision with the new revision, then merge changes
-only into adopted role files and chosen config keys, keeping local names,
-pins and instructions. Reconcile dispatch guidance if needed. Review the diff,
-repeat checks and record the updated revision and local adaptations. To roll
-back, restore the prior versions of changed files and settings, and remove
-only roles or keys added by this adoption. Preserve subsequent unrelated
+For copied roles, compare the recorded source revision with the new revision,
+then merge changes only into adopted role files and chosen config keys, keeping
+local names, pins and instructions. Reconcile dispatch guidance if needed.
+Review the diff, repeat checks and record the updated revision and local
+adaptations. To roll back, restore the prior versions of changed files and
+settings, and remove only roles or keys added by this adoption. Preserve subsequent unrelated
 changes, remove adapter-specific dispatch instructions and recheck the previous
 workflow. Follow the project's review and publication process for both updates
 and rollback.
+
+The local symlink follows the source revision of its own checkout. Recheck
+adoption after updating that checkout. To remove the local link, first confirm
+that `.codex` is still a real directory and that the symlink is the one added
+by this setup. From the Workflow Kit root, run:
+
+```sh
+if [ ! -L .codex ] && [ -L .codex/agents ] &&
+  [ "$(readlink .codex/agents)" = ../adapters/codex/agents ]; then
+  rm .codex/agents
+fi
+```
+
+Remove `.codex` with `rmdir .codex` only if this setup created it and it is
+empty. In a Git checkout, remove the exact `/.codex/agents` entry from the
+local exclude file only if this setup added it and no other worktree still
+needs it. Leave other entries, existing roles and configuration intact.
+Recheck the previous setup in a fresh session.
 
 [workflow]: ../../docs/workflow.md
 [config]: https://developers.openai.com/codex/config-basic
