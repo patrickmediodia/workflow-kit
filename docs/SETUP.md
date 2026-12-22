@@ -264,55 +264,14 @@ worker unavailability.
 
 ### Check assignment exchanges offline
 
-Use a disposable private state root, work record and separate workers. Follow
-the host checks in [delegation](workflow/delegation.md) and the matching
-[reporting procedure](monitor.md#host-dispatch-and-reporting). Install the
-locked publisher before going offline, or make its locked dependencies
-available locally. Keep work pending if setup or publication cannot be
-confirmed. Leave the viewer closed. Publish the manifest before dispatch,
-record trusted bindings, and publish actual lifecycle observations and
-handoffs for both assignments. Use the matching reporting guide's
-[pilot walkthrough](../examples/monitor/monitor-pilot.md) for an executable
-example.
+Use the [offline reporting pilot](../examples/monitor/monitor-pilot.md#offline-exchange)
+with separate workers, a disposable private state root and durable work
+record. Prepare the locked publisher before going offline, or cache its
+dependencies. Leave the viewer closed and exercise both direct and template
+briefs, handoff verification and failure recovery. Keep affected work pending
+if publication or verification cannot be confirmed.
 
-For example, assign a writer directly, including the location of the matching
-reporting guide:
-
-> Follow `docs/workflow/implementation.md` and the required reading in
-> `docs/workflow.md`. Create `greeting.sh` so that `bash greeting.sh` prints
-> hello followed by a newline. Change only that script. Let me know the outcome
-> and how you checked it. Reporting guide: the matching verified kit's
-> `/path/to/kit/docs/monitor.md` (substitute the actual path).
-
-A possible conversational reply is:
-
-> Created greeting.sh. Running bash greeting.sh prints hello followed by a
-> newline. The script is ready for review.
-
-The orchestrator verifies the delivering session against the recorded attempt,
-publishes and verifies the current handoff, inspects the script, runs the check
-independently, and records the result and current revision before accepting
-the step. Then use
-[the dispatch template](../templates/dispatch.md) to brief a separate read-only
-reviewer. Assign AC-001 (the script prints hello followed by a newline), the
-current script and evidence, and require independent review of that criterion
-without editing files. A possible Markdown handoff is:
-
-> **Approved.** AC-001 passes. I inspected `greeting.sh` and ran
-> `bash greeting.sh`; it prints exactly hello and a newline. No findings.
-> The change remains lightweight because it is small and reversible.
-
-Also try replies reporting a blocker (e.g. the script was inaccessible) or
-a decision needed (e.g. the expected greeting is ambiguous). Neither completes
-the assigned step. Try an unavailable artifact, a modified script, a reply
-from a different session or an old attempt after reassignment. Also try
-an unavailable writer or an uncertain save. The orchestrator leaves
-affected dispatch and acceptance pending until the required evidence and
-publication are verified, and renews any affected acceptance. Retain the
-actual replies, assignment bindings, evidence and decisions in the work record. Review verdicts and acceptance of worker steps
-remain distinct from final human approval.
-
-If you're reviewing test coverage, see [Choosing tests](workflow/testing.md#where-to-start).
+See [Choosing tests](workflow/testing.md#where-to-start) for test coverage.
 
 ## Upgrade or roll back
 

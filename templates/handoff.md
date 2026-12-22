@@ -28,13 +28,8 @@ Include research findings, rationale and audit results as applicable for the
 issue or existing work record. For publication, link the confirmed result and
 applicable approval record. Flag missing or stale evidence as unverified. -->
 
-## Required workflow state publication
-
-<!-- Communicate the handoff and any reporting failure to the host. The host
-or its adapter interprets the handoff, publishes the attempt report and
-confirms the saved sequence. The orchestrator verifies the saved report and
-its evidence independently before acceptance or dependent work. Keep affected
-work pending if publication or verification is unconfirmed. -->
+<!-- Communicate any reporting failure with the handoff. The host follows
+docs/workflow/delegation.md for publication and independent verification. -->
 
 ## Outstanding
 

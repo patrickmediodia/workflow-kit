@@ -81,32 +81,27 @@ human approval.
 
 ## Live reporting
 
-Workflow state publication is required for every orchestrated run. The
-orchestrator or its adapter owns reporting through one shared writer, which
-durably publishes the ordered manifest, assignments and current reports to
-`<root>/<run_id>/state.json`. The viewer is optional.
+Every orchestrated run requires the orchestrator or adapter to publish and
+verify the ordered manifest and current reports at `<root>/<run_id>/state.json`
+through the shared Linux writer. The viewer is optional.
 
 Use the matching `docs/monitor.md` in the approved Workflow Kit checkout or
-verified archive outside the adopting project, and supply its location in
-direct and template briefs. Confirm writer readiness and publish and verify
-the current ordered manifest before any dispatch, including planning and
-manual assignments. Start with the known work and extend the manifest as
-additional tasks become known.
+verified archive outside the adopting project. Include its absolute location
+in every brief, including direct and manual dispatch. Follow its procedure.
 
-Record the trusted session binding and capture and publish actual lifecycle
-events, including handoff reports derived from the original handoffs and
-interpreted facts. Keep the original handoffs, exact pending intent, bindings,
-acceptance and approval decisions in the private host work record, including
-across restart. Reconcile pending
-manifest and attempt requests before dispatch, further reporting or
-reassignment. Verify the current saved handoff and independently inspect its
-evidence before acceptance or dependent work.
+- Before any dispatch (including planning), confirm writer readiness and
+  publish and verify the current manifest. Extend known work as needed.
+- Capture actual lifecycle events and publish reports based on observed events
+  and interpreted handoffs. Retain exact pending intent with the private
+  assignment and decision record across restart. Reconcile pending manifest
+  and attempt requests before dispatch, further reporting or reassignment.
+- Verify the saved current handoff and independently inspect its evidence
+  before acceptance or dependent work.
 
-Keep affected work pending if the host cannot use the matching tools, the
-writer is unavailable, existing state is missing, invalid or unsafe, or a save
-or verification fails or is uncertain. Follow the recovery procedure in the
-matching guide. All publication goes through the writer. A work record alone
-cannot satisfy publication or verification gates.
+Keep affected work pending if tools or writer are unavailable, existing state
+is missing, invalid or unsafe, or publication or verification fails or is
+uncertain. Follow the guide's recovery procedure. Publish only through the
+writer. A work record alone is insufficient.
 
 ## Worker unavailability
 

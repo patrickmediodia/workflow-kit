@@ -1,28 +1,33 @@
 # Workflow monitor development
 
-Contributor reference for the [reporting and monitoring tools](../monitor.md).
-
 ## Package responsibilities
 
-The distribution is `workflow-kit` and imports use `workflow_kit`.
-Run the viewer with `python -m workflow_kit.monitoring.cli` or its CLI.
+Install `workflow-kit` and use `workflow_kit` imports.
+The contributor tests enforce package boundaries.
 
-| Package | Responsibility and dependency rules |
+| Package | Responsibility |
 | --- | --- |
-| `workflow_kit.state` | Models, record validation and serialization, identity and transition rules. Uses only the standard library. Models are independent, records may import models, and transitions may import both. State performs no filesystem, socket, watcher, clock or UI operations. |
-| `workflow_kit.persistence` | Validates and durably publishes run images, with ownership, locking, batching and recovery. Depends on state. |
-| `workflow_kit.reporting` | Host observations, durable pending intent and reconciliation, writer protocol, CLI and saved evidence verification. Uses state and persistence, without importing watchfiles or Textual. |
-| `workflow_kit.monitoring.backend` | Read-only state snapshots, deltas, directory watching and reconciliation. Reads state and persistence. |
-| `workflow_kit.monitoring.tui` | Interprets snapshots and deltas for terminal presentation and interaction. Read-only. |
+| `workflow_kit.state` | Standard-library models, records and transitions. Models independent, records may import models, transitions may import both. No I/O, clock or UI. |
+| `workflow_kit.persistence` | Validation, durable commits, locking, batching and recovery. Depends on state. |
+| `workflow_kit.reporting` | Host intent, reconciliation, writer protocol, CLI and evidence verification. Depends on state and persistence without watchfiles or Textual. |
+| `workflow_kit.monitoring.backend` | Read-only snapshots, deltas, watching and reconciliation. Reads state and persistence. |
+| `workflow_kit.monitoring.tui` | Read-only terminal presentation and interaction. |
 
-The base package includes watchfiles. The optional `ui` extra adds Textual,
-loaded only for interactive use. Entry points assemble service dependencies.
-The contributor tooling suite checks package boundaries.
+Base installation includes watchfiles. The `ui` extra adds Textual for
+interactive use. Entry points assemble dependencies.
+
+The writer fsyncs a private sibling temporary file, atomically replaces the
+run image and fsyncs its directory. For first publication it stages the run
+directory before renaming and syncing the root. Bounded FIFO batches combine
+compatible updates per run, commit runs independently and isolate invalid
+requests. Readers validate entire images, coalesce events (50 ms step and
+debounce), reconcile every five seconds and retry failed reads. Display
+sanitizes terminal control characters.
 
 ## Verification and performance
 
-Run the [development checks](../RELEASING.md#development-checks), plus the build
-and headless checks. [CI](../../.github/workflows/checks.yml) checks both environments.
+Run [development checks](../RELEASING.md#development-checks) and the headless
+build and tests. [CI](../../.github/workflows/checks.yml) covers both environments.
 
 ```sh
 uv build --python 3.14
@@ -31,8 +36,8 @@ uv run --locked python -m pytest tests/state tests/persistence \
   tests/reporting tests/monitoring --ignore=tests/monitoring/tui
 ```
 
-Run the benchmark on Linux with local SSD storage from the repository root
-and a private, existing parent directory outside the checkout.
+Run benchmarks from the repository root on Linux with local SSD storage and
+a private existing parent directory outside the checkout.
 
 ```sh
 bench=$(mktemp -d) \
@@ -41,21 +46,12 @@ bench=$(mktemp -d) \
     >"$bench/results.jsonl"
 ```
 
-Defaults are three trials each at 100 and 1,000 tasks across four ordered
-parents, in headless and terminal modes. Each uses a warm filesystem cache,
-2 KiB seed reports, a 120×40 PTY, 100 isolated updates, 60 seconds idle
-sampling and 500 writes over two seconds. Seeds use writer batches. Paced
-fixture writes use the validated atomic run-image commit under exclusive
-ownership. Burst events preserve progress, then complete distinct tasks.
-
-Final checks compare manifest, assignments and committed reports. The headless
-reader compares ordered reports, task identities and parent summaries. The
-terminal reader confirms Workflow mode and traverses rows with Ctrl+End,
-Ctrl+Home and Down to check assignment details and counts. For recovery the
-launcher holds native notifications, then releases an empty batch on SIGUSR1
-to exercise full reconciliation, simulating overflow without filling the kernel
-queue. Retain environment, measurement, state comparison and budget results
-for the tested revision. Budgets remain unverified until timed trials pass.
+Defaults use three trials each at 100 and 1,000 tasks (four parents), headless
+and terminal modes, warm cache, 2 KiB seed reports, 120×40 PTY, 100 isolated
+updates, 60 seconds idle and 500 writes over two seconds. The benchmark
+validates committed and displayed state, progress and recovery from simulated
+lost notifications via SIGUSR1. Retain environment, measurements, comparisons
+and results for the tested revision.
 
 | Proposed budget | 100 tasks | 1,000 tasks |
 | --- | ---: | ---: |
@@ -65,10 +61,6 @@ for the tested revision. Budgets remain unverified until timed trials pass.
 | Settle after burst | ≤ 1 s | ≤ 2 s |
 | Explicit rescan recovery | ≤ 2 s | ≤ 5 s |
 
-Smoke run flags are `--tasks 100 --trials 1 --idle-seconds 1`. A shortened
-trial cannot establish budgets. Record unmet budgets, failed comparisons or
-unverified measurements before claiming performance.
-
-## Roadmap
-
-- [ ] View a task’s evidence directly in the workflow monitor.
+Smoke flags `--tasks 100 --trials 1 --idle-seconds 1` cannot establish
+budgets. Record unmet budgets, failed comparisons and unverified measurements.
+Budgets remain unverified until timed trials pass.

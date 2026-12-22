@@ -54,13 +54,8 @@ resolved, outstanding and new findings, including deferred advisory improvements
 | --- | --- | --- | --- | --- | --- |
 | | | | | | |
 
-## Required workflow state publication
-
-<!-- Communicate the handoff and any reporting failure to the host. The host
-or its adapter interprets the review facts, publishes the current report and
-confirms its save. The orchestrator verifies the saved report and its evidence
-before acceptance or dependent work. Keep affected work pending if publication
-or verification is unconfirmed. -->
+<!-- Communicate any reporting failure with the handoff. The host follows
+docs/workflow/delegation.md for publication and independent verification. -->
 
 ## Gaps and follow-up
 

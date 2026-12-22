@@ -1,19 +1,10 @@
 # Workflow state reporting reference
 
-Use this reference with the [operational guide](../monitor.md) for the writer's
-input records, host API, CLI and verification contract.
-
 ## JSON contract
 
-Each private run image at `<root>/<run_id>/state.json` (128 MiB limit) contains
-the ordered manifest, retired assignment UUIDs and current reports with
-sequence and SHA-256 receipts. The exclusive writer uses a private sibling
-temporary file, file fsync, atomic replacement and directory fsync. First
-publication stages the complete run directory before renaming and syncing
-the root. Readers validate the whole image independently.
-
-Host input records use UTF-8 JSON with unique fields. Unknown fields,
-including `schema_version`, are rejected.
+The private run image contains the ordered manifest, retired UUIDs and current
+reports with sequence and SHA-256 receipts. Inputs use UTF-8 JSON with unique
+fields. Unknown fields (including `schema_version`) are rejected.
 
 **Manifest example**
 
@@ -33,15 +24,6 @@ including `schema_version`, are rejected.
   ]
 }
 ```
-
-All manifest fields are required. Parents must have at least one child.
-Parent and task IDs are unique within the run. Assignment IDs must be globally
-unique canonical UUID4s, including retired IDs. New work may be added in order
-without removing, retitling, reordering or reparenting existing work. Increase
-the manifest revision when changing it. Reassignment requires a fresh UUID4
-and an increased assignment revision. It retires the prior attempt and removes
-its report credit while retaining other work. The new attempt starts planned.
-Manifest inputs are bounded to 4 MiB.
 
 **Report example**
 
@@ -64,85 +46,76 @@ Manifest inputs are bounded to 4 MiB.
 }
 ```
 
-Run, parent and task IDs are 1–64 ASCII letters, digits, underscores or hyphens,
-starting with a letter or digit. `manifest` is reserved. Revisions and sequences
-are positive integers through 2^63−1. A report matches the exact current run,
-parent, task, assignment and assignment revision. The first sequence is 1, and
-subsequent updates increment by one. An exact replay can reconfirm durability
-without advancing the sequence. Stale, conflicting and superseded reports are
-rejected. The observation time is an ISO 8601 timestamp with a UTC offset.
-`summary`, `details`, `evidence`, `blockers` and `handoff` are optional, defaulting
-to empty text, empty arrays or null. Every report replaces the entire prior
-snapshot. A handoff needs an outcome and a meaningful summary, with evidence for
-Completed and blockers for Blocked. Each normalized report is bounded to 64 KiB,
-including JSON escaping. Terminal control characters are sanitized for display.
+| Field or record | Constraint |
+| --- | --- |
+| Run, parent, task IDs | 1–64 ASCII letters, digits, underscores or hyphens. Start alphanumeric. `manifest` reserved. Parent and task IDs unique within run. |
+| Assignment IDs | Globally unique canonical UUID4s, including retired IDs. |
+| Revisions and sequences | Integers from 1 through 2^63−1. Increase manifest revision on change. Report sequences start at 1 and advance by one. |
+| Manifest | All fields required. Each parent has children. Add work in order without removing, retitling, reordering or reparenting existing work. |
+| Reassignment | Fresh UUID4 and increased assignment revision. Retire old attempt and report credit, preserve other work. Starts planned. |
+| Report identity | Exact current run, parent, task, assignment and assignment revision. Exact replay reconfirms durability. Reject stale, conflicting or superseded reports. |
+| Report contents | Full replacement snapshot. ISO 8601 observation time with UTC offset. Optional summary/details, evidence/blockers and handoff default to empty text, empty arrays and null respectively. |
+| Handoff | Outcome and meaningful summary. Completed requires evidence. Blocked requires blockers. |
+| Size limits | Manifest input 4 MiB, normalized report 64 KiB (including JSON escaping), run image 128 MiB. |
 
-| Event | Progress to publish |
+| Event | Progress |
 | --- | --- |
 | `start` | `running` |
-| `progress` | Previously reported progress, including unresolved blockers |
+| `progress` | Previous progress, retaining unresolved blockers |
 | `block` | `blocked` |
 | `resume` | `running` |
-| `handoff` | Current progress, e.g. `done` or `blocked` |
+| `handoff` | Current progress (e.g. `done` or `blocked`) |
 | `early-exit` | `blocked` |
 
-Planned progress comes from the manifest. An initial report requires an actual
-lifecycle event, such as start, block or handoff. Completed, Blocked and
-Needs decision are handoff outcomes. Review verdicts, acceptance and human
-decisions stay in the host's work record.
+Planned progress comes from the manifest. The initial report requires an actual
+event. Handoff outcomes are Completed, Blocked and Needs decision. Retain review
+verdicts, acceptance and human decisions in the host record.
 
 ## Host dispatch and reporting
 
-Implement the [host procedure](../monitor.md#host-dispatch-and-reporting) using
-`workflow_kit.reporting.host` with the durable work record. The host supplies
-callbacks that atomically persist records and return only after durability.
-Store the manifest record before dispatch and bind each attempt in the work
-record before delivering its brief.
+Implement the [host procedure](../monitor.md#host-dispatch-and-reporting) with
+`workflow_kit.reporting.host`. Persistence callbacks return only after atomic,
+durable storage.
 
-- A `ManifestRecord` for the run. Use `publish_manifest()` to publish the exact
-  manifest and verify its durable confirmation before dispatch. When changing
-  an existing manifest, supply every prior assignment UUID mapped to its durable
-  `AttemptRecord`, explicitly using `None` only for an undispatched assignment
-  with no report. The function reconciles all pending attempts before recording
-  and submitting the manifest intent. Persist the updated manifest record with
-  `manifest_record_data()` and reload with `parse_manifest_record()`.
-- An `AttemptRecord` for each bound session (trusted run, parent, task, attempt,
-  revision, owner, role, settings and review criteria). The session and owner
-  must be nonblank. The owner must exactly match the current manifest assignment
-  for reporting, reconciliation and independent verification. Record review role
-  and assigned criteria from trusted dispatch context before receiving the reply.
-  A review requires an explicit review verdict and evidence for every assigned
-  criterion, including reviews with no named criteria. Mark the binding
-  `review=True` for review work. Capture a stable event ID, predecessor ID and
-  observation time from the bound session or adapter.
-  Submit a lifecycle `Observation` using `report_event()`. This records the
-  exact pending request before sending it to the writer. The host stores and
-  restores records with `record_data()` and `parse_record()`.
-- For a `HandoffObservation`, retain the original worker prose or Markdown and
-  supply the host-interpreted `HandoffFacts`: outcome, summary, exact evidence
-  references, blockers and optional details. For a review, retain the verdict
-  and results and evidence for each assigned criterion. Interpret the handoff
-  against the trusted session, role and work record. The program validates
-  typed facts and their saved projection. The host evaluates the prose and
-  verifies its claims. Resolve any evidence reference that cannot be safely
-  represented in the report to an independently inspectable safe reference
-  before publication. Preserve the original in the work record.
+- **`ManifestRecord`** — `publish_manifest()` persists exact intent and
+  verifies durable confirmation. For changes, pass all prior assignment UUIDs
+  mapped to durable `AttemptRecord` values (`None` only for undispatched
+  assignments without reports). It reconciles pending attempts before manifest
+  intent. Serialize with `manifest_record_data()`, reload with
+  `parse_manifest_record()`.
+- **`AttemptRecord`** — Bind trusted run, parent, task, attempt, revision,
+  owner, session, role, settings and review criteria before dispatch.
+  Session and owner must be nonblank and owner must match the manifest
+  for reporting, reconciliation and verification. Set `review=True` for
+  reviews with criteria from dispatch. Require explicit verdict even without
+  named criteria, and evidence for each assigned criterion.
+  Submit an `Observation` (stable event ID, predecessor ID and observation
+  time from trusted session or adapter) using `report_event()`. It persists
+  exact intent and verifies the full confirmation and saved state. Serialize
+  with `record_data()`, reload with `parse_record()`.
+- **`HandoffObservation`** — Preserve original prose or Markdown. Supply
+  interpreted `HandoffFacts` with outcome, summary, exact evidence, blockers
+  and optional details, plus review verdict and per-criterion results/evidence
+  where applicable. The API validates typed facts and their saved projection.
+  The host interprets prose and verifies claims. Resolve unsafe evidence
+  representations to inspectable safe references, retaining originals.
 
-`report_event()` verifies the full confirmation and saved state. The bounded
-FIFO queue batches compatible updates per run, commits runs independently
-and isolates invalid requests. On restart, reload the records and replay the
-pending manifest with `publish_manifest()`, then reconcile every pending attempt
-using `reconcile()` before new intent. Replay also confirms directory durability.
-Keep dispatch, updates, supersession and acceptance pending on reconciliation
-failure.
+On restart, reload records, replay pending manifest via `publish_manifest()`,
+then reconcile pending attempts using `reconcile()` before new intent.
+Replay confirms directory durability. Withhold dispatch, updates, supersession
+and acceptance on failed or uncertain reconciliation.
 
-The CLI commands `workflow-monitor-report manifest FILE` and `publish FILE`
-send host-owned, separate JSON input files to the writer. Success emits the
-full durable confirmation on stdout and failure returns nonzero with stderr.
-Apply the same intent and confirmation checks as the Python adapter. Worker
-messages supply neither reporter metadata nor publication authority.
+### CLI and saved handoff verification
 
-Retrieve a saved report by full current identity and confirmed sequence.
+From the matching checkout or archive, use
+`uv run --locked workflow-monitor-report manifest FILE` and
+`uv run --locked workflow-monitor-report publish FILE` with separate host-owned
+JSON inputs. Success emits the full durable confirmation on stdout. Failure
+returns nonzero with stderr. Perform the same durable intent, confirmation
+and evidence checks as the API. Worker messages convey no publication authority.
+
+After subsequent events produce an acknowledged handoff at sequence 5, retrieve
+it using the full current identity and sequence.
 
 ```sh
 uv run --locked workflow-monitor-report verify \
@@ -151,29 +124,27 @@ uv run --locked workflow-monitor-report verify \
   --revision 1 --sequence 5
 ```
 
-Use `verify_saved_handoff()` with the corresponding acknowledged `AttemptRecord`
-and an independent evidence inspection callback. It compares the full saved
-report and rechecks current identity and sequence after evidence inspection.
-CLI verification prints the saved report and a pending-acceptance notice.
-Apply the full [independent verification procedure](../monitor.md#host-dispatch-and-reporting).
-Keep acceptance pending for missing, invalid, stale, superseded or mismatched
-reports, unconfirmed saves, inconsistent interpreted facts or unavailable
-evidence.
+API `verify_saved_handoff()` takes the acknowledged `AttemptRecord` and
+independent evidence inspection callback, compares the full report and
+rechecks identity and sequence after inspection. CLI verification checks
+identity, sequence and required evidence presence and prints the saved report
+with acceptance pending. Apply the [host acceptance procedure](../monitor.md#host-dispatch-and-reporting)
+before accepting. Missing, invalid, stale, superseded or mismatched reports,
+unconfirmed saves, inconsistent facts or unavailable evidence keep work pending.
 
 ## Correct a definitively rejected request
 
-For a definitive aggregate capacity rejection before publication, correct
-attempt intent only if its confirmed predecessor remains current. For a
-definitive pre-publication manifest refusal (aggregate capacity, retired UUID
-or UUID allocated in another run), correct manifest intent only after confirming
-the acknowledged manifest is current or the new run is absent. Invalid or
-unreadable state cannot establish absence. Failed or uncertain verification
-retains the original intent. See [recovery](../monitor.md#recovery-and-rollback).
+Correct intent only after definitive pre-publication rejection and confirmation
+of the relevant predecessor.
+
+| Rejection | Required confirmation |
+| --- | --- |
+| Attempt aggregate capacity | Confirmed predecessor remains current. |
+| Manifest aggregate capacity, retired UUID or UUID allocated in another run | Acknowledged manifest remains current or new run is absent. |
+
+Invalid or unreadable state cannot establish absence. Failed or uncertain
+verification retains original intent. See [recovery](../monitor.md#recovery-and-rollback).
 
 ## Pilot
 
-The [pilot reference host](../../examples/monitor/monitor-pilot.md) demonstrates
-durable callbacks and real handoffs. Its `inspect` command checks saved handoffs
-against actual evidence. Its `check` command compares the planned projection
-and confirmed reports with the run image and optional headless snapshot.
-Use `--settled` to recheck both completed handoffs and their evidence.
+See the [pilot reference host](../../examples/monitor/monitor-pilot.md).
