@@ -14,10 +14,10 @@ requires [state publication](docs/SETUP.md#required-state-publication). The
 viewer is optional. When updating a prior adoption, follow the
 [upgrade and rollback guide](docs/SETUP.md#upgrade-or-roll-back).
 
-Trusted Codex sessions in Workflow Kit include project rules for routine
-GitHub CLI reads. Consumer projects can review and opt into these
-[GitHub read permissions](docs/SETUP.md#optional-codex-github-read-permissions)
-with `--codex-github-reads`.
+Compatible hosts can opt into
+[GitHub read permissions](scripts/permissions/github-reads.md) or
+[scoped Git and GitHub operations](scripts/permissions/README.md) for approved
+issue worktrees.
 
 ## Workflow
 
