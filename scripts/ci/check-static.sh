@@ -35,6 +35,11 @@ uv run --locked --extra ui ruff format --check .
 echo 'Lint'
 uv run --locked --extra ui ruff check .
 
+echo 'Check Codex rules formatting and lint'
+uv run --locked --extra ui ruff format --check --extension rules:python .codex/rules/*.rules
+uv run --locked --extra ui ruff check --extension rules:python \
+  --select E4,E7,E9,E501,F --config 'builtins = ["prefix_rule"]' .codex/rules/*.rules
+
 echo 'Check nested blocks and docstrings'
 uv run --locked --extra ui ruff check --config lint.preview=true \
   --select PLR1702,DOC201,DOC501 .

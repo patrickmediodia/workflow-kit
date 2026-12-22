@@ -309,7 +309,9 @@ and matching behavior.
 3. Review the new or changed file with the project maintainer and record the
    source revision. Restart Codex in the already trusted project and check a
    routine authorized read. Preserve the project's existing trust decision.
-   Some hosts use other or managed policy mechanisms and may still prompt.
+   Local computer access with Work Cloud uses managed command rules in
+   Agent Security. That host may not load project rules files. Work Cloud
+   containers use their existing policies. Some hosts may still prompt.
 
 For updates, compare the previously adopted rules file with the current
 project copy and the new verified source. Review and merge the selected
