@@ -19,7 +19,10 @@
    [manual adoption](#manual-adoption) using standard file tools and ZIP
    utilities. To migrate an existing installation, follow
    [upgrade or roll back](#upgrade-or-roll-back).
-3. For Python projects, [set up the lint check](../scripts/ci/check_noqa.py).
+3. For Python projects, run
+   [formatting, linting, type checks and tests](workflow/implementation.md#python)
+   locally and in blocking CI, including the
+   [`noqa` check](../scripts/ci/check_noqa.py).
 4. [Review the adoption](#review-adoption) before committing.
 
 The command works offline with the Python standard library, including from a
