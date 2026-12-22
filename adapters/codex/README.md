@@ -31,7 +31,7 @@ roles in a local Workflow Kit checkout.
 
 ### Copy selected roles
 
-1. Follow the kit's [setup instructions](../../docs/SETUP.md) for the core
+1. Follow the kit's [setup instructions](../../docs/setup.md) for the core
    guidance. Obtain the adapter from the same source revision in a separate
    directory. Record its commit SHA and the selected files in your project's
    work record, together with any local changes you make to them.
