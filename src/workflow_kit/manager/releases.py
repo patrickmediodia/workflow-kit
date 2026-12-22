@@ -400,12 +400,18 @@ def _require_role_sources(
         for host in hosts
         if any(path not in entries for path in roles.sources((host,)))
     ]
-    if missing:
+    if not missing:
+        return
+    problem = f"{pin.version} has no worker roles for {' or '.join(missing)}"
+    if any(roles.HOSTS[host].retired for host in missing):
         raise ReleaseError(
-            f"{pin.version} has no worker roles for {' or '.join(missing)} "
-            "that this version can install. Choose a newer release, or select "
-            "it without roles: --host none with init or use."
+            f"{problem}. Choose other hosts or --host none with init, use or "
+            "upgrade."
         )
+    raise ReleaseError(
+        f"{problem} that this version can install. Choose a newer "
+        "release, or select it without roles: --host none with init or use."
+    )
 
 
 def load_release(

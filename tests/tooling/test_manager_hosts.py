@@ -18,6 +18,7 @@ from workflow_kit.manager import cli
 from workflow_kit.manager import manifest
 from workflow_kit.manager import project
 from workflow_kit.manager import releases
+from workflow_kit.manager import roles
 from workflow_kit.manager import transaction
 
 _SOURCE = pathlib.Path(__file__).resolve().parents[2]
@@ -27,6 +28,20 @@ _CLAUDE_TEMPLATE = "adapters/claude/role.tmpl"
 _CODEX_PLANNER = ".codex/agents/planner.toml"
 _CLAUDE_PLANNER = ".claude/agents/planner.md"
 _HOST_SETS = (("codex",), ("claude",), ("codex", "claude"))
+_ROLES = ("artifact-writer", "planner", "reviewer")
+# v0.7.0 removes reviewer, renames planner to strategist and adds auditor.
+_CHANGED_ROLES = ("artifact-writer", "auditor", "strategist")
+_UNSAFE_NAMES = (
+    "",
+    "..",
+    "../escape",
+    "/absolute",
+    "team/local",
+    "Local",
+    "local\n",
+    "local.toml",
+    "loc\u00e4l",
+)
 
 
 def _git(directory: pathlib.Path, *args: str) -> str:
@@ -56,12 +71,38 @@ def _write(root: pathlib.Path, relative: str, data: bytes) -> None:
     path.write_bytes(data)
 
 
+def _role_source(
+    names: Sequence[str], hosts: Sequence[str] = ("codex", "claude")
+) -> bytes:
+    """Define roles that are independent of the shipped ones.
+
+    Returns:
+        A complete role source.
+    """
+    models = (
+        f'[models.{host}]\nadvanced = "large"\ngeneral = "small"\n'
+        for host in hosts
+    )
+    tables = (
+        f"[roles.{json.dumps(name)}]\n"
+        'description = "Research and report."\n'
+        'tier = "advanced"\n'
+        'effort = "low"\n'
+        'instructions = """\n'
+        'Follow AGENTS.md, docs/workflow/planning.md.\n"""\n'
+        for name in names
+    )
+    return "\n".join((*models, *tables)).encode()
+
+
 @dataclasses.dataclass
 class Catalog:
     """Local fixture releases.
 
     v0.2.0 has the old layout without role templates, v0.3.0 has the current
-    files and v0.4.0 changes every role. The other two are broken.
+    layout and v0.4.0 changes every role's text. v0.5.0 and v0.6.0 are broken.
+    v0.7.0 has _CHANGED_ROLES, v0.8.0 drops Codex and each v1.0.x adds the
+    unsafe name at that index.
     """
 
     remote: pathlib.Path
@@ -109,10 +150,11 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
     ):
         _write(root, path, (_SOURCE / path).read_bytes())
     release("v0.2.0")
-    for path in (_ROLES_TOML, _CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
+    for path in (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
         _write(root, path, (_SOURCE / path).read_bytes())
+    source = _role_source(_ROLES)
+    _write(root, _ROLES_TOML, source)
     release("v0.3.0")
-    source = (root / _ROLES_TOML).read_bytes()
     _write(
         root,
         _ROLES_TOML,
@@ -125,6 +167,16 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
     for path in (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
         _write(root, path, (root / path).read_bytes() + b"$tools\n")
     release("v0.6.0")
+    for path in (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
+        _write(root, path, (_SOURCE / path).read_bytes())
+    _write(root, _ROLES_TOML, _role_source(_CHANGED_ROLES))
+    release("v0.7.0")
+    for index, name in enumerate(_UNSAFE_NAMES):
+        _write(root, _ROLES_TOML, _role_source((*_ROLES, name)))
+        release(f"v1.0.{index}")
+    _write(root, _ROLES_TOML, _role_source(_ROLES, ("claude",)))
+    (root / _CODEX_TEMPLATE).unlink()
+    release("v0.8.0")
     return Catalog(root, pins)
 
 
@@ -192,17 +244,20 @@ def _selection(root: pathlib.Path) -> manifest.Selection:
     return installed.selection
 
 
-def _hosts_on_disk(root: pathlib.Path) -> tuple[str, ...]:
-    """Identify hosts with all eight kit roles.
+def _hosts_on_disk(
+    root: pathlib.Path, names: Sequence[str] = _ROLES
+) -> tuple[str, ...]:
+    """Identify hosts with exactly the named kit roles.
 
     Returns:
-        Host names, after checking that no host has only some roles.
+        Host names, after checking that other hosts have no kit role.
     """
     found = []
-    for host, directory in (("codex", ".codex"), ("claude", ".claude")):
-        count = len(list((root / directory / "agents").iterdir())) - 1
-        assert count in (0, 8)
-        if count:
+    for host in ("codex", "claude"):
+        files = {path.stem for path in (root / f".{host}/agents").iterdir()}
+        files.remove("helper")
+        assert files in (set(), set(names))
+        if files:
             found.append(host)
     return tuple(found)
 
@@ -321,8 +376,10 @@ def test_first_install_previews(
     assert _run(root, "init", "--host", "codex", "claude") == 0
     lines = capsys.readouterr().out.splitlines()
     assert lines[1] == "Hosts: codex, claude"
-    assert sum(line.startswith("Add: .codex/agents/") for line in lines) == 8
-    assert sum(line.startswith("Add: .claude/agents/") for line in lines) == 8
+    assert [line for line in lines if "/agents/" in line] == [
+        *(f"Add: .codex/agents/{name}.toml" for name in _ROLES),
+        *(f"Add: .claude/agents/{name}.md" for name in _ROLES),
+    ]
     assert _snapshot(root) == before
 
 
@@ -362,17 +419,25 @@ def test_lifecycle(
 
 
 @pytest.mark.parametrize("hosts", _HOST_SETS)
+@pytest.mark.parametrize(
+    "version, names", [("v0.4.0", _ROLES), ("v0.7.0", _CHANGED_ROLES)]
+)
 def test_eject_keeps_roles(
-    root: pathlib.Path, catalog: Catalog, hosts: tuple[str, ...]
+    root: pathlib.Path,
+    catalog: Catalog,
+    hosts: tuple[str, ...],
+    version: str,
+    names: tuple[str, ...],
 ) -> None:
     """Ejecting keeps every role as an ordinary project file."""
+    catalog.published = (version,)
     _apply(root, "init", "--host", *hosts)
     before = _snapshot(root)
     _apply(root, "eject")
     after = _snapshot(root)
     del before[manifest.MANIFEST]
     assert after.keys() == before.keys()
-    assert _hosts_on_disk(root) == hosts
+    assert _hosts_on_disk(root, names) == hosts
 
 
 @pytest.mark.parametrize("path", [_CODEX_PLANNER, _CLAUDE_PLANNER])
@@ -425,23 +490,27 @@ def _interrupt_after(
 
 
 @pytest.mark.parametrize("hosts", _HOST_SETS)
-@pytest.mark.parametrize("writes", [1, 9])
-def test_interrupted_host_change_recovers(
+@pytest.mark.parametrize("change", ["hosts", "roles"])
+@pytest.mark.parametrize("writes", [1, 4])
+def test_interrupted_change_recovers(
     root: pathlib.Path,
     catalog: Catalog,
     monkeypatch: pytest.MonkeyPatch,
     hosts: tuple[str, ...],
+    change: str,
     writes: int,
 ) -> None:
     """Recovery restores the files and hosts from before the change."""
-    _apply(root, "init", "--host", *hosts)
+    _apply(root, "init", "--version", "v0.3.0", "--host", *hosts)
     before = _snapshot(root)
-    target = "claude" if hosts == ("codex",) else "codex"
-    _interrupt_after(
-        monkeypatch, writes, lambda: _apply(root, "use", "--host", target)
-    )
+    catalog.published = ("v0.3.0", "v0.7.0")
+    command: tuple[str, ...] = ("upgrade",)
+    if change == "hosts":
+        target = "claude" if hosts == ("codex",) else "codex"
+        command = ("use", "--host", target)
+    _interrupt_after(monkeypatch, writes, lambda: _apply(root, *command))
     assert transaction.pending(root)
-    assert _run(root, "use", "--host", target) == 1
+    assert _run(root, *command) == 1
     _apply(root, "recover")
     assert _snapshot(root) == before
 
@@ -479,7 +548,7 @@ def test_old_release_with_roles(
 @pytest.mark.parametrize(
     "version, message",
     [
-        ("v0.5.0", "adapters/roles.toml [roles.planner]: unknown tier"),
+        ("v0.5.0", "[roles.artifact-writer]: unknown tier"),
         ("v0.6.0", "role.tmpl: undefined variable 'tools'"),
     ],
 )
@@ -646,13 +715,9 @@ def checkout(tmp_path: pathlib.Path) -> pathlib.Path:
         The checkout root.
     """
     root = tmp_path / "checkout"
-    for path in (
-        ".gitignore",
-        _ROLES_TOML,
-        _CODEX_TEMPLATE,
-        _CLAUDE_TEMPLATE,
-    ):
+    for path in (".gitignore", _CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
         _write(root, path, (_SOURCE / path).read_bytes())
+    _write(root, _ROLES_TOML, _role_source(_ROLES))
     _git(root, "init")
     _git(root, "add", ".")
     _git(root, "commit", "-m", "checkout")
@@ -666,14 +731,14 @@ def test_checkout_roles(
     before = _snapshot(checkout)
     assert _run(checkout, "roles") == 0
     output = capsys.readouterr().out
-    assert output.count("Add: ") == 16
+    assert output.count("Add: ") == 2 * len(_ROLES)
     assert "Preview only." in output
     assert _snapshot(checkout) == before
 
     _apply(checkout, "roles")
     created = _snapshot(checkout).keys() - before.keys()
     assert created >= {_CODEX_PLANNER, _CLAUDE_PLANNER}
-    assert len(created) == 16 + 4
+    assert len(created) == 2 * len(_ROLES) + 4
     assert not (checkout / manifest.KIT).exists()
     assert not _git(checkout, "status", "--porcelain")
     planner = (checkout / _CLAUDE_PLANNER).read_text()
@@ -683,7 +748,11 @@ def test_checkout_roles(
     assert _run(checkout, "roles") == 0
     assert "No changes." in capsys.readouterr().out
     source = checkout / _ROLES_TOML
-    source.write_text(source.read_text().replace("Research and", "Study and"))
+    text = source.read_text()
+    start = text.index('[roles."planner"]')
+    source.write_text(
+        text[:start] + text[start:].replace("Research and", "Study and", 1)
+    )
     _apply(checkout, "roles")
     lines = capsys.readouterr().out.splitlines()
     assert lines == [
@@ -730,6 +799,284 @@ def test_checkout_roles_need_a_checkout(
     assert _snapshot(root) == before
 
 
+@pytest.mark.parametrize("hosts", _HOST_SETS)
+def test_changed_roles_lifecycle(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    hosts: tuple[str, ...],
+) -> None:
+    """Releases add, remove and rename roles without a reinstall."""
+    before = _snapshot(root)
+    _apply(root, "init", "--version", "v0.3.0", "--host", *hosts)
+    installed = _snapshot(root)
+    catalog.published = ("v0.3.0", "v0.7.0")
+    capsys.readouterr()
+    assert _run(root, "upgrade") == 0
+    lines = capsys.readouterr().out.splitlines()
+    for host in hosts:
+        path = f".{host}/agents/{{}}.{'toml' if host == 'codex' else 'md'}"
+        assert {line for line in lines if f".{host}/agents/" in line} == {
+            f"Add: {path.format('auditor')}",
+            f"Add: {path.format('strategist')}",
+            f"Remove: {path.format('planner')}",
+            f"Remove: {path.format('reviewer')}",
+        }
+    assert _snapshot(root) == installed
+
+    _apply(root, "upgrade")
+    assert _hosts_on_disk(root, _CHANGED_ROLES) == hosts
+    capsys.readouterr()
+    assert _run(root, "status") == 0
+    assert "Managed files and marker match" in capsys.readouterr().out
+    _apply(root, "rollback")
+    restored = _snapshot(root)
+    del restored[manifest.MANIFEST], installed[manifest.MANIFEST]
+    assert restored == installed
+
+    # Hosts and roles can change together.
+    other = "claude" if hosts == ("codex",) else "codex"
+    _apply(root, "use", "v0.7.0", "--host", other)
+    assert _hosts_on_disk(root, _CHANGED_ROLES) == (other,)
+    _apply(root, "rollback")
+    assert _hosts_on_disk(root) == hosts
+    _apply(root, "upgrade")
+    _apply(root, "uninstall")
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize(
+    "path, content",
+    [
+        (".codex/agents/auditor.toml", 'name = "mine"'),
+        (".codex/agents/team/mine.toml", 'name = "auditor"'),
+        (".codex/config.toml", "[agents.auditor]"),
+        (".claude/agents/auditor.md", "---\nname: mine\n---\n"),
+        (".claude/agents/team/mine.md", "---\nname: auditor\n---\n"),
+    ],
+)
+def test_new_role_conflicts_with_project_role(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    path: str,
+    content: str,
+) -> None:
+    """Only the names in the release being installed are reserved."""
+    _write(root, path, content.encode())
+    _apply(root, "init", "--version", "v0.3.0", "--host", "codex", "claude")
+    catalog.published = ("v0.3.0", "v0.7.0")
+    before = _snapshot(root)
+    capsys.readouterr()
+    assert _run(root, "upgrade", "--apply") == 1
+    assert path in capsys.readouterr().err
+    assert _snapshot(root) == before
+
+
+def test_edited_role_blocks_its_removal(
+    root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An edit to a role that the release removes is never lost."""
+    _apply(root, "init", "--version", "v0.3.0", "--host", "claude")
+    catalog.published = ("v0.3.0", "v0.7.0")
+    with (root / _CLAUDE_PLANNER).open("ab") as file:
+        file.write(b"Local edit\n")
+    before = _snapshot(root)
+    capsys.readouterr()
+    assert _run(root, "upgrade", "--apply") == 1
+    assert f"Modified: {_CLAUDE_PLANNER}" in capsys.readouterr().err
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize("index", range(len(_UNSAFE_NAMES)))
+def test_unsafe_name_in_release(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    index: int,
+) -> None:
+    """A release cannot introduce an unsafe role name."""
+    version = f"v1.0.{index}"
+    catalog.published = ("v0.3.0", version)
+    before = _snapshot(root.parent)
+    assert _run(root, "init", "--host", "codex", "--apply") == 1
+    assert repr(_UNSAFE_NAMES[index]) in capsys.readouterr().err
+    assert _snapshot(root.parent) == before
+    _apply(root, "init", "--version", "v0.3.0", "--host", "codex")
+    before = _snapshot(root.parent)
+    assert _run(root, "upgrade", "--apply") == 1
+    assert _snapshot(root.parent) == before
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        *(f".codex/agents/{name}.toml" for name in _UNSAFE_NAMES),
+        ".codex/agents/local.md",
+        ".codex/agents/local.toml\n",
+        ".codex/config.toml",
+        ".claude/settings.json",
+        ".cursor/agents/local.md",
+        "/local.toml",
+        # Safe, but its host is not selected. A journal can span both hosts.
+        ".claude/agents/local.md",
+    ],
+)
+def test_unsafe_path_in_manifest_or_journal(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    path: str,
+) -> None:
+    """Tampered metadata cannot make any command touch another path."""
+    _apply(root, "init", "--host", "codex")
+    metadata = root / manifest.MANIFEST
+    original = metadata.read_bytes()
+    data = json.loads(original)
+    data["checksums"][path] = manifest.digest(b"mine")
+    metadata.write_text(json.dumps(data))
+    before = _snapshot(root.parent)
+    for command in ("uninstall", "eject", "upgrade", "use", "rollback"):
+        capsys.readouterr()
+        assert _run(root, command, "--apply") == 1
+        assert "Manifest ownership" in capsys.readouterr().err
+    assert _run(root, "status") == 1
+    assert _snapshot(root.parent) == before
+
+    if path == ".claude/agents/local.md":
+        return
+    metadata.write_bytes(original)
+    # Restoring this change would delete the file.
+    state = {"data": "bWluZQ==", "mode": 0o644}
+    change = {"path": path, "before": None, "after": state}
+    journal = {"schema": 1, "created": [], "changes": [change]}
+    _write(root, transaction._RECORD, json.dumps(journal).encode())
+    before = _snapshot(root.parent)
+    capsys.readouterr()
+    assert _run(root, "recover", "--apply") == 1
+    assert "Unsupported destination" in capsys.readouterr().err
+    assert _snapshot(root.parent) == before
+
+
+@pytest.mark.parametrize(
+    "hosts, removed, added",
+    [
+        (("codex", "claude"), (_CODEX_PLANNER,), ()),
+        (("codex", "claude"), (), (".codex/agents/local.toml",)),
+        (("codex",), tuple(f".codex/agents/{n}.toml" for n in _ROLES), ()),
+        (("none",), (), (".codex/agents/local.toml",)),
+    ],
+    ids=["missing-for-one", "extra-for-one", "no-roles", "no-hosts"],
+)
+def test_manifest_needs_same_roles_for_each_host(
+    root: pathlib.Path,
+    catalog: Catalog,
+    hosts: tuple[str, ...],
+    removed: tuple[str, ...],
+    added: tuple[str, ...],
+) -> None:
+    """Every selected host owns the same nonempty set of roles."""
+    _apply(root, "init", "--host", *hosts)
+    path = root / manifest.MANIFEST
+    data = json.loads(path.read_bytes())
+    for role in removed:
+        del data["checksums"][role]
+    for role in added:
+        data["checksums"][role] = manifest.digest(b"mine")
+    path.write_text(json.dumps(data))
+    before = _snapshot(root)
+    assert _run(root, "uninstall", "--apply") == 1
+    assert _snapshot(root) == before
+
+
+@pytest.fixture
+def retire_codex(monkeypatch: pytest.MonkeyPatch) -> Callable[[], None]:
+    """Let a test retire Codex after installing it.
+
+    Returns:
+        A function that substitutes the host table.
+    """
+    codex = dataclasses.replace(roles.HOSTS["codex"], retired=True)
+    table = {**roles.HOSTS, "codex": codex}
+    return lambda: monkeypatch.setattr(roles, "HOSTS", table)
+
+
+def test_retired_host_is_not_offered(
+    root: pathlib.Path,
+    checkout: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    retire_codex: Callable[[], None],
+) -> None:
+    """Neither options, hints nor checkout roles include a retired host."""
+    retire_codex()
+    assert _run(root, "init") == 0
+    hint = "Hosts: none (add worker roles with --host claude)"
+    assert hint in capsys.readouterr().out.splitlines()
+    with pytest.raises(SystemExit):
+        _run(root, "init", "--host", "codex")
+    _apply(checkout, "roles")
+    assert (checkout / _CLAUDE_PLANNER).exists()
+    assert not (checkout / ".codex").exists()
+
+
+@pytest.mark.parametrize("hosts", [("codex",), ("codex", "claude")])
+def test_retired_host_can_be_kept_or_left(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    retire_codex: Callable[[], None],
+    hosts: tuple[str, ...],
+) -> None:
+    """Keep a retired host while releases support it, then switch away."""
+    original = _snapshot(root)
+    _apply(root, "init", "--version", "v0.3.0", "--host", *hosts)
+    retire_codex()
+    _apply(root, "upgrade")
+    assert _hosts_on_disk(root) == hosts
+
+    catalog.published = ("v0.3.0", "v0.4.0", "v0.8.0")
+    before = _snapshot(root)
+    capsys.readouterr()
+    assert _run(root, "upgrade", "--apply") == 1
+    assert capsys.readouterr().err == (
+        "Error: v0.8.0 has no worker roles for codex. Choose other hosts or "
+        "--host none with init, use or upgrade.\n"
+    )
+    assert _snapshot(root) == before
+
+    _apply(root, "upgrade", "--host", "claude")
+    # Codex is now only in the previous selection.
+    assert _hosts_on_disk(root) == ("claude",)
+    assert _run(root, "status") == 0
+    _apply(root, "rollback")
+    assert _hosts_on_disk(root) == hosts
+    _apply(root, "upgrade", "--host", "none")
+    assert _hosts_on_disk(root) == ()
+    _apply(root, "uninstall")
+    assert _snapshot(root) == original
+
+
+@pytest.mark.parametrize("command", ["uninstall", "eject"])
+@pytest.mark.parametrize("current", [True, False])
+def test_retired_host_can_exit(
+    root: pathlib.Path,
+    catalog: Catalog,
+    retire_codex: Callable[[], None],
+    command: str,
+    current: bool,
+) -> None:
+    """Leave with a retired host in the current or previous selection."""
+    _apply(root, "init", "--host", "codex")
+    if not current:
+        _apply(root, "use", "--host", "claude")
+    retire_codex()
+    kept = ("codex",) if current else ("claude",)
+    _apply(root, command)
+    assert _hosts_on_disk(root) == (kept if command == "eject" else ())
+    assert not (root / manifest.MANIFEST).exists()
+
+
 @pytest.mark.parametrize("existing", [False, True])
 def test_interrupted_checkout_roles_recover(
     checkout: pathlib.Path, monkeypatch: pytest.MonkeyPatch, existing: bool
@@ -740,7 +1087,7 @@ def test_interrupted_checkout_roles_recover(
         source = checkout / _ROLES_TOML
         source.write_text(source.read_text().replace("Follow ", "Read "))
     before = _snapshot(checkout)
-    _interrupt_after(monkeypatch, 9, lambda: _apply(checkout, "roles"))
+    _interrupt_after(monkeypatch, 4, lambda: _apply(checkout, "roles"))
     assert transaction.pending(checkout)
     assert _run(checkout, "roles") == 1
     _apply(checkout, "recover")

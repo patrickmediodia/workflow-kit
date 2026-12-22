@@ -27,7 +27,7 @@ class Project:
         Raises:
             manifest.ProjectError: An unsupported path was requested.
         """
-        if path not in manifest.allowed_paths():
+        if not manifest.is_destination(path):
             raise manifest.ProjectError(f"Unsupported destination: {path}")
         return transaction.read(self.root, path)
 
@@ -108,7 +108,7 @@ class Project:
             raise manifest.ProjectError(
                 "Existing unmanaged .workflow-kit directory."
             )
-        self._check_role_conflicts(selection, ())
+        self._check_role_conflicts(selection, files, ())
         changes = self._new_files(files)
         entry = self.read(manifest.ENTRY)
         marker, updated = manifest.add_marker(
@@ -227,7 +227,7 @@ class Project:
             return self._plan_repeat(installed, selection, files)
         states = self._installed_states(installed)
         _require_clean(installed, states)
-        self._check_role_conflicts(selection, installed.checksums)
+        self._check_role_conflicts(selection, files, installed.checksums)
         additions = {
             path: data for path, data in files.items() if path not in states
         }
@@ -301,15 +301,17 @@ class Project:
     def _check_role_conflicts(
         self,
         selection: manifest.Selection,
+        files: Collection[str],
         owned: Collection[str],
     ) -> None:
-        """Reject unmanaged declarations of the selected hosts' kit roles.
+        """Reject unmanaged declarations of the roles among the new files.
 
         Raises:
             manifest.ProjectError: A role conflicts or cannot be inspected.
         """
+        names = roles.names(selection.hosts, files)
         if "codex" in selection.hosts:
-            _check_registered_roles(self.root)
+            _check_registered_roles(self.root, names)
         for host in selection.hosts:
             for path in _role_files(self.root, host):
                 if path in owned:
@@ -324,13 +326,13 @@ class Project:
                         f"Could not read the role name in {path}: {error}. "
                         f"Fix or remove it, or leave out --host {host}."
                     ) from error
-                if name in roles.NAMES:
+                if name in names:
                     raise manifest.ProjectError(
                         _role_conflict(path, name, host)
                     )
 
     def plan_checkout_roles(self) -> transaction.Plan:
-        """Preview both hosts' roles from this Workflow Kit checkout.
+        """Preview each offered host's roles from this Workflow Kit checkout.
 
         Returns:
             A plan that adds or replaces only the kit role files.
@@ -340,8 +342,9 @@ class Project:
                 agents directory is a link.
         """
         transaction.require_idle(self.root)
+        hosts = roles.offered()
         contents = {}
-        for path in roles.sources(tuple(roles.HOSTS)):
+        for path in roles.sources(hosts):
             source = transaction.read(self.root, path)
             if source is None:
                 raise manifest.ProjectError(
@@ -349,10 +352,10 @@ class Project:
                     "In your own project, use workflow-kit init --host."
                 )
             contents[path] = source.data
-        for host in roles.HOSTS:
+        for host in hosts:
             _require_unlinked_roles(self.root, host)
         changes = []
-        for path, data in roles.render(tuple(roles.HOSTS), contents).items():
+        for path, data in roles.render(hosts, contents).items():
             current = self.read(path)
             changes.append(
                 transaction.Change(path, current, with_contents(current, data))
@@ -440,7 +443,7 @@ def _require_clean(
             )
 
 
-def _check_registered_roles(root: pathlib.Path) -> None:
+def _check_registered_roles(root: pathlib.Path, names: Collection[str]) -> None:
     """Check role declarations in the project's Codex configuration.
 
     Raises:
@@ -458,8 +461,8 @@ def _check_registered_roles(root: pathlib.Path) -> None:
             "Fix it, or leave out --host codex."
         ) from error
     if isinstance(agents, dict):
-        for name in roles.NAMES:
-            if name in agents:
+        for name in agents:
+            if name in names:
                 raise manifest.ProjectError(_role_conflict(path, name, "codex"))
 
 

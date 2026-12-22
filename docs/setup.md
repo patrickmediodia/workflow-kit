@@ -87,8 +87,8 @@ Code reads it.
 
 ### Choose your hosts
 
-`--host` works with `init`, `use` and `upgrade`. It installs all eight
-[worker roles](../adapters/README.md) for each host you name.
+`--host` works with `init`, `use` and `upgrade`. It installs the
+release's [worker roles](../adapters/README.md) for each host you name.
 
 | Host | Location | Notes |
 | --- | --- | --- |

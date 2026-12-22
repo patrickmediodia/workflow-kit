@@ -1,5 +1,6 @@
 """Exercise role rendering with fixture data and the shipped source."""
 
+import json
 import pathlib
 import re
 import tomllib
@@ -13,16 +14,26 @@ _ROOT = pathlib.Path(__file__).resolve().parents[2]
 _HOSTS = ("codex", "claude")
 _CODEX_TEMPLATE = "adapters/codex/role.tmpl"
 _CLAUDE_TEMPLATE = "adapters/claude/role.tmpl"
-# Written out so that a changed name or path needs a deliberate edit here.
-_ROLE_NAMES = (
-    "artifact-writer",
-    "classifier",
-    "implementer",
-    "planner",
-    "publisher",
-    "reviewer",
-    "synthesizer",
-    "verifier",
+_ROLE_NAMES = ("artifact-writer", "planner", "verifier")
+_UNSAFE_NAMES = (
+    "",
+    ".",
+    "..",
+    "../escape",
+    "/absolute",
+    "team/planner",
+    "team\\planner",
+    "Planner",
+    "planner\n",
+    "planner.toml",
+    "planner2",
+    "team_planner",
+    "team planner",
+    "-planner",
+    "planner-",
+    "team--planner",
+    "pl\u00e4nner",
+    "\u0440lanner",
 )
 _MODELS = """
 [models.codex]
@@ -130,14 +141,52 @@ def test_paths_are_fixed() -> None:
     )
     codex = tuple(f".codex/agents/{name}.toml" for name in _ROLE_NAMES)
     claude = tuple(f".claude/agents/{name}.md" for name in _ROLE_NAMES)
-    assert roles.destinations(_HOSTS) == codex + claude
-    assert roles.destinations(("claude",)) == claude
+    assert roles.destinations(_HOSTS, _ROLE_NAMES) == codex + claude
+    assert roles.destinations(("claude",), _ROLE_NAMES) == claude
+    assert roles.names(_HOSTS, (*codex, *claude)) == set(_ROLE_NAMES)
+    assert roles.names(("claude",), codex) == set()
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        *(f".codex/agents/{name}.toml" for name in _UNSAFE_NAMES),
+        ".codex/agents/planner.md",
+        ".codex/agents/planner",
+        ".codex/agents/planner.toml\n",
+        ".codex/agents/planner.toml/",
+        ".codex/agents/./planner.toml",
+        ".codex/agents//planner.toml",
+        ".codex/planner.toml",
+        "./.codex/agents/planner.toml",
+        "/.codex/agents/planner.toml",
+        "project/.codex/agents/planner.toml",
+        ".cursor/agents/planner.md",
+        "",
+    ],
+)
+def test_other_paths_are_not_role_files(path: str) -> None:
+    """Only a safe name directly inside a host's folder is a role file."""
+    assert roles.names(_HOSTS, (path,)) == set()
+
+
+@pytest.mark.parametrize("name", _UNSAFE_NAMES)
+def test_unsafe_role_name_in_source(
+    fixture_source: dict[str, str], name: str
+) -> None:
+    """A source cannot introduce an unsafe name, which is shown escaped."""
+    fixture_source["adapters/roles.toml"] += _PLANNER.replace(
+        "roles.planner", f"roles.{json.dumps(name)}"
+    )
+    with pytest.raises(roles.RoleError) as failure:
+        roles.render(_HOSTS, _encode(fixture_source))
+    assert f"[roles]: role name {name!r} is not" in str(failure.value)
 
 
 def test_no_hosts_need_nothing() -> None:
     """A selection without hosts reads and writes nothing."""
     assert roles.sources(()) == ()
-    assert roles.destinations(()) == ()
+    assert roles.destinations((), _ROLE_NAMES) == ()
     assert roles.render((), {}) == {}
 
 
@@ -145,7 +194,7 @@ def test_exact_output(fixture_source: dict[str, str]) -> None:
     """Awkward text is quoted once and never expanded again."""
     rendered = roles.render(_HOSTS, _encode(fixture_source))
 
-    assert tuple(rendered) == roles.destinations(_HOSTS)
+    assert tuple(rendered) == roles.destinations(_HOSTS, _ROLE_NAMES)
     assert rendered[".codex/agents/planner.toml"].decode() == _CODEX_PLANNER
     assert rendered[".claude/agents/planner.md"].decode() == _CLAUDE_PLANNER
 
@@ -184,7 +233,7 @@ def test_one_host_needs_only_its_own_sources(
     )
 
     assert rendered == {
-        path: both[path] for path in roles.destinations((host,))
+        path: both[path] for path in roles.destinations((host,), _ROLE_NAMES)
     }
 
 
@@ -221,17 +270,10 @@ def test_one_host_needs_only_its_own_sources(
         ),
         pytest.param(
             "adapters/roles.toml",
-            _PLANNER,
-            "",
-            "[roles]: missing planner",
-            id="missing-role",
-        ),
-        pytest.param(
-            "adapters/roles.toml",
-            "[models.codex]",
-            '[roles."../escape"]\n[models.codex]',
-            "[roles]: unknown ../escape",
-            id="unexpected-role",
+            _PLANNER + _OTHER_ROLES,
+            "[roles]",
+            "[roles]: expected at least one role",
+            id="no-roles",
         ),
         pytest.param(
             "adapters/roles.toml",
@@ -404,8 +446,10 @@ def test_shipped_source() -> None:
     source = tomllib.loads(contents["adapters/roles.toml"].decode())
     rendered = roles.render(_HOSTS, contents)
 
-    for name in _ROLE_NAMES:
-        role = source["roles"][name]
+    # A host is added to or removed from the release as a whole.
+    templates = (_ROOT / "adapters").glob("*/role.tmpl")
+    assert {path.parent.name for path in templates} == set(source["models"])
+    for name, role in source["roles"].items():
         # Codex and Claude Code both accept these levels.
         assert role["effort"] in {"low", "medium", "high", "xhigh", "max"}
         assert tomllib.loads(

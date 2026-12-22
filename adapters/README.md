@@ -1,6 +1,6 @@
 # Worker roles
 
-Workflow Kit includes eight optional worker roles for Codex and Claude Code.
+Workflow Kit includes optional worker roles for Codex and Claude Code.
 The [workflow](../docs/workflow.md) also works without them.
 
 - [Install roles](#install-roles) in your project.
@@ -71,7 +71,7 @@ files. `workflow-kit` creates them from these sources.
 | --- | --- |
 | [roles.toml](roles.toml) | Models for each host, and each role's description, tier, effort and instructions |
 | [codex/role.tmpl](codex/role.tmpl), [claude/role.tmpl](claude/role.tmpl) | The layout of each host's role file |
-| [roles.py](../src/workflow_kit/manager/roles.py) | The fixed lists of roles, hosts and output paths |
+| [roles.py](../src/workflow_kit/manager/roles.py) | The supported hosts, their folders and file suffixes, and the rule for role names |
 
 ### Try the roles in a checkout
 
@@ -84,8 +84,7 @@ uv run workflow-kit roles --apply
 ```
 
 This uses your working copy, including uncommitted edits. It adds or replaces
-only the eight kit role files in each of `.codex/agents/` and
-`.claude/agents/`. Git ignores both folders. Run it again after each change to
+only the kit role files in `.codex/agents/` and `.claude/agents/`. Git ignores both folders. Run it again after each change to
 the sources. If it is interrupted, use
 [`uv run workflow-kit recover`](../docs/setup/manager.md#recover-interrupted-changes).
 
@@ -118,23 +117,21 @@ Templates allow only `$name`, `$description`, `$model`, `$effort` and
 
 ### Add or remove a role
 
-1. Add or remove the `[roles.<name>]` table in [roles.toml](roles.toml).
-2. Make the same change to `NAMES` in
-   [roles.py](../src/workflow_kit/manager/roles.py).
-3. Update the [role table](#roles) and the role names and counts in
-   `tests/tooling/test_manager_roles.py` and
-   `tests/tooling/test_manager_hosts.py`.
+Add, remove or rename the `[roles.<name>]` table in [roles.toml](roles.toml),
+then [try the roles](#try-the-roles-in-a-checkout). A name is lowercase words
+joined by hyphens, such as `artifact-writer`. Update the [role table](#roles) to
+match. No code or test needs to change.
 
-The list in the command must match the list in the release. This breaks existing
-use in both directions, so plan a migration first.
+Projects get the change when they select a release that has it. The preview lists
+the files it adds and removes, and rollback reverses them. The command stops
+without changes if a project already has its own role with a new name, or has
+edited a role that the release removes.
 
-- A command cannot install roles from a release with a different list.
-- A command cannot read an installation whose roles differ from its list, even
-  for `status` or `uninstall`. Users must first run
-  `workflow-kit use --host none --apply` with their current command, then update
-  it and select their hosts again.
+In a checkout, `workflow-kit roles` does not delete the files of a role you
+removed or renamed. Delete them from `.codex/agents/` and `.claude/agents/`
+yourself.
 
-### Add or remove a host
+### Add a host
 
 1. Add a `Host` entry at the end of `HOSTS` in
    [roles.py](../src/workflow_kit/manager/roles.py), with its label, folder,
@@ -146,9 +143,17 @@ use in both directions, so plan a migration first.
 4. Add `adapters/<host>/README.md`, update the setup guides and extend the
    tests. Check that the host accepts the effort levels above.
 
-Older commands ignore the new host and can still install the others.
+Older commands ignore the new host and can still install the others. They cannot
+read an installation that names it, so users must update the command first.
 
-To remove a host, reverse these steps. A command cannot read an installation
-that names a host it does not know, either now or in the release it would roll
-back to. Users of that host must uninstall with their current command, then
-update it and install again.
+### Remove a host
+
+1. Set `retired=True` on its entry in `HOSTS`. Keep the entry, because the
+   command needs it to read and clean up existing installations.
+2. Delete `[models.<host>]` from [roles.toml](roles.toml) and the
+   `adapters/<host>/` folder.
+3. Update the setup guides and the tests that install the host.
+
+`--host` and `workflow-kit roles` then leave the host out. Projects that use it
+can still check status, uninstall, eject and switch. Selecting a release without
+its roles stops until the user chooses other hosts or `--host none`.

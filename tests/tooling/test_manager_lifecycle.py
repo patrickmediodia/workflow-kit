@@ -3,6 +3,7 @@
 from collections.abc import Collection
 import pathlib
 import re
+import tomllib
 
 import pytest
 
@@ -15,6 +16,8 @@ from workflow_kit.manager import roles
 _OLD = releases.ReleasePin("v0.1.0", "a" * 40)
 _NEW = releases.ReleasePin("v0.2.0", "b" * 40)
 _SOURCE = pathlib.Path(__file__).resolve().parents[2]
+# Any shipped role serves, so role changes need no edit here.
+_ROLE = next(iter(tomllib.loads((_SOURCE / roles.SOURCE).read_text())["roles"]))
 _EVERYTHING = ("--templates", "--github", "--host", "codex", "claude")
 
 
@@ -215,9 +218,9 @@ def test_role_and_template_references(
     "path, content",
     [
         (".github/ISSUE_TEMPLATE/task.md", b"Local issue template"),
-        (".codex/agents/planner.toml", b'name = "other"\n'),
-        (".codex/agents/local.toml", b'name = "planner"\n'),
-        (".codex/config.toml", b"[agents.planner]\n"),
+        (f".codex/agents/{_ROLE}.toml", b'name = "other"\n'),
+        (".codex/agents/local.toml", f'name = "{_ROLE}"\n'.encode()),
+        (".codex/config.toml", f"[agents.{_ROLE}]\n".encode()),
     ],
 )
 def test_new_integration_conflict_leaves_state(
@@ -355,18 +358,18 @@ def test_uninstall_retains_edits_and_unknown_paths(
     assert _command(tmp_path, "init", "--host", "codex") == 0
     entry = tmp_path / manifest.ENTRY
     entry.write_bytes(entry.read_bytes() + b"Added local entry guidance\n")
-    changed = tmp_path / ".codex/agents/planner.toml"
+    changed = tmp_path / f".codex/agents/{_ROLE}.toml"
     changed.write_bytes(changed.read_bytes() + b"# Local edit\n")
     unknown = tmp_path / ".workflow-kit/local.md"
     unknown.write_bytes(b"Unknown file")
     monkeypatch.setattr(releases, "list_releases", _offline)
     assert _command(tmp_path, "uninstall") == 0
-    assert "Preserve modified: .codex/agents/planner.toml" in (
+    assert f"Preserve modified: .codex/agents/{_ROLE}.toml" in (
         capsys.readouterr().out
     )
     assert _tree(tmp_path) == {
         ".workflow-kit/local.md": b"Unknown file",
-        ".codex/agents/planner.toml": changed.read_bytes(),
+        f".codex/agents/{_ROLE}.toml": changed.read_bytes(),
         manifest.ENTRY: b"Added local entry guidance\n",
     }
 

@@ -45,7 +45,7 @@ class Change:
         Raises:
             manifest.ProjectError: The path is outside manager ownership.
         """
-        if self.path not in manifest.allowed_paths():
+        if not manifest.is_destination(self.path):
             raise manifest.ProjectError(f"Unsupported destination: {self.path}")
 
 

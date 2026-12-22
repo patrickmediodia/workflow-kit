@@ -44,7 +44,7 @@ def _selection_arguments(parser: argparse.ArgumentParser) -> None:
         "--host",
         action="extend",
         nargs="+",
-        choices=(*roles.HOSTS, _NO_HOSTS),
+        choices=(*roles.offered(), _NO_HOSTS),
         help="Install worker roles for exactly these hosts, or none "
         "(default: keep the current hosts).",
     )
@@ -228,7 +228,7 @@ def _print_hosts(
     note = ""
     if installed is None:
         if not selection.hosts:
-            options = " or ".join(f"--host {host}" for host in roles.HOSTS)
+            options = " or ".join(f"--host {host}" for host in roles.offered())
             note = f" (add worker roles with {options})"
     elif selection.hosts != installed.selection.hosts:
         note = f" (was: {_host_list(installed.selection.hosts)})"

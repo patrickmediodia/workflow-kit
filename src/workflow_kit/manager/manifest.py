@@ -68,26 +68,32 @@ def selected_paths(
     return paths
 
 
-def _managed_paths(selection: Selection, *, lenses: bool) -> set[str]:
-    """List the copied files and rendered roles a selection installs.
+def _owns(selection: Selection, paths: set[str], *, lenses: bool) -> bool:
+    """Check that paths are one possible installation of a selection.
 
     Returns:
-        Destinations, without the manifest and entry.
+        Whether they are exactly the copied files, plus the same roles for
+        each selected host.
     """
-    return {
+    names = roles.names(selection.hosts, paths)
+    return bool(names) == bool(selection.hosts) and paths == {
         *selected_paths(selection, lenses=lenses).values(),
-        *roles.destinations(selection.hosts),
+        *roles.destinations(selection.hosts, names),
     }
 
 
-def allowed_paths() -> frozenset[str]:
-    """Return all possible managed destinations, including metadata and entry.
+def is_destination(path: str) -> bool:
+    """Check an untrusted path against everything the manager can write.
 
     Returns:
-        The fixed set of supported paths.
+        Whether it is a copied file, a role file, the manifest or the entry.
     """
     selection = Selection(releases.ReleasePin("v0.0.0", "0" * 40), COMPONENTS)
-    return frozenset((*_managed_paths(selection, lenses=True), MANIFEST, ENTRY))
+    return (
+        path in (MANIFEST, ENTRY)
+        or path in selected_paths(selection, lenses=True).values()
+        or bool(roles.names(roles.HOSTS, (path,)))
+    )
 
 
 def digest(data: bytes) -> str:
@@ -188,7 +194,7 @@ class Manifest:
             ProjectError: The manifest does not describe a valid installation.
         """
         if not any(
-            set(self.checksums) == _managed_paths(self.selection, lenses=lenses)
+            _owns(self.selection, set(self.checksums), lenses=lenses)
             for lenses in (False, True)
         ):
             raise ProjectError(

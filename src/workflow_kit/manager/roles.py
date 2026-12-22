@@ -1,27 +1,20 @@
 """Render worker roles for each supported host from one shared source.
 
-Role names and destinations are fixed here, so source content can never
-introduce a path. Sources are handled as data. Callers read and write files.
+Folders and suffixes are fixed here. Releases, manifests and journals supply
+only role names, and names() decides which paths are role files. Sources are
+handled as data. Callers read and write files.
 """
 
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 import dataclasses
 import json
+import pathlib
 import re
 import string
 import tomllib
 
 SOURCE = "adapters/roles.toml"
-NAMES = (
-    "artifact-writer",
-    "classifier",
-    "implementer",
-    "planner",
-    "publisher",
-    "reviewer",
-    "synthesizer",
-    "verifier",
-)
+_NAME = re.compile(r"[a-z]+(-[a-z]+)*")
 _ROLE_FIELDS = ("description", "tier", "effort", "instructions")
 _TIERS = ("advanced", "general")
 
@@ -40,12 +33,15 @@ class Host:
         suffix: The filename suffix of a role file.
         declared_name: Reads the role name that a file declares, or None if
             it finds none. Raises ValueError if the file cannot be inspected.
+        retired: Whether the host is no longer offered. Installations that
+            name it can still be read, changed and removed.
     """
 
     label: str
     directory: str
     suffix: str
     declared_name: Callable[[bytes], str | None]
+    retired: bool = False
 
 
 def _codex_name(data: bytes) -> str | None:
@@ -92,6 +88,15 @@ HOSTS: Mapping[str, Host] = {
 }
 
 
+def offered() -> tuple[str, ...]:
+    """List the hosts that users can select.
+
+    Returns:
+        The HOSTS keys that are not retired.
+    """
+    return tuple(name for name, host in HOSTS.items() if not host.retired)
+
+
 def sources(hosts: Collection[str]) -> tuple[str, ...]:
     """List the files needed to render roles for the given HOSTS keys.
 
@@ -103,13 +108,36 @@ def sources(hosts: Collection[str]) -> tuple[str, ...]:
     return (SOURCE, *(_template_path(host) for host in hosts))
 
 
-def destinations(hosts: Collection[str]) -> tuple[str, ...]:
-    """List every role file for the given HOSTS keys.
+def destinations(
+    hosts: Collection[str], role_names: Collection[str]
+) -> tuple[str, ...]:
+    """List the files of the named roles for the given HOSTS keys.
 
     Returns:
         Paths relative to the project root.
     """
-    return tuple(_destination(host, name) for host in hosts for name in NAMES)
+    return tuple(
+        f"{HOSTS[host].directory}/{name}{HOSTS[host].suffix}"
+        for host in hosts
+        for name in role_names
+    )
+
+
+def names(hosts: Collection[str], paths: Iterable[str]) -> set[str]:
+    """Find the roles whose files are among untrusted paths.
+
+    A role file has a safe name and is directly inside the agents directory
+    of one of the given HOSTS keys.
+
+    Returns:
+        The role names. Other paths are ignored.
+    """
+    return {
+        name
+        for path in paths
+        if _NAME.fullmatch(name := pathlib.PurePosixPath(path).stem)
+        and path in destinations(hosts, (name,))
+    }
 
 
 def render(
@@ -122,7 +150,7 @@ def render(
         contents: The bytes of at least every path in sources(hosts).
 
     Returns:
-        The contents of every path in destinations(hosts).
+        The contents of each role file by its project path.
 
     Raises:
         RoleError: The source or a template is invalid or unsupported.
@@ -136,15 +164,14 @@ def render(
     tables = _fields(document, ("models", "roles"), SOURCE)
     roles = {
         name: _role(value, f"{SOURCE} [roles.{name}]")
-        for name, value in _fields(
-            tables["roles"], NAMES, f"{SOURCE} [roles]"
-        ).items()
+        for name, value in _role_tables(tables["roles"])
     }
     files = {}
     for host in hosts:
         models = _models(tables["models"], host)
         for name, role in roles.items():
-            files[_destination(host, name)] = _render_role(
+            (path,) = destinations((host,), (name,))
+            files[path] = _render_role(
                 host,
                 contents[_template_path(host)],
                 {
@@ -162,10 +189,6 @@ def _template_path(host: str) -> str:
     return f"adapters/{host}/role.tmpl"
 
 
-def _destination(host: str, name: str) -> str:
-    return f"{HOSTS[host].directory}/{name}{HOSTS[host].suffix}"
-
-
 def _unsupported(location: str, problem: str) -> str:
     """Describe a source that this version does not understand.
 
@@ -176,6 +199,30 @@ def _unsupported(location: str, problem: str) -> str:
         f"{location}: {problem}. If the source is correct, "
         "update workflow-kit and retry."
     )
+
+
+def _role_tables(value: object) -> list[tuple[str, object]]:
+    """Require at least one role and only safe role names.
+
+    Returns:
+        Role names and unvalidated values, ordered by name.
+
+    Raises:
+        RoleError: There are no roles or a name is unsafe.
+    """
+    location = f"{SOURCE} [roles]"
+    if not isinstance(value, dict) or not value:
+        raise RoleError(_unsupported(location, "expected at least one role"))
+    for name in value:
+        if not _NAME.fullmatch(name):
+            raise RoleError(
+                _unsupported(
+                    location,
+                    f"role name {name!r} is not lowercase words joined by "
+                    "hyphens",
+                )
+            )
+    return sorted(value.items())
 
 
 def _fields(
