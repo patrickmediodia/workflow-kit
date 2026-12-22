@@ -12,12 +12,12 @@ import urllib.request
 import zipfile
 import zlib
 
-# Direct execution starts with scripts/ on sys.path. Add the kit root so
-# both standalone execution and imported tests use scripts.package.
+# Direct execution starts with scripts/release/ on sys.path. Add the kit root
+# so both standalone execution and imported tests use scripts.release.package.
 if not __package__:
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
-from scripts import package
+from scripts.release import package
 
 DOWNLOAD_TIMEOUT_SECONDS = 60
 PACKAGE_SCRIPT = pathlib.Path(__file__).resolve().with_name("package.py")

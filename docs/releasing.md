@@ -117,10 +117,10 @@ set -eu
 revision='<approved full commit SHA>'
 check_dir=$(mktemp -d)
 python3 -m unittest discover -s tests/release
-python3 scripts/package.py "$revision" "$check_dir/candidate.zip"
+python3 scripts/release/package.py "$revision" "$check_dir/candidate.zip"
 ```
 
-[Package](../scripts/package.py) verifies an archive of the exact commit,
+[Package](../scripts/release/package.py) verifies an archive of the exact commit,
 including hidden files, independently of dirty or untracked files. It checks
 regular file paths, bytes, readability and the required SHA comment against
 Git. The output parent must exist and support hard links. Success prints the
@@ -182,10 +182,10 @@ comparison, substituting the tag and SHA.
 
 ```sh
 revision='<approved full commit SHA>'
-python3 scripts/verify_release.py patrickmediodia/workflow-kit v0.1.0 "$revision"
+python3 scripts/release/verify_release.py patrickmediodia/workflow-kit v0.1.0 "$revision"
 ```
 
-[Verification](../scripts/verify_release.py) checks both the tag and full-SHA
+[Verification](../scripts/release/verify_release.py) checks both the tag and full-SHA
 ZIPs against Git, allowing variations in root names and encoding. It reports
 each result and exits nonzero on any failure. Alternatively, repeat the
 [manual archive checks](setup/standalone.md#download-and-check-the-archive) for both URLs
