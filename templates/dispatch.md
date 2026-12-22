@@ -1,6 +1,7 @@
 # Dispatch
 
-Omit fields and sections that do not apply to your assignment.
+Omit fields and sections that do not apply to your assignment. Include the
+required workflow state publication guide location in every dispatch.
 
 ## Task
 
@@ -56,17 +57,14 @@ requires final human approval covering the current reviewed revision. -->
   official source may suffice for routine changes. Follow project rules, host
   restrictions and human approval requirements.
 
-## Live reporting (when adopted)
+## Required workflow state publication
 
 - Reporting guide (`docs/monitor.md` in the approved Workflow Kit checkout or
   verified extracted archive):
 
-<!-- The orchestrator publishes and verifies the manifest before dispatch.
-The worker communicates progress, blockers, resumption, unexpected exit and
-handoff to the host. The host or adapter captures observed events and publishes
-through the shared writer even while the viewer is closed. Keep failed or
-uncertain saves pending. Independently inspect the current matching handoff
-and evidence before acceptance. Use the same instructions for direct dispatch. -->
+<!-- Supply the absolute guide location. Follow docs/workflow/delegation.md
+for verified publication, including direct dispatch. Communicate actual
+progress, blockers, resumption and handoff to the host. -->
 
 ## Completion criteria
 

@@ -55,11 +55,8 @@ resolved, outstanding and new findings, including deferred advisory improvements
 | --- | --- | --- | --- | --- | --- |
 | | | | | | |
 
-## Live reporting (when adopted)
-
-<!-- Communicate the handoff and any reporting failure to the host. The host
-or its adapter interprets the review facts, publishes the current report and
-confirms its save. -->
+<!-- Communicate any reporting failure with the handoff. The host follows
+docs/workflow/delegation.md for publication and independent verification. -->
 
 ## Gaps and follow-up
 

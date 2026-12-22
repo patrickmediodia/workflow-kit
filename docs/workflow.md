@@ -5,6 +5,13 @@ identify required reading and gates for the current assignment.
 
 ## Start or resume
 
+Before dispatching any worker, including the first planner or a manual
+assignment, follow the mandatory
+[workflow state publication procedure](workflow/delegation.md#live-reporting).
+When resuming, reconcile pending publication and confirm current saved state
+before dispatching or accepting work. Direct answers to questions without a
+requested change require no orchestrated run.
+
 - **New change.** Start at Planning in the [stages](#stages) table.
 - **Existing pull request.** First follow the
   [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards).
@@ -65,6 +72,7 @@ any action that could satisfy merge requirements.
 
 | Situation | Follow |
 | --- | --- |
+| Required writer unavailable or state publication unconfirmed | [Workflow state publication](workflow/delegation.md#live-reporting) |
 | Worker unavailable | [Worker unavailability](workflow/delegation.md#worker-unavailability) |
 | Worker settings preference unavailable or unverified | [Worker settings](workflow/delegation.md#worker-settings) |
 | Minor in-scope plan edit | [Changes after approval](workflow/approvals.md#changes-after-approval) |
