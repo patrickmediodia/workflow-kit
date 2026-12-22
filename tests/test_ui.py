@@ -914,6 +914,10 @@ def test_work_cycle_and_run_specific_collapse(
             assert "Parent: delivery" in _detail_text(app)
             assert "Parent title: Prepare [bold] delivery" in _detail_text(app)
             assert "Title: Second" in _detail_text(app)
+            details = app.query_one("#details", widgets.Static)
+            child = details.content
+            assert isinstance(child, text.Text)
+            child_column = child.plain.splitlines()[0].index("task-b")
             assert (
                 app.task_table.get_row("parent:delivery")[1].plain
                 == "1 blocked"
@@ -934,8 +938,59 @@ def test_work_cycle_and_run_specific_collapse(
             assert "Planned: 1" in detail
             assert "Running: 0" in detail
             assert "Blocked: 1" in detail
-            assert "Blocked tasks\n  • task-c" in detail
+            assert "\n\nBlocked tasks\n  • task-c\n\nCollapsed" in detail
             assert "Attempt:" not in detail
+            parent = details.content
+            assert isinstance(parent, text.Text)
+            assert (
+                parent.plain.splitlines()[0].index("delivery") == child_column
+            )
+            assert parent.plain.startswith("        Parent: delivery\n")
+            output = console.Console()
+            assert parent.get_style_at_offset(
+                output, child_column
+            ) == child.get_style_at_offset(output, child_column)
+            assert parent.get_style_at_offset(output, child_column).bold
+            assert parent.get_style_at_offset(output, 8).dim
+            for progress in state.Progress:
+                label = progress.value.capitalize()
+                value_offset = detail.index(f"{label}: ") + len(label) + 2
+                assert parent.get_style_at_offset(
+                    output, value_offset
+                ) == style.Style.parse(ui.PROGRESS_STYLES[progress])
+            assert parent.get_style_at_offset(
+                output, detail.index("Blocked tasks")
+            ) == style.Style.parse(ui.DETAIL_HEADING_STYLE)
+            assert parent.get_style_at_offset(
+                output, detail.index("Enter on the parent")
+            ).dim
+            assert app.focused is app.task_table
+
+            await pilot.resize_terminal(118, 40)
+            await pilot.pause()
+            lines = _rendered_lines(details)
+            title_line = next(
+                i for i, line in enumerate(lines) if "Title:" in line
+            )
+            assert lines[title_line + 1].startswith(" " * child_column)
+            assert (
+                lines[title_line][child_column:]
+                + lines[title_line + 1][child_column:]
+                == parents[1].title
+            )
+            divider = app.query_one("#detail-divider")
+            await pilot.mouse_down(divider, offset=(0, 5))
+            await pilot.mouse_up(offset=(117, 5))
+            await pilot.pause()
+            lines = _rendered_lines(details)
+            assert lines[:2] == ["Parent:", "delivery"]
+            assert "Title:" in lines
+            assert parents[1].title in lines
+            assert all(
+                cells.cell_len(line) <= details.size.width for line in lines
+            )
+            await pilot.press("r", "0", "escape")
+            await pilot.resize_terminal(180, 40)
             assert app.focused is app.task_table
             await pilot.press("g", "ctrl+home")
             assert "Workflow" in str(app.task_table.border_title)

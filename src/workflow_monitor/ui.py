@@ -40,6 +40,7 @@ CELL_PADDING_WIDTH = 2
 HANDOFF_COLUMN_WIDTH = 14
 PROGRESS_COLUMN_WIDTH = 10
 MIN_FIELD_VALUE_WIDTH = 10
+DETAIL_LABEL_WIDTH = 14  # Longest label: Human approval.
 BULK_REMOVAL_THRESHOLD = 32
 # Use the text-presentation gear for terminals that count VS16 as zero width.
 RUNNING_LABEL = "⚙ running"
@@ -77,14 +78,12 @@ def _age(timestamp: str) -> str:
     return f"{int(age // 3600)}h ago"
 
 
-def _field(
-    label: str, value: str, *, label_width: int, width: int, style: str = ""
-) -> text.Text:
-    indent = label_width + 2
+def _field(label: str, value: str, *, width: int, style: str = "") -> text.Text:
+    indent = DETAIL_LABEL_WIDTH + 2
     value_width = width - indent
     if value_width < MIN_FIELD_VALUE_WIDTH:
         return text.Text.assemble((f"{label}:\n", "dim"), (value, style))
-    field = text.Text.assemble((f"{label:>{label_width}}: ", "dim"))
+    field = text.Text.assemble((f"{label:>{DETAIL_LABEL_WIDTH}}: ", "dim"))
     lines = cells.chop_cells(value, width=value_width) or [value]
     field.append(lines[0], style=style)
     for line in lines[1:]:
@@ -164,7 +163,6 @@ def _details(
         ("Review", "unknown", "dim"),
         ("Human approval", "unknown", "dim"),
     )
-    label_width = max(len(label) for label, _, _ in fields)
     return text.Text("\n").join(
         (
             *(
@@ -172,7 +170,6 @@ def _details(
                     label,
                     value,
                     style=style,
-                    label_width=label_width,
                     width=width,
                 )
                 for label, value, style in fields
@@ -294,24 +291,40 @@ class _ParentRow:
 def _parent_details(run_id: str, row: _ParentRow, *, width: int) -> text.Text:
     summary = row.summary
     fields = (
-        ("Parent", summary.parent_id),
-        ("Title", summary.title),
-        ("Run", run_id),
-        ("Done/total", f"{summary.counts.done}/{summary.total}"),
-        ("Planned", str(summary.counts.planned)),
-        ("Running", str(summary.counts.running)),
-        ("Blocked", str(summary.counts.blocked)),
-        ("Done", str(summary.counts.done)),
+        ("Parent", summary.parent_id, "bold"),
+        ("Run", run_id, ""),
+        ("Title", summary.title, ""),
+        ("Done/total", f"{summary.counts.done}/{summary.total}", ""),
+        (
+            "Planned",
+            str(summary.counts.planned),
+            PROGRESS_STYLES[state.Progress.PLANNED],
+        ),
+        (
+            "Running",
+            str(summary.counts.running),
+            PROGRESS_STYLES[state.Progress.RUNNING],
+        ),
+        (
+            "Blocked",
+            str(summary.counts.blocked),
+            PROGRESS_STYLES[state.Progress.BLOCKED],
+        ),
+        (
+            "Done",
+            str(summary.counts.done),
+            PROGRESS_STYLES[state.Progress.DONE],
+        ),
     )
-    label_width = max(len(label) for label, _ in fields)
     return text.Text("\n").join(
         (
-            text.Text("Parent details", style="bold"),
             *(
-                _field(label, value, label_width=label_width, width=width)
-                for label, value in fields
+                _field(label, value, style=style, width=width)
+                for label, value, style in fields
             ),
+            text.Text(),
             _section("Blocked tasks", summary.blocked_task_ids, "yellow"),
+            text.Text(),
             text.Text("Collapsed" if row.collapsed else "Expanded"),
             text.Text("Enter on the parent header to toggle.", style="dim"),
         )
