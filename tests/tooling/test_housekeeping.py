@@ -66,9 +66,12 @@ def test_inventory_is_read_only(
     repo = repository
     linked = repo.parent / "path with space\nand newline"
     stale = repo.parent / "stale"
+    detached = repo.parent / "detached"
+    _git(repo, "worktree", "add", "--detach", str(detached))
     _git(repo, "worktree", "add", "-b", "merged", str(linked))
     _git(repo, "worktree", "add", "-b", "old", str(stale))
     _git(repo, "branch", "free")
+    _git(repo, "branch", "release/main")
     _git(repo, "worktree", "lock", str(linked))
     shutil.rmtree(stale)
     (linked / "untracked").write_text("retain")
@@ -78,6 +81,17 @@ def test_inventory_is_read_only(
     output = capsys.readouterr().out
     assert "path with space\\nand newline" in output
     assert "skipped (locked)" in output
+    assert "refs/heads/merged" in next(
+        line for line in output.splitlines() if "path with space" in line
+    )
+    assert "skipped (attached merged branch unverified)" in next(
+        line for line in output.splitlines() if str(detached) in line
+    )
+    assert "candidate (PR, ownership and dependencies unverified)" in next(
+        line
+        for line in output.splitlines()
+        if "refs/heads/release/main" in line
+    )
     assert "candidate registration" in output
     assert "refs/heads/free" in output
     assert "candidate (registered worktree must be resolved first)" in output
@@ -121,6 +135,165 @@ def test_inventory_error(
     """Report an inaccessible checkout as an incomplete inventory."""
     assert housekeeping.main(["--dry-run", "--repo", str(tmp_path / "x")]) == 1
     assert "Inventory incomplete" in capsys.readouterr().err
+
+
+def test_inventory_uses_requested_root(
+    repository: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Git context from another repository cannot redirect the preview."""
+    repo = repository
+    other = repo.parent / "other"
+    other.mkdir()
+    _git(other, "init", "-b", "other-only")
+    _git(repo, "branch", "requested-only")
+    monkeypatch.setenv("GIT_DIR", str(other / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(other))
+    monkeypatch.setenv("GIT_COMMON_DIR", str(other / ".git"))
+    before = _snapshot(repo.parent)
+
+    assert housekeeping.main(["--dry-run", "--repo", str(repo)]) == 0
+    output = capsys.readouterr().out
+    assert f"Repository root: {str(repo)!a}" in output
+    assert "refs/heads/requested-only" in output
+    assert "other-only" not in output
+    assert _snapshot(repo.parent) == before
+
+
+def test_inventory_rejects_parent_discovery(
+    repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Reject a directory inside a repository when selected as its root."""
+    nested = repository / "nested"
+    nested.mkdir()
+    assert housekeeping.main(["--dry-run", "--repo", str(nested)]) == 1
+    captured = capsys.readouterr()
+    assert "Expected repository root" in captured.err
+    assert "Inventory incomplete" in captured.err
+    assert not captured.out
+
+
+def test_inventory_supports_bare_and_linked_roots(
+    repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Resolve each supported checkout or bare repository to its exact root."""
+    linked = repository.parent / "linked"
+    bare = repository.parent / "bare"
+    _git(repository, "worktree", "add", "-b", "linked", str(linked))
+    _git(repository, "clone", "--bare", str(repository), str(bare))
+    for root in (linked, bare):
+        assert housekeeping.main(["--dry-run", "--repo", str(root)]) == 0
+        assert f"Repository root: {str(root)!a}" in capsys.readouterr().out
+
+
+def test_inventory_disables_git_tracing(
+    repository: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Prevent trace files from inherited environment and global settings."""
+    repo = repository
+    config_file = repo.parent / "global.gitconfig"
+    trace_file = repo / "trace.log"
+    trace2_file = repo / "trace2.log"
+    _git(
+        repo,
+        "config",
+        "--file",
+        str(config_file),
+        "trace2.normalTarget",
+        str(trace2_file),
+    )
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config_file))
+    monkeypatch.setenv("GIT_TRACE", str(trace_file))
+    before = _snapshot(repo.parent)
+
+    assert housekeeping.main(["--dry-run", "--repo", str(repo)]) == 0
+    assert "No changes applied" in capsys.readouterr().out
+    assert _snapshot(repo.parent) == before
+
+
+def test_inventory_discloses_broken_ref(
+    repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Expose Git's warning even when the metadata command exits zero."""
+    repo = repository
+    (repo / ".git/refs/heads/broken").write_text("garbage\n")
+    before = _snapshot(repo.parent)
+    assert housekeeping.main(["--dry-run", "--repo", str(repo)]) == 1
+    captured = capsys.readouterr()
+    assert "Inventory incomplete" in captured.err
+    assert "ignoring broken ref" in captured.err
+    assert "refs/heads/broken" in captured.err
+    assert "No changes applied" not in captured.out
+    assert _snapshot(repo.parent) == before
+
+
+@pytest.mark.parametrize("concealment", ["mtime", "filter"])
+def test_raw_inspection_detects_hidden_changes(
+    repository: pathlib.Path, concealment: str
+) -> None:
+    """The documented raw comparison detects changes normal status misses."""
+    repo = repository
+    tracked = repo / "tracked"
+    if concealment == "mtime":
+        _git(repo, "config", "core.trustctime", "false")
+        os.utime(tracked, (1_000_000_000, 1_000_000_000))
+        _git(repo, "update-index", "--refresh")
+    else:
+        _git(repo, "config", "filter.fixture.clean", "sed s/changed/initial/g")
+        (repo / ".gitattributes").write_text("tracked filter=fixture\n")
+        _git(repo, "add", ".gitattributes")
+        _git(repo, "commit", "-m", "filter")
+    previous = tracked.stat()
+    tracked.write_text("changed")
+    os.utime(tracked, ns=(previous.st_atime_ns, previous.st_mtime_ns))
+    assert (
+        _git(
+            repo,
+            "--no-optional-locks",
+            "status",
+            "--porcelain",
+            "--untracked-files=all",
+            "--ignored",
+            "--ignore-submodules=none",
+        )
+        == ""
+    )
+    oid = _git(repo, "rev-parse", "HEAD:tracked")
+    assert (
+        _git(repo, "--no-replace-objects", "cat-file", "blob", oid) == "initial"
+    )
+    assert tracked.read_bytes() == b"changed"
+    assert _git(repo, "hash-object", "--no-filters", "tracked") != oid
+
+
+def test_missing_registration_retains_staging(repository: pathlib.Path) -> None:
+    """A prunable registration may still store an unpublished index entry."""
+    repo = repository
+    tree = repo.parent / "missing"
+    _git(repo, "worktree", "add", "-b", "missing", str(tree))
+    (tree / "tracked").write_text("unique staged content")
+    _git(tree, "add", "tracked")
+    registration = pathlib.Path(_git(tree, "rev-parse", "--absolute-git-dir"))
+    shutil.rmtree(tree)
+    head_oid = _git(repo, "rev-parse", "HEAD:tracked")
+    staged = _git(repo, f"--git-dir={registration}", "ls-files", "--stage")
+    index_oid = staged.split()[1]
+    assert head_oid != index_oid
+    cutoff = "2099-01-01T00:00:00Z"
+    preview = _git(
+        repo,
+        "worktree",
+        "prune",
+        "--dry-run",
+        "--verbose",
+        f"--expire={cutoff}",
+    )
+    assert "worktrees/missing" in preview
+    assert _git(repo, "cat-file", "blob", index_oid) == "unique staged content"
+    assert (registration / "index").is_file()
 
 
 def test_documented_cleanup_primitives(repository: pathlib.Path) -> None:

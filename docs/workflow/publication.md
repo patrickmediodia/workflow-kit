@@ -65,6 +65,7 @@ PR merged, all intended issues closed, and applicable deployment verification
 and worker use of the resources have finished. Run from outside the target
 worktree. Preserve the [reflection procedure](#reflection). Record verified
 results and any skipped or failed cleanup separately from merge status.
+For projects without Git or GitHub PRs, use the existing completion route.
 
 Use the private work record from [worktree creation](implementation.md#worktrees-and-branches).
 Keep this scoped to the merged ticket. Before any mutation, establish
@@ -82,13 +83,14 @@ Skip affected actions when evidence is missing, ambiguous or changed. Never
 force deletion, reset, stash, broadly clean or remove retained evidence.
 
 1. **Confirm identity and dependencies.** Query the PR in its recorded
-   repository and confirm `MERGED`, the recorded base, head SHA and head
-   repository. Confirm intended issue closure and current default branch.
+   repository and confirm `MERGED`, the recorded base, feature head ref name,
+   head SHA and head repository. Confirm intended issue closure and
+   current default branch.
    Inspect current local and remote tips, branch protections/rules and all
    pages of open PRs, including heads and bases. Skip cleanup of ambiguous,
    protected, fork-owned, default, advanced or still-needed branch resources.
    Verify a single authoritative fetch and push destination and inspect Git
-   configuration and hooks for unintended side effects. Fetch only the
+   environment, configuration and hooks for unintended side effects. Fetch only the
    authoritative base with
    `git -c fetch.writeCommitGraph=false fetch --no-tags --no-prune
    --no-prune-tags --no-auto-maintenance --no-recurse-submodules
@@ -102,28 +104,52 @@ force deletion, reset, stash, broadly clean or remove retained evidence.
    path, common Git directory, registration, branch and approved head against
    `git worktree list --porcelain -z` and the checkout itself, checking the
    recorded filesystem identities. Exclude main and bare checkouts. Verify
-   absence of locks, active operations (merge,
-   rebase, cherry-pick, revert, bisect or sequencer), other users or workers,
-   and submodules (index gitlinks). Require empty output from
+   absence of locks, active operations (merge, rebase, cherry-pick, revert,
+   bisect or sequencer), other users or workers, and submodules (index
+   gitlinks). Inspect the registration for retained or unrecognized metadata,
+   including its index, operation state, private refs and reflogs. Verify
+   all retained commits and staged content are preserved by the approved
+   history and the registration is wholly disposable. Skip uncertain contents.
+   Inspect index flags for assume-unchanged and skip-worktree entries, and
+   compare the actual filesystem without following symlinks to tracked paths,
+   expected directories and linked-worktree metadata. Git status alone misses
+   empty directories and can hide modifications. Compare the full stage-zero
+   index (paths, object IDs and modes) with the preserved HEAD tree using
+   `git --no-replace-objects ls-files --stage -z` and
+   `git --no-replace-objects ls-tree -r -z <head>`. Reject unmerged entries.
+   Independently read each tracked file's raw bytes and compare them with
+   the HEAD blob (`git --no-replace-objects cat-file blob <oid>`), including
+   the file type and executable mode. For a tracked symlink compare the raw
+   link target bytes and type without following it. Do not use Git's stat
+   cache, filtered hashes, clean/smudge transformations or EOL normalization
+   as proof of equality. Skip if raw contents or modes differ or cannot be
+   verified, including a checkout with transformed or unreadable content.
+   Skip unexpected content, sparse checkouts, uncertain flags, mounts or
+   identity changes. After these checks, confirm empty output from
    `git --no-optional-locks status --porcelain --untracked-files=all
-   --ignored --ignore-submodules=none`. Inspect index flags for
-   assume-unchanged and skip-worktree entries, and compare the actual
-   filesystem without following symlinks to tracked paths and expected
-   directories and linked-worktree metadata. Git status alone misses empty
-   directories. Skip unexpected content, sparse checkouts, uncertain flags,
-   mounts or identity changes. Remove the verified linked worktree using
-   `git worktree remove <path>` without force. For recorded disposable
+   --ignored --ignore-submodules=none` only when Git configuration, filters
+   and hooks cannot cause unintended side effects. Otherwise skip cleanup.
+   Remove the verified linked worktree using `git worktree remove <path>`
+   without force. For recorded disposable
    worker files, verify current identity and exclusive ownership and ensure
    removal is authorized. Skip shared, symlinked, changed or unrecognized
    paths and retained artifacts. Never recursively remove a directory based
    on its name.
-3. **Handle missing worktrees.** Use `git worktree prune --dry-run --verbose`
-   to inspect the complete affected set. Confirm truly obsolete paths,
-   including that mounts are not merely unavailable. Require exclusive use
-   of the common Git directory and that every entry is authorized and
-   matches the ticket record, original registration identity, continuous
-   ownership and preserved head. Only then run `git worktree prune` with the
-   same expiry policy. Retain locks and skip if any entry is unrelated or
+3. **Handle missing worktrees.** Choose one absolute expiry cutoff and use
+   `git worktree prune --dry-run --verbose --expire=<cutoff>` to inspect the
+   complete affected set. Confirm truly obsolete paths, including that
+   mounts are not merely unavailable. Require exclusive use of the common
+   Git directory and that every entry is authorized and matches the ticket
+   record, original registration identity, continuous ownership and
+   preserved head. Inspect each registration directly even when its checkout
+   is absent. Compare its index with the preserved HEAD tree as in step 2,
+   using the registration as the Git directory. Inspect operation state,
+   private refs, reflogs and other metadata for unique or retained work.
+   Require verified disposable registration contents, with no unrecognized
+   metadata or active operations. Skip if the index or any required evidence
+   is inaccessible. Recheck the complete affected set immediately before
+   `git worktree prune --expire=<cutoff>` with the same absolute cutoff.
+   Retain locks and skip the entire prune if any entry is unrelated or
    uncertain.
 4. **Remove feature branches.** Confirm the current branch tip equals the
    approved head and the fetched base preserves that commit. Confirm
@@ -138,7 +164,8 @@ force deletion, reset, stash, broadly clean or remove retained evidence.
    established. Never use an unconditional deletion or a force override.
    Verify the resulting ref state and treat a failed lookup as uncertainty.
 5. **Update local main.** If present, confirm a clean, idle `main` checkout
-   using the same repository identity and file/operation checks as above.
+   using the same repository identity and file/operation checks, including
+   raw content, type and mode comparison from step 2, against its local HEAD.
    Confirm remote and default branch and fetch authoritative `main` using
    the scoped fetch above. Require local tip ancestry against the exact
    fetched SHA. In that checkout, use
@@ -166,9 +193,12 @@ This previews local worktree registrations, local branches and cached
 remote-tracking refs. It uses local commit ancestry against cached
 `origin/main` (or local `main` if unavailable), marks locks and prunable
 registrations, and identifies branches still registered in worktrees.
-The command runs no network lookups or file status checks and never applies
-cleanup. Remote state, protections, PRs, clean/idle status, ownership and
-historical authorization remain unverified. A candidate is an item to
+Select the exact repository root (a checkout or bare repository). The
+inventory isolates inherited Git environment and system/global configuration,
+reports the selected root, and reports Git diagnostics as incomplete
+inventory. The command runs no network lookups or file status checks and
+never applies cleanup. Remote state, protections, PRs, clean/idle status,
+ownership and historical authorization remain unverified. A candidate is an item to
 investigate. It provides no authorization to delete it. Historical deletion
 requires its own scope and approval.
 

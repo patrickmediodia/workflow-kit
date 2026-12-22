@@ -10,23 +10,50 @@ import sys
 
 
 def _git(repo: pathlib.Path, *args: str) -> bytes:
+    environment = {
+        name: value
+        for name, value in os.environ.items()
+        if not name.startswith("GIT_")
+    }
+    environment.update(
+        GIT_CONFIG_NOSYSTEM="1",
+        GIT_CONFIG_GLOBAL=os.devnull,
+        GIT_TERMINAL_PROMPT="0",
+        GIT_NO_LAZY_FETCH="1",
+        GIT_ALLOW_PROTOCOL="",
+        GIT_TRACE2="0",
+        GIT_TRACE2_EVENT="0",
+        GIT_TRACE2_PERF="0",
+    )
     result = subprocess.run(
         ["git", "--no-replace-objects", "--no-optional-locks", *args],
         cwd=repo,
-        env={
-            **os.environ,
-            "GIT_NO_LAZY_FETCH": "1",
-            "GIT_ALLOW_PROTOCOL": "",
-        },
+        env=environment,
         capture_output=True,
         check=False,
         timeout=20,
     )
-    if result.returncode:
+    if result.returncode or result.stderr:
         raise ValueError(
-            f"Git {args[0]} failed: {result.stderr.decode(errors='replace')}"
+            f"Git {args[0]} reported incomplete results "
+            f"(exit {result.returncode}): "
+            f"{result.stderr.decode(errors='replace')}"
         )
     return result.stdout
+
+
+def _repository_root(repo: pathlib.Path) -> pathlib.Path:
+    requested = repo.resolve(strict=True)
+    bare = _git(requested, "rev-parse", "--is-bare-repository") == b"true\n"
+    option = "--absolute-git-dir" if bare else "--show-toplevel"
+    actual = pathlib.Path(
+        os.fsdecode(_git(requested, "rev-parse", option).removesuffix(b"\n"))
+    ).resolve(strict=True)
+    if actual != requested:
+        raise ValueError(
+            f"Expected repository root {requested}, found {actual}"
+        )
+    return actual
 
 
 @dataclasses.dataclass(frozen=True)
@@ -103,7 +130,10 @@ def _worktree_reason(
 def _ref_reason(
     ref: _Ref, merged: dict[bytes, bytes], checked_out: set[bytes]
 ) -> str:
-    if ref.symbolic or ref.name.endswith(b"/main"):
+    if ref.symbolic or ref.name in (
+        b"refs/heads/main",
+        b"refs/remotes/origin/main",
+    ):
         return "skipped (symbolic ref or main)"
     if merged.get(ref.name) != ref.oid:
         return "skipped (integration unverified)"
@@ -113,8 +143,10 @@ def _ref_reason(
 
 
 def _inventory(repo: pathlib.Path) -> None:
+    repo = _repository_root(repo)
     refs = _refs(repo)
     trees = _worktrees(repo)
+    print(f"Repository root: {str(repo)!a}.")
     names = {ref.name: ref for ref in refs if not ref.symbolic}
     base = names.get(b"refs/remotes/origin/main") or names.get(
         b"refs/heads/main"
@@ -136,7 +168,8 @@ def _inventory(repo: pathlib.Path) -> None:
         reason = _worktree_reason(tree, merged, primary=index == 0)
         print(
             f"  {os.fsdecode(tree.path)!a} "
-            f"{os.fsdecode(tree.head)!a} — {reason}"
+            f"{os.fsdecode(tree.head)!a} "
+            f"{os.fsdecode(tree.branch)!a} — {reason}"
         )
     print("Branches (local refs and cached remote-tracking refs):")
     checked_out = {tree.branch for tree in trees}
@@ -171,7 +204,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--repo",
         type=pathlib.Path,
         default=pathlib.Path.cwd(),
-        help="Repository to inspect (defaults to current directory).",
+        help="Repository root to inspect (defaults to current directory).",
     )
     args = parser.parse_args(argv)
     try:
