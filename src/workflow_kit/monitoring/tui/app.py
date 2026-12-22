@@ -271,7 +271,8 @@ class _ParentRow:
         """Render title and progress count even when children are hidden.
 
         Returns:
-            The title and completion count, blocked count and two empty cells.
+            The title and completion count, the blocked count (blank when
+            zero) and two empty cells.
         """
         marker = "▸" if self.collapsed else "▾"
         counts = self.summary.counts

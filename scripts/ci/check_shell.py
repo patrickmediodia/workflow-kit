@@ -93,6 +93,8 @@ def workflow_scripts(path: pathlib.Path) -> Iterator[tuple[str, str]]:
     """Yield source labels and Bash snippets from workflow run steps.
 
     Raises:
+        OSError: If the workflow file cannot be read.
+        yaml.YAMLError: If the workflow contains invalid YAML.
         TypeError: If a workflow field has the wrong type for parsing.
         ValueError: If a step has an invalid shell command.
     """

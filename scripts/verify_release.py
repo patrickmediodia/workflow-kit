@@ -46,6 +46,8 @@ def verify_release(repository: str, tag: str, commit: str) -> None:
         ValueError: If the repository, tag or SHA has an invalid format
             or an archive fails provenance or content checks.
         subprocess.CalledProcessError: If candidate packaging fails.
+        OSError: If a download or file operation fails.
+        zipfile.BadZipFile: If an archive is not a valid ZIP file.
     """
     if not re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+", repository):
         raise ValueError("Expected GitHub repository in owner/name format.")

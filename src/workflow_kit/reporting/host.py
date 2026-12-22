@@ -740,6 +740,9 @@ def report_event(
         The reconciled attempt record acknowledging this observation.
 
     Raises:
+        AggregateSizeRejectedError: The report would exceed the run size
+            limit. If the acknowledged predecessor is still current, the
+            host clears the pending event so a corrected report can be retried.
         InvalidRecordError: The record or observation is invalid, conflicts with
             a pending or saved event, or cannot be confirmed.
         OSError: Communication or persistence failed.
