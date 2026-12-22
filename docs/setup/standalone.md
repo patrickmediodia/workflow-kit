@@ -102,11 +102,17 @@ For managed installations, see [switch releases or roll back](../setup.md#switch
 2. Preview with the intended flags. Review every conflict and addition.
    Compare the prior source, current files and new source, then merge
    conflicts manually.
-3. Move shared procedures from older all-in-one entries into the workflow
-   modules. For older modular entries, reconcile detailed engineering,
-   coding and reflection rules in their new sections. Retain entry headings
-   and local context, stricter rules, licenses, host restrictions, approval
-   authorities and checks. See [customize the project entry](../setup.md#customize-the-project-entry).
+3. Choose the migration path for the current AGENTS.md.
+
+   - **Former all-in-one entry.** Move shared procedures into the workflow
+     index and modules. Keep project-specific instructions.
+   - **Earlier modular entry.** Move detailed engineering principles, general
+     coding requirements and reflection rules to their updated sections.
+     Reconcile local additions there.
+
+   Retain entry headings for existing references and preserve local context,
+   stricter rules, licenses, host restrictions, approval authorities and
+   checks. See [customize the project entry](../setup.md#customize-the-project-entry).
 4. Adopt the entry, index, modules and review lenses together. Reconcile
    templates, roles and references. Reassess in-flight review requirements
    against the adopted [risk rules](../workflow/risk.md), retaining agreed
