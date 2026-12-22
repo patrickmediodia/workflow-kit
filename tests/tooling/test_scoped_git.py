@@ -1,15 +1,18 @@
 """Exercise the scoped operations against disposable repositories."""
 
 import dataclasses
+import importlib
 import json
 import pathlib
+import shutil
 import subprocess
+import sys
 from unittest import mock
 
 import pytest
 
-from scripts import scoped_git
-from scripts import scoped_github
+from scripts.permissions import scoped_git
+from scripts.permissions import scoped_github
 
 
 def _git(cwd: pathlib.Path, *args: str) -> str:
@@ -385,6 +388,59 @@ def test_untrusted_executable_refuses_checkout_installation() -> None:
     )
     assert result.returncode != 0
     assert "Scoped Git operation refused" in result.stderr
+
+
+def test_entry_point_uses_relocated_helper(
+    binding: scoped_git.Binding,
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """After host verification, dispatch through the installed package."""
+    source = pathlib.Path(scoped_git.__file__).resolve()
+    assert source.parent == pathlib.Path(__file__).resolve().parents[2] / (
+        "scripts/permissions"
+    )
+    deployment = tmp_path / "deployment"
+    package = deployment / "permissions"
+    package.mkdir(parents=True)
+    for name in ("__init__.py", "scoped_git.py", "scoped_github.py"):
+        shutil.copy2(source.parent / name, package / name)
+    expected_binding = deployment / "binding.json"
+    monkeypatch.setattr(sys, "path", [str(deployment), *sys.path])
+    monkeypatch.chdir(binding.checkout)
+    with mock.patch.dict(sys.modules):
+        installed = importlib.import_module("permissions.scoped_git")
+        # Recreate isolated interpreter lookup before invoking main().
+        sys.path.pop(0)
+        with (
+            mock.patch.object(
+                installed,
+                "_trusted_binding_path",
+                return_value=expected_binding,
+            ),
+            mock.patch.object(
+                installed, "read_binding", return_value=binding
+            ) as read_binding,
+            mock.patch.object(installed, "run") as run,
+            mock.patch.object(
+                sys, "argv", [str(package / source.name), "refs"]
+            ),
+        ):
+            assert installed.main() == 0
+        assert sys.path[0] == str(deployment)
+        installed_github = importlib.import_module("permissions.scoped_github")
+        assert pathlib.Path(installed_github.__file__ or "") == (
+            package / "scoped_github.py"
+        )
+        read_binding.assert_called_once_with(expected_binding)
+        run.assert_called_once_with(
+            binding,
+            binding.checkout,
+            "refs",
+            [],
+            check_github=installed_github.check,
+            run_github=installed_github.run,
+        )
 
 
 def test_host_environment_limits_git_overrides(

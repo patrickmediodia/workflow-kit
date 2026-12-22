@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 import dataclasses
+import importlib
 import json
 import os
 import pathlib
@@ -13,6 +14,7 @@ import re
 import stat
 import subprocess
 import sys
+from typing import TYPE_CHECKING
 
 GIT = "/usr/bin/git"
 BRANCH = re.compile(r"[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -465,7 +467,11 @@ def main() -> int:
             print("Specify an authorized action", file=sys.stderr)
             return 1
         sys.path.insert(0, str(binding_file.parent))
-        from scripts import scoped_github
+        # The protected installation holds permissions/ directly at its root.
+        if TYPE_CHECKING:
+            from scripts.permissions import scoped_github
+        else:
+            scoped_github = importlib.import_module("permissions.scoped_github")
 
         run(
             read_binding(binding_file),

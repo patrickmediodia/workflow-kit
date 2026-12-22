@@ -6,7 +6,7 @@ from unittest import mock
 
 import pytest
 
-import scripts.scoped_github
+import scripts.permissions.scoped_github
 
 _REPO = "owner/repository"
 _BRANCH = "17-test-change"
@@ -51,7 +51,7 @@ def _issue() -> dict[str, object]:
 
 
 def _run(action: str, args: list[str]) -> None:
-    scripts.scoped_github.run(_REPO, _BRANCH, _ISSUE, action, args)
+    scripts.permissions.scoped_github.run(_REPO, _BRANCH, _ISSUE, action, args)
 
 
 @pytest.mark.parametrize(
@@ -100,7 +100,7 @@ def test_fixed_mutations(
 ) -> None:
     """Only the approved issue or verified PR receives literal text."""
     with mock.patch.object(
-        scripts.scoped_github,
+        scripts.permissions.scoped_github,
         "_api",
         side_effect=[_scope([_pr()]), _issue(), {}],
     ) as api:
@@ -112,7 +112,7 @@ def test_fixed_mutations(
 def test_create_draft_pr() -> None:
     """Create a draft against main for the bound issue branch."""
     with mock.patch.object(
-        scripts.scoped_github,
+        scripts.permissions.scoped_github,
         "_api",
         side_effect=[_scope([]), _issue(), {"number": _PR}],
     ) as api:
@@ -140,7 +140,7 @@ def test_ready() -> None:
         }
     }
     with mock.patch.object(
-        scripts.scoped_github,
+        scripts.permissions.scoped_github,
         "_api",
         side_effect=[_scope([_pr()]), _issue(), ready_result],
     ) as api:
@@ -149,7 +149,7 @@ def test_ready() -> None:
         "POST",
         "graphql",
         {
-            "query": scripts.scoped_github._READY_QUERY,
+            "query": scripts.permissions.scoped_github._READY_QUERY,
             "variables": {"id": "PR_example"},
         },
     )
@@ -167,7 +167,7 @@ def test_ready() -> None:
 def test_fixed_reads(action: str, path: str) -> None:
     """Only fixed GET endpoints are queried for a bound repository."""
     with mock.patch.object(
-        scripts.scoped_github,
+        scripts.permissions.scoped_github,
         "_api",
         side_effect=[{"full_name": _REPO}, {}],
     ) as api:
@@ -199,13 +199,13 @@ def test_refuse_mismatched_pr(key: str, value: object) -> None:
     pr = _pr()
     pr[key] = value
     with mock.patch.object(
-        scripts.scoped_github, "_api", return_value=_scope([pr])
+        scripts.permissions.scoped_github, "_api", return_value=_scope([pr])
     ) as api:
         with pytest.raises(ValueError):
             _run("pr-edit", ["Title", "Body"])
         assert api.call_count == 1
         with pytest.raises(ValueError):
-            scripts.scoped_github.check(_REPO, _BRANCH, _ISSUE)
+            scripts.permissions.scoped_github.check(_REPO, _BRANCH, _ISSUE)
     assert api.call_count == 2
 
 
@@ -216,11 +216,11 @@ def test_refuse_missing_auto_merge_evidence(key: str) -> None:
     del pr[key]
     with (
         mock.patch.object(
-            scripts.scoped_github, "_api", return_value=_scope([pr])
+            scripts.permissions.scoped_github, "_api", return_value=_scope([pr])
         ) as api,
         pytest.raises(ValueError),
     ):
-        scripts.scoped_github.check(_REPO, _BRANCH, _ISSUE)
+        scripts.permissions.scoped_github.check(_REPO, _BRANCH, _ISSUE)
     assert api.call_count == 1
 
 
@@ -243,13 +243,13 @@ def test_refuse_mismatched_repository(key: str, value: object) -> None:
     repository[key] = value
     with (
         mock.patch.object(
-            scripts.scoped_github,
+            scripts.permissions.scoped_github,
             "_api",
             return_value={"data": {"repository": repository}},
         ) as api,
         pytest.raises(ValueError),
     ):
-        scripts.scoped_github.check(_REPO, _BRANCH, _ISSUE)
+        scripts.permissions.scoped_github.check(_REPO, _BRANCH, _ISSUE)
     assert api.call_count == 1
 
 
@@ -268,7 +268,9 @@ def test_refuse_mismatched_issue(key: str, value: object) -> None:
     issue[key] = value
     with (
         mock.patch.object(
-            scripts.scoped_github, "_api", side_effect=[_scope([]), issue]
+            scripts.permissions.scoped_github,
+            "_api",
+            side_effect=[_scope([]), issue],
         ) as api,
         pytest.raises(ValueError),
     ):
@@ -294,10 +296,10 @@ def test_refuse_unsafe_input(
 ) -> None:
     """Invalid scope or unsupported arguments fail before any request."""
     with (
-        mock.patch.object(scripts.scoped_github, "_api") as api,
+        mock.patch.object(scripts.permissions.scoped_github, "_api") as api,
         pytest.raises(ValueError),
     ):
-        scripts.scoped_github.run(repo, branch, issue, action, args)
+        scripts.permissions.scoped_github.run(repo, branch, issue, action, args)
     api.assert_not_called()
 
 
@@ -306,17 +308,21 @@ def test_refuse_graphql_errors() -> None:
     response = _scope([])
     response["errors"] = [{"message": "missing permission"}]
     with (
-        mock.patch.object(scripts.scoped_github, "_api", return_value=response),
+        mock.patch.object(
+            scripts.permissions.scoped_github, "_api", return_value=response
+        ),
         pytest.raises(ValueError, match="GraphQL returned errors"),
     ):
-        scripts.scoped_github.check(_REPO, _BRANCH, _ISSUE)
+        scripts.permissions.scoped_github.check(_REPO, _BRANCH, _ISSUE)
 
 
 def test_no_pr_mutation_without_matching_pr() -> None:
     """Editing a PR absent from the verified scope cannot issue a write."""
     with (
         mock.patch.object(
-            scripts.scoped_github, "_api", side_effect=[_scope([]), _issue()]
+            scripts.permissions.scoped_github,
+            "_api",
+            side_effect=[_scope([]), _issue()],
         ) as api,
         pytest.raises(ValueError),
     ):
@@ -328,7 +334,7 @@ def test_no_duplicate_pr_creation() -> None:
     """An existing PR blocks creating another for the bound branch."""
     with (
         mock.patch.object(
-            scripts.scoped_github,
+            scripts.permissions.scoped_github,
             "_api",
             side_effect=[_scope([_pr()]), _issue()],
         ) as api,
@@ -342,7 +348,7 @@ def test_transport() -> None:
     """The trusted binary receives fixed parameters and JSON text via stdin."""
     result = subprocess.CompletedProcess([], 0, '{"ok": true}')
     with mock.patch.object(subprocess, "run", return_value=result) as command:
-        output = scripts.scoped_github._api(
+        output = scripts.permissions.scoped_github._api(
             "POST", f"repos/{_REPO}/issues/17/comments", {"body": "@file"}
         )
     assert output == {"ok": True}
@@ -375,7 +381,7 @@ def test_refuse_read_redirect() -> None:
     """A renamed or mismatched repository blocks the requested endpoint."""
     with (
         mock.patch.object(
-            scripts.scoped_github,
+            scripts.permissions.scoped_github,
             "_api",
             return_value={"full_name": "other/repo"},
         ) as api,
@@ -391,7 +397,9 @@ def test_ready_requires_draft() -> None:
     pr["isDraft"] = False
     with (
         mock.patch.object(
-            scripts.scoped_github, "_api", side_effect=[_scope([pr]), _issue()]
+            scripts.permissions.scoped_github,
+            "_api",
+            side_effect=[_scope([pr]), _issue()],
         ) as api,
         pytest.raises(ValueError, match="already ready"),
     ):
@@ -402,15 +410,20 @@ def test_ready_requires_draft() -> None:
 def test_check_no_open_pr() -> None:
     """The check accepts evidence of no open PR in the bound repository."""
     with mock.patch.object(
-        scripts.scoped_github, "_api", side_effect=[_scope([]), _issue()]
+        scripts.permissions.scoped_github,
+        "_api",
+        side_effect=[_scope([]), _issue()],
     ) as api:
-        assert scripts.scoped_github.check(_REPO, _BRANCH, _ISSUE) is None
+        assert (
+            scripts.permissions.scoped_github.check(_REPO, _BRANCH, _ISSUE)
+            is None
+        )
     assert api.call_count == 2
     assert api.call_args_list[0] == mock.call(
         "POST",
         "graphql",
         {
-            "query": scripts.scoped_github._SCOPE_QUERY,
+            "query": scripts.permissions.scoped_github._SCOPE_QUERY,
             "variables": {
                 "owner": "owner",
                 "name": "repository",
@@ -426,7 +439,7 @@ def test_remote_failure_stops_mutation() -> None:
     failure = subprocess.CalledProcessError(1, ["gh", "api"])
     with (
         mock.patch.object(
-            scripts.scoped_github, "_api", side_effect=failure
+            scripts.permissions.scoped_github, "_api", side_effect=failure
         ) as api,
         pytest.raises(subprocess.CalledProcessError),
     ):
