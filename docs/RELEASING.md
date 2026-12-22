@@ -18,8 +18,13 @@ bash scripts/ci/check-static.sh
 uv run --locked --extra ui python -m pytest
 ```
 
-The [static script](../scripts/ci/check-static.sh) rejects unassigned tracked
-Python tests and runs Ruff formatting and lint. Its targeted preview checks
+The [static script](../scripts/ci/check-static.sh) first checks all tracked
+`.py` and `.pyi` files for [`noqa` directives](../scripts/ci/check_noqa.py).
+Stage new files before checking. To run this check alone, use
+`uv run --locked --extra ui python scripts/ci/check_noqa.py` from the root.
+
+The script rejects unassigned tracked Python tests and runs Ruff formatting
+and lint. Its targeted preview checks
 cover nested blocks (`PLR1702`), missing `Returns:` sections (`DOC201`) and
 undocumented exceptions (`DOC501`). The script also runs strict mypy,
 Pylint's [C9001 import rule](../scripts/ci/pylint_imports.py) and shell lint
@@ -28,7 +33,7 @@ and formatting checks.
 During review, check that docstrings explain what return values mean and
 when callers can expect each exception. Trace error handlers before adding
 a `Raises:` entry. If a function catches an exception and returns a status
-instead, document that status and review any targeted suppression.
+instead, document that status. Fix lint violations without adding ignores.
 Follow the [Python conventions](workflow/implementation.md#python) for
 manual import review. Resolve failures before handoff.
 

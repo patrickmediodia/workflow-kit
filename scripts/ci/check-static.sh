@@ -3,6 +3,9 @@ set -euo pipefail
 
 CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 
+echo 'Check Python files for noqa directives'
+uv run --locked --extra ui python scripts/ci/check_noqa.py
+
 echo 'Check test scopes'
 if ! unassigned=$(git ls-files -- ':(top,glob)tests/**/*.py' \
   ':(top,exclude,glob)tests/release/**' \
