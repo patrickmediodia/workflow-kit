@@ -22,8 +22,16 @@ MARKDOWN_THEME = theme.Theme(
     {f"markdown.h{level}": "bold underline" for level in range(1, 7)}
 )
 _JSON_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[{}\[\],:]|[^\s{}\[\],:"]+')
+_JSON_WORD = r"(?:true|false|null|NaN|[+-]?Infinity)\b"
+_JSON_VALUE_START = rf"(?:[\"'{{\[\]]|[+-]?\d|{_JSON_WORD})"
 _JSON_ARRAY_FRAGMENT = re.compile(
-    r'\[(?:[ \r]*\n|\s*(?:["{\[\]]|-?\d|true|false|null))'
+    rf"\[(?:[ \r]*\n|\s*(?:\w+\s*,\s*)?{_JSON_VALUE_START})"
+)
+_JSON_STRING_START = r'"(?:[^"\\]|\\.)*'
+_JSON_SCALAR_FRAGMENT = re.compile(
+    rf"{_JSON_STRING_START}\\?$"
+    rf'|(?:{_JSON_STRING_START}"|{_JSON_WORD}|[+-]?\d[\d.eE+-]*)'
+    rf"\s*(?:$|[,\]:}}]\s*(?:$|{_JSON_VALUE_START}))"
 )
 _MARKDOWN_HEADING = re.compile(r"#{1,6}(?:\s|$)")
 _YAML_KEY = re.compile(r"(?:- +)?(?:[\w.-]+|'[^']+'|\"[^\"]+\"):(?:\s|$)")
@@ -136,9 +144,11 @@ def _renderable(value: str, *, width: int) -> console.RenderableType:
         return _syntax_block(value, "yaml")
 
     document = markdown.Markdown(value, hyperlinks=False)
-    # Keep malformed JSON-shaped source intact, while allowing ordinary links
-    # such as [1, 2](url) and ["quoted"](url) to render as Markdown.
+    # Keep recognizable malformed JSON fragments intact. Array-like labels
+    # can still start ordinary Markdown links, which take precedence.
     if _JSON_ARRAY_FRAGMENT.match(stripped) and not _starts_with_link(document):
+        return _syntax_block(value, "json")
+    if _JSON_SCALAR_FRAGMENT.match(stripped):
         return _syntax_block(value, "json")
 
     # Rich tables can ellipsize cells and quotations can silently clip nested

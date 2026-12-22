@@ -100,16 +100,26 @@ def test_persisted_narrative_survives_resize(tmp_path: pathlib.Path) -> None:
     "source",
     [
         '"**verbatim**"',
+        '"**verbatim**',
+        r'"\q**verbatim**"',
         '["**verbatim**"',
         '["unterminated **verbatim**',
         '[null,"**verbatim**"',
+        '[NaN, "**verbatim**"]',
+        '[Infinity, "**verbatim**"]',
+        '[+Infinity, "**verbatim**"]',
+        '[-Infinity, "**verbatim**"]',
+        '[unquoted, "**verbatim**"]',
+        "['**verbatim**']",
+        'NaN, "**verbatim**"',
+        '01, "**verbatim**"',
         '{"result":"**verbatim**"',
         '```json\n["**verbatim**"\n```',
     ],
 )
 def test_json_narrative_preserves_literal_characters(source: str) -> None:
     """Complete scalars and malformed JSON-shaped snippets keep asterisks."""
-    rendered = narrative.render(source, width=40)
+    rendered = narrative.render(source, width=34)
     assert "**verbatim**" in rendered.plain
     assert any(
         isinstance(span.style, style.Style) and span.style.bgcolor
@@ -117,7 +127,10 @@ def test_json_narrative_preserves_literal_characters(source: str) -> None:
     )
 
 
-@pytest.mark.parametrize("label", ["1, 2", '"quoted"', "site"])
+@pytest.mark.parametrize(
+    "label",
+    ["1, 2", '"quoted"', "site", "NaN", "-Infinity", 'unquoted, "foo"'],
+)
 def test_json_shaped_markdown_links_are_inert(label: str) -> None:
     """An explicit Markdown link wins over an array-shaped fragment."""
     rendered = narrative.render(f"[{label}](https://example.test)", width=80)
@@ -126,6 +139,23 @@ def test_json_shaped_markdown_links_are_inert(label: str) -> None:
         not isinstance(span.style, style.Style) or span.style.link is None
         for span in rendered.spans
     )
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("true **proof**", "true proof"),
+        ("NaN: **proof**", "NaN: proof"),
+        ("1, **proof**", "1, proof"),
+        ('"A quote": **proof**', '"A quote": proof'),
+        ("[unquoted] **proof**", "[unquoted] proof"),
+        ("[truthful **proof**]", "[truthful proof]"),
+        ('"A quote" with **proof**', '"A quote" with proof'),
+    ],
+)
+def test_ordinary_prose_keeps_markdown(source: str, expected: str) -> None:
+    """Leave ordinary narrative starting with JSON-like tokens as Markdown."""
+    assert narrative.render(source, width=80).plain == expected
 
 
 def test_explicit_yaml_and_markdown_heading_precedence() -> None:
