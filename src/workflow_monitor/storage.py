@@ -28,6 +28,18 @@ type Update = state.Manifest | state.Report
 type CommitResult = Update | Exception
 
 
+class _SizeLimitError(state.InvalidRecordError):
+    """An encoded record exceeded its size limit."""
+
+
+class AggregateSizeRejectedError(state.InvalidRecordError):
+    """A report exceeded aggregate capacity before any publication."""
+
+
+class ManifestRejectedError(state.InvalidRecordError):
+    """A manifest was refused before publication by the writer."""
+
+
 def default_root() -> pathlib.Path:
     """Resolve the configured state directory."""
     configured = os.environ.get(ROOT_ENV)
@@ -111,7 +123,7 @@ def _read_json(directory: int, name: str, limit: int) -> object | None:
 def _encode_json(value: dict[str, object], limit: int) -> bytes:
     raw = json.dumps(value, ensure_ascii=True).encode("ascii")
     if len(raw) > limit:
-        raise state.InvalidRecordError("Record exceeds the size limit")
+        raise _SizeLimitError("Record exceeds the size limit")
     return raw
 
 
@@ -193,7 +205,6 @@ def _parse_report_entry(
     }:
         raise state.InvalidRecordError("Invalid committed report fields")
     report = state.parse_report(entry["report"])
-    _encode_json(state.report_data(report), state.MAX_REPORT_BYTES)
     assigned = assignments.get(key)
     if (
         assigned is None
@@ -301,6 +312,18 @@ class StateStore:
         run = self.read_run(run_id)
         return run.manifest if run is not None else None
 
+    def read_manifest_checked(self, run_id: str) -> state.Manifest | None:
+        """Distinguish an absent run from invalid or unreadable state."""
+        if not state.valid_id(run_id):
+            raise state.InvalidRecordError("Invalid run ID")
+        with self.open_root() as root_fd:
+            try:
+                os.stat(run_id, dir_fd=root_fd, follow_symlinks=False)
+            except FileNotFoundError:
+                return None
+            with _open_run(root_fd, run_id) as fd:
+                return _read_run(fd, run_id).manifest
+
     def read_report(
         self, run_id: str, assignment_id: str
     ) -> state.Report | None:
@@ -322,16 +345,6 @@ class StateStore:
                 None,
             )
         return None
-
-    def write_manifest(self, manifest: state.Manifest) -> None:
-        """Publish via an exclusive writer, pending the host transport."""
-        with self.writer() as writer:
-            writer.write_manifest(manifest)
-
-    def write_report(self, report: state.Report) -> None:
-        """Publish via an exclusive writer, pending the host transport."""
-        with self.writer() as writer:
-            writer.write_report(report)
 
 
 def _run_ids(root_fd: int) -> set[str]:
@@ -365,7 +378,7 @@ def _stage_manifest(
     current = _assignments(value).keys()
     old = _assignments(previous.manifest).keys()
     if current & previous.retired_ids:
-        raise state.InvalidRecordError("Assignment ID already retired")
+        raise ManifestRejectedError("Assignment ID already retired")
     return RunState(
         value,
         tuple(
@@ -392,6 +405,7 @@ def _stage_report(previous: RunState, value: state.Report) -> RunState:
     expected = 1 if saved is None else saved.sequence + 1
     if value.sequence != expected:
         raise state.InvalidRecordError("Report sequence mismatch")
+    state.check_report_progress(saved, value)
     reports[value.assignment_id] = value
     return dataclasses.replace(previous, reports=tuple(reports.values()))
 
@@ -401,9 +415,7 @@ def _normalize(update: Update) -> Update:
         value = state.parse_manifest(state.manifest_data(update))
         _encode_json(state.manifest_data(value), state.MAX_MANIFEST_BYTES)
         return value
-    report = state.parse_report(state.report_data(update))
-    _encode_json(state.report_data(report), state.MAX_REPORT_BYTES)
-    return report
+    return state.parse_report(state.report_data(update))
 
 
 class StateWriter:
@@ -461,7 +473,7 @@ class StateWriter:
             if new_ids & (
                 _assignments(other.manifest).keys() | other.retired_ids
             ):
-                raise state.InvalidRecordError(
+                raise ManifestRejectedError(
                     "Assignment ID already allocated in another run"
                 )
 
@@ -473,11 +485,17 @@ class StateWriter:
                 previous = _read_run(fd, run_id)
                 staged = _stage_manifest(previous, value)
                 self._check_new_ids(staged, previous)
-                self._save(fd, previous, staged, (value,))
+                try:
+                    self._save(fd, previous, staged, (value,))
+                except _SizeLimitError as error:
+                    raise ManifestRejectedError(str(error)) from error
         else:
             staged = _stage_manifest(None, value)
             self._check_new_ids(staged, None)
-            raw = _encode_json(_state_data(staged), MAX_STATE_BYTES)
+            try:
+                raw = _encode_json(_state_data(staged), MAX_STATE_BYTES)
+            except _SizeLimitError as error:
+                raise ManifestRejectedError(str(error)) from error
             self._create_run(value, raw)
         return value
 
@@ -545,6 +563,15 @@ class StateWriter:
                         self._check_pending(report)
                         candidate = _stage_report(staged, report)
                         _encode_json(_state_data(candidate), MAX_STATE_BYTES)
+                    except _SizeLimitError as error:
+                        # An exact retry of an uncertain write must retain its
+                        # intent even if it no longer fits the aggregate.
+                        results[index] = (
+                            error
+                            if report in self._uncertain.get(run_id, ())
+                            else AggregateSizeRejectedError(str(error))
+                        )
+                        continue
                     except (OSError, state.InvalidRecordError) as error:
                         results[index] = error
                         continue
@@ -595,6 +622,12 @@ class StateWriter:
                     continue
                 try:
                     results[index] = self._manifest(value)
+                except ManifestRejectedError as error:
+                    results[index] = (
+                        state.InvalidRecordError(str(error))
+                        if value in self._uncertain.get(value.run_id, ())
+                        else error
+                    )
                 except (OSError, state.InvalidRecordError) as error:
                     results[index] = error
                 else:

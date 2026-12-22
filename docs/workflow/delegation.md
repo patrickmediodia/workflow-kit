@@ -72,12 +72,16 @@ human approval.
 
 ## Live reporting
 
-The monitor's current reporting protocol remains in use pending the coordinated
-monitor cutover. For live reporting, follow the matching `docs/monitor.md` in
-the approved checkout or verified archive. Supply its location and reporting
-context in both direct and template briefs. Verify manifest saves before
-dispatch and current report saves before acceptance. Keep either gate pending
-on failed or uncertain saves.
+For the coordinated monitor cutover, follow the matching `docs/monitor.md` in
+the approved checkout or verified archive. Supply its location in direct and
+template briefs. The orchestrator or its adapter owns reporting through one
+shared writer. Publish and verify the ordered manifest before dispatch; record
+the trusted session binding and capture actual lifecycle events and original
+handoffs with interpreted facts. Keep exact pending intent in the host work
+record, including across restart. Reconcile pending manifest and attempt
+requests before dispatch, further reporting or reassignment. Verify the current
+saved handoff and independently inspect its evidence before acceptance. Keep
+both gates pending on failed or uncertain saves or evidence.
 
 ## Worker unavailability
 

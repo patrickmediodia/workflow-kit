@@ -259,7 +259,7 @@ def _timestamp(value: object) -> str:
 
 
 def parse_report(value: object) -> Report:
-    """Validate JSON data as an immutable report."""
+    """Validate and bound normalized JSON data as an immutable report."""
     record = _object(value)
     _keys(
         record,
@@ -316,7 +316,7 @@ def parse_report(value: object) -> Report:
             item.strip() for item in blockers
         ):
             raise InvalidRecordError("Blocked handoff requires blockers")
-    return Report(
+    report = Report(
         run_id=_identifier(record["run_id"]),
         parent_id=_identifier(record["parent_id"]),
         task_id=_identifier(record["task_id"]),
@@ -332,6 +332,31 @@ def parse_report(value: object) -> Report:
         blockers=blockers,
         handoff=handoff,
     )
+    if report.sequence == 1:
+        check_report_progress(None, report)
+    raw = json.dumps(report_data(report), ensure_ascii=True).encode("ascii")
+    if len(raw) > MAX_REPORT_BYTES:
+        raise InvalidRecordError("Record exceeds the size limit")
+    return report
+
+
+def check_report_progress(previous: Report | None, report: Report) -> None:
+    """Require ordinary progress to preserve status and unresolved blockers."""
+    if report.event is not Event.PROGRESS:
+        return
+    current_progress = previous.progress if previous else Progress.PLANNED
+    if report.progress != current_progress:
+        raise InvalidRecordError(
+            "Progress event must preserve current progress"
+        )
+    if (
+        previous is not None
+        and previous.progress is Progress.BLOCKED
+        and not set(previous.blockers).issubset(report.blockers)
+    ):
+        raise InvalidRecordError(
+            "Progress event must preserve current blockers"
+        )
 
 
 def manifest_data(manifest: Manifest) -> dict[str, object]:

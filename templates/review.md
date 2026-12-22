@@ -51,11 +51,9 @@ deferred within the agreed requirements. Record their disposition. -->
 
 ## Live reporting (when adopted)
 
-- Save outcome and last confirmed sequence (if publishing directly):
-
-<!-- Publish the handoff report before replying or communicate the update to
-the host proxy in natural language. The host proxy confirms saves and sequences
-when it publishes. Report failed or pending saves and early exits explicitly. -->
+<!-- Communicate the handoff and any reporting failure to the host. The host
+or its adapter interprets the review facts, publishes the current report and
+confirms its save. -->
 
 ## Gaps and follow-up
 

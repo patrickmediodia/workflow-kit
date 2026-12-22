@@ -48,21 +48,13 @@ requires final human approval covering the current reviewed revision. -->
 
 - Reporting guide (`docs/monitor.md` in the approved Workflow Kit checkout or
   verified extracted archive):
-- State root:
-- Host-provided run, task and assignment IDs and assignment revision:
-- Last saved sequence (0 for a new attempt):
-- Reporter (worker or host proxy):
 
-<!-- Publish and verify the manifest before dispatch with every planned task
-and current assignment. Require the assigned reporter to publish start,
-progress, block, resume, handoff and early-exit snapshots as applicable, even
-while the viewer is closed. Include full evidence, next steps, blockers and
-latest handoff in each snapshot. Confirm each save. Workers can communicate
-updates in natural language; the host proxy prepares snapshots from their
-messages and observed events. If a save fails or a report is missing, report
-the blocker and keep acceptance pending until the matching report and its
-evidence are verified. Supply the guide location and apply the same
-instructions to direct dispatch. -->
+<!-- The orchestrator publishes and verifies the manifest before dispatch.
+The worker communicates progress, blockers, resumption, unexpected exit and
+handoff to the host. The host or adapter captures observed events and publishes
+through the shared writer even while the viewer is closed. Keep failed or
+uncertain saves pending. Independently inspect the current matching handoff
+and evidence before acceptance. Use the same instructions for direct dispatch. -->
 
 ## Completion criteria
 

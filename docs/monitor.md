@@ -1,7 +1,7 @@
 # Local workflow monitor
 
-This guide describes the monitor's existing reporting protocol pending the
-coordinated monitor cutover. Follow the
+This guide describes the host reporting protocol for the coordinated
+monitor cutover. Follow the
 [dispatch and handoff guidance](workflow/delegation.md#dispatch-and-handoff)
 for worker exchanges. The JSON below is the monitor's persisted state and
 reporting input.
@@ -9,7 +9,7 @@ reporting input.
 The monitor is an optional Linux terminal view and framework-independent
 reporting service. Reporting, coordination and the viewer have independent
 lifecycles. The orchestrator owns the planned tasks, assignments and workflow
-gates. A worker or its host proxy publishes progress only for its assignment.
+gates. The host or its adapter publishes progress for each bound assignment.
 
 ## Setup and use
 
@@ -24,6 +24,17 @@ uv sync --locked --extra ui
 export WORKFLOW_MONITOR_ROOT="$HOME/.local/state/workflow-monitor"
 uv run --locked --extra ui workflow-monitor
 ```
+
+Start the writer in a separate terminal at the same root:
+
+```sh
+uv run --locked workflow-monitor-report serve
+```
+
+Wait for `{"ready": true}` before attempting publication. One writer can run
+per root. Stop it with Ctrl+C or SIGTERM after coordinating report delivery.
+The writer drains accepted requests before releasing ownership. The viewer
+can start and stop independently.
 
 The state root defaults to the path above. Both CLI tools accept
 `--root /absolute/private/path` before subcommands and honor
@@ -95,51 +106,56 @@ reader reuses file paths only for current assignments and checks fresh metadata
 during reconciliation. On Linux, sending SIGUSR1 to the viewer or headless
 process requests an immediate full reconciliation.
 
-## Version 1 JSON contract
+## JSON contract
 
-The orchestrator publishes a manifest at
-`<root>/<run_id>/manifest.json`; reporters publish one current snapshot at
-`<root>/<run_id>/<assignment_id>.json` per attempt. Use UTF-8 JSON objects with
-unique keys and the fields below. Unknown fields or schema versions are
-rejected.
+One private run image at `<root>/<run_id>/state.json` contains the ordered
+manifest, retired assignment UUIDs, and current reports with sequence and
+SHA-256 digest receipts. The image is bounded to 128 MiB. The exclusive writer
+publishes complete images using a private sibling temporary file, file fsync,
+atomic replacement and directory fsync. First publication stages the complete
+run directory before renaming and syncing the root. Readers validate the whole
+image independently. Keep historical roots intact and use a fresh private root
+for this contract.
+
+These are the host's input records, in UTF-8 JSON with unique fields. They
+are independent of the worker's conversational handoff. Unknown fields,
+including `schema_version`, are rejected.
 
 **Manifest example**
 
 ```json
 {
-  "schema_version": 1,
   "run_id": "issue-12",
   "revision": 1,
-  "tasks": [
-    {"task_id": "verify",
-     "assignment_id": "cc7ecccb-4d9f-4d23-afd6-66c715884de9",
-     "revision": 1, "owner": "verifier"},
-    {"task_id": "review",
-     "assignment_id": "737edae6-09e7-4e31-81e8-a9fc2e4fef1e",
-     "revision": 1, "owner": "reviewer"}
+  "parents": [
+    {"parent_id": "validation", "title": "Validate CLI format", "tasks": [
+      {"task_id": "verify", "title": "Verify format",
+       "assignment_id": "cc7ecccb-4d9f-4d23-afd6-66c715884de9",
+       "revision": 1, "owner": "verifier"},
+      {"task_id": "review", "title": "Review comparison",
+       "assignment_id": "737edae6-09e7-4e31-81e8-a9fc2e4fef1e",
+       "revision": 1, "owner": "reviewer"}
+    ]}
   ]
 }
 ```
 
-All fields are required. The manifest lists all planned tasks before dispatch,
-including later steps. Task and assignment IDs must each be unique within a run.
-Use globally unique UUID4 values for actual assignment IDs, following
-[delegation](workflow/delegation.md#coordinate-assignments); the demo uses fixed
-example values. Increment the manifest revision with every update. Keep every existing task in
-the new manifest. Add new tasks if the agreed plan changes. Changing an
-assignment (including its owner) requires increasing that task's assignment
-revision and issuing a fresh assignment UUID4. Never recycle an assignment ID
-or remove tasks to hide outstanding work. The store durably reserves superseded
-IDs in private `.retired-<assignment_id>` marker files beside the manifest,
-including attempts without a report. Keep these markers and previous attempt
-files for recovery. Only the current assignment counts.
+All manifest fields are required. Publish every planned parent, child and
+current assignment before dispatch. Parents must have at least one child.
+Parent and task IDs are unique within the run. Assignment IDs must be globally
+unique canonical UUID4s, including retired IDs. New work may be added in order
+without removing, retitling, reordering or reparenting existing work. Increase
+the manifest revision when changing it. Reassignment requires a fresh UUID4
+and an increased assignment revision. It retires the prior attempt and removes
+its report credit while retaining other work. The new attempt starts planned.
+Manifest inputs are bounded to 4 MiB.
 
 **Report example**
 
 ```json
 {
-  "schema_version": 1,
   "run_id": "issue-12",
+  "parent_id": "validation",
   "task_id": "verify",
   "assignment_id": "cc7ecccb-4d9f-4d23-afd6-66c715884de9",
   "revision": 1,
@@ -147,250 +163,149 @@ files for recovery. Only the current assignment counts.
   "progress": "running",
   "event": "start",
   "updated_at": "2026-12-20T12:00:00+00:00",
+  "summary": "Started CLI comparison",
   "evidence": [],
-  "next_steps": ["Compare CLI formats with parser"],
   "blockers": [],
+  "details": "Compare CLI output with parser",
   "handoff": null
 }
 ```
 
-- IDs are 1–64 ASCII letters, digits, underscores or hyphens, starting with a
-  letter or digit. The ID `manifest` is reserved.
-- Revisions and sequences are integers from 1 through 2^63−1. The report's
-  revision is the current assignment revision from the manifest. Start each
-  attempt at sequence 1. Every published update increases the sequence. Delayed,
-  conflicting, duplicate or superseded writes are rejected by the publisher.
-  The reader also rejects stale or conflicting snapshots it observes during
-  its lifetime. Direct edits to persisted files bypass publishing checks.
-  Retained freshness metadata provides independent sequence history for the
-  reader after restart. Legacy snapshots have only their own sequence.
-- `updated_at` is an ISO 8601 timestamp with a UTC offset. Set it to the
-  actual time of the update.
-- `evidence`, `next_steps` and `blockers` are optional arrays of strings,
-  defaulting to empty. Carry forward all applicable current details because a
-  report replaces the prior snapshot. `handoff` is optional, defaults to null,
-  and otherwise is `Completed`, `Blocked` or `Needs decision`. All other
-  report fields are required. A handoff event requires a handoff outcome.
-- Manifest files are limited to 4 MiB, report files to 64 KiB. Display strings
-  are sanitized of terminal and other control characters.
+Run, parent and task IDs are 1–64 ASCII letters, digits, underscores or hyphens,
+starting with a letter or digit. `manifest` is reserved. Revisions and sequences
+are positive integers through 2^63−1. A report matches the exact current run,
+parent, task, assignment and assignment revision. The first sequence is 1, and
+subsequent updates increment by one. An exact replay can reconfirm durability
+without advancing the sequence. Stale, conflicting and superseded reports are
+rejected. The observation time is an ISO 8601 timestamp with a UTC offset.
+`summary`, `details`, `evidence`, `blockers` and `handoff` are optional, defaulting
+to empty text, empty arrays or null. Every report replaces the entire prior
+snapshot. A handoff needs an outcome and a meaningful summary, with evidence for
+Completed and blockers for Blocked. Each normalized report is bounded to 64 KiB,
+including JSON escaping. Terminal control characters are sanitized for display.
 
 | Event | Progress to publish |
 | --- | --- |
 | `start` | `running` |
-| `progress` | Current progress, normally `running` |
+| `progress` | Previously reported progress, including unresolved blockers |
 | `block` | `blocked` |
 | `resume` | `running` |
-| `handoff` | Current progress, e.g. `done` when completed, `blocked` when unresolved |
+| `handoff` | Current progress, e.g. `done` or `blocked` |
 | `early-exit` | `blocked` |
 
-Planned progress comes from the manifest. For a handoff, maintain the existing
-three outcomes independently of progress. Report review verdicts and human
-decisions in the established work record. Acceptance, review and approval
-remain orchestrator-owned and the UI shows them as unknown.
+Planned progress comes from the manifest. An initial report requires an actual
+lifecycle event, such as start, block or handoff. Ordinary progress preserves
+the previously reported state and unresolved blockers. Completed, Blocked and
+Needs decision are handoff outcomes. Review verdicts, acceptance and human
+decisions remain
+separate in the host's work record.
 
-Publish with `workflow-monitor-report manifest FILE` (orchestrator) or
-`workflow-monitor-report publish FILE` (worker/proxy). These validate records,
-match current assignment identity and revision, and replace complete snapshots
-using private sibling temporary files, locks and atomic rename. The first report
-publication also durably creates an empty private `.required-<assignment_id>`
-marker under the same run lock. Each publication atomically reserves its
-sequence in a private `.watermark-<assignment_id>` file before replacing
-the snapshot. The bounded watermark contains the highest reserved sequence
-and a digest of the validated report. It preserves freshness checks if a
-snapshot disappears, and the separate marker requires the watermark to
-exist even if it is lost. Readers check the snapshot against the watermark
-when present and treat a missing required watermark as unavailable. Prepare
-input JSON separately from the persisted files and publish via the CLI.
-Retain requirement markers, watermarks, snapshots and retirement markers.
-The CLI reports errors with a nonzero exit status. Inspect and resolve
-failures before claiming a saved report.
+## Host dispatch and reporting
 
-## Dispatch and reporting example
+Use the same natural-language [handoff guidance](workflow/delegation.md) for
+direct and template dispatch, including workers with read-only access and when
+the viewer is closed. The host binds trusted sessions to the current attempt,
+records verified settings and role, and captures actual start, meaningful
+progress, block, resume, handoff and early-exit events. Silence alone establishes
+no lifecycle event.
 
-Both direct and [template-based dispatch](../templates/dispatch.md) carry the
-same reporting obligations. The orchestrator sends the reporting guide location,
-the root and exact run/task/attempt identities and revision, initial or last
-saved sequence, and the reporting method. Require start before beginning,
-progress after meaningful updates, block as soon as a blocker arises, resume on
-its resolution, handoff before returning and early-exit for interrupted work.
-These obligations hold with the viewer closed.
+The host or adapter uses `workflow_monitor.host` with its existing durable work
+record. The host provides callbacks that atomically persist records and return
+only after durability. It serializes publication and manifest changes per run,
+and acceptance with reassignment. Store the following before dispatch:
 
-A worker with permission to publish may use the reporting CLI directly.
-Alternatively, including for read-only workers, the host proxy publishes.
-Workers can communicate updates and handoffs in natural language. The proxy
-interprets their messages and observed lifecycle events, verifies the trusted
-assignment, and prepares the complete current snapshot for the same publishing
-CLI. Publish only events supported by actual messages or observations. The
-host acknowledges the saved sequence or returns the failure. Coordinate one
-publisher per attempt. If a worker exits unexpectedly, the host can report
-observed termination as early-exit with the known evidence and outstanding
-work. Silence without observed termination is insufficient to infer an early
-exit.
+- A `ManifestRecord` for the run. Use `publish_manifest()` to publish the exact
+  manifest and verify its durable confirmation before dispatch. When changing
+  an existing manifest, supply every prior assignment UUID mapped to its durable
+  `AttemptRecord`, explicitly using `None` only for an undispatched assignment
+  with no report. The function reconciles all pending attempts before recording
+  and submitting the manifest intent. Persist the updated manifest record with
+  `manifest_record_data()` and reload with `parse_manifest_record()`.
+- An `AttemptRecord` for each bound session (trusted run, parent, task, attempt,
+  revision, owner, role, settings and review criteria). The session and owner
+  must be nonblank. The owner must exactly match the current manifest assignment
+  for reporting, reconciliation and independent verification. Record review role
+  and assigned criteria from trusted dispatch context before receiving the reply.
+  A review requires an explicit review verdict and evidence for every assigned
+  criterion, including reviews with no named criteria. Mark the binding
+  `review=True` for review work. Capture a stable event ID, predecessor ID and
+  observation time from the bound session or adapter.
+  Submit a lifecycle `Observation` using `report_event()`. This records the
+  exact pending request before sending it to the writer. The host stores and
+  restores records with `record_data()` and `parse_record()`.
+- For a `HandoffObservation`, retain the original worker prose or Markdown and
+  supply the host-interpreted `HandoffFacts`: outcome, summary, exact evidence
+  references, blockers and optional details. For a review, retain the verdict
+  and results and evidence for each assigned criterion. Interpret the handoff
+  against the trusted session, role and work record. The program validates the
+  typed facts and their saved projection; the host evaluates the prose and
+  verifies its claims. Any exact evidence reference that cannot be represented
+  safely in the report must be resolved to an independently inspectable safe
+  reference before publishing. Preserve the original in the work record.
 
-Try the following in a separate shell from a UI-enabled checkout. The temporary
-demo directory is outside the checkout. Prepare the manifest first, leaving
-review planned:
+`report_event()` sends normalized requests to the shared writer and verifies
+both the full confirmation and current saved state. The bounded FIFO queue
+batches compatible updates per run and commits runs independently. An invalid
+request does not invalidate unrelated updates. There is no direct-write
+fallback. An uncertain save leaves the persisted intent pending. On restart,
+reload the host records and reconcile a pending manifest using `publish_manifest()`
+with the same pending manifest, then reconcile every pending attempt in a run
+using `reconcile()` before processing new run intent. Keep dispatch, updates,
+supersession and acceptance pending when reconciliation fails. Never discard a
+pending intent based only on visible state: replay confirms directory durability.
 
-```sh
-demo=$(mktemp -d)
-export WORKFLOW_MONITOR_ROOT="$demo/state"
-cat > "$demo/manifest.json" <<'JSON'
-{
-  "schema_version": 1,
-  "run_id": "issue-12",
-  "revision": 1,
-  "tasks": [
-    {"task_id": "verify",
-     "assignment_id": "cc7ecccb-4d9f-4d23-afd6-66c715884de9",
-     "revision": 1, "owner": "verifier"},
-    {"task_id": "review",
-     "assignment_id": "737edae6-09e7-4e31-81e8-a9fc2e4fef1e",
-     "revision": 1, "owner": "reviewer"}
-  ]
-}
-JSON
-uv run --locked --extra ui workflow-monitor-report manifest "$demo/manifest.json"
-uv run --locked --extra ui workflow-monitor --once
-```
+The lower-level `workflow-monitor-report manifest FILE` and `publish FILE`
+commands send host-owned JSON input records through the same writer. They emit
+complete validated confirmations on stdout after successful durable publication,
+and return nonzero with an error on stderr on failure. A CLI-based host must
+provide the same durable pending-intent and current-confirmation checks as the
+Python adapter. A worker's message does not supply reporter metadata or authorize
+publication. Prepare input files separately from the persisted images.
 
-To replay an example worker's lifecycle, use this function to create the
-snapshot and send it to the publishing CLI. A proxy can run the same commands
-with snapshot values it determines from messages and observed events. The
-evidence strings below are illustrative; actual workflows require inspectable
-current references.
+For inspection, the read-only CLI can retrieve a saved report by full current
+identity and sequence (substitute the actual confirmed sequence):
 
 ```sh
-report() {
-    uv run --locked --extra ui python - "$demo/report.json" "$@" <<'PY' || return
-import json
-import sys
-from datetime import UTC, datetime
-from pathlib import Path
-
-path, seq, progress, event, evidence, steps, blockers, handoff = sys.argv[1:]
-data = {
-    "schema_version": 1,
-    "run_id": "issue-12",
-    "task_id": "verify",
-    "assignment_id": "cc7ecccb-4d9f-4d23-afd6-66c715884de9",
-    "revision": 1,
-    "sequence": int(seq),
-    "progress": progress,
-    "event": event,
-    "updated_at": datetime.now(UTC).isoformat(),
-    "evidence": json.loads(evidence),
-    "next_steps": json.loads(steps),
-    "blockers": json.loads(blockers),
-    "handoff": json.loads(handoff),
-}
-Path(path).write_text(json.dumps(data), encoding="utf-8")
-PY
-    uv run --locked --extra ui workflow-monitor-report publish "$demo/report.json"
-}
-report 1 running start '[]' '["Check parser"]' '[]' null
-report 2 running progress '["CLI help output"]' '["Check parser"]' '[]' null
-report 3 blocked block '["CLI help output"]' '["Obtain parser"]' '["Parser missing"]' null
-report 4 running resume '["CLI help output", "Parser source"]' '["Compare"]' '[]' null
-report 5 done handoff '["CLI help output", "Parser source", "Comparison"]' '[]' '[]' '"Completed"'
-uv run --locked --extra ui workflow-monitor --once
-```
-
-The verify task moves from planned to running, blocked, running and done.
-Review remains planned. Alternatively, if verification exits before handoff
-after sequence 4, publish this report in place of sequence 5:
-
-```sh
-report 5 blocked early-exit '["Parser source"]' '["Repeat comparison"]' '["Worker exited"]' null
-```
-
-The orchestrator can create a retry by publishing a manifest with revision 2
-and assigning a fresh UUID4 to verify (e.g. `66d74eae-6fb5-453c-b4cc-dc00c034958c`)
-at assignment revision 2. Keep review in the manifest with its existing
-assignment. The new verify task starts planned; its next publisher begins at
-sequence 1 for the new assignment.
-
-For a handoff reply, confirm the saved report identity, revision and sequence
-using the trusted reporting context and reporter's save confirmation. The
-worker can deliver the handoff in natural language. For the successful example,
-check:
-
-```sh
-uv run --locked --extra ui workflow-monitor-report verify \
-    --run-id issue-12 --task-id verify \
+uv run --locked workflow-monitor-report verify \
+    --run-id issue-12 --parent-id validation --task-id verify \
     --assignment-id cc7ecccb-4d9f-4d23-afd6-66c715884de9 \
     --revision 1 --sequence 5
 ```
 
-Verification checks the matching current handoff snapshot and presence of
-evidence references. It does not check the referenced evidence. In the example,
-the references are placeholders and actual acceptance is pending. The
-orchestrator independently checks the work, revision, evidence and existing
-criteria, review and approval requirements. Compare the report's outcome and
-evidence with the interpreted handoff. A missing, invalid, stale or mismatched
-report, inconsistent handoff, failed save or missing evidence keeps acceptance
-pending.
+Use `verify_saved_handoff()` with the corresponding acknowledged `AttemptRecord`
+and an independent evidence inspection callback. It compares the full saved
+report and rechecks current identity and sequence after evidence inspection.
+The host must also check the retained original reply, interpreted review facts,
+work revision, dependencies and criteria. CLI verification alone checks
+current identity, sequence and required evidence presence. It prints the saved
+report and a pending-acceptance notice. Keep acceptance pending for missing,
+invalid, stale, superseded or mismatched reports, unconfirmed saves, inconsistent
+interpreted facts or unavailable evidence. No monitor or writer operation
+confers acceptance or approval.
 
 ## Recovery and rollback
 
-- Restart the viewer at the same root. Reporting can continue without the
-  viewer. A startup scan reconstructs the view of valid current reports.
-- If the authoritative manifest is lost, keep acceptance pending while the
-  orchestrator recovers it. Restore the latest known run revision with all
-  planned tasks and current assignments, preserving retirement markers and
-  report freshness metadata. Increment the revision for subsequent updates.
-  Without the manifest, the publisher cannot check its previous revision. A
-  regressed replacement may be rejected by an existing viewer but accepted
-  at startup. If the latest manifest history cannot be verified, start a new
-  run ID and carry forward the outstanding tasks and evidence for verification.
-- If an update is absent, wait for periodic reconciliation, request a rescan
-  (SIGUSR1), or inspect with `--once`. Inspect the source manifest and report
-  identity, revision and sequence, access permissions and CLI save result.
-  Malformed, oversized, inaccessible or mismatched reports may leave task
-  details unavailable. A missing snapshot retains planned progress and unknown
-  details even when its watermark is available. Never infer success from
-  missing information. An obsolete sequence or a snapshot differing from its
-  watermark remains unavailable to both the viewer and handoff verification.
-  An active writer lock defers a consistent report read while other runs
-  remain usable. The viewer retries deferred reads; handoff verification
-  during that time remains pending.
-- If saving fails, inspect whether the intended report is already persisted.
-  Correct the cause and retry only with a fresh sequence if necessary. A failure
-  after the watermark is advanced but before the snapshot is replaced reserves
-  the attempted sequence and leaves details unavailable. A fresh publication
-  must exceed the reserved sequence as well as any remaining snapshot sequence.
-  If the current assignment was superseded, relay the failure to the orchestrator
-  and use the current assignment only when authorized. Preserve valid data and
-  repair invalid records with an orchestrator-coordinated recovery or a fresh
-  assignment. Restore backups with matching watermarks and requirement
-  markers, preserving the newest independently known sequence floor. Even an
-  internally matching older backup may be stale. A missing required watermark
-  leaves reads and writes unavailable because the reserved sequence cannot be
-  reconstructed. This may also occur if the initial publication is interrupted
-  after the requirement marker is installed but before the first watermark is
-  installed. When freshness cannot be established, coordinate a fresh
-  assignment. Keep work pending until matching evidence can be verified.
-- Version 1 is the supported public schema. Legacy snapshots without a
-  requirement marker or watermark remain readable and acquire both on their
-  next publication with the updated CLI. A retained watermark is checked even
-  if its requirement marker is missing. If all independent freshness
-  metadata disappears, the store cannot distinguish the remaining or restored
-  snapshot from a legacy record, or reconstruct a lost sequence when no
-  snapshot remains. Keep the private state directory intact and upgrade all
-  reporters and readers together. Older versions ignore requirements and may
-  ignore or fail to update watermarks, so an in-place package downgrade on an
-  active root is unsafe. Other schema versions remain unavailable to this
-  reader. Back up reports before any schema migration, validate a converted
-  copy in a separate private root, and switch reporters and viewers together.
-  Never overwrite an incompatible record to force a reader to accept it.
-
-For rollback, close the viewer at any time. To discontinue reporting itself,
-coordinate an orderly stop of publishers with the orchestrator, verify all
-outstanding work from handoffs and the work record, retain the private state
-directory for future inspection, and restore the prior direct/template dispatch
-guidance. Uninstall the monitor package or remove its separate checkout if no
-longer needed. Continue the established acceptance, review, approval and
-handoff workflow. Ensure every pending task remains represented in the work
-record.
+- Restart the viewer independently. If publishing fails, retain the host's
+  exact pending request and restart or recover the writer as needed. Reconcile
+  it through the same request, never by increasing the sequence to bypass
+  uncertainty. A definitive aggregate capacity rejection before publication
+  lets the host correct an attempt's intent once its confirmed predecessor is
+  still current. A definitive pre-publication manifest refusal due to aggregate
+  capacity, retired UUID or a UUID allocated in another run lets the host correct
+  manifest intent only after confirming the prior acknowledged manifest is still
+  current (or the new run is absent). Invalid or unreadable state cannot establish
+  absence. Failed or uncertain verification retains the original pending intent.
+- If any run image is missing, malformed, unsafe or incompatible, withhold
+  dispatch and acceptance while the orchestrator investigates. Preserve the
+  affected root and recover work from independently established host history.
+  Missing run directories can conceal allocation history; use a fresh root and
+  fresh UUIDs if the complete current history cannot be verified. Do not edit
+  persisted images to force acceptance.
+- If reporting is discontinued, stop the writer after coordinating submissions
+  and reconciling pending work. Preserve the reporting root for recovery.
+  Restore the prior guidance and tools together in a separate fresh root,
+  redispatching reconciled work with fresh identities. Keep the established
+  acceptance, review and human approval workflow.
 
 ## Verification and performance
 
@@ -404,7 +319,9 @@ uv sync --locked --python 3.14
 uv run --locked python -m pytest tests/test_state.py tests/test_monitor.py
 ```
 
-Run the benchmark from the repository on Linux with local SSD storage and a
+The existing benchmark guidance below precedes the reporting cutover; renew
+its fixtures and verify correctness in the integrated phase. Run the benchmark
+from the repository on Linux with local SSD storage and a
 private, existing parent directory outside the checkout. For example:
 
 ```sh

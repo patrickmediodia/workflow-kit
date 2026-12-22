@@ -30,13 +30,10 @@ applicable approval record. Flag missing or stale evidence as unverified. -->
 
 ## Live reporting (when adopted)
 
-- Save outcome and last confirmed sequence (if publishing directly):
-
-<!-- Publish the handoff report before replying or communicate the update to
-the host proxy in natural language. The host proxy confirms saves and sequences
-when it publishes. Report failed or pending saves and early exits explicitly.
-The orchestrator verifies the matching report and its evidence independently.
-Existing handoff status, acceptance, reviews and approvals remain distinct. -->
+<!-- Communicate the handoff and any reporting failure to the host. The host
+or its adapter interprets the handoff, publishes the attempt report and
+confirms the saved sequence. The orchestrator verifies the saved report and
+its evidence independently. -->
 
 ## Outstanding
 
