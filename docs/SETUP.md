@@ -163,7 +163,7 @@ desired.
   project's default branch (`--github`). Use your own project's workflows
   and checks.
 - Optionally adopt the reviewed
-  [Codex GitHub read permissions](../adapters/codex/github-reads.md)
+  [Codex GitHub read permissions](../scripts/permissions/github-reads.md#codex-adoption)
   at their original path (`--codex-github-reads`).
 
 ## Customize the project entry
@@ -337,8 +337,8 @@ the established project process.
 
 Choose either or both options on a compatible host after maintainer approval.
 
-- [GitHub CLI read permissions for Codex](../adapters/codex/github-reads.md)
-  enable routine reads with `--codex-github-reads`.
+- [GitHub CLI read permissions](../scripts/permissions/github-reads.md)
+  enable routine reads using the host's permission configuration.
 - [Scoped Git and GitHub operations](../scripts/permissions/README.md) use a
   separately protected helper for one approved issue and worktree.
 

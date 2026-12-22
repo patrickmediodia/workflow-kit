@@ -9,8 +9,8 @@ controls and human approval requirements in force.
 
 Trusted Workflow Kit checkouts on supported Codex hosts may load the project
 read rules automatically. Review the scope, host requirements and adoption
-steps in the [GitHub read permissions guide](github-reads.md). Administrators
-of compatible hosts can also adopt the separate
+steps in the [GitHub read permissions guide](../../scripts/permissions/github-reads.md).
+Administrators of compatible hosts can also adopt the separate
 [scoped Git and GitHub helper](../../scripts/permissions/README.md).
 
 ## Adopt the roles you need

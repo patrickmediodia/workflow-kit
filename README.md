@@ -13,7 +13,7 @@ Both methods work offline after the kit is verified. When updating a prior adopt
 follow the [upgrade and rollback guide](docs/SETUP.md#upgrade-or-roll-back).
 
 Compatible hosts can opt into
-[GitHub reads for Codex](adapters/codex/github-reads.md) or
+[GitHub read permissions](scripts/permissions/github-reads.md) or
 [scoped Git and GitHub operations](scripts/permissions/README.md) for approved
 issue worktrees.
 

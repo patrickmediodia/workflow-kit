@@ -29,9 +29,8 @@ Confirm all of these protections before activation.
 
 Use the ordinary approval route if any protection is absent or unverified.
 A trusted project or command-prefix rule alone is insufficient to establish
-repository, branch, or worktree identity. Codex hosts can separately opt into
-[read permissions](../../adapters/codex/github-reads.md) when their requirements
-are met.
+repository, branch, or worktree identity. Compatible hosts can separately
+opt into [read permissions](github-reads.md) when their requirements are met.
 
 ## Prepare an installation
 
