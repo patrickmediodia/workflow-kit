@@ -19,10 +19,10 @@ that project. Record the location of its `docs/monitor.md` and provide it to
 reporters. From that checkout or archive:
 
 ```sh
-uv python install 3.14
-uv sync --locked --extra ui
-export WORKFLOW_MONITOR_ROOT="$HOME/.local/state/workflow-monitor"
-uv run --locked --extra ui workflow-monitor
+uv python install 3.14 \
+  && uv sync --locked --extra ui \
+  && export WORKFLOW_MONITOR_ROOT="$HOME/.local/state/workflow-monitor" \
+  && uv run --locked --extra ui workflow-monitor
 ```
 
 Start the writer in a separate terminal at the same root:
@@ -109,8 +109,10 @@ uv run --locked workflow-monitor --once
 uv run --locked workflow-monitor --headless
 ```
 
-The first command emits one JSON snapshot. The second emits an initial snapshot
-and new snapshots on state changes, one per line. Applications can also consume
+The first command emits one JSON snapshot. Each run includes its run ID,
+manifest revision, counts, ordered tasks and ordered parents. The second emits
+an initial snapshot and new snapshots on state changes, one per line.
+Applications can also consume
 immutable snapshots and changed run, task and parent identities from the Python
 `workflow_monitor.monitor.Monitor` service without importing the UI. The service
 scans at startup, processes coalesced directory events and reconciles regularly
@@ -280,9 +282,9 @@ identity and sequence (substitute the actual confirmed sequence):
 
 ```sh
 uv run --locked workflow-monitor-report verify \
-    --run-id issue-12 --parent-id validation --task-id verify \
-    --assignment-id cc7ecccb-4d9f-4d23-afd6-66c715884de9 \
-    --revision 1 --sequence 5
+  --run-id issue-12 --parent-id validation --task-id verify \
+  --assignment-id cc7ecccb-4d9f-4d23-afd6-66c715884de9 \
+  --revision 1 --sequence 5
 ```
 
 Use `verify_saved_handoff()` with the corresponding acknowledged `AttemptRecord`
@@ -295,6 +297,19 @@ report and a pending-acceptance notice. Keep acceptance pending for missing,
 invalid, stale, superseded or mismatched reports, unconfirmed saves, inconsistent
 interpreted facts or unavailable evidence. No monitor or writer operation
 confers acceptance or approval.
+
+## Try the reporting workflow
+
+Follow the [minimal exchange and pilot walkthrough](../examples/monitor/monitor-pilot.md)
+using a fresh private directory and the matching checkout or archive. The
+reference host demonstrates the durable callback and derives a report from
+each retained conversational handoff and the host-interpreted facts. Its
+`inspect` command checks the exact saved handoff against the real example evidence.
+Its `check` command compares the planned projection and all confirmed reports
+with the validated run image and an optional saved headless snapshot. Use
+`--settled` to recheck both completed handoffs and their evidence. The
+orchestrator of any host can drive the pilot. Use fresh worker sessions and
+record real observations. The viewer can remain closed throughout.
 
 ## Recovery and rollback
 
@@ -327,39 +342,43 @@ Run the locked [CI checks](../.github/workflows/checks.yml):
 ```sh
 uv lock --check
 bash scripts/ci/check-static.sh
+uv build --wheel --python 3.14
 uv run --locked --extra ui python -m pytest
 uv sync --locked --python 3.14
-uv run --locked python -m pytest tests/test_state.py tests/test_monitor.py
+uv run --locked python -m pytest tests/test_monitor.py tests/test_observer.py \
+  tests/test_queue_pressure.py tests/test_recovery.py tests/test_state.py \
+  tests/test_storage_properties.py tests/test_writer.py
 ```
 
-The existing benchmark guidance below precedes the reporting cutover; renew
-its fixtures and verify correctness in the integrated phase. Run the benchmark
-from the repository on Linux with local SSD storage and a
+Run the benchmark from the repository on Linux with local SSD storage and a
 private, existing parent directory outside the checkout. For example:
 
 ```sh
-bench=$(mktemp -d)
-uv run --locked --extra ui python benchmarks/run.py --parent "$bench" \
-    > "$bench/results.jsonl"
+bench=$(mktemp -d) \
+  && uv run --locked --extra ui python benchmarks/run.py --parent "$bench" \
+    >"$bench/results.jsonl"
 ```
 
-The default workload runs three trials at each of 100 and 1,000 tasks, in
-headless and terminal modes. It uses a warm filesystem cache, seeded 2 KiB
-reports, a 120×40 PTY, 100 isolated updates, 60 seconds idle sampling and 500
-writes over two seconds. Seed reports use the production publisher. Paced
-fixture updates use validated canonical report encoding, the run writer lock
-and atomic watermark and snapshot replacement in publication order. Fixtures
-omit per-save manifest validation and filesystem syncs to measure monitor
-latency at the specified pace. The final state comparison validates manifest
-identity, assignments and committed snapshot/watermark pairs. The burst uses
-progress-preserving updates followed by completions of distinct tasks, so
-the final aggregate requires every progress transition. The benchmark launcher
-holds native notifications while saving the recovery workload, then releases
-an empty notification batch on SIGUSR1 to exercise the full reconciliation
+The default workload runs three trials at each of 100 and 1,000 tasks, divided
+into four ordered parents, in headless and terminal modes. It uses a warm
+filesystem cache, seeded 2 KiB reports, a 120×40 PTY, 100 isolated updates,
+60 seconds idle sampling and 500 writes over two seconds. Seed reports use
+bounded batches from the exclusive state writer. Paced
+fixture updates use the same validated, durable atomic run image commit, with
+exclusive ownership for the entire trial in this isolated synthetic workload.
+The final comparison validates manifest identity, assignments and every
+committed report in the run image. The headless reader compares ordered reports, task identities and parent summaries. The
+terminal reader confirms Workflow mode before traversing task rows with
+Ctrl+End, Ctrl+Home and Down, checking current assignment details and run counts.
+The burst uses progress-preserving updates followed by completions of distinct
+tasks, so the final aggregate requires every progress transition. The benchmark
+launcher holds native notifications while saving the recovery workload, then
+releases an empty notification batch on SIGUSR1 to exercise the full reconciliation
 path. It simulates an overflow signal without filling the kernel queue. The
 output records environment, measurements, final state comparison and
-per-budget results. Store results
-for the tested revision with the work record.
+per-budget results. Store results for the tested revision with the work record.
+Performance budgets for this revised reporting and observation implementation
+remain unverified until timed trials have completed successfully.
 
 | Proposed budget | 100 tasks | 1,000 tasks |
 | --- | ---: | ---: |

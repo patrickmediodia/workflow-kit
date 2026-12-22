@@ -1,0 +1,16 @@
+{
+  "run_id": "issue-12",
+  "parent_id": "validation",
+  "task_id": "verify",
+  "assignment_id": "e36ab156-8b51-477e-9b9a-4da42ad08f10",
+  "revision": 1,
+  "sequence": 1,
+  "progress": "running",
+  "event": "start",
+  "updated_at": "2026-12-20T12:00:00+00:00",
+  "summary": "Started comparing supported CLI formats",
+  "evidence": [],
+  "blockers": [],
+  "details": "",
+  "handoff": null
+}

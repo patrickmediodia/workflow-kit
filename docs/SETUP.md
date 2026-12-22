@@ -74,6 +74,7 @@ and the following directories and contributor files.
 - `templates/` and `.github/` contain templates and contributor CI.
 - `adapters/` and `skills/` contain optional integrations.
 - `src/` contains the optional monitor package.
+- `examples/monitor/` contains the monitor pilot walkthrough, script and fixtures.
 - `tests/`, `benchmarks/`, `pyproject.toml` and `uv.lock` support
   contributor checks.
 
@@ -243,6 +244,9 @@ verified source archive extracted outside your project. The monitor requires
 uv and Python 3.14. Follow the [monitor guide](monitor.md) for installation,
 state-root configuration, the reporting contract and worker dispatch. Keep
 the monitor package and its state outside the project adopting the guidance.
+Use the same approved revision for the guidance, templates and reporting tools.
+When switching from an incompatible revision, follow the monitor guide’s
+[cutover and rollback instructions](monitor.md#recovery-and-rollback).
 
 ## Optional acceptance-verification skill
 

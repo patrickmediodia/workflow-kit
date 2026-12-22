@@ -29,7 +29,7 @@ if [[ -n "$unassigned" ]]; then
 fi
 
 echo 'Check shell scripts and workflow Bash'
-uv run --locked python -m scripts.ci.check_shell
+uv run --locked --extra ui python -m scripts.ci.check_shell
 
 echo 'Check formatting'
 uv run --locked --extra ui ruff format --check .
@@ -44,4 +44,4 @@ echo 'Check types'
 uv run --locked --extra ui mypy
 
 echo 'Check imports'
-uv run --locked --extra ui python -m pylint scripts src tests benchmarks
+uv run --locked --extra ui python -m pylint scripts src tests benchmarks examples

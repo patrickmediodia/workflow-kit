@@ -1,0 +1,15 @@
+{
+  "status": "Completed",
+  "summary": "Inspected the greeting bytes independently.",
+  "evidence": [],
+  "blockers": [],
+  "details": "",
+  "verdict": "approved",
+  "criterion_evidence": [
+    {
+      "id": "AC-1",
+      "result": "pass",
+      "evidence": "project/greeting.txt"
+    }
+  ]
+}
