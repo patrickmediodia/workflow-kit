@@ -87,6 +87,10 @@ available handoffs, review findings and ticket records. Use only supported
 evidence. Check existing guidance and skip one-off details or lessons already
 covered. Do not save transcripts for reflection.
 
+Keep project-specific lessons in the current project. For lessons that apply
+across projects, propose a separate Workflow Kit follow-up and explain why.
+When unsure, keep the lesson local.
+
 Batch qualifying lessons into one review. Choose the narrowest applicable
 existing instruction, skill, agent definition or workflow document for each.
 Include the reason, destination path and exact proposed diff, and request
