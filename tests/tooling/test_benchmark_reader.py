@@ -1,12 +1,16 @@
 """Exercise benchmark reader acceptance without running timed trials."""
 
 import dataclasses
+import json
+import os
 import pathlib
+import threading
 from typing import TYPE_CHECKING
 
 import pyte
 import pytest
 
+from workflow_monitor import monitor
 from workflow_monitor import state
 from workflow_monitor import storage
 
@@ -70,6 +74,8 @@ def _screen(
         ("Progress:", progress),
         ("Run:", report.run_id),
         ("Parent:", report.parent_id),
+        ("Parent title:", run.PARENT_TITLES[report.parent_id]),
+        ("Title:", report.task_id),
         ("Attempt:", report.assignment_id),
         ("Revision:", str(report.revision)),
         ("Sequence:", str(report.sequence)),
@@ -143,6 +149,8 @@ def test_terminal_reader_rejects_bad_counts(
             "00000000-0000-4000-8000-000000000002",
         ),
         ("prepare", "capture"),
+        ("Title:          task-0000", "Title:          Wrong title"),
+        ("Prepare input", "Wrong parent title"),
         ("Revision:       1", "Revision:       2"),
         ("Sequence:       1", "Sequence:       2"),
         ("worker", "observer"),
@@ -214,3 +222,140 @@ def test_headless_reader_agrees_with_hierarchical_seed(
         assert not observation.verify_final_rows(reports[:-1])
     finally:
         observation.close()
+
+
+@pytest.mark.parametrize(
+    ("level", "field", "value", "matches"),
+    [
+        ("snapshot", "runs", None, False),
+        ("snapshot", "runs", {"run_id": "benchmark"}, False),
+        ("snapshot", "runs", [None], False),
+        ("run", "revision", 2, False),
+        ("run", "revision", True, False),
+        ("run", "revision", 1.0, False),
+        ("run", "counts", {"running": 8}, False),
+        ("run", "counts", [], False),
+        ("run", "tasks", None, False),
+        ("run", "tasks", [None] * 8, False),
+        ("run", "parents", {}, True),
+        ("task", "title", "Wrong title", False),
+        ("task", "owner", "observer", False),
+        ("task", "revision", True, False),
+        ("task", "report", None, False),
+        ("task", "report", [], False),
+        ("task", "report", {}, False),
+        ("report", "sequence", True, False),
+        ("report", "revision", True, True),
+        ("report", "evidence", None, True),
+        ("parent", "title", "Wrong title", True),
+        ("parent", "total", 2.0, True),
+    ],
+)
+def test_headless_reader_rejects_wrong_or_malformed_fields(
+    tmp_path: pathlib.Path,
+    level: str,
+    field: str,
+    value: object,
+    matches: bool,
+) -> None:
+    """Reject changed assignments and malformed JSON without crashing."""
+    import run
+
+    root = tmp_path / "state"
+    with storage.StateStore(root).writer() as owner:
+        reports = run._seed(root, 8, owner=owner)
+    snapshot = monitor.Monitor(root).scan().snapshot
+    observation = run.Observation.__new__(run.Observation)
+    observation.headless = True
+    observation.snapshot = state._object(
+        json.loads(json.dumps(dataclasses.asdict(snapshot)))
+    )
+    assert observation.matches(reports)
+    assert observation.verify_final_rows(reports)
+    run_record = observation._runs()[0]
+    task_record = run._objects(run_record["tasks"])[0]
+    parent_record = run._objects(run_record["parents"])[0]
+    record = {
+        "snapshot": observation.snapshot,
+        "run": run_record,
+        "task": task_record,
+        "report": state._object(task_record["report"]),
+        "parent": parent_record,
+    }[level]
+    record[field] = value
+    assert observation.matches(reports) is matches
+    assert not observation.verify_final_rows(reports)
+
+
+def test_disk_reader_rejects_manifest_revision_change(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Reject a valid new manifest revision with unchanged reports."""
+    import run
+
+    root = tmp_path / "state"
+    store = storage.StateStore(root)
+    with store.writer() as owner:
+        reports = run._seed(root, 8, owner=owner)
+        assert run._disk_matches(root, reports)
+        manifest = store.read_manifest(run.RUN_ID)
+        assert manifest is not None
+        owner.write_manifest(dataclasses.replace(manifest, revision=2))
+        assert not run._disk_matches(root, reports)
+
+
+@pytest.mark.parametrize("field", ["title", "owner", "order", "parent_title"])
+def test_disk_reader_rejects_different_ordered_assignments(
+    tmp_path: pathlib.Path, field: str
+) -> None:
+    """Reject matching committed reports with different manifest metadata."""
+    import run
+
+    root = tmp_path / "seed"
+    store = storage.StateStore(root)
+    with store.writer() as owner:
+        reports = run._seed(root, 8, owner=owner)
+    manifest = store.read_manifest(run.RUN_ID)
+    assert manifest is not None
+    first, *rest = manifest.parents
+    task, *other_tasks = first.tasks
+    if field == "parent_title":
+        first = dataclasses.replace(first, title="Wrong parent title")
+    elif field == "order":
+        first = dataclasses.replace(first, tasks=first.tasks[::-1])
+    else:
+        task = (
+            dataclasses.replace(task, title="Wrong title")
+            if field == "title"
+            else dataclasses.replace(task, owner="Wrong owner")
+        )
+        first = dataclasses.replace(first, tasks=(task, *other_tasks))
+    changed = dataclasses.replace(manifest, parents=(first, *rest))
+    candidate = tmp_path / "candidate"
+    with storage.StateStore(candidate).writer() as owner:
+        owner.write_manifest(changed)
+        owner.commit_batch(tuple(reports))
+    assert not run._disk_matches(candidate, reports)
+
+
+@pytest.mark.parametrize("payload", [b"null\n", b"[]\n", b"123\n", b"\n"])
+def test_headless_reader_records_invalid_json_root(payload: bytes) -> None:
+    """Treat non-object snapshots as reader failures."""
+    import run
+
+    observation = run.Observation.__new__(run.Observation)
+    observation.headless = True
+    observation.pending = b""
+    observation.stopped = threading.Event()
+    observation.condition = threading.Condition()
+    observation.error = None
+    observation.fd, producer = os.pipe()
+    try:
+        os.write(producer, payload)
+    finally:
+        os.close(producer)
+    try:
+        observation._read()
+        assert isinstance(observation.error, ValueError)
+    finally:
+        os.close(observation.fd)

@@ -36,6 +36,8 @@ from workflow_monitor import state
 from workflow_monitor import storage
 
 RUN_ID = "benchmark"
+MANIFEST_REVISION = 1
+ASSIGNMENT_OWNER = "worker"
 WIDTH = 120
 HEIGHT = 40
 SNAPSHOT_BYTES = 2048
@@ -89,7 +91,7 @@ def _seed(
             f"task-{index:04}",
             str(uuid.uuid4()),
             1,
-            "worker",
+            ASSIGNMENT_OWNER,
         )
         for index in range(count)
     )
@@ -101,7 +103,7 @@ def _seed(
         start = index * count // len(groups)
         end = (index + 1) * count // len(groups)
         parents.append(state.Parent(parent_id, title, tasks[start:end]))
-    manifest = state.Manifest(RUN_ID, 1, tuple(parents))
+    manifest = state.Manifest(RUN_ID, MANIFEST_REVISION, tuple(parents))
     reports = []
     for parent, task in manifest.iter_tasks():
         report = state.Report(
@@ -197,30 +199,87 @@ def _finish(
     )
 
 
+def _expected_manifest(reports: list[state.Report]) -> state.Manifest:
+    parents = tuple(
+        state.Parent(
+            parent_id,
+            PARENT_TITLES[parent_id],
+            tuple(
+                state.Assignment(
+                    report.task_id,
+                    report.task_id,
+                    report.assignment_id,
+                    report.revision,
+                    ASSIGNMENT_OWNER,
+                )
+                for report in group
+            ),
+        )
+        for parent_id, group in itertools.groupby(
+            reports, key=lambda report: report.parent_id
+        )
+    )
+    return state.Manifest(RUN_ID, MANIFEST_REVISION, parents)
+
+
 def _disk_matches(root: pathlib.Path, reports: list[state.Report]) -> bool:
-    store = storage.StateStore(root)
-    run = store.read_run(RUN_ID)
-    if run is None:
-        return False
-    manifest = run.manifest
-    if sum(1 for _ in manifest.iter_tasks()) != len(reports):
+    run = storage.StateStore(root).read_run(RUN_ID)
+    if run is None or run.manifest != _expected_manifest(reports):
         return False
     actual = {report.assignment_id: report for report in run.reports}
     expected = {report.assignment_id: report for report in reports}
-    # The manifest is fixed, and the only writer is idle at final comparison.
-    # Check the assignments and committed reports in one validated image.
-    return all(
-        state.match_report(
-            manifest, parent, task, expected.get(task.assignment_id)
-        )
-        and actual.get(task.assignment_id) == expected[task.assignment_id]
-        for parent, task in manifest.iter_tasks()
+    return actual == expected
+
+
+def _json_equals(actual: object, expected: object) -> bool:
+    # JSON comparison distinguishes numbers from booleans and normalizes
+    # tuples in the expected dataclasses to arrays.
+    return json.dumps(actual, sort_keys=True) == json.dumps(
+        expected, sort_keys=True
     )
 
 
-def _expected_reports(reports: list[state.Report]) -> list[object]:
+def _objects(value: object) -> list[dict[str, object]]:
+    if not isinstance(value, list) or any(
+        not isinstance(item, dict) for item in value
+    ):
+        return []
+    return cast(list[dict[str, object]], value)
+
+
+def _fields_match(
+    record: dict[str, object], expected: dict[str, object]
+) -> bool:
+    return all(
+        type(record.get(key)) is type(value) and record[key] == value
+        for key, value in expected.items()
+    )
+
+
+def _task_matches(task: dict[str, object], report: state.Report) -> bool:
+    actual_report = task.get("report")
+    return (
+        isinstance(actual_report, dict)
+        and _fields_match(actual_report, {"sequence": report.sequence})
+        and _fields_match(
+            task,
+            {
+                "parent_id": report.parent_id,
+                "task_id": report.task_id,
+                "title": report.task_id,
+                "assignment_id": report.assignment_id,
+                "revision": report.revision,
+                "owner": ASSIGNMENT_OWNER,
+                "progress": report.progress.value,
+            },
+        )
+    )
+
+
+def _expected_reports(reports: list[state.Report]) -> list[dict[str, object]]:
     return [
-        json.loads(json.dumps(dataclasses.asdict(report))) for report in reports
+        state._object(json.loads(json.dumps(state.report_data(report))))
+        for report in reports
     ]
 
 
@@ -248,7 +307,11 @@ def _expected_parents(reports: list[state.Report]) -> list[dict[str, object]]:
 
 
 def _detail_matches(lines: list[str], label: str, value: str) -> bool:
-    """Match a complete detail value, including indented wrapped fragments."""
+    """Match a complete detail value, including indented wrapped fragments.
+
+    Returns:
+        Whether the labeled field has the exact expected value.
+    """
     for index, line in enumerate(lines):
         match = re.search(rf"│\s*{re.escape(label)}:\s+(.+?)\s*│\s*$", line)
         if match is None:
@@ -338,25 +401,32 @@ class Observation:
                     last_newline = self.pending.rfind(b"\n")
                     if last_newline == -1:
                         continue
-                    lines = self.pending[:last_newline].splitlines()
+                    line = self.pending[:last_newline].rsplit(b"\n", 1)[-1]
                     self.pending = self.pending[last_newline + 1 :]
-                    self.snapshot = cast(
-                        dict[str, object], json.loads(lines[-1])
-                    )
+                    self.snapshot = state._object(json.loads(line))
                 else:
                     self.stream.feed(chunk)
                 self.observed_at = time.monotonic()
                 self.condition.notify_all()
 
     def await_state(self, predicate: Callable[[], bool]) -> float:
-        """Wait for a predicate on the consumed output."""
+        """Wait for a predicate on the consumed output.
+
+        Returns:
+            Monotonic time at which the matching output was observed.
+
+        Raises:
+            RuntimeError: The reader failed, exited or exceeded its deadline.
+        """
         deadline = time.monotonic() + WAIT_TIMEOUT
         with self.condition:
-            while not predicate():
+            while True:
                 if self.error is not None:
                     raise RuntimeError(
                         "Observation failed:\n" + "\n".join(self.screen.display)
                     ) from self.error
+                if predicate():
+                    return self.observed_at
                 remaining = deadline - time.monotonic()
                 if remaining <= 0 or self.process.poll() is not None:
                     raise RuntimeError(
@@ -364,48 +434,40 @@ class Observation:
                         + "\n".join(self.screen.display)
                     )
                 self.condition.wait(min(remaining, 0.5))
-            return self.observed_at
 
     def _runs(self) -> list[dict[str, object]]:
-        return cast(list[dict[str, object]], self.snapshot.get("runs", []))
+        return _objects(self.snapshot.get("runs"))
+
+    def _matching_run(
+        self, reports: list[state.Report]
+    ) -> dict[str, object] | None:
+        runs = self._runs()
+        if len(runs) != 1:
+            return None
+        run = runs[0]
+        if not _fields_match(
+            run, {"run_id": RUN_ID, "revision": MANIFEST_REVISION}
+        ):
+            return None
+        expected_counts = dict(zip(PROGRESSES, _counts(reports), strict=True))
+        if not _json_equals(run.get("counts"), expected_counts):
+            return None
+        tasks = _objects(run.get("tasks"))
+        if len(tasks) != len(reports) or not all(
+            _task_matches(task, report)
+            for task, report in zip(tasks, reports, strict=True)
+        ):
+            return None
+        return run
 
     def matches(self, reports: list[state.Report]) -> bool:
-        """Compare all headless report data or the visible PTY run counts."""
+        """Compare headless assignment data or visible PTY run counts.
+
+        Returns:
+            Whether the observed state matches the expected current workload.
+        """
         if self.headless:
-            runs = self._runs()
-            if len(runs) != 1 or runs[0]["run_id"] != RUN_ID:
-                return False
-            expected_counts = dict(
-                zip(PROGRESSES, _counts(reports), strict=True)
-            )
-            if runs[0]["counts"] != expected_counts:
-                return False
-            tasks = cast(list[dict[str, object]], runs[0]["tasks"])
-            if any(task["report"] is None for task in tasks):
-                return False
-            actual = [
-                (
-                    task["parent_id"],
-                    task["task_id"],
-                    task["assignment_id"],
-                    task["revision"],
-                    cast(dict[str, object], task["report"])["sequence"],
-                    task["progress"],
-                )
-                for task in tasks
-            ]
-            expected = [
-                (
-                    report.parent_id,
-                    report.task_id,
-                    report.assignment_id,
-                    report.revision,
-                    report.sequence,
-                    report.progress,
-                )
-                for report in reports
-            ]
-            return actual == expected
+            return self._matching_run(reports) is not None
         counts = r"\s+".join(
             str(value) for value in (*_counts(reports), len(reports))
         )
@@ -417,14 +479,20 @@ class Observation:
         )
 
     def verify_final_rows(self, reports: list[state.Report]) -> bool:
-        """Page through the real terminal task table and compare every row."""
+        """Compare every report or page through the real terminal task table.
+
+        Returns:
+            Whether the final headless or terminal state matches the workload.
+        """
         if self.headless:
-            if not self.matches(reports):
+            run = self._matching_run(reports)
+            if run is None:
                 return False
-            tasks = cast(list[dict[str, object]], self._runs()[0]["tasks"])
-            return [task["report"] for task in tasks] == _expected_reports(
-                reports
-            ) and self._runs()[0]["parents"] == _expected_parents(reports)
+            tasks = _objects(run.get("tasks"))
+            return _json_equals(
+                [task["report"] for task in tasks],
+                _expected_reports(reports),
+            ) and _json_equals(run.get("parents"), _expected_parents(reports))
         # Work can hide completed groups. Confirm Workflow before navigation,
         # then confirm the task table actually receives focus after Enter.
         self.await_state(functools.partial(self._mode_visible, "Work"))
@@ -489,10 +557,12 @@ class Observation:
             ("Progress", progress),
             ("Run", report.run_id),
             ("Parent", report.parent_id),
+            ("Parent title", PARENT_TITLES[report.parent_id]),
+            ("Title", report.task_id),
             ("Attempt", report.assignment_id),
             ("Revision", str(report.revision)),
             ("Sequence", str(report.sequence)),
-            ("Owner", "worker"),
+            ("Owner", ASSIGNMENT_OWNER),
             ("Latest event", report.event),
             ("Handoff", report.handoff or "Unknown"),
         )
@@ -502,7 +572,11 @@ class Observation:
         )
 
     def suppress_notifications(self) -> None:
-        """Wait until the observer stops delivering native notifications."""
+        """Wait until the observer stops delivering native notifications.
+
+        Raises:
+            RuntimeError: The observer exits or fails to acknowledge suspension.
+        """
         (self.control / observe.RECOVERY_REQUEST).touch()
         deadline = time.monotonic() + WAIT_TIMEOUT
         while not (self.control / observe.RECOVERY_READY).exists():
@@ -647,9 +721,11 @@ def _environment(parent: pathlib.Path) -> dict[str, object]:
             ),
             "Unavailable",
         ),
-        "storage": json.loads(
-            subprocess.check_output(
-                ["findmnt", "-J", "-T", str(parent)], text=True
+        "storage": state._object(
+            json.loads(
+                subprocess.check_output(
+                    ["findmnt", "-J", "-T", str(parent)], text=True
+                )
             )
         ),
         "watchfiles": importlib.metadata.version("watchfiles"),
