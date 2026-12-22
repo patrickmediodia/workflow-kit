@@ -12,6 +12,11 @@ files in a new or existing project, using Python 3.14.x or manual adoption.
 Both methods work offline after the kit is verified. When updating a prior adoption,
 follow the [upgrade and rollback guide](docs/SETUP.md#upgrade-or-roll-back).
 
+Trusted Codex sessions in Workflow Kit include project rules for routine
+GitHub CLI reads. Consumer projects can review and opt into these
+[GitHub read permissions](docs/SETUP.md#optional-codex-github-read-permissions)
+with `--codex-github-reads`.
+
 ## Workflow
 
 The orchestrator dispatches fresh workers and checks the evidence at each

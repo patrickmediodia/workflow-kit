@@ -5,6 +5,16 @@ on Codex hosts that support custom subagents. You can use the core workflow
 without any of them. Keep the consumer project's rules, model choices, host
 controls and human approval requirements in force.
 
+## Optional GitHub read permissions
+
+Workflow Kit includes project-scoped rules for nine routine GitHub CLI read
+commands. They are independent of the role adapter and are active in trusted
+Workflow Kit checkouts on supported Codex hosts. Consumer projects can adopt
+them with `--codex-github-reads` or by copying the reviewed policy file.
+Review the permitted commands, cross-repository scope, installation,
+verification and rollback in the
+[setup guide](../../docs/SETUP.md#optional-codex-github-read-permissions).
+
 ## Adopt the roles you need
 
 Copy one or more selected roles into a project, or optionally link all eight
