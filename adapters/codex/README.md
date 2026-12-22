@@ -16,7 +16,7 @@ Start with one role or select any combination.
 | [reviewer](agents/reviewer.toml) | Independent general review |
 
 1. Follow the kit's [setup instructions](../../docs/SETUP.md) for the core
-   guidance. Obtain the adapter at a chosen source revision in a separate
+   guidance. Obtain the adapter from the same source revision in a separate
    directory. Record its commit SHA and the selected files in your project's
    work record, together with any local changes you make to them.
 2. Inspect the project's `.codex/config.toml`, project and personal agent
@@ -43,29 +43,16 @@ Start with one role or select any combination.
 
 ## Dispatch
 
-The orchestrator assigns one fresh worker per workflow step. Request a selected
-role by its configured `name`, use the workflow index to identify its required
-reading and supply the task and constraints using the
-[dispatch template](../../templates/dispatch.md) or equivalent instructions,
-and request the [handoff](../../templates/handoff.md) or
-[review](../../templates/review.md) appropriate to the step. Include the shared
-planning research instructions in every planning dispatch, even when separate
-research is available. Follow
-[planning guidance](../../docs/workflow/planning.md) and scale research to the
-task. A separate researcher is optional.
+Follow the [delegation procedure](../../docs/workflow/delegation.md) and
+request each selected role by its configured `name`. Use the
+[dispatch template](../../templates/dispatch.md) or a direct brief. Every
+planning dispatch includes the explicit research instruction from
+[planning](../../docs/workflow/planning.md#research).
 
-If a role is missing or incompatible, use a fresh general-purpose worker
-with the same explicit instructions if the consumer's rules permit it. Use
-fresh workers for other steps, including verification, specialist reviews,
-fixes, rechecks and synthesis. Follow the shared workflow's publication rules
-and approvals. If a required named worker cannot be used and substitution is
-prohibited, or subagents are unavailable, arrange separate manual worker
-handoffs or keep the step pending. Report the gap and evidence to the
-orchestrator. Never reuse a worker from another step to fill a missing role.
-
-Roles describe responsibilities. Host controls and the shared workflow govern
-authority. The planner and reviewer are instructed to avoid edits, but those
-instructions do not create a separate read-only sandbox.
+Use a fresh general-purpose worker with the same role instructions when a
+custom role is missing or incompatible and project rules allow substitution.
+Otherwise follow the [worker unavailability route](../../docs/workflow/delegation.md#worker-unavailability).
+Role instructions describe responsibilities; host permissions govern access.
 
 ## Model and reasoning defaults
 
@@ -90,15 +77,9 @@ model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 ```
 
-These optional pins are best-effort preferences and depend on model, client,
-account and reasoning-effort availability. If a pin is unavailable or prevents
-dispatch, choose another permitted setting or remove the pin to inherit the
-existing settings. For every handoff, record only Preferred for a verified
-preferred assignment, Fallback for a verified alternative or Unverified when
-actual settings cannot be verified. Use available evidence. Settings alone do
-not block a step or require further verification, manual handoff or human
-approval. Keep applicable project and host restrictions and review council
-provider requirements in force.
+Treat pins as preferences. If a pin prevents dispatch, choose a permitted
+setting or remove the pin to inherit existing settings. Follow the
+[worker settings procedure](../../docs/workflow/delegation.md#worker-settings).
 
 CLI overrides, trusted project config, profiles, user settings and host
 defaults determine the general configuration in descending order of
@@ -120,7 +101,7 @@ using the same configuration format and permissions as the intended host.
   including a conflicting spawn/default choice.
 - Test a conflicting name, a missing role and an unavailable model. Resolve
   collisions and follow the dispatch fallback rules above, using the settings
-  outcome label in the handoff.
+  outcome recorded by the orchestrator.
 - Compare approved trusted and untrusted test projects, confirming the project
   configuration and local roles are skipped in the untrusted case. Preserve
   production trust settings.

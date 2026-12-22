@@ -15,7 +15,7 @@ repository root, set up Python 3.14.x and run the locked checks.
 uv lock --check
 uv sync --locked --python 3.14
 bash scripts/ci/check-static.sh
-uv run --locked python -m pytest
+uv run --locked --extra ui python -m pytest
 ```
 
 The [static script](../scripts/ci/check-static.sh) rejects unassigned tracked
@@ -43,12 +43,16 @@ Review the [Bash conventions](workflow/implementation.md#bash) for
 manual checks.
 
 The [contributor workflow](../.github/workflows/checks.yml) runs the same
-static script and two separate test jobs. Run either test scope or an
-individual file locally.
+static script and separate release, tooling and monitor test jobs. The monitor
+job covers the state, persistence, reporting and monitoring packages, including
+the headless and optional UI environments. The tooling tests include the
+package dependency checks. Run any scope or an individual file locally.
 
 ```sh
 uv run --locked python -m pytest tests/release
 uv run --locked python -m pytest tests/tooling
+uv run --locked --extra ui python -m pytest \
+  tests/state tests/persistence tests/reporting tests/monitoring
 uv run --locked python -m pytest tests/release/test_init.py
 ```
 
@@ -56,9 +60,11 @@ Assign new tests to a covered scope or add CI coverage. Keep release tests flat
 or use package markers in nested directories for unittest discovery.
 
 Development dependencies, including the shell checking tools, are
-contributor-only. The adoption and release scripts run without Bash using
-the Python 3.14 standard library. Packaging and release verification also
-require Git.
+contributor-only. The optional reporting and monitoring package has its own
+runtime dependencies. The [monitor guide](monitor.md) describes the package
+boundaries and includes checks for the headless installation. The
+adoption and release scripts run without Bash using the Python 3.14 standard
+library. Packaging and release verification also require Git.
 
 ## Check the candidate
 

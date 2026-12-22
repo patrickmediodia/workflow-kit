@@ -29,7 +29,9 @@ linked from the work record. Missing or stale evidence is unverified. -->
 - In scope / out of scope:
 - Impact, affected consumers, compatibility and reversibility:
 - Risk and rationale (highest applicable level in docs/workflow/risk.md):
-- Implementation steps (T-001, ...):
+- Deliverables and child tasks (T-001, ...; define each parent ID, title,
+  outcome and completion criteria before child IDs, titles, objectives,
+  roles, inputs, dependencies, constraints and expected evidence):
 - Planned checks (with CHECK IDs, successful behavior, relevant failures and
   regressions):
 - Required review (based on docs/workflow/risk.md):
@@ -53,6 +55,14 @@ Revisit the initial approval gate for material changes beyond the approved
 mandate. Record material decisions, deviations and other required approvals. -->
 
 ## Work evidence
+
+<!-- The orchestrator records rich context once here, in issue comments or
+in a linked durable work record. Track the run, parent and child IDs, current
+attempt UUID4, revision, owner, verified session/channel association and
+settings outcome, plus retired attempts and eligibility. Record handoffs and
+independent acceptance decisions separately. Send concise worker briefs and
+retain evidence links. Keep sensitive host/session data in the private record
+rather than public issues. -->
 
 <!-- Record research findings, rationale, audits, verification outcomes and
 review summaries here or in issue comments, with the reviewed commit SHA and

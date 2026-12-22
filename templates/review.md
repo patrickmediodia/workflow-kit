@@ -1,15 +1,21 @@
 # Review
 
-- Reviewer / role:
-- Worker settings: Preferred / Fallback / Unverified
+Use this template if helpful, or reply in natural language (Markdown optional).
+Omit fields and sections that do not apply to your assignment. Remove unused
+rows.
+
 - Reviewed revision (commit SHA where applicable):
 - Inputs (requirements, diff, verification evidence):
 - Risk and rationale (including changes):
+- Assessment status: Completed / Blocked / Needs decision
 - Verdict: approved / changes requested / blocked / pending
 
-<!-- Follow the required review procedures in docs/workflow.md for this stage.
-Choose one settings label using the same best-effort policy as
-templates/handoff.md. No additional settings report is required.
+Assessment status describes completion of the review. A completed assessment
+can request changes.
+
+<!-- Follow docs/workflow/review.md and the required reading from
+docs/workflow.md for this stage.
+The orchestrator owns assignment identity, settings and acceptance.
 Assess the actual diff independently. Check correctness, relevant edge
 cases and failures, compatibility and regressions, simplicity, coverage and
 results of tests, and security or operational impact where relevant. Apply the
@@ -42,6 +48,12 @@ deferred within the agreed requirements. Record their disposition. -->
 | Severity (blocking / advisory) | Location and evidence | Impact | Proposed remedy | Disposition |
 | --- | --- | --- | --- | --- |
 | | | | | |
+
+## Live reporting (when adopted)
+
+<!-- Communicate the handoff and any reporting failure to the host. The host
+or its adapter interprets the review facts, publishes the current report and
+confirms its save. -->
 
 ## Gaps and follow-up
 

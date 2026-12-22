@@ -1,14 +1,13 @@
 # Handoff
 
-Status: Completed / Blocked / Needs decision
+Use this template if helpful, or reply in natural language (Markdown optional).
+Omit fields and sections that do not apply to your assignment.
 
-Worker settings: Preferred / Fallback / Unverified
+Status: Completed / Blocked / Needs decision
 
 <!-- Status describes the assigned step. Use Completed only when its completion
 criteria are met. Record review verdicts and human approvals separately.
-Choose one settings label based on available evidence: Preferred for a verified
-preferred assignment, Fallback for a verified alternative or Unverified when
-actual settings cannot be verified. No additional settings report is required. -->
+The orchestrator owns assignment identity, settings and acceptance. -->
 
 ## Summary
 
@@ -28,6 +27,13 @@ or records. -->
 Include research findings, rationale and audit results as applicable for the
 issue or existing work record. For publication, link the confirmed result and
 applicable approval record. Flag missing or stale evidence as unverified. -->
+
+## Live reporting (when adopted)
+
+<!-- Communicate the handoff and any reporting failure to the host. The host
+or its adapter interprets the handoff, publishes the attempt report and
+confirms the saved sequence. The orchestrator verifies the saved report and
+its evidence independently. -->
 
 ## Outstanding
 
