@@ -25,6 +25,19 @@ BASE = {
     "docs/workflow/artifacts.md": "docs/workflow/artifacts.md",
     "docs/workflow/delegation.md": "docs/workflow/delegation.md",
     "docs/workflow/implementation.md": "docs/workflow/implementation.md",
+    **{
+        path: path
+        for path in (
+            "docs/workflow/lenses/architecture.md",
+            "docs/workflow/lenses/compatibility.md",
+            "docs/workflow/lenses/correctness.md",
+            "docs/workflow/lenses/performance.md",
+            "docs/workflow/lenses/reliability.md",
+            "docs/workflow/lenses/security.md",
+            "docs/workflow/lenses/testing.md",
+            "docs/workflow/lenses/usability.md",
+        )
+    },
     "docs/workflow/planning.md": "docs/workflow/planning.md",
     "docs/workflow/publication.md": "docs/workflow/publication.md",
     "docs/workflow/review.md": "docs/workflow/review.md",
@@ -254,6 +267,7 @@ class InitTest(unittest.TestCase):
             "docs/workflow.md": b"Existing workflow",
             "docs/workflow/implementation.md": b"Local implementation guide",
             "docs/workflow/testing.md": b"Local testing guide",
+            "docs/workflow/lenses/security.md": b"Local security lens",
             "templates/handoff.md": b"Local handoff",
         }
         for name, contents in custom.items():
@@ -320,6 +334,8 @@ class InitTest(unittest.TestCase):
         license_bytes = (self.kit / "LICENSE").read_bytes()
         (self.kit / "templates/review.md").unlink()
         (self.kit / "docs/workflow/testing.md").unlink()
+        lens = self.kit / "docs/workflow/lenses/correctness.md"
+        lens.unlink()
         (self.kit / "LICENSE").unlink()
         for flags in ((), ("--apply",)):
             result = self.run_init("--templates", *flags)
@@ -329,6 +345,7 @@ class InitTest(unittest.TestCase):
             self.assertIn(
                 str(self.kit / "docs/workflow/testing.md"), result.stderr
             )
+            self.assertIn(str(lens), result.stderr)
             self.assertIn(str(self.kit / "LICENSE"), result.stderr)
             self.assertFalse(self.project.exists())
 

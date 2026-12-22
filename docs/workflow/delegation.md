@@ -14,6 +14,12 @@ Name the role procedure in role definitions and each dispatch. Give the worker
 an objective, current inputs and revision, scope, constraints and expected
 evidence. Use `templates/dispatch.md` if adopted, or a direct brief.
 
+For review, follow the [risk-based lens selection](risk.md#select-review-lenses)
+and [review procedure](review.md#independent-and-specialist-review). Specify
+the assigned lens file paths and require reviewers to read them. Supply the
+shared change context and evidence, keeping current peer conclusions separate
+until synthesis. Use the existing reviewer role for each specialist.
+
 For follow-up review or recheck, the orchestrator derives each assignment
 under the [review scope rules](review.md#review-scope) and
 [evidence renewal rules](verification.md#renew-evidence). Supply the prior
