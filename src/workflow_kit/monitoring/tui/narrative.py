@@ -279,9 +279,7 @@ def _styled_text(value: str, *, width: int) -> text.Text:
 
 def render(value: str, *, width: int) -> text.Text:
     """Render Markdown and structured snippets with a safe literal fallback."""
-    safe_value = "\n".join(
-        records.safe_text(line.expandtabs(4)) for line in value.split("\n")
-    )
+    safe_value = records.safe_narrative(value, multiline=True)
     if len(safe_value) > MAX_FORMAT_INPUT or width < 8:
         return text.Text(safe_value)
     try:

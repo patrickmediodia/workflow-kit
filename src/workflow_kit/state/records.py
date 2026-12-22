@@ -40,6 +40,14 @@ def safe_text(value: str) -> str:
     )
 
 
+def safe_narrative(value: str, *, multiline: bool) -> str:
+    """Normalize narrative whitespace while sanitizing terminal controls."""
+    value = value.replace("\r\n", "\n").expandtabs(4)
+    if multiline:
+        return "\n".join(safe_text(line) for line in value.split("\n"))
+    return safe_text(value)
+
+
 def _object(value: object) -> dict[str, object]:
     if not isinstance(value, dict) or not all(
         isinstance(key, str) for key in value
@@ -214,13 +222,12 @@ def parse_report(value: object) -> models.Report:
         )
     if event is models.Event.HANDOFF and handoff is None:
         raise models.InvalidRecordError("Handoff event requires an outcome")
-    summary = safe_text(_string(record.get("summary", "")))
+    summary = safe_narrative(
+        _string(record.get("summary", "")), multiline=False
+    )
     evidence = _strings(record.get("evidence", ()))
     blockers = _strings(record.get("blockers", ()))
-    details = "\n".join(
-        safe_text(line)
-        for line in _string(record.get("details", "")).split("\n")
-    )
+    details = safe_narrative(_string(record.get("details", "")), multiline=True)
     if handoff is not None:
         if not summary.strip():
             raise models.InvalidRecordError(

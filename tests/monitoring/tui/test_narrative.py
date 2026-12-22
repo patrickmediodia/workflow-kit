@@ -1,6 +1,7 @@
 """Regression coverage for readable and inert narrative details."""
 
 import asyncio
+import dataclasses
 import pathlib
 
 import pytest
@@ -9,6 +10,7 @@ from rich import text
 from textual import geometry
 from textual import widgets
 
+from tests.state import fixtures
 from workflow_kit.monitoring.tui import app as ui
 from workflow_kit.monitoring.tui import narrative
 from workflow_kit.persistence import storage
@@ -92,6 +94,71 @@ def test_persisted_narrative_survives_resize(tmp_path: pathlib.Path) -> None:
                     "Importantblockerwithtrailingproof",
                 ):
                     assert marker in rendered
+
+    asyncio.run(inspect())
+
+
+@pytest.mark.parametrize(
+    ("section", "following", "source", "expected"),
+    [
+        (
+            "Summary",
+            "Blockers",
+            '{"items":\t[1,2]}',
+            [" {", '   "items": [', "     1,", "     2", "   ]", " }"],
+        ),
+        (
+            "Details",
+            "Evidence",
+            '{"items":\t[1,2]}',
+            [" {", '   "items": [', "     1,", "     2", "   ]", " }"],
+        ),
+        (
+            "Details",
+            "Evidence",
+            "```text\r\n\titem\r\n\t\tnext\x1b\u202e\r\n```\r\n",
+            ["     item", "         next��"],
+        ),
+    ],
+)
+def test_persisted_narrative_whitespace(
+    tmp_path: pathlib.Path,
+    section: str,
+    following: str,
+    source: str,
+    expected: list[str],
+) -> None:
+    """Format narrative with tabs and CRLF from the durable report."""
+    report = dataclasses.replace(
+        fixtures.START,
+        summary=source if section == "Summary" else "Read code",
+        details=source if section == "Details" else "Inspect evidence",
+    )
+    store = storage.StateStore(tmp_path)
+    with store.writer() as writer:
+        writer.write_manifest(fixtures.MANIFEST)
+        writer.write_report(report)
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(160, 40)) as pilot:
+            details = app.query_one("#details", widgets.Static)
+            for _ in range(30):
+                if app.task_table.row_count:
+                    break
+                await pilot.pause(0.1)
+            content = details.content
+            assert isinstance(content, text.Text)
+            prose = content.plain.split(f"\n{section}\n", 1)[1]
+            prose = prose.split(f"\n\n{following}", 1)[0]
+            assert [
+                line.rstrip() for line in prose.splitlines() if line.strip()
+            ] == expected
+            assert all(
+                not isinstance(span.style, style.Style)
+                or (span.style.link is None and not span.style.meta)
+                for span in content.spans
+            )
 
     asyncio.run(inspect())
 

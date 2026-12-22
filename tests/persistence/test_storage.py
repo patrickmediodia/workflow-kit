@@ -291,6 +291,52 @@ def test_controls_are_sanitized(
         assert all(char.isprintable() for char in value)
 
 
+def test_narrative_whitespace_replay_and_restart(
+    store: storage.StateStore,
+) -> None:
+    """Keep canonical narrative formatting and replay after recovery."""
+    request = dataclasses.replace(
+        fixtures.START,
+        summary="Note\tproof\r\nline\nend\r\x1b\u202e",
+        details="\titem\r\n\t\tnext\nend\r\x1b\u202e",
+        evidence=("\titem\r\nend",),
+        blockers=("\titem\r\nend",),
+    )
+    expected = dataclasses.replace(
+        request,
+        summary="Note    proof�line�end���",
+        details="    item\n        next\nend���",
+        evidence=("�item��end",),
+        blockers=("�item��end",),
+    )
+    with store.writer() as writer:
+        assert writer.write_report(request) == expected
+    restarted = storage.StateStore(store.root)
+    assert restarted.read_current_report("run1", fixtures.ATTEMPT1) == expected
+    with restarted.writer() as writer:
+        assert writer.write_report(request) == expected
+        assert writer.write_report(expected) == expected
+    assert restarted.read_current_report("run1", fixtures.ATTEMPT1) == expected
+
+
+def test_tab_expansion_respects_report_bound(
+    store: storage.StateStore, owner: storage.StateWriter
+) -> None:
+    """Reject a report whose expanded narrative exceeds the size limit."""
+    owner.write_report(fixtures.START)
+    request = dataclasses.replace(
+        fixtures.START,
+        sequence=2,
+        event=models.Event.PROGRESS,
+        details="\t" * (models.MAX_REPORT_BYTES // 4),
+    )
+    with pytest.raises(models.InvalidRecordError, match="size limit"):
+        owner.write_report(request)
+    assert (
+        store.read_current_report("run1", fixtures.ATTEMPT1) == fixtures.START
+    )
+
+
 def test_manifest_additions_preserve_current_attempts_and_order(
     store: storage.StateStore,
     owner: storage.StateWriter,
