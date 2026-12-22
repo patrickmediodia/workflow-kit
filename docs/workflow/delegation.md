@@ -81,20 +81,35 @@ human approval.
 
 ## Live reporting
 
-Live reporting is optional. The workflow and host work record support worker
-coordination and approval independently of the reporting tools and viewer.
-When adopting live reporting, follow the matching `docs/monitor.md` in the
-approved checkout or verified archive. Supply its location in direct and
-template briefs. The orchestrator or its adapter owns reporting through one
-shared writer. Publish and verify the ordered manifest before dispatch; record
-the trusted session binding and capture actual lifecycle events and original
-handoffs with interpreted facts. Keep exact pending intent in the host work
-record, including across restart. Reconcile pending manifest and attempt
-requests before dispatch, further reporting or reassignment. Verify the current
-saved handoff and independently inspect its evidence before acceptance. Keep
-both gates pending on failed or uncertain saves or evidence.
+Workflow state publication is required for every orchestrated run. The
+orchestrator or its adapter owns reporting through one shared writer, which
+durably publishes the ordered manifest, assignments and current reports to
+`<root>/<run_id>/state.json`. The viewer is optional.
+
+Use the matching `docs/monitor.md` in the approved Workflow Kit checkout or
+verified archive outside the adopting project, and supply its location in
+direct and template briefs. Confirm writer readiness and publish and verify
+the current ordered manifest before any dispatch, including planning and
+manual assignments. Start with the known work and extend the manifest as
+additional tasks become known.
+
+Record the trusted session binding and capture and publish actual lifecycle
+events, including handoff reports derived from the original handoffs and
+interpreted facts. Keep the original handoffs, exact pending intent, bindings,
+acceptance and approval decisions in the private host work record, including
+across restart. Reconcile pending
+manifest and attempt requests before dispatch, further reporting or
+reassignment. Verify the current saved handoff and independently inspect its
+evidence before acceptance or dependent work.
+
+Keep affected work pending if the host cannot use the matching tools, the
+writer is unavailable, existing state is missing, invalid or unsafe, or a save
+or verification fails or is uncertain. Follow the recovery procedure in the
+matching guide. All publication goes through the writer. A work record alone
+cannot satisfy publication or verification gates.
 
 ## Worker unavailability
 
 Arrange manual separate-worker handoffs when sub-agents are unavailable, or
-keep the step pending.
+keep the step pending. Apply the same binding, publication and verification
+requirements to manual assignments.

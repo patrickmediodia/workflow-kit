@@ -24,11 +24,13 @@
 3. For Python projects, run
    [formatting, linting, type checks and tests](workflow/implementation.md#python)
    locally and in blocking CI.
-4. [Customize the project entry](#customize-the-project-entry), then
+4. Prepare [required state publication](#required-state-publication) using the
+   same verified revision before dispatching any worker.
+5. [Customize the project entry](#customize-the-project-entry), then
    [review the adoption](#review-adoption) before committing.
 
-The command works offline with the Python standard library, including from a
-renamed extracted kit directory without Git.
+The file adoption command works offline with the Python standard library,
+including from a renamed extracted kit directory without Git.
 
 ## Download and check the archive
 
@@ -113,8 +115,8 @@ together at their original paths, along with the license.
 
 Worker and GitHub templates and Codex GitHub read permissions are optional
 selections. The Codex roles and skills are optional manual installations.
-The remaining source files
-support distribution and development of Workflow Kit itself. In particular,
+Keep the verified source outside the adopting project for the
+[required reporting tools and guide](#required-state-publication).
 `docs/RELEASING.md` and the kit's CI configuration are contributor guidance.
 
 ## Adopt selected files
@@ -164,6 +166,8 @@ desired.
 - Optionally adopt the reviewed
   [Codex GitHub read permissions](#optional-codex-github-read-permissions)
   at their original path (`--codex-github-reads`).
+- Prepare [required state publication](#required-state-publication) before
+  dispatching any worker. Manual adoption does not install the publisher.
 
 ## Customize the project entry
 
@@ -248,7 +252,9 @@ configure [Codex roles](../adapters/codex/README.md), the
 [review skills](#optional-review-skills) using files from the same verified
 archive. Preserve existing role names, skills and settings. For existing work,
 confirm that recorded human approval covers the current mandate before using
-the delegated publication rules.
+the delegated publication rules. Confirm the matching state publisher is
+ready and that the host can publish and verify every assignment and handoff,
+including with the viewer closed.
 
 Inspect `git status --short`, `git diff` (for Git projects) and each new file.
 Record the revision, selected files, adaptations, conflicts and outstanding
@@ -258,14 +264,25 @@ worker unavailability.
 
 ### Check assignment exchanges offline
 
-Use a disposable work record and separate workers. Follow the host checks in
-[delegation](workflow/delegation.md). No monitor installation is needed.
-For example, assign a writer directly:
+Use a disposable private state root, work record and separate workers. Follow
+the host checks in [delegation](workflow/delegation.md) and the matching
+[reporting procedure](monitor.md#host-dispatch-and-reporting). Install the
+locked publisher before going offline, or make its locked dependencies
+available locally. Keep work pending if setup or publication cannot be
+confirmed. Leave the viewer closed. Publish the manifest before dispatch,
+record trusted bindings, and publish actual lifecycle observations and
+handoffs for both assignments. Use the matching reporting guide's
+[pilot walkthrough](../examples/monitor/monitor-pilot.md) for an executable
+example.
+
+For example, assign a writer directly, including the location of the matching
+reporting guide:
 
 > Follow `docs/workflow/implementation.md` and the required reading in
 > `docs/workflow.md`. Create `greeting.sh` so that `bash greeting.sh` prints
 > hello followed by a newline. Change only that script. Let me know the outcome
-> and how you checked it.
+> and how you checked it. Reporting guide: the matching verified kit's
+> `/path/to/kit/docs/monitor.md` (substitute the actual path).
 
 A possible conversational reply is:
 
@@ -273,8 +290,9 @@ A possible conversational reply is:
 > newline. The script is ready for review.
 
 The orchestrator verifies the delivering session against the recorded attempt,
-inspects the script, runs the check independently, and records the result and
-current revision before accepting the step. Then use
+publishes and verifies the current handoff, inspects the script, runs the check
+independently, and records the result and current revision before accepting
+the step. Then use
 [the dispatch template](../templates/dispatch.md) to brief a separate read-only
 reviewer. Assign AC-001 (the script prints hello followed by a newline), the
 current script and evidence, and require independent review of that criterion
@@ -287,10 +305,11 @@ without editing files. A possible Markdown handoff is:
 Also try replies reporting a blocker (e.g. the script was inaccessible) or
 a decision needed (e.g. the expected greeting is ambiguous). Neither completes
 the assigned step. Try an unavailable artifact, a modified script, a reply
-from a different session or an old attempt after reassignment. The
-orchestrator leaves acceptance pending in each case and renews any affected
-acceptance. Retain the actual replies, assignment bindings, evidence and
-decisions in the work record. Review verdicts and acceptance of worker steps
+from a different session or an old attempt after reassignment. Also try
+an unavailable writer or an uncertain save. The orchestrator leaves
+affected dispatch and acceptance pending until the required evidence and
+publication are verified, and renews any affected acceptance. Retain the
+actual replies, assignment bindings, evidence and decisions in the work record. Review verdicts and acceptance of worker steps
 remain distinct from final human approval.
 
 If you're reviewing test coverage, see [Choosing tests](workflow/testing.md#where-to-start).
@@ -319,13 +338,21 @@ including local documentation under `docs/`.
 3. Adopt the entry, index and all ten modules together. Reconcile any
    adopted templates, role instructions and local references to former
    AGENTS.md headings. Verify that the merged routes resolve and lead workers
-   to the required procedures before the next assignment. Follow
-   [review adoption](#review-adoption) and record the former and new
-   revisions, edits and additions.
+   to the required procedures before the next assignment.
+4. Before the next dispatch, install and confirm the matching
+   [required state publisher](#required-state-publication). Reconcile existing
+   work and pending publication under the
+   [cutover and rollback instructions](monitor.md#recovery-and-rollback).
+   Keep affected work pending until current state is verified. Follow
+   [review adoption](#review-adoption) and record the former and new revisions,
+   edits and additions.
 
 To roll back, use the recorded pre-upgrade versions and additions. Compare
 with the current files to preserve subsequent unrelated edits. Restore the
-prior versions of the entry, guide files and updated references together.
+prior versions of the entry, guide files, reporting tools and updated references
+together, after reconciling pending publication. Preserve the old state root
+and host history and follow the
+[reporting recovery and rollback procedure](monitor.md#recovery-and-rollback).
 Remove only reviewed additions that remain unchanged and that the restored
 guidance does not require. Inspect and reconcile any added file that has
 since been edited before removing it. Preserve local content and license
@@ -400,19 +427,22 @@ changes using the project's established process. To roll back, remove only
 the reviewed added rules file or restore its prior version, preserving
 unrelated local changes. Restart Codex and check the resulting policy.
 
-## Optional local monitor
+## Required state publication
 
-For live reporting and the optional terminal viewer on Linux, use a separate
+Every orchestrated run requires the reporting writer on Linux. Use a separate
 Workflow Kit checkout pinned to the approved revision, or keep the verified
-source archive extracted outside your project. These tools require uv and
+source archive extracted outside your project. The tools require uv and
 Python 3.14. Follow the [monitor guide](monitor.md) for installation,
 state-root configuration, the reporting contract and worker dispatch. Keep
-the package and its state outside the project adopting the guidance.
-Use the same approved revision for the guidance, templates and reporting tools.
-Projects can adopt the workflow guide and coordinate work using their existing
-host work record without installing these tools. Hosts that adopt live reporting
-can publish and verify progress without running a viewer.
-When switching from an incompatible revision, follow the monitor guide’s
+the package and its private state outside the adopting project. Record the
+location of that matching guide and use the same approved revision for
+guidance, templates and reporting tools.
+
+The base installation publishes and verifies workflow state without Textual
+or a viewer. Confirm writer readiness before the first dispatch. If the
+required environment or writer is unavailable, keep orchestration pending.
+When adopting publication for the first time or switching from an earlier
+revision, follow the
 [cutover and rollback instructions](monitor.md#recovery-and-rollback).
 
 ## Optional acceptance-verification skill

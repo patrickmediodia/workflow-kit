@@ -54,11 +54,13 @@ resolved, outstanding and new findings, including deferred advisory improvements
 | --- | --- | --- | --- | --- | --- |
 | | | | | | |
 
-## Live reporting (when adopted)
+## Required workflow state publication
 
 <!-- Communicate the handoff and any reporting failure to the host. The host
 or its adapter interprets the review facts, publishes the current report and
-confirms its save. -->
+confirms its save. The orchestrator verifies the saved report and its evidence
+before acceptance or dependent work. Keep affected work pending if publication
+or verification is unconfirmed. -->
 
 ## Gaps and follow-up
 

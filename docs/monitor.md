@@ -1,16 +1,16 @@
 # Local workflow monitor
 
-This guide describes the optional host reporting tools and terminal viewer.
-Follow the [dispatch and handoff guidance](workflow/delegation.md#dispatch-and-handoff)
-for worker exchanges. The JSON below is the monitor's persisted state and
-reporting input.
+This guide describes the required host reporting tools and optional terminal
+viewer. Follow the
+[dispatch and handoff guidance](workflow/delegation.md#dispatch-and-handoff)
+for worker exchanges.
 
-The workflow can operate using the host's existing work record alone. On
-Linux, hosts can adopt live reporting to publish and verify progress for each
-bound assignment. The terminal viewer is an optional read-only consumer of the
-saved records. Reporting, coordination and the viewer have independent
-lifecycles. The orchestrator owns the planned tasks, assignments and workflow
-gates, including acceptance and human approvals.
+Every orchestrated run uses the Linux reporting writer to publish and verify
+progress for each bound assignment in `<root>/<run_id>/state.json`, alongside
+the private host work record. The terminal viewer is an optional read-only
+consumer of the saved records and can start and stop independently. The
+orchestrator owns the planned tasks, assignments and workflow gates, including
+acceptance and human approvals.
 
 ## Setup and use
 
@@ -27,8 +27,11 @@ uv python install 3.14 \
   && uv run --locked workflow-monitor-report serve
 ```
 
-Wait for `{"ready": true}` before attempting publication. One writer can run
-per root. Stop it with Ctrl+C or SIGTERM after coordinating report delivery.
+Confirm `{"ready": true}` from the matching writer before the first dispatch
+and confirm readiness when resuming an existing run. Keep affected dispatch
+and acceptance pending if the host lacks the supported environment or the
+writer is unavailable. One writer can run per root. Stop it with Ctrl+C or
+SIGTERM after coordinating report delivery and reconciling pending requests.
 The writer drains accepted requests before releasing ownership. The viewer
 can start and stop independently. To open it, set the same root in another
 terminal and install the optional UI extra.
@@ -177,7 +180,9 @@ including `schema_version`, are rejected.
 ```
 
 All manifest fields are required. Publish every planned parent, child and
-current assignment before dispatch. Parents must have at least one child.
+current assignment before dispatch, including the first planner and manual
+assignments. Start with known tasks and add subsequent work as the plan
+develops. Parents must have at least one child.
 Parent and task IDs are unique within the run. Assignment IDs must be globally
 unique canonical UUID4s, including retired IDs. New work may be added in order
 without removing, retitling, reordering or reparenting existing work. Increase
@@ -240,10 +245,11 @@ separate in the host's work record.
 
 Use the same natural-language [handoff guidance](workflow/delegation.md) for
 direct and template dispatch, including workers with read-only access and when
-the viewer is closed. The host binds trusted sessions to the current attempt,
-records verified settings and role, and captures actual start, meaningful
-progress, block, resume, handoff and early-exit events. Silence alone establishes
-no lifecycle event.
+the viewer is closed. Confirm the current manifest and reconcile pending
+publication before dispatch, including when resuming. The host binds trusted
+sessions to the current attempt, records verified settings and role, and
+captures and publishes actual start, meaningful progress, block, resume,
+handoff and early-exit events. Silence alone establishes no lifecycle event.
 
 The host or adapter uses `workflow_kit.reporting.host` with its existing
 durable work record. The host provides callbacks that atomically persist records and return
@@ -317,7 +323,10 @@ current identity, sequence and required evidence presence. It prints the saved
 report and a pending-acceptance notice. Keep acceptance pending for missing,
 invalid, stale, superseded or mismatched reports, unconfirmed saves, inconsistent
 interpreted facts or unavailable evidence. No monitor or writer operation
-confers acceptance or approval.
+confers acceptance or approval. Keep dependent work pending until the
+required publication and acceptance checks pass. The private host work
+record retains interpreted outcomes, original handoffs, bindings, pending
+intent, independent acceptance decisions and human approvals.
 
 ## Try the reporting workflow
 
@@ -350,11 +359,23 @@ record real observations. The viewer can remain closed throughout.
   Missing run directories can conceal allocation history; use a fresh root and
   fresh UUIDs if the complete current history cannot be verified. Do not edit
   persisted images to force acceptance.
-- If reporting is discontinued, stop the writer after coordinating submissions
-  and reconciling pending work. Preserve the reporting root for recovery.
-  Restore the prior guidance and tools together in a separate fresh root,
-  redispatching reconciled work with fresh identities. Keep the established
-  acceptance, review and human approval workflow.
+- For first-time publication on work begun under earlier guidance, reconcile
+  the existing work record, trusted bindings, current revisions, evidence and
+  approvals before dispatch. Preserve original history. Where complete
+  reporting history cannot be verified, use a fresh private root and fresh
+  assignment identities. Independently determine which prior evidence remains
+  valid under the [evidence renewal rules](workflow/verification.md#renew-evidence).
+  Keep affected acceptance and dependent work pending until current saved
+  handoffs and evidence are verified. Publish the new manifest before
+  dispatching the required work or rechecks. Capture real lifecycle
+  observations and handoffs as they occur. Never invent historical events to
+  populate state.
+- For rollback, coordinate submissions and reconcile pending work before
+  stopping the writer. Preserve the reporting root and host work record.
+  Restore prior guidance and matching tools together, using a separate fresh
+  root when contracts are incompatible and redispatching reconciled work with
+  fresh identities. Keep the established acceptance, review and human approval
+  workflow and apply the publication contract of the restored revision.
 
 ## Verification and performance
 

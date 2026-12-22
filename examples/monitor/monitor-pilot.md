@@ -10,13 +10,20 @@ Keep the raw messages, evidence, checks and decisions for the pinned candidate.
 ## Offline exchange
 
 Use a fresh private directory outside every Git checkout and separate, fresh
-workers for creation and review. Monitoring is disabled for this exercise.
-Use the same greeting plan as the live exercise below. Record both tasks, the
+workers for creation and review. Prepare the matching required publisher
+and leave the viewer closed. The setup below works offline once the locked
+dependencies are available locally. Use the same greeting plan as the
+reporting exercise below. Record both tasks, the
 outcome, criterion, dependencies, constraints, settings and fresh attempt UUIDs
-in a work record. Bind each attempt to its actual session before delivering
-the brief. Send the writer a direct dispatch using the
+in a work record. Publish and verify the manifest before dispatch. Bind each
+attempt to its actual session before delivering the brief, and publish actual
+lifecycle events and handoffs using the
+[host reporting procedure](../../docs/monitor.md#host-dispatch-and-reporting).
+Send the writer a direct dispatch with the matching reporting guide location
+using the
 [handoff guidance](../../docs/workflow/delegation.md#dispatch-and-handoff).
-Independently inspect its evidence before sending the reviewer the
+Verify the saved handoff and independently inspect its evidence before sending
+the reviewer the
 [dispatch template](../../templates/dispatch.md). Retain each worker's original
 plain text or Markdown reply in its own private file, together with the trusted
 session and attempt association.
@@ -25,9 +32,11 @@ Interpret each reply against the binding, expected evidence, role and current
 criteria. Record outcome, meaningful summary, evidence, blockers, and any review
 verdict and criterion results. Verify the independently observable file bytes
 and record the technical decisions and pending human approval. Reopen the
-record in a fresh host session and confirm association, evidence and verdict.
+record in a fresh host session, reconcile pending publication, and confirm
+saved state, association, evidence and verdict.
 Exercise wrong sender or attempt envelopes, superseded attempts and missing
-required outcome, summary, evidence or blockers. No worker-side JSON parser
+required outcome, summary, evidence or blockers. Keep affected work pending
+on unavailable publication or failed verification. No worker-side JSON parser
 or reporting tool is needed.
 
 ## Live exercise
