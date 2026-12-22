@@ -26,7 +26,7 @@ sanitizes terminal control characters.
 
 ## Verification and performance
 
-Run [development checks](../RELEASING.md#development-checks) and the headless
+Run [development checks](../releasing.md#development-checks) and the headless
 build and tests. [CI](../../.github/workflows/checks.yml) covers both environments.
 
 ```sh

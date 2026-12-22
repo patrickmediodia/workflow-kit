@@ -5,6 +5,7 @@ import concurrent.futures
 import dataclasses
 import datetime
 import functools
+import importlib.metadata
 import json
 import os
 import pathlib
@@ -298,6 +299,8 @@ assert distribution.metadata['Name'] == 'workflow-kit'
 files = {str(path) for path in distribution.files}
 expected = (
     '__init__.py', 'py.typed', 'housekeeping.py',
+    'manager/__init__.py', 'manager/cli.py', 'manager/manifest.py',
+    'manager/project.py', 'manager/releases.py', 'manager/transaction.py',
     'state/__init__.py', 'state/models.py', 'state/records.py',
     'state/transitions.py', 'persistence/__init__.py', 'persistence/storage.py',
     'reporting/__init__.py', 'reporting/host.py', 'reporting/writer.py',
@@ -312,6 +315,7 @@ assert {f'workflow_kit/{path}' for path in expected} == {
 assert all(path.startswith(('workflow_kit/', 'workflow_kit-',
                             '../../')) for path in files)
 assert {ep.name: ep.value for ep in distribution.entry_points} == {
+    'workflow-kit': 'workflow_kit.manager.cli:main',
     'workflow-monitor': 'workflow_kit.monitoring.cli:main',
     'workflow-monitor-report': 'workflow_kit.reporting.cli:main',
     'workflow-housekeeping': 'workflow_kit.housekeeping:main',
@@ -406,6 +410,28 @@ assert storage.default_root() == (
         assert invalid.returncode == 2
         assert invalid.stdout == ""
         assert "unrecognized arguments: --invalid" in invalid.stderr
+
+    manager_command = [str(installed_bin / "workflow-kit")]
+    version = invoke(manager_command, "--version")
+    expected_version = importlib.metadata.version("workflow-kit")
+    assert version.returncode == 0, version.stderr
+    assert version.stdout == f"workflow-kit {expected_version}\n"
+    assert version.stderr == ""
+    help_result = invoke(manager_command, "--help")
+    assert help_result.returncode == 0, help_result.stderr
+    assert help_result.stderr == ""
+    for command_name in (
+        "versions",
+        "init",
+        "upgrade",
+        "use",
+        "rollback",
+        "uninstall",
+        "eject",
+        "status",
+        "recover",
+    ):
+        assert command_name in help_result.stdout
 
 
 def test_same_run_batch_and_isolated_outcomes(tmp_path: pathlib.Path) -> None:

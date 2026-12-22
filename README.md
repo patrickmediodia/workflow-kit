@@ -7,12 +7,14 @@ templates work with your existing project rules and agent host.
 
 ## Setup
 
-[Follow the quick start](docs/SETUP.md#quick-start) to verify and adopt the
-files in a new or existing project, using Python 3.14.x or manual adoption.
-File adoption works offline after the kit is verified. Every orchestrated run
-requires [state publication](docs/SETUP.md#required-state-publication). The
-viewer is optional. When updating a prior adoption, follow the
-[upgrade and rollback guide](docs/SETUP.md#upgrade-or-roll-back).
+Use the [manager](docs/setup.md#manage-published-releases) to install and
+switch verified releases under `.workflow-kit/`. For offline file adoption,
+use the [standalone installer or manual adoption](docs/setup.md#quick-start).
+For an existing copy-based installation, see
+[migration](docs/setup/manager.md#migrate-an-existing-installation).
+Commit the installed guidance. Current guidance requires
+[state publication](docs/setup.md#required-state-publication) for every
+orchestrated run. The viewer is optional.
 
 Compatible hosts can opt into
 [GitHub read permissions](scripts/permissions/github-reads.md) or
@@ -71,11 +73,11 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
 - [Worker dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
   [review](templates/review.md) templates
 - [Optional Codex role adapter](adapters/codex/README.md) and
-  [acceptance-verification skill](docs/SETUP.md#optional-acceptance-verification-skill)
-- [Optional review skills](docs/SETUP.md#optional-review-skills) for reviewer
+  [acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)
+- [Optional review skills](docs/setup/integrations.md#optional-review-skills) for reviewer
   introductions and human decision briefs
-- [Contributor checks](docs/RELEASING.md#development-checks) and
-  [maintainer release checks](docs/RELEASING.md)
+- [Contributor checks](docs/releasing.md#development-checks) and
+  [maintainer release checks](docs/releasing.md)
 
 ## License
 

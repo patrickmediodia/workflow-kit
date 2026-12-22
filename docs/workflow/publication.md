@@ -70,10 +70,16 @@ Use the private work record from [worktree creation](implementation.md#worktrees
 Keep this scoped to the merged ticket. Before any mutation, establish
 authority, including any explicit human approval required for irreversible
 actions, and exclusive use of the affected resources. Include scoped cleanup
-authority in final approval when appropriate. Revalidate directly
-before the operation and on retry. Skip affected actions when evidence is
-missing, ambiguous or changed. Never force deletion, reset, stash, broadly
-clean, remove retained evidence or infer ownership from a branch name.
+authority in final approval when appropriate. For each ticket resource,
+verify its recorded identity and establish uninterrupted ticket ownership
+from creation through cleanup with independent, trusted lifecycle evidence.
+Matching paths, filesystem identities, ref names, tips or PR metadata alone
+cannot establish continuity. A resource may have been removed, recreated or
+reassigned at the same path or commit. If ownership history is incomplete or
+reuse is confirmed, skip the affected resource. Maintain exclusive use
+through mutation and revalidate directly before each operation and on retry.
+Skip affected actions when evidence is missing, ambiguous or changed. Never
+force deletion, reset, stash, broadly clean or remove retained evidence.
 
 1. **Confirm identity and dependencies.** Query the PR in its recorded
    repository and confirm `MERGED`, the recorded base, head SHA and head
@@ -93,9 +99,10 @@ clean, remove retained evidence or infer ownership from a branch name.
    A squash or rebase merge may fail this check. Skip worktree and branch
    deletion if identity, ancestry or dependencies are unverified.
 2. **Remove the worktree and disposable files.** Match the recorded absolute
-   path, common Git directory, branch and approved head against
-   `git worktree list --porcelain -z` and the checkout itself. Exclude main
-   and bare checkouts. Verify absence of locks, active operations (merge,
+   path, common Git directory, registration, branch and approved head against
+   `git worktree list --porcelain -z` and the checkout itself, checking the
+   recorded filesystem identities. Exclude main and bare checkouts. Verify
+   absence of locks, active operations (merge,
    rebase, cherry-pick, revert, bisect or sequencer), other users or workers,
    and submodules (index gitlinks). Require empty output from
    `git --no-optional-locks status --porcelain --untracked-files=all
@@ -114,8 +121,10 @@ clean, remove retained evidence or infer ownership from a branch name.
    to inspect the complete affected set. Confirm truly obsolete paths,
    including that mounts are not merely unavailable. Require exclusive use
    of the common Git directory and that every entry is authorized and
-   matches the ticket record and preserved head. Only then run
-   `git worktree prune` with the same expiry policy. Retain locks and skip if any entry is unrelated or uncertain.
+   matches the ticket record, original registration identity, continuous
+   ownership and preserved head. Only then run `git worktree prune` with the
+   same expiry policy. Retain locks and skip if any entry is unrelated or
+   uncertain.
 4. **Remove feature branches.** Confirm the current branch tip equals the
    approved head and the fetched base preserves that commit. Confirm
    no worktree uses the local branch. Use `git branch -d -- <branch>` from a
@@ -124,8 +133,10 @@ clean, remove retained evidence or infer ownership from a branch name.
    `git push --no-mirror --no-follow-tags --no-prune --recurse-submodules=no
    --force-with-lease=refs/heads/<branch>:<approved-sha>
    <remote> :refs/heads/<branch>`. The lease guards against a changed tip.
-   Never use an unconditional deletion or a force override. Verify the
-   resulting ref state and treat a failed lookup as uncertainty.
+   It cannot distinguish a recreated remote ref at the same tip. Skip if
+   continuous ownership and exclusive use through deletion cannot be
+   established. Never use an unconditional deletion or a force override.
+   Verify the resulting ref state and treat a failed lookup as uncertainty.
 5. **Update local main.** If present, confirm a clean, idle `main` checkout
    using the same repository identity and file/operation checks as above.
    Confirm remote and default branch and fetch authoritative `main` using
