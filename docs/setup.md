@@ -13,7 +13,7 @@ orchestrating work.
 
 Requires Git, uv, Python 3.14.x and GitHub access. Obtain a verified
 checkout or [source archive](setup/standalone.md#download-and-check-the-archive)
-containing the manager outside your project. Install the CLI once.
+containing the manager outside your project. Install the command once.
 
 ```sh
 uv tool install --python 3.14 "/path/to/verified/kit"
@@ -21,8 +21,18 @@ workflow-kit --version
 workflow-kit versions
 ```
 
-The first version command identifies the CLI package. The second lists
-published stable kit releases.
+`--version` shows the version of the command. `versions` lists the published
+kit releases you can install.
+
+### Update the command
+
+Get the newer verified source and reinstall. Do this before selecting a release
+after v0.2.0. See
+[upgrade from v0.2.0 or earlier](setup/manager.md#upgrade-from-v020-or-earlier).
+
+```sh
+uv tool install --reinstall --python 3.14 "/path/to/verified/kit"
+```
 
 ### Install in your project
 
@@ -30,23 +40,29 @@ Before installing, [migrate any copied guidance](setup/manager.md#migrate-an-exi
 A new install requires `.workflow-kit/` to be absent. Reconcile any existing
 unmanaged directory, even if empty.
 
-From the existing project root, preview the desired release. Replace the
-example tag and SHA with the approved release details.
+From the project root, preview the latest stable release with worker roles for
+the hosts you use. Roles need a release after v0.2.0. Leave out `--host` to
+install the guidance alone.
 
 ```sh
-workflow-kit init --version v0.1.0 --approved-commit '<approved full commit SHA>'
+workflow-kit init --host codex claude
 ```
 
-Omit `--version` to preview the latest stable release. The manager reads the
-`Approved-Commit:` field from release notes. Supply `--approved-commit`
-when the field is missing. See [release verification](setup/manager.md#release-selection-and-provenance).
-
-Every mutation previews changes by default. Review the paths, version and SHA,
-then apply the same selection with `--apply`.
+Review the paths, version and SHA. Every command that changes files only
+previews until you add `--apply`.
 
 ```sh
-workflow-kit init --version v0.1.0 --approved-commit '<approved full commit SHA>' --apply
+workflow-kit init --host codex claude --apply
 workflow-kit status
+```
+
+To choose a release, or to apply exactly the one you previewed, name its tag and
+approved SHA. The SHA is required when the release notes have no
+`Approved-Commit:` field. See
+[release verification](setup/manager.md#release-selection-and-provenance).
+
+```sh
+workflow-kit init --version '<tag>' --approved-commit '<approved full commit SHA>' --host codex claude
 ```
 
 Use literal paths with symlink-free ancestors and keep the project stable
@@ -62,36 +78,67 @@ Follow the [Workflow Kit instructions](.workflow-kit/AGENTS.md).
 <!-- workflow-kit:end -->
 ```
 
-Commit the installed files, including the manifest. Add local instructions
-outside the marked block.
+Commit the installed files, including the manifest and any roles. Add local
+instructions outside the marked block.
 
-### Optional managed components
+If you use Claude Code and the project has a `CLAUDE.md`,
+[import `AGENTS.md`](../adapters/claude/README.md#load-agentsmd) so that Claude
+Code reads it.
+
+### Choose your hosts
+
+`--host` works with `init`, `use` and `upgrade`. It installs all eight
+[worker roles](../adapters/README.md) for each host you name.
+
+| Host | Location | Notes |
+| --- | --- | --- |
+| `codex` | `.codex/agents/` | [Codex](../adapters/codex/README.md) |
+| `claude` | `.claude/agents/` | [Claude Code](../adapters/claude/README.md) |
+
+**The list replaces your current hosts.** Name every host you want to keep.
+Without `--host`, your hosts stay as they are.
+
+| To do this | Preview with |
+| --- | --- |
+| Add Claude Code to a Codex project | `workflow-kit use --host codex claude` |
+| Keep only Claude Code | `workflow-kit use --host claude` |
+| Remove all roles | `workflow-kit use --host none` |
+| Change the release and hosts together | `workflow-kit use '<tag>' --host claude` |
+
+`use` without a tag keeps the installed release. Put a tag before `--host`, not
+after it. The preview shows the new hosts and the previous ones, for example
+`Hosts: codex, claude (was: codex)`. Repeat with `--apply`.
+
+If a role already exists, see [role conflicts](setup/manager.md#role-conflicts).
+
+### Add templates
 
 | Flag | Installed files |
 | --- | --- |
 | `--templates` | Worker templates in `.workflow-kit/templates/` |
 | `--github` | Issue and pull request templates in `.github/` |
-| `--codex` | All eight roles in `.codex/agents/` |
 
-Add the same flags to preview and apply. Check
-[component selection and conflicts](setup/manager.md#optional-component-selection)
-before enabling roles or changing components.
+Use these with `init`, `use` or `upgrade`, in the preview and with `--apply`.
+Remove them with `--no-templates` or `--no-github`.
 
 ### Switch releases or roll back
 
 | Command | Action |
 | --- | --- |
-| `workflow-kit status` | Inspect installed version and local edits offline |
-| `workflow-kit status --check` | Check for available updates |
+| `workflow-kit status` | Show the installed release, hosts and local edits offline |
+| `workflow-kit status --check` | Also check for available updates |
 | `workflow-kit upgrade` | Select the highest newer stable release |
-| `workflow-kit use v0.1.0` | Select a specific release in either direction |
-| `workflow-kit rollback` | Restore the previous release and components |
+| `workflow-kit use '<tag>'` | Select a specific release in either direction |
+| `workflow-kit rollback` | Restore the previous release with its own hosts and templates |
 
 Reconcile local guidance edits before switching. Release changes require
-GitHub access. After preview, apply the exact selection with
-`workflow-kit use <tag> --approved-commit <SHA> --apply` and the same component
-flags, or run `workflow-kit rollback --apply` for rollback.
-See [version changes](setup/manager.md#version-changes).
+GitHub access. Preview, then repeat with `--apply`. To apply exactly the release
+you previewed, use
+`workflow-kit use '<tag>' --approved-commit '<SHA>' --apply` with the same host
+and template options.
+
+`upgrade` needs a newer release. If there is none, change hosts or templates
+with `use`. See [version changes](setup/manager.md#version-changes).
 
 ### Remove or eject the managed installation
 
@@ -121,7 +168,8 @@ python3 "/path/to/kit/scripts/init.py" "/path/to/project" --templates --github
 ```
 
 Review the selection, then repeat with `--apply`. The installer runs offline
-without Git. Omit either flag to skip its templates. See the
+without Git. Omit either flag to skip its templates. It does not install worker
+roles, which [come from the manager](#choose-your-hosts). See the
 [default files](setup/standalone.md#default-files),
 [conflict handling](setup/standalone.md#adopt-selected-files),
 [manual adoption](setup/standalone.md#manual-adoption) or
@@ -168,8 +216,7 @@ work record. Review and commit through your project's process.
 
 Follow the relevant guide using the same verified kit revision.
 
-- [Codex roles](../adapters/codex/README.md)
-- [Claude Code roles](../adapters/claude/README.md), copied manually
+- [Worker roles](../adapters/README.md) for Codex and Claude Code
 - [Git and GitHub permissions](setup/integrations.md#optional-permissions)
 - [Acceptance-verification skill](setup/integrations.md#optional-acceptance-verification-skill)
 - [Review skills](setup/integrations.md#optional-review-skills)

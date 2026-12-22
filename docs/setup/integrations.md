@@ -4,9 +4,9 @@ Use files from the same verified revision as your guidance. Preserve existing
 host settings, approval requirements and trust decisions. Review each
 integration with the project maintainer.
 
-See the [Codex](../../adapters/codex/README.md) and
-[Claude Code](../../adapters/claude/README.md) adapters for worker roles and
-[managed components](../setup.md#optional-managed-components) for manager flags.
+Install [worker roles](../../adapters/README.md) with the manager's
+[`--host` option](../setup.md#choose-your-hosts). Permissions and skills are
+separate and set up by hand.
 
 ## Optional permissions
 
@@ -25,19 +25,30 @@ leaves permission configuration under project ownership.
 
 | Host | Copy each skill to | Invoke with |
 | --- | --- | --- |
-| [Codex](https://developers.openai.com/codex/skills) | `.agents/skills/<name>/` | `$<name>` |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/<name>/` | `$<name>` |
 | [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/<name>/` | `/<name>` |
 
-Copy the entire skill directory from the verified archive, including bundled
-assets and `agents/openai.yaml`, which Codex needs. Merge with existing files
-and settings manually. For other hosts, follow their skill locations and
-invocation methods.
+From your project root, copy the whole skill folder from the verified kit
+source. This example installs `verify-acceptance` for both hosts. Keep only the
+lines for yours.
+
+```sh
+mkdir -p .agents/skills .claude/skills
+cp -R "/path/to/verified/kit/skills/verify-acceptance" .agents/skills/
+cp -R "/path/to/verified/kit/skills/verify-acceptance" .claude/skills/
+```
+
+If the project already has that skill, compare the files and merge by hand
+instead. Restart the host if the skill does not appear. For other hosts, follow
+their skill locations and invocation methods.
 
 All three skills run only when you invoke them. The model cannot start them
 on its own.
 
 - Codex reads `allow_implicit_invocation: false` in `agents/openai.yaml`.
-- Claude Code reads `disable-model-invocation: true` in `SKILL.md`.
+- Claude Code reads `disable-model-invocation: true` in `SKILL.md`. This also
+  [stops][skill-control] subagents from preloading the skill and
+  session-scoped scheduled tasks from running it.
 
 `disable-model-invocation` is outside the
 [Agent Skills specification](https://agentskills.io/specification). Strict
@@ -52,11 +63,14 @@ decisions. Custom roles are optional, and the
 
 ## Optional acceptance-verification skill
 
-Invoke [verify-acceptance](../../skills/verify-acceptance/) with the agreed
-issue or work record, change and evidence to get story mappings, criterion and
+[Install the skill](#install-and-invoke-skills) first. Then invoke
+[verify-acceptance](../../skills/verify-acceptance/) with the agreed issue or
+work record, change and evidence to get story mappings, criterion and
 invariant results, and outstanding checks.
 
 ## Optional review skills
+
+[Install each skill](#install-and-invoke-skills) first.
 
 - Invoke [review-overview](../../skills/review-overview/) with the agreed work
   record, plan, review scope, change and evidence for a short reviewer
@@ -67,4 +81,5 @@ invariant results, and outstanding checks.
   reviews (including synthesis where required) for a human decision brief.
   Include the prior brief and human decisions when refreshing it.
 
+[skill-control]: https://code.claude.com/docs/en/skills#frontmatter-reference
 [skill-fields]: https://code.claude.com/docs/en/skills#using-skill-frontmatter-outside-claude-code

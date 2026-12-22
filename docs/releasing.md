@@ -81,33 +81,13 @@ Packaging and release verification also require Git.
 
 ### Worker roles
 
-The Codex and Claude Code role files are generated. Edit their sources.
-
-- [adapters/roles.toml](../adapters/roles.toml) defines each role's
-  description, tier, effort and instructions.
-- [adapters/hosts.toml](../adapters/hosts.toml) maps tiers to models and sets
-  the output path for each host.
-- `adapters/<host>/role.tmpl` lays out the file. Limit templates to plain
-  `$name` substitution, with no conditions or loops.
-
-To change a role, edit the source and regenerate from the repository root.
+Edit roles, models and effort in `adapters/roles.toml`. The repository holds no
+finished role files. The [worker roles guide](../adapters/README.md#work-on-the-roles)
+explains each change, including adding a role or host. Run the role tests alone
+with this command.
 
 ```sh
-uv run --locked --extra ui python -m scripts.generate_roles
-```
-
-Review and commit the source and generated files together. When roles, models
-or effort change, also update the expected values in the
-[Codex](../tests/release/test_codex_adapter.py) and
-[Claude](../tests/release/test_claude_adapter.py) adapter tests. They are kept
-separate to catch unintended changes. The generator never deletes files, so
-delete the files of a removed or renamed role by hand.
-
-The static script fails if a role file is missing, stale or unexpected. Run
-this check alone with `--check`, which writes nothing.
-
-```sh
-uv run --locked --extra ui python -m scripts.generate_roles --check
+uv run --locked python -m pytest tests/tooling/test_manager_roles.py tests/tooling/test_manager_hosts.py
 ```
 
 ### Codex rules
@@ -172,9 +152,9 @@ Exercise the candidate in disposable projects.
 - Install the [manager](setup.md#manage-published-releases) as an isolated uv
   tool from the verified candidate. Check `workflow-kit --version` and
   `workflow-kit --help`, run the locked tooling tests and rehearse install,
-  version changes, rollback, migration, uninstall and eject. Use local fixture
-  releases for the unpublished candidate and older verified releases for live
-  checks.
+  version and host changes, rollback, migration, uninstall and eject. Repeat for
+  Codex, Claude Code and both. Use local fixture releases for the unpublished
+  candidate and older verified releases for live checks.
 
 Record the SHA and results and resolve failures before tagging.
 
@@ -235,11 +215,17 @@ With publication approval and passing checks, publish a stable
 Approved-Commit: <approved full commit SHA>
 ```
 
+If a release needs a newer command, say so first in the notes and link to the
+migration steps. The first release after v0.2.0 must tell users to
+[update the command](setup/manager.md#upgrade-from-v020-or-earlier) before the
+project.
+
 Before announcing the release, use a verified manager to check it in a
 disposable project.
 
 - Confirm the release appears in `workflow-kit versions`.
-- Preview installation, check the selected SHA and files, then apply.
+- Preview installation with `--host codex claude`, check the selected SHA, hosts
+  and files, then apply.
 - Check offline `status`, the root entry and workflow links. Uninstall or eject.
 
 Record the results. See the [manager setup guide](setup.md#manage-published-releases).
