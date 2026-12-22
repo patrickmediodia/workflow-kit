@@ -15,6 +15,8 @@ from workflow_kit.persistence import storage
 from workflow_kit.state import models
 from workflow_kit.state import records
 
+RUN_NAME = "Prepare input + 2 more"
+
 
 def _reports() -> list[models.Report]:
     running = models.Report(
@@ -61,20 +63,29 @@ def _screen(
     labels = (
         ("Task:", report.task_id),
         ("Progress:", progress),
-        ("Run:", report.run_id),
-        ("Parent:", report.parent_id),
-        ("Parent title:", run.PARENT_TITLES[report.parent_id]),
-        ("Title:", report.task_id),
+        ("Run:", RUN_NAME),
+        ("Parent:", run.PARENT_TITLES[report.parent_id]),
+        ("Task ID:", report.task_id),
+        ("Run ID:", report.run_id),
+        ("Parent ID:", report.parent_id),
         ("Attempt:", report.assignment_id),
         ("Revision:", str(report.revision)),
         ("Sequence:", str(report.sequence)),
         ("Owner:", "worker"),
         ("Latest event:", report.event),
-        ("Handoff:", report.handoff or "Unknown"),
+        (
+            "Handoff:",
+            report.handoff
+            or (
+                "In progress"
+                if report.progress == models.Progress.RUNNING
+                else "Unknown"
+            ),
+        ),
     )
     left = (
         "│ Run  Planned Running Blocked Done Total │",
-        "│ benchmark  0    1    1    1    3         │",
+        f"│ {RUN_NAME}  0    1    1    1    3         │",
         "┌─ Tasks · Workflow ──────────────────────┐",
     )
     lines = []
@@ -101,8 +112,10 @@ def test_terminal_reader_accepts_exact_fields(index: int) -> None:
     reports = _reports()
     observation = _screen(reports[index])
     assert observation.matches(reports)
-    assert observation._workflow_task_matches(reports[index])
-    assert not observation._workflow_task_matches(reports[(index + 1) % 3])
+    assert observation._workflow_task_matches(reports[index], RUN_NAME)
+    assert not observation._workflow_task_matches(
+        reports[(index + 1) % 3], RUN_NAME
+    )
 
 
 @pytest.mark.parametrize(
@@ -114,7 +127,7 @@ def test_terminal_reader_accepts_exact_fields(index: int) -> None:
         ("1    3 ", "1    30 "),
         ("1    3 ", "2    3 "),
         ("1    3 ", "1    3 4 "),
-        ("│ benchmark", "│ benchmark-other"),
+        ("│ Prepare input", "│ Wrong name"),
     ],
 )
 def test_terminal_reader_rejects_bad_counts(
@@ -138,14 +151,15 @@ def test_terminal_reader_rejects_bad_counts(
             "00000000-0000-4000-8000-000000000002",
         ),
         ("prepare", "capture"),
-        ("Title:          task-0000", "Title:          Wrong title"),
+        ("Task:           task-0000", "Task:           Wrong title"),
+        ("Run ID:         benchmark", "Run ID:         Wrong run"),
         ("Prepare input", "Wrong parent title"),
         ("Revision:       1", "Revision:       2"),
         ("Sequence:       1", "Sequence:       2"),
         ("worker", "observer"),
         ("running", "blocked"),
         ("start", "resume"),
-        ("Unknown", "Completed"),
+        ("In progress", "Completed"),
     ],
 )
 def test_terminal_reader_rejects_wrong_identity_or_mode(
@@ -154,7 +168,7 @@ def test_terminal_reader_rejects_wrong_identity_or_mode(
     """Never accept a row from Work or with mismatched detail fields."""
     report = _reports()[0]
     observation = _screen(report, original=original, replacement=replacement)
-    assert not observation._workflow_task_matches(report)
+    assert not observation._workflow_task_matches(report, RUN_NAME)
 
 
 @pytest.mark.parametrize("suffix", ["", "f"])
@@ -163,7 +177,7 @@ def test_wrapped_attempt_requires_exact_value(suffix: str) -> None:
     assignment = _reports()[0].assignment_id
     lines = [
         f"│          Attempt: {assignment[:18]} │",
-        f"│                  {assignment[18:]} │",
+        f"│                  {assignment[18:]}▄ │",
     ]
     if suffix:
         lines.append(f"│                  {suffix} │")
