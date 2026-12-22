@@ -32,7 +32,11 @@ class Counts:
 
     @classmethod
     def from_tasks(cls, tasks: Iterable[TaskSnapshot]) -> Counts:
-        """Count each current task once according to its progress."""
+        """Count each current task once according to its progress.
+
+        Returns:
+            Separate totals for planned, running, blocked and done tasks.
+        """
         counts = dict.fromkeys(models.Progress, 0)
         for task in tasks:
             counts[task.progress] += 1
@@ -64,7 +68,11 @@ class TaskSnapshot:
         assignment: models.Assignment,
         report: models.Report | None,
     ) -> TaskSnapshot:
-        """Build a task view, with planned as the initial progress."""
+        """Build a task view, with planned as the initial progress.
+
+        Returns:
+            A snapshot of the assignment with its report and current progress.
+        """
         return cls(
             parent_id=parent.parent_id,
             task_id=assignment.task_id,
@@ -180,7 +188,12 @@ class _RunState:
         self.reports[key] = report
 
     def snapshot(self) -> RunSnapshot:
-        """Build a run snapshot and derive its counts from current tasks."""
+        """Build a run snapshot and derive its counts from current tasks.
+
+        Returns:
+            The run revision, tasks and parent summaries in manifest order, with
+            totals by progress.
+        """
         tasks: list[TaskSnapshot] = []
         parents: list[ParentSnapshot] = []
         for parent in self.manifest.parents:
@@ -357,7 +370,12 @@ class Monitor:
         )
 
     def scan(self, *, force: bool = False) -> Delta:
-        """Discover runs and reconcile matching records with disk state."""
+        """Discover runs and reconcile matching records with disk state.
+
+        Returns:
+            The updated snapshot and the changes since the last publication,
+            including removed runs.
+        """
         run_ids = set(self._store.list_runs())
         known_runs = set(self._runs) | {
             path.parent.name for path in self._fingerprints
@@ -370,7 +388,12 @@ class Monitor:
         return self._publish(run_ids | removed)
 
     def apply_changes(self, paths: Iterable[pathlib.Path]) -> Delta:
-        """Process coalesced replacements, refreshing each affected run once."""
+        """Process coalesced replacements, refreshing each affected run once.
+
+        Returns:
+            The updated snapshot and the runs, tasks and parents affected by the
+            refresh.
+        """
         run_ids: set[str] = set()
         for path in paths:
             if not path.is_relative_to(self.root):

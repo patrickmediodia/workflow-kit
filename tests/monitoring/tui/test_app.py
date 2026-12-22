@@ -27,7 +27,11 @@ from workflow_kit.state import models
 
 
 def _attempt(label: str) -> str:
-    """Build repeatable UUID4 fixtures for named attempts."""
+    """Build repeatable UUID4 fixtures for named attempts.
+
+    Returns:
+        A deterministic UUID4 string derived from the label.
+    """
     return str(
         uuid.UUID(bytes=hashlib.sha256(label.encode()).digest()[:16], version=4)
     )
@@ -36,7 +40,11 @@ def _attempt(label: str) -> str:
 def _fresh_tasks(
     tasks: tuple[models.Assignment, ...],
 ) -> tuple[models.Assignment, ...]:
-    """Assign independent attempts when another run has the same tasks."""
+    """Assign independent attempts when another run has the same tasks.
+
+    Returns:
+        Copies of the tasks with newly generated assignment IDs.
+    """
     return tuple(
         dataclasses.replace(task, assignment_id=str(uuid.uuid4()))
         for task in tasks

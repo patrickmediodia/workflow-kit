@@ -112,7 +112,12 @@ class RunState:
 
 
 def check_report_progress(previous: Report | None, report: Report) -> None:
-    """Require ordinary progress to preserve status and unresolved blockers."""
+    """Require ordinary progress to preserve status and unresolved blockers.
+
+    Raises:
+        InvalidRecordError: A progress event changes status or drops a current
+            blocker.
+    """
     if report.event is not Event.PROGRESS:
         return
     current_progress = previous.progress if previous else Progress.PLANNED

@@ -15,7 +15,14 @@ import zlib
 
 
 def git(*args: str) -> bytes:
-    """Read local Git objects without fetching or applying replacement refs."""
+    """Read local Git objects without fetching or applying replacement refs.
+
+    Returns:
+        The command's standard output as bytes.
+
+    Raises:
+        ValueError: If Git exits with a nonzero status.
+    """
     result = subprocess.run(
         ["git", "--no-replace-objects", *args],
         # Block all transports even on Git versions without GIT_NO_LAZY_FETCH.
@@ -30,7 +37,15 @@ def git(*args: str) -> bytes:
 
 
 def commit_sha(revision: str) -> str:
-    """Require a full object ID identifying an available commit."""
+    """Require a full object ID identifying an available commit.
+
+    Returns:
+        The full commit SHA in lowercase.
+
+    Raises:
+        ValueError: If the SHA is malformed, the object is missing or
+            is not a commit, or a Git command fails.
+    """
     sha_lengths = {b"sha1": 40, b"sha256": 64}
     length = sha_lengths[git("rev-parse", "--show-object-format").strip()]
     if len(revision) != length or not re.fullmatch(r"[0-9a-fA-F]+", revision):
@@ -42,7 +57,15 @@ def commit_sha(revision: str) -> str:
 
 
 def commit_files(commit: str) -> dict[str, str]:
-    """Read all regular file paths and blob IDs from a commit's tree."""
+    """Read all regular file paths and blob IDs from a commit's tree.
+
+    Returns:
+        A mapping from repository-relative paths to Git blob IDs.
+
+    Raises:
+        ValueError: If Git fails, a path is not UTF-8 or the tree
+            contains an unsupported entry such as a symlink.
+    """
     files: dict[str, str] = {}
     records = git("ls-tree", "--full-tree", "-r", "-z", commit)
     for record in records.split(b"\0"):
@@ -58,7 +81,15 @@ def commit_files(commit: str) -> dict[str, str]:
 
 
 def archive_path(info: zipfile.ZipInfo) -> tuple[str, ...]:
-    """Validate an archive member's path and regular file/directory type."""
+    """Validate an archive member's path and regular file/directory type.
+
+    Returns:
+        The path components without a trailing directory separator.
+
+    Raises:
+        ValueError: If the path is unsafe or the member type is
+            unsupported or inconsistent with the path.
+    """
     name = info.orig_filename
     member = name.removesuffix("/")
     parts = tuple(member.split("/"))
@@ -183,7 +214,11 @@ def package_commit(revision: str, output: pathlib.Path) -> str:
 
 
 def main() -> int:
-    """Run the package command, returning a nonzero status on failure."""
+    """Run the package command.
+
+    Returns:
+        Zero after verifying the output ZIP or one on packaging failure.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("commit", help="full commit SHA")
     parser.add_argument("output", type=pathlib.Path, help="new output ZIP path")

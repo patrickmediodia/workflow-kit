@@ -140,7 +140,12 @@ class ManifestRecord:
 
 
 def manifest_record_data(record: ManifestRecord) -> dict[str, object]:
-    """Encode acknowledged and pending manifest intents for the host."""
+    """Encode acknowledged and pending manifest intents for the host.
+
+    Returns:
+        The run ID and both manifest representations, with None for absent
+        intents.
+    """
     return {
         "run_id": record.run_id,
         "saved": records.manifest_data(record.saved) if record.saved else None,
@@ -151,7 +156,14 @@ def manifest_record_data(record: ManifestRecord) -> dict[str, object]:
 
 
 def parse_manifest_record(value: object) -> ManifestRecord:
-    """Restore the host's exact manifest intent for restart reconciliation."""
+    """Restore the host's exact manifest intent for restart reconciliation.
+
+    Returns:
+        The validated run record with its saved and pending manifests.
+
+    Raises:
+        InvalidRecordError: The record is malformed or inconsistent.
+    """
     fields = _record_object(value, {"run_id", "saved", "pending"})
     saved = fields["saved"]
     pending = fields["pending"]
@@ -175,7 +187,11 @@ def _check_manifest_record(record: ManifestRecord) -> None:
 
 
 def record_data(record: AttemptRecord) -> dict[str, object]:
-    """Encode the attempt fields for inclusion in the host work record."""
+    """Encode the attempt fields for inclusion in the host work record.
+
+    Returns:
+        A dictionary containing the binding and any saved or pending updates.
+    """
     return dataclasses.asdict(record)
 
 
@@ -270,7 +286,15 @@ def _parse_prepared(value: object) -> Prepared | None:
 
 
 def parse_record(value: object) -> AttemptRecord:
-    """Restore persisted attempt metadata and exact pending request."""
+    """Restore persisted attempt metadata and exact pending request.
+
+    Returns:
+        The validated attempt binding and its saved and pending updates.
+
+    Raises:
+        InvalidRecordError: The binding, review context or updates are invalid
+            or inconsistent.
+    """
     fields = _record_object(value, {"binding", "saved", "pending"})
     binding = _record_object(
         fields["binding"],
@@ -537,6 +561,16 @@ def reconcile(
     replay path reconfirms directory durability after an uncertain commit.
     An explicit aggregate capacity rejection restores the acknowledged record
     when its predecessor is still current.
+
+    Returns:
+        The current attempt record with no pending update.
+
+    Raises:
+        AggregateSizeRejectedError: The writer rejected the report before
+            publication because the run would exceed its size limit.
+        InvalidRecordError: The record is invalid, stale or inconsistent with
+            the writer's confirmation.
+        OSError: Communication or persistence failed.
     """
     _check_record(record)
     current = _current(store, record.binding)
@@ -624,6 +658,16 @@ def publish_manifest(
     or submit other run updates while manifest publication is pending. A retry
     must carry the exact pending manifest and finish before supersession.
     Both save callbacks atomically persist their respective host work records.
+
+    Returns:
+        The confirmed manifest record with no pending intent.
+
+    Raises:
+        ManifestRejectedError: The writer refused the manifest before
+            publication for capacity or assignment ID reasons.
+        InvalidRecordError: The manifest, prior attempts or confirmation are
+            invalid or inconsistent with current state.
+        OSError: Communication or persistence failed.
     """
     _check_manifest_record(record)
     manifest = records.parse_manifest(records.manifest_data(manifest))
@@ -691,6 +735,17 @@ def report_event(
     current observation is idempotent.
     Subsequent delivery must name the previous acknowledged event, and an
     unresolved pending event must be reconciled before processing new intent.
+
+    Returns:
+        The reconciled attempt record acknowledging this observation.
+
+    Raises:
+        AggregateSizeRejectedError: The report would exceed the run size
+            limit. If the acknowledged predecessor is still current, the
+            host clears the pending event so a corrected report can be retried.
+        InvalidRecordError: The record or observation is invalid, conflicts with
+            a pending or saved event, or cannot be confirmed.
+        OSError: Communication or persistence failed.
     """
     _check_record(record)
     if record.pending is not None:
@@ -737,6 +792,13 @@ def verify_saved_handoff(
 
     The host still applies acceptance and approval rules. Its serialized
     acceptance/reassignment boundary must encompass this check and decision.
+
+    Returns:
+        The saved handoff report that remained current through inspection.
+
+    Raises:
+        InvalidRecordError: The handoff is invalid, missing, pending or stale,
+            or its evidence failed inspection.
     """
     _check_record(record)
     if record.pending is not None or record.saved is None:

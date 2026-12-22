@@ -61,7 +61,11 @@ def _serve(store: storage.StateStore) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Process a publishing command, returning nonzero if it fails."""
+    """Process a publishing command, returning nonzero if it fails.
+
+    Returns:
+        Zero on success or one for an I/O or record error.
+    """
     args = _parser().parse_args(argv)
     try:
         store = storage.StateStore(args.root)

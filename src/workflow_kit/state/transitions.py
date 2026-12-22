@@ -11,7 +11,11 @@ def match_report(
     assignment: models.Assignment,
     report: models.Report | None,
 ) -> bool:
-    """Check the report belongs to the exact current assignment revision."""
+    """Check the report belongs to the exact current assignment revision.
+
+    Returns:
+        True if a report matches the run, parent, task, assignment and revision.
+    """
     return (
         report is not None
         and manifest.run_id == report.run_id
@@ -25,7 +29,13 @@ def match_report(
 def check_manifest_update(
     previous: models.Manifest, current: models.Manifest
 ) -> None:
-    """Require increasing revisions and fresh IDs for changed tasks."""
+    """Require increasing revisions and fresh IDs for changed tasks.
+
+    Raises:
+        InvalidRecordError: The run changes, an existing parent or task is
+            removed, reordered, renamed or moved, or revision or assignment ID
+            rules are violated.
+    """
     if current.run_id != previous.run_id:
         raise models.InvalidRecordError("Manifest run ID cannot change")
     if current.revision <= previous.revision:
@@ -87,7 +97,11 @@ def check_manifest_update(
 def assignments(
     manifest: models.Manifest,
 ) -> dict[str, tuple[models.Parent, models.Assignment]]:
-    """Index current assignments by their globally unique attempt ID."""
+    """Index current assignments by their globally unique attempt ID.
+
+    Returns:
+        A mapping from each attempt ID to its parent and assignment.
+    """
     return {
         task.assignment_id: (parent, task)
         for parent, task in manifest.iter_tasks()
@@ -97,7 +111,16 @@ def assignments(
 def stage_manifest(
     previous: models.RunState | None, value: models.Manifest
 ) -> models.RunState:
-    """Apply a manifest while retaining reports and retired identities."""
+    """Apply a manifest while retaining reports and retired identities.
+
+    Returns:
+        The run state with reports for current attempts and all superseded
+        attempt IDs retired. An exact retry returns the previous state.
+
+    Raises:
+        InvalidRecordError: The manifest violates the update rules.
+        ManifestRejectedError: The manifest reuses a retired attempt ID.
+    """
     if previous is None:
         return models.RunState(value)
     if previous.manifest == value:
@@ -121,7 +144,14 @@ def stage_manifest(
 def stage_report(
     previous: models.RunState, value: models.Report
 ) -> models.RunState:
-    """Stage an exact retry or valid next report for a current attempt."""
+    """Stage an exact retry or valid next report for a current attempt.
+
+    Returns:
+        The run state with the new report or the previous state on replay.
+
+    Raises:
+        InvalidRecordError: The assignment, sequence or progress is invalid.
+    """
     assigned = assignments(previous.manifest).get(value.assignment_id)
     if assigned is None or not match_report(
         previous.manifest, *assigned, value

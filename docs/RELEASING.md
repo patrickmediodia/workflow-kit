@@ -19,11 +19,18 @@ uv run --locked --extra ui python -m pytest
 ```
 
 The [static script](../scripts/ci/check-static.sh) rejects unassigned tracked
-Python tests and runs Ruff formatting, lint and nested-block checks, strict
-mypy, Pylint's [C9001 import rule](../scripts/ci/pylint_imports.py) and shell
-lint and formatting checks. Follow the
-[Python conventions](workflow/implementation.md#python) for manual
-import review. Resolve failures before handoff.
+Python tests and runs Ruff formatting and lint. Its targeted preview checks
+cover nested blocks (`PLR1702`), missing `Returns:` sections (`DOC201`) and
+undocumented exceptions (`DOC501`). The script also runs strict mypy,
+Pylint's [C9001 import rule](../scripts/ci/pylint_imports.py) and shell lint
+and formatting checks.
+
+During review, check that docstrings explain what return values mean and
+when callers can expect each exception. Trace error handlers before adding
+a `Raises:` entry. If a function catches an exception and returns a status
+instead, document that status and review any targeted suppression.
+Follow the [Python conventions](workflow/implementation.md#python) for
+manual import review. Resolve failures before handoff.
 
 The locked contributor dependencies include ShellCheck (`shellcheck-py`),
 shfmt (`shfmt-py`), PyYAML and its type stubs. The `uv sync` command above

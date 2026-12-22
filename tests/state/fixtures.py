@@ -26,7 +26,11 @@ START = models.Report(
 def manifest_with_tasks(
     revision: int, tasks: tuple[models.Assignment, ...]
 ) -> models.Manifest:
-    """Replace the seeded manifest revision and tasks."""
+    """Replace the seeded manifest revision and tasks.
+
+    Returns:
+        A copy of the seed manifest with the requested revision and tasks.
+    """
     return dataclasses.replace(
         MANIFEST,
         revision=revision,

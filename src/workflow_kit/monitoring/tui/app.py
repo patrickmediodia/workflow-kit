@@ -268,7 +268,12 @@ class _ParentRow:
     collapsed: bool
 
     def cells(self) -> tuple[text.Text, ...]:
-        """Render title and progress count even when children are hidden."""
+        """Render title and progress count even when children are hidden.
+
+        Returns:
+            The title and completion count, the blocked count (blank when
+            zero) and two empty cells.
+        """
         marker = "▸" if self.collapsed else "▾"
         counts = self.summary.counts
         return (
@@ -792,7 +797,12 @@ class MonitorApp(app.App[None]):
     def check_action(
         self, action: str, parameters: tuple[object, ...]
     ) -> bool | None:
-        """Preserve ordinary key bindings outside active pane resizing."""
+        """Preserve ordinary key bindings outside active pane resizing.
+
+        Returns:
+            Whether the resize action is available, or the inherited decision
+            for other actions.
+        """
         if action == "resize_exit":
             return self._resize_target is not None or self._drag is not None
         if action.startswith("resize_") and action != "resize_mode":

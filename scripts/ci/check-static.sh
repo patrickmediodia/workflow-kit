@@ -32,8 +32,9 @@ uv run --locked --extra ui ruff format --check .
 echo 'Lint'
 uv run --locked --extra ui ruff check .
 
-echo 'Check nested blocks'
-uv run --locked --extra ui ruff check --config lint.preview=true --select PLR1702 .
+echo 'Check nested blocks and docstrings'
+uv run --locked --extra ui ruff check --config lint.preview=true \
+  --select PLR1702,DOC201,DOC501 .
 
 echo 'Check types'
 uv run --locked --extra ui mypy

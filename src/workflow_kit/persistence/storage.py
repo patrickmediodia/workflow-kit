@@ -38,7 +38,12 @@ class AggregateSizeRejectedError(models.InvalidRecordError):
 
 
 def default_root() -> pathlib.Path:
-    """Resolve the configured state directory."""
+    """Resolve the configured state directory.
+
+    Returns:
+        The expanded configured path or the default under the user's home
+        directory.
+    """
     configured = os.environ.get(ROOT_ENV)
     if configured:
         return pathlib.Path(configured).expanduser()
@@ -79,7 +84,16 @@ def _decode(raw: bytes) -> object:
 
 
 def read_json(path: pathlib.Path, *, limit: int) -> object:
-    """Read a bounded JSON input file for the publishing CLI."""
+    """Read a bounded JSON input file for the publishing CLI.
+
+    Returns:
+        The decoded JSON value.
+
+    Raises:
+        InvalidRecordError: The input is not a regular file, exceeds the byte
+            limit or contains malformed JSON or duplicate fields.
+        OSError: The file cannot be opened or read.
+    """
     fd = os.open(path, _READ_FLAGS)
     with os.fdopen(fd, "rb") as source:
         if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
@@ -232,7 +246,11 @@ class StateStore:
     """Open private state for independent reads or exclusive ownership."""
 
     def __init__(self, root: pathlib.Path) -> None:
-        """Use an absolute state root outside Git checkouts."""
+        """Use an absolute state root outside Git checkouts.
+
+        Raises:
+            InvalidRecordError: The state root is inside a Git checkout.
+        """
         self.root = pathlib.Path(os.path.abspath(root.expanduser()))
         for candidate in (self.root, *self.root.parents):
             git = candidate / ".git"
@@ -269,7 +287,11 @@ class StateStore:
                 writer.close()
 
     def list_runs(self) -> tuple[str, ...]:
-        """List candidate run directories; missing roots yield no runs."""
+        """List candidate run directories; missing roots yield no runs.
+
+        Returns:
+            Sorted run IDs, or an empty tuple if the root cannot be read.
+        """
         try:
             with self.open_root() as fd:
                 return tuple(sorted(_run_ids(fd)))
@@ -277,7 +299,11 @@ class StateStore:
             return ()
 
     def read_run(self, run_id: str) -> models.RunState | None:
-        """Read one validated image without any writer lock."""
+        """Read one validated image without any writer lock.
+
+        Returns:
+            The validated run or None for an invalid ID or unavailable state.
+        """
         if not records.valid_id(run_id):
             return None
         try:
@@ -287,12 +313,24 @@ class StateStore:
             return None
 
     def read_manifest(self, run_id: str) -> models.Manifest | None:
-        """Read the current validated manifest or return unavailable."""
+        """Read the current validated manifest or return unavailable.
+
+        Returns:
+            The run's manifest or None if the run cannot be read or validated.
+        """
         run = self.read_run(run_id)
         return run.manifest if run is not None else None
 
     def read_manifest_checked(self, run_id: str) -> models.Manifest | None:
-        """Distinguish an absent run from invalid or unreadable state."""
+        """Distinguish an absent run from invalid or unreadable state.
+
+        Returns:
+            The validated manifest or None if the run directory is absent.
+
+        Raises:
+            InvalidRecordError: The run ID or stored state is invalid.
+            OSError: The root or an existing run cannot be accessed.
+        """
         if not records.valid_id(run_id):
             raise models.InvalidRecordError("Invalid run ID")
         with self.open_root() as root_fd:
@@ -306,7 +344,12 @@ class StateStore:
     def read_current_report(
         self, run_id: str, assignment_id: str
     ) -> models.Report | None:
-        """Read the exact current attempt's report or return unavailable."""
+        """Read the exact current attempt's report or return unavailable.
+
+        Returns:
+            The report for this assignment or None if no current match is
+            available.
+        """
         run = self.read_run(run_id)
         if run is not None:
             return next(
@@ -362,7 +405,11 @@ class StateWriter:
 
     @property
     def root_fd(self) -> int:
-        """Return the pinned root while this writer owns it."""
+        """Return the pinned root while this writer owns it.
+
+        Raises:
+            RuntimeError: The writer no longer owns the root.
+        """
         if self._root_fd is None:
             raise RuntimeError("Writer ownership has ended")
         return self._root_fd
@@ -529,6 +576,13 @@ class StateWriter:
         A manifest or a subsequent update of an already staged attempt flushes
         the previous receipts first. Invalid inputs do not invalidate unrelated
         updates. A failed publication leaves all affected receipts uncertain.
+
+        Returns:
+            One receipt or exception per update, in input order.
+
+        Raises:
+            InvalidRecordError: The batch is empty or exceeds the size limit.
+            RuntimeError: The writer no longer owns the root.
         """
         if self._root_fd is None:
             raise RuntimeError("Writer ownership has ended")
@@ -583,14 +637,32 @@ class StateWriter:
         pending.clear()
 
     def write_manifest(self, manifest: models.Manifest) -> models.Manifest:
-        """Commit one manifest; raise its failure if unsuccessful."""
+        """Commit one manifest; raise its failure if unsuccessful.
+
+        Returns:
+            The normalized manifest confirmed by the writer.
+
+        Raises:
+            InvalidRecordError: The manifest is invalid or rejected.
+            OSError: The write could not be confirmed.
+            RuntimeError: The writer no longer owns the root.
+        """
         result = self.commit_batch((manifest,))[0]
         if isinstance(result, Exception):
             raise result
         return cast(models.Manifest, result)
 
     def write_report(self, report: models.Report) -> models.Report:
-        """Commit one report; raise its failure if unsuccessful."""
+        """Commit one report; raise its failure if unsuccessful.
+
+        Returns:
+            The normalized report confirmed by the writer.
+
+        Raises:
+            InvalidRecordError: The report is invalid or rejected.
+            OSError: The write could not be confirmed.
+            RuntimeError: The writer no longer owns the root.
+        """
         result = self.commit_batch((report,))[0]
         if isinstance(result, Exception):
             raise result

@@ -50,13 +50,21 @@ class PackageTest(unittest.TestCase):
         self.output = self.directory / "candidate output.zip"
 
     def git(self, *args: str) -> str:
-        """Run Git in the fixture repository."""
+        """Run Git in the fixture repository.
+
+        Returns:
+            Git's standard output with trailing whitespace preserved.
+        """
         return subprocess.run(
             ["git", *args], capture_output=True, text=True, check=True
         ).stdout
 
     def run_package(self, revision: str) -> subprocess.CompletedProcess[str]:
-        """Invoke the CLI with the fixture output path."""
+        """Invoke the CLI with the fixture output path.
+
+        Returns:
+            The exit status and captured streams of the package command.
+        """
         return subprocess.run(
             [
                 sys.executable,
@@ -82,7 +90,11 @@ class PackageTest(unittest.TestCase):
                 archive.writestr(name, contents)
 
     def valid_entries(self) -> list[tuple[str | zipfile.ZipInfo, bytes]]:
-        """Produce archive entries with an arbitrary enclosing root."""
+        """Produce archive entries with an arbitrary enclosing root.
+
+        Returns:
+            Pairs of archive paths and the corresponding fixture bytes.
+        """
         return [
             (f"renamed kit/{name}", data) for name, data in self.files.items()
         ]

@@ -91,7 +91,11 @@ def _pretty_json(value: str) -> str | None:
 
 
 def _looks_like_yaml(value: str) -> bool:
-    """Recognize conventional block YAML without loading YAML as data."""
+    """Recognize conventional block YAML without loading YAML as data.
+
+    Returns:
+        True if the text has enough structure to suggest a YAML document.
+    """
     keys = 0
     structure = False
     lines = value.splitlines()
@@ -278,7 +282,12 @@ def _styled_text(value: str, *, width: int) -> text.Text:
 
 
 def render(value: str, *, width: int) -> text.Text:
-    """Render Markdown and structured snippets with a safe literal fallback."""
+    """Render Markdown and structured snippets with a safe literal fallback.
+
+    Returns:
+        Sanitized Rich text, with literal text when formatting is unsafe or the
+        available width is too small.
+    """
     safe_value = records.safe_narrative(value, multiline=True)
     if len(safe_value) > MAX_FORMAT_INPUT or width < 8:
         return text.Text(safe_value)

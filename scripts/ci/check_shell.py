@@ -42,14 +42,29 @@ def tracked_scripts() -> Iterator[pathlib.Path]:
 
 
 def mapping(value: object, location: str) -> dict[object, object]:
-    """Require a YAML mapping where the workflow schema expects one."""
+    """Require a YAML mapping where the workflow schema expects one.
+
+    Returns:
+        The original dictionary.
+
+    Raises:
+        TypeError: If the value is not a dictionary.
+    """
     if not isinstance(value, dict):
         raise TypeError(f"{location}: expected a mapping")
     return value
 
 
 def default_shell(scope: dict[object, object], inherited: str) -> str:
-    """Resolve run-shell defaults for a workflow or job."""
+    """Resolve run-shell defaults for a workflow or job.
+
+    Returns:
+        The configured shell command or the inherited default.
+
+    Raises:
+        TypeError: If the defaults or run settings are not mappings
+            or the shell command is not a string.
+    """
     defaults = mapping(scope.get("defaults", {}), "defaults")
     run = mapping(defaults.get("run", {}), "defaults.run")
     shell = run.get("shell", inherited)
@@ -59,7 +74,15 @@ def default_shell(scope: dict[object, object], inherited: str) -> str:
 
 
 def bash_shell(shell: object) -> bool:
-    """Recognize Bash shorthands and explicit Bash command templates."""
+    """Recognize Bash shorthands and explicit Bash command templates.
+
+    Returns:
+        True if the command names bash, with or without a path.
+
+    Raises:
+        ValueError: If the shell is not a nonempty command string
+            or has invalid quoting or escaping.
+    """
     if not isinstance(shell, str) or not shell.strip():
         raise ValueError("step shell: expected a shell command")
     command = shlex.split(shell)[0]
@@ -67,7 +90,14 @@ def bash_shell(shell: object) -> bool:
 
 
 def workflow_scripts(path: pathlib.Path) -> Iterator[tuple[str, str]]:
-    """Yield source labels and Bash snippets from workflow run steps."""
+    """Yield source labels and Bash snippets from workflow run steps.
+
+    Raises:
+        OSError: If the workflow file cannot be read.
+        yaml.YAMLError: If the workflow contains invalid YAML.
+        TypeError: If a workflow field has the wrong type for parsing.
+        ValueError: If a step has an invalid shell command.
+    """
     workflow = mapping(yaml.safe_load(path.read_text()), str(path))
     jobs = mapping(workflow.get("jobs"), "jobs")
     for job_name, value in jobs.items():
@@ -96,7 +126,11 @@ def workflow_scripts(path: pathlib.Path) -> Iterator[tuple[str, str]]:
 def check_source(
     label: str, *, arguments: tuple[str, ...], source: str | None = None
 ) -> bool:
-    """Run both read-only checks, supplying inline snippets through stdin."""
+    """Run both read-only checks, supplying inline snippets through stdin.
+
+    Returns:
+        True if both ShellCheck and shfmt exit successfully.
+    """
     checker_options: tuple[str, ...] = ()
     formatter_options: tuple[str, ...] = SHFMT_OPTIONS
     if source is not None:

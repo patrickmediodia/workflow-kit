@@ -18,7 +18,11 @@ SOURCES = (SCRIPT, EXTENSIONLESS, CHECKS, RELEASE, UNTRACKED)
 
 @pytest.fixture
 def repository(tmp_path: pathlib.Path) -> pathlib.Path:
-    """Create a checkout with clean Bash and an untracked script."""
+    """Create a checkout with clean Bash and an untracked script.
+
+    Returns:
+        The root directory of the temporary Git repository.
+    """
     subprocess.run(
         ["git", "init", str(tmp_path)], check=True, capture_output=True
     )
@@ -71,7 +75,11 @@ def repository(tmp_path: pathlib.Path) -> pathlib.Path:
 def _gate(
     repository: pathlib.Path, *, path: str | None = None
 ) -> subprocess.CompletedProcess[str]:
-    """Run the actual gate and verify it never rewrites or executes sources."""
+    """Run the actual gate and verify it never rewrites or executes sources.
+
+    Returns:
+        The gate process result with its exit status and captured streams.
+    """
     sources = [repository / source for source in SOURCES]
     before = {
         source: source.read_bytes() for source in sources if source.is_file()
