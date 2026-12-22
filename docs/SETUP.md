@@ -22,7 +22,8 @@
 3. For Python projects, run
    [formatting, linting, type checks and tests](workflow/implementation.md#python)
    locally and in blocking CI.
-4. [Review the adoption](#review-adoption) before committing.
+4. [Customize the project entry](#customize-the-project-entry), then
+   [review the adoption](#review-adoption) before committing.
 
 The command works offline with the Python standard library, including from a
 renamed extracted kit directory without Git.
@@ -157,6 +158,78 @@ desired.
   project's default branch (`--github`). Use your own project's workflows
   and checks.
 
+## Customize the project entry
+
+Keep AGENTS.md a concise starting point for agents working in the project.
+Add a project overview, the actual development and verification commands,
+important local constraints, and links to relevant project documentation.
+Keep detailed shared procedures in the installed workflow modules and use
+the workflow index to select the required sections for the assignment.
+
+For an existing AGENTS.md, integrate the Workflow Kit entry with local
+instructions by hand. Preserve stricter requirements and configured checks,
+and keep the workflow, worker separation, approval and reflection routes.
+Retain the provision for Workflow Kit contributor checks only when working
+on Workflow Kit itself.
+
+For example, an adopting repository could combine its local order API context,
+commands and constraints with the shared working instructions and links below.
+Use the project's actual commands and documentation paths.
+
+```markdown
+# Project instructions
+
+## About this project
+
+Order management API using Python, FastAPI and PostgreSQL.
+Source lives in `src/`, tests in `tests/`, and architecture
+decisions in `docs/architecture/`.
+
+## Development commands
+
+- Install dependencies — `uv sync --locked`
+- Run tests — `uv run pytest`
+- Check formatting — `uv run ruff format --check`
+- Run lint — `uv run ruff check`
+- Check types — `uv run mypy src tests`
+
+## Working on this project
+
+Follow project instructions, conventions and host requirements. Inspect
+existing work and, when resuming, check the latest handoff against the
+current revision. Answer questions directly when no change is requested.
+
+For changes, the main agent orchestrates and separate fresh workers
+execute each assigned step. The orchestrator checks gates and presents
+decisions to designated humans for approval. Every participant must read
+the [workflow index](docs/workflow.md) and the required sections for
+their assignment before acting, including its new change and resume routes.
+
+## Engineering principles
+
+Follow the [engineering principles](docs/workflow/implementation.md#engineering-principles)
+when designing, implementing or reviewing a change.
+
+## Coding conventions
+
+Follow the [coding conventions](docs/workflow/implementation.md#coding-conventions)
+and applicable language guidance. Run required project checks before handoff.
+
+## Project-specific constraints
+
+- Use database migrations for schema changes.
+- Keep business logic independent of FastAPI.
+- Preserve backward compatibility for public API endpoints.
+- Consult [architecture decisions](docs/architecture/) before changing
+  architectural boundaries.
+
+## Reflect at ticket completion
+
+The host follows the [reflection procedure](docs/workflow/publication.md#reflection)
+once per ticket after merge and any applicable deployment verification,
+or immediately on an explicit "remember this" request.
+```
+
 ## Review adoption
 
 Review your coding agent's use of AGENTS.md and the workflow index. Follow
@@ -228,9 +301,14 @@ including local documentation under `docs/`.
 2. Compare the previously adopted source, current project files and new
    source. For a project with the former all-in-one AGENTS.md, migrate its
    shared procedure rules to the new index and modules and keep its
-   project-specific instructions. Preserve stricter local rules, licenses,
-   host restrictions, approval authorities and project checks. Merge
-   conflicts manually, including conflicting content at the new paths.
+   project-specific instructions. For an entry from an earlier modular
+   version, move detailed engineering principles, general coding requirements
+   and reflection rules to their updated module sections, reconciling local
+   additions there. Keep the entry headings as routes for existing references
+   and [preserve local context](#customize-the-project-entry).
+   Preserve stricter local rules, licenses, host restrictions, approval
+   authorities and project checks. Merge conflicts manually, including
+   conflicting content at the new paths.
 3. Adopt the entry, index and all ten modules together. Reconcile any
    adopted templates, role instructions and local references to former
    AGENTS.md headings. Verify that the merged routes resolve and lead workers
