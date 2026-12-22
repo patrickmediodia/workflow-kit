@@ -25,6 +25,9 @@ fields. Unknown fields (including `schema_version`) are rejected.
 }
 ```
 
+Use descriptive titles for parents and tasks. The viewer uses the first
+parent's title as the run's display name.
+
 **Report example**
 
 ```json

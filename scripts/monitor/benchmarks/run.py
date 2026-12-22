@@ -74,6 +74,12 @@ METRICS = (
 )
 
 
+def _expected_run_name(task_count: int) -> str:
+    first_title = next(iter(PARENT_TITLES.values()))
+    additional = min(task_count, len(PARENT_TITLES)) - 1
+    return f"{first_title} + {additional} more" if additional else first_title
+
+
 def _counts(reports: list[models.Report]) -> tuple[int, ...]:
     count = collections.Counter(report.progress for report in reports)
     return tuple(count[progress] for progress in PROGRESSES)
@@ -315,19 +321,27 @@ def _detail_matches(lines: list[str], label: str, value: str) -> bool:
     Returns:
         Whether the labeled field has the exact expected value.
     """
+    # The details scrollbar can paint a block glyph next to the field.
+    lines = [re.sub(r"[▁▂▃▄▅▆▇█](?= │\s*$)", " ", line) for line in lines]
     for index, line in enumerate(lines):
         match = re.search(rf"│\s*{re.escape(label)}:\s+(.+?)\s*│\s*$", line)
         if match is None:
             continue
-        fragment = match[1].strip()
+        fragments = [match[1].strip()]
         for next_line in lines[index + 1 :]:
             continuation = re.search(
                 r"│\s{16,}([^\s│][^│]*?)\s*│\s*$", next_line
             )
             if continuation is None:
                 break
-            fragment += continuation[1].strip()
-        return fragment == value
+            fragments.append(continuation[1].strip())
+        remaining = value
+        for fragment in fragments:
+            # Cell padding and spaces at a wrap boundary look identical.
+            if not remaining.startswith(fragment):
+                return False
+            remaining = remaining[len(fragment) :].lstrip()
+        return not remaining
     return False
 
 
@@ -475,7 +489,8 @@ class Observation:
             str(value) for value in (*_counts(reports), len(reports))
         )
         header = r"^│\s*Run\s+Planned\s+Running\s+Blocked\s+Done\s+Total\s*│"
-        pattern = rf"^│\s*{RUN_ID}\s+{counts}\s*│"
+        run_name = re.escape(_expected_run_name(len(reports)))
+        pattern = rf"^│\s*{run_name}\s+{counts}\s*│"
         lines = self.screen.display
         return any(re.search(header, line) for line in lines) and any(
             re.search(pattern, line) for line in lines
@@ -510,14 +525,15 @@ class Observation:
         # Arrange a visible transition for Ctrl+Home even when the first
         # task was already selected. Checking Ctrl+End also detects extra
         # rows beyond the expected final task.
+        run_name = _expected_run_name(len(reports))
         with self.condition:
-            at_end = self._workflow_task_matches(reports[-1])
+            at_end = self._workflow_task_matches(reports[-1], run_name)
         if len(reports) > 1 and at_end:
-            self._navigate_to(TOP, reports[0])
-        self._navigate_to(BOTTOM, reports[-1])
-        self._navigate_to(TOP, reports[0])
+            self._navigate_to(TOP, reports[0], run_name)
+        self._navigate_to(BOTTOM, reports[-1], run_name)
+        self._navigate_to(TOP, reports[0], run_name)
         for report in reports[1:]:
-            self._navigate_to(DOWN, report)
+            self._navigate_to(DOWN, report, run_name)
         with self.condition:
             return self._mode_visible("Workflow") and self.matches(reports)
 
@@ -540,34 +556,50 @@ class Observation:
             return None
         return runs, tasks
 
-    def _workflow_task_matches(self, report: models.Report) -> bool:
+    def _workflow_task_matches(
+        self, report: models.Report, run_name: str
+    ) -> bool:
         return self._mode_visible("Workflow") and self._selected_task_matches(
-            report
+            report, run_name
         )
 
-    def _navigate_to(self, key: bytes, report: models.Report) -> None:
+    def _navigate_to(
+        self, key: bytes, report: models.Report, run_name: str
+    ) -> None:
         os.write(self.fd, key)
-        self.await_state(functools.partial(self._workflow_task_matches, report))
+        self.await_state(
+            functools.partial(self._workflow_task_matches, report, run_name)
+        )
 
-    def _selected_task_matches(self, report: models.Report) -> bool:
+    def _selected_task_matches(
+        self, report: models.Report, run_name: str
+    ) -> bool:
         progress = (
             "⚙ running"
             if report.progress is models.Progress.RUNNING
             else report.progress
         )
+        handoff = (
+            report.handoff.value
+            if report.handoff is not None
+            else "In progress"
+            if report.progress == models.Progress.RUNNING
+            else "Unknown"
+        )
         expected = (
             ("Task", report.task_id),
             ("Progress", progress),
-            ("Run", report.run_id),
-            ("Parent", report.parent_id),
-            ("Parent title", PARENT_TITLES[report.parent_id]),
-            ("Title", report.task_id),
+            ("Run", run_name),
+            ("Parent", PARENT_TITLES[report.parent_id]),
+            ("Task ID", report.task_id),
+            ("Run ID", report.run_id),
+            ("Parent ID", report.parent_id),
             ("Attempt", report.assignment_id),
             ("Revision", str(report.revision)),
             ("Sequence", str(report.sequence)),
             ("Owner", ASSIGNMENT_OWNER),
             ("Latest event", report.event),
-            ("Handoff", report.handoff or "Unknown"),
+            ("Handoff", handoff),
         )
         lines = self.screen.display
         return all(

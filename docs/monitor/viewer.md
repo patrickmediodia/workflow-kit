@@ -19,6 +19,8 @@ uv run --locked --extra ui workflow-monitor
 | Up, Down | Select run or task, scroll focused details |
 | Enter | Focus tasks from runs, toggle parent, focus task details |
 | G | Toggle Work (grouped) and Workflow (flat manifest order) |
+| E | Jump to evidence for the selected task |
+| Home | Return to the top of focused details |
 | Page Up/Down | Scroll details |
 | Left/Right | Pan tables |
 | Tab/Shift-Tab | Cycle focus |
@@ -34,10 +36,21 @@ or press Esc to cancel. Sizes persist per layout during the session.
 
 ### Reading reports
 
-Counts include all current tasks, including hidden and planned ones. Details
-show identity, owner, progress, event, update time, handoff, blockers and evidence.
-Summaries and details support Markdown, JSON and YAML. Links are inert and
-images display as text. Elapsed time alone never changes worker status.
+Runs display the first parent's title, with "+ N more" for additional
+parents. Tasks display their titles in both views. Details retain the exact
+run, parent and task IDs to distinguish duplicate or clipped titles.
+
+Counts include all current tasks, including hidden and planned ones. A running
+task without a handoff displays "In progress". Actual handoff outcomes take
+precedence, and other missing outcomes display "Unknown".
+
+Task details show identity, owner, progress, event, update time, handoff,
+blockers and evidence. The evidence count appears below Handoff. Select a
+task and press E to read the full evidence list in the details pane.
+Press Home to return to the report, or Shift-Tab to return to the task
+table. Parent details show group counts and blocked tasks. Summaries and details support
+Markdown, JSON and YAML. Links are inert and images display as text. Elapsed
+time alone never changes worker status.
 
 ## Headless readers
 
