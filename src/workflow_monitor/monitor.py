@@ -279,6 +279,9 @@ class Monitor:
         current = self._store.read_run(run_id)
         previous = self._runs.get(run_id)
         if current is None:
+            # A failed read may recover without any fingerprint change.
+            # Retry on the next reconciliation while retaining high-water marks.
+            self._fingerprints.pop(path, None)
             if previous is not None:
                 previous.available = False
                 previous.reports.clear()

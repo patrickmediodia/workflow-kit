@@ -127,6 +127,11 @@ def test_incremental_and_monotonic_reader(
     latest = path.read_bytes()
     reader = monitor_module.Monitor(tmp_path)
     current = reader.scan().snapshot
+    tmp_path.chmod(0o755)
+    try:
+        assert reader.apply_changes([path]).removed_runs == ("one",)
+    finally:
+        tmp_path.chmod(0o700)
     path.write_bytes(old)
     assert reader.apply_changes([path]).snapshot.runs[
         0
@@ -246,6 +251,62 @@ def test_reconciliation_tracks_run_directory_privacy(
     assert recovered.snapshot == initial
     assert monitor_module.Monitor(tmp_path).scan().snapshot == initial
     assert not reader.scan().changed
+
+
+@pytest.mark.parametrize("previously_seen", [False, True])
+def test_reconciliation_retries_failed_read(
+    tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
+    monkeypatch: pytest.MonkeyPatch,
+    previously_seen: bool,
+) -> None:
+    """A transient root failure cannot hide unchanged, readable state."""
+    state_writer.write_manifest(_manifest())
+    state_writer.write_manifest(_manifest("two"))
+    state_writer.write_report(_report())
+    expected = monitor_module.Monitor(tmp_path).scan().snapshot
+    reader = monitor_module.Monitor(tmp_path)
+    if previously_seen:
+        assert reader.scan().snapshot == expected
+
+    reads: list[str] = []
+    fail_next = True
+    original_read = storage.StateStore.read_run
+
+    def read_run(
+        store: storage.StateStore, run_id: str
+    ) -> storage.RunState | None:
+        nonlocal fail_next
+        reads.append(run_id)
+        if run_id == "one" and fail_next:
+            fail_next = False
+            # Fail the real validated read without changing the run's file
+            # or directory metadata. The recovery notification is lost.
+            tmp_path.chmod(0o755)
+            try:
+                return original_read(store, run_id)
+            finally:
+                tmp_path.chmod(0o700)
+        return original_read(store, run_id)
+
+    monkeypatch.setattr(storage.StateStore, "read_run", read_run)
+    path = tmp_path / "one" / state.STATE_NAME
+    failed = reader.apply_changes([path]) if previously_seen else reader.scan()
+    assert failed.snapshot.runs == (expected.runs[1],)
+    if previously_seen:
+        assert failed.removed_runs == ("one",)
+    assert reads.count("one") == 1
+    reads.clear()
+
+    recovered = reader.scan()
+    assert recovered.changed_runs == ("one",)
+    assert recovered.changed_parents == (("one", "deliverable"),)
+    assert recovered.snapshot == expected
+    assert recovered.snapshot.runs[1] is failed.snapshot.runs[0]
+    assert reads == ["one"]
+    reads.clear()
+    assert not reader.scan().changed
+    assert not reads
 
 
 def test_live_watch_observes_atomic_replacement(
