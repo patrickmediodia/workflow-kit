@@ -55,10 +55,9 @@ Review the [Bash conventions](workflow/implementation.md#bash) for
 manual checks.
 
 The [contributor workflow](../.github/workflows/checks.yml) runs the same
-static script and separate release, tooling and monitor test jobs. The monitor
-job covers the state, persistence, reporting and monitoring packages, including
-the headless and optional UI environments. The tooling tests include the package dependency checks and manager tests for
-release discovery, provenance, installation, lifecycle and recovery. Run any scope or an individual file locally.
+static script and separate release, tooling (including the manager and package
+checks) and monitor test jobs. Monitor tests cover both headless and UI
+installations. Run any scope or file locally.
 
 ```sh
 uv run --locked python -m pytest tests/release
@@ -128,22 +127,22 @@ SHA and output path. Failure exits nonzero and cleans temporary files.
 Existing files and dangling links block creation. Keep the output directory
 stable and choose a new output path when retrying.
 
-Confirm the candidate's [file list](STANDALONE.md#expected-source-files) matches
-the approved commit and exercise [setup](STANDALONE.md#adopt-selected-files) in a
-new project and one with local guidance, license, settings and conflicting
-paths. Confirm the default selection contains the
-[complete guide](STANDALONE.md#default-files), with working required links and
-optional templates selected only by their flags.
-Exercise [migration and rollback](STANDALONE.md#upgrade-or-roll-back) in the
-customized project, checking retained rules and restored paths. Check that a
-missing hidden file and a ZIP containing the wrong commit's bytes fail
-verification.
-Exercise the manager using the verified candidate and the local fixture tests.
-Install the manager as an isolated uv tool from the verified source and check
-`workflow-kit --version` and `workflow-kit --help`. Run the locked tooling tests
-and rehearse managed installation, version changes, rollback, migration and
-both exit operations in disposable projects. Use fixture releases for the
-unpublished candidate and older verified releases for live checks.
+Exercise the candidate in disposable projects.
+
+- Confirm the [file list](STANDALONE.md#expected-source-files) matches the
+  approved commit. Check rejection of ZIPs with missing hidden files or
+  incorrect commit bytes.
+- Exercise [standalone setup](STANDALONE.md#adopt-selected-files) in new and
+  existing projects with local guidance, licenses, settings and conflicting
+  paths. Check the [default files](STANDALONE.md#default-files), guide links,
+  opt-in templates, [upgrade and rollback](STANDALONE.md#upgrade-or-roll-back),
+  retained rules and restored paths.
+- Install the [manager](SETUP.md#manage-published-releases) as an isolated uv
+  tool from the verified candidate. Check `workflow-kit --version` and
+  `workflow-kit --help`, run the locked tooling tests and rehearse install,
+  version changes, rollback, migration, uninstall and eject. Use local fixture
+  releases for the unpublished candidate and older verified releases for live
+  checks.
 
 Record the SHA and results and resolve failures before tagging.
 
@@ -194,26 +193,21 @@ and compare each extracted root with the verified candidate using `diff -r`.
 Record the hosted run and live comparison results against the approved SHA.
 Resolve failures before announcing the release.
 
-
 ## Release notes for the manager
 
-The release must be published and stable, with a `vMAJOR.MINOR.PATCH` tag.
-After completing the existing approval and verification gates, include exactly
-one machine-readable line with the previously approved full, lowercase,
-40-character commit SHA in the release notes.
+With publication approval and passing checks, publish a stable
+`vMAJOR.MINOR.PATCH` release. Include exactly one line with its approved
+40-character lowercase commit SHA. The tag must resolve to that SHA.
 
 ```text
 Approved-Commit: <approved full commit SHA>
 ```
 
-Replace the placeholder with the actual approved commit. The tag must resolve
-to that commit. Older published releases without the field can be selected
-with the manager's explicit `--approved-commit` option using the approved
-release record. Existing managed installations retain their recorded pins.
+Before announcing the release, use a verified manager to check it in a
+disposable project.
 
-After publication, verify that `workflow-kit versions` lists the released
-version. Preview its installation with a verified installed manager in a
-disposable project, confirm the release SHA and selected files, apply the
-installation and check offline `status`. Review the resulting root entry and
-workflow routes. Exercise uninstall or eject and record the result before
-announcing the release. Follow the [manager guide](SETUP.md#manage-published-releases).
+- Confirm the release appears in `workflow-kit versions`.
+- Preview installation, check the selected SHA and files, then apply.
+- Check offline `status`, the root entry and workflow links. Uninstall or eject.
+
+Record the results. See the [manager setup guide](SETUP.md#manage-published-releases).

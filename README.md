@@ -7,22 +7,18 @@ templates work with your existing project rules and agent host.
 
 ## Setup
 
-Install the `workflow-kit` command in an isolated uv tool environment from a
-verified checkout. Manage published releases independently in each project,
-using a preview before every change. The project tracks its guidance and
-version metadata under `.workflow-kit/`, with a link from its existing
-`AGENTS.md`. Contributors can follow the checked-in guidance offline without
-installing the manager.
+Use the [manager](docs/SETUP.md#manage-published-releases) to install and
+switch verified releases under `.workflow-kit/`. Commit the installed guidance
+so contributors can work offline without the manager.
 
-[Get started with the manager](docs/SETUP.md#manage-published-releases), or use
-the [standalone installer and manual adoption](docs/SETUP.md#quick-start).
-For a previous copy-based installation, follow the
-[migration guide](docs/MANAGER.md#migrate-an-existing-installation).
+For offline installation from a local source, use the
+[standalone installer or manual adoption](docs/SETUP.md#quick-start).
+For an existing copy-based installation, see
+[migration](docs/MANAGER.md#migrate-an-existing-installation).
 
-Trusted Codex sessions in Workflow Kit include project rules for routine
-GitHub CLI reads. Consumer projects can review and opt into these
-[GitHub read permissions](docs/INTEGRATIONS.md#optional-codex-github-read-permissions)
-with the standalone installer's `--codex-github-reads` option.
+Trusted Workflow Kit checkouts include a GitHub read policy. Consumer projects
+can review and opt into [Codex GitHub read permissions](docs/INTEGRATIONS.md#optional-codex-github-read-permissions)
+using `--codex-github-reads` with the standalone installer.
 
 ## Workflow
 
