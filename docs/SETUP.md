@@ -165,21 +165,7 @@ checks in your issue or existing work record. Review with your team and
 commit through your established process. Without sub-agents, arrange separate
 manual worker handoffs or keep affected steps pending.
 
-## Optional testing assessment
-
-You can skip this assessment. To get recommendations after adoption, ask your
-agent to use [Choosing tests](workflow/testing.md#where-to-start) with this
-prompt.
-
-> Review this repository without making changes. Identify the most important
-> failures our tests might miss and rank them by likelihood and impact. Cite
-> the evidence for each gap and flag anything you cannot verify. Recommend
-> the simplest useful check for each gap and explain any setup and upkeep.
-> If there are no tests, suggest a first check for the highest risk. If
-> existing tests suffice, say so. For user interfaces, consider usability,
-> accessibility and visual regressions where relevant. Flag questions that
-> need observation with actual users. For performance risks, identify
-> missing measurements.
+If you're reviewing test coverage, see [Choosing tests](workflow/testing.md#where-to-start).
 
 ## Upgrade or roll back
 
