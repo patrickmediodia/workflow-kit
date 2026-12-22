@@ -26,6 +26,9 @@ if [[ -n "$unassigned" ]]; then
   exit 1
 fi
 
+echo 'Check generated role files'
+uv run --locked --extra ui python -m scripts.generate_roles --check
+
 echo 'Check shell scripts and workflow Bash'
 uv run --locked --extra ui python -m scripts.ci.check_shell
 
