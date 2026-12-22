@@ -1,58 +1,47 @@
 # Optional integrations
 
-Use files from the same verified source revision as the guidance. Review
-selected integrations with your project maintainer and preserve existing
-host settings, approval requirements and trust decisions. The core
-[setup](SETUP.md) works without these integrations.
+Use files from the same verified revision as your guidance. Preserve existing
+host settings, approval requirements and trust decisions. Review each
+integration with the project maintainer.
 
-For worker roles, see the [Codex adapter](../adapters/codex/README.md).
-The release manager also supports [optional managed components](SETUP.md#optional-managed-components).
+See the [Codex adapter](../adapters/codex/README.md) for worker roles and
+[managed components](SETUP.md#optional-managed-components) for manager flags.
 
 ## Optional Codex GitHub read permissions
 
-The kit includes a [project rules file](../.codex/rules/workflow-kit-github-reads.rules)
-for Codex hosts that support trusted project rules. Codex can run matching
-commands outside the sandbox without requesting permission each time.
-The allowed command prefixes are
+The [project rules file](../.codex/rules/workflow-kit-github-reads.rules)
+lets compatible trusted Codex projects execute these GitHub CLI prefixes
+outside the sandbox without repeated approval.
 
 - `gh issue view`, `gh issue list`
 - `gh pr view`, `gh pr list`, `gh pr checks`, `gh pr diff`
-- `gh repo view`
-- `gh run view`, `gh run list`
+- `gh repo view`, `gh run view`, `gh run list`
 - `gh release list`, `gh release view`
-- `gh label list`
-- `gh workflow list`
+- `gh label list`, `gh workflow list`
 
-Codex matches these prefixes at the start of the command and permits
-additional arguments. They can select any repository accessible to the
-user's GitHub credentials, including private repositories, and can use
-supported options such as `--log` and `--web`. The rules grant no permissions
-for other command prefixes, including `gh api`, Git commands and GitHub
-writes. Existing host restrictions, more restrictive rules, project trust
-and the workflow's formal approvals still apply. See
-[Codex rules](https://developers.openai.com/codex/rules/) for host compatibility
-and matching behavior.
+Matching permits additional arguments, including `--repo`, `--log` and
+`--web`, and covers any accessible repository, including private ones.
+Other prefixes, including `gh api`, Git and GitHub writes, receive no
+permissions from this file. Host restrictions, more restrictive rules,
+project trust and formal approvals still apply. See [Codex rules](https://developers.openai.com/codex/rules/).
 
-1. Have the project maintainer review and approve the rules and their scope.
-   Workflow Kit itself tracks the rules at the active project path, so a
-   trusted checkout may load them on restart. For a consumer project, use the
-   verified source to preview and apply the explicit selection.
+1. Obtain the maintainer's approval of the rules and scope. Trusted Workflow
+   Kit checkouts may load their existing rule file on restart. For consumer
+   projects, preview and apply from verified source.
 
    ```sh
    python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads
    python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads --apply
    ```
 
-   The flag includes the policy alongside the default files. The default
-   selection, `--github` and `--templates` by themselves leave permissions
-   as they are. If the project has customized files that block the selection,
-   manually copy just the reviewed rules file to
-   `.codex/rules/workflow-kit-github-reads.rules` in the project. Check every
-   path component for symlinks and preserve existing rules, config and
-   credentials. Reconcile a differing file at the destination by hand.
-2. From the destination project, inspect the policy with the installed Codex
-   CLI. The following command checks the rule without performing the GitHub
-   operation.
+   Only the explicit flag adds these rules alongside default files. If local
+   customizations block installation, copy only the approved rules file to
+   `.codex/rules/workflow-kit-github-reads.rules`. Check all path components
+   for symlinks, preserve existing rules, settings and credentials, and
+   reconcile differing files manually.
+
+2. Check the installed policy from the project without executing GitHub
+   operations.
 
    ```sh
    codex --version
@@ -60,90 +49,62 @@ and matching behavior.
    codex execpolicy check --pretty --rules .codex/rules/workflow-kit-github-reads.rules -- gh pr merge 119
    ```
 
-   The first policy result should match an `allow` rule, and the second
-   should have no match from this file. Confirm the other listed reads and
-   representative excluded commands and check any additional applicable rules.
-3. Review the new or changed file with the project maintainer and record the
-   source revision. Restart Codex in the already trusted project and check a
-   routine authorized read. Preserve the project's existing trust decision.
-   Local computer access with Work Cloud uses managed command rules in
-   Agent Security. That host may not load project rules files. Work Cloud
-   containers use their existing policies. Some hosts may still prompt.
+   Expect an `allow` match for the first policy check and no match from
+   this file for the second. Check the remaining reads, representative
+   excluded operations and other applicable rules.
 
-For updates, compare the previously adopted rules file with the current
-project copy and the new verified source. Review and merge the selected
-changes using the project's established process. To roll back, remove only
-the reviewed added rules file or restore its prior version, preserving
-unrelated local changes. Restart Codex and check the resulting policy.
+3. Review the resulting file with the maintainer, record its source revision
+   and restart Codex in the already trusted project. Test an authorized
+   read. Work Cloud local computer access uses managed Agent Security rules
+   and may ignore project files. Work Cloud containers use existing policies.
+   Some hosts may still prompt.
+
+For updates, compare the prior source, current policy and new verified source
+before merging. To roll back, restore its saved version or remove only the
+reviewed added rule file. Preserve other edits, restart Codex and check policy.
 
 ## Optional local monitor
 
-For live reporting and the optional terminal viewer on Linux, use a separate
-Workflow Kit checkout pinned to the approved revision, or keep the verified
-source archive extracted outside your project. These tools require uv and
-Python 3.14. Follow the [monitor guide](monitor.md) for installation,
-state-root configuration, the reporting contract and worker dispatch. Keep
-the package and its state outside the project adopting the guidance.
-Use the same approved revision for the guidance, templates and reporting tools.
-Projects can adopt the workflow guide and coordinate work using their existing
-host work record without installing these tools. Hosts that adopt live reporting
-can publish and verify progress without running a viewer.
-When switching from an incompatible revision, follow the monitor guide’s
+Live reporting and the Linux terminal viewer require uv and Python 3.14.
+Use a verified checkout or extracted archive matching the approved guidance
+and templates. Keep the tools and state outside the adopting project.
+See the [monitor guide](monitor.md) for installation, reporting, state
+configuration and worker dispatch. For incompatible revisions, follow its
 [cutover and rollback instructions](monitor.md#recovery-and-rollback).
+Live reporting also works without the viewer.
 
 ## Optional acceptance-verification skill
 
-Manually copy [skills/verify-acceptance](../skills/verify-acceptance/) into
-your project's `.agents/skills/verify-acceptance/`, including
-`agents/openai.yaml`. Merge with local files and settings by hand. See the
-[Codex skill documentation](https://developers.openai.com/codex/skills).
+Copy the full [verify-acceptance skill](../skills/verify-acceptance/) to
+`.agents/skills/verify-acceptance/`. Follow the installation and removal
+guidance below.
 
-Explicitly request `$verify-acceptance` with the agreed issue or work record,
-change and evidence. It reports story mappings, criterion and invariant
-results and outstanding checks. Implicit selection is disabled where
-supported. Custom roles are optional.
-
-To remove the skill, remove its reviewed additions and restore any prior
-files or settings changed for it. The
-[workflow rules](workflow.md) apply with or without the skill.
+Request `$verify-acceptance` with the agreed issue or work record, change
+and evidence to get story mappings, criterion and invariant results, and
+outstanding checks.
 
 ## Optional review skills
 
-Choose either or both skills and manually copy their entire directories from
-the same verified archive into your project's skill directory. For Codex,
-use the following source and destination paths.
-
-| Source | Project destination |
+| Source | Codex destination |
 | --- | --- |
-| [skills/review-overview](../skills/review-overview/) | `.agents/skills/review-overview/` |
-| [skills/review-artifact](../skills/review-artifact/) | `.agents/skills/review-artifact/` |
+| [review-overview](../skills/review-overview/) | `.agents/skills/review-overview/` |
+| [review-artifact](../skills/review-artifact/) | `.agents/skills/review-artifact/` |
 
-Include each skill's `agents/openai.yaml` for Codex and the bundled
-[review brief template](../skills/review-artifact/assets/review.md) for
-`review-artifact`. Inspect paths and merge existing files and settings by
-hand, preserving local rules and other skills. For other hosts, use their
-documented skill location and invocation method.
+- Request `$review-overview` with the agreed work record, plan, review
+  scope, change and evidence for a short reviewer introduction. Ask for
+  component detail or a walkthrough as needed. Follow independent review
+  confidentiality.
+- Request `$review-artifact` with the agreed work record, plan, revision,
+  implementation handoff, check results and required reviews (including
+  synthesis where required) for a human decision brief. Include the prior
+  brief and human decisions when refreshing it.
 
-- Explicitly request `$review-overview` with the agreed issue or existing
-  work record, plan, assigned review scope, change and current evidence.
-  It returns a plain-language benefit and short overview by default. Ask
-  directly for component and interface detail or an end-to-end walkthrough
-  when you need more depth. Independent review confidentiality applies
-  throughout.
-- Explicitly request `$review-artifact` with the agreed issue or existing
-  work record, plan, reviewed revision, implementation handoff, check
-  results and required review reports, plus synthesis where required. It
-  returns a human-facing decision brief with the requested decision, attention
-  items, outcome, readiness and recommendation visible first, followed by the
-  plain-language benefit, overview, component detail and end-to-end walkthrough
-  as applicable. Supply any existing brief with
-  its previous human decisions when requesting a refresh.
+Install skills by copying their entire directories from the verified archive,
+including `agents/openai.yaml` for Codex and bundled assets. Merge with
+existing files and settings manually. For other hosts, follow their skill
+locations and invocation methods. See [Codex skill documentation](https://developers.openai.com/codex/skills).
 
-Both skills can be used without custom roles. Implicit selection is disabled
-where supported. Init's normal file selection does not install these skills.
-The [workflow rules](workflow.md) and local approval and publication gates
-apply with or without them.
-
-To remove either skill, remove only its reviewed additions and restore
-any prior files or settings changed for it. Preserve existing project
-guidance, skills and any recorded human decisions.
+All three skills require explicit invocation where supported. Custom roles
+are optional. To remove a skill, remove only its reviewed additions and
+restore prior settings or files. Preserve local guidance, other skills and
+recorded decisions. The [workflow rules](workflow.md) apply independently.
