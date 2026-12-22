@@ -389,7 +389,7 @@ def run(
     action: str,
     args: list[str],
     *,
-    check_github: Callable[[str, str], None],
+    check_github: Callable[[str, str, int], object],
     run_github: Callable[[str, str, int, str, list[str]], None],
 ) -> None:
     """Dispatch only the fixed Git and GitHub operations.
@@ -408,7 +408,7 @@ def run(
     if action not in {"stage", "commit", "lease"} and args:
         raise ValueError("This operation accepts no arguments")
     if action != "refs":
-        check_github(binding.repository, binding.branch)
+        check_github(binding.repository, binding.branch, binding.issue)
     operations: dict[str, Callable[[], object]] = {
         "refs": lambda: print(
             json.dumps(_remote_refs(binding, cwd), sort_keys=True)

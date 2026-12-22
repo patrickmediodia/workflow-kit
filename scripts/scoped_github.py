@@ -190,15 +190,31 @@ def _verify_pr(repo: str, branch: str, pr: dict[str, object]) -> None:
         raise ValueError("Pull request draft status unavailable")
 
 
-def check(repo: str, branch: str) -> None:
-    """Confirm repository, default branch and inactive PR auto-merge/queue.
+def _validate_issue_scope(repo: str, branch: str, issue: int) -> None:
+    _validate_scope(repo, branch)
+    if (
+        type(issue) is not int
+        or issue < 1
+        or not branch.startswith(f"{issue}-")
+    ):
+        raise ValueError("Expected an approved issue binding")
+
+
+def check(repo: str, branch: str, issue: int) -> dict[str, object] | None:
+    """Confirm the open issue, repository, default branch and PR safeguards.
+
+    Returns:
+        The verified open pull request if one exists, otherwise None.
 
     Raises:
         ValueError: Scope or remote evidence is invalid or unavailable.
         OSError: The trusted GitHub CLI could not be executed.
         subprocess.CalledProcessError: A GitHub request failed.
     """
-    _open_pr(repo, branch)
+    _validate_issue_scope(repo, branch, issue)
+    pr = _open_pr(repo, branch)
+    _verify_issue(repo, issue)
+    return pr
 
 
 def _verify_issue(repo: str, issue: int) -> None:
@@ -298,13 +314,7 @@ def run(
         OSError: The trusted GitHub CLI could not be executed.
         subprocess.CalledProcessError: A GitHub request failed.
     """
-    _validate_scope(repo, branch)
-    if (
-        type(issue) is not int
-        or issue < 1
-        or not branch.startswith(f"{issue}-")
-    ):
-        raise ValueError("Expected an approved issue binding")
+    _validate_issue_scope(repo, branch, issue)
     if action in _READ_ACTIONS and not args:
         _read(repo, branch, action)
         return
@@ -316,8 +326,7 @@ def run(
         0
     ].strip():
         raise ValueError("A nonempty title is required")
-    pr = _open_pr(repo, branch)
-    _verify_issue(repo, issue)
+    pr = check(repo, branch, issue)
     if action.startswith("issue-"):
         _issue_mutation(repo, issue, action, args)
     elif action == "pr-create" and pr is None:

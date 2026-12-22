@@ -4,19 +4,22 @@ import dataclasses
 import json
 import pathlib
 import subprocess
+from unittest import mock
 
 import pytest
 
 from scripts import scoped_git
+from scripts import scoped_github
 
 
 def _git(cwd: pathlib.Path, *args: str) -> str:
     return scoped_git.git(cwd, *args).strip()
 
 
-def _check(repo: str, branch: str) -> None:
+def _check(repo: str, branch: str, issue: int) -> None:
     assert repo == "owner/repo"
     assert branch == "12-example"
+    assert issue == 12
 
 
 def _github(
@@ -262,7 +265,7 @@ def test_rejects_mutation_when_remote_check_fails(
     """A failed GitHub safeguard leaves the branch untouched."""
     _run(binding, "worktree-create")
 
-    def deny(_: str, __: str) -> None:
+    def deny(_: str, __: str, ___: int) -> None:
         raise ValueError("Auto-merge is enabled")
 
     with pytest.raises(ValueError, match="Auto-merge"):
@@ -275,6 +278,78 @@ def test_rejects_mutation_when_remote_check_fails(
             run_github=_github,
         )
     assert _git(binding.worktree, "ls-remote", "origin", binding.ref) == ""
+
+
+@pytest.mark.parametrize(
+    ("action", "args"),
+    [
+        ("worktree-create", []),
+        ("fetch", []),
+        ("stage", ["selected.txt"]),
+        ("commit", ["Change selected", "selected.txt"]),
+        ("sync", []),
+        ("push", []),
+        ("lease", ["a" * 40]),
+    ],
+)
+@pytest.mark.parametrize("issue_state", ["missing", "mismatched", "closed"])
+def test_invalid_issue_stops_git_operations(
+    binding: scoped_git.Binding,
+    action: str,
+    args: list[str],
+    issue_state: str,
+) -> None:
+    """The real GitHub check blocks every scoped Git write on invalid issues."""
+    cwd = binding.checkout
+    if action != "worktree-create":
+        _run(binding, "worktree-create")
+        cwd = binding.worktree
+    scope = {
+        "data": {
+            "repository": {
+                "nameWithOwner": binding.repository,
+                "isFork": False,
+                "defaultBranchRef": {"name": "main"},
+                "pullRequests": {"totalCount": 0, "nodes": []},
+            }
+        }
+    }
+    issue: object = {
+        "repository_url": f"https://api.github.com/repos/{binding.repository}",
+        "number": 99 if issue_state == "mismatched" else binding.issue,
+        "state": "closed" if issue_state == "closed" else "open",
+    }
+    expected_error: type[Exception] = ValueError
+    if issue_state == "missing":
+        issue = subprocess.CalledProcessError(1, ["gh", "api"])
+        expected_error = subprocess.CalledProcessError
+    with (
+        mock.patch.object(
+            scoped_github, "_api", side_effect=[scope, issue]
+        ) as api,
+        mock.patch.object(scoped_git, "git", wraps=scoped_git.git) as git,
+        pytest.raises(expected_error),
+    ):
+        scoped_git.run(
+            binding,
+            cwd,
+            action,
+            args,
+            check_github=scoped_github.check,
+            run_github=_github,
+        )
+    assert api.call_count == 2
+    api.assert_called_with(
+        "GET", f"repos/{binding.repository}/issues/{binding.issue}"
+    )
+    # Only read commands that verify the local binding may run.
+    assert {call.args[1] for call in git.call_args_list} <= {
+        "rev-parse",
+        "symbolic-ref",
+        "remote",
+    }
+    if action == "worktree-create":
+        assert not binding.worktree.exists()
 
 
 def test_binding_validation(

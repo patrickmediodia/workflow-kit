@@ -205,7 +205,7 @@ def test_refuse_mismatched_pr(key: str, value: object) -> None:
             _run("pr-edit", ["Title", "Body"])
         assert api.call_count == 1
         with pytest.raises(ValueError):
-            scripts.scoped_github.check(_REPO, _BRANCH)
+            scripts.scoped_github.check(_REPO, _BRANCH, _ISSUE)
     assert api.call_count == 2
 
 
@@ -220,7 +220,7 @@ def test_refuse_missing_auto_merge_evidence(key: str) -> None:
         ) as api,
         pytest.raises(ValueError),
     ):
-        scripts.scoped_github.check(_REPO, _BRANCH)
+        scripts.scoped_github.check(_REPO, _BRANCH, _ISSUE)
     assert api.call_count == 1
 
 
@@ -249,7 +249,7 @@ def test_refuse_mismatched_repository(key: str, value: object) -> None:
         ) as api,
         pytest.raises(ValueError),
     ):
-        scripts.scoped_github.check(_REPO, _BRANCH)
+        scripts.scoped_github.check(_REPO, _BRANCH, _ISSUE)
     assert api.call_count == 1
 
 
@@ -309,7 +309,7 @@ def test_refuse_graphql_errors() -> None:
         mock.patch.object(scripts.scoped_github, "_api", return_value=response),
         pytest.raises(ValueError, match="GraphQL returned errors"),
     ):
-        scripts.scoped_github.check(_REPO, _BRANCH)
+        scripts.scoped_github.check(_REPO, _BRANCH, _ISSUE)
 
 
 def test_no_pr_mutation_without_matching_pr() -> None:
@@ -402,10 +402,11 @@ def test_ready_requires_draft() -> None:
 def test_check_no_open_pr() -> None:
     """The check accepts evidence of no open PR in the bound repository."""
     with mock.patch.object(
-        scripts.scoped_github, "_api", return_value=_scope([])
+        scripts.scoped_github, "_api", side_effect=[_scope([]), _issue()]
     ) as api:
-        scripts.scoped_github.check(_REPO, _BRANCH)
-    api.assert_called_once_with(
+        assert scripts.scoped_github.check(_REPO, _BRANCH, _ISSUE) is None
+    assert api.call_count == 2
+    assert api.call_args_list[0] == mock.call(
         "POST",
         "graphql",
         {
@@ -417,6 +418,7 @@ def test_check_no_open_pr() -> None:
             },
         },
     )
+    api.assert_called_with("GET", f"repos/{_REPO}/issues/{_ISSUE}")
 
 
 def test_remote_failure_stops_mutation() -> None:

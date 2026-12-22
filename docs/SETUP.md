@@ -365,10 +365,21 @@ restrictive rules, project trust and the workflow's formal approvals still apply
 [Codex rules](https://developers.openai.com/codex/rules/) for host compatibility
 and matching behavior.
 
+Before adopting or activating the read rules, confirm that the host protects
+its execution grant, GitHub CLI executable and executable resolution,
+configuration, credentials, and process environment. Some permitted read
+commands can start local programs, such as browsers and pagers. The host must
+also ensure those programs and their configuration are trusted and protected
+from agent modification. See the [GitHub CLI environment documentation](https://cli.github.com/manual/gh_help_environment).
+If the host cannot establish these protections, use the ordinary approval
+route. Keep these rules out of the active policy, and confirm that the host
+requires the ordinary approval for those commands before using them.
+
 1. Have the project maintainer review and approve the rules and their scope.
-   Workflow Kit itself tracks the rules at the active project path, so a
-   trusted checkout may load them on restart. For a consumer project, use the
-   verified source to preview and apply the explicit selection.
+   Confirm the host requirements before enabling the rules. Workflow Kit
+   itself tracks the rules at the active project path, so a trusted checkout
+   may load them on restart. For a consumer project, use the verified source
+   to preview and apply the explicit selection.
 
    ```sh
    python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads
@@ -396,8 +407,9 @@ and matching behavior.
    should have no match from this file. Confirm the other listed reads and
    representative excluded commands and check any additional applicable rules.
 3. Review the new or changed file with the project maintainer and record the
-   source revision. Restart Codex in the already trusted project and check a
-   routine authorized read. Preserve the project's existing trust decision.
+   source revision. Recheck the host protections before restarting Codex in
+   the already trusted project. Check a routine authorized read. Preserve the
+   project's existing trust decision.
    Local computer access with Work Cloud uses managed command rules in
    Agent Security. That host may not load project rules files. Work Cloud
    containers use their existing policies. Some hosts may still prompt.
@@ -452,8 +464,9 @@ a grant.
 
 If the host lacks any of these protections or cannot verify them, use the
 ordinary approval route. Read-only project rules can still be adopted
-independently. A trusted project, an executable with a fixed name, and a
-local prefix-rule check do not establish these host guarantees.
+independently when their own host requirements above are met. A trusted
+project, an executable with a fixed name, and a local prefix-rule check do
+not establish these host guarantees.
 
 ### Prepare a scoped installation
 
@@ -490,7 +503,10 @@ local prefix-rule check do not establish these host guarantees.
    Keep this binding under the administrator's control. Record the source
    revision and approved scope in your work record. Confirm the issue
    publication before making a binding. Use a new or re-authorized
-   installation for a different issue.
+   installation for a different issue. Revoke the scoped grant when the
+   approved work is completed or cancelled, or when its mandate changes.
+   Reopening an issue requires a fresh authorization before the grant is
+   enabled again.
 
 3. Check the helper under the ordinary approval route in a disposable
    repository first. Verify the binding, successful reads, expected
@@ -526,7 +542,9 @@ and worktree paths from the authorized binding.
 
 For example, from the authorized issue worktree root, an installation at
 `/opt/workflow-kit-scoped-12` accepts these operations when their bindings
-and preconditions match.
+and preconditions match. Before each mutation, the helper confirms the
+bound issue remains open in the approved repository. If the issue cannot
+be verified or is closed, the operation is refused.
 
 ```sh
 /opt/workflow-kit-scoped-12/scripts/scoped_git.py refs
@@ -553,11 +571,11 @@ unapproved issue or PR updates and alternate executable paths retain
 their normal approval requirements. In a disposable fixture, verify that
 the helper refuses the default branch, detached HEAD, another checkout
 or repository, a changed branch or destination, invalid paths, unknown
-actions, unexpected arguments, a stale lease and unresolved auto-merge
-state. Verify successful scoped staging and committing while unrelated
-changes remain untouched, and synchronization and pushing only the
-approved branch. Confirm the live repository's `main` protection with
-read-only checks.
+actions, unexpected arguments, a missing, mismatched or closed issue, a
+stale lease and unresolved auto-merge state. Verify successful scoped staging
+and committing while unrelated changes remain untouched, and synchronization
+and pushing only the approved branch. Confirm the live repository's `main`
+protection with read-only checks.
 
 Record actual host settings, policy, test outcomes and the source revision.
 Compare an authorized routine operation before and after adoption in a
