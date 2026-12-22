@@ -14,6 +14,15 @@ Name the role procedure in role definitions and each dispatch. Give the worker
 an objective, current inputs and revision, scope, constraints and expected
 evidence. Use `templates/dispatch.md` if adopted, or a direct brief.
 
+For follow-up review or recheck, the orchestrator derives each assignment
+under the [review scope rules](review.md#review-scope) and
+[evidence renewal rules](verification.md#renew-evidence). Supply the prior
+reviewed revision, current revision, intervening diff, open findings and
+affected dependencies, criteria, invariants and evidence. Identify the
+previous reports and the rationale for evidence reuse or invalidation. Explain
+any unavailable baseline and the resulting full review scope. Ensure the
+assignments together cover the required review scope.
+
 Workers may send ordinary questions, discoveries and progress messages. Give a
 clear final handoff in natural language, with optional Markdown, describing the
 outcome, results, current evidence and outstanding work. Completed means the

@@ -6,6 +6,9 @@ rows.
 
 - Reviewed revision (commit SHA where applicable):
 - Inputs (requirements, diff, verification evidence):
+- Follow-up review only:
+  - Prior reviewed revision and report links:
+  - Assigned scope and any expansion with rationale:
 - Risk and rationale (including changes):
 - Assessment status: Completed / Blocked / Needs decision
 - Verdict: approved / changes requested / blocked / pending
@@ -27,12 +30,13 @@ separate decision. -->
 
 ## Evidence
 
-<!-- Cover every AC and applicable INV by ID. Cite current evidence and its
-result. Missing or stale evidence is unverified. Record other required checks
-and their results. For documentation changes, check for stale snapshots and
-broken references. Flag proposed report removals when evidence is inaccessible
-from the work record, needed guidance would be lost or affected links would
-remain broken. -->
+<!-- Cover every assigned AC and applicable INV by ID. Cite current evidence
+and its result. Record any evidence carried forward with its source revision and
+reuse rationale under docs/workflow/verification.md. Missing or stale evidence
+is unverified. Record other required checks and their results. For
+documentation changes, check for stale snapshots and broken references. Flag
+proposed report removals when evidence is inaccessible from the work record,
+needed guidance would be lost or affected links would remain broken. -->
 
 | ID | Result (pass / fail / unverified) | Evidence |
 | --- | --- | --- |
@@ -42,12 +46,13 @@ remain broken. -->
 ## Findings
 
 <!-- Blocking findings are defects, unmet requirements or required evidence gaps
-that prevent approval. Resolve them before approval. Advisory findings can be
-deferred within the agreed requirements. Record their disposition. -->
+that prevent approval. Resolve them before approval. Follow the disposition rules
+in docs/workflow/review.md, linking prior findings to their reports and recording
+resolved, outstanding and new findings, including deferred advisory improvements. -->
 
-| Severity (blocking / advisory) | Location and evidence | Impact | Proposed remedy | Disposition |
-| --- | --- | --- | --- | --- |
-| | | | | |
+| Prior finding reference (if any) | Severity (blocking / advisory) | Location and evidence | Impact | Proposed remedy | Disposition |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
 
 ## Live reporting (when adopted)
 
