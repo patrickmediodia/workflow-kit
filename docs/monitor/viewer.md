@@ -16,23 +16,40 @@ uv run --locked --extra ui workflow-monitor
 
 | Key | Action |
 | --- | --- |
-| Up, Down | Select run or task, scroll focused details |
-| Enter | Focus tasks from runs, toggle parent, focus task details |
-| G | Toggle Work (grouped) and Workflow (flat manifest order) |
+| Up / Down | Select a run, task or group header in the focused table |
+| Enter | Focus a run's task table, toggle a group header or focus task details |
+| G | Switch between Work and Workflow views |
 | E | Jump to evidence for the selected task |
-| Home | Return to the top of focused details |
-| Page Up/Down | Scroll details |
-| Left/Right | Pan tables |
-| Tab/Shift-Tab | Cycle focus |
-| R | Start keyboard resizing, arrows adjust Runs divider, Tab switches divider, 0 resets sizing, Esc exits |
+| Home | Return to the top of focused task details |
+| Up / Down or Page Up / Page Down | Scroll focused task details |
+| Left / Right | Pan wide tables |
+| Tab / Shift-Tab | Cycle focus |
+| R | Enter resize mode |
 | Ctrl+Q | Quit |
+| Ctrl+C | Display a quit hint |
 
-Completed groups collapse initially. New blockers or unfinished tasks reopen
-them. The viewer preserves selection and explicit collapse choices per run.
+The task table starts in Work mode, grouped by parent in manifest order.
+Workflow mode displays a flat manifest order. Completed groups collapse
+initially. New blockers or unfinished tasks reopen them. The viewer preserves
+selection and explicit collapse choices per run. A selected task stays visible
+when changing views or completing its parent.
 
 Wide terminals (118+ columns) put details beside the runs and tasks. Narrow
-terminals stack them vertically. Drag dividers to resize, release to finish,
-or press Esc to cancel. Sizes persist per layout during the session.
+terminals stack them vertically. Drag the divider between Runs and Tasks up
+or down. Drag the Task details divider horizontally in wide layouts or
+vertically in stacked layouts. Release to finish, or press Esc to cancel.
+
+Resize mode starts with the Runs divider selected.
+
+| Key | Action in resize mode |
+| --- | --- |
+| Up / Down | Move the selected Runs divider or stacked Task details divider |
+| Left / Right | Move the selected Task details divider in wide layouts |
+| Tab / Shift-Tab | Switch between dividers |
+| 0 | Restore automatic sizes for the current layout |
+| Esc | Return to navigation |
+
+Sizes persist separately for wide and stacked layouts during the session.
 
 ### Reading reports
 
@@ -48,9 +65,9 @@ Task details show identity, owner, progress, event, update time, handoff,
 blockers and evidence. The evidence count appears below Handoff. Select a
 task and press E to read the full evidence list in the details pane.
 Press Home to return to the report, or Shift-Tab to return to the task
-table. Parent details show group counts and blocked tasks. Summaries and details support
-Markdown, JSON and YAML. Links are inert and images display as text. Elapsed
-time alone never changes worker status.
+table. Parent details show group counts and blocked tasks. Summaries and
+details support Markdown, JSON and YAML. Links are inert and images display
+as text. Elapsed time alone never changes worker status.
 
 ## Headless readers
 
