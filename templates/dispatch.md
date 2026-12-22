@@ -13,13 +13,19 @@ Omit fields and sections that do not apply to your assignment.
 
 - Inputs and links:
 - Current revision:
+- Follow-up review or recheck only:
+  - Prior reviewed revision and report links:
+  - Intervening diff and open findings:
+  - Affected criteria, invariants, dependencies and evidence:
+  - Evidence to carry forward or renew, with rationale:
 - Assigned worktree or other working location:
 
 <!-- For implementation, supply the agreed plan and requirements. For review
 or verification, supply the criteria and invariants, actual diff, revision and
-current verification evidence. For synthesis, supply the independent reports
-and their evidence. Include the issue or existing work record for the
-findings. -->
+current verification evidence. Derive follow-up review and recheck assignments
+under docs/workflow/delegation.md and its linked review and verification rules.
+For synthesis, supply the independent reports and their evidence. Include the
+issue or existing work record for the findings. -->
 
 ## Constraints
 
