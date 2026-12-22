@@ -21,7 +21,11 @@ from workflow_kit.state import records
 
 @pytest.fixture
 def store(tmp_path: pathlib.Path) -> storage.StateStore:
-    """Create an isolated run with a planned assignment."""
+    """Create an isolated run with a planned assignment.
+
+    Returns:
+        The state store containing the initial manifest.
+    """
     result = storage.StateStore(tmp_path / "state")
     with result.writer() as owner:
         owner.write_manifest(fixtures.MANIFEST)

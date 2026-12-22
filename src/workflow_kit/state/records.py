@@ -24,7 +24,11 @@ def valid_id(value: str) -> bool:
 
 
 def valid_assignment_id(value: str) -> bool:
-    """Require the canonical lowercase UUID4 of an allocated attempt."""
+    """Require the canonical lowercase UUID4 of an allocated attempt.
+
+    Returns:
+        True only for a canonical lowercase version 4 UUID string.
+    """
     try:
         parsed = uuid.UUID(value)
     except ValueError:
@@ -33,7 +37,11 @@ def valid_assignment_id(value: str) -> bool:
 
 
 def safe_text(value: str) -> str:
-    """Replace terminal controls, format controls and invalid surrogates."""
+    """Replace terminal controls, format controls and invalid surrogates.
+
+    Returns:
+        The input with Unicode category C characters replaced by U+FFFD.
+    """
     return "".join(
         "\ufffd" if unicodedata.category(char).startswith("C") else char
         for char in value
@@ -41,7 +49,12 @@ def safe_text(value: str) -> str:
 
 
 def safe_narrative(value: str, *, multiline: bool) -> str:
-    """Normalize narrative whitespace while sanitizing terminal controls."""
+    """Normalize narrative whitespace while sanitizing terminal controls.
+
+    Returns:
+        Sanitized text with tabs expanded to four-column stops and line
+        breaks preserved only in multiline mode.
+    """
     value = value.replace("\r\n", "\n").expandtabs(4)
     if multiline:
         return "\n".join(safe_text(line) for line in value.split("\n"))
@@ -139,7 +152,15 @@ def _parent(value: object) -> models.Parent:
 
 
 def parse_manifest(value: object) -> models.Manifest:
-    """Validate JSON data as an immutable manifest."""
+    """Validate JSON data as an immutable manifest.
+
+    Returns:
+        The run revision and its ordered parents and task assignments.
+
+    Raises:
+        InvalidRecordError: Fields are invalid, a required collection is empty
+            or an identifier is duplicated within its kind.
+    """
     record = _object(value)
     _keys(record, {"run_id", "revision", "parents"})
     raw_parents = record["parents"]
@@ -179,7 +200,15 @@ def _timestamp(value: object) -> str:
 
 
 def parse_report(value: object) -> models.Report:
-    """Validate and bound normalized JSON data as an immutable report."""
+    """Validate and bound normalized JSON data as an immutable report.
+
+    Returns:
+        The validated report with normalized display text.
+
+    Raises:
+        InvalidRecordError: The report exceeds the size limit, has invalid
+            fields or violates lifecycle or handoff requirements.
+    """
     record = _object(value)
     _keys(
         record,
@@ -268,12 +297,20 @@ def parse_report(value: object) -> models.Report:
 
 
 def manifest_data(manifest: models.Manifest) -> dict[str, object]:
-    """Produce the JSON manifest representation."""
+    """Produce the JSON manifest representation.
+
+    Returns:
+        A dictionary of the run ID, revision and ordered parent records.
+    """
     return dataclasses.asdict(manifest)
 
 
 def report_data(report: models.Report) -> dict[str, object]:
-    """Produce the JSON report representation."""
+    """Produce the JSON report representation.
+
+    Returns:
+        A dictionary of assignment identity, event details and handoff fields.
+    """
     return dataclasses.asdict(report)
 
 

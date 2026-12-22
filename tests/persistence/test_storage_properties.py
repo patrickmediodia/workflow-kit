@@ -195,7 +195,12 @@ class _SerialOracle:
         return report, True
 
     def prepare(self, action: _Action) -> tuple[storage.Update, bool]:
-        """Advance the oracle through one intent in serial request order."""
+        """Advance the oracle through one intent in serial request order.
+
+        Returns:
+            A pair containing the requested update and whether the oracle
+            expects it to succeed.
+        """
         index, slot, operation = action
         run = self.runs[index]
         if operation in _MANIFEST_OPERATIONS:

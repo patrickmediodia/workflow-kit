@@ -20,7 +20,11 @@ from workflow_kit.state import models
 
 
 def _attempt(label: str) -> str:
-    """Build named UUID4 attempt fixtures."""
+    """Build named UUID4 attempt fixtures.
+
+    Returns:
+        A deterministic UUID4 string derived from the label.
+    """
     return str(
         uuid.UUID(bytes=hashlib.sha256(label.encode()).digest()[:16], version=4)
     )

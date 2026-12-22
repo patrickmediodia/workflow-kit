@@ -123,9 +123,20 @@ def publish(store: storage.StateStore, update: Update) -> dict[str, object]:
 
     A failed connection or missing acknowledgment is an uncertain save. The
     caller may reconcile against current state or retry the exact request.
-    AggregateSizeRejectedError identifies a definitive capacity rejection
-    of a report before publication. ManifestRejectedError identifies a
-    definitive capacity or assignment ID refusal before manifest publication.
+
+    Returns:
+        A dictionary containing the confirmed manifest or report.
+
+    Raises:
+        AggregateSizeRejectedError: The writer rejected the report before
+            publication because it would exceed run capacity.
+        ManifestRejectedError: The writer refused the manifest before
+            publication for capacity or assignment ID reasons.
+        InvalidRecordError: The writer reports another error or its receipt is
+            malformed or mismatched.
+        PermissionError: The socket is missing required privacy or ownership
+            protections, the path is not a socket or access is denied.
+        OSError: The writer connection or message exchange failed.
     """
     command = "manifest" if isinstance(update, models.Manifest) else "publish"
     deadline = time.monotonic() + _DEADLINE_SECONDS

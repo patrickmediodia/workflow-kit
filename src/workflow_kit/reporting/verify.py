@@ -18,6 +18,14 @@ def verify_handoff(
 
     This verifies snapshot identity and evidence presence. The orchestrator
     still checks the evidence itself and applies the existing acceptance gates.
+
+    Returns:
+        The current handoff report matching the requested assignment and
+        sequence.
+
+    Raises:
+        InvalidRecordError: The handoff is missing, stale or lacks required
+            evidence references.
     """
     report = store.read_current_report(run_id, assignment_id)
     if report is None:

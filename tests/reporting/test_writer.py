@@ -116,7 +116,11 @@ def _outside_environment() -> dict[str, str]:
 def installed_bin(
     tmp_path_factory: pytest.TempPathFactory, request: pytest.FixtureRequest
 ) -> pathlib.Path:
-    """Install each distribution artifact in a private headless environment."""
+    """Install each distribution artifact in a private headless environment.
+
+    Returns:
+        The directory containing the environment's installed executables.
+    """
     repo = pathlib.Path(__file__).resolve().parents[2]
     artifact_type = request.param
     directory = tmp_path_factory.mktemp(f"monitor-{artifact_type}")
