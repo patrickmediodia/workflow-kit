@@ -102,7 +102,7 @@ Reviewers must also manually assess rule semantics, authority, inline
 examples and compatibility with the actual Codex policy engine.
 Use `codex execpolicy check` with a compatible installed Codex CLI
 (verified with 0.179.0), as described in
-[permission setup](INTEGRATIONS.md#optional-codex-github-read-permissions).
+[permission setup](setup/integrations.md#optional-codex-github-read-permissions).
 
 ## Check the candidate
 
@@ -129,15 +129,15 @@ stable and choose a new output path when retrying.
 
 Exercise the candidate in disposable projects.
 
-- Confirm the [file list](STANDALONE.md#expected-source-files) matches the
+- Confirm the [file list](setup/standalone.md#expected-source-files) matches the
   approved commit. Check rejection of ZIPs with missing hidden files or
   incorrect commit bytes.
-- Exercise [standalone setup](STANDALONE.md#adopt-selected-files) in new and
+- Exercise [standalone setup](setup/standalone.md#adopt-selected-files) in new and
   existing projects with local guidance, licenses, settings and conflicting
-  paths. Check the [default files](STANDALONE.md#default-files), guide links,
-  opt-in templates, [upgrade and rollback](STANDALONE.md#upgrade-or-roll-back),
+  paths. Check the [default files](setup/standalone.md#default-files), guide links,
+  opt-in templates, [upgrade and rollback](setup/standalone.md#upgrade-or-roll-back),
   retained rules and restored paths.
-- Install the [manager](SETUP.md#manage-published-releases) as an isolated uv
+- Install the [manager](setup.md#manage-published-releases) as an isolated uv
   tool from the verified candidate. Check `workflow-kit --version` and
   `workflow-kit --help`, run the locked tooling tests and rehearse install,
   version changes, rollback, migration, uninstall and eject. Use local fixture
@@ -156,7 +156,7 @@ git archive --format=zip --prefix=workflow-kit/ \
   --output="$check_dir/candidate.zip" "$revision"
 ```
 
-Follow the [archive checks](STANDALONE.md#download-and-check-the-archive) before
+Follow the [archive checks](setup/standalone.md#download-and-check-the-archive) before
 extraction and require the SHA comment. Compare its relative file list with
 `git ls-tree -r --name-only "$revision"` and each file with
 `git show "$revision:<path>"`. Use the verified candidate as the adoption
@@ -187,7 +187,7 @@ python3 scripts/verify_release.py patrickmediodia/workflow-kit v0.1.0 "$revision
 [Verification](../scripts/verify_release.py) checks both the tag and full-SHA
 ZIPs against Git, allowing variations in root names and encoding. It reports
 each result and exits nonzero on any failure. Alternatively, repeat the
-[manual archive checks](STANDALONE.md#download-and-check-the-archive) for both URLs
+[manual archive checks](setup/standalone.md#download-and-check-the-archive) for both URLs
 and compare each extracted root with the verified candidate using `diff -r`.
 
 Record the hosted run and live comparison results against the approved SHA.
@@ -210,4 +210,4 @@ disposable project.
 - Preview installation, check the selected SHA and files, then apply.
 - Check offline `status`, the root entry and workflow links. Uninstall or eject.
 
-Record the results. See the [manager setup guide](SETUP.md#manage-published-releases).
+Record the results. See the [manager setup guide](setup.md#manage-published-releases).

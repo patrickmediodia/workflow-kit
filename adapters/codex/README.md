@@ -13,7 +13,7 @@ Workflow Kit checkouts on supported Codex hosts. Consumer projects can adopt
 them with `--codex-github-reads` or by copying the reviewed policy file.
 Review the permitted commands, cross-repository scope, installation,
 verification and rollback in the
-[setup guide](../../docs/INTEGRATIONS.md#optional-codex-github-read-permissions).
+[setup guide](../../docs/setup/integrations.md#optional-codex-github-read-permissions).
 
 ## Adopt the roles you need
 
@@ -33,7 +33,7 @@ roles in a local Workflow Kit checkout.
 
 ### Copy selected roles
 
-1. Follow the kit's [setup instructions](../../docs/SETUP.md) for the core
+1. Follow the kit's [setup instructions](../../docs/setup.md) for the core
    guidance. Obtain the adapter from the same source revision in a separate
    directory. Record its commit SHA and the selected files in your project's
    work record, together with any local changes you make to them.

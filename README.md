@@ -7,17 +7,17 @@ templates work with your existing project rules and agent host.
 
 ## Setup
 
-Use the [manager](docs/SETUP.md#manage-published-releases) to install and
+Use the [manager](docs/setup.md#manage-published-releases) to install and
 switch verified releases under `.workflow-kit/`. Commit the installed guidance
 so contributors can work offline without the manager.
 
 For offline installation from a local source, use the
-[standalone installer or manual adoption](docs/SETUP.md#quick-start).
+[standalone installer or manual adoption](docs/setup.md#quick-start).
 For an existing copy-based installation, see
-[migration](docs/MANAGER.md#migrate-an-existing-installation).
+[migration](docs/setup/manager.md#migrate-an-existing-installation).
 
 Trusted Workflow Kit checkouts include a GitHub read policy. Consumer projects
-can review and opt into [Codex GitHub read permissions](docs/INTEGRATIONS.md#optional-codex-github-read-permissions)
+can review and opt into [Codex GitHub read permissions](docs/setup/integrations.md#optional-codex-github-read-permissions)
 using `--codex-github-reads` with the standalone installer.
 
 ## Workflow
@@ -93,11 +93,11 @@ benchmark reproduction.
 - [Worker dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
   [review](templates/review.md) templates
 - [Optional Codex role adapter](adapters/codex/README.md) and
-  [acceptance-verification skill](docs/INTEGRATIONS.md#optional-acceptance-verification-skill)
-- [Optional review skills](docs/INTEGRATIONS.md#optional-review-skills) for reviewer
+  [acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)
+- [Optional review skills](docs/setup/integrations.md#optional-review-skills) for reviewer
   introductions and human decision briefs
-- [Contributor checks](docs/RELEASING.md#development-checks) and
-  [maintainer release checks](docs/RELEASING.md)
+- [Contributor checks](docs/releasing.md#development-checks) and
+  [maintainer release checks](docs/releasing.md)
 
 ## License
 

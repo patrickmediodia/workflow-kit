@@ -170,7 +170,7 @@ def preflight(
     if blocked:
         print(
             "No files added. Finish setup manually using the listed kit "
-            "sources and docs/SETUP.md. Preserve local guidance and licenses. "
+            "sources and docs/setup.md. Preserve local guidance and licenses. "
             "Hand-merged files that differ will still be conflicts.",
             file=sys.stderr,
         )

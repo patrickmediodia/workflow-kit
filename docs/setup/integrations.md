@@ -4,12 +4,12 @@ Use files from the same verified revision as your guidance. Preserve existing
 host settings, approval requirements and trust decisions. Review each
 integration with the project maintainer.
 
-See the [Codex adapter](../adapters/codex/README.md) for worker roles and
-[managed components](SETUP.md#optional-managed-components) for manager flags.
+See the [Codex adapter](../../adapters/codex/README.md) for worker roles and
+[managed components](../setup.md#optional-managed-components) for manager flags.
 
 ## Optional Codex GitHub read permissions
 
-The [project rules file](../.codex/rules/workflow-kit-github-reads.rules)
+The [project rules file](../../.codex/rules/workflow-kit-github-reads.rules)
 lets compatible trusted Codex projects execute these GitHub CLI prefixes
 outside the sandbox without repeated approval.
 
@@ -68,14 +68,14 @@ reviewed added rule file. Preserve other edits, restart Codex and check policy.
 Live reporting and the Linux terminal viewer require uv and Python 3.14.
 Use a verified checkout or extracted archive matching the approved guidance
 and templates. Keep the tools and state outside the adopting project.
-See the [monitor guide](monitor.md) for installation, reporting, state
+See the [monitor guide](../monitor.md) for installation, reporting, state
 configuration and worker dispatch. For incompatible revisions, follow its
-[cutover and rollback instructions](monitor.md#recovery-and-rollback).
+[cutover and rollback instructions](../monitor.md#recovery-and-rollback).
 Live reporting also works without the viewer.
 
 ## Optional acceptance-verification skill
 
-Copy the full [verify-acceptance skill](../skills/verify-acceptance/) to
+Copy the full [verify-acceptance skill](../../skills/verify-acceptance/) to
 `.agents/skills/verify-acceptance/`. Follow the installation and removal
 guidance below.
 
@@ -87,8 +87,8 @@ outstanding checks.
 
 | Source | Codex destination |
 | --- | --- |
-| [review-overview](../skills/review-overview/) | `.agents/skills/review-overview/` |
-| [review-artifact](../skills/review-artifact/) | `.agents/skills/review-artifact/` |
+| [review-overview](../../skills/review-overview/) | `.agents/skills/review-overview/` |
+| [review-artifact](../../skills/review-artifact/) | `.agents/skills/review-artifact/` |
 
 - Request `$review-overview` with the agreed work record, plan, review
   scope, change and evidence for a short reviewer introduction. Ask for
@@ -107,4 +107,4 @@ locations and invocation methods. See [Codex skill documentation](https://develo
 All three skills require explicit invocation where supported. Custom roles
 are optional. To remove a skill, remove only its reviewed additions and
 restore prior settings or files. Preserve local guidance, other skills and
-recorded decisions. The [workflow rules](workflow.md) apply independently.
+recorded decisions. The [workflow rules](../workflow.md) apply independently.

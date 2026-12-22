@@ -1,6 +1,6 @@
 # Standalone installation and source verification
 
-Verify your local source, then follow the [quick start](SETUP.md#quick-start)
+Verify your local source, then follow the [quick start](../setup.md#quick-start)
 or [manual adoption](#manual-adoption). The installer runs offline. Use
 the same archive checks for the release manager's source.
 
@@ -20,7 +20,7 @@ cannot establish the approved SHA or verify its archive.
 
 1. Check readability with `unzip -t archive.zip` and the comment with
    `unzip -z archive.zip`. Any comment must match the SHA. Require the
-   SHA comment for a [local candidate](RELEASING.md#check-the-candidate).
+   SHA comment for a [local candidate](../releasing.md#check-the-candidate).
 2. Inspect names and types with `unzip -Z1 archive.zip` and
    `unzip -Z -l archive.zip`. Require one enclosing directory containing
    the exact approved regular files. Reject duplicate paths, unexpected
@@ -45,17 +45,17 @@ Adopt these files together at their original paths, except for the license.
 
 | Source | Project destination |
 | --- | --- |
-| [AGENTS.md](../AGENTS.md) | `AGENTS.md` |
-| [docs/workflow.md](workflow.md) | `docs/workflow.md` |
-| [All ten workflow modules](workflow/) | `docs/workflow/*.md` |
-| [LICENSE](../LICENSE) | `LICENSE.workflow-kit` |
+| [AGENTS.md](../../AGENTS.md) | `AGENTS.md` |
+| [docs/workflow.md](../workflow.md) | `docs/workflow.md` |
+| [All ten workflow modules](../workflow/) | `docs/workflow/*.md` |
+| [LICENSE](../../LICENSE) | `LICENSE.workflow-kit` |
 
-The [installer](../scripts/init.py) defines the exact default and optional
+The [installer](../../scripts/init.py) defines the exact default and optional
 file selections. Contributor guidance and CI belong to Workflow Kit itself.
 
 ## Adopt selected files
 
-[Init](../scripts/init.py) previews additions, identical files and conflicts.
+[Init](../../scripts/init.py) previews additions, identical files and conflicts.
 A clean preflight with `--apply` creates missing files exclusively. Repeat
 installation changes nothing.
 
@@ -81,16 +81,16 @@ the project directory and initialize Git if desired.
   policies. Preserve existing licenses and merge any missing MIT copyright
   and permission notice into `LICENSE.workflow-kit`. Check the adopted
   guide's links and adapt routes to existing local documentation.
-- Optionally copy the [worker templates](../templates/) (`--templates`) and
-  GitHub [issue](../.github/ISSUE_TEMPLATE/task.md) and
-  [pull request](../.github/pull_request_template.md) templates (`--github`)
+- Optionally copy the [worker templates](../../templates/) (`--templates`) and
+  GitHub [issue](../../.github/ISSUE_TEMPLATE/task.md) and
+  [pull request](../../.github/pull_request_template.md) templates (`--github`)
   to their original paths. Add GitHub templates on the default branch.
-- Optionally copy reviewed [Codex GitHub read permissions](INTEGRATIONS.md#optional-codex-github-read-permissions)
+- Optionally copy reviewed [Codex GitHub read permissions](integrations.md#optional-codex-github-read-permissions)
   (`--codex-github-reads`) at their original path.
 
 ## Upgrade or roll back
 
-For managed installations, see [switch releases or roll back](SETUP.md#switch-releases-or-roll-back).
+For managed installations, see [switch releases or roll back](../setup.md#switch-releases-or-roll-back).
 
 1. Obtain the verified new source and recorded prior revision. Back up
    selected files and local work, and record existing paths.
@@ -101,11 +101,11 @@ For managed installations, see [switch releases or roll back](SETUP.md#switch-re
    modules. For older modular entries, reconcile detailed engineering,
    coding and reflection rules in their new sections. Retain entry headings
    and local context, stricter rules, licenses, host restrictions, approval
-   authorities and checks. See [customize the project entry](SETUP.md#customize-the-project-entry).
+   authorities and checks. See [customize the project entry](../setup.md#customize-the-project-entry).
 4. Adopt the entry, index and ten modules as a set. Reconcile templates,
    role instructions and references to former entry headings. Verify
    routes before the next assignment, record both revisions and file
-   changes, and [review adoption](SETUP.md#review-adoption).
+   changes, and [review adoption](../setup.md#review-adoption).
 
 To roll back, compare saved pre-upgrade files with the current state. Restore
 the prior entry, guide and references together, preserving subsequent edits,

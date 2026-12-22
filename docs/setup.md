@@ -10,7 +10,7 @@ Commit either installation so contributors can use the guidance offline.
 ## Manage published releases
 
 Requires Git, uv, Python 3.14.x and GitHub access. Obtain a verified
-checkout or [source archive](STANDALONE.md#download-and-check-the-archive)
+checkout or [source archive](setup/standalone.md#download-and-check-the-archive)
 containing the manager outside your project. Install the CLI once.
 
 ```sh
@@ -24,7 +24,7 @@ published stable kit releases.
 
 ### Install in your project
 
-Before installing, [migrate any copied guidance](MANAGER.md#migrate-an-existing-installation).
+Before installing, [migrate any copied guidance](setup/manager.md#migrate-an-existing-installation).
 A new install requires `.workflow-kit/` to be absent. Reconcile any existing
 unmanaged directory, even if empty.
 
@@ -37,7 +37,7 @@ workflow-kit init --version v0.1.0 --approved-commit '<approved full commit SHA>
 
 Omit `--version` to preview the latest stable release. The manager reads the
 `Approved-Commit:` field from release notes. Supply `--approved-commit`
-when the field is missing. See [release verification](MANAGER.md#release-selection-and-provenance).
+when the field is missing. See [release verification](setup/manager.md#release-selection-and-provenance).
 
 Every mutation previews changes by default. Review the paths, version and SHA,
 then apply the same selection with `--apply`.
@@ -72,7 +72,7 @@ outside the marked block.
 | `--codex` | All eight roles in `.codex/agents/` |
 
 Add the same flags to preview and apply. Check
-[component selection and conflicts](MANAGER.md#optional-component-selection)
+[component selection and conflicts](setup/manager.md#optional-component-selection)
 before enabling roles or changing components.
 
 ### Switch releases or roll back
@@ -89,7 +89,7 @@ Reconcile local guidance edits before switching. Release changes require
 GitHub access. After preview, apply the exact selection with
 `workflow-kit use <tag> --approved-commit <SHA> --apply` and the same component
 flags, or run `workflow-kit rollback --apply` for rollback.
-See [version changes](MANAGER.md#version-changes).
+See [version changes](setup/manager.md#version-changes).
 
 ### Remove or eject the managed installation
 
@@ -104,13 +104,13 @@ Preview and repeat with `--apply`. Uninstall preserves pre-existing and
 unknown content, deleting the root entry only if the manager created it
 and it becomes empty. Review retained files and repair dangling links.
 Exit requires an intact root marker. Eject also requires all managed files.
-See [manual exits](MANAGER.md#manual-uninstall-or-eject).
+See [manual exits](setup/manager.md#manual-uninstall-or-eject).
 
-If interrupted, follow [recovery](MANAGER.md#recover-interrupted-changes).
+If interrupted, follow [recovery](setup/manager.md#recover-interrupted-changes).
 
 ## Quick start
 
-For standalone installation, [verify the source](STANDALONE.md#download-and-check-the-archive)
+For standalone installation, [verify the source](setup/standalone.md#download-and-check-the-archive)
 and extract it outside the project if using an archive. Use Python 3.14.x.
 Preview the default files and any optional templates.
 
@@ -120,10 +120,10 @@ python3 "/path/to/kit/scripts/init.py" "/path/to/project" --templates --github
 
 Review the selection, then repeat with `--apply`. The installer runs offline
 without Git. Omit either flag to skip its templates. See the
-[default files](STANDALONE.md#default-files),
-[conflict handling](STANDALONE.md#adopt-selected-files),
-[manual adoption](STANDALONE.md#manual-adoption) or
-[standalone upgrades and rollback](STANDALONE.md#upgrade-or-roll-back).
+[default files](setup/standalone.md#default-files),
+[conflict handling](setup/standalone.md#adopt-selected-files),
+[manual adoption](setup/standalone.md#manual-adoption) or
+[standalone upgrades and rollback](setup/standalone.md#upgrade-or-roll-back).
 
 ## Customize the project entry
 
@@ -133,7 +133,7 @@ and checks. For a standalone install, merge the existing entry by hand,
 retaining workflow, worker separation, approval and reflection routes.
 Contributor-only Workflow Kit checks apply to Workflow Kit itself.
 
-See the [example entry](ADOPTION-EXAMPLES.md#example-project-entry).
+See the [example entry](setup/examples.md#example-project-entry).
 For Python projects, run the [required checks](workflow/implementation.md#python)
 locally and in blocking CI.
 
@@ -142,7 +142,7 @@ locally and in blocking CI.
 Check that agents follow the workflow index for new, resumed and exceptional
 assignments and honor required reading, worker and approval rules. Confirm
 recorded approval of existing work before delegated publication.
-Try the [offline delegation exercise](ADOPTION-EXAMPLES.md#check-assignment-exchanges-offline).
+Try the [offline delegation exercise](setup/examples.md#check-assignment-exchanges-offline).
 
 Inspect the new files and, in Git projects, the status and diff. Record the
 revision, selections, adaptations, conflicts and outstanding checks in the
@@ -153,7 +153,7 @@ work record. Review and commit through your project's process.
 Follow the relevant guide using the same verified kit revision.
 
 - [Codex roles](../adapters/codex/README.md)
-- [Codex GitHub read permissions](INTEGRATIONS.md#optional-codex-github-read-permissions)
-- [Live reporting and monitor](INTEGRATIONS.md#optional-local-monitor)
-- [Acceptance-verification skill](INTEGRATIONS.md#optional-acceptance-verification-skill)
-- [Review skills](INTEGRATIONS.md#optional-review-skills)
+- [Codex GitHub read permissions](setup/integrations.md#optional-codex-github-read-permissions)
+- [Live reporting and monitor](setup/integrations.md#optional-local-monitor)
+- [Acceptance-verification skill](setup/integrations.md#optional-acceptance-verification-skill)
+- [Review skills](setup/integrations.md#optional-review-skills)

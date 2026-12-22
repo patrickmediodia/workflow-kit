@@ -1,7 +1,7 @@
 # Managed installation reference
 
 For normal installation, version changes and removal, see the
-[setup guide](SETUP.md#manage-published-releases).
+[setup guide](../setup.md#manage-published-releases).
 
 ## Release selection and provenance
 
@@ -20,7 +20,7 @@ checksums, marker ownership and the previous successful selection.
 ## Optional component selection
 
 Version switches retain existing components. Use the
-[component flags](SETUP.md#optional-managed-components) with `init`, `use`
+[component flags](../setup.md#optional-managed-components) with `init`, `use`
 or an upgrade to a newer version. Disable components with `--no-templates`,
 `--no-github` or `--no-codex`. To change components only, use the installed
 version. The manager adapts template and role references and rejects
@@ -28,7 +28,7 @@ pre-existing files at new destinations, even if identical.
 
 Before adding Codex roles, check personal and built-in names for conflicts.
 The manager checks project-local roles and config. Follow the
-[adapter guide](../adapters/codex/README.md#copy-selected-roles) for host
+[adapter guide](../../adapters/codex/README.md#copy-selected-roles) for host
 compatibility, trust, activation and individual role installation.
 Project settings, CI, permissions, skills and trust stay separately managed.
 
@@ -41,9 +41,9 @@ identical selection leaves files and history unchanged.
 
 ## Manual uninstall or eject
 
-If [automatic exit](SETUP.md#remove-or-eject-the-managed-installation)
+If [automatic exit](../setup.md#remove-or-eject-the-managed-installation)
 is blocked, save a project snapshot. Reconcile the marker and local edits
-by hand. Check manifest paths against the [installation layout](SETUP.md#manage-published-releases) and
+by hand. Check manifest paths against the [installation layout](../setup.md#manage-published-releases) and
 verify ownership, including external templates and roles, against recorded
 SHA-256 checksums. If the manifest is missing or unreliable, establish
 ownership from a reviewed snapshot before deletion.
@@ -89,7 +89,7 @@ those signals remain. Confirm ownership using source content.
 
 1. Record the prior revision and components. Back up all project files,
    including uncommitted and untracked work, outside the project. Compare
-   adopted files with the [standalone file list](STANDALONE.md#default-files)
+   adopted files with the [standalone file list](standalone.md#default-files)
    and optional components at the verified prior revision.
 2. Retire confirmed exact copies from the entry, guide, separate license and
    selected integrations. Separate shared and local instructions in a
@@ -97,9 +97,9 @@ those signals remain. Confirm ownership using source content.
    project-owned paths and update links. Preserve local rules, approvals,
    license notices, settings and permissions. Resolve conflicting managed
    destinations or leave those components unmanaged.
-3. [Preview and apply installation](SETUP.md#manage-published-releases).
+3. [Preview and apply installation](../setup.md#manage-published-releases).
    Inspect every destination and the entry block. Check status, update links
-   to the managed directory and [verify adoption](SETUP.md#review-adoption).
+   to the managed directory and [verify adoption](../setup.md#review-adoption).
 4. Review the diff against the snapshot with the maintainer. Record both
    revisions and reconciled paths.
 

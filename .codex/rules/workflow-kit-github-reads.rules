@@ -1,4 +1,4 @@
-# Routine GitHub reads in trusted Codex projects. See docs/SETUP.md.
+# Routine GitHub reads in trusted Codex projects. See docs/setup.md.
 prefix_rule(
     pattern=["gh", "issue", "view"],
     decision="allow",
