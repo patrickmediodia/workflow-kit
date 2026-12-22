@@ -1,0 +1,11 @@
+{
+  "status": "Completed",
+  "summary": "Review missing criterion",
+  "evidence": [
+    "project/greeting.txt"
+  ],
+  "blockers": [],
+  "details": "",
+  "verdict": "approved",
+  "criterion_evidence": []
+}

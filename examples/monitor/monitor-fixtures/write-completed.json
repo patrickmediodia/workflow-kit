@@ -1,0 +1,11 @@
+{
+  "status": "Completed",
+  "summary": "Created the greeting with the expected content",
+  "evidence": [
+    "project/greeting.txt"
+  ],
+  "blockers": [],
+  "details": "",
+  "verdict": null,
+  "criterion_evidence": []
+}

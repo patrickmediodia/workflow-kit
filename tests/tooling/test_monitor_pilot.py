@@ -1,0 +1,792 @@
+"""Exercise the pilot CLI with script-generated handoffs and host facts."""
+
+from collections.abc import Iterator
+import concurrent.futures
+import contextlib
+import json
+import os
+import pathlib
+import runpy
+import shutil
+import subprocess
+import sys
+import threading
+from unittest import mock
+
+import pytest
+
+from workflow_kit.persistence import storage
+from workflow_kit.reporting import host
+from workflow_kit.reporting import writer
+from workflow_kit.state import models
+from workflow_kit.state import records
+from workflow_kit.state import transitions
+
+_SCRIPT = (
+    pathlib.Path(__file__).resolve().parents[2]
+    / "examples/monitor/src/monitor_pilot.py"
+)
+_FIXTURES = _SCRIPT.parents[1] / "monitor-fixtures"
+_REJECTIONS = pathlib.Path(__file__).resolve().parent / "fixtures/monitor"
+_TIME = "2026-12-21T12:00:00+00:00"
+
+
+def _call(root: pathlib.Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(_SCRIPT), str(root), *args],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+
+
+def _ok(root: pathlib.Path, *args: str) -> str:
+    result = _call(root, *args)
+    assert result.returncode == 0, result.stderr
+    return result.stdout
+
+
+def _event(
+    root: pathlib.Path,
+    task: str,
+    session: str,
+    identity: str,
+    predecessor: str,
+    reply: pathlib.Path,
+    *extra: str,
+) -> subprocess.CompletedProcess[str]:
+    facts = reply.with_suffix(".json")
+    raw = reply.with_suffix(".md")
+    return _call(
+        root,
+        "event",
+        task,
+        session,
+        "handoff",
+        identity,
+        _TIME,
+        str(raw),
+        "--facts",
+        str(facts),
+        "--predecessor",
+        predecessor,
+        *extra,
+    )
+
+
+def _attempt(root: pathlib.Path, task: str) -> host.AttemptRecord:
+    record = json.loads((root / "work-record.json").read_text())
+    return host.parse_record(record["tasks"][task]["reporting"])
+
+
+def _start(root: pathlib.Path, task: str, session: str) -> None:
+    message = root / f"{task}-start.json"
+    message.write_bytes((_FIXTURES / "start.json").read_bytes())
+    _ok(root, "bind", task, session, "--settings", "Unverified")
+    _ok(
+        root,
+        "event",
+        task,
+        session,
+        "start",
+        f"{task}-start",
+        _TIME,
+        str(message),
+    )
+
+
+def _snapshot(root: pathlib.Path, name: str) -> pathlib.Path:
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "workflow_kit.monitoring.cli",
+            "--root",
+            str(root / "state"),
+            "--once",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=True,
+    )
+    destination = root / name
+    destination.write_text(result.stdout)
+    return destination
+
+
+def test_documented_report_matches_manifest() -> None:
+    """Parse documentation fixtures with production validators."""
+    manifest = records.parse_manifest(
+        json.loads((_FIXTURES / "manifest.json").read_text())
+    )
+    report = records.parse_report(
+        json.loads((_FIXTURES / "report.json").read_text())
+    )
+    parent, assignment = next(manifest.iter_tasks())
+    assert transitions.match_report(manifest, parent, assignment, report)
+
+
+def test_pilot_uses_original_prose_and_host_review_facts(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Reload raw handoffs after uncertain saves and inspect review facts."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    with _server(store):
+        _exercise_pilot(root, store)
+
+
+@contextlib.contextmanager
+def _server(store: storage.StateStore) -> Iterator[None]:
+    ready, stop = threading.Event(), threading.Event()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+        server = executor.submit(
+            writer.serve, store, stop=stop, ready=ready.set
+        )
+        try:
+            assert ready.wait(5)
+            yield
+        finally:
+            stop.set()
+            server.result(timeout=10)
+
+
+@pytest.mark.parametrize("retired", ({}, "", None))
+def test_invalid_retired_attempts_array_is_rejected(
+    tmp_path: pathlib.Path, retired: object
+) -> None:
+    """Reject malformed retirement history before any state change."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    with _server(store):
+        _ok(root, "publish-manifest")
+        before = store.read_run("greeting-pilot")
+        record_path = root / "work-record.json"
+        record = json.loads(record_path.read_text())
+        record["retired"] = retired
+        corrupted = json.dumps(record)
+        record_path.write_text(corrupted)
+        for command in (
+            ("check",),
+            ("publish-manifest",),
+            ("bind", "write", "worker"),
+            ("retry", "write"),
+        ):
+            result = _call(root, *command)
+            assert result.returncode == 1
+            assert "Expected an array of retired attempts" in result.stderr
+            assert record_path.read_text() == corrupted
+            assert store.read_run("greeting-pilot") == before
+
+
+def test_reopened_settled_pilot_validates_retired_history(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Correlate retired identities, sessions and reports before mutations."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    with _server(store):
+        _ok(root, "publish-manifest")
+        _ok(root, "retry", "write")  # Retire an undispatched assignment.
+        _start(root, "write", "writer-session")
+        (root / "project/greeting.txt").write_bytes(b"hello\n")
+        result = _event(
+            root,
+            "write",
+            "writer-session",
+            "write-result",
+            "write-start",
+            _FIXTURES / "write-completed.json",
+        )
+        assert result.returncode == 0, result.stderr
+        _ok(root, "inspect", "write")
+        _start(root, "review", "reviewer-first")
+        result = _event(
+            root,
+            "review",
+            "reviewer-first",
+            "review-result",
+            "review-start",
+            _FIXTURES / "review-approved.json",
+        )
+        assert result.returncode == 0, result.stderr
+        _ok(root, "inspect", "review")
+        _ok(root, "retry", "review")
+        _ok(root, "bind", "review", "reviewer-silent")
+        _ok(root, "retry", "review")
+        _start(root, "review", "reviewer-current")
+        result = _event(
+            root,
+            "review",
+            "reviewer-current",
+            "review-result",
+            "review-start",
+            _FIXTURES / "review-approved.json",
+        )
+        assert result.returncode == 0, result.stderr
+        _ok(root, "check", "--settled")
+
+        path = root / "work-record.json"
+        original = path.read_bytes()
+        record = json.loads(original)
+        retired = record["retired"]
+        before = store.read_run("greeting-pilot")
+        assert before is not None
+        assert len(retired) == 3
+        assert retired[0]["reporting"] is None
+        assert retired[1]["reporting"]["saved"] is not None
+        assert retired[2]["reporting"]["saved"] is None
+        for keys, value in (
+            (("retired",), [*retired, retired[1]]),
+            (("retired",), retired[1:]),
+            (("retired", 0, "assignment_id"), "not-a-uuid"),
+            (
+                ("retired", 0, "assignment_id"),
+                "954329a9-7b81-478b-b8ff-4f3db85a0ded",
+            ),
+            (("retired", 0, "revision"), True),
+            (("retired", 0, "evidence_verified"), True),
+            (("retired", 1, "objective"), "Write greeting"),
+            (("retired", 1, "revision"), 2),
+            (("retired", 1, "reporting"), "invalid"),
+            (
+                ("retired", 1, "reporting", "binding", "assignment_id"),
+                retired[0]["assignment_id"],
+            ),
+            (
+                ("retired", 1, "reporting", "binding", "settings"),
+                "Different settings",
+            ),
+            (
+                ("retired", 1, "reporting", "binding", "session_id"),
+                "reviewer-current",
+            ),
+            (
+                ("retired", 2, "reporting", "binding", "session_id"),
+                "reviewer-first",
+            ),
+            (
+                ("retired", 1, "reporting", "saved", "facts", "summary"),
+                "Altered facts",
+            ),
+        ):
+            corrupted = json.loads(original)
+            target = corrupted
+            for key in keys[:-1]:
+                target = target[key]
+            target[keys[-1]] = value
+            malformed = json.dumps(corrupted)
+            path.write_text(malformed)
+            for command in (
+                ("check", "--settled"),
+                ("publish-manifest",),
+                ("inspect", "write"),
+            ):
+                result = _call(root, *command)
+                assert result.returncode == 1, (keys, result.stdout)
+                assert not result.stdout
+                assert path.read_text() == malformed
+                assert store.read_run("greeting-pilot") == before
+        path.write_bytes(original)
+    _ok(root, "check", "--settled")
+
+
+def test_rejected_live_reply_diagnostics_escape_worker_control_characters(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Reject malformed host facts without emitting terminal controls."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    with _server(store):
+        _ok(root, "publish-manifest")
+        _start(root, "write", "writer-session")
+        before = _snapshot(root, "before.json")
+        reply = root / "invalid.json"
+        reply.with_suffix(".md").write_text("Completed the task.\n")
+        reply.write_text(r'{"\u001b\nfield":0,"\u001b\nfield":1}')
+        result = _event(
+            root,
+            "write",
+            "writer-session",
+            "write-result",
+            "write-start",
+            reply,
+        )
+        assert result.returncode == 1
+        assert "Malformed JSON record" in result.stderr
+        assert "\x1b" not in result.stderr
+        assert result.stderr.count("\n") == 1
+        assert "Traceback" not in result.stderr
+        assert result.stdout == ""
+        _ok(root, "check", "--snapshot", str(before))
+
+
+def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
+    path = root / "work-record.json"
+    original = path.read_bytes()
+    corrupted = json.loads(original)
+    corrupted["tasks"]["write"]["revision"] = 2
+    path.write_text(json.dumps(corrupted))
+    assert _call(root, "publish-manifest").returncode != 0
+    path.write_bytes(original)
+    _ok(root, "publish-manifest")
+    planned = _snapshot(root, "planned.json")
+    _ok(root, "check", "--snapshot", str(planned))
+    corrupted = json.loads(planned.read_text())
+    corrupted["runs"][0]["counts"]["planned"] = 1
+    wrong = root / "wrong-counts.json"
+    wrong.write_text(json.dumps(corrupted))
+    assert _call(root, "check", "--snapshot", str(wrong)).returncode != 0
+    _start(root, "write", "writer-session")
+    (root / "project/greeting.txt").write_bytes(b"hello\n")
+    reply = root / "write-reply.md"
+    raw = (_FIXTURES / "write-completed.md").read_text()
+    reply.write_text(raw)
+    shutil.copyfile(
+        _FIXTURES / "write-completed.json", reply.with_suffix(".json")
+    )
+    before = _attempt(root, "write")
+    assert (
+        _event(
+            root, "write", "wrong-session", "write-result", "write-start", reply
+        ).returncode
+        != 0
+    )
+    unchanged = _snapshot(root, "before-rejection.json")
+    for name in (
+        "missing-summary.json",
+        "missing-evidence.json",
+        "missing-blockers.json",
+        "duplicate-fields.json",
+        "multiple-objects.json",
+    ):
+        assert (
+            _event(
+                root,
+                "write",
+                "writer-session",
+                "write-result",
+                "write-start",
+                _REJECTIONS / name,
+            ).returncode
+            != 0
+        )
+        _ok(root, "check", "--snapshot", str(unchanged))
+    assert _attempt(root, "write") == before
+    interrupted = _event(
+        root,
+        "write",
+        "writer-session",
+        "write-result",
+        "write-start",
+        reply,
+        "--lose-confirmation",
+    )
+    assert interrupted.returncode != 0
+    pending = _attempt(root, "write").pending
+    assert pending is not None and pending.raw_handoff == raw
+    assert pending.facts is not None
+    assert pending.facts.evidence == ("project/greeting.txt",)
+    assert _call(root, "check").returncode != 0
+    committed = _snapshot(root, "before-reconcile.json")
+    _ok(root, "reconcile", "write")
+    _ok(root, "check", "--snapshot", str(committed))
+    assert _attempt(root, "write").saved == pending
+    assert _attempt(root, "write").pending is None
+    _ok(root, "inspect", "write", "--reply", str(reply))
+    _exercise_observation_failure(root, store, reply)
+    greeting = root / "project/greeting.txt"
+    greeting.write_bytes(b"different\n")
+    assert _call(root, "bind", "review", "reviewer-session").returncode != 0
+    greeting.write_bytes(b"hello\n")
+    _ok(root, "inspect", "write", "--reply", str(reply))
+    _start(root, "review", "reviewer-session")
+    review = root / "review-reply.md"
+    for name in (
+        "review-missing-verdict.json",
+        "review-missing-criterion.json",
+        "review-wrong-criterion.json",
+    ):
+        assert (
+            _event(
+                root,
+                "review",
+                "reviewer-session",
+                "review-result",
+                "review-start",
+                _REJECTIONS / name,
+            ).returncode
+            != 0
+        )
+    bad_result = _event(
+        root,
+        "review",
+        "reviewer-session",
+        "review-wrong-evidence",
+        "review-start",
+        _REJECTIONS / "review-wrong-evidence.json",
+    )
+    assert bad_result.returncode == 0, bad_result.stderr
+    assert _call(root, "inspect", "review").returncode != 0
+    rejected_verdict = _event(
+        root,
+        "review",
+        "reviewer-session",
+        "review-changes-requested",
+        "review-wrong-evidence",
+        _FIXTURES / "review-changes-requested.json",
+    )
+    assert rejected_verdict.returncode == 0, rejected_verdict.stderr
+    assert _call(root, "inspect", "review").returncode != 0
+    raw = (_FIXTURES / "review-approved.md").read_text()
+    review.write_text(raw)
+    shutil.copyfile(
+        _FIXTURES / "review-approved.json", review.with_suffix(".json")
+    )
+    result = _event(
+        root,
+        "review",
+        "reviewer-session",
+        "review-result",
+        "review-changes-requested",
+        review,
+    )
+    assert result.returncode == 0, result.stderr
+    saved = _attempt(root, "review").saved
+    assert saved is not None
+    assert saved.raw_handoff == raw
+    assert saved.facts is not None
+    assert saved.facts.verdict is host.Verdict.APPROVED
+    assert saved.facts.criterion_evidence == (
+        host.CriterionEvidence(
+            "AC-1", host.CriterionResult.PASS, "project/greeting.txt"
+        ),
+    )
+    assert saved.report.handoff is models.Handoff.COMPLETED
+    run = store.read_run(saved.report.run_id)
+    assert run is not None and saved.report in run.reports
+    _ok(root, "inspect", "review", "--reply", str(review))
+    settled = _snapshot(root, "settled.json")
+    _ok(root, "check", "--snapshot", str(settled), "--settled")
+    assert (
+        _event(
+            root,
+            "review",
+            "reviewer-session",
+            "bad-new-review",
+            "review-result",
+            _REJECTIONS / "review-missing-verdict.json",
+        ).returncode
+        != 0
+    )
+    assert _call(root, "check", "--settled").returncode != 0
+    assert _call(root, "inspect", "review").returncode != 0
+    _ok(root, "check", "--snapshot", str(settled))
+    assert (
+        _event(
+            root,
+            "review",
+            "reviewer-session",
+            "bad-new-review",
+            "review-result",
+            review,
+        ).returncode
+        == 0
+    )
+    _ok(root, "check", "--settled")
+    original = path.read_bytes()
+    corrupted = json.loads(original)
+    corrupted["tasks"]["review"]["reporting"]["saved"]["facts"]["summary"] = (
+        "Altered summary"
+    )
+    path.write_text(json.dumps(corrupted))
+    assert _call(root, "check").returncode != 0
+    path.write_bytes(original)
+    review.write_text(raw + "\n")
+    assert (
+        _call(root, "inspect", "review", "--reply", str(review)).returncode != 0
+    )
+    review.write_text(raw)
+    _ok(root, "inspect", "review", "--reply", str(review))
+    (root / "project/greeting.txt").unlink()
+    assert _call(root, "check", "--settled").returncode != 0
+    assert _call(root, "inspect", "review").returncode != 0
+    record = json.loads((root / "work-record.json").read_text())
+    assert record["tasks"]["review"]["evidence_verified"] is False
+    assert record["human_approval"] == "pending"
+    _ok(root, "retry", "review")
+    assert _call(root, "bind", "review", "reviewer-session").returncode != 0
+    (root / "project/greeting.txt").write_bytes(b"hello\n")
+    _ok(root, "inspect", "write")
+    _start(root, "review", "reviewer-retry")
+    assert (
+        _event(
+            root,
+            "review",
+            "reviewer-session",
+            "review-result",
+            "review-start",
+            review,
+        ).returncode
+        != 0
+    )
+
+
+def _exercise_observation_failure(
+    root: pathlib.Path, store: storage.StateStore, reply: pathlib.Path
+) -> None:
+    path = root / "work-record.json"
+    inspected = path.read_bytes()
+    before = _attempt(root, "write")
+    invalid = _REJECTIONS / "missing-summary.json"
+    for session, identity, predecessor in (
+        ("detached", "new", "write-result"),
+        ("writer-session", "stale", "write-start"),
+        ("writer-session", "write-result", "write-start"),
+    ):
+        assert (
+            _event(
+                root, "write", session, identity, predecessor, invalid
+            ).returncode
+            != 0
+        )
+        assert path.read_bytes() == inspected
+    assert (
+        _event(
+            root, "write", "writer-session", "new", "write-result", invalid
+        ).returncode
+        != 0
+    )
+    assert _attempt(root, "write") == before
+    assert _call(root, "inspect", "write").returncode != 0
+    assert _call(root, "bind", "review", "reviewer-session").returncode != 0
+    # The previous saved result remains visible, but cannot clear intent.
+    assert (
+        _event(
+            root,
+            "write",
+            "writer-session",
+            "write-result",
+            "write-start",
+            reply,
+        ).returncode
+        == 0
+    )
+    assert _call(root, "inspect", "write").returncode != 0
+    assert (
+        _event(
+            root, "write", "writer-session", "new", "write-result", reply
+        ).returncode
+        == 0
+    )
+    _ok(root, "inspect", "write")
+    before = _attempt(root, "write")
+    large = root / "large-reply.json"
+    result = json.loads(reply.with_suffix(".json").read_text())
+    result["details"] = "x" * 1024
+    large.with_suffix(".md").write_text(reply.read_text())
+    large.write_text(json.dumps(result))
+    limit = (store.root / "greeting-pilot/state.json").stat().st_size + 128
+    with mock.patch.object(storage, "MAX_STATE_BYTES", limit):
+        failure = _event(
+            root, "write", "writer-session", "oversize", "new", large
+        )
+    assert failure.returncode != 0 and "size limit" in failure.stderr
+    assert _attempt(root, "write") == before
+    assert _call(root, "inspect", "write").returncode != 0
+    assert _call(root, "bind", "review", "reviewer-session").returncode != 0
+    assert (
+        _event(
+            root, "write", "writer-session", "oversize", "new", reply
+        ).returncode
+        == 0
+    )
+    _ok(root, "inspect", "write")
+
+
+@pytest.mark.parametrize("replacement", (False, True))
+@pytest.mark.parametrize("lost_receipt", (False, True))
+def test_manifest_confirmation_after_visible_failure(
+    tmp_path: pathlib.Path, replacement: bool, lost_receipt: bool
+) -> None:
+    """Neither a visible image nor writer restart substitutes for a receipt."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    run_id = "greeting-pilot"
+    revision = 2 if replacement else 1
+    original_sync = os.fsync
+
+    def fail_visible_directory(fd: int) -> None:
+        target = store.root / run_id if replacement else store.root
+        if os.path.samestat(os.fstat(fd), target.stat()):
+            current = store.read_manifest(run_id)
+            if current is not None and current.revision == revision:
+                raise OSError("Directory sync interrupted after visibility")
+        original_sync(fd)
+
+    with _server(store):
+        if replacement:
+            _ok(root, "publish-manifest")
+        command = ("retry", "write") if replacement else ("publish-manifest",)
+        interruption = (
+            mock.patch.object(
+                writer, "_send", side_effect=OSError("Lost receipt")
+            )
+            if lost_receipt
+            else mock.patch.object(
+                os, "fsync", side_effect=fail_visible_directory
+            )
+        )
+        with interruption:
+            assert _call(root, *command).returncode != 0
+        current = store.read_manifest(run_id)
+        assert current is not None and current.revision == revision
+        assert _call(root, "check").returncode != 0
+        assert _call(root, "bind", "write", "worker-session").returncode != 0
+    record = root / "work-record.json"
+    pending_bytes = record.read_bytes()
+    with _server(storage.StateStore(store.root)):
+        assert _call(root, "check").returncode != 0
+        with mock.patch.object(os, "fsync", side_effect=fail_visible_directory):
+            assert _call(root, "publish-manifest").returncode != 0
+        assert record.read_bytes() == pending_bytes
+        assert _call(root, "bind", "write", "worker-session").returncode != 0
+        assert _call(root, "retry", "write").returncode != 0
+    with _server(storage.StateStore(store.root)):
+        assert record.read_bytes() == pending_bytes
+        assert _call(root, "check").returncode != 0
+        assert _call(root, "bind", "write", "worker-session").returncode != 0
+        assert _call(root, "retry", "write").returncode != 0
+        _ok(root, "publish-manifest")
+        assert store.read_manifest(run_id) == current
+        _ok(root, "check")
+    shutil.rmtree(store.root / run_id)
+    with _server(store):
+        assert _call(root, "publish-manifest").returncode != 0
+        assert not (store.root / run_id).exists()
+        assert _call(root, "bind", "write", "worker-session").returncode != 0
+
+
+def _invoke(root: pathlib.Path, *args: str) -> None:
+    with mock.patch.object(sys, "argv", [str(_SCRIPT), str(root), *args]):
+        runpy.run_path(str(_SCRIPT))["main"]()
+
+
+def test_reconcile_requires_durable_host_pending_intent(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A visible but unsynced pending record cannot authorize publication."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    original_sync = os.fsync
+
+    def fail_pending_directory(fd: int) -> None:
+        if os.path.samestat(os.fstat(fd), root.stat()):
+            attempt = _attempt(root, "write")
+            if attempt.pending is not None or attempt.saved is not None:
+                raise OSError("Host directory sync interrupted")
+        original_sync(fd)
+
+    with _server(store):
+        _ok(root, "publish-manifest")
+        _ok(root, "bind", "write", "worker")
+        before = store.read_run("greeting-pilot")
+        assert before is not None and not before.reports
+        with mock.patch.object(writer, "publish", wraps=writer.publish) as send:
+            with mock.patch.object(
+                os, "fsync", side_effect=fail_pending_directory
+            ):
+                with pytest.raises(
+                    OSError, match="Host directory sync interrupted"
+                ):
+                    _invoke(
+                        root,
+                        "event",
+                        "write",
+                        "worker",
+                        "start",
+                        "start-id",
+                        _TIME,
+                        str(_FIXTURES / "start.json"),
+                    )
+                pending = _attempt(root, "write").pending
+                assert pending is not None
+                send.assert_not_called()
+                with pytest.raises(
+                    OSError, match="Host directory sync interrupted"
+                ):
+                    _invoke(root, "reconcile", "write")
+                send.assert_not_called()
+                assert _attempt(root, "write").pending == pending
+                assert store.read_run("greeting-pilot") == before
+            _invoke(root, "reconcile", "write")
+            send.assert_called_once_with(mock.ANY, pending.report)
+        confirmed = _attempt(root, "write")
+        assert confirmed.saved == pending and confirmed.pending is None
+        current = store.read_run("greeting-pilot")
+        assert current is not None and current.reports == (pending.report,)
+        _ok(root, "check")
+
+
+def test_ordinary_progress_preserves_blocked_status(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Only an observed resume changes blocked progress back to running."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    with _server(store):
+        _ok(root, "publish-manifest")
+        _start(root, "write", "writer-session")
+        predecessor = "write-start"
+        for event, message, expected in (
+            (
+                "block",
+                {"summary": "Waiting", "blockers": ["Need input"]},
+                models.Progress.BLOCKED,
+            ),
+            ("progress", {"summary": "Still waiting"}, models.Progress.BLOCKED),
+            ("resume", {"summary": "Input supplied"}, models.Progress.RUNNING),
+        ):
+            path = root / f"{event}.json"
+            path.write_text(json.dumps(message))
+            command = (
+                "event",
+                "write",
+                "writer-session",
+                event,
+                event,
+                _TIME,
+                str(path),
+                "--predecessor",
+                predecessor,
+            )
+            _ok(root, *command)
+            confirmed = _attempt(root, "write").saved
+            assert (
+                confirmed is not None and confirmed.report.progress is expected
+            )
+            if expected is models.Progress.BLOCKED:
+                assert confirmed.report.blockers == ("Need input",)
+            snapshot = _snapshot(root, f"{event}-snapshot.json")
+            _ok(root, "check", "--snapshot", str(snapshot))
+            counts = json.loads(snapshot.read_text())["runs"][0]["counts"]
+            assert counts[expected] == 1
+            _ok(root, *command)
+            assert _attempt(root, "write").saved == confirmed
+            predecessor = event

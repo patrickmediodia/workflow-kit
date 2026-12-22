@@ -51,6 +51,33 @@ For example, issue #12 might use branch `12-document-cli-help`.
 Ask the orchestrator to follow `AGENTS.md` and the workflow guide. Inspect
 the resulting diff and evidence using the [pull request template](.github/pull_request_template.md).
 
+## Optional live reporting and terminal monitor
+
+The workflow can operate entirely through the host's existing work record.
+On Linux, hosts can also use live reporting to publish and verify progress,
+without running a viewer. The orchestrator maintains the manifest, starts the
+exclusive reporting writer and verifies the existing workflow gates.
+
+Start the writer from a separate Workflow Kit checkout with uv installed.
+
+```sh
+uv python install 3.14
+uv sync --locked
+uv run --locked workflow-monitor-report serve
+```
+
+After the writer announces readiness, optionally open another shell with the
+same state root and run `uv run --locked --extra ui workflow-monitor`.
+The read-only Work view shows each deliverable, its child tasks, progress and
+blockers. Switch to Workflow for a flat task list in planned order. Task
+details show assignment context and the latest worker-reported evidence and
+handoff. Reports persist while the viewer is closed.
+
+Use `--once` for a JSON snapshot or `--headless` for a stream. See the
+[monitor guide](docs/monitor.md) for state-root configuration, the host reporting
+contract, the minimal reporting pilot, host proxies, recovery, rollback and
+benchmark reproduction.
+
 ## Resources
 
 - [Project entry](AGENTS.md), [workflow index](docs/workflow.md) and

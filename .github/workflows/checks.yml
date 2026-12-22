@@ -65,3 +65,28 @@ jobs:
       - *install
       - name: Run tooling tests
         run: uv run --locked python -m pytest tests/tooling
+
+  monitor-tests:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - *checkout
+      - *setup-uv
+      - *install
+      - name: Run monitor tests with the optional UI
+        run: >-
+          uv run --locked --extra ui python -m pytest
+          tests/state tests/persistence tests/reporting tests/monitoring
+      - name: Run headless monitor tests without the optional UI
+        run: |
+          uv sync --locked --python 3.14
+          uv run --locked python -m pytest tests/state tests/persistence \
+            tests/reporting tests/monitoring --ignore=tests/monitoring/tui
+      - name: Verify headless imports do not require Textual
+        run: >-
+          uv run --locked python -c 'import importlib.util;
+          import workflow_kit.monitoring.backend;
+          assert importlib.util.find_spec("textual") is None'

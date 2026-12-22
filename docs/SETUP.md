@@ -70,10 +70,18 @@ and the following directories and contributor files.
 
 - `docs/` contains the workflow index, ten modules under `docs/workflow/`,
   setup and contributor guidance.
-- `scripts/` contains the adoption and release tools.
+- `scripts/` contains the adoption and release tools, contributor checks and
+  monitor benchmarks under `scripts/monitor/benchmarks/`.
 - `templates/` and `.github/` contain templates and contributor CI.
 - `adapters/` and `skills/` contain optional integrations.
-- `tests/`, `pyproject.toml` and `uv.lock` support contributor checks.
+- `src/workflow_kit/` contains the state, persistence, reporting and monitoring
+  packages, including a typing marker.
+- `examples/monitor/` contains the monitor pilot walkthrough, script and
+  runnable sample inputs.
+- `tests/` contains package and contributor tests, including rejection-only
+  monitor fixtures under `tests/tooling/fixtures/monitor/`.
+- `pyproject.toml` and `uv.lock` define the Python package and contributor
+  dependencies.
 
 ## Default files
 
@@ -162,8 +170,45 @@ the delegated publication rules.
 Inspect `git status --short`, `git diff` (for Git projects) and each new file.
 Record the revision, selected files, adaptations, conflicts and outstanding
 checks in your issue or existing work record. Review with your team and
-commit through your established process. Without sub-agents, arrange separate
-manual worker handoffs or keep affected steps pending.
+commit through your established process. Follow the workflow index for
+worker unavailability.
+
+### Check assignment exchanges offline
+
+Use a disposable work record and separate workers. Follow the host checks in
+[delegation](workflow/delegation.md). No monitor installation is needed.
+For example, assign a writer directly:
+
+> Follow `docs/workflow/implementation.md` and the required reading in
+> `docs/workflow.md`. Create `greeting.sh` so that `bash greeting.sh` prints
+> hello followed by a newline. Change only that script. Let me know the outcome
+> and how you checked it.
+
+A possible conversational reply is:
+
+> Created greeting.sh. Running bash greeting.sh prints hello followed by a
+> newline. The script is ready for review.
+
+The orchestrator verifies the delivering session against the recorded attempt,
+inspects the script, runs the check independently, and records the result and
+current revision before accepting the step. Then use
+[the dispatch template](../templates/dispatch.md) to brief a separate read-only
+reviewer. Assign AC-001 (the script prints hello followed by a newline), the
+current script and evidence, and require independent review of that criterion
+without editing files. A possible Markdown handoff is:
+
+> **Approved.** AC-001 passes. I inspected `greeting.sh` and ran
+> `bash greeting.sh`; it prints exactly hello and a newline. No findings.
+> The change remains lightweight because it is small and reversible.
+
+Also try replies reporting a blocker (e.g. the script was inaccessible) or
+a decision needed (e.g. the expected greeting is ambiguous). Neither completes
+the assigned step. Try an unavailable artifact, a modified script, a reply
+from a different session or an old attempt after reassignment. The
+orchestrator leaves acceptance pending in each case and renews any affected
+acceptance. Retain the actual replies, assignment bindings, evidence and
+decisions in the work record. Review verdicts and acceptance of worker steps
+remain distinct from final human approval.
 
 If you're reviewing test coverage, see [Choosing tests](workflow/testing.md#where-to-start).
 
@@ -198,6 +243,21 @@ guidance does not require. Inspect and reconcile any added file that has
 since been edited before removing it. Preserve local content and license
 notices, recheck the former workflow routes and record the rollback through
 the established project process.
+
+## Optional local monitor
+
+For live reporting and the optional terminal viewer on Linux, use a separate
+Workflow Kit checkout pinned to the approved revision, or keep the verified
+source archive extracted outside your project. These tools require uv and
+Python 3.14. Follow the [monitor guide](monitor.md) for installation,
+state-root configuration, the reporting contract and worker dispatch. Keep
+the package and its state outside the project adopting the guidance.
+Use the same approved revision for the guidance, templates and reporting tools.
+Projects can adopt the workflow guide and coordinate work using their existing
+host work record without installing these tools. Hosts that adopt live reporting
+can publish and verify progress without running a viewer.
+When switching from an incompatible revision, follow the monitor guide’s
+[cutover and rollback instructions](monitor.md#recovery-and-rollback).
 
 ## Optional acceptance-verification skill
 

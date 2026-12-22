@@ -1,0 +1,32 @@
+{
+  "run_id": "issue-12",
+  "revision": 1,
+  "parents": [
+    {
+      "parent_id": "validation",
+      "title": "Validate CLI format",
+      "tasks": [
+        {
+          "task_id": "verify",
+          "title": "Verify format",
+          "assignment_id": "e36ab156-8b51-477e-9b9a-4da42ad08f10",
+          "revision": 1,
+          "owner": "verifier"
+        }
+      ]
+    },
+    {
+      "parent_id": "assessment",
+      "title": "Assess the change",
+      "tasks": [
+        {
+          "task_id": "review",
+          "title": "Review comparison",
+          "assignment_id": "c5b23090-12fd-40cd-a902-ff2dfa6275d6",
+          "revision": 1,
+          "owner": "reviewer"
+        }
+      ]
+    }
+  ]
+}
