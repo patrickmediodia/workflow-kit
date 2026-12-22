@@ -17,11 +17,12 @@ authorized in-scope steps, including implementation, verification, reviews,
 fixes, rechecks, issue and work record updates, issue-branch pushes, and pull
 request creation and updates. No further routine approval is required for
 these steps, including minor in-scope plan edits. Record plan changes in the
-issue or existing work record and confirm them before proceeding. Return to
-the initial approval gate for material changes beyond the approved mandate.
-Pause when scope or authority is unclear. If required approval is missing
-or a required recording or publication fails or cannot be confirmed, keep
-work pending and report the blocker.
+issue or existing work record, following
+[issue body and comments](artifacts.md#issue-body-and-comments), and confirm
+them before proceeding. Return to the initial approval gate for material
+changes beyond the approved mandate. Pause when scope or authority is unclear.
+If required approval is missing or a required recording or publication fails or
+cannot be confirmed, keep work pending and report the blocker.
 
 Follow host and managed restrictions and stronger consumer project rules.
 Obtain explicit human approval for irreversible actions. Setup, releases and

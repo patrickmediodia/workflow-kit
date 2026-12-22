@@ -2,7 +2,8 @@
 
 ## Issue publication
 
-Publish or update the issue (or existing work record without GitHub) and
+Publish or update the issue (or existing work record without GitHub),
+following [issue body and comments](artifacts.md#issue-body-and-comments), and
 confirm the recorded mandate and approval under the
 [initial approval gate](approvals.md#initial-approval) before implementation.
 
