@@ -60,7 +60,7 @@ def test_persisted_narrative_survives_resize(tmp_path: pathlib.Path) -> None:
     with store.writer() as writer:
         writer.write_manifest(manifest)
         writer.write_report(report)
-    assert store.read_report("run", assignment.assignment_id) == report
+    assert store.read_current_report("run", assignment.assignment_id) == report
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)

@@ -40,7 +40,7 @@ def test_restart_and_lifecycle(
 ) -> None:
     """Reports persist without a viewer through all lifecycle events."""
     assert store.read_manifest("run1") == fixtures.MANIFEST
-    assert store.read_report("run1", fixtures.ATTEMPT1) is None
+    assert store.read_current_report("run1", fixtures.ATTEMPT1) is None
     reports = (
         fixtures.START,
         dataclasses.replace(
@@ -74,7 +74,9 @@ def test_restart_and_lifecycle(
         owner.write_report(report)
         restarted = storage.StateStore(store.root)
         assert restarted.read_manifest("run1") == fixtures.MANIFEST
-        assert restarted.read_report("run1", fixtures.ATTEMPT1) == report
+        assert (
+            restarted.read_current_report("run1", fixtures.ATTEMPT1) == report
+        )
     assert [path.name for path in (store.root / "run1").iterdir()] == [
         models.STATE_NAME
     ]
@@ -99,7 +101,9 @@ def test_failed_replacement_preserves_previous(
         pytest.raises(OSError, match="injected"),
     ):
         owner.write_report(dataclasses.replace(fixtures.START, sequence=2))
-    assert store.read_report("run1", fixtures.ATTEMPT1) == fixtures.START
+    assert (
+        store.read_current_report("run1", fixtures.ATTEMPT1) == fixtures.START
+    )
     assert not list((store.root / "run1").glob("*.tmp"))
 
 
@@ -117,10 +121,12 @@ def test_oversized_update_does_not_advance_sequence(
                 evidence=("x" * models.MAX_REPORT_BYTES,),
             )
         )
-    assert store.read_report("run1", fixtures.ATTEMPT1) == fixtures.START
+    assert (
+        store.read_current_report("run1", fixtures.ATTEMPT1) == fixtures.START
+    )
     latest = dataclasses.replace(fixtures.START, sequence=2)
     owner.write_report(latest)
-    assert store.read_report("run1", fixtures.ATTEMPT1) == latest
+    assert store.read_current_report("run1", fixtures.ATTEMPT1) == latest
 
 
 @pytest.mark.parametrize(
@@ -149,7 +155,7 @@ def test_duplicate_out_of_order_and_wrong_identity(
     data.update(change)
     with pytest.raises((models.InvalidRecordError, FileNotFoundError)):
         owner.write_report(records.parse_report(data))
-    assert store.read_report("run1", fixtures.ATTEMPT1) == current
+    assert store.read_current_report("run1", fixtures.ATTEMPT1) == current
 
 
 def test_retry_and_manifest_revision(
@@ -175,7 +181,6 @@ def test_retry_and_manifest_revision(
         fixtures.START, assignment_id=fixtures.ATTEMPT2, revision=2
     )
     owner.write_report(new)
-    assert store.read_report("run1", fixtures.ATTEMPT1) is None
     assert store.read_current_report("run1", fixtures.ATTEMPT1) is None
     assert store.read_current_report("run1", fixtures.ATTEMPT2) == new
 
@@ -201,7 +206,7 @@ def test_quiet_retired_assignment_cannot_be_reused(
                 fixtures.manifest_with_tasks(3, (retry, cross_task))
             )
     assert restarted.read_manifest("run1") == current
-    assert restarted.read_report("run1", fixtures.ATTEMPT1) is None
+    assert restarted.read_current_report("run1", fixtures.ATTEMPT1) is None
 
 
 def test_failed_manifest_replacement_allows_current_attempt(
@@ -275,7 +280,7 @@ def test_controls_are_sanitized(
     )
     parsed_manifest = store.read_manifest("run1")
     assert parsed_manifest is not None
-    parsed_report = store.read_report("run1", fixtures.ATTEMPT2)
+    parsed_report = store.read_current_report("run1", fixtures.ATTEMPT2)
     assert parsed_report is not None
     for value in (
         parsed_manifest.parents[0].tasks[0].owner,
@@ -310,7 +315,6 @@ def test_manifest_additions_preserve_current_attempts_and_order(
         ),
     )
     owner.write_manifest(updated)
-    assert store.read_report("run1", fixtures.ATTEMPT1) == fixtures.START
     assert (
         store.read_current_report("run1", fixtures.ATTEMPT1) == fixtures.START
     )

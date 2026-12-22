@@ -24,15 +24,6 @@ from workflow_kit.monitoring.tui import app as ui
 from workflow_kit.monitoring.tui import narrative
 from workflow_kit.persistence import storage
 from workflow_kit.state import models
-from workflow_monitor import narrative as legacy_narrative
-from workflow_monitor import ui as legacy_ui
-
-
-def test_legacy_tui_interfaces_forward_to_canonical_modules() -> None:
-    """Legacy interactive imports expose the same application and renderer."""
-    assert legacy_ui.MonitorApp is ui.MonitorApp
-    assert legacy_ui.MonitorUpdate is ui.MonitorUpdate
-    assert legacy_narrative.render is narrative.render
 
 
 def _attempt(label: str) -> str:
@@ -287,7 +278,7 @@ def test_navigation_and_live_updates(
             assert "\x1b" not in detail
 
     asyncio.run(navigate())
-    assert store.read_report("two", _attempt("c1")) == report
+    assert store.read_current_report("two", _attempt("c1")) == report
 
 
 def test_live_cell_updates_keep_layout_and_selection(

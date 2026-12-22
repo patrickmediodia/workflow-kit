@@ -125,10 +125,9 @@ or headless process requests an immediate full reconciliation.
 
 ## Package responsibilities
 
-The installed distribution remains `workflow-monitor`. New Python callers
-import the relevant module from `workflow_kit`. Supported
-`workflow_monitor` imports and `python -m workflow_monitor` continue to work
-through compatibility modules.
+The installed distribution is `workflow-kit`. Python callers import the
+relevant module from `workflow_kit`. The viewer can also run with
+`python -m workflow_kit.monitoring.cli` in the installed environment.
 
 | Package | Responsibility and dependency rules |
 | --- | --- |

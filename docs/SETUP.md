@@ -75,7 +75,7 @@ and the following directories and contributor files.
 - `templates/` and `.github/` contain templates and contributor CI.
 - `adapters/` and `skills/` contain optional integrations.
 - `src/workflow_kit/` contains the state, persistence, reporting and monitoring
-  packages. `src/workflow_monitor/` provides supported legacy import paths.
+  packages, including a typing marker.
 - `examples/monitor/` contains the monitor pilot walkthrough, script and
   runnable sample inputs.
 - `tests/` contains package and contributor tests, including rejection-only

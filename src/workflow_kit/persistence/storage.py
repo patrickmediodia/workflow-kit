@@ -303,12 +303,6 @@ class StateStore:
             with _open_run(root_fd, run_id) as fd:
                 return _read_run(fd, run_id).manifest
 
-    def read_report(
-        self, run_id: str, assignment_id: str
-    ) -> models.Report | None:
-        """Read the current report from a consistent validated image."""
-        return self.read_current_report(run_id, assignment_id)
-
     def read_current_report(
         self, run_id: str, assignment_id: str
     ) -> models.Report | None:

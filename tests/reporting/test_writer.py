@@ -260,7 +260,7 @@ def test_cli_writer_required_and_exclusive(
 def test_installed_monitor_interfaces(
     tmp_path: pathlib.Path, installed_bin: pathlib.Path
 ) -> None:
-    """Keep installed canonical and documented legacy Python entry points."""
+    """Verify installed package contents and canonical Python entry points."""
     root = tmp_path / "state"
     with storage.StateStore(root).writer() as owner:
         owner.write_manifest(_MANIFEST)
@@ -279,23 +279,21 @@ import importlib.util
 import os
 import pathlib
 import sys
-from workflow_kit import state as canonical_state
-from workflow_kit.persistence import storage as canonical_storage
+from workflow_kit import state
+from workflow_kit.persistence import storage
 from workflow_kit.reporting import cli as reporting_cli
-from workflow_kit.reporting import host as canonical_host
-from workflow_kit.reporting import verify
-from workflow_kit.reporting import writer as canonical_writer
+from workflow_kit.reporting import host, verify, writer
 from workflow_kit.state import models, records, transitions
-from workflow_monitor import host, report, state, storage, writer
 
 assert 'watchfiles' not in sys.modules and 'textual' not in sys.modules
 assert 'workflow_kit.monitoring' not in sys.modules
 assert importlib.util.find_spec('textual') is None
-distribution = importlib.metadata.distribution('workflow-monitor')
+assert importlib.util.find_spec('workflow_monitor') is None
+distribution = importlib.metadata.distribution('workflow-kit')
+assert distribution.metadata['Name'] == 'workflow-kit'
 files = {str(path) for path in distribution.files}
-assert {'workflow_kit/py.typed', 'workflow_monitor/py.typed'} <= files
 expected = (
-    '__init__.py',
+    '__init__.py', 'py.typed',
     'state/__init__.py', 'state/models.py', 'state/records.py',
     'state/transitions.py', 'persistence/__init__.py', 'persistence/storage.py',
     'reporting/__init__.py', 'reporting/host.py', 'reporting/writer.py',
@@ -304,25 +302,17 @@ expected = (
     'monitoring/tui/__init__.py', 'monitoring/tui/app.py',
     'monitoring/tui/narrative.py',
 )
-assert {f'workflow_kit/{path}' for path in expected} <= files
-legacy = ('__init__', '__main__', 'state', 'storage', 'host', 'writer',
-          'report', 'monitor', 'ui', 'narrative')
-assert {f'workflow_monitor/{name}.py' for name in legacy} <= files
-assert not any(path.startswith(('tests/', 'scripts/', 'examples/'))
-               for path in files)
-assert state.Report is models.Report
-assert state.parse_report is records.parse_report
-assert state.match_report is transitions.match_report
-assert storage.RunState is models.RunState
-assert storage.StateStore is canonical_storage.StateStore
-assert host.Binding is canonical_host.Binding
-assert host.report_event is canonical_host.report_event
-assert writer.serve is canonical_writer.serve
-assert report.main is reporting_cli.main
-assert report.verify_handoff is verify.verify_handoff
-for module in (host, report, state, storage, writer, canonical_state,
-               canonical_storage, reporting_cli, canonical_host,
-               canonical_writer, verify, models, records, transitions):
+assert {f'workflow_kit/{path}' for path in expected} == {
+    path for path in files if path.startswith('workflow_kit/')
+}
+assert all(path.startswith(('workflow_kit/', 'workflow_kit-',
+                            '../../')) for path in files)
+assert {ep.name: ep.value for ep in distribution.entry_points} == {
+    'workflow-monitor': 'workflow_kit.monitoring.cli:main',
+    'workflow-monitor-report': 'workflow_kit.reporting.cli:main',
+}
+for module in (state, storage, reporting_cli, host, verify, writer,
+               models, records, transitions):
     assert pathlib.Path(module.__file__).is_relative_to(sys.prefix)
 record = host.ManifestRecord('run1')
 assert host.parse_manifest_record(host.manifest_record_data(record)) == record
@@ -335,20 +325,18 @@ assert all(callable(function) for function in (
     host.Observation, host.HandoffObservation, host.HandoffFacts,
     host.CriterionEvidence, host.Verdict, host.CriterionResult,
     host.report_event, host.publish_manifest,
-    host.reconcile, host.verify_saved_handoff, report.verify_handoff,
+    host.reconcile, host.verify_saved_handoff, verify.verify_handoff,
     writer.serve, writer.publish,
 ))
 from workflow_kit.monitoring import backend, cli
-from workflow_monitor import monitor, __main__
-assert monitor.Monitor is backend.Monitor
-assert __main__.main is cli.main
 assert 'textual' not in sys.modules
-assert pathlib.Path(monitor.__file__).is_relative_to(sys.prefix)
+for module in (backend, cli):
+    assert pathlib.Path(module.__file__).is_relative_to(sys.prefix)
 store = storage.StateStore(storage.default_root())
 manifest = store.read_run('run1').manifest
-assert state.parse_manifest(state.manifest_data(manifest)) == manifest
-snapshot = monitor.Monitor(store.root).scan().snapshot
-assert snapshot.runs[0].tasks[0].progress == state.Progress.RUNNING
+assert records.parse_manifest(records.manifest_data(manifest)) == manifest
+snapshot = backend.Monitor(store.root).scan().snapshot
+assert snapshot.runs[0].tasks[0].progress == models.Progress.RUNNING
 del os.environ['WORKFLOW_MONITOR_ROOT']
 assert storage.default_root() == (
     pathlib.Path.home() / '.local/state/workflow-monitor'
@@ -378,7 +366,6 @@ assert storage.default_root() == (
         )
 
     for command in (
-        [str(installed_bin / "python"), "-I", "-m", "workflow_monitor"],
         [
             str(installed_bin / "python"),
             "-I",
@@ -1682,7 +1669,7 @@ def test_handoff_separate_from_acceptance(
     assert result.returncode == 0, result.stderr
     assert records.parse_report(json.loads(result.stdout)) == newer
     assert "Acceptance remains pending" in result.stderr
-    assert store.read_report("run1", _ATTEMPT1) == newer
+    assert store.read_current_report("run1", _ATTEMPT1) == newer
     data = records.report_data(newer)
     data["acceptance"] = "approved"
     with pytest.raises(models.InvalidRecordError, match="fields"):

@@ -101,7 +101,7 @@ def _snapshot(root: pathlib.Path, name: str) -> pathlib.Path:
         [
             sys.executable,
             "-m",
-            "workflow_monitor",
+            "workflow_kit.monitoring.cli",
             "--root",
             str(root / "state"),
             "--once",

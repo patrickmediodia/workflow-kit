@@ -3,7 +3,7 @@ requires = ["uv_build>=0.11,<0.14"]
 build-backend = "uv_build"
 
 [project]
-name = "workflow-monitor"
+name = "workflow-kit"
 version = "0.1.0"
 requires-python = ">=3.14,<3.15"
 dependencies = [
@@ -16,9 +16,6 @@ ui = ["textual>=8,<9"]
 [project.scripts]
 workflow-monitor = "workflow_kit.monitoring.cli:main"
 workflow-monitor-report = "workflow_kit.reporting.cli:main"
-
-[tool.uv.build-backend]
-module-name = ["workflow_kit", "workflow_monitor"]
 
 [dependency-groups]
 dev = [

@@ -4,9 +4,6 @@ import dataclasses
 
 from workflow_kit.state import models
 
-# Both record parsing and transition staging enforce this same invariant.
-check_report_progress = models.check_report_progress
-
 
 def match_report(
     manifest: models.Manifest,
@@ -139,6 +136,6 @@ def stage_report(
     expected = 1 if saved is None else saved.sequence + 1
     if value.sequence != expected:
         raise models.InvalidRecordError("Report sequence mismatch")
-    check_report_progress(saved, value)
+    models.check_report_progress(saved, value)
     reports[value.assignment_id] = value
     return dataclasses.replace(previous, reports=tuple(reports.values()))
