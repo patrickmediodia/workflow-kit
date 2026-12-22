@@ -19,7 +19,8 @@
    [manual adoption](#manual-adoption) using standard file tools and ZIP
    utilities. To migrate an existing installation, follow
    [upgrade or roll back](#upgrade-or-roll-back).
-3. [Review the adoption](#review-adoption) before committing.
+3. For Python projects, [set up the Python check](#python-projects).
+4. [Review the adoption](#review-adoption) before committing.
 
 The command works offline with the Python standard library, including from a
 renamed extracted kit directory without Git.
@@ -105,8 +106,8 @@ together at their original paths, along with the license.
 | [LICENSE](../LICENSE) | `LICENSE.workflow-kit` |
 
 Worker and GitHub templates are optional selections. The Codex adapter
-and skills are optional manual installations. The remaining source files
-support distribution and development of Workflow Kit itself. In particular,
+and skills are optional manual installations. Python projects install the
+[`noqa` check](#python-projects) separately.
 `docs/RELEASING.md` and the kit's CI configuration are contributor guidance.
 
 ## Adopt selected files
@@ -153,6 +154,20 @@ desired.
   [pull request](../.github/pull_request_template.md) templates to the
   project's default branch (`--github`). Use your own project's workflows
   and checks.
+
+## Python projects
+
+Setup copies the [Python conventions](workflow/implementation.md#python).
+It leaves project scripts and CI unchanged. For Git projects, copy the
+[standalone checker](../scripts/ci/check_noqa.py) from the same verified kit
+to `scripts/ci/check_noqa.py` in the project, preserving local changes, or
+provide an equivalent check as described in the conventions.
+
+Stage new Python files and run the documented check from the project root.
+Remove existing `noqa` directives, fix the underlying lint violations and
+rerun the check and linter. Require the same check in blocking CI. Verify
+that a tracked stub with a directive fails and that the clean version passes
+in a disposable checkout.
 
 ## Review adoption
 
@@ -230,14 +245,17 @@ including local documentation under `docs/`.
    conflicts manually, including conflicting content at the new paths.
 3. Adopt the entry, index and all ten modules together. Reconcile any
    adopted templates, role instructions and local references to former
-   AGENTS.md headings. Verify that the merged routes resolve and lead workers
+   AGENTS.md headings. For [Python projects](#python-projects), update the
+   checker and CI alongside the guidance. Resolve existing violations before
+   enabling the blocking check. Verify that the merged routes lead workers
    to the required procedures before the next assignment. Follow
    [review adoption](#review-adoption) and record the former and new
    revisions, edits and additions.
 
 To roll back, use the recorded pre-upgrade versions and additions. Compare
 with the current files to preserve subsequent unrelated edits. Restore the
-prior versions of the entry, guide files and updated references together.
+prior versions of the entry, guide files, checker, CI and updated references
+together. Rerun the restored checks.
 Remove only reviewed additions that remain unchanged and that the restored
 guidance does not require. Inspect and reconcile any added file that has
 since been edited before removing it. Preserve local content and license

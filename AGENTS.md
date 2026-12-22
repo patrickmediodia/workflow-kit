@@ -69,7 +69,9 @@ to Workflow Kit itself, use the contributor-only development checks in
 `docs/RELEASING.md`.
 
 - If writing Python, follow the
-  [Python conventions](docs/workflow/implementation.md#python).
+  [Python conventions](docs/workflow/implementation.md#python). Never use
+  `noqa` directives. Fix the lint violation and enforce the ban locally and
+  in blocking CI.
 - If writing Bash, follow the
   [Bash conventions](docs/workflow/implementation.md#bash).
 
