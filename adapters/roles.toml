@@ -1,8 +1,16 @@
-# Shared worker roles. Each table name is the role name. After editing, run
-#   uv run --locked --extra ui python -m scripts.generate_roles
-# from the repository root to update the role files for every host.
+# Models and shared worker roles for every host. adapters/<host>/role.tmpl lays
+# out each host's role file. To try changes in this checkout, run
+#   uv run workflow-kit roles --apply
 
-[planner]
+[models.codex]
+advanced = "gpt-6.3-astra"
+general = "gpt-6.2-sol"
+
+[models.claude]
+advanced = "claude-opus-5-6"
+general = "claude-sonnet-5-6"
+
+[roles.planner]
 description = "Research and propose a scoped plan for the orchestrator."
 tier = "advanced"
 effort = "medium"
@@ -14,7 +22,7 @@ work breakdown without editing, approving or publishing.
 Return a natural-language handoff following docs/workflow/delegation.md.
 """
 
-[implementer]
+[roles.implementer]
 description = "Implement and self-review the assigned approved change."
 tier = "general"
 effort = "medium"
@@ -25,7 +33,7 @@ approved scope, preserving unrelated work.
 Return a natural-language handoff following docs/workflow/delegation.md.
 """
 
-[verifier]
+[roles.verifier]
 description = "Verify or recheck the assigned change against current evidence."
 tier = "general"
 effort = "medium"
@@ -37,7 +45,7 @@ Leave implementation changes, review verdicts and approvals to their assigned ro
 Return a natural-language handoff following docs/workflow/delegation.md.
 """
 
-[reviewer]
+[roles.reviewer]
 description = "Independently review the assigned change against its agreed criteria."
 tier = "general"
 effort = "high"
@@ -48,7 +56,7 @@ editing, fixing, giving human approval or publishing it.
 Return a natural-language handoff following docs/workflow/delegation.md.
 """
 
-[synthesizer]
+[roles.synthesizer]
 description = "Reconcile assigned independent review findings and dispositions."
 tier = "advanced"
 effort = "medium"
@@ -60,7 +68,7 @@ Leave fixes and human approval to their assigned roles.
 Return a natural-language handoff following docs/workflow/delegation.md.
 """
 
-[classifier]
+[roles.classifier]
 description = "Assess the assigned change's risk and applicable requirements."
 tier = "general"
 effort = "low"
@@ -72,7 +80,7 @@ the orchestrator for decisions at the appropriate gates.
 Return a natural-language handoff following docs/workflow/delegation.md.
 """
 
-[artifact-writer]
+[roles.artifact-writer]
 description = "Prepare assigned documentation or work record artifacts."
 tier = "general"
 effort = "medium"
@@ -84,7 +92,7 @@ approvals. Leave publication, gate decisions and approval to their assigned role
 Return a natural-language handoff following docs/workflow/delegation.md.
 """
 
-[publisher]
+[roles.publisher]
 description = "Publish approved work and confirm its resulting state."
 tier = "general"
 effort = "low"
