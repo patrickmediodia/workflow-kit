@@ -131,6 +131,32 @@ def test_json_narrative_preserves_literal_characters(source: str) -> None:
 
 
 @pytest.mark.parametrize(
+    "source",
+    [
+        '"**verbatim**", [1,',
+        '"**verbatim**", "unterminated',
+        '"**verbatim**",',
+        '"**verbatim**":',
+        '"**verbatim**"]',
+        '"**verbatim**"}',
+        'true, "**verbatim**',
+        '"**verbatim**": {"key":',
+        '"**verbatim**", [1,}',
+        '"**verbatim**", 2,',
+        '"**verbatim**", 2, [3,',
+    ],
+)
+def test_truncated_json_fragments_keep_source(source: str) -> None:
+    """Incomplete suffixes after a scalar retain every original character."""
+    rendered = narrative.render(source, width=80)
+    assert rendered.plain.strip() == source
+    assert any(
+        isinstance(span.style, style.Style) and span.style.bgcolor
+        for span in rendered.spans
+    )
+
+
+@pytest.mark.parametrize(
     "label",
     [
         "1, 2",
@@ -198,14 +224,45 @@ def test_explicit_yaml_and_markdown_heading_precedence() -> None:
 
 @pytest.mark.parametrize("marker", ["---", "%YAML 1.2\n---"])
 @pytest.mark.parametrize(
-    "body", ['[foo-bar, "**verbatim**"]', '{key: "**verbatim**"}']
+    "body",
+    [
+        '[foo-bar, "**verbatim**"]',
+        '{key: "**verbatim**"}',
+        "|\n  **verbatim**\n...",
+        ">-2 # scalar\n  **verbatim**",
+    ],
 )
-def test_explicit_yaml_flow_source(marker: str, body: str) -> None:
-    """Keep an explicitly marked YAML flow collection as source."""
+def test_explicit_yaml_structured_source(marker: str, body: str) -> None:
+    """Keep explicitly marked YAML collections and block scalars as source."""
     source = f"{marker}\n{body}"
     rendered = narrative.render(source, width=80)
     assert [
-        line.strip() for line in rendered.plain.splitlines() if line.strip()
+        line[1:].rstrip()
+        for line in rendered.plain.splitlines()
+        if line.strip()
+    ] == source.splitlines()
+    assert any(
+        isinstance(span.style, style.Style) and span.style.bgcolor
+        for span in rendered.spans
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "%YAML 1.2\n---\n**verbatim**\n...",
+        "%YAML 1.2\n---\n[**verbatim**](https://example.test)",
+        "%YAML\n**verbatim**",
+        "--- |2-\n  **verbatim**",
+    ],
+)
+def test_explicit_yaml_directive_or_inline_scalar(source: str) -> None:
+    """Keep YAML directives and inline block scalar markers intact."""
+    rendered = narrative.render(source, width=80)
+    assert [
+        line[1:].rstrip()
+        for line in rendered.plain.splitlines()
+        if line.strip()
     ] == source.splitlines()
     assert any(
         isinstance(span.style, style.Style) and span.style.bgcolor
