@@ -69,13 +69,6 @@ parent settings. When a model comes from a spawn request or an `[agents]`
 default and neither supplies an effort, Codex uses the selected model's
 default effort.
 
-| Role | `model` | `model_reasoning_effort` |
-| --- | --- | --- |
-| planner, synthesizer | `gpt-6.3-astra` | medium |
-| implementer, verifier, artifact-writer | `gpt-6.2-sol` | medium |
-| reviewer | `gpt-6.2-sol` | high |
-| classifier, publisher | `gpt-6.2-sol` | low |
-
 Adapt these preferences in local copies for the models supported by your host.
 If a pin prevents dispatch, choose a permitted setting or remove the pin to
 inherit existing settings. Follow the
