@@ -17,6 +17,29 @@ BASE_FILES = (
     ("docs/workflow/artifacts.md", "docs/workflow/artifacts.md"),
     ("docs/workflow/delegation.md", "docs/workflow/delegation.md"),
     ("docs/workflow/implementation.md", "docs/workflow/implementation.md"),
+    (
+        "docs/workflow/lenses/architecture.md",
+        "docs/workflow/lenses/architecture.md",
+    ),
+    (
+        "docs/workflow/lenses/compatibility.md",
+        "docs/workflow/lenses/compatibility.md",
+    ),
+    (
+        "docs/workflow/lenses/correctness.md",
+        "docs/workflow/lenses/correctness.md",
+    ),
+    (
+        "docs/workflow/lenses/performance.md",
+        "docs/workflow/lenses/performance.md",
+    ),
+    (
+        "docs/workflow/lenses/reliability.md",
+        "docs/workflow/lenses/reliability.md",
+    ),
+    ("docs/workflow/lenses/security.md", "docs/workflow/lenses/security.md"),
+    ("docs/workflow/lenses/testing.md", "docs/workflow/lenses/testing.md"),
+    ("docs/workflow/lenses/usability.md", "docs/workflow/lenses/usability.md"),
     ("docs/workflow/planning.md", "docs/workflow/planning.md"),
     ("docs/workflow/publication.md", "docs/workflow/publication.md"),
     ("docs/workflow/review.md", "docs/workflow/review.md"),
@@ -170,7 +193,7 @@ def preflight(
     if blocked:
         print(
             "No files added. Finish setup manually using the listed kit "
-            "sources and docs/SETUP.md. Preserve local guidance and licenses. "
+            "sources and docs/setup.md. Preserve local guidance and licenses. "
             "Hand-merged files that differ will still be conflicts.",
             file=sys.stderr,
         )

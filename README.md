@@ -7,15 +7,19 @@ templates work with your existing project rules and agent host.
 
 ## Setup
 
-[Follow the quick start](docs/SETUP.md#quick-start) to verify and adopt the
-files in a new or existing project, using Python 3.14.x or manual adoption.
-Both methods work offline after the kit is verified. When updating a prior adoption,
-follow the [upgrade and rollback guide](docs/SETUP.md#upgrade-or-roll-back).
+Use the [manager](docs/setup.md#manage-published-releases) to install and
+switch verified releases under `.workflow-kit/`. For offline file adoption,
+use the [standalone installer or manual adoption](docs/setup.md#quick-start).
+For an existing copy-based installation, see
+[migration](docs/setup/manager.md#migrate-an-existing-installation).
+Commit the installed guidance. Current guidance requires
+[state publication](docs/setup.md#required-state-publication) for every
+orchestrated run. The viewer is optional.
 
-Trusted Codex sessions in Workflow Kit include project rules for routine
-GitHub CLI reads. Consumer projects can review and opt into these
-[GitHub read permissions](docs/SETUP.md#optional-codex-github-read-permissions)
-with `--codex-github-reads`.
+Compatible hosts can opt into
+[GitHub read permissions](scripts/permissions/github-reads.md) or
+[scoped Git and GitHub operations](scripts/permissions/README.md) for approved
+issue worktrees.
 
 ## Workflow
 
@@ -56,33 +60,6 @@ For example, issue #12 might use branch `12-document-cli-help`.
 Ask the orchestrator to follow `AGENTS.md` and the workflow guide. Inspect
 the resulting diff and evidence using the [pull request template](.github/pull_request_template.md).
 
-## Optional live reporting and terminal monitor
-
-The workflow can operate entirely through the host's existing work record.
-On Linux, hosts can also use live reporting to publish and verify progress,
-without running a viewer. The orchestrator maintains the manifest, starts the
-exclusive reporting writer and verifies the existing workflow gates.
-
-Start the writer from a separate Workflow Kit checkout with uv installed.
-
-```sh
-uv python install 3.14
-uv sync --locked
-uv run --locked workflow-monitor-report serve
-```
-
-After the writer announces readiness, optionally open another shell with the
-same state root and run `uv run --locked --extra ui workflow-monitor`.
-The read-only Work view shows each deliverable, its child tasks, progress and
-blockers. Switch to Workflow for a flat task list in planned order. Task
-details show assignment context and the latest worker-reported evidence and
-handoff. Reports persist while the viewer is closed.
-
-Use `--once` for a JSON snapshot or `--headless` for a stream. See the
-[monitor guide](docs/monitor.md) for state-root configuration, the host reporting
-contract, the minimal reporting pilot, host proxies, recovery, rollback and
-benchmark reproduction.
-
 ## Resources
 
 - [Project entry](AGENTS.md), [workflow index](docs/workflow.md) and
@@ -90,11 +67,11 @@ benchmark reproduction.
 - [Worker dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
   [review](templates/review.md) templates
 - [Optional Codex role adapter](adapters/codex/README.md) and
-  [acceptance-verification skill](docs/SETUP.md#optional-acceptance-verification-skill)
-- [Optional review skills](docs/SETUP.md#optional-review-skills) for reviewer
+  [acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)
+- [Optional review skills](docs/setup/integrations.md#optional-review-skills) for reviewer
   introductions and human decision briefs
-- [Contributor checks](docs/RELEASING.md#development-checks) and
-  [maintainer release checks](docs/RELEASING.md)
+- [Contributor checks](docs/releasing.md#development-checks) and
+  [maintainer release checks](docs/releasing.md)
 
 ## License
 

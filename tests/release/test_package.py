@@ -12,9 +12,9 @@ import unittest
 from unittest import mock
 import zipfile
 
-from scripts import package
+from scripts.release import package
 
-SCRIPTS = pathlib.Path(__file__).resolve().parents[2] / "scripts"
+SCRIPTS = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "release"
 
 
 class PackageTest(unittest.TestCase):

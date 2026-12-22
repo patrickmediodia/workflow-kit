@@ -13,7 +13,7 @@ import urllib.request
 import warnings
 import zipfile
 
-from scripts import verify_release
+from scripts.release import verify_release
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -251,6 +251,24 @@ class ReleaseTest(unittest.TestCase):
                 ],
             )
         return status
+
+    def test_direct_command_from_another_repository(self) -> None:
+        """Load the sibling package tool when invoked by absolute path."""
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "scripts/release/verify_release.py"),
+                "--help",
+            ],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("repository", result.stdout)
+        self.assertIn("tag", result.stdout)
+        self.assertIn("commit", result.stdout)
 
     def test_both_downloads_verified(self) -> None:
         """Verify candidate, tag and SHA archives with differing root names."""

@@ -55,14 +55,14 @@ Review the [Bash conventions](workflow/implementation.md#bash) for
 manual checks.
 
 The [contributor workflow](../.github/workflows/checks.yml) runs the same
-static script and separate release, tooling and monitor test jobs. The monitor
-job covers the state, persistence, reporting and monitoring packages, including
-the headless and optional UI environments. The tooling tests include the
-package dependency checks. Run any scope or an individual file locally.
+static script and separate release, tooling (including the manager and package
+checks) and monitor test jobs. Monitor tests cover both headless and UI
+installations. Run any scope or file locally.
 
 ```sh
 uv run --locked python -m pytest tests/release
 uv run --locked python -m pytest tests/tooling
+uv run --locked python -m pytest tests/tooling/test_manager_*.py
 uv run --locked --extra ui python -m pytest \
   tests/state tests/persistence tests/reporting tests/monitoring
 uv run --locked python -m pytest tests/release/test_init.py
@@ -72,11 +72,12 @@ Assign new tests to a covered scope or add CI coverage. Keep release tests flat
 or use package markers in nested directories for unittest discovery.
 
 Development dependencies, including the shell checking tools, are
-contributor-only. The optional reporting and monitoring package has its own
-runtime dependencies. The [monitor guide](monitor.md) describes the package
-boundaries and includes checks for the headless installation. The
-adoption and release scripts run without Bash using the Python 3.14 standard
-library. Packaging and release verification also require Git.
+contributor-only. The required reporting tools have their own runtime
+dependencies. The terminal viewer uses the optional UI extra. The
+[monitor development reference](monitor/development.md) describes package
+boundaries and includes checks for the headless installation. The adoption
+and release scripts run without Bash using the Python 3.14 standard library.
+Packaging and release verification also require Git.
 
 ### Codex rules
 
@@ -102,7 +103,7 @@ Reviewers must also manually assess rule semantics, authority, inline
 examples and compatibility with the actual Codex policy engine.
 Use `codex execpolicy check` with a compatible installed Codex CLI
 (verified with 0.179.0), as described in
-[permission setup](SETUP.md#optional-codex-github-read-permissions).
+[permission setup](../scripts/permissions/github-reads.md#codex-policy-checks).
 
 ## Check the candidate
 
@@ -116,10 +117,10 @@ set -eu
 revision='<approved full commit SHA>'
 check_dir=$(mktemp -d)
 python3 -m unittest discover -s tests/release
-python3 scripts/package.py "$revision" "$check_dir/candidate.zip"
+python3 scripts/release/package.py "$revision" "$check_dir/candidate.zip"
 ```
 
-[Package](../scripts/package.py) verifies an archive of the exact commit,
+[Package](../scripts/release/package.py) verifies an archive of the exact commit,
 including hidden files, independently of dirty or untracked files. It checks
 regular file paths, bytes, readability and the required SHA comment against
 Git. The output parent must exist and support hard links. Success prints the
@@ -127,16 +128,23 @@ SHA and output path. Failure exits nonzero and cleans temporary files.
 Existing files and dangling links block creation. Keep the output directory
 stable and choose a new output path when retrying.
 
-Confirm the candidate's [file list](SETUP.md#expected-source-files) matches
-the approved commit and exercise [setup](SETUP.md#adopt-selected-files) in a
-new project and one with local guidance, license, settings and conflicting
-paths. Confirm the default selection contains the
-[complete guide](SETUP.md#default-files), with working required links and
-optional templates selected only by their flags.
-Exercise [migration and rollback](SETUP.md#upgrade-or-roll-back) in the
-customized project, checking retained rules and restored paths. Check that a
-missing hidden file and a ZIP containing the wrong commit's bytes fail
-verification.
+Exercise the candidate in disposable projects.
+
+- Confirm the [file list](setup/standalone.md#expected-source-files) matches the
+  approved commit. Check rejection of ZIPs with missing hidden files or
+  incorrect commit bytes.
+- Exercise [standalone setup](setup/standalone.md#adopt-selected-files) in new and
+  existing projects with local guidance, licenses, settings and conflicting
+  paths. Check the [default files](setup/standalone.md#default-files), guide links,
+  opt-in templates, [upgrade and rollback](setup/standalone.md#upgrade-or-roll-back),
+  retained rules and restored paths.
+- Install the [manager](setup.md#manage-published-releases) as an isolated uv
+  tool from the verified candidate. Check `workflow-kit --version` and
+  `workflow-kit --help`, run the locked tooling tests and rehearse install,
+  version changes, rollback, migration, uninstall and eject. Use local fixture
+  releases for the unpublished candidate and older verified releases for live
+  checks.
+
 Record the SHA and results and resolve failures before tagging.
 
 For a manual alternative using Git and ZIP tools, create the candidate in a
@@ -149,7 +157,7 @@ git archive --format=zip --prefix=workflow-kit/ \
   --output="$check_dir/candidate.zip" "$revision"
 ```
 
-Follow the [archive checks](SETUP.md#download-and-check-the-archive) before
+Follow the [archive checks](setup/standalone.md#download-and-check-the-archive) before
 extraction and require the SHA comment. Compare its relative file list with
 `git ls-tree -r --name-only "$revision"` and each file with
 `git show "$revision:<path>"`. Use the verified candidate as the adoption
@@ -174,14 +182,33 @@ comparison, substituting the tag and SHA.
 
 ```sh
 revision='<approved full commit SHA>'
-python3 scripts/verify_release.py patrickmediodia/workflow-kit v0.1.0 "$revision"
+python3 scripts/release/verify_release.py patrickmediodia/workflow-kit v0.1.0 "$revision"
 ```
 
-[Verification](../scripts/verify_release.py) checks both the tag and full-SHA
+[Verification](../scripts/release/verify_release.py) checks both the tag and full-SHA
 ZIPs against Git, allowing variations in root names and encoding. It reports
 each result and exits nonzero on any failure. Alternatively, repeat the
-[manual archive checks](SETUP.md#download-and-check-the-archive) for both URLs
+[manual archive checks](setup/standalone.md#download-and-check-the-archive) for both URLs
 and compare each extracted root with the verified candidate using `diff -r`.
 
 Record the hosted run and live comparison results against the approved SHA.
 Resolve failures before announcing the release.
+
+## Release notes for the manager
+
+With publication approval and passing checks, publish a stable
+`vMAJOR.MINOR.PATCH` release. Include exactly one line with its approved
+40-character lowercase commit SHA. The tag must resolve to that SHA.
+
+```text
+Approved-Commit: <approved full commit SHA>
+```
+
+Before announcing the release, use a verified manager to check it in a
+disposable project.
+
+- Confirm the release appears in `workflow-kit versions`.
+- Preview installation, check the selected SHA and files, then apply.
+- Check offline `status`, the root entry and workflow links. Uninstall or eject.
+
+Record the results. See the [manager setup guide](setup.md#manage-published-releases).

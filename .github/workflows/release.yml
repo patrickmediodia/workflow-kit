@@ -82,5 +82,5 @@ jobs:
         env:
           COMMIT_SHA: ${{ steps.provenance.outputs.commit }}
         run: |
-          python3 scripts/verify_release.py \
+          python3 scripts/release/verify_release.py \
             "$GITHUB_REPOSITORY" "${GITHUB_REF#refs/tags/}" "$COMMIT_SHA"
