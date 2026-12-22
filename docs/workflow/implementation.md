@@ -24,6 +24,8 @@ process and continue using the existing work record.
 
 ## Implement and update the plan
 
+See [Choosing tests](testing.md) when adding or adapting tests for the change.
+
 Preserve behavior outside scope. Follow [verification](verification.md) for
 self-review. Return to [planning](planning.md) for material scope or risk
 changes and apply the [initial approval gate](approvals.md#initial-approval)

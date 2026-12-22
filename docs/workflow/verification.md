@@ -2,6 +2,8 @@
 
 ## Check the change
 
+See [Choosing tests](testing.md) when assessing gaps in the evidence.
+
 Verify successful behavior and relevant failure cases and self-review every
 AC and applicable INV against current evidence. Separate verification and
 recheck workers assess current evidence against the agreed criteria and
