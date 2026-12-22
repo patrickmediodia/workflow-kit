@@ -83,45 +83,36 @@ against the actual requirements and established project conventions.
 
 ## Coding conventions
 
-For each programming or scripting language used in the project, including
-embedded scripts and new languages introduced later, document a named and
-linked style guide, an aligned linter, and a formatter where available. Choose
-and configure tools according to the guide and project conventions. Record
-compatible tool versions or lock their dependencies, document reproducible
-local check commands and run the same checks as blocking CI jobs. Set up
-these standards and checks when introducing a language. Record any formatter
-availability gaps and how they are covered in review.
+For every programming or scripting language, including embedded scripts,
+document a named and linked style guide, an aligned linter, a formatter where
+available, compatible tool versions or locked dependencies, and reproducible
+local check commands. Configure the tools according to the guide and project
+conventions and run the same checks as blocking CI jobs. Establish these
+standards and checks when introducing a language. Document formatter gaps and
+how review covers them.
 
-Run required checks before handoff. Include human review of compliance with
-rules the tools cannot enforce. Review any exceptions and explain targeted
-suppressions. Preserve stricter project requirements and use the project's
-configured tools and locked dependencies where available.
-
-- If writing Python, follow the [Python conventions](#python).
-- If writing Bash, follow the [Bash conventions](#bash).
+Preserve stricter project requirements. Run required checks before handoff
+using the project's configured tools and locked dependencies where available.
+Include human review of exceptions and rules the tools cannot enforce, and
+explain targeted suppressions.
 
 ### Python
 
 Follow the [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html).
 Use four spaces, an 80-column target, type annotations, Google-style docstrings
-and absolute module imports with qualified member references. Manually review
-aliases, permitted exceptions and ambiguous or unresolved imports even when
-lint passes. Check that aliases aid readability and exemptions for `typing`,
-`typing_extensions` and `collections.abc` serve type checking. Maintain strict
-typing, validate unvalidated JSON shapes and values before use and explain
-targeted lint and type suppressions.
-
-Run formatting, lint, type and test checks. Workflow Kit uses Ruff for
-formatting and lint, Pylint to check imports, strict mypy and pytest, with
-contributor dependencies locked through uv.
+and absolute module imports with qualified member references. Maintain strict
+typing and validate unvalidated JSON shapes and values before use.
+Manually review aliases, permitted exceptions and ambiguous or unresolved
+imports even when lint passes. Check that aliases aid readability and
+exemptions for `typing`, `typing_extensions` and `collections.abc` serve type
+checking. Required checks cover formatting, lint, types and tests.
 
 ### Bash
 
 Follow the [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html).
 Use two-space indentation, descriptive names, quoted expansions and explicit
-error handling. Use [ShellCheck](https://www.shellcheck.net/) for lint and
-[shfmt](https://github.com/mvdan/sh) for formatting. Check formatting with
-`shfmt -d -i 2 -ci -bn` to report differences without rewriting files. Review
-shell semantics, quoting, failure handling and guide requirements beyond
-what tooling can enforce. Check tracked shell scripts and Bash snippets in
-CI workflows using the same local and CI gates.
+error handling. Lint tracked shell scripts and Bash snippets in CI workflows
+with [ShellCheck](https://www.shellcheck.net/) and check formatting with
+[shfmt](https://github.com/mvdan/sh). Use `shfmt -d -i 2 -ci -bn` to report
+formatting differences without rewriting files. Review shell semantics,
+quoting and failure handling.
