@@ -175,7 +175,9 @@ agent to use [Choosing tests](workflow/testing.md) with this prompt.
 > the evidence for each gap and flag anything you cannot verify. Recommend
 > the simplest useful check for each gap and explain any setup and upkeep.
 > If there are no tests, suggest a first check for the highest risk. If
-> existing tests suffice, say so.
+> existing tests suffice, say so. For user interfaces, consider usability,
+> accessibility and visual regressions where relevant. Flag questions that
+> need observation with actual users.
 
 ## Upgrade or roll back
 

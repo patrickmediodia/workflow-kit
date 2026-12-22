@@ -26,3 +26,20 @@ Regression describes the purpose of a test. A rounding bug might need only
 a unit test. A rollback bug needs a test that exercises the database boundary.
 For either fix, check that the test exposes the original failure when feasible
 and passes with the fix.
+
+## User interfaces
+
+When a change affects how people interact with a product, consider what could
+get in their way. For example, a form can reject an invalid date correctly
+and still leave someone unable to finish.
+
+- **Usability (HCI/UX).** Observe representative users completing the form.
+  Can they understand the error and correct the date without help?
+- **Accessibility.** Check that keyboard users can reach the field and see
+  where focus lands. Can screen reader users identify the field and hear
+  the error when it appears?
+- **Visual regression.** Compare screenshots taken under consistent conditions
+  at a narrow screen width. Did a layout change clip the error message?
+
+Automated checks alone cannot establish usability or accessibility. Flag
+questions that need human evaluation and distinguish them from observed results.
