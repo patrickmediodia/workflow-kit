@@ -174,8 +174,10 @@ Retain all output and the actual event envelope for each check.
   a completed result with missing evidence, and a blocked result without
   blockers. For review, omit the verdict or AC-1 row in the host facts file.
   Exercise malformed host facts (duplicate JSON fields and multiple objects).
-  Use the separate [host facts and prose fixtures](monitor-fixtures/) and
-  the same expected predecessor. A prose handoff is not parsed as JSON.
+  Use the separate [rejection-only host facts and prose fixtures](../../tests/tooling/fixtures/monitor/)
+  for malformed inputs and the [runnable sample inputs](monitor-fixtures/)
+  for valid ones, keeping the same expected predecessor. Pass the prose handoff
+  and the structured host facts as separate files.
   Save the headless snapshot before each rejection and run
   `host_pilot check --snapshot "$pilot/before-rejection.json"` afterward.
   Rejection is required to return nonzero and the check must succeed.

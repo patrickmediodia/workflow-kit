@@ -5,7 +5,7 @@ import pathlib
 
 import pytest
 
-from workflow_monitor import storage
+from workflow_kit.persistence import storage
 
 
 @pytest.fixture

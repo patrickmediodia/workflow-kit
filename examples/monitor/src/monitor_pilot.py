@@ -18,10 +18,11 @@ import tempfile
 from typing import cast
 import uuid
 
-from workflow_monitor import host
-from workflow_monitor import state
-from workflow_monitor import storage
-from workflow_monitor import writer
+from workflow_kit.persistence import storage
+from workflow_kit.reporting import host
+from workflow_kit.reporting import writer
+from workflow_kit.state import models
+from workflow_kit.state import records
 
 RUN_ID = "greeting-pilot"
 WORK_RECORD = "work-record.json"
@@ -33,7 +34,7 @@ CRITERION_ID = "AC-1"
 CRITERION = f"{CRITERION_ID}: greeting.txt contains hello followed by LF"
 EVIDENCE_PATH = "project/greeting.txt"
 EXPECTED_BYTES = b"hello\n"
-MAX_REPLY_BYTES = state.MAX_REPORT_BYTES
+MAX_REPLY_BYTES = models.MAX_REPORT_BYTES
 
 
 def _object(value: object) -> dict[str, object]:
@@ -141,13 +142,13 @@ def _init(root: pathlib.Path, record_path: pathlib.Path) -> None:
         "confirmed_manifest": None,
         "manifest_pending": True,
     }
-    record["manifest"] = state.manifest_data(_project_manifest(record, 1))
+    record["manifest"] = records.manifest_data(_project_manifest(record, 1))
     _durable_save(record_path, record)
 
 
 def _project_manifest(
     record: dict[str, object], revision: int
-) -> state.Manifest:
+) -> models.Manifest:
     if _object(record["tasks"]).keys() != TASKS.keys():
         raise ValueError("Pilot task membership mismatch")
     if record["criteria"] != [CRITERION]:
@@ -157,16 +158,16 @@ def _project_manifest(
         task = _attempt_data(record, task_id)
         if task["objective"] != title or task["role"] != role:
             raise ValueError("Pilot task title or role mismatch")
-        assignment = state.Assignment(
+        assignment = models.Assignment(
             task_id,
             title,
             _text(task["assignment_id"]),
             cast(int, task["revision"]),
             role,
         )
-        parents.append(state.Parent(parent_id, parent_title, (assignment,)))
-    return state.parse_manifest(
-        state.manifest_data(state.Manifest(RUN_ID, revision, tuple(parents)))
+        parents.append(models.Parent(parent_id, parent_title, (assignment,)))
+    return records.parse_manifest(
+        records.manifest_data(models.Manifest(RUN_ID, revision, tuple(parents)))
     )
 
 
@@ -236,15 +237,15 @@ def _check_retired_attempt(
     elif verified and (
         unresolved is not None
         or attempt.saved is None
-        or attempt.saved.report.handoff is not state.Handoff.COMPLETED
+        or attempt.saved.report.handoff is not models.Handoff.COMPLETED
     ):
         raise ValueError("Invalid retired evidence verification")
 
 
 def _validated_manifest(
     record: dict[str, object],
-) -> tuple[state.Manifest, frozenset[str]]:
-    manifest = state.parse_manifest(record["manifest"])
+) -> tuple[models.Manifest, frozenset[str]]:
+    manifest = records.parse_manifest(record["manifest"])
     if manifest != _project_manifest(record, manifest.revision):
         raise ValueError("Manifest differs from the current work record")
     sessions: set[str] = set()
@@ -259,7 +260,7 @@ def _validated_manifest(
         fields = _object(retired)
         identity = _text(fields["assignment_id"])
         if (
-            not state.valid_assignment_id(identity)
+            not records.valid_assignment_id(identity)
             or identity in current_ids
             or identity in retired_ids
         ):
@@ -298,7 +299,9 @@ def _publish_manifest(
     _require_no_pending(record)
     manifest, retired = _validated_manifest(record)
     previous = record["confirmed_manifest"]
-    confirmed = state.parse_manifest(previous) if previous is not None else None
+    confirmed = (
+        records.parse_manifest(previous) if previous is not None else None
+    )
     run = store.read_run(RUN_ID)
     current = run.manifest if run is not None else None
     if current != manifest and current != confirmed:
@@ -318,10 +321,10 @@ def _publish_manifest(
     # Even an exact replay must obtain a durable receipt before dispatch.
     record["manifest_pending"] = True
     _durable_save(record_path, record)
-    if state.parse_manifest(writer.publish(store, manifest)) != manifest:
+    if records.parse_manifest(writer.publish(store, manifest)) != manifest:
         raise ValueError("Manifest confirmation mismatch")
     _require_current_reports(record, store)
-    record["confirmed_manifest"] = state.manifest_data(manifest)
+    record["confirmed_manifest"] = records.manifest_data(manifest)
     record["manifest_pending"] = False
     _durable_save(record_path, record)
 
@@ -334,7 +337,7 @@ def _require_manifest(
     if (
         record["manifest_pending"] is not False
         or record["confirmed_manifest"] is None
-        or state.parse_manifest(record["confirmed_manifest"]) != manifest
+        or records.parse_manifest(record["confirmed_manifest"]) != manifest
         or run is None
         or run.manifest != manifest
     ):
@@ -355,7 +358,7 @@ def _require_no_pending(record: dict[str, object]) -> None:
 
 def _require_current_reports(
     record: dict[str, object], store: storage.StateStore
-) -> storage.RunState:
+) -> models.RunState:
     _require_no_pending(record)
     manifest, retired = _validated_manifest(record)
     expected = []
@@ -375,16 +378,16 @@ def _require_current_reports(
     return run
 
 
-def _check_snapshot(run: storage.RunState, snapshot: object) -> None:
+def _check_snapshot(run: models.RunState, snapshot: object) -> None:
     reports = {report.assignment_id: report for report in run.reports}
-    counts = dict.fromkeys(state.Progress, 0)
+    counts = dict.fromkeys(models.Progress, 0)
     tasks = []
     parents = []
     for parent, assignment in run.manifest.iter_tasks():
         report = reports.get(assignment.assignment_id)
-        progress = report.progress if report else state.Progress.PLANNED
+        progress = report.progress if report else models.Progress.PLANNED
         counts[progress] += 1
-        parent_counts = dict.fromkeys(state.Progress, 0)
+        parent_counts = dict.fromkeys(models.Progress, 0)
         parent_counts[progress] = 1
         tasks.append(
             {
@@ -395,7 +398,7 @@ def _check_snapshot(run: storage.RunState, snapshot: object) -> None:
                 "revision": assignment.revision,
                 "owner": assignment.owner,
                 "progress": progress,
-                "report": state.report_data(report) if report else None,
+                "report": records.report_data(report) if report else None,
             }
         )
         parents.append(
@@ -407,7 +410,7 @@ def _check_snapshot(run: storage.RunState, snapshot: object) -> None:
                 "total": 1,
                 "blocked_task_ids": (
                     [assignment.task_id]
-                    if progress == state.Progress.BLOCKED
+                    if progress == models.Progress.BLOCKED
                     else []
                 ),
             }
@@ -508,9 +511,9 @@ def _observation(
     args: argparse.Namespace,
     attempt: host.AttemptRecord,
 ) -> host.Observation | host.HandoffObservation:
-    event = state.Event(args.event)
+    event = models.Event(args.event)
     observed_at = datetime.datetime.fromisoformat(args.observed_at)
-    if event is state.Event.HANDOFF:
+    if event is models.Event.HANDOFF:
         # The host retains the exact reply and separately interprets its facts.
         if args.facts is None:
             raise ValueError("Supply host-interpreted facts for the handoff")
@@ -537,13 +540,13 @@ def _observation(
         raise TypeError("Details must be text")
     progress = None
     blockers = _references(message.get("blockers", []))
-    if event is state.Event.PROGRESS:
+    if event is models.Event.PROGRESS:
         progress = (
             attempt.saved.report.progress
             if attempt.saved is not None
-            else state.Progress.RUNNING
+            else models.Progress.RUNNING
         )
-        if attempt.saved is not None and progress is state.Progress.BLOCKED:
+        if attempt.saved is not None and progress is models.Progress.BLOCKED:
             blockers = tuple(
                 dict.fromkeys((*attempt.saved.report.blockers, *blockers))
             )
@@ -588,7 +591,7 @@ def _retry(record: dict[str, object], task_id: str) -> None:
         and _attempt_data(record, "review")["reporting"] is not None
     ):
         raise ValueError("Reconcile dependent review before retrying writing")
-    old_manifest = state.parse_manifest(record["manifest"])
+    old_manifest = records.parse_manifest(record["manifest"])
     task = _attempt_data(record, task_id)
     # Resolve uncertain reporting before this operation.
     if (
@@ -609,17 +612,17 @@ def _retry(record: dict[str, object], task_id: str) -> None:
         unresolved_observation=None,
         acceptance="pending",
     )
-    record["manifest"] = state.manifest_data(
+    record["manifest"] = records.manifest_data(
         _project_manifest(record, old_manifest.revision + 1)
     )
     record["manifest_pending"] = True
 
 
 def _inspect(
-    root: pathlib.Path, report: state.Report, attempt: host.AttemptRecord
+    root: pathlib.Path, report: models.Report, attempt: host.AttemptRecord
 ) -> bool:
     if (
-        report.handoff is not state.Handoff.COMPLETED
+        report.handoff is not models.Handoff.COMPLETED
         or attempt.saved is None
         or attempt.saved.raw_handoff is None
     ):
@@ -697,7 +700,7 @@ def _parser() -> argparse.ArgumentParser:
             command.add_argument("--reply", type=pathlib.Path)
         if action == "event":
             command.add_argument("session")
-            command.add_argument("event", choices=tuple(state.Event))
+            command.add_argument("event", choices=tuple(models.Event))
             command.add_argument("event_id")
             command.add_argument("observed_at")
             command.add_argument("message", type=pathlib.Path)
@@ -789,7 +792,7 @@ if __name__ == "__main__":
         main()
     except Exception as error:  # noqa: BLE001 - CLI diagnostic boundary.
         print(
-            f"Pilot action failed: {state.safe_text(str(error))}",
+            f"Pilot action failed: {records.safe_text(str(error))}",
             file=sys.stderr,
         )
         sys.exit(1)

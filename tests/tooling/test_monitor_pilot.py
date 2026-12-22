@@ -15,16 +15,19 @@ from unittest import mock
 
 import pytest
 
-from workflow_monitor import host
-from workflow_monitor import state
-from workflow_monitor import storage
-from workflow_monitor import writer
+from workflow_kit.persistence import storage
+from workflow_kit.reporting import host
+from workflow_kit.reporting import writer
+from workflow_kit.state import models
+from workflow_kit.state import records
+from workflow_kit.state import transitions
 
 _SCRIPT = (
     pathlib.Path(__file__).resolve().parents[2]
     / "examples/monitor/src/monitor_pilot.py"
 )
 _FIXTURES = _SCRIPT.parents[1] / "monitor-fixtures"
+_REJECTIONS = pathlib.Path(__file__).resolve().parent / "fixtures/monitor"
 _TIME = "2026-12-21T12:00:00+00:00"
 
 
@@ -98,7 +101,7 @@ def _snapshot(root: pathlib.Path, name: str) -> pathlib.Path:
         [
             sys.executable,
             "-m",
-            "workflow_monitor",
+            "workflow_kit.monitoring.cli",
             "--root",
             str(root / "state"),
             "--once",
@@ -115,14 +118,14 @@ def _snapshot(root: pathlib.Path, name: str) -> pathlib.Path:
 
 def test_documented_report_matches_manifest() -> None:
     """Parse documentation fixtures with production validators."""
-    manifest = state.parse_manifest(
+    manifest = records.parse_manifest(
         json.loads((_FIXTURES / "manifest.json").read_text())
     )
-    report = state.parse_report(
+    report = records.parse_report(
         json.loads((_FIXTURES / "report.json").read_text())
     )
     parent, assignment = next(manifest.iter_tasks())
-    assert state.match_report(manifest, parent, assignment, report)
+    assert transitions.match_report(manifest, parent, assignment, report)
 
 
 def test_pilot_uses_original_prose_and_host_review_facts(
@@ -374,7 +377,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
                 "writer-session",
                 "write-result",
                 "write-start",
-                _FIXTURES / name,
+                _REJECTIONS / name,
             ).returncode
             != 0
         )
@@ -421,7 +424,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
                 "reviewer-session",
                 "review-result",
                 "review-start",
-                _FIXTURES / name,
+                _REJECTIONS / name,
             ).returncode
             != 0
         )
@@ -431,7 +434,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
         "reviewer-session",
         "review-wrong-evidence",
         "review-start",
-        _FIXTURES / "review-wrong-evidence.json",
+        _REJECTIONS / "review-wrong-evidence.json",
     )
     assert bad_result.returncode == 0, bad_result.stderr
     assert _call(root, "inspect", "review").returncode != 0
@@ -469,7 +472,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
             "AC-1", host.CriterionResult.PASS, "project/greeting.txt"
         ),
     )
-    assert saved.report.handoff is state.Handoff.COMPLETED
+    assert saved.report.handoff is models.Handoff.COMPLETED
     run = store.read_run(saved.report.run_id)
     assert run is not None and saved.report in run.reports
     _ok(root, "inspect", "review", "--reply", str(review))
@@ -482,7 +485,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
             "reviewer-session",
             "bad-new-review",
             "review-result",
-            _FIXTURES / "review-missing-verdict.json",
+            _REJECTIONS / "review-missing-verdict.json",
         ).returncode
         != 0
     )
@@ -545,7 +548,7 @@ def _exercise_observation_failure(
     path = root / "work-record.json"
     inspected = path.read_bytes()
     before = _attempt(root, "write")
-    invalid = _FIXTURES / "missing-summary.json"
+    invalid = _REJECTIONS / "missing-summary.json"
     for session, identity, predecessor in (
         ("detached", "new", "write-result"),
         ("writer-session", "stale", "write-start"),
@@ -652,8 +655,20 @@ def test_manifest_confirmation_after_visible_failure(
         assert current is not None and current.revision == revision
         assert _call(root, "check").returncode != 0
         assert _call(root, "bind", "write", "worker-session").returncode != 0
-    with _server(store):
+    record = root / "work-record.json"
+    pending_bytes = record.read_bytes()
+    with _server(storage.StateStore(store.root)):
         assert _call(root, "check").returncode != 0
+        with mock.patch.object(os, "fsync", side_effect=fail_visible_directory):
+            assert _call(root, "publish-manifest").returncode != 0
+        assert record.read_bytes() == pending_bytes
+        assert _call(root, "bind", "write", "worker-session").returncode != 0
+        assert _call(root, "retry", "write").returncode != 0
+    with _server(storage.StateStore(store.root)):
+        assert record.read_bytes() == pending_bytes
+        assert _call(root, "check").returncode != 0
+        assert _call(root, "bind", "write", "worker-session").returncode != 0
+        assert _call(root, "retry", "write").returncode != 0
         _ok(root, "publish-manifest")
         assert store.read_manifest(run_id) == current
         _ok(root, "check")
@@ -743,10 +758,10 @@ def test_ordinary_progress_preserves_blocked_status(
             (
                 "block",
                 {"summary": "Waiting", "blockers": ["Need input"]},
-                state.Progress.BLOCKED,
+                models.Progress.BLOCKED,
             ),
-            ("progress", {"summary": "Still waiting"}, state.Progress.BLOCKED),
-            ("resume", {"summary": "Input supplied"}, state.Progress.RUNNING),
+            ("progress", {"summary": "Still waiting"}, models.Progress.BLOCKED),
+            ("resume", {"summary": "Input supplied"}, models.Progress.RUNNING),
         ):
             path = root / f"{event}.json"
             path.write_text(json.dumps(message))
@@ -766,7 +781,7 @@ def test_ordinary_progress_preserves_blocked_status(
             assert (
                 confirmed is not None and confirmed.report.progress is expected
             )
-            if expected is state.Progress.BLOCKED:
+            if expected is models.Progress.BLOCKED:
                 assert confirmed.report.blockers == ("Need input",)
             snapshot = _snapshot(root, f"{event}-snapshot.json")
             _ok(root, "check", "--snapshot", str(snapshot))
