@@ -5,7 +5,9 @@
 - [Standalone installation](#quick-start) copies guidance from a verified
   local source and leaves version management to you.
 
-Commit either installation so contributors can use the guidance offline.
+Commit either installation so contributors can read the guidance offline.
+Prepare [required state publication](#required-state-publication) before
+orchestrating work.
 
 ## Manage published releases
 
@@ -50,8 +52,8 @@ workflow-kit status
 Use literal paths with symlink-free ancestors and keep the project stable
 between preview and apply. For another project, add `--project "/path/to/project"`.
 
-The default install puts `AGENTS.md`, `docs/workflow.md`, the ten modules
-in `docs/workflow/`, `LICENSE` and `manifest.json` under `.workflow-kit/`.
+The default install puts `AGENTS.md`, `docs/workflow.md`, the release's modules
+and any review lenses, `LICENSE` and `manifest.json` under `.workflow-kit/`.
 Your root `AGENTS.md` keeps local instructions and gains this link.
 
 ```markdown
@@ -125,6 +127,19 @@ without Git. Omit either flag to skip its templates. See the
 [manual adoption](setup/standalone.md#manual-adoption) or
 [standalone upgrades and rollback](setup/standalone.md#upgrade-or-roll-back).
 
+## Required state publication
+
+Current guidance requires the Linux reporting writer for every orchestrated
+run. Keep a verified checkout or extracted archive outside the adopting
+project, matching the approved guidance revision. Use uv and Python 3.14 to
+prepare the writer and its private state. Follow the
+[monitor guide](monitor.md) and confirm readiness before any worker dispatch.
+The terminal viewer is optional. Keep orchestration pending if publication
+cannot be verified.
+
+When adopting publication or switching revisions, reconcile existing work and
+follow the [recovery and rollback procedure](monitor.md#recovery-and-rollback).
+
 ## Customize the project entry
 
 Add project context, development and verification commands, constraints and
@@ -141,8 +156,9 @@ locally and in blocking CI.
 
 Check that agents follow the workflow index for new, resumed and exceptional
 assignments and honor required reading, worker and approval rules. Confirm
-recorded approval of existing work before delegated publication.
-Try the [offline delegation exercise](setup/examples.md#check-assignment-exchanges-offline).
+recorded approval of existing work before delegated publication. Confirm
+the host can publish and verify every assignment and handoff with the viewer
+closed. Try the [offline delegation exercise](setup/examples.md#check-assignment-exchanges-offline).
 
 Inspect the new files and, in Git projects, the status and diff. Record the
 revision, selections, adaptations, conflicts and outstanding checks in the
@@ -153,7 +169,6 @@ work record. Review and commit through your project's process.
 Follow the relevant guide using the same verified kit revision.
 
 - [Codex roles](../adapters/codex/README.md)
-- [Codex GitHub read permissions](setup/integrations.md#optional-codex-github-read-permissions)
-- [Live reporting and monitor](setup/integrations.md#optional-local-monitor)
+- [Git and GitHub permissions](setup/integrations.md#optional-permissions)
 - [Acceptance-verification skill](setup/integrations.md#optional-acceptance-verification-skill)
 - [Review skills](setup/integrations.md#optional-review-skills)

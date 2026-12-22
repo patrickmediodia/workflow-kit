@@ -72,11 +72,12 @@ Assign new tests to a covered scope or add CI coverage. Keep release tests flat
 or use package markers in nested directories for unittest discovery.
 
 Development dependencies, including the shell checking tools, are
-contributor-only. The optional reporting and monitoring package has its own
-runtime dependencies. The [monitor guide](monitor.md) describes the package
-boundaries and includes checks for the headless installation. The
-adoption and release scripts run without Bash using the Python 3.14 standard
-library. Packaging and release verification also require Git.
+contributor-only. The required reporting tools have their own runtime
+dependencies. The terminal viewer uses the optional UI extra. The
+[monitor development reference](monitor/development.md) describes package
+boundaries and includes checks for the headless installation. The adoption
+and release scripts run without Bash using the Python 3.14 standard library.
+Packaging and release verification also require Git.
 
 ### Codex rules
 
@@ -102,7 +103,7 @@ Reviewers must also manually assess rule semantics, authority, inline
 examples and compatibility with the actual Codex policy engine.
 Use `codex execpolicy check` with a compatible installed Codex CLI
 (verified with 0.179.0), as described in
-[permission setup](setup/integrations.md#optional-codex-github-read-permissions).
+[permission setup](../scripts/permissions/github-reads.md#codex-policy-checks).
 
 ## Check the candidate
 

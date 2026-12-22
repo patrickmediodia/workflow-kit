@@ -37,7 +37,7 @@ class CodexAdapterTest(unittest.TestCase):
         )
 
     def test_github_read_rules(self) -> None:
-        """Only the thirteen approved prefixes may have an allow rule."""
+        """Only the approved GitHub read prefixes may have an allow rule."""
         # The shipped Starlark configuration uses only literal prefix_rule
         # calls. Verify this restricted syntax without executing the source.
         statements = ast.parse(GITHUB_READ_RULES.read_text(encoding="utf-8"))
@@ -77,6 +77,16 @@ class CodexAdapterTest(unittest.TestCase):
                 ["gh", "release", "view"],
                 ["gh", "label", "list"],
                 ["gh", "workflow", "list"],
+                ["gh", "issue", "status"],
+                ["gh", "pr", "status"],
+                ["gh", "repo", "list"],
+                ["gh", "run", "watch"],
+                ["gh", "workflow", "view"],
+                ["gh", "search", "issues"],
+                ["gh", "search", "prs"],
+                ["gh", "search", "commits"],
+                ["gh", "search", "code"],
+                ["gh", "search", "repos"],
             ],
         )
 

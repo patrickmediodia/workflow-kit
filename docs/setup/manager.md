@@ -39,6 +39,13 @@ verifies the previous recorded release pin, then makes the former current
 selection the previous one. Missing history blocks rollback. Reapplying an
 identical selection leaves files and history unchanged.
 
+When changing guidance that requires state publication, reconcile pending
+publication before switching. Use the matching reporting tools, preserve
+state and history, and verify current state before dispatch. Reassess in-flight
+review requirements against the adopted risk rules, retaining agreed minimum
+requirements and applicable prior evidence. Follow the
+[cutover procedure](../monitor.md#recovery-and-rollback).
+
 ## Manual uninstall or eject
 
 If [automatic exit](../setup.md#remove-or-eject-the-managed-installation)
@@ -100,6 +107,8 @@ those signals remain. Confirm ownership using source content.
 3. [Preview and apply installation](../setup.md#manage-published-releases).
    Inspect every destination and the entry block. Check status, update links
    to the managed directory and [verify adoption](../setup.md#review-adoption).
+   Confirm matching reporting tools and reconcile existing work as described
+   under [version changes](#version-changes).
 4. Review the diff against the snapshot with the maintainer. Record both
    revisions and reconciled paths.
 

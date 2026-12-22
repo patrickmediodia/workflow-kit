@@ -7,71 +7,18 @@ integration with the project maintainer.
 See the [Codex adapter](../../adapters/codex/README.md) for worker roles and
 [managed components](../setup.md#optional-managed-components) for manager flags.
 
-## Optional Codex GitHub read permissions
+## Optional permissions
 
-The [project rules file](../../.codex/rules/workflow-kit-github-reads.rules)
-lets compatible trusted Codex projects execute these GitHub CLI prefixes
-outside the sandbox without repeated approval.
+Choose approved options on compatible hosts.
 
-- `gh issue view`, `gh issue list`
-- `gh pr view`, `gh pr list`, `gh pr checks`, `gh pr diff`
-- `gh repo view`, `gh run view`, `gh run list`
-- `gh release list`, `gh release view`
-- `gh label list`, `gh workflow list`
+- [GitHub read permissions](../../scripts/permissions/github-reads.md) describe
+  the host requirements and standalone installer's `--codex-github-reads`
+  selection.
+- [Scoped Git and GitHub operations](../../scripts/permissions/README.md)
+  describe the separately protected helper.
 
-Matching permits additional arguments, including `--repo`, `--log` and
-`--web`, and covers any accessible repository, including private ones.
-Other prefixes, including `gh api`, Git and GitHub writes, receive no
-permissions from this file. Host restrictions, more restrictive rules,
-project trust and formal approvals still apply. See [Codex rules](https://developers.openai.com/codex/rules/).
-
-1. Obtain the maintainer's approval of the rules and scope. Trusted Workflow
-   Kit checkouts may load their existing rule file on restart. For consumer
-   projects, preview and apply from verified source.
-
-   ```sh
-   python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads
-   python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads --apply
-   ```
-
-   Only the explicit flag adds these rules alongside default files. If local
-   customizations block installation, copy only the approved rules file to
-   `.codex/rules/workflow-kit-github-reads.rules`. Check all path components
-   for symlinks, preserve existing rules, settings and credentials, and
-   reconcile differing files manually.
-
-2. Check the installed policy from the project without executing GitHub
-   operations.
-
-   ```sh
-   codex --version
-   codex execpolicy check --pretty --rules .codex/rules/workflow-kit-github-reads.rules -- gh pr view 119
-   codex execpolicy check --pretty --rules .codex/rules/workflow-kit-github-reads.rules -- gh pr merge 119
-   ```
-
-   Expect an `allow` match for the first policy check and no match from
-   this file for the second. Check the remaining reads, representative
-   excluded operations and other applicable rules.
-
-3. Review the resulting file with the maintainer, record its source revision
-   and restart Codex in the already trusted project. Test an authorized
-   read. Work Cloud local computer access uses managed Agent Security rules
-   and may ignore project files. Work Cloud containers use existing policies.
-   Some hosts may still prompt.
-
-For updates, compare the prior source, current policy and new verified source
-before merging. To roll back, restore its saved version or remove only the
-reviewed added rule file. Preserve other edits, restart Codex and check policy.
-
-## Optional local monitor
-
-Live reporting and the Linux terminal viewer require uv and Python 3.14.
-Use a verified checkout or extracted archive matching the approved guidance
-and templates. Keep the tools and state outside the adopting project.
-See the [monitor guide](../monitor.md) for installation, reporting, state
-configuration and worker dispatch. For incompatible revisions, follow its
-[cutover and rollback instructions](../monitor.md#recovery-and-rollback).
-Live reporting also works without the viewer.
+Follow each option's setup, verification and rollback guidance. The manager
+leaves permission configuration under project ownership.
 
 ## Optional acceptance-verification skill
 

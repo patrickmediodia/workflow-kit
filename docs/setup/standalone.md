@@ -47,11 +47,14 @@ Adopt these files together at their original paths, except for the license.
 | --- | --- |
 | [AGENTS.md](../../AGENTS.md) | `AGENTS.md` |
 | [docs/workflow.md](../workflow.md) | `docs/workflow.md` |
-| [All ten workflow modules](../workflow/) | `docs/workflow/*.md` |
+| [Workflow modules](../workflow/) | `docs/workflow/*.md` |
+| [Review lenses](../workflow/lenses/) | `docs/workflow/lenses/*.md` |
 | [LICENSE](../../LICENSE) | `LICENSE.workflow-kit` |
 
 The [installer](../../scripts/init.py) defines the exact default and optional
-file selections. Contributor guidance and CI belong to Workflow Kit itself.
+file selections. Keep the verified source for the
+[required reporting tools](../setup.md#required-state-publication). Contributor
+guidance and CI belong to Workflow Kit itself.
 
 ## Adopt selected files
 
@@ -85,8 +88,10 @@ the project directory and initialize Git if desired.
   GitHub [issue](../../.github/ISSUE_TEMPLATE/task.md) and
   [pull request](../../.github/pull_request_template.md) templates (`--github`)
   to their original paths. Add GitHub templates on the default branch.
-- Optionally copy reviewed [Codex GitHub read permissions](integrations.md#optional-codex-github-read-permissions)
+- Optionally copy reviewed [Codex GitHub read permissions](../../scripts/permissions/github-reads.md#codex-adoption)
   (`--codex-github-reads`) at their original path.
+- Prepare [required state publication](../setup.md#required-state-publication)
+  before dispatching any worker.
 
 ## Upgrade or roll back
 
@@ -102,13 +107,20 @@ For managed installations, see [switch releases or roll back](../setup.md#switch
    coding and reflection rules in their new sections. Retain entry headings
    and local context, stricter rules, licenses, host restrictions, approval
    authorities and checks. See [customize the project entry](../setup.md#customize-the-project-entry).
-4. Adopt the entry, index and ten modules as a set. Reconcile templates,
-   role instructions and references to former entry headings. Verify
-   routes before the next assignment, record both revisions and file
-   changes, and [review adoption](../setup.md#review-adoption).
+4. Adopt the entry, index, modules and review lenses together. Reconcile
+   templates, roles and references. Reassess in-flight review requirements
+   against the adopted [risk rules](../workflow/risk.md), retaining agreed
+   minimum requirements and applicable prior evidence.
+5. Confirm the matching [state publisher](../setup.md#required-state-publication).
+   Reconcile existing work and pending publication using the
+   [cutover procedure](../monitor.md#recovery-and-rollback). Verify routes and
+   current state before dispatch. Record both revisions and changes, and
+   [review adoption](../setup.md#review-adoption).
 
 To roll back, compare saved pre-upgrade files with the current state. Restore
-the prior entry, guide and references together, preserving subsequent edits,
-local content and licenses. Remove only reviewed unchanged additions that
-the restored guidance does not require. Reconcile edited additions by hand.
+the prior entry, guide, reporting tools and references together after
+reconciling pending publication. Preserve prior state and host history using
+the [recovery and rollback procedure](../monitor.md#recovery-and-rollback).
+Preserve subsequent edits, local content and licenses. Remove only reviewed
+unchanged additions that the restored guidance does not require. Reconcile edited additions by hand.
 Verify the restored routes and record the rollback.
