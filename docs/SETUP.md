@@ -265,6 +265,9 @@ The allowed command prefixes are
 - `gh pr view`, `gh pr list`, `gh pr checks`, `gh pr diff`
 - `gh repo view`
 - `gh run view`, `gh run list`
+- `gh release list`, `gh release view`
+- `gh label list`
+- `gh workflow list`
 
 Codex matches these prefixes at the start of the command and permits
 additional arguments. They can select any repository accessible to the

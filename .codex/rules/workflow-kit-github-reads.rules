@@ -53,3 +53,27 @@ prefix_rule(
     match=["gh run list --limit 10"],
     not_match=["gh run cancel 123"],
 )
+prefix_rule(
+    pattern=["gh", "release", "list"],
+    decision="allow",
+    match=["gh release list --limit 10"],
+    not_match=["gh release create v1.0.0"],
+)
+prefix_rule(
+    pattern=["gh", "release", "view"],
+    decision="allow",
+    match=["gh release view v1.0.0 --json tagName"],
+    not_match=["gh release edit v1.0.0"],
+)
+prefix_rule(
+    pattern=["gh", "label", "list"],
+    decision="allow",
+    match=["gh label list --json name"],
+    not_match=["gh label create example"],
+)
+prefix_rule(
+    pattern=["gh", "workflow", "list"],
+    decision="allow",
+    match=["gh workflow list --all"],
+    not_match=["gh workflow run checks.yml"],
+)

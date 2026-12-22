@@ -7,7 +7,7 @@ controls and human approval requirements in force.
 
 ## Optional GitHub read permissions
 
-Workflow Kit includes project-scoped rules for nine routine GitHub CLI read
+Workflow Kit includes project-scoped rules for thirteen routine GitHub CLI read
 commands. They are independent of the role adapter and are active in trusted
 Workflow Kit checkouts on supported Codex hosts. Consumer projects can adopt
 them with `--codex-github-reads` or by copying the reviewed policy file.
