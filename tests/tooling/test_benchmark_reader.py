@@ -184,20 +184,22 @@ def test_headless_reader_agrees_with_hierarchical_seed(
     import run
 
     root = tmp_path / "state"
-    reports = run._seed(root, 8)
-    manifest = storage.StateStore(root).read_manifest(run.RUN_ID)
-    assert manifest is not None
-    assert [parent.parent_id for parent in manifest.parents] == list(
-        run.PARENT_TITLES
-    )
-    assert all(len(parent.tasks) == 2 for parent in manifest.parents)
-    if all_done:
-        for index in range(len(reports)):
-            run._finish(root, reports, index)
-    else:
-        run._finish(root, reports, 0)
-        run._finish(root, reports, 1)
-        run._update(root, reports, 2)
+    store = storage.StateStore(root)
+    with store.writer() as owner:
+        reports = run._seed(root, 8, owner=owner)
+        manifest = store.read_manifest(run.RUN_ID)
+        assert manifest is not None
+        assert [parent.parent_id for parent in manifest.parents] == list(
+            run.PARENT_TITLES
+        )
+        assert all(len(parent.tasks) == 2 for parent in manifest.parents)
+        if all_done:
+            for index in range(len(reports)):
+                run._finish(reports, index, owner=owner)
+        else:
+            run._finish(reports, 0, owner=owner)
+            run._finish(reports, 1, owner=owner)
+            run._update(reports, 2, owner=owner)
 
     observation = run.Observation(root, headless=True)
     try:

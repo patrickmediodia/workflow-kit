@@ -1,35 +1,40 @@
 # Local workflow monitor
 
+This guide describes the host reporting protocol for the coordinated
+monitor cutover. Follow the
+[dispatch and handoff guidance](workflow/delegation.md#dispatch-and-handoff)
+for worker exchanges. The JSON below is the monitor's persisted state and
+reporting input.
+
 The monitor is an optional Linux terminal view and framework-independent
 reporting service. Reporting, coordination and the viewer have independent
-lifecycles. The orchestrator owns the planned tasks, assignments, workflow
-gates and reporting writer. Workers use the same
-[authoritative result schema](../schemas/handoff.schema.json) and
-[sample final replies](../examples/handoffs/) whether monitoring is enabled
-or disabled.
+lifecycles. The orchestrator owns the planned tasks, assignments and workflow
+gates. The host or its adapter publishes progress for each bound assignment.
 
 ## Setup and use
 
 Install uv and Python 3.14. When adopting the guidance in another project,
 keep the approved Workflow Kit checkout or verified extracted archive outside
 that project. Record the location of its `docs/monitor.md` and provide it to
-reporters. Adopt the guidance, templates and reporting tools from the same
-approved revision. Follow [recovery and rollback](#recovery-and-rollback)
-when switching incompatible revisions. From that checkout or archive:
+reporters. From that checkout or archive:
 
 ```sh
 uv python install 3.14
 uv sync --locked --extra ui
 export WORKFLOW_MONITOR_ROOT="$HOME/.local/state/workflow-monitor"
+uv run --locked --extra ui workflow-monitor
+```
+
+Start the writer in a separate terminal at the same root:
+
+```sh
 uv run --locked workflow-monitor-report serve
 ```
 
-The writer runs in the foreground and emits `{"ready": true}` once it owns
-the root and its private local socket is ready. Start it before dispatching
-workers or publishing a manifest. A competing writer fails to start. The
-orchestrator must supervise the writer and stop it with SIGTERM or Ctrl+C
-for orderly shutdown. In a separate shell with the same root, start the
-optional viewer with `uv run --locked --extra ui workflow-monitor`.
+Wait for `{"ready": true}` before attempting publication. One writer can run
+per root. Stop it with Ctrl+C or SIGTERM after coordinating report delivery.
+The writer drains accepted requests before releasing ownership. The viewer
+can start and stop independently.
 
 The state root defaults to the path above. Both CLI tools accept
 `--root /absolute/private/path` before subcommands and honor
@@ -42,24 +47,22 @@ control. Same-account filesystem access is trusted. Route read-only or otherwise
 restricted workers through the host proxy.
 
 Use the arrow keys to select a run, Enter to focus its task table and the arrow
-keys to select a task or parent header. Enter toggles a parent header or focuses
-the scrollable task details for a task. The table starts in Work mode, with
-deliverable titles and their indented child tasks in manifest order. A parent
-header shows done/total and the number of blocked children. Select the header
-to inspect parent identity, all progress counts and blocked task IDs, even
-when collapsed.
-
-Completed parents start collapsed and collapse on completion unless explicitly
-expanded or retaining the selected task. The first visible task is selected,
-or the first parent header when all are collapsed. Explicit collapse choices
-stay in memory for each run, and a parent reopens when a new blocker appears
-or completed work becomes incomplete. Press G to switch between Work and
-Workflow, which lists all tasks without parent headers in manifest traversal
-order. Task selection is retained by identity across view changes and updates.
-Use Up and Down or Page Up and Page Down to scroll details, Left and Right to
-pan wide tables, Tab or Shift-Tab to cycle focus, and Ctrl+Q to exit. Ctrl+C
-displays a quit hint. The navigation bar stays visible, and an accented border
-identifies the pane with keyboard focus.
+keys to select a task or group header. Enter toggles a group header or focuses
+the scrollable task details for a task. The task table starts in Work mode,
+with tasks grouped by their declared parent in manifest order. Each parent
+shows its completed and total task counts, and its details list blocked tasks.
+Completed parents start collapsed. The first visible task is selected, or the
+first parent header when all tasks are done. Press G to switch between Work
+and Workflow (flat manifest order). Explicit collapse choices stay in memory
+for each run. Parents reopen on new blockers, including after a run becomes
+available again, or renewed work such as a retry or newly added unfinished
+child. A selected task stays visible when changing views or completing its
+parent. A temporary expansion ends when selection leaves that parent, while
+explicit expansion choices persist. Use Up and Down or Page Up and Page
+Down to scroll details, Left and Right to pan wide tables, Tab or Shift-Tab to
+cycle focus, and Ctrl+Q to exit. Ctrl+C displays a quit hint.
+The navigation bar stays visible, and an accented border identifies the pane
+with keyboard focus.
 
 On terminals at least 118 columns wide, the run and task tables share the
 left side, and the selected task's scrollable details fill the right side.
@@ -79,19 +82,20 @@ width, with longer identifiers and owners visible in the task details.
 
 The viewer shows each run's planned, running, blocked and done counts, followed
 by a total of all current tasks, including those without reports or hidden by
-collapsed parents. Each child counts once in its parent and once in the run.
-All children done means that parent's worker progress is complete. Task details
-show the task identity, parent context, progress and latest handoff, with owner,
-assignment, last update and event on separate aligned lines. Running tasks show
-a gear alongside the readable progress label. The single-line summary and
-multiline details render Markdown. Fenced code in details has syntax highlighting.
-Complete JSON objects and arrays display with indentation. Recognizable block
-YAML displays with its comments and structure intact, and fenced YAML is syntax
-highlighted. Links are inert, images display as text, and large or unrenderable
-narrative can fall back to literal text. Summary, blockers, optional details and
-evidence have separate sections with explicit empty states. Blockers and
-evidence display as literal lists. The last update shows the exact saved
-timestamp and an age
+collapsed groups. Task details highlight the task identity, progress and latest
+handoff, with owner, assignment, last update and event on separate aligned
+lines. Running tasks show a gear alongside the readable progress label.
+The single-line summary and multiline details render Markdown. Fenced code
+in details has syntax highlighting. Complete JSON values retain their literal
+contents, with objects and arrays indented. Malformed JSON-shaped snippets
+also retain their literal source. Recognizable block YAML displays with its
+comments and structure intact, and fenced YAML is syntax highlighted. An
+explicit top-level Markdown heading takes precedence over bare YAML, while an initial
+YAML document marker or directive takes precedence over headings. Links are
+inert and images display as text. Tables, block quotations and narrative that
+cannot be safely formatted fall back to wrapped literal source. Blockers and
+evidence are shown as separate literal lists with explicit empty states.
+The last update shows the exact saved timestamp and an age
 rounded to five-second ranges during the first minute, then whole minutes or
 hours. A task without a matching report has planned progress and unknown
 report details. Age is informational and a quiet worker's status never changes
@@ -105,155 +109,200 @@ uv run --locked workflow-monitor --once
 uv run --locked workflow-monitor --headless
 ```
 
-The first command emits one JSON snapshot. The second emits an initial snapshot
-and new snapshots on state changes, one per line. Each run in the JSON output
-includes `run_id`, manifest `revision`, `counts`, ordered `tasks` and ordered
-`parents`. The `tasks` include `parent_id`, title, owner, current
-assignment, progress and the matching report (or `null`). Each parent summary
-includes `parent_id`, `title`, ordered `task_ids`, `counts`, `total` and
-`blocked_task_ids`. The parent's `counts.done` and `total` give its completion
-ratio. Applications can also consume immutable snapshots and changed run, task
-and parent identities from the Python `workflow_monitor.monitor.Monitor` service
-without importing the UI. The service scans at startup, processes coalesced
-directory events and reconciles regularly (every five seconds). Native watching
-uses a 50 ms step and debounce. The reader observes atomic run image replacements and checks fresh metadata
-during reconciliation. On Linux, sending SIGUSR1 to the viewer or headless
-process requests an immediate full reconciliation.
+The first command emits one JSON snapshot. Each run includes its run ID,
+manifest revision, counts, ordered tasks and ordered parents. The second emits an initial snapshot
+and new snapshots on state changes, one per line. Applications can also consume
+immutable snapshots and changed run, task and parent identities from the Python
+`workflow_monitor.monitor.Monitor` service without importing the UI. The service
+scans at startup, processes coalesced directory events and reconciles regularly
+(every five seconds). Native watching uses a 50 ms step and debounce. The
+reader reuses validated run images based on fresh filesystem metadata during
+reconciliation, retrying failed reads. On Linux, sending SIGUSR1 to the viewer
+or headless process requests an immediate full reconciliation.
 
-## Host reporting contract
+## JSON contract
 
-The worker returns a status (`Completed`, `Blocked` or `Needs decision`) and a
-meaningful summary. Completed requires evidence, and Blocked requires blockers.
-Optional details may use free-form Markdown. Reviewers also provide verdict,
-criterion evidence and other applicable review deliverables. Workers can send
-ordinary conversational questions, discoveries and progress. The host captures
-actual messages and observed lifecycle events; it records the association with
-the worker session, immutable event identity, predecessor and observation time.
-The host or adapter derives the report metadata and saves it via the exclusive
-writer. Read-only workers follow the same exchange; the host acts as proxy.
+One private run image at `<root>/<run_id>/state.json` contains the ordered
+manifest, retired assignment UUIDs, and current reports with sequence and
+SHA-256 digest receipts. The image is bounded to 128 MiB. The exclusive writer
+publishes complete images using a private sibling temporary file, file fsync,
+atomic replacement and directory fsync. First publication stages the complete
+run directory before renaming and syncing the root. Readers validate the whole
+image independently. Keep historical roots intact and use a fresh private root
+for this contract.
 
-The machine-boundary JSON below is for the orchestrator and adapter. Use UTF-8
-JSON objects with unique keys and the supported fields. Unknown fields,
+These are the host's input records, in UTF-8 JSON with unique fields. They
+are independent of the worker's conversational handoff. Unknown fields,
 including `schema_version`, are rejected.
 
-### Manifest
+**Manifest example**
 
-[manifest.json](../examples/monitor-fixtures/manifest.json)
+```json
+{
+  "run_id": "issue-12",
+  "revision": 1,
+  "parents": [
+    {"parent_id": "validation", "title": "Validate CLI format", "tasks": [
+      {"task_id": "verify", "title": "Verify format",
+       "assignment_id": "cc7ecccb-4d9f-4d23-afd6-66c715884de9",
+       "revision": 1, "owner": "verifier"},
+      {"task_id": "review", "title": "Review comparison",
+       "assignment_id": "737edae6-09e7-4e31-81e8-a9fc2e4fef1e",
+       "revision": 1, "owner": "reviewer"}
+    ]}
+  ]
+}
+```
 
-The orchestrator projects the full ordered hierarchy from the work record and
-publishes it before dispatch. All manifest fields are required. Each run has
-at least one parent, each parent at least one assigned task. Parent IDs, task
-IDs and assignment IDs are unique within a run. Assignment IDs are canonical
-lowercase UUID4 strings, allocated freshly for each attempt. Run, parent and
-task IDs are 1–64 ASCII letters, digits, underscores or hyphens, starting with
-a letter or digit. The ID `manifest` is reserved. Titles and owners must be
-nonblank and safe to display. Increment the manifest revision on updates;
-preserve existing parent and task IDs, titles, membership and relative order.
-Changing assignment or owner requires increasing the task's assignment revision
-and issuing a fresh UUID4. Superseded assignment IDs are durably retired even
-when no report was submitted. Current tasks retain unrelated progress. A retry
-starts at sequence 1. Regroup work only in a fresh run after reconciling it.
+All manifest fields are required. Publish every planned parent, child and
+current assignment before dispatch. Parents must have at least one child.
+Parent and task IDs are unique within the run. Assignment IDs must be globally
+unique canonical UUID4s, including retired IDs. New work may be added in order
+without removing, retitling, reordering or reparenting existing work. Increase
+the manifest revision when changing it. Reassignment requires a fresh UUID4
+and an increased assignment revision. It retires the prior attempt and removes
+its report credit while retaining other work. The new attempt starts planned.
+Manifest inputs are bounded to 4 MiB.
 
-Publish the full projection and verify the confirmation and current image
-against the work record before dispatch. The pilot host automates these checks
-with `publish-manifest` and `check`. Integrating hosts can use the same
-comparison with `writer.publish` and `StateStore.read_manifest`. The lower-level
-CLI accepts the separate manifest input fixture above.
+**Report example**
 
-### Report
+```json
+{
+  "run_id": "issue-12",
+  "parent_id": "validation",
+  "task_id": "verify",
+  "assignment_id": "cc7ecccb-4d9f-4d23-afd6-66c715884de9",
+  "revision": 1,
+  "sequence": 1,
+  "progress": "running",
+  "event": "start",
+  "updated_at": "2026-12-20T12:00:00+00:00",
+  "summary": "Started CLI comparison",
+  "evidence": [],
+  "blockers": [],
+  "details": "Compare CLI output with parser",
+  "handoff": null
+}
+```
 
-A host-normalized report for the verify task could be:
+Run, parent and task IDs are 1–64 ASCII letters, digits, underscores or hyphens,
+starting with a letter or digit. `manifest` is reserved. Revisions and sequences
+are positive integers through 2^63−1. A report matches the exact current run,
+parent, task, assignment and assignment revision. The first sequence is 1, and
+subsequent updates increment by one. An exact replay can reconfirm durability
+without advancing the sequence. Stale, conflicting and superseded reports are
+rejected. The observation time is an ISO 8601 timestamp with a UTC offset.
+`summary`, `details`, `evidence`, `blockers` and `handoff` are optional, defaulting
+to empty text, empty arrays or null. Every report replaces the entire prior
+snapshot. A handoff needs an outcome and a meaningful summary, with evidence for
+Completed and blockers for Blocked. Each normalized report is bounded to 64 KiB,
+including JSON escaping. Terminal control characters are sanitized for display.
 
-[report.json](../examples/monitor-fixtures/report.json)
-
-The report's five identity fields match the current run, parent, task,
-assignment UUID and assignment revision. The manifest revision tracks the
-projection independently. Revisions and sequences range from 1 to 2^63−1.
-Report sequences begin at 1 and increase for new actual events. An unchanged
-current replay returns the same saved record. Delayed, reordered, conflicting
-or superseded reports fail. `updated_at` is the ISO 8601 time of actual
-observation with UTC offset. `summary` and `details` are strings; `evidence`
-and `blockers` are arrays of strings. These fields default to empty strings
-or arrays. `handoff` is null or a worker outcome and defaults to null. All
-other report fields are required. Handoff requires meaningful summary and the
-applicable evidence or blockers. Carry forward current applicable details when
-normalizing an event into a complete snapshot. The manifest input is limited
-to 4 MiB, a normalized report to 512 KiB and a run image to 128 MiB.
-
-The shared worker reply limit is 64 KiB of UTF-8 JSON, including JSON syntax,
-in both offline and live reporting. The larger report bound accounts for ASCII
-JSON escaping (at most three times the input text bytes) and the second copy
-of criterion evidence (six times in total). Indentation and separators need
-at most another copy of the input bytes, and fixed host metadata and headings
-need less than 1 KiB. The host retains the original worker reply and sanitizes
-display strings of terminal and other control characters.
-
-| Actual event | Progress |
+| Event | Progress to publish |
 | --- | --- |
 | `start` | `running` |
-| `progress` | Current progress, with all unresolved blockers preserved |
+| `progress` | Previously reported progress, including unresolved blockers |
 | `block` | `blocked` |
 | `resume` | `running` |
-| `handoff` | Current progress, often `done` or `blocked` |
+| `handoff` | Current progress, e.g. `done` or `blocked` |
 | `early-exit` | `blocked` |
 
-Planned progress comes from the manifest. Progress and handoff outcome remain
-independent. A quiet worker's status remains unchanged until an actual event.
-Only an observed interruption warrants early-exit. Independently record
-acceptance, review verdicts, publication and human decisions through the
-established workflow gates.
+Planned progress comes from the manifest. An initial report requires an actual
+lifecycle event, such as start, block or handoff. Ordinary progress preserves
+the previously reported state and unresolved blockers. Completed, Blocked and
+Needs decision are handoff outcomes. Review verdicts, acceptance and human
+decisions remain
+separate in the host's work record.
 
-### Publishing and verification
+## Host dispatch and reporting
 
-The writer owns a private root for its lifetime. CLI clients connect to it
-via the private local Unix socket and bounded FIFO queue. There is no direct
-write fallback. The writer batches independent queued report updates for a
-run and commits a complete `<root>/<run_id>/state.json` before confirming
-success. Each image contains the manifest, retired UUIDs and current report
-entries with sequence and digest. Private sibling temporary files, file sync,
-atomic replacement and directory sync establish durability. Readers independently
-validate the entire current image. No separate per-attempt snapshots are needed.
+Use the same natural-language [handoff guidance](workflow/delegation.md) for
+direct and template dispatch, including workers with read-only access and when
+the viewer is closed. The host binds trusted sessions to the current attempt,
+records verified settings and role, and captures actual start, meaningful
+progress, block, resume, handoff and early-exit events. Silence alone establishes
+no lifecycle event.
 
-Use `workflow_monitor.host` from the host/adapter. Before dispatch, durably
-store a `Binding` inside an `AttemptRecord` associated with the full work record.
-Capture actual events as `Observation` values, retaining the event identity,
-predecessor and observed timestamp across retries. Call `host.report_event`
-with the current record, observation and a `save_record` callback that
-atomically and durably updates the existing host work record. It saves the
-prepared request first and submits it through the writer. If delivery fails,
-reload the recorded pending request and call `host.reconcile` with the same
-callback. Keep one in flight per attempt and reconcile a run's pending requests
-before dispatching further updates in that run. Serialize delivery, acceptance
-and reassignment at the host. Never assign a fresh sequence or timestamp to a
-delayed message. The host records any failed or unconfirmed save and keeps
-acceptance pending.
+The host or adapter uses `workflow_monitor.host` with its existing durable work
+record. The host provides callbacks that atomically persist records and return
+only after durability. It serializes publication and manifest changes per run,
+and acceptance with reassignment. Store the following before dispatch:
 
-The lower-level CLI `workflow-monitor-report publish FILE` accepts a prepared
-report from the host, using exactly the same writer. A successful `manifest`
-or `publish` emits the full saved normalized JSON record after durable commit.
-Compare it with the complete prepared request; a nonzero exit or missing or
-mismatched confirmation leaves the update pending. The `verify` command is
-read-only, for example after a handoff at sequence 5:
+- A `ManifestRecord` for the run. Use `publish_manifest()` to publish the exact
+  manifest and verify its durable confirmation before dispatch. When changing
+  an existing manifest, supply every prior assignment UUID mapped to its durable
+  `AttemptRecord`, explicitly using `None` only for an undispatched assignment
+  with no report. The function reconciles all pending attempts before recording
+  and submitting the manifest intent. Persist the updated manifest record with
+  `manifest_record_data()` and reload with `parse_manifest_record()`.
+- An `AttemptRecord` for each bound session (trusted run, parent, task, attempt,
+  revision, owner, role, settings and review criteria). The session and owner
+  must be nonblank. The owner must exactly match the current manifest assignment
+  for reporting, reconciliation and independent verification. Record review role
+  and assigned criteria from trusted dispatch context before receiving the reply.
+  A review requires an explicit review verdict and evidence for every assigned
+  criterion, including reviews with no named criteria. Mark the binding
+  `review=True` for review work. Capture a stable event ID, predecessor ID and
+  observation time from the bound session or adapter.
+  Submit a lifecycle `Observation` using `report_event()`. This records the
+  exact pending request before sending it to the writer. The host stores and
+  restores records with `record_data()` and `parse_record()`.
+- For a `HandoffObservation`, retain the original worker prose or Markdown and
+  supply the host-interpreted `HandoffFacts`: outcome, summary, exact evidence
+  references, blockers and optional details. For a review, retain the verdict
+  and results and evidence for each assigned criterion. Interpret the handoff
+  against the trusted session, role and work record. The program validates the
+  typed facts and their saved projection; the host evaluates the prose and
+  verifies its claims. Any exact evidence reference that cannot be represented
+  safely in the report must be resolved to an independently inspectable safe
+  reference before publishing. Preserve the original in the work record.
+
+`report_event()` sends normalized requests to the shared writer and verifies
+both the full confirmation and current saved state. The bounded FIFO queue
+batches compatible updates per run and commits runs independently. An invalid
+request does not invalidate unrelated updates. There is no direct-write
+fallback. An uncertain save leaves the persisted intent pending. On restart,
+reload the host records and reconcile a pending manifest using `publish_manifest()`
+with the same pending manifest, then reconcile every pending attempt in a run
+using `reconcile()` before processing new run intent. Keep dispatch, updates,
+supersession and acceptance pending when reconciliation fails. Never discard a
+pending intent based only on visible state: replay confirms directory durability.
+
+The lower-level `workflow-monitor-report manifest FILE` and `publish FILE`
+commands send host-owned JSON input records through the same writer. They emit
+complete validated confirmations on stdout after successful durable publication,
+and return nonzero with an error on stderr on failure. A CLI-based host must
+provide the same durable pending-intent and current-confirmation checks as the
+Python adapter. A worker's message does not supply reporter metadata or authorize
+publication. Prepare input files separately from the persisted images.
+
+For inspection, the read-only CLI can retrieve a saved report by full current
+identity and sequence (substitute the actual confirmed sequence):
 
 ```sh
 uv run --locked workflow-monitor-report verify \
     --run-id issue-12 --parent-id validation --task-id verify \
-    --assignment-id e36ab156-8b51-477e-9b9a-4da42ad08f10 --revision 1 --sequence 5
+    --assignment-id cc7ecccb-4d9f-4d23-afd6-66c715884de9 \
+    --revision 1 --sequence 5
 ```
 
-The host's `verify_saved_handoff` additionally compares the current full saved
-report with its bound attempt record, calls an independent evidence inspector,
-and checks again for supersession. Acceptance remains a separate decision,
-serialized with reassignment and based on the applicable criteria, review and
-approval requirements. Any missing or mismatched receipt, invalid current
-image, superseded attempt or failed evidence check leaves acceptance pending.
+Use `verify_saved_handoff()` with the corresponding acknowledged `AttemptRecord`
+and an independent evidence inspection callback. It compares the full saved
+report and rechecks current identity and sequence after evidence inspection.
+The host must also check the retained original reply, interpreted review facts,
+work revision, dependencies and criteria. CLI verification alone checks
+current identity, sequence and required evidence presence. It prints the saved
+report and a pending-acceptance notice. Keep acceptance pending for missing,
+invalid, stale, superseded or mismatched reports, unconfirmed saves, inconsistent
+interpreted facts or unavailable evidence. No monitor or writer operation
+confers acceptance or approval.
 
 ## Try the reporting workflow
 
 Follow the [minimal exchange and pilot walkthrough](../examples/monitor-pilot.md)
 using a fresh private directory and the matching checkout or archive. The
-reference host demonstrates the durable callback and derives a report and
-readable summary directly from each actual single JSON reply. Its `inspect`
+reference host demonstrates the durable callback and derives a report from each retained conversational handoff and the
+host-interpreted facts. Its `inspect`
 command checks the exact saved handoff against the real example evidence.
 Its `check` command compares the planned projection and all confirmed reports
 with the validated run image and an optional saved headless snapshot. Use
@@ -262,40 +311,27 @@ sessions and record real observations. The viewer can remain closed throughout.
 
 ## Recovery and rollback
 
-- Restart the viewer on the existing root at any time. Reporting can continue
-  while the viewer is closed. An invalid, inaccessible or missing run image
-  cannot establish its progress or acceptance. Healthy runs remain readable.
-  For notification loss or delayed updates, wait for periodic reconciliation,
-  invoke `--once` or send SIGUSR1 to request a full scan.
-- If the writer stops, keep new updates pending and restart it on the same
-  root. The new writer must acquire exclusive ownership and signal readiness.
-  Reload the authoritative host work record. For each uncertain prepared
-  request, compare the exact prior and requested state with the current image
-  and reconcile through the writer. Exact current replay reconfirms durability
-  and returns the same receipt; an unapplied request may be retried unchanged
-  if still current. A superseded, conflicting or unexpectedly missing state
-  remains pending. Do not advance the sequence to bypass a failed save.
-- A failed replacement leaves the old or new complete image. A lost response
-  or failed directory sync does not prove durability. Reconcile through the
-  writer before acknowledging success. If an image is unreadable or missing,
-  preserve the directory and independently check the host's record and evidence.
-  Never initialize the lost run silently. If recovery cannot establish the
-  latest committed state, reconcile outstanding work and create a fresh run
-  with fresh assignment UUIDs.
-- This format requires the same approved host reporting and observation tools.
-  Start with a fresh private root when switching incompatible revisions; retain
-  all historical roots for inspection. Stop dispatching before cutover, drain
-  and stop the writer, reconcile pending work, and verify the full work record.
-  Redispatch reconciled work with fresh identities using the matching workflow
-  guidance. Do not migrate old state or credit progress from an incompatible root.
-
-For rollback, close the viewer at any time. To discontinue reporting, stop new
-updates, drain and stop the writer, reconcile unresolved requests and handoffs
-against the retained host record and evidence, and restore the prior approved
-workflow tooling and guidance. Keep all historical roots private and use a
-separate fresh root for any earlier reporting package. Verify every pending
-task remains represented. The established handoff, acceptance, review and human
-approval workflow continues independently of reporting.
+- Restart the viewer independently. If publishing fails, retain the host's
+  exact pending request and restart or recover the writer as needed. Reconcile
+  it through the same request, never by increasing the sequence to bypass
+  uncertainty. A definitive aggregate capacity rejection before publication
+  lets the host correct an attempt's intent once its confirmed predecessor is
+  still current. A definitive pre-publication manifest refusal due to aggregate
+  capacity, retired UUID or a UUID allocated in another run lets the host correct
+  manifest intent only after confirming the prior acknowledged manifest is still
+  current (or the new run is absent). Invalid or unreadable state cannot establish
+  absence. Failed or uncertain verification retains the original pending intent.
+- If any run image is missing, malformed, unsafe or incompatible, withhold
+  dispatch and acceptance while the orchestrator investigates. Preserve the
+  affected root and recover work from independently established host history.
+  Missing run directories can conceal allocation history; use a fresh root and
+  fresh UUIDs if the complete current history cannot be verified. Do not edit
+  persisted images to force acceptance.
+- If reporting is discontinued, stop the writer after coordinating submissions
+  and reconciling pending work. Preserve the reporting root for recovery.
+  Restore the prior guidance and tools together in a separate fresh root,
+  redispatching reconciled work with fresh identities. Keep the established
+  acceptance, review and human approval workflow.
 
 ## Verification and performance
 
@@ -324,7 +360,7 @@ into four ordered parents, in headless and terminal modes. It uses a warm
 filesystem cache, seeded 2 KiB reports, a 120×40 PTY, 100 isolated updates,
 60 seconds idle sampling and 500 writes over two seconds. Seed reports use bounded batches from the exclusive state writer. Paced
 fixture updates use the same validated, durable atomic run image commit, with
-exclusive ownership for each write in this isolated synthetic workload. The
+exclusive ownership for the entire trial in this isolated synthetic workload. The
 final comparison validates manifest identity, assignments and every committed
 report in the run image. The headless
 reader compares ordered reports, task identities and parent summaries. The
@@ -337,8 +373,8 @@ an empty notification batch on SIGUSR1 to exercise the full reconciliation
 path. It simulates an overflow signal without filling the kernel queue. The
 output records environment, measurements, final state comparison and
 per-budget results. Store results for the tested revision with the work record.
-Performance budgets for this revised reporting and observation implementation remain unverified
-until timed trials have completed successfully.
+Performance budgets for this revised reporting and observation implementation
+remain unverified until timed trials have completed successfully.
 
 | Proposed budget | 100 tasks | 1,000 tasks |
 | --- | ---: | ---: |

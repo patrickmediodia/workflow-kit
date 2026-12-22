@@ -1,6 +1,10 @@
 {
   "status": "Completed",
   "summary": "Review missing verdict",
+  "evidence": [],
+  "blockers": [],
+  "details": "",
+  "verdict": null,
   "criterion_evidence": [
     {
       "id": "AC-1",

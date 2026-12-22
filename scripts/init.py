@@ -22,19 +22,6 @@ BASE_FILES = (
     ("docs/workflow/review.md", "docs/workflow/review.md"),
     ("docs/workflow/risk.md", "docs/workflow/risk.md"),
     ("docs/workflow/verification.md", "docs/workflow/verification.md"),
-    ("src/workflow_monitor/handoff.py", "scripts/workflow_handoff.py"),
-    ("schemas/handoff.schema.json", "schemas/handoff.schema.json"),
-    (
-        "examples/handoffs/blocked-review.json",
-        "examples/handoffs/blocked-review.json",
-    ),
-    ("examples/handoffs/blocked.json", "examples/handoffs/blocked.json"),
-    ("examples/handoffs/completed.json", "examples/handoffs/completed.json"),
-    (
-        "examples/handoffs/needs-decision.json",
-        "examples/handoffs/needs-decision.json",
-    ),
-    ("examples/handoffs/review.json", "examples/handoffs/review.json"),
 )
 WORKER_TEMPLATES = (
     "templates/dispatch.md",

@@ -4,5 +4,8 @@
   "evidence": [
     "project/greeting.txt"
   ],
-  "next_steps": "Independent review"
+  "blockers": [],
+  "details": "",
+  "verdict": null,
+  "criterion_evidence": []
 }

@@ -10,12 +10,11 @@ from rich import syntax
 from rich import text
 from rich import theme
 
-from workflow_monitor import handoff
 from workflow_monitor import state
 
 # Fall back to literal text for exceptionally large input or expanded output.
-# Ordinary replies fit within the worker handoff budget.
-MAX_FORMAT_INPUT = handoff.MAX_RESULT_BYTES
+# Ordinary report fields fit within the persisted report budget.
+MAX_FORMAT_INPUT = state.MAX_REPORT_BYTES
 MAX_RENDERED_CHARS = 8 * MAX_FORMAT_INPUT
 MAX_JSON_DEPTH = 64
 # Bold underlined narrative headings sit below the reversed pane labels.
@@ -24,9 +23,9 @@ MARKDOWN_THEME = theme.Theme(
 )
 _JSON_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[{}\[\],:]|[^\s{}\[\],:"]+')
 _JSON_ARRAY_FRAGMENT = re.compile(
-    r'\[(?:[ \r]*\n|\s*(?:[{\[]|"[^"\n]*"|-?\d+|true|false|null)\s*,)'
+    r'\[(?:[ \r]*\n|\s*(?:["{\[\]]|-?\d|true|false|null))'
 )
-_MARKDOWN_HEADING = re.compile(r"#{2,6}(?:\s|$)")
+_MARKDOWN_HEADING = re.compile(r"#{1,6}(?:\s|$)")
 _YAML_KEY = re.compile(r"(?:- +)?(?:[\w.-]+|'[^']+'|\"[^\"]+\"):(?:\s|$)")
 
 
@@ -35,7 +34,8 @@ def _reject_constant(value: str) -> str:
 
 
 def _pretty_json(value: str) -> str | None:
-    if not value.lstrip().startswith(("{", "[")):
+    stripped = value.lstrip()
+    if not stripped or stripped[0] not in '{["-0123456789tfn':
         return None
     try:
         json.loads(
@@ -84,7 +84,8 @@ def _looks_like_yaml(value: str) -> bool:
     keys = 0
     structure = False
     lines = value.splitlines()
-    document = any(line == "---" or line.startswith("%YAML ") for line in lines)
+    first_line = value.lstrip().split("\n", 1)[0]
+    document = first_line == "---" or first_line.startswith("%YAML ")
     sequence = False
     for line in lines:
         if not line.strip():
@@ -111,26 +112,45 @@ def _looks_like_yaml(value: str) -> bool:
     )
 
 
-def _renderable(value: str) -> console.RenderableType:
+def _syntax_block(value: str, language: str) -> syntax.Syntax:
+    return syntax.Syntax(value, language, word_wrap=True, padding=1)
+
+
+def _starts_with_link(document: markdown.Markdown) -> bool:
+    # An array-shaped label can still be an ordinary Markdown link.
+    tokens = document.parsed
+    if len(tokens) < 2 or tokens[0].type != "paragraph_open":
+        return False
+    children = tokens[1].children or []
+    return bool(children and children[0].type == "link_open")
+
+
+def _renderable(value: str, *, width: int) -> console.RenderableType:
     pretty = _pretty_json(value)
-    # An unmistakable JSON-shaped fragment may be incomplete or malformed.
-    # Retain its source instead of interpreting its contents as Markdown.
+    if pretty is not None:
+        return _syntax_block(pretty, "json")
     stripped = value.lstrip()
-    if (
-        pretty is not None
-        or stripped.startswith("{")
-        or _JSON_ARRAY_FRAGMENT.match(stripped)
-    ):
-        return syntax.Syntax(
-            pretty if pretty is not None else value,
-            "json",
-            word_wrap=True,
-            padding=1,
-        )
+    if stripped.startswith("{"):
+        return _syntax_block(value, "json")
     if _looks_like_yaml(value):
-        return syntax.Syntax(value, "yaml", word_wrap=True, padding=1)
+        return _syntax_block(value, "yaml")
 
     document = markdown.Markdown(value, hyperlinks=False)
+    # Keep malformed JSON-shaped source intact, while allowing ordinary links
+    # such as [1, 2](url) and ["quoted"](url) to render as Markdown.
+    if _JSON_ARRAY_FRAGMENT.match(stripped) and not _starts_with_link(document):
+        return _syntax_block(value, "json")
+
+    # Rich tables can ellipsize cells and quotations can silently clip nested
+    # content. Keep their source visible at every width. Deeply nested lists
+    # can exhaust the available width or the Markdown parser's nesting budget.
+    if any(
+        token.type in {"table_open", "blockquote_open"}
+        or token.level >= min(width // 4, 10)
+        for token in document.parsed
+    ):
+        return text.Text(value)
+
     for token in document.parsed:
         if token.type == "fence" and token.info.lower().split()[:1] == ["json"]:
             pretty = _pretty_json(token.content)
@@ -157,7 +177,10 @@ def _styled_text(value: str, *, width: int) -> text.Text:
     renderer = console.Console(
         width=width, color_system="truecolor", theme=MARKDOWN_THEME
     )
-    rendered = renderer.render(_renderable(value))
+    renderable = _renderable(value, width=width)
+    if isinstance(renderable, text.Text):
+        return renderable
+    rendered = renderer.render(renderable)
     result = text.Text()
     for index, line in enumerate(segment.Segment.split_lines(rendered)):
         if index:
@@ -183,7 +206,9 @@ def _styled_text(value: str, *, width: int) -> text.Text:
 
 def render(value: str, *, width: int) -> text.Text:
     """Render Markdown and structured snippets with a safe literal fallback."""
-    safe_value = "\n".join(state.safe_text(line) for line in value.split("\n"))
+    safe_value = "\n".join(
+        state.safe_text(line.expandtabs(4)) for line in value.split("\n")
+    )
     if len(safe_value) > MAX_FORMAT_INPUT or width < 8:
         return text.Text(safe_value)
     try:

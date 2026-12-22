@@ -1,4 +1,9 @@
 {
   "status": "Completed",
-  "summary": "No evidence"
+  "summary": "No evidence",
+  "evidence": [],
+  "blockers": [],
+  "details": "",
+  "verdict": null,
+  "criterion_evidence": []
 }

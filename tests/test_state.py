@@ -1,5 +1,6 @@
 """Headless contract, state persistence and reporting tests."""
 
+from collections.abc import Iterator
 import dataclasses
 import json
 import os
@@ -48,11 +49,21 @@ def _manifest_with_tasks(
 def store(tmp_path: pathlib.Path) -> storage.StateStore:
     """Create an isolated run with a planned assignment."""
     result = storage.StateStore(tmp_path / "state")
-    result.write_manifest(_MANIFEST)
+    with result.writer() as owner:
+        owner.write_manifest(_MANIFEST)
     return result
 
 
-def test_restart_and_lifecycle(store: storage.StateStore) -> None:
+@pytest.fixture
+def owner(store: storage.StateStore) -> Iterator[storage.StateWriter]:
+    """Keep one writer for tests that mutate the seeded run."""
+    with store.writer() as active:
+        yield active
+
+
+def test_restart_and_lifecycle(
+    store: storage.StateStore, owner: storage.StateWriter
+) -> None:
     """Reports persist without a viewer through all lifecycle events."""
     assert store.read_manifest("run1") == _MANIFEST
     assert store.read_report("run1", _ATTEMPT1) is None
@@ -84,7 +95,7 @@ def test_restart_and_lifecycle(store: storage.StateStore) -> None:
         ),
     )
     for report in reports:
-        store.write_report(report)
+        owner.write_report(report)
         restarted = storage.StateStore(store.root)
         assert restarted.read_manifest("run1") == _MANIFEST
         assert restarted.read_report("run1", _ATTEMPT1) == report
@@ -100,9 +111,10 @@ def test_restart_and_lifecycle(store: storage.StateStore) -> None:
 
 def test_failed_replacement_preserves_previous(
     store: storage.StateStore,
+    owner: storage.StateWriter,
 ) -> None:
     """The previous complete report survived a failed atomic replacement."""
-    store.write_report(_START)
+    owner.write_report(_START)
     with (
         mock.patch(
             "workflow_monitor.storage.os.replace",
@@ -110,25 +122,26 @@ def test_failed_replacement_preserves_previous(
         ),
         pytest.raises(OSError, match="injected"),
     ):
-        store.write_report(dataclasses.replace(_START, sequence=2))
+        owner.write_report(dataclasses.replace(_START, sequence=2))
     assert store.read_report("run1", _ATTEMPT1) == _START
     assert not list((store.root / "run1").glob("*.tmp"))
 
 
 def test_oversized_update_does_not_advance_sequence(
     store: storage.StateStore,
+    owner: storage.StateWriter,
 ) -> None:
     """Check canonical report bounds before reserving the sequence."""
-    store.write_report(_START)
+    owner.write_report(_START)
     with pytest.raises(state.InvalidRecordError, match="size limit"):
-        store.write_report(
+        owner.write_report(
             dataclasses.replace(
                 _START, sequence=2, evidence=("x" * state.MAX_REPORT_BYTES,)
             )
         )
     assert store.read_report("run1", _ATTEMPT1) == _START
     latest = dataclasses.replace(_START, sequence=2)
-    store.write_report(latest)
+    owner.write_report(latest)
     assert store.read_report("run1", _ATTEMPT1) == latest
 
 
@@ -145,37 +158,41 @@ def test_oversized_update_does_not_advance_sequence(
     ],
 )
 def test_duplicate_out_of_order_and_wrong_identity(
-    store: storage.StateStore, change: dict[str, object]
+    store: storage.StateStore,
+    owner: storage.StateWriter,
+    change: dict[str, object],
 ) -> None:
     """Invalid updates do not overwrite a currently valid snapshot."""
-    store.write_report(_START)
-    store.write_report(dataclasses.replace(_START, sequence=2))
+    owner.write_report(_START)
+    owner.write_report(dataclasses.replace(_START, sequence=2))
     current = dataclasses.replace(_START, sequence=3)
-    store.write_report(current)
+    owner.write_report(current)
     data = state.report_data(current)
     data.update(change)
     with pytest.raises((state.InvalidRecordError, FileNotFoundError)):
-        store.write_report(state.parse_report(data))
+        owner.write_report(state.parse_report(data))
     assert store.read_report("run1", _ATTEMPT1) == current
 
 
-def test_retry_and_manifest_revision(store: storage.StateStore) -> None:
+def test_retry_and_manifest_revision(
+    store: storage.StateStore, owner: storage.StateWriter
+) -> None:
     """A retry advances attempt identity and protects obsolete records."""
-    store.write_report(_START)
-    store.write_manifest(_MANIFEST)
+    owner.write_report(_START)
+    owner.write_manifest(_MANIFEST)
     with pytest.raises(state.InvalidRecordError, match="nonempty parents"):
-        store.write_manifest(state.Manifest("run1", 2, ()))
+        owner.write_manifest(state.Manifest("run1", 2, ()))
     assert store.read_manifest("run1") == _MANIFEST
     retry = dataclasses.replace(
         _ASSIGNMENT, assignment_id=_ATTEMPT2, revision=2
     )
-    store.write_manifest(_manifest_with_tasks(2, (retry,)))
+    owner.write_manifest(_manifest_with_tasks(2, (retry,)))
     with pytest.raises(state.InvalidRecordError, match="current assignment"):
-        store.write_report(dataclasses.replace(_START, sequence=2))
+        owner.write_report(dataclasses.replace(_START, sequence=2))
     with pytest.raises(state.InvalidRecordError, match="requires"):
-        store.write_manifest(_manifest_with_tasks(3, (_ASSIGNMENT,)))
+        owner.write_manifest(_manifest_with_tasks(3, (_ASSIGNMENT,)))
     new = dataclasses.replace(_START, assignment_id=_ATTEMPT2, revision=2)
-    store.write_report(new)
+    owner.write_report(new)
     assert store.read_report("run1", _ATTEMPT1) is None
     assert store.read_current_report("run1", _ATTEMPT1) is None
     assert store.read_current_report("run1", _ATTEMPT2) == new
@@ -189,14 +206,16 @@ def test_quiet_retired_assignment_cannot_be_reused(
         _ASSIGNMENT, assignment_id=_ATTEMPT2, revision=2
     )
     current = _manifest_with_tasks(2, (retry,))
-    store.write_manifest(current)
+    with store.writer() as owner:
+        owner.write_manifest(current)
     restarted = storage.StateStore(store.root)
     recycled = dataclasses.replace(_ASSIGNMENT, revision=3)
-    with pytest.raises(state.InvalidRecordError, match="already retired"):
-        restarted.write_manifest(_manifest_with_tasks(3, (recycled,)))
     cross_task = dataclasses.replace(recycled, task_id="task2", revision=1)
-    with pytest.raises(state.InvalidRecordError, match="already retired"):
-        restarted.write_manifest(_manifest_with_tasks(3, (retry, cross_task)))
+    with restarted.writer() as owner:
+        with pytest.raises(state.InvalidRecordError, match="already retired"):
+            owner.write_manifest(_manifest_with_tasks(3, (recycled,)))
+        with pytest.raises(state.InvalidRecordError, match="already retired"):
+            owner.write_manifest(_manifest_with_tasks(3, (retry, cross_task)))
     assert restarted.read_manifest("run1") == current
     assert restarted.read_report("run1", _ATTEMPT1) is None
 
@@ -215,12 +234,14 @@ def test_failed_manifest_replacement_allows_current_attempt(
             side_effect=OSError("injected replacement failure"),
         ),
         pytest.raises(OSError, match="injected"),
+        store.writer() as owner,
     ):
-        store.write_manifest(current)
+        owner.write_manifest(current)
     restarted = storage.StateStore(store.root)
     assert restarted.read_manifest("run1") == _MANIFEST
-    restarted.write_report(_START)
-    restarted.write_manifest(current)
+    with restarted.writer() as owner:
+        owner.write_report(_START)
+        owner.write_manifest(current)
     assert restarted.read_manifest("run1") == current
     assert restarted.read_current_report("run1", _ATTEMPT1) is None
 
@@ -289,8 +310,8 @@ def test_root_requires_private_outside_checkout(tmp_path: pathlib.Path) -> None:
     root.mkdir(mode=0o755)
     store = storage.StateStore(root)
     assert store.list_runs() == ()
-    with pytest.raises(PermissionError):
-        store.write_manifest(_MANIFEST)
+    with pytest.raises(PermissionError), store.writer() as owner:
+        owner.write_manifest(_MANIFEST)
     checkout = tmp_path / "checkout"
     checkout.mkdir()
     (checkout / ".git").mkdir()
@@ -299,7 +320,9 @@ def test_root_requires_private_outside_checkout(tmp_path: pathlib.Path) -> None:
         storage.StateStore(checkout / "reports")
 
 
-def test_controls_are_sanitized(store: storage.StateStore) -> None:
+def test_controls_are_sanitized(
+    store: storage.StateStore, owner: storage.StateWriter
+) -> None:
     """Untrusted controls cannot survive in display fields."""
     unsafe = "\x1b]52;c;base64\x07\x9b31m\u202efake"
     manifest = _manifest_with_tasks(
@@ -310,8 +333,8 @@ def test_controls_are_sanitized(store: storage.StateStore) -> None:
             ),
         ),
     )
-    store.write_manifest(manifest)
-    store.write_report(
+    owner.write_manifest(manifest)
+    owner.write_report(
         dataclasses.replace(
             _START,
             assignment_id=_ATTEMPT2,
@@ -380,9 +403,10 @@ def test_invalid_manifest_parents(parents: object) -> None:
 
 def test_manifest_additions_preserve_current_attempts_and_order(
     store: storage.StateStore,
+    owner: storage.StateWriter,
 ) -> None:
     """Add new work without disturbing existing progress or traversal."""
-    store.write_report(_START)
+    owner.write_report(_START)
     second = state.Assignment("task2", "Task two", _ATTEMPT2, 1, "worker2")
     third = state.Assignment("task3", "Task three", _ATTEMPT3, 1, "worker3")
     extra = state.Parent("parent2", "Parent two", (third,))
@@ -391,7 +415,7 @@ def test_manifest_additions_preserve_current_attempts_and_order(
         2,
         (dataclasses.replace(_PARENT, tasks=(second, _ASSIGNMENT)), extra),
     )
-    store.write_manifest(updated)
+    owner.write_manifest(updated)
     assert store.read_report("run1", _ATTEMPT1) == _START
     assert store.read_current_report("run1", _ATTEMPT1) == _START
     assert list(updated.iter_tasks()) == [
@@ -400,11 +424,11 @@ def test_manifest_additions_preserve_current_attempts_and_order(
         (extra, third),
     ]
     with pytest.raises(state.InvalidRecordError, match="parent order"):
-        store.write_manifest(
+        owner.write_manifest(
             state.Manifest("run1", 3, tuple(reversed(updated.parents)))
         )
     with pytest.raises(state.InvalidRecordError, match="task order"):
-        store.write_manifest(
+        owner.write_manifest(
             state.Manifest(
                 "run1",
                 3,
@@ -419,12 +443,13 @@ def test_manifest_additions_preserve_current_attempts_and_order(
 
 def test_manifest_cannot_remove_retitle_or_reparent(
     store: storage.StateStore,
+    owner: storage.StateWriter,
 ) -> None:
     """Keep every existing task, its parent and both titles stable."""
     second = state.Assignment("task2", "Task two", _ATTEMPT2, 1, "worker2")
     other = state.Parent("parent2", "Parent two", (second,))
     updated = state.Manifest("run1", 2, (_PARENT, other))
-    store.write_manifest(updated)
+    owner.write_manifest(updated)
     retry = dataclasses.replace(
         _ASSIGNMENT, assignment_id=_ATTEMPT3, revision=2
     )
@@ -450,28 +475,30 @@ def test_manifest_cannot_remove_retitle_or_reparent(
     )
     for parents in invalid:
         with pytest.raises(state.InvalidRecordError):
-            store.write_manifest(state.Manifest("run1", 3, parents))
+            owner.write_manifest(state.Manifest("run1", 3, parents))
     assert store.read_manifest("run1") == updated
-    store.write_manifest(
+    owner.write_manifest(
         state.Manifest(
             "run1", 3, (dataclasses.replace(_PARENT, tasks=(retry,)), other)
         )
     )
 
 
-def test_owner_change_requires_new_attempt(store: storage.StateStore) -> None:
+def test_owner_change_requires_new_attempt(
+    store: storage.StateStore, owner: storage.StateWriter
+) -> None:
     """An owner change retires the original attempt even without a report."""
     changed = dataclasses.replace(_ASSIGNMENT, owner="another worker")
     with pytest.raises(state.InvalidRecordError, match="higher revision"):
-        store.write_manifest(_manifest_with_tasks(2, (changed,)))
+        owner.write_manifest(_manifest_with_tasks(2, (changed,)))
     with pytest.raises(state.InvalidRecordError, match="new assignment ID"):
-        store.write_manifest(
+        owner.write_manifest(
             _manifest_with_tasks(2, (dataclasses.replace(changed, revision=2),))
         )
     retry = dataclasses.replace(changed, assignment_id=_ATTEMPT2, revision=2)
-    store.write_manifest(_manifest_with_tasks(2, (retry,)))
+    owner.write_manifest(_manifest_with_tasks(2, (retry,)))
     with pytest.raises(state.InvalidRecordError, match="current assignment"):
-        store.write_report(_START)
+        owner.write_report(_START)
     assert store.read_current_report("run1", _ATTEMPT1) is None
 
 
@@ -654,7 +681,8 @@ def test_lost_or_corrupt_run_fails_closed(
     store: storage.StateStore, damage: str
 ) -> None:
     """No repair or reinitialization can silently reset the current attempt."""
-    store.write_report(_START)
+    with store.writer() as owner:
+        owner.write_report(_START)
     path = store.root / "run1" / state.STATE_NAME
     original = path.read_bytes()
     if damage == "missing":
@@ -690,42 +718,44 @@ def test_lost_or_corrupt_run_fails_closed(
 
 
 def test_global_ids_across_runs_and_retirement(
-    store: storage.StateStore,
+    owner: storage.StateWriter,
 ) -> None:
     """Both current and retired UUIDs may only be allocated once in a root."""
     with pytest.raises(state.InvalidRecordError, match="another run"):
-        store.write_manifest(dataclasses.replace(_MANIFEST, run_id="run2"))
+        owner.write_manifest(dataclasses.replace(_MANIFEST, run_id="run2"))
     retry = dataclasses.replace(
         _ASSIGNMENT, assignment_id=_ATTEMPT2, revision=2
     )
-    store.write_manifest(_manifest_with_tasks(2, (retry,)))
+    owner.write_manifest(_manifest_with_tasks(2, (retry,)))
     with pytest.raises(state.InvalidRecordError, match="another run"):
-        store.write_manifest(dataclasses.replace(_MANIFEST, run_id="run2"))
+        owner.write_manifest(dataclasses.replace(_MANIFEST, run_id="run2"))
 
 
 @pytest.mark.parametrize("handoff", list(state.Handoff))
 def test_minimal_handoff_and_verification(
-    store: storage.StateStore, handoff: state.Handoff
+    store: storage.StateStore,
+    owner: storage.StateWriter,
+    handoff: state.Handoff,
 ) -> None:
     """Worker outcome and facts survive independently of progress."""
     result = dataclasses.replace(
         _START, event=state.Event.HANDOFF, handoff=handoff
     )
     with pytest.raises(state.InvalidRecordError, match="summary"):
-        store.write_report(result)
+        owner.write_report(result)
     result = dataclasses.replace(
         result, summary="Work reported", details="First line\nSecond line"
     )
     if handoff is state.Handoff.COMPLETED:
         with pytest.raises(state.InvalidRecordError, match="evidence"):
-            store.write_report(result)
+            owner.write_report(result)
     elif handoff is state.Handoff.BLOCKED:
         with pytest.raises(state.InvalidRecordError, match="blockers"):
-            store.write_report(result)
+            owner.write_report(result)
     result = dataclasses.replace(
         result, evidence=("result file",), blockers=("missing input",)
     )
-    store.write_report(result)
+    owner.write_report(result)
     assert (
         report_module.verify_handoff(
             store,
@@ -810,16 +840,20 @@ def test_abandoned_staging_directory_is_ignored(
 ) -> None:
     """A process crash before rename cannot allocate a run or assignment ID."""
     store = storage.StateStore(tmp_path)
-    store.write_manifest(_MANIFEST)
+    with store.writer() as owner:
+        owner.write_manifest(_MANIFEST)
     stage = tmp_path / ".00112233445566778899aabbccddeeff.run"
     (tmp_path / "run1").rename(stage)
     assert store.list_runs() == ()
-    store.write_manifest(_MANIFEST)
+    with store.writer() as owner:
+        owner.write_manifest(_MANIFEST)
     assert store.read_manifest("run1") == _MANIFEST
     assert store.list_runs() == ("run1",)
 
 
-def test_lost_run_blocks_new_assignment_ids(store: storage.StateStore) -> None:
+def test_lost_run_blocks_new_assignment_ids(
+    store: storage.StateStore, owner: storage.StateWriter
+) -> None:
     """A known run with lost state still prevents uncertain ID allocations."""
     (store.root / "run1" / state.STATE_NAME).unlink()
     other = dataclasses.replace(_ASSIGNMENT, assignment_id=_ATTEMPT2)
@@ -827,8 +861,179 @@ def test_lost_run_blocks_new_assignment_ids(store: storage.StateStore) -> None:
         _manifest_with_tasks(1, (other,)), run_id="run2"
     )
     with pytest.raises(state.InvalidRecordError, match="Missing or invalid"):
-        store.write_manifest(other_manifest)
+        owner.write_manifest(other_manifest)
     assert store.read_manifest("run2") is None
+
+
+@pytest.mark.parametrize("initial", [True, False])
+def test_private_staging_failure_does_not_block_other_updates(
+    tmp_path: pathlib.Path, *, initial: bool
+) -> None:
+    """File sync fails before state can become visible at its public path."""
+    store = storage.StateStore(tmp_path)
+    real_fsync = os.fsync
+
+    def fsync(fd: int) -> None:
+        if stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError("file sync interrupted")
+        real_fsync(fd)
+
+    with store.writer() as writer:
+        if not initial:
+            writer.write_manifest(_MANIFEST)
+        with (
+            mock.patch("workflow_monitor.storage.os.fsync", side_effect=fsync),
+            pytest.raises(OSError, match="file sync interrupted"),
+        ):
+            if initial:
+                writer.write_manifest(_MANIFEST)
+            else:
+                writer.write_report(_START)
+        if initial:
+            assert store.list_runs() == ()
+            other = dataclasses.replace(_ASSIGNMENT, assignment_id=_ATTEMPT2)
+            manifest = _manifest_with_tasks(1, (other,))
+            assert writer.write_manifest(manifest) == manifest
+        else:
+            assert store.read_current_report("run1", _ATTEMPT1) is None
+            report = dataclasses.replace(_START, details="Updated detail")
+            assert writer.write_report(report) == report
+
+
+def test_failed_replay_after_restart_blocks_supersession(
+    store: storage.StateStore,
+) -> None:
+    """An already replaced receipt needs successful replay after restart."""
+    real_fsync = os.fsync
+
+    def fsync(fd: int) -> None:
+        if stat.S_ISDIR(os.fstat(fd).st_mode):
+            raise OSError("directory sync interrupted")
+        real_fsync(fd)
+
+    with (
+        store.writer() as writer,
+        mock.patch("workflow_monitor.storage.os.fsync", side_effect=fsync),
+        pytest.raises(OSError, match="directory sync interrupted"),
+    ):
+        writer.write_report(_START)
+    assert store.read_current_report("run1", _ATTEMPT1) == _START
+    with store.writer() as writer:
+        with (
+            mock.patch("workflow_monitor.storage.os.fsync", side_effect=fsync),
+            pytest.raises(OSError, match="directory sync interrupted"),
+        ):
+            writer.write_report(_START)
+        next_report = dataclasses.replace(_START, sequence=2)
+        with pytest.raises(OSError, match="reconcile"):
+            writer.write_report(next_report)
+        assert writer.write_report(_START) == _START
+        assert writer.write_report(next_report) == next_report
+
+
+def test_manifest_uncertainty_survives_preflight_failure_on_replay(
+    store: storage.StateStore,
+) -> None:
+    """A failed retry preserves the receipt of an already replaced manifest."""
+    current = _manifest_with_tasks(2, (_ASSIGNMENT,))
+    with store.writer() as writer:
+        directory = (store.root / "run1").stat()
+        real_fsync = os.fsync
+
+        def fsync(fd: int) -> None:
+            info = os.fstat(fd)
+            if (info.st_dev, info.st_ino) == (
+                directory.st_dev,
+                directory.st_ino,
+            ):
+                raise OSError("directory sync interrupted")
+            real_fsync(fd)
+
+        with (
+            mock.patch("workflow_monitor.storage.os.fsync", side_effect=fsync),
+            pytest.raises(OSError, match="directory sync interrupted"),
+        ):
+            writer.write_manifest(current)
+        assert store.read_manifest("run1") == current
+        with (
+            mock.patch(
+                "workflow_monitor.storage.os.fsync",
+                side_effect=OSError("root sync interrupted"),
+            ),
+            pytest.raises(OSError, match="root sync interrupted"),
+        ):
+            writer.write_manifest(current)
+        with pytest.raises(OSError, match="reconcile"):
+            writer.write_report(_START)
+        assert writer.write_manifest(current) == current
+        assert writer.write_report(_START) == _START
+
+
+def test_failed_manifest_preflight_does_not_block_valid_updates(
+    store: storage.StateStore,
+) -> None:
+    """A pre-publication error cannot leave an invalid receipt pending."""
+    current = _manifest_with_tasks(2, (_ASSIGNMENT,))
+    with store.writer() as writer:
+        writer.write_manifest(current)
+        with (
+            mock.patch(
+                "workflow_monitor.storage.os.fsync",
+                side_effect=OSError("root sync interrupted"),
+            ),
+            pytest.raises(OSError, match="root sync interrupted"),
+        ):
+            writer.write_manifest(_MANIFEST)
+        with pytest.raises(state.InvalidRecordError, match="revision"):
+            writer.write_manifest(_MANIFEST)
+        assert writer.write_report(_START) == _START
+        assert store.read_manifest("run1") == current
+
+
+@pytest.mark.parametrize("candidate", ["symlink", "file", "fifo"])
+def test_unavailable_run_candidate_blocks_new_ids_after_restart(
+    store: storage.StateStore, candidate: str
+) -> None:
+    """Unsafe names hide neither current nor retired allocation history."""
+    retry = dataclasses.replace(
+        _ASSIGNMENT, assignment_id=_ATTEMPT2, revision=2
+    )
+    current = _manifest_with_tasks(2, (retry,))
+    with store.writer() as owner:
+        owner.write_manifest(current)
+    directory = store.root / "run1"
+    original = store.root / ".original"
+    directory.rename(original)
+    if candidate == "symlink":
+        directory.symlink_to(original, target_is_directory=True)
+    elif candidate == "file":
+        directory.touch(mode=0o600)
+    else:
+        os.mkfifo(directory, 0o600)
+
+    restarted = storage.StateStore(store.root)
+    assert restarted.list_runs() == ()
+    assert restarted.read_run("run1") is None
+    other_manifests = (
+        dataclasses.replace(_MANIFEST, run_id="run2"),
+        dataclasses.replace(current, run_id="run2"),
+    )
+    with restarted.writer() as writer:
+        for other in other_manifests:
+            with pytest.raises((state.InvalidRecordError, OSError)):
+                writer.write_manifest(other)
+        assert restarted.read_manifest("run2") is None
+        directory.unlink()
+        original.rename(directory)
+        assert restarted.read_manifest("run1") == current
+        for other in other_manifests:
+            with pytest.raises(state.InvalidRecordError, match="another run"):
+                writer.write_manifest(other)
+        unused = dataclasses.replace(_ASSIGNMENT, assignment_id=_ATTEMPT3)
+        other = dataclasses.replace(
+            _manifest_with_tasks(1, (unused,)), run_id="run2"
+        )
+        assert writer.write_manifest(other) == other
 
 
 def test_root_creation_retry_syncs_existing_parent(
@@ -858,7 +1063,8 @@ def test_root_creation_retry_syncs_existing_parent(
         store.writer(),
     ):
         pytest.fail("Acquired writer without retrying parent sync")
-    store.write_manifest(_MANIFEST)
+    with store.writer() as owner:
+        owner.write_manifest(_MANIFEST)
     assert store.read_manifest("run1") == _MANIFEST
 
 
@@ -899,7 +1105,8 @@ def test_run_publication_retry_syncs_root_after_restart(
 def test_private_root_and_run_symlinks(tmp_path: pathlib.Path) -> None:
     """A symlink cannot redirect writer or reader directory traversal."""
     store = storage.StateStore(tmp_path / "state")
-    store.write_manifest(_MANIFEST)
+    with store.writer() as owner:
+        owner.write_manifest(_MANIFEST)
     alias = tmp_path / "alias"
     alias.symlink_to(store.root, target_is_directory=True)
     linked = storage.StateStore(alias)
@@ -910,8 +1117,8 @@ def test_private_root_and_run_symlinks(tmp_path: pathlib.Path) -> None:
     directory.rename(tmp_path / "original")
     directory.symlink_to(tmp_path / "original", target_is_directory=True)
     assert store.read_run("run1") is None
-    with pytest.raises(OSError):
-        store.write_manifest(_MANIFEST)
+    with pytest.raises(OSError), store.writer() as owner:
+        owner.write_manifest(_MANIFEST)
     assert (tmp_path / "original" / state.STATE_NAME).is_file()
 
 

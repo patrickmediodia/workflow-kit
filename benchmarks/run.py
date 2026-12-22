@@ -80,7 +80,9 @@ def _timestamp() -> str:
     return datetime.datetime.now(datetime.UTC).isoformat()
 
 
-def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
+def _seed(
+    root: pathlib.Path, count: int, *, owner: storage.StateWriter
+) -> list[state.Report]:
     tasks = tuple(
         state.Assignment(
             f"task-{index:04}",
@@ -100,7 +102,6 @@ def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
         end = (index + 1) * count // len(groups)
         parents.append(state.Parent(parent_id, title, tasks[start:end]))
     manifest = state.Manifest(RUN_ID, 1, tuple(parents))
-    store = storage.StateStore(root)
     reports = []
     for parent, task in manifest.iter_tasks():
         report = state.Report(
@@ -125,11 +126,11 @@ def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
             report, evidence=("x" * (SNAPSHOT_BYTES - unpadded_size),)
         )
         reports.append(report)
-    with store.writer() as owner:
-        owner.write_manifest(manifest)
-        for batch in itertools.batched(reports, storage.MAX_BATCH_SIZE):
-            if owner.commit_batch(batch) != batch:
-                raise RuntimeError("Benchmark seed commit mismatch")
+    if owner.write_manifest(manifest) != manifest:
+        raise RuntimeError("Benchmark manifest confirmation mismatch")
+    for batch in itertools.batched(reports, storage.MAX_BATCH_SIZE):
+        if owner.commit_batch(batch) != batch:
+            raise RuntimeError("Benchmark seed commit mismatch")
     if any(
         len(
             storage._encode_json(
@@ -145,18 +146,11 @@ def _seed(root: pathlib.Path, count: int) -> list[state.Report]:
     return reports
 
 
-def _publish_fixture(root: pathlib.Path, report: state.Report) -> None:
-    """Commit a fixture using an exclusive owner and the durable run image."""
-    with storage.StateStore(root).writer() as owner:
-        if owner.write_report(report) != report:
-            raise RuntimeError("Benchmark update confirmation mismatch")
-
-
 def _write_next(
-    root: pathlib.Path,
     reports: list[state.Report],
     index: int,
     *,
+    owner: storage.StateWriter,
     event: state.Event,
     progress: state.Progress,
     handoff: state.Handoff | None = None,
@@ -170,32 +164,33 @@ def _write_next(
         handoff=handoff,
         updated_at=_timestamp(),
     )
-    _publish_fixture(root, report)
+    if owner.write_report(report) != report:
+        raise RuntimeError("Benchmark update confirmation mismatch")
     saved = time.monotonic()
     reports[index] = report
     return saved
 
 
 def _update(
-    root: pathlib.Path, reports: list[state.Report], index: int
+    reports: list[state.Report], index: int, *, owner: storage.StateWriter
 ) -> float:
     running = reports[index].progress is state.Progress.BLOCKED
     return _write_next(
-        root,
         reports,
         index,
+        owner=owner,
         event=state.Event.RESUME if running else state.Event.BLOCK,
         progress=state.Progress.RUNNING if running else state.Progress.BLOCKED,
     )
 
 
 def _finish(
-    root: pathlib.Path, reports: list[state.Report], index: int
+    reports: list[state.Report], index: int, *, owner: storage.StateWriter
 ) -> float:
     return _write_next(
-        root,
         reports,
         index,
+        owner=owner,
         event=state.Event.HANDOFF,
         progress=state.Progress.DONE,
         handoff=state.Handoff.COMPLETED,
@@ -546,9 +541,14 @@ def _cpu_seconds(pid: int) -> float:
 
 
 def _trial(
-    root: pathlib.Path, task_count: int, *, headless: bool, idle_seconds: float
+    root: pathlib.Path,
+    task_count: int,
+    *,
+    owner: storage.StateWriter,
+    headless: bool,
+    idle_seconds: float,
 ) -> dict[str, object]:
-    reports = _seed(root, task_count)
+    reports = _seed(root, task_count, owner=owner)
     observation = Observation(root, headless=headless)
     try:
         startup = (
@@ -559,7 +559,7 @@ def _trial(
         # Allow native watch registration following the initial scan.
         time.sleep(0.2)
         for _ in range(UPDATE_COUNT):
-            saved = _update(root, reports, 0)
+            saved = _update(reports, 0, owner=owner)
             seen = observation.await_state(lambda: observation.matches(reports))
             latency.append(max(0.0, seen - saved))
         idle_cpu_start = _cpu_seconds(observation.process.pid)
@@ -578,9 +578,9 @@ def _trial(
             if index < progress_writes:
                 # Preserve progress until the monotonic completion phase.
                 saved = _write_next(
-                    root,
                     reports,
                     index % task_count,
+                    owner=owner,
                     event=state.Event.PROGRESS,
                     progress=state.Progress.RUNNING,
                 )
@@ -588,7 +588,9 @@ def _trial(
                 # Each completion increases the done count on a distinct task.
                 # The final aggregate requires every progress transition.
                 saved = _finish(
-                    root, reports, RECOVERY_WRITES + index - progress_writes
+                    reports,
+                    RECOVERY_WRITES + index - progress_writes,
+                    owner=owner,
                 )
         burst_duration = saved - burst_start
         burst = max(
@@ -600,7 +602,7 @@ def _trial(
         # The signal releases the watcher with an empty batch, forcing a scan.
         observation.suppress_notifications()
         for index in range(RECOVERY_WRITES):
-            _finish(root, reports, index)
+            _finish(reports, index, owner=owner)
         recovery_start = time.monotonic()
         observation.process.send_signal(signal.SIGUSR1)
         recovered = (
@@ -661,8 +663,8 @@ def _environment(parent: pathlib.Path) -> dict[str, object]:
         "recovery_writes": RECOVERY_WRITES,
         "recovery_method": "SIGUSR1 rescan with native notifications held",
         "writer_method": (
-            "Exclusive StateWriter; bounded seed batches and individual "
-            "updates with validation, complete run image replacement and fsync"
+            "Exclusive StateWriter for the trial; bounded seed batches and "
+            "individual validated, durable run image replacements"
         ),
     }
 
@@ -693,12 +695,15 @@ def main() -> None:
                 with tempfile.TemporaryDirectory(
                     prefix="workflow-benchmark-", dir=parent
                 ) as directory:
-                    data = _trial(
-                        pathlib.Path(directory) / "state",
-                        count,
-                        headless=headless,
-                        idle_seconds=args.idle_seconds,
-                    )
+                    root = pathlib.Path(directory) / "state"
+                    with storage.StateStore(root).writer() as owner:
+                        data = _trial(
+                            root,
+                            count,
+                            owner=owner,
+                            headless=headless,
+                            idle_seconds=args.idle_seconds,
+                        )
                 print(
                     json.dumps(
                         {

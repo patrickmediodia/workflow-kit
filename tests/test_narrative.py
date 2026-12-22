@@ -1,0 +1,161 @@
+"""Regression coverage for readable and inert narrative details."""
+
+import asyncio
+import pathlib
+
+import pytest
+from rich import style
+from rich import text
+from textual import geometry
+from textual import widgets
+
+from workflow_monitor import narrative
+from workflow_monitor import state
+from workflow_monitor import storage
+from workflow_monitor import ui
+
+_TABLE = (
+    "## Result\n\n"
+    "| Step | Owner | Gate | Expected | Actual | Evidence | "
+    "Result | Verdict |\n"
+    "|---|---|---|---|---|---|---|---|\n"
+    "| P4 | UI reviewer | Ready | visible | missing | important-proof | "
+    "failure | changes requested |\n\n"
+    "Final line."
+)
+_QUOTE = ">>>>>>>>>> Important blocker with trailing proof"
+
+
+@pytest.mark.parametrize("source", [_TABLE, _QUOTE])
+@pytest.mark.parametrize("width", [8, 25, 34, 100])
+def test_lossy_markdown_falls_back_to_source(source: str, width: int) -> None:
+    """Keep all table cells and quotations available for viewport wrapping."""
+    rendered = narrative.render(source, width=width)
+    assert rendered.plain == source
+    assert not rendered.spans
+
+
+def test_persisted_narrative_survives_resize(tmp_path: pathlib.Path) -> None:
+    """Evidence from a saved report remains in the actual rendered widget."""
+    assignment = state.Assignment(
+        "task", "Task", "2034bfc9-0e38-497e-b976-d5d7cf0d0c74", 1, "worker"
+    )
+    manifest = state.Manifest(
+        "run", 1, (state.Parent("parent", "Parent", (assignment,)),)
+    )
+    source = f"{_TABLE}\n\n{_QUOTE}"
+    report = state.Report(
+        run_id="run",
+        parent_id="parent",
+        task_id="task",
+        assignment_id=assignment.assignment_id,
+        revision=1,
+        sequence=1,
+        progress=state.Progress.RUNNING,
+        event=state.Event.START,
+        updated_at="2026-12-20T12:00:00+00:00",
+        details=source,
+    )
+    store = storage.StateStore(tmp_path)
+    with store.writer() as writer:
+        writer.write_manifest(manifest)
+        writer.write_report(report)
+    assert store.read_report("run", assignment.assignment_id) == report
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            details = app.query_one("#details", widgets.Static)
+            for _ in range(30):
+                if app.task_table.row_count:
+                    break
+                await pilot.pause(0.1)
+            for width in (120, 160, 42, 24, 120):
+                await pilot.resize_terminal(width, 40)
+                await pilot.pause(0.1)
+                content = details.content
+                assert isinstance(content, text.Text)
+                assert source in content.plain
+                strips = details.render_lines(
+                    geometry.Region(
+                        0, 0, details.size.width, details.size.height
+                    )
+                )
+                rendered = "".join(
+                    "".join(strip.text.split()) for strip in strips
+                )
+                for marker in (
+                    "important-proof",
+                    "failure",
+                    "changesrequested",
+                    "Finalline.",
+                    "Importantblockerwithtrailingproof",
+                ):
+                    assert marker in rendered
+
+    asyncio.run(inspect())
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        '"**verbatim**"',
+        '["**verbatim**"',
+        '["unterminated **verbatim**',
+        '[null,"**verbatim**"',
+        '{"result":"**verbatim**"',
+        '```json\n["**verbatim**"\n```',
+    ],
+)
+def test_json_narrative_preserves_literal_characters(source: str) -> None:
+    """Complete scalars and malformed JSON-shaped snippets keep asterisks."""
+    rendered = narrative.render(source, width=40)
+    assert "**verbatim**" in rendered.plain
+    assert any(
+        isinstance(span.style, style.Style) and span.style.bgcolor
+        for span in rendered.spans
+    )
+
+
+@pytest.mark.parametrize("label", ["1, 2", '"quoted"', "site"])
+def test_json_shaped_markdown_links_are_inert(label: str) -> None:
+    """An explicit Markdown link wins over an array-shaped fragment."""
+    rendered = narrative.render(f"[{label}](https://example.test)", width=80)
+    assert rendered.plain == f"{label} (https://example.test)"
+    assert all(
+        not isinstance(span.style, style.Style) or span.style.link is None
+        for span in rendered.spans
+    )
+
+
+def test_explicit_yaml_and_markdown_heading_precedence() -> None:
+    """Headings take precedence over bare YAML, unless a YAML marker is used."""
+    source = "# Summary\n\nTests: **passed**\nBuild: success"
+    formatted = narrative.render(source, width=40)
+    assert "Summary" in formatted.plain
+    assert "#" not in formatted.plain
+    assert "**" not in formatted.plain
+    assert "Tests: passed" in formatted.plain
+    yaml = narrative.render(f"---\n{source}", width=40)
+    assert "# Summary" in yaml.plain
+    assert "Tests: **passed**" in yaml.plain
+    assert any(
+        isinstance(span.style, style.Style) and span.style.bgcolor
+        for span in yaml.spans
+    )
+
+
+def test_available_tab_indentation_and_controls() -> None:
+    """Expand available tabs without relaxing other terminal sanitization."""
+    source = "```text\n\titem\n\t\tnext\x1b\u202e\n```"
+    rendered = narrative.render(source, width=40)
+    assert [line.rstrip() for line in rendered.plain.splitlines()] == [
+        "",
+        "     item",
+        "         next��",
+        "",
+    ]
+    for control in ("\t", "\x1b", "\u202e"):
+        assert control not in rendered.plain
+    fallback = narrative.render("\titem\x1b", width=7)
+    assert fallback.plain == "    item�"

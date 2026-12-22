@@ -1,6 +1,9 @@
 {
   "status": "Completed",
   "summary": "Requested changes after inspection.",
+  "evidence": [],
+  "blockers": [],
+  "details": "",
   "verdict": "changes requested",
   "criterion_evidence": [
     {

@@ -1,6 +1,9 @@
 {
   "status": "Completed",
   "summary": "Review wrong criterion",
+  "evidence": [],
+  "blockers": [],
+  "details": "",
   "verdict": "approved",
   "criterion_evidence": [
     {

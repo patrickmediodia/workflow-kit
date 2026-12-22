@@ -1,4 +1,4 @@
-"""Exercise the pilot CLI with script-generated worker-result fixtures."""
+"""Exercise the pilot CLI with script-generated handoffs and host facts."""
 
 from collections.abc import Iterator
 import concurrent.futures
@@ -51,6 +51,8 @@ def _event(
     reply: pathlib.Path,
     *extra: str,
 ) -> subprocess.CompletedProcess[str]:
+    facts = reply.with_suffix(".json")
+    raw = reply.with_suffix(".md")
     return _call(
         root,
         "event",
@@ -59,7 +61,9 @@ def _event(
         "handoff",
         identity,
         _TIME,
-        str(reply),
+        str(raw),
+        "--facts",
+        str(facts),
         "--predecessor",
         predecessor,
         *extra,
@@ -119,7 +123,7 @@ def test_documented_report_matches_manifest() -> None:
     assert state.match_report(manifest, parent, assignment, report)
 
 
-def test_pilot_uses_original_json_and_structured_review(
+def test_pilot_uses_original_prose_and_host_review_facts(
     tmp_path: pathlib.Path,
 ) -> None:
     """Reload raw handoffs after uncertain saves and inspect review facts."""
@@ -149,7 +153,7 @@ def _server(store: storage.StateStore) -> Iterator[None]:
 def test_rejected_live_reply_diagnostics_escape_worker_control_characters(
     tmp_path: pathlib.Path,
 ) -> None:
-    """Reject malformed worker JSON without emitting terminal controls."""
+    """Reject malformed host facts without emitting terminal controls."""
     root = tmp_path / "pilot"
     root.mkdir(mode=0o700)
     _ok(root, "init")
@@ -159,6 +163,7 @@ def test_rejected_live_reply_diagnostics_escape_worker_control_characters(
         _start(root, "write", "writer-session")
         before = _snapshot(root, "before.json")
         reply = root / "invalid.json"
+        reply.with_suffix(".md").write_text("Completed the task.\n")
         reply.write_text(r'{"\u001b\nfield":0,"\u001b\nfield":1}')
         result = _event(
             root,
@@ -169,7 +174,7 @@ def test_rejected_live_reply_diagnostics_escape_worker_control_characters(
             reply,
         )
         assert result.returncode == 1
-        assert "Duplicate JSON field" in result.stderr
+        assert "Malformed JSON record" in result.stderr
         assert "\x1b" not in result.stderr
         assert result.stderr.count("\n") == 1
         assert "Traceback" not in result.stderr
@@ -195,9 +200,12 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     assert _call(root, "check", "--snapshot", str(wrong)).returncode != 0
     _start(root, "write", "writer-session")
     (root / "project/greeting.txt").write_bytes(b"hello\n")
-    reply = root / "write-reply.json"
-    raw = (_FIXTURES / "write-completed.json").read_text()
+    reply = root / "write-reply.md"
+    raw = (_FIXTURES / "write-completed.md").read_text()
     reply.write_text(raw)
+    shutil.copyfile(
+        _FIXTURES / "write-completed.json", reply.with_suffix(".json")
+    )
     before = _attempt(root, "write")
     assert (
         _event(
@@ -238,8 +246,8 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     assert interrupted.returncode != 0
     pending = _attempt(root, "write").pending
     assert pending is not None and pending.raw_handoff == raw
-    assert pending.readable_summary is not None
-    assert "Independent review" in pending.readable_summary
+    assert pending.facts is not None
+    assert pending.facts.evidence == ("project/greeting.txt",)
     assert _call(root, "check").returncode != 0
     committed = _snapshot(root, "before-reconcile.json")
     _ok(root, "reconcile", "write")
@@ -254,7 +262,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     greeting.write_bytes(b"hello\n")
     _ok(root, "inspect", "write", "--reply", str(reply))
     _start(root, "review", "reviewer-session")
-    review = root / "review-reply.json"
+    review = root / "review-reply.md"
     for name in (
         "review-missing-verdict.json",
         "review-missing-criterion.json",
@@ -291,8 +299,11 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     )
     assert rejected_verdict.returncode == 0, rejected_verdict.stderr
     assert _call(root, "inspect", "review").returncode != 0
-    raw = (_FIXTURES / "review-approved.json").read_text()
+    raw = (_FIXTURES / "review-approved.md").read_text()
     review.write_text(raw)
+    shutil.copyfile(
+        _FIXTURES / "review-approved.json", review.with_suffix(".json")
+    )
     result = _event(
         root,
         "review",
@@ -305,9 +316,13 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     saved = _attempt(root, "review").saved
     assert saved is not None
     assert saved.raw_handoff == raw
-    assert saved.readable_summary is not None
-    assert "Verdict: approved" in saved.readable_summary
-    assert "AC-1 (pass)" in saved.readable_summary
+    assert saved.facts is not None
+    assert saved.facts.verdict is host.Verdict.APPROVED
+    assert saved.facts.criterion_evidence == (
+        host.CriterionEvidence(
+            "AC-1", host.CriterionResult.PASS, "project/greeting.txt"
+        ),
+    )
     assert saved.report.handoff is state.Handoff.COMPLETED
     run = store.read_run(saved.report.run_id)
     assert run is not None and saved.report in run.reports
@@ -342,7 +357,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     _ok(root, "check", "--settled")
     original = path.read_bytes()
     corrupted = json.loads(original)
-    corrupted["tasks"]["review"]["reporting"]["saved"]["readable_summary"] = (
+    corrupted["tasks"]["review"]["reporting"]["saved"]["facts"]["summary"] = (
         "Altered summary"
     )
     path.write_text(json.dumps(corrupted))
@@ -428,8 +443,9 @@ def _exercise_observation_failure(
     _ok(root, "inspect", "write")
     before = _attempt(root, "write")
     large = root / "large-reply.json"
-    result = json.loads(reply.read_text())
+    result = json.loads(reply.with_suffix(".json").read_text())
     result["details"] = "x" * 1024
+    large.with_suffix(".md").write_text(reply.read_text())
     large.write_text(json.dumps(result))
     limit = (store.root / "greeting-pilot/state.json").stat().st_size + 128
     with mock.patch.object(storage, "MAX_STATE_BYTES", limit):

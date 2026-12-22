@@ -14,36 +14,21 @@ workers for creation and review. Monitoring is disabled for this exercise.
 Use the same greeting plan as the live exercise below. Record both tasks, the
 outcome, criterion, dependencies, constraints, settings and fresh attempt UUIDs
 in a work record. Bind each attempt to its actual session before delivering
-the brief. Send the writer a direct dispatch requesting a reply conforming to
-[the result schema](../schemas/handoff.schema.json) using the
-[completed writer example](monitor-fixtures/write-completed.json).
+the brief. Send the writer a direct dispatch using the
+[handoff guidance](../docs/workflow/delegation.md#dispatch-and-handoff).
 Independently inspect its evidence before sending the reviewer the
-[dispatch template](../templates/dispatch.md), the same schema and the
-[approved review example](monitor-fixtures/review-approved.json).
-Retain each worker's single JSON reply verbatim in its own private file.
+[dispatch template](../templates/dispatch.md). Retain each worker's original
+plain text or Markdown reply in its own private file, together with the trusted
+session and attempt association.
 
-Resolve the session or detached envelope against the current work record
-before invoking the standalone parser. From the candidate checkout or verified
-archive, use the following command with the actual current context for each
-reply (the example is the review task):
-
-```sh
-python3 src/workflow_monitor/handoff.py "$offline/review-reply.json" \
-    --run-id greeting-offline --parent-id inspect --task-id review \
-    --assignment-id "$review_assignment" --revision "$review_revision" \
-    --role reviewer --owner "$review_session" --settings "$review_settings" \
-    --review --criterion AC-1 > "$offline/review-summary.md"
-```
-
-For the writer, use its own current bound context, omit `--review` and
-`--criterion`, and save `write-summary.md`. The generated summaries and raw
-JSON remain inspectable. Verify evidence independently against the actual
-file bytes and record the technical decisions and pending human approval in
-the work record. Reopen the record in a fresh host session and confirm the
-association, evidence and verdict. Test wrong sender or attempt envelopes,
-superseded attempts, malformed JSON and absent summary, evidence or blockers.
-For an offline scripted illustration, run `python3 examples/offline_exchange.py`.
-Scripted examples do not substitute for real worker evidence.
+Interpret each reply against the binding, expected evidence, role and current
+criteria. Record outcome, meaningful summary, evidence, blockers, and any review
+verdict and criterion results. Verify the independently observable file bytes
+and record the technical decisions and pending human approval. Reopen the
+record in a fresh host session and confirm association, evidence and verdict.
+Exercise wrong sender or attempt envelopes, superseded attempts and missing
+required outcome, summary, evidence or blockers. No worker-side JSON parser
+or reporting tool is needed.
 
 ## Live exercise
 
@@ -89,31 +74,31 @@ verified settings (or Unverified) before delivering its concise direct brief:
 host_pilot bind write "$writer_session" --settings "$writer_settings"
 ```
 
-Use the relevant absolute project path in the brief. Require one raw JSON
-object as the final reply, conforming to the
-[result schema](../schemas/handoff.schema.json). Provide the
-[completed writer example](monitor-fixtures/write-completed.json) and
-[blocked reply example](handoffs/blocked.json) with the brief. The host already
-holds assignment and reporting context and renders the readable summary. Keep
-the actual final reply verbatim, including its whitespace, in a private file such
-as `$pilot/write-reply.json`.
-Do not rewrite or extract the JSON from a malformed response. Ask the worker
-to return a corrected single object and retain the rejected response.
+Use the relevant absolute project path in the brief. Request a concise
+conversational handoff, optionally Markdown. A
+[completed example](monitor-fixtures/write-completed.md) illustrates the
+expected kind of evidence. Keep the actual reply verbatim in a private file
+such as `$pilot/write-reply.md`. Independently integrate the facts from the
+reply into a separate host-owned file such as `$pilot/write-facts.json`,
+following this [host facts example](monitor-fixtures/write-completed.json).
+The host supplies all fields of `host.HandoffFacts` and resolves missing or
+ambiguous evidence before proceeding. Workers have no obligation to supply
+that file or follow its structure.
 
 For actual lifecycle and progress observations, retain the original message
 or lifecycle evidence and prepare a separate normalized JSON file under
 `$pilot` with a summary and optional evidence, blockers and details. The host
 supplies the bound session, observed event kind, unique event ID, predecessor
 ID (omit for the initial event) and original observation time with UTC offset.
-For a handoff, pass the original worker reply file directly. The script uses
-`host.HandoffObservation` and the shared parser to derive the report and
-readable summary. The following calls illustrate the actual captured values:
+For a handoff, pass the original worker reply and the separate host facts file.
+The script uses `host.HandoffObservation` to validate the host's interpreted
+facts and derive the report. The host checks those facts against the reply. The following calls illustrate the actual captured values:
 
 ```sh
 host_pilot event write "$writer_session" start "$start_id" "$start_time" "$pilot/start.json"
 host_pilot event write "$writer_session" progress "$update_id" "$update_time" "$pilot/update.json" --predecessor "$start_id"
-host_pilot event write "$writer_session" handoff "$result_id" "$result_time" "$pilot/write-reply.json" --predecessor "$update_id" > "$pilot/write-confirmation.json"
-host_pilot inspect write --reply "$pilot/write-reply.json"
+host_pilot event write "$writer_session" handoff "$result_id" "$result_time" "$pilot/write-reply.md" --facts "$pilot/write-facts.json" --predecessor "$update_id" > "$pilot/write-confirmation.json"
+host_pilot inspect write --reply "$pilot/write-reply.md"
 ```
 
 Use the actual predecessor of each event. Questions and discoveries should be
@@ -122,23 +107,24 @@ occurs. A progress update retains the current progress and existing blockers
 until an actual resume or other lifecycle event. `inspect` compares the
 current saved handoff with its exact binding,
 checks the retained original reply when `--reply` is supplied, checks the
-parsed evidence and actual file bytes, then persists evidence
+recorded evidence and actual file bytes, then persists evidence
 verification under the same host record lock. The host still decides acceptance
 and keeps human approval pending. Retain failed output and inspect the work
 record if an invocation fails. Every invocation reloads the record, including
-the exact prepared request, original handoff JSON and generated readable summary.
+the exact prepared request, original handoff prose and interpreted facts.
 A newer correctly bound observation invalidates previous evidence verification
 even if validation or publication fails. Resolve it through a corrected or
 reconciled observation before reinspection or dependent dispatch.
 
 After independent inspection, bind a fresh read-only reviewer before sending a
 filled copy of [dispatch.md](../templates/dispatch.md), supplying the current
-file and AC-1. Require a review reply conforming to the same
-[result schema](../schemas/handoff.schema.json) and provide the
-[approved review example](monitor-fixtures/review-approved.json) and
-[blocked review example](handoffs/blocked-review.json). For this pilot, its AC-1
-evidence must reference `project/greeting.txt` exactly. Include
-the observed bytes in the summary. The reviewer bases the reply on
+file and AC-1. Request a review verdict and evidence against every assigned criterion.
+Use the [example approval](monitor-fixtures/review-approved.md) for orientation.
+The host retains the reviewer's prose and records the interpreted outcome,
+verdict and criterion evidence in a separate
+[host facts file](monitor-fixtures/review-approved.json).
+For this pilot its AC-1 evidence must reference `project/greeting.txt` exactly.
+Include the observed bytes in the summary. The reviewer bases the reply on
 independently observed evidence. Bind the reviewer before delivering its
 dispatch:
 
@@ -146,13 +132,13 @@ dispatch:
 host_pilot bind review "$review_session" --settings "$review_settings"
 ```
 
-Retain and report the reviewer's exact JSON using a separate file and the actual
+Retain and report the reviewer's exact prose and interpreted facts using separate files and the actual
 review observation metadata:
 
 ```sh
 host_pilot event review "$review_session" start "$review_start_id" "$review_start_time" "$pilot/review-start.json"
-host_pilot event review "$review_session" handoff "$review_result_id" "$review_result_time" "$pilot/review-reply.json" --predecessor "$review_start_id" > "$pilot/review-confirmation.json"
-host_pilot inspect review --reply "$pilot/review-reply.json"
+host_pilot event review "$review_session" handoff "$review_result_id" "$review_result_time" "$pilot/review-reply.md" --facts "$pilot/review-facts.json" --predecessor "$review_start_id" > "$pilot/review-confirmation.json"
+host_pilot inspect review --reply "$pilot/review-reply.md"
 ```
 
 Adjust the predecessor to the actual last review event. To exercise blocking,
@@ -174,10 +160,11 @@ session events as its proxy.
 Retain all output and the actual event envelope for each check.
 
 - Feed an otherwise valid handoff from a mismatched session, a missing summary,
-  a completed result with missing evidence, duplicate JSON fields, multiple
-  JSON objects and a blocked result without blockers. For review, omit the
-  verdict or AC-1 row in a negative fixture. Use the separate
-  [negative fixtures](monitor-fixtures/) and the same expected predecessor.
+  a completed result with missing evidence, and a blocked result without
+  blockers. For review, omit the verdict or AC-1 row in the host facts file.
+  Exercise malformed host facts (duplicate JSON fields and multiple objects).
+  Use the separate [host facts and prose fixtures](monitor-fixtures/) and
+  the same expected predecessor. A prose handoff is not parsed as JSON.
   Save the headless snapshot before each rejection and run
   `host_pilot check --snapshot "$pilot/before-rejection.json"` afterward.
   Rejection is required to return nonzero and the check must succeed.
@@ -209,7 +196,7 @@ Retain all output and the actual event envelope for each check.
 - Independently inspect the real evidence again after restart. A missing file,
   mismatched content or superseded report must fail evidence verification.
   Use `host_pilot inspect TASK --reply FILE` with the original retained raw
-  reply. It checks the saved raw JSON and rendered summary, verdict and
+  reply. It checks the saved raw prose and interpreted summary, verdict and
   criterion evidence, and current file bytes. Record actual settings
   verification and human approval separately.
 
@@ -225,8 +212,8 @@ host_pilot check --snapshot "$pilot/settled.json" --settled
 
 The check compares parent order, task membership, attempt identity, revision,
 sequence, progress, handoff, summary, evidence, blockers, details, retired
-assignments and every progress count. It reloads and validates the raw replies
-and generated summaries, then independently rechecks both tasks' evidence.
+assignments and every progress count. It reloads the original replies
+and validates their host-interpreted facts, then independently rechecks both tasks' evidence.
 Every mismatch fails the command. Start the real terminal viewer on the same
 root. Check the mixed and all-done views,
 collapsed complete parents, parent counts, selection and the flat Workflow view

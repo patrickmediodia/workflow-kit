@@ -18,7 +18,6 @@ import tempfile
 from typing import cast
 import uuid
 
-from workflow_monitor import handoff
 from workflow_monitor import host
 from workflow_monitor import state
 from workflow_monitor import storage
@@ -34,6 +33,7 @@ CRITERION_ID = "AC-1"
 CRITERION = f"{CRITERION_ID}: greeting.txt contains hello followed by LF"
 EVIDENCE_PATH = "project/greeting.txt"
 EXPECTED_BYTES = b"hello\n"
+MAX_REPLY_BYTES = state.MAX_REPORT_BYTES
 
 
 def _object(value: object) -> dict[str, object]:
@@ -384,6 +384,14 @@ def _save_attempt(
     return save
 
 
+def _read_reply(path: pathlib.Path) -> str:
+    with path.open("rb") as source:
+        raw = source.read(MAX_REPLY_BYTES + 1)
+    if len(raw) > MAX_REPLY_BYTES:
+        raise ValueError("Reply exceeds the size limit")
+    return raw.decode("utf-8")
+
+
 def _observation(
     args: argparse.Namespace,
     attempt: host.AttemptRecord,
@@ -391,19 +399,23 @@ def _observation(
     event = state.Event(args.event)
     observed_at = datetime.datetime.fromisoformat(args.observed_at)
     if event is state.Event.HANDOFF:
-        # Read the original JSON reply verbatim. The host validates its
-        # schema, derives the report and renders the readable summary.
-        with args.message.open("rb") as source:
-            raw = source.read(handoff.MAX_RESULT_BYTES + 1).decode("utf-8")
+        # The host retains the exact reply and separately interprets its facts.
+        if args.facts is None:
+            raise ValueError("Supply host-interpreted facts for the handoff")
+        raw = _read_reply(args.message)
+        facts = host._parse_facts(_read(args.facts))
+        if facts is None:
+            raise ValueError("Supply host-interpreted facts for the handoff")
         return host.HandoffObservation(
             _text(args.session),
             _text(args.event_id),
             args.predecessor,
             observed_at,
             raw,
+            facts,
         )
     # Ordinary conversational and lifecycle messages may be normalized by
-    # the host. A terminal result must use the result parser above.
+    # the host.
     message = _read(args.message)
     allowed = {"summary", "evidence", "blockers", "details"}
     if message.keys() - allowed:
@@ -501,15 +513,13 @@ def _inspect(
     ):
         return False
     binding = attempt.binding
-    result = handoff.parse_result(
-        attempt.saved.raw_handoff,
-        review=binding.review,
-        expected_criteria=binding.expected_criteria,
-    )
+    result = attempt.saved.facts
+    if result is None:
+        return False
     if binding.review:
-        if result.verdict is not handoff.Verdict.APPROVED or not any(
+        if result.verdict is not host.Verdict.APPROVED or not any(
             row.id == CRITERION_ID
-            and row.result is handoff.CriterionResult.PASS
+            and row.result is host.CriterionResult.PASS
             and row.evidence == EVIDENCE_PATH
             for row in result.criterion_evidence
         ):
@@ -544,8 +554,7 @@ def _verify_evidence(
         )
     attempt = _attempt(record, task_id)
     if reply is not None:
-        with reply.open("rb") as source:
-            raw = source.read(handoff.MAX_RESULT_BYTES + 1).decode("utf-8")
+        raw = _read_reply(reply)
         if attempt.saved is None or raw != attempt.saved.raw_handoff:
             raise ValueError("Original reply differs from the saved handoff")
     host.verify_saved_handoff(
@@ -581,6 +590,7 @@ def _parser() -> argparse.ArgumentParser:
             command.add_argument("observed_at")
             command.add_argument("message", type=pathlib.Path)
             command.add_argument("--predecessor")
+            command.add_argument("--facts", type=pathlib.Path)
             command.add_argument("--lose-confirmation", action="store_true")
     return parser
 
@@ -664,7 +674,7 @@ if __name__ == "__main__":
         main()
     except Exception as error:  # noqa: BLE001 - CLI diagnostic boundary.
         print(
-            f"Pilot action failed: {handoff.safe_diagnostic(error)}",
+            f"Pilot action failed: {state.safe_text(str(error))}",
             file=sys.stderr,
         )
         sys.exit(1)

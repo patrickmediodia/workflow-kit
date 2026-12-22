@@ -13,7 +13,7 @@
    ```
 
    The default selection includes the project entry, the complete modular
-   workflow guide, the worker result contract and the Workflow Kit license. See the
+   workflow guide and the Workflow Kit license. See the
    [default file list](#default-files). Omit either optional flag to skip those
    templates. For conflicts or unsupported environments, follow
    [manual adoption](#manual-adoption) using standard file tools and ZIP
@@ -73,16 +73,15 @@ and the following directories and contributor files.
 - `scripts/` contains the adoption and release tools.
 - `templates/` and `.github/` contain templates and contributor CI.
 - `adapters/` and `skills/` contain optional integrations.
-- `src/` contains the optional monitor package and standalone result helper.
-- `schemas/` and `examples/` contain the worker result schema, reply
-  examples and monitor pilot fixtures.
+- `src/` contains the optional monitor package.
+- `examples/` contains the monitor pilot walkthrough and fixtures.
 - `tests/`, `benchmarks/`, `pyproject.toml` and `uv.lock` support
   contributor checks.
 
 ## Default files
 
 The entry and the following guide files form a single set. Adopt them
-together at their original paths, along with the result contract and license.
+together at their original paths, along with the license.
 
 | Source | Project destination |
 | --- | --- |
@@ -98,9 +97,6 @@ together at their original paths, along with the result contract and license.
 | [docs/workflow/risk.md](workflow/risk.md) | `docs/workflow/risk.md` |
 | [docs/workflow/verification.md](workflow/verification.md) | `docs/workflow/verification.md` |
 | [LICENSE](../LICENSE) | `LICENSE.workflow-kit` |
-| [Result helper](../src/workflow_monitor/handoff.py) | `scripts/workflow_handoff.py` |
-| [Result schema](../schemas/handoff.schema.json) | `schemas/handoff.schema.json` |
-| [Five JSON reply examples](../examples/handoffs/) | `examples/handoffs/*.json` |
 
 Worker and GitHub templates are optional selections. The Codex adapter
 and skills are optional manual installations. The remaining source files
@@ -144,13 +140,6 @@ desired.
 - Copy [LICENSE](../LICENSE) as `LICENSE.workflow-kit` if absent. Preserve
   existing licenses. Merge any missing MIT copyright and permission notice
   into an existing `LICENSE.workflow-kit`.
-- Copy [the standalone result helper](../src/workflow_monitor/handoff.py)
-  as `scripts/workflow_handoff.py` and copy
-  [the result schema](../schemas/handoff.schema.json) to
-  `schemas/handoff.schema.json`. The helper requires only standard Python.
-  Copy all five [sample JSON replies](../examples/handoffs/) to their
-  original paths. Keep the schema, helper and examples from the same verified
-  revision.
 - Optionally add [dispatch](../templates/dispatch.md),
   [handoff](../templates/handoff.md) and [review](../templates/review.md)
   at their original paths (`--templates`).
@@ -175,62 +164,45 @@ the delegated publication rules.
 Inspect `git status --short`, `git diff` (for Git projects) and each new file.
 Record the revision, selected files, adaptations, conflicts and outstanding
 checks in your issue or existing work record. Review with your team and
-commit through your established process. Without sub-agents, arrange separate
-manual worker handoffs or keep affected steps pending.
+commit through your established process. Follow the workflow index for
+worker unavailability.
 
 ### Check assignment exchanges offline
 
-Use a disposable work record and separate workers for a direct exchange and
-a template-based exchange. No monitor installation or state directory is
-needed. An example of a concise direct dispatch is:
+Use a disposable work record and separate workers. Follow the host checks in
+[delegation](workflow/delegation.md). No monitor installation is needed.
+For example, assign a writer directly:
 
-> Create greeting.sh so that bash greeting.sh prints hello. Edit only that
-> file. Return one JSON object using `schemas/handoff.schema.json`. See
-> `examples/handoffs/completed.json` for the expected command evidence.
+> Follow `docs/workflow/implementation.md` and the required reading in
+> `docs/workflow.md`. Create `greeting.sh` so that `bash greeting.sh` prints
+> hello followed by a newline. Change only that script. Let me know the outcome
+> and how you checked it.
 
-See the corresponding [Completed reply](../examples/handoffs/completed.json),
-[Blocked reply](../examples/handoffs/blocked.json) and
-[Needs decision reply](../examples/handoffs/needs-decision.json). Review
-examples include the [approved review](../examples/handoffs/review.json) and
-[blocked review](../examples/handoffs/blocked-review.json). The default
-adoption includes these samples. Templates link to the same files.
+A possible conversational reply is:
 
-The host records the assignment UUID4, worker session and sender before
-dispatch. It resolves the assignment against the trusted session or envelope
-before validating the worker's reply. For example, from an adopted project,
-the following command renders the completed sample using fixed
-example assignment context:
+> Created greeting.sh. Running bash greeting.sh prints hello followed by a
+> newline. The script is ready for review.
 
-```sh
-python3 scripts/workflow_handoff.py examples/handoffs/completed.json \
-  --assignment-id 8383b201-26be-4c91-8ba6-c824c0f39a90 \
-  --task-id write --role implementer --revision 1 --settings Unverified
-```
+The orchestrator verifies the delivering session against the recorded attempt,
+inspects the script, runs the check independently, and records the result and
+current revision before accepting the step. Then use
+[the dispatch template](../templates/dispatch.md) to brief a separate read-only
+reviewer. Assign AC-001 (the script prints hello followed by a newline), the
+current script and evidence, and require independent review of that criterion
+without editing files. A possible Markdown handoff is:
 
-For real replies, supply the actual trusted context. For reviews, also pass
-`--review` and `--criterion` for each assigned criterion. The host retains
-raw replies and independently inspects current evidence before accepting work.
+> **Approved.** AC-001 passes. I inspected `greeting.sh` and ran
+> `bash greeting.sh`; it prints exactly hello and a newline. No findings.
+> The change remains lightweight because it is small and reversible.
 
-Run the [Python exchange example](../examples/offline_exchange.py) from the
-kit checkout or extracted archive:
-
-```sh
-python3 examples/offline_exchange.py
-```
-
-The example needs Bash and standard Python, with no monitor or agent host.
-Inspect the retained private temporary directory for the work record, messages,
-manual envelopes, results from the supplied JSON samples and actual command
-outputs. The example invokes [check_reply.py](../examples/check_reply.py) in
-fresh processes to check the envelopes, validate replies with the shared helper
-and inspect completion evidence. Reinspection marks acceptance pending until
-the host verifies the retained reply and current evidence again. Review dispatch
-and acceptance both recheck the writer's accepted evidence. It also exercises
-alternative valid replies,
-malformed results, missing or misbound envelopes and reassignment with a blocked
-review. The latest recheck and human approval remain pending. Use the same
-exercise with real separate workers and record their actual session bindings,
-settings evidence and review results.
+Also try replies reporting a blocker (e.g. the script was inaccessible) or
+a decision needed (e.g. the expected greeting is ambiguous). Neither completes
+the assigned step. Try an unavailable artifact, a modified script, a reply
+from a different session or an old attempt after reassignment. The
+orchestrator leaves acceptance pending in each case and renews any affected
+acceptance. Retain the actual replies, assignment bindings, evidence and
+decisions in the work record. Review verdicts and acceptance of worker steps
+remain distinct from final human approval.
 
 ## Upgrade or roll back
 
@@ -248,7 +220,7 @@ including local documentation under `docs/`.
    project-specific instructions. Preserve stricter local rules, licenses,
    host restrictions, approval authorities and project checks. Merge
    conflicts manually, including conflicting content at the new paths.
-3. Adopt the entry, index, all nine modules and result contract together. Reconcile any
+3. Adopt the entry, index and all nine modules together. Reconcile any
    adopted templates, role instructions and local references to former
    AGENTS.md headings. Verify that the merged routes resolve and lead workers
    to the required procedures before the next assignment. Follow
@@ -266,8 +238,8 @@ the established project process.
 
 ## Optional local monitor
 
-To adopt live reporting and the read-only terminal viewer on Linux, use a
-separate Workflow Kit checkout pinned to the approved revision, or keep the
+For the current monitor tools and terminal viewer on Linux, use a separate
+Workflow Kit checkout pinned to the approved revision, or keep the
 verified source archive extracted outside your project. The monitor requires
 uv and Python 3.14. Follow the [monitor guide](monitor.md) for installation,
 state-root configuration, the reporting contract and worker dispatch. Keep

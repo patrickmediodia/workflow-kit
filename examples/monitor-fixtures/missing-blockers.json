@@ -1,4 +1,9 @@
 {
   "status": "Blocked",
-  "summary": "No blockers"
+  "summary": "No blockers",
+  "evidence": [],
+  "blockers": [],
+  "details": "",
+  "verdict": null,
+  "criterion_evidence": []
 }
