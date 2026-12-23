@@ -2,18 +2,15 @@
 
 ## Worker separation
 
-Assign each planning, implementation, verification, risk rating, review, fix,
-recheck, synthesis, writing and publication step to a fresh worker.
-[When to use each worker](#when-to-use-each-worker) says which steps a change
-needs. Workers perform only their assigned step, following their brief and
-role. One publication batch is one step. Creating the worktree is part of the
-first implementation step. Checks run by a reviewer are part of that review.
-The orchestrator checks gates and designated humans make approval decisions.
+Give each planning, implementation, verification, risk rating, review, fix,
+recheck, synthesis, writing and publication step to a fresh worker, when
+[the change needs it](#when-to-use-each-worker). One publication batch is one
+step. The orchestrator checks gates. Designated humans approve.
 
 ## Dispatch and handoff
 
-Start each worker without your conversation history. Give it a brief
-containing:
+Start each worker without your conversation history. Use
+`templates/dispatch.md` if adopted, or write a brief with:
 
 - Role, objective, scope and constraints
 - Revision and working location
@@ -22,38 +19,16 @@ containing:
 - Required reading, inputs and limits from the tables below
 - Expected evidence
 
-Use `templates/dispatch.md` if adopted, or a direct brief. Give file paths from
-the project root, which start with `.workflow-kit/` in a managed installation.
-When only part of a file is needed, say so in words, such as: Read only the
-"Risk levels" section of the risk guide. File tools ignore `#section` links.
-
-Tell the worker to open `AGENTS.md` only if its host does not load it. For a
-detached or manual worker, also include the attempt ID and how to return the
-reply.
-
-For review, follow the [risk-based lens selection](risk.md#select-review-lenses)
-and [review procedure](review.md#independent-and-specialist-review). Specify
-the assigned lens file paths and require reviewers to read them. Supply the
-shared change context and evidence, keeping current peer conclusions separate
-until synthesis. Use the existing reviewer role for each specialist.
-
-For follow-up review or recheck, the orchestrator derives each assignment
-under the [review scope rules](review.md#review-scope) and
-[evidence renewal rules](verification.md#renew-evidence). Supply the prior
-reviewed revision, current revision, intervening diff, open findings and
-affected dependencies, criteria, invariants and evidence. Identify the
-previous reports and the rationale for evidence reuse or invalidation. Explain
-any unavailable baseline and the resulting full review scope. Ensure the
-assignments together cover the required review scope.
-
-Every worker follows the [worker handoff](handoff.md) rules, whether the brief
-is direct or uses the template.
+Give file paths from the project root, which start with `.workflow-kit/` in a
+managed installation. Name sections in words, because file tools ignore
+`#section` links. Tell the worker to open `AGENTS.md` only if its host does not
+load it.
 
 ## Worker reading
 
 This table is the authority for worker reading. Every worker also reads the
-[worker handoff](handoff.md) rules. Before dispatch, check the brief against
-the table and add each "When it applies" item that fits.
+[worker handoff](handoff.md) rules. Check each brief against the table and add
+every "When it applies" item that fits.
 
 | Role | Always | When it applies |
 | --- | --- | --- |
@@ -78,106 +53,60 @@ source for them.
 | Implementer | Approved plan, criteria, invariants, risk level, checks to run, worktree path if it exists | Commit locally. Do not push. If the plan no longer works, stop and explain why |
 | Fix worker | Blocking findings, revision, affected criteria, worktree path | Fix only those findings. Same limits as the implementer |
 | Verifier | Exact checks, including those the risk level requires, criteria, revision, diff, implementer's evidence as claims | Report failures. Never fix them |
-| Reviewer | Criteria, diff, revision, dependencies, constraints, risk level and rationale, check results | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
+| Reviewer | Criteria, diff, revision, dependencies, constraints, risk level and rationale, check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
 | Synthesizer | Every full report, revision, criteria, assigned lenses | Do not fix or approve |
 | Artifact writer | Source records, audience, purpose, template | Keep meaning, results, IDs, severity and uncertainty. Report conflicts. Link original evidence and leave it unchanged |
 | Publisher | Finished text, exact target, expected commit, approval record, batch | Post the text unchanged, filling only marked links, IDs and results copied from the named reports. If the brief does not include the approval record, stop, even if one exists elsewhere. If the commit, target or its current text, or approval does not match, stop |
 
 ## When to use each worker
 
-- **Classifier.** On every ticket, before review, or before final approval if
-  the change is Lightweight. Use again for risk disputes, and for later changes
-  that go beyond fixing review findings. See
-  [reassess the reviewed change](risk.md#reassess-the-reviewed-change).
+- **Classifier.** On every ticket. See
+  [when to rate, and rate again](risk.md#reassess-the-reviewed-change).
 - **Verifier.** Always at Elevated and Critical. Below that, only when CI is
-  absent or evidence is weak or hard to reproduce. Otherwise, renew evidence
-  after a fix through CI and the follow-up review.
+  absent or evidence is weak or hard to reproduce.
 - **Synthesizer.** Only with more than one reviewer.
-- **Artifact writer.** For the decision brief at Elevated and Critical, with any
-  issue or pull request updates it needs, or when a human asks. Otherwise, the
-  planner writes the issue and plan, the implementer writes the pull request
-  text, and the orchestrator writes short change comments and review updates.
-  Below Elevated, the review or synthesis report supports the final decision, or
-  the check results if there was no independent review.
+- **Artifact writer.** For the decision brief at Elevated and Critical, or when
+  a human asks. Otherwise the planner writes the issue and plan, the
+  implementer writes the pull request text, and the orchestrator writes short
+  change comments and review updates. Below Elevated, the review or synthesis
+  report supports the final decision, or the check results if there was no
+  independent review.
 - **Publisher.** One batch per dispatch: the issue; push, pull request and
   results; each review round; or merge. Merge always follows final approval in
-  a separate dispatch. Publish plan changes immediately when they must be
-  recorded before work continues.
+  a separate dispatch.
 
 ## Worker settings
 
-Use preferred worker settings when available, otherwise permitted alternatives
-or host defaults. The orchestrator verifies actual provider, model and effort
-from trusted metadata. Record Preferred for verified preferred settings,
-Fallback for a verified alternative or Unverified when settings cannot be
-verified. Settings gaps alone neither block work nor require extra verification,
-approval or manual handoff. Respect stronger project and host rules and any
-one-provider council requirement.
+Use preferred settings when available, otherwise permitted alternatives or host
+defaults. Check the actual provider, model and effort in trusted metadata, and
+record Preferred, Fallback or Unverified. A settings gap alone never blocks
+work.
 
 ## Coordinate assignments
 
-The planner proposes the work breakdown and may draft ticket task IDs. The
-orchestrator confirms them and assigns attempts. Only the orchestrator defines
-membership, eligibility and assignments. In the durable work record, define
-parents (stable ID, title, outcome, criteria) and their children (stable
-run-wide task ID, title, objective, role, inputs, dependencies, constraints,
-expected evidence) before dispatch. Each child belongs to one parent and counts
-once in its parent and run. Keep [artifact IDs](artifacts.md#ticket-files)
-stable and regroup only in a fresh run after reconciling outstanding work.
+Only the orchestrator defines and assigns tasks. The planner may propose them.
 
-Dispatch eligible tasks only. Keep one current attempt per child. Durably bind
-it (owner, globally unique UUID4, assignment revision) to its trusted session
-or authenticated channel. Detached manual dispatch and reply envelopes carry
-the UUID. Verify the sender against the recorded owner. On retry or owner
-change, retire the old attempt, including silent ones, and issue a fresh UUID4
-with an increased revision. Keep identity, settings, eligibility, decisions and
-acceptance in the host's record. Workers need not repeat metadata.
-
-Preserve the original handoff or an inspectable reference in the work record.
-Resolve it against its current attempt binding, assignment, role and criteria.
-The orchestrator interprets its meaning and independently checks the evidence
-against the current work and revision. Record the resulting outcome (Completed,
-Blocked or Needs decision), verdict if applicable, evidence and separate
-acceptance decision in structured host-owned state, validated against the
-current assignments and allowed state values. Blocked and Needs decision keep
-the assigned work unresolved.
-
-Keep acceptance pending while the binding, required facts or evidence are
-missing, mismatched, conflicting, stale or unverified. Return previously
-accepted work to pending when its evidence or binding is no longer valid,
-including affected dependent work. Recheck prerequisites before
-dispatch and acceptance. Recheck identity if inspection could outlive the
-attempt and serialize reassignment with acceptance. When all children are
-done, parent worker progress is complete. Acceptance, review, publication and
-human approval have separate gates. A handoff or monitor report conveys no
-human approval.
+- Before dispatch, record each task's objective, role, inputs, dependencies,
+  constraints and expected evidence. Dispatch it only once its dependencies are
+  accepted.
+- Keep one current attempt per task. A retry or new owner gets a new attempt.
+- Accept work only from the attempt's recorded owner, after checking its
+  evidence yourself at the current revision.
+- Blocked and Needs decision leave the task open.
+- If evidence goes missing or stale, reopen the task and anything that depends
+  on it.
+- Finished work is not accepted work. Neither one is human approval.
 
 ## Live reporting
 
-Every orchestrated run requires the orchestrator or adapter to publish and
-verify the ordered manifest and current reports at `<root>/<run_id>/state.json`
-through the shared Linux writer. The viewer is optional.
-
-Use the matching `docs/monitor.md` in the approved Workflow Kit checkout or
-verified archive outside the adopting project. The orchestrator or adapter
-follows its procedure. Workers do not need the guide.
-
-- Before any dispatch (including planning), confirm writer readiness and
-  publish and verify the current manifest. Extend known work as needed.
-- Capture actual lifecycle events and publish reports based on observed events
-  and interpreted handoffs. Retain exact pending intent with the private
-  assignment and decision record across restart. Reconcile pending manifest
-  and attempt requests before dispatch, further reporting or reassignment.
-- Verify the saved current handoff and independently inspect its evidence
-  before acceptance or dependent work.
-
-Keep affected work pending if tools or writer are unavailable, existing state
-is missing, invalid or unsafe, or publication or verification fails or is
-uncertain. Follow the guide's recovery procedure. Publish only through the
-writer. A work record alone is insufficient.
+Before every dispatch, including planning, and before every acceptance, follow
+"Host dispatch and reporting" in `docs/monitor.md`. Use the copy in the Workflow
+Kit checkout or verified archive that matches your guidance, outside the
+project. Publish only through its writer. If state cannot be published and
+verified, stop and follow "Recovery and rollback" in the same file.
 
 ## Worker unavailability
 
-Arrange manual separate-worker handoffs when sub-agents are unavailable, or
-keep the step pending. Apply the same binding, publication and verification
-requirements to manual assignments.
+If you cannot start a separate worker, hand the step to one manually or keep it
+pending. Manual work follows the same rules. Its brief also gives the attempt ID
+and how to return the reply.
