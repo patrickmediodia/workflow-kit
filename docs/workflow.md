@@ -35,9 +35,11 @@ current stage.
 - **Designated humans.** Make the decisions governed by
   [approvals](workflow/approvals.md). The orchestrator confirms recorded
   approval at the corresponding gate.
-- **Host.** Follow the [reflection procedure](workflow/publication.md#reflection)
-  once per ticket after merge and any applicable deployment verification, or
-  immediately on an explicit “remember this” request.
+- **Host.** Attempt [post-merge cleanup](workflow/cleanup.md) before reflection,
+  without delaying it. Follow the
+  [reflection procedure](workflow/publication.md#reflection) once per ticket
+  after merge and any applicable deployment verification, or immediately on an
+  explicit “remember this” request.
 
 ## Stages
 

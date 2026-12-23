@@ -37,7 +37,8 @@ immediately before every attempt. If any fails or is uncertain, skip the
 operation and record why.
 
 - **Authority.** You may do this operation and change every file, ref and Git
-  metadata item it affects. Irreversible actions have explicit approval.
+  metadata item it affects. Irreversible actions have explicit human
+  approval.
 - **Exclusive use.** Nothing else uses the resource until you finish.
 - **Identity.** The resource matches its recorded identity.
 - **Ownership.** For ticket resources, trusted records show uninterrupted
@@ -82,10 +83,12 @@ Require exit zero. Do not alter the repository to make it pass.
    head repository, default branch and issue closure.
 2. Check current tips, protection rules and every page of open PR heads and
    bases.
-   - If the feature branch, local or remote, is protected, the default or no
-     longer at the approved SHA, skip all branch resources.
-   - If it is fork-owned, still needed, ambiguous or uncertain, skip all branch
-     resources and the ticket worktree.
+   - If the feature branch, local or remote, is protected, is the default or
+     exists at a different SHA than approved, skip all branch resources.
+   - If it is fork-owned, still needed, ambiguous or uncertain, including after
+     a failed lookup, skip all branch resources and the ticket worktree.
+   - Record an absent branch as already absent. It does not stop cleanup of the
+     other.
 3. Verify a single authoritative fetch and push destination.
 4. Fetch only the base:
 
@@ -97,7 +100,8 @@ git -c fetch.writeCommitGraph=false fetch --no-tags --no-prune \
 
 `FETCH_HEAD` must contain only `<base>`. Record its SHA as `<base-sha>`. Before
 deleting any worktree or branch resource, verify the [ancestry](#ancestry) of
-the approved head.
+the approved head. Remote-tracking refs may look stale until the next ordinary
+fetch updates or prunes them.
 
 ## Worktrees and files
 
@@ -165,8 +169,8 @@ git --no-replace-objects -c maintenance.auto=false -c branch.main.mergeOptions= 
 
 ## Feature branches
 
-1. For every affected ref, including mapped remote-tracking refs, require the
-   approved tip and verified ticket ownership.
+1. For every affected ref that exists, including mapped remote-tracking refs,
+   require the approved tip and verified ticket ownership.
 2. Check branch configuration, old and new reflog tips, and trusted lifecycle
    records of prior local and remote tips. Missing reflogs alone cannot prove
    there were none.

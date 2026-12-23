@@ -51,8 +51,10 @@ def _documented(
         The command's output.
     """
     text = (_WORKFLOW / guide).read_text()
-    assert text.count(f"{start} ") == 1
-    script = text[text.index(f"{start} ") :].split("`")[0]
+    (match,) = re.finditer(rf"{re.escape(start)}\s", text)
+    script = text[match.start() :].split("`")[0]
+    if text[match.start() - 1] == "`":
+        script = " ".join(script.split())  # Inline commands wrap as prose.
     for name, value in values.items():
         assert f"<{name}>" in script
         script = script.replace(f"<{name}>", shlex.quote(value))
@@ -73,6 +75,22 @@ def _fetch(repo: pathlib.Path) -> str:
     )
     (line,) = (repo / ".git/FETCH_HEAD").read_text().splitlines()
     return line.split()[0]
+
+
+def _status(tree: pathlib.Path) -> str:
+    return _documented(tree, "git --no-optional-locks status", {})
+
+
+def _remove_worktree(repo: pathlib.Path, tree: pathlib.Path) -> None:
+    _documented(repo, "git worktree remove", {"path": str(tree)})
+
+
+def _preview_prune(repo: pathlib.Path) -> str:
+    return _documented(
+        repo,
+        "git worktree prune --dry-run",
+        {"cutoff": "2099-01-01T00:00:00Z"},
+    )
 
 
 def _fast_forward(repo: pathlib.Path, commit: str) -> None:
@@ -319,6 +337,37 @@ def test_inventory_discloses_silent_git_failure(
     captured = capsys.readouterr()
     assert "Inventory incomplete" in captured.err
     assert "candidate" not in captured.out
+
+
+def test_inventory_discloses_timeout(
+    repository: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A Git command that never finishes is reported as incomplete."""
+
+    def expire(command: list[str], *, timeout: float, **_: object) -> None:
+        raise subprocess.TimeoutExpired(command, timeout)
+
+    monkeypatch.setattr(subprocess, "run", expire)
+    assert housekeeping.main(["--dry-run", "--repo", str(repository)]) == 1
+    error = capsys.readouterr().err
+    assert "Inventory incomplete" in error
+    assert "timed out" in error
+
+
+def test_inventory_stays_offline(
+    repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A partial clone does not download a commit it is missing."""
+    _git(repository, "config", "uploadpack.allowFilter", "true")
+    clone = repository.parent / "clone"
+    url = repository.as_uri()
+    _git(repository, "clone", "--filter=blob:none", url, str(clone))
+    missing = _commit(repository, "remote only")
+    (clone / ".git/refs/heads/missing").write_text(f"{missing}\n")
+    line = _preview_line(clone, "refs/heads/missing", capsys)
+    assert "skipped (integration unverified)" in line
 
 
 def _ancestry_verified(
@@ -747,18 +796,7 @@ def test_raw_inspection_detects_hidden_changes(
     previous = tracked.stat()
     tracked.write_text("changed")
     os.utime(tracked, ns=(previous.st_atime_ns, previous.st_mtime_ns))
-    assert (
-        _git(
-            repo,
-            "--no-optional-locks",
-            "status",
-            "--porcelain",
-            "--untracked-files=all",
-            "--ignored",
-            "--ignore-submodules=none",
-        )
-        == ""
-    )
+    assert _status(repo) == ""
     oid = _git(repo, "rev-parse", "HEAD:tracked")
     assert (
         _git(repo, "--no-replace-objects", "cat-file", "blob", oid) == "initial"
@@ -780,16 +818,7 @@ def test_missing_registration_retains_staging(repository: pathlib.Path) -> None:
     staged = _git(repo, f"--git-dir={registration}", "ls-files", "--stage")
     index_oid = staged.split()[1]
     assert head_oid != index_oid
-    cutoff = "2099-01-01T00:00:00Z"
-    preview = _git(
-        repo,
-        "worktree",
-        "prune",
-        "--dry-run",
-        "--verbose",
-        f"--expire={cutoff}",
-    )
-    assert "worktrees/missing" in preview
+    assert "worktrees/missing" in _preview_prune(repo)
     assert _git(repo, "cat-file", "blob", index_oid) == "unique staged content"
     assert (registration / "index").is_file()
 
@@ -833,11 +862,14 @@ def test_documented_cleanup(repository: pathlib.Path) -> None:
     assert _git(repo, "rev-parse", "refs/remotes/origin/unrelated") == head
     assert _git(repo, "rev-parse", "refs/remotes/origin/main") != base
     assert _ancestry_verified(repo, head, base)
-    _documented(repo, "git worktree remove", {"path": str(feature)})
+    _remove_worktree(repo, feature)
     _fast_forward(repo, base)
     assert _git(repo, "rev-parse", "main") == base
     _documented(repo, "git branch -d --", {"branch": "ticket"})
+    _git(repo, "config", "push.followTags", "true")
+    _git(repo, "tag", "-a", "-m", "private", "private", head)
     _delete_remote(repo, "ticket", head)
+    assert _git(remote, "tag") == ""
     assert not feature.exists()
     assert _git(repo, "branch", "--list", "ticket") == ""
     assert _git(repo, "ls-remote", "origin", "refs/heads/ticket") == ""
@@ -880,19 +912,19 @@ def test_git_preserves_dirty_locked_worktree(repository: pathlib.Path) -> None:
     _git(repo, "worktree", "add", "-b", "ticket", str(tree))
     (tree / "local").write_text("local work")
     with pytest.raises(subprocess.CalledProcessError):
-        _git(repo, "worktree", "remove", str(tree))
+        _remove_worktree(repo, tree)
     assert (tree / "local").read_text() == "local work"
     (tree / "local").unlink()
     _git(repo, "worktree", "lock", str(tree))
     with pytest.raises(subprocess.CalledProcessError):
-        _git(repo, "worktree", "remove", str(tree))
+        _remove_worktree(repo, tree)
     assert tree.is_dir()
 
 
 def test_worktree_ignored_files_visible(
     repository: pathlib.Path,
 ) -> None:
-    """The pre-removal status check must expose ignored local content."""
+    """The pre-removal status check exposes untracked and ignored content."""
     repo = repository
     (repo / ".gitignore").write_text("scratch\n")
     _git(repo, "add", ".gitignore")
@@ -900,16 +932,9 @@ def test_worktree_ignored_files_visible(
     tree = repo.parent / "feature"
     _git(repo, "worktree", "add", "-b", "ticket", str(tree))
     (tree / "scratch").write_text("local data")
-    status = _git(
-        tree,
-        "--no-optional-locks",
-        "status",
-        "--porcelain",
-        "--untracked-files=all",
-        "--ignored",
-        "--ignore-submodules=none",
-    )
-    assert status == "!! scratch"
+    (tree / "new").mkdir()
+    (tree / "new/file").write_text("local work")
+    assert _status(tree).splitlines() == ["?? new/file", "!! scratch"]
     assert (tree / "scratch").read_text() == "local data"
 
 
@@ -993,7 +1018,7 @@ def test_prune_preview_mixed_registrations(repository: pathlib.Path) -> None:
         _git(repo, "worktree", "add", "-b", branch, str(tree))
         shutil.rmtree(tree)
     before = _snapshot(repo.parent)
-    preview = _git(repo, "worktree", "prune", "--dry-run", "--verbose")
+    preview = _preview_prune(repo)
     assert "worktrees/ticket" in preview
     assert "worktrees/other" in preview
     assert _snapshot(repo.parent) == before
