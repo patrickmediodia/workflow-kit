@@ -638,6 +638,25 @@ def test_unrelated_files_do_not_block(
 
 
 @pytest.mark.parametrize(
+    "host, path",
+    [
+        ("codex", ".codex/agents/notes.toml"),
+        ("claude", ".claude/agents/notes.md"),
+    ],
+)
+def test_directory_named_like_a_role_does_not_block(
+    root: pathlib.Path, catalog: Catalog, host: str, path: str
+) -> None:
+    """A directory with a role file's suffix is not read as a role."""
+    _write(root, f"{path}/keep.txt", b"Local notes\n")
+    before = _snapshot(root)
+    _apply(root, "init", "--host", host)
+    assert _selection(root).hosts == (host,)
+    _apply(root, "uninstall")
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize(
     "host, path, content, message",
     [
         ("codex", ".codex/agents/x.toml", b"name =", "Could not read the role"),
@@ -1055,6 +1074,31 @@ def test_retired_host_can_be_kept_or_left(
     assert _hosts_on_disk(root) == ()
     _apply(root, "uninstall")
     assert _snapshot(root) == original
+
+
+def test_release_lacks_roles_for_retired_and_active_hosts(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    retire_codex: Callable[[], None],
+) -> None:
+    """One message names both hosts and gives the retired host advice."""
+    _apply(root, "init", "--version", "v0.3.0", "--host", "codex", "claude")
+    retire_codex()
+    before = _snapshot(root)
+    capsys.readouterr()
+    assert _run(root, "use", "v0.2.0", "--apply") == 1
+    assert capsys.readouterr().err == (
+        "Error: v0.2.0 has no worker roles for codex or claude. Choose other "
+        "hosts or --host none with init, use or upgrade.\n"
+    )
+    assert _snapshot(root) == before
+    # Without the retired host, the message gives the active host's own advice.
+    assert _run(root, "use", "v0.2.0", "--host", "claude", "--apply") == 1
+    assert "Choose a newer release" in capsys.readouterr().err
+    assert _snapshot(root) == before
+    _apply(root, "use", "v0.2.0", "--host", "none")
+    assert _hosts_on_disk(root) == ()
 
 
 @pytest.mark.parametrize("command", ["uninstall", "eject"])

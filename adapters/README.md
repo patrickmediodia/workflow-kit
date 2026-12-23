@@ -84,8 +84,9 @@ uv run workflow-kit roles --apply
 ```
 
 This uses your working copy, including uncommitted edits. It adds or replaces
-only the kit role files in `.codex/agents/` and `.claude/agents/`. Git ignores both folders. Run it again after each change to
-the sources. If it is interrupted, use
+only the kit role files in `.codex/agents/` and `.claude/agents/`. Git ignores
+both folders. Run it again after each change to the sources. If it is
+interrupted, use
 [`uv run workflow-kit recover`](../docs/setup/manager.md#recover-interrupted-changes).
 
 **If `.codex/agents` is a link** from earlier setup instructions, the command
@@ -120,12 +121,14 @@ Templates allow only `$name`, `$description`, `$model`, `$effort` and
 Add, remove or rename the `[roles.<name>]` table in [roles.toml](roles.toml),
 then [try the roles](#try-the-roles-in-a-checkout). A name is lowercase words
 joined by hyphens, such as `artifact-writer`. Update the [role table](#roles) to
-match. No code or test needs to change.
+match. No code or test needs to change. The tests do require each role's
+instructions to cite `docs/workflow.md` and at least one other existing guide
+under `docs/workflow/`, not counting `docs/workflow/delegation.md`.
 
-Projects get the change when they select a release that has it. The preview lists
-the files it adds and removes, and rollback reverses them. The command stops
-without changes if a project already has its own role with a new name, or has
-edited a role that the release removes.
+Projects get the change when they select a release that has it. The preview
+lists the files it adds and removes, and rollback reverses them. The command
+stops without changes if a project already has its own role with a new name, or
+has edited a role that the release removes.
 
 In a checkout, `workflow-kit roles` does not delete the files of a role you
 removed or renamed. Delete them from `.codex/agents/` and `.claude/agents/`

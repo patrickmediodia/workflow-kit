@@ -31,7 +31,8 @@ control. The manager does not edit them.
 ## Role conflicts
 
 Installing or changing roles for a host stops, without changes, if the project
-already has one of these. Kit roles are the ones in the release you select. The message names the file.
+already has one of these. Kit roles are the ones in the release you select. The
+message names the file.
 
 | Found | What to do |
 | --- | --- |
@@ -67,8 +68,8 @@ Switches check installed checksums and the root marker. Rollback fetches and
 verifies the previous recorded release pin, then makes the former current
 selection the previous one. It also restores that selection's hosts and
 templates. If the releases have different roles, a switch adds and removes the
-matching files. Missing history blocks rollback. Reapplying an identical selection
-leaves files and history unchanged.
+matching files. Missing history blocks rollback. Reapplying an identical
+selection leaves files and history unchanged.
 
 When changing guidance that requires state publication, reconcile pending
 publication before switching. Use the matching reporting tools, preserve
