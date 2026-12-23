@@ -46,7 +46,7 @@ linked from the work record. Missing or stale evidence is unverified. -->
 <!-- One short sentence per decision in effect, linked to its comment. Remove
 replaced decisions; the comments keep them. -->
 
-- Decision ([Change N](link))
+- Decision (link to Change N)
 
 ## Risk and review
 

@@ -39,13 +39,14 @@ Get any required [approval](approvals.md), then:
 
 If Status lacks the newest valid change, or the body does not match the changes
 in effect, add what is missing before other work. First check who made the
-change and that approval covers it. Leave out unauthorized changes. Before
-retrying, check what was posted.
+change and that approval covers it. Leave out or undo unauthorized changes.
+Before retrying, check what was posted.
 
 ### New issues
 
-Create the issue, then post Change 1 with the approval, research and reasons.
-Until Status links it, the issue is incomplete and its approval unrecorded.
+Create the issue, post Change 1 with the approval, research and reasons, then
+link it in Status and Decisions. Until Status links it, the issue is incomplete
+and its approval unrecorded.
 
 ### No comment needed
 
