@@ -16,6 +16,7 @@ BASE_FILES = (
     ("docs/workflow/approvals.md", "docs/workflow/approvals.md"),
     ("docs/workflow/artifacts.md", "docs/workflow/artifacts.md"),
     ("docs/workflow/delegation.md", "docs/workflow/delegation.md"),
+    ("docs/workflow/handoff.md", "docs/workflow/handoff.md"),
     ("docs/workflow/implementation.md", "docs/workflow/implementation.md"),
     (
         "docs/workflow/lenses/architecture.md",
