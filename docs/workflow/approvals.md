@@ -10,8 +10,9 @@ covers the current mandate or obtain approval and confirm its recording before
 proceeding. Without GitHub, apply the same approval and confirmation
 requirements when recording the plan in the existing work record. Approval
 covers the exact text shown to the human, so finish editing before asking. The
-publisher may fill only marked links and IDs. After approval, changing the
-wording of a criterion, invariant or the scope needs the human's agreement.
+publisher may fill only marked links, IDs and results copied from the named
+reports. After approval, changing the wording of a criterion, invariant or the
+scope needs the human's agreement.
 
 ## Changes after approval
 

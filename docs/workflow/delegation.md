@@ -96,8 +96,9 @@ source for them.
 - **Artifact writer.** For the decision brief at Elevated and Critical, with any
   issue or pull request updates it needs, or when a human asks. Otherwise, the
   planner writes the issue and plan, the implementer writes the pull request
-  text, and the orchestrator writes short change comments. Below Elevated, the
-  review or synthesis report supports the final decision.
+  text, and the orchestrator writes short change comments and review updates.
+  Below Elevated, the review or synthesis report supports the final decision, or
+  the check results if there was no independent review.
 - **Publisher.** One batch per dispatch: the issue; push, pull request and
   results; each review round; or merge. Merge always follows final approval in
   a separate dispatch. Publish plan changes immediately when they must be
