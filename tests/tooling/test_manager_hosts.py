@@ -771,6 +771,14 @@ def test_import_note_for_each_command(
         ({"CLAUDE.local.md": b"\xff"}, "CLAUDE.local.md"),
         ({"CLAUDE.md": b"See docs@AGENTS.md"}, "CLAUDE.md"),
         ({"CLAUDE.md": b"@AGENTS.md.bak"}, "CLAUDE.md"),
+        ({"CLAUDE.md": b"@AGENTS-md"}, "CLAUDE.md"),
+        ({".claude/CLAUDE.md": b"@../AGENTS-md"}, ".claude/CLAUDE.md"),
+        # Imports are relative to the file that contains them.
+        ({"CLAUDE.md": b"@../AGENTS.md"}, "CLAUDE.md"),
+        ({"CLAUDE.local.md": b"@../AGENTS.md"}, "CLAUDE.local.md"),
+        ({".claude/CLAUDE.md": b"@AGENTS.md"}, ".claude/CLAUDE.md"),
+        ({".claude/CLAUDE.md": b"@./AGENTS.md"}, ".claude/CLAUDE.md"),
+        ({"CLAUDE.md": b"1", ".claude/CLAUDE.md": b"2"}, "CLAUDE.md"),
         ({"CLAUDE.md": b"@AGENTS.md"}, None),
         ({"CLAUDE.md": b"\xff\r\nSee @./AGENTS.md first\r\n"}, None),
         ({".claude/CLAUDE.md": b"@../AGENTS.md\n"}, None),
@@ -813,10 +821,13 @@ def test_import_note_for_each_file(
 def test_import_note_for_unreadable_file(
     root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A file that cannot be read does not stop the command."""
+    """An unreadable file neither stops the command nor hides an import."""
     (root / "CLAUDE.md").chmod(0)
     _apply(root, "init", "--host", "claude")
     assert _import_notes(capsys) == [_import_note("CLAUDE.md")]
+    _write(root, "CLAUDE.local.md", b"@AGENTS.md")
+    assert _run(root, "init") == 0
+    assert not _import_notes(capsys)
 
 
 def test_old_manifest_component_order(

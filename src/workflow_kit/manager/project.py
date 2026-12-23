@@ -10,8 +10,13 @@ from workflow_kit.manager import releases
 from workflow_kit.manager import roles
 from workflow_kit.manager import transaction
 
-_CLAUDE_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md")
-_AGENTS_IMPORT = re.compile(rb"(?<!\S)@(?:\.{1,2}/)?AGENTS\.md(?!\S)")
+# Claude Code resolves an import relative to the file that contains it.
+_ROOT_IMPORT = re.compile(rb"(?<!\S)@(?:\./)?AGENTS\.md(?!\S)")
+_CLAUDE_IMPORTS = {
+    "CLAUDE.md": _ROOT_IMPORT,
+    ".claude/CLAUDE.md": re.compile(rb"(?<!\S)@\.\./AGENTS\.md(?!\S)"),
+    "CLAUDE.local.md": _ROOT_IMPORT,
+}
 
 
 class Project:
@@ -70,7 +75,7 @@ class Project:
             imports or links to AGENTS.md.
         """
         found = None
-        for name in _CLAUDE_FILES:
+        for name, agents_import in _CLAUDE_IMPORTS.items():
             path = self.root / name
             if path.resolve() == self.root / manifest.ENTRY:
                 return None
@@ -81,7 +86,7 @@ class Project:
                 data = path.read_bytes()
             except OSError:
                 continue  # No import can be confirmed.
-            if _AGENTS_IMPORT.search(data):
+            if agents_import.search(data):
                 return None
         return found
 

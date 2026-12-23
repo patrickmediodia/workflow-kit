@@ -125,7 +125,8 @@ workflow-kit use v0.2.0 --host none
 
 To go back and keep Codex roles, run `workflow-kit use v0.2.0` with the v0.2.0
 command instead. This works only if neither the current nor the previous
-selection includes Claude Code.
+selection includes Claude Code and both releases have the same Codex role
+names.
 
 ### Replace roles you copied by hand
 
