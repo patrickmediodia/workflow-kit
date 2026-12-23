@@ -17,27 +17,60 @@ unsupported layouts stop the operation.
 The manifest records the version, commit, components, owned paths and SHA-256
 checksums, marker ownership and the previous successful selection.
 
-## Optional component selection
+## Hosts and templates
 
-Version switches retain existing components. Use the
-[component flags](../setup.md#optional-managed-components) with `init`, `use`
-or an upgrade to a newer version. Disable components with `--no-templates`,
-`--no-github` or `--no-codex`. To change components only, use the installed
-version. The manager adapts template and role references and rejects
-pre-existing files at new destinations, even if identical.
+See [choose your hosts](../setup.md#choose-your-hosts) and
+[add templates](../setup.md#add-templates) for the commands. Hosts and templates
+you do not mention stay as they are, including when you change release. The
+manager adapts paths in templates and roles to `.workflow-kit/` and never
+replaces a file that it did not install, even an identical one.
 
-Before adding Codex roles, check personal and built-in names for conflicts.
-The manager checks project-local roles and config. Follow the
-[adapter guide](../../adapters/codex/README.md#copy-selected-roles) for host
-compatibility, trust, activation and individual role installation.
-Project settings, CI, permissions, skills and trust stay separately managed.
+Project settings, `CLAUDE.md`, CI, permissions, skills and trust stay under your
+control. The manager does not edit them.
+
+## Role conflicts
+
+Installing or changing roles for a host stops, without changes, if the project
+already has one of these. Kit roles are the ones in the release you select. The
+message names the file.
+
+| Found | What to do |
+| --- | --- |
+| A file where a kit role goes, such as `.claude/agents/planner.md` | Move or remove it |
+| A role with a kit role's `name`, in any file or subfolder of the host's agents folder | Rename the role or remove the file |
+| A kit role name under `[agents]` in `.codex/config.toml` | Rename or remove the entry |
+| A Codex role or `.codex/config.toml` that is not valid TOML | Fix it |
+| A link to the agents folder, or a linked folder or role file inside it | Remove the link, not its target |
+| A link at `.codex` or `.claude` itself, reported as `Unsafe path` | Remove the link, not its target |
+
+Each run reports the first problem it finds, so preview again after each fix.
+You can also choose hosts without that one.
+
+The check has limits.
+
+- It reads only this project's `.codex/` and `.claude/agents/`. Check personal,
+  organization and parent-folder roles yourself. See the
+  [Codex](../../adapters/codex/README.md#name-conflicts) and
+  [Claude Code](../../adapters/claude/README.md#name-conflicts) notes.
+- For Claude Code, it finds plain or quoted `name:` lines in frontmatter. It can
+  miss unusual YAML spellings. Run `/doctor` in Claude Code to find any
+  duplicates.
+
+## Edited files
+
+If you edit or delete an installed file, release and host changes stop and name
+it. Run `workflow-kit status` to list every edit, then restore the files, for
+example from Git. To keep a changed role,
+[make it your own](../../adapters/README.md#use-a-different-model-or-instructions).
 
 ## Version changes
 
 Switches check installed checksums and the root marker. Rollback fetches and
 verifies the previous recorded release pin, then makes the former current
-selection the previous one. Missing history blocks rollback. Reapplying an
-identical selection leaves files and history unchanged.
+selection the previous one. It also restores that selection's hosts and
+templates. If the releases have different roles, a switch adds and removes the
+matching files. Missing history blocks rollback. Reapplying an identical
+selection leaves files and history unchanged.
 
 When changing guidance that requires state publication, reconcile pending
 publication before switching. Use the matching reporting tools, preserve
@@ -45,6 +78,73 @@ state and history, and verify current state before dispatch. Reassess in-flight
 review requirements against the adopted risk rules, retaining agreed minimum
 requirements and applicable prior evidence. Follow the
 [cutover procedure](../monitor.md#recovery-and-rollback).
+
+## Upgrade from v0.2.0 or earlier
+
+Releases after v0.2.0 change how roles are installed. Update the command first,
+then the project.
+
+Until a release after v0.2.0 is published, roles you already installed keep
+working, but the new command cannot reinstall or change them.
+
+1. [Update the command](../setup.md#update-the-command). Everyone who
+   runs it in the project needs the new version. The v0.2.0 command cannot read
+   an installation that has, or had just before, Claude Code roles.
+2. If you copied any roles by hand,
+   [replace them](#replace-roles-you-copied-by-hand).
+3. Preview with `workflow-kit upgrade`, then repeat with `--apply`. Codex roles
+   you installed with the manager are kept. Add `--host codex claude` to also
+   install Claude Code roles.
+
+What changed:
+
+| Before | Now |
+| --- | --- |
+| `--codex` | `--host codex` |
+| `--no-codex` | `--host none`, or name only the hosts to keep |
+| `use` always needed a tag | `use` without a tag keeps the installed release |
+| Claude Code roles copied by hand | `--host claude` |
+| Role files to copy from `adapters/` | [Created on install](../../adapters/README.md) |
+
+If a command stops:
+
+| Message | What to do |
+| --- | --- |
+| `Missing release file: adapters/codex/agents/…` | Update the command |
+| `Invalid component selection.` | Update the command |
+| `Manifest ownership does not match selected files.` from the v0.2.0 command | Update the command |
+| `Unsupported destination: .claude/agents/…` | Update the command, then run `workflow-kit recover` again |
+| `… has no worker roles for …` | Choose a release after v0.2.0, or add `--host none` |
+
+The new command cannot install roles from v0.2.0 or earlier, so `rollback` to
+one of them with roles also stops. Go back without roles instead.
+
+```sh
+workflow-kit use v0.2.0 --host none
+```
+
+To go back and keep Codex roles, run `workflow-kit use v0.2.0` with the v0.2.0
+command instead. This works only if neither the current nor the previous
+selection includes Claude Code and both releases have the same Codex role
+names.
+
+### Replace roles you copied by hand
+
+The manager does not take over copied roles.
+
+1. Commit or back up the copies.
+2. To keep a customized role, give it a `name` and filename that no
+   [kit role](../../adapters/README.md#roles) uses. Update any dispatch guidance
+   that names it.
+3. Delete the other copied kit roles from `.codex/agents/` or
+   `.claude/agents/`. Leave unrelated roles in place.
+4. Preview the command for your project, then repeat with `--apply`.
+
+   | Project has | Command |
+   | --- | --- |
+   | No managed installation | `workflow-kit init --host codex claude` |
+   | v0.2.0 or earlier | `workflow-kit upgrade --host codex claude` |
+   | A later release | `workflow-kit use --host codex claude` |
 
 ## Manual uninstall or eject
 
@@ -68,6 +168,9 @@ and record the exit.
 
 ## Recover interrupted changes
 
+This also applies to an interrupted `workflow-kit roles --apply` in a Workflow
+Kit checkout.
+
 Reserve `.workflow-kit.transaction/` in the project root for the temporary
 recovery journal. If interrupted, preserve it, confirm the original process
 has exited and stop other project writers. POSIX hosts enforce mutual
@@ -78,15 +181,17 @@ on other hosts.
 workflow-kit recover
 ```
 
-Review the recovery preview, then repeat with `--apply` and check status.
-Recovery restores the earlier file state if the change was uncommitted.
-Committed changes stay applied. A success with a cleanup warning means
-recovery will finish removing the journal and empty managed directories.
+The preview shows whether each file will be added, updated or removed. Review
+it, then repeat with `--apply` and check status. Recovery restores the earlier
+file state if the change was uncommitted. Committed changes stay applied. A
+success with a cleanup warning means recovery will finish removing the journal
+and empty managed directories.
 
-Later edits can block recovery of an uncommitted change. Preserve the journal
-and current files. Compare snapshots, expected results and current state,
-then reconcile local edits before retrying. Use project history or your
-backup if needed, and review the restored files before resuming.
+Later edits can block recovery of an uncommitted change. The preview then stops
+and names the file. Preserve the journal and current files. Compare snapshots,
+expected results and current state, then reconcile local edits before retrying.
+Use project history or your backup if needed, and review the restored files
+before resuming.
 
 ## Migrate an existing installation
 

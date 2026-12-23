@@ -21,7 +21,7 @@ when designing, implementing or reviewing a change.
 Follow the [coding conventions](docs/workflow/implementation.md#coding-conventions)
 and applicable language guidance. Run required project checks before handoff.
 When contributing to Workflow Kit itself, use the contributor-only development
-checks in `docs/releasing.md`.
+checks in `docs/contributing.md`.
 
 ## Reflect at ticket completion
 

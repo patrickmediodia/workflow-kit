@@ -119,8 +119,28 @@ def _empty_details() -> text.Text:
     )
 
 
+def _title_label(title: str) -> str:
+    # Titles may contain Unicode whitespace, including line separators.
+    # Keep table rows and aligned detail fields on a single logical line.
+    return " ".join(title.split())
+
+
+def _run_name(run: backend.RunSnapshot) -> str:
+    name = _title_label(run.parents[0].title)
+    additional = len(run.parents) - 1
+    return f"{name} + {additional} more" if additional else name
+
+
+def _handoff_label(task: backend.TaskSnapshot) -> str:
+    if task.report is not None and task.report.handoff is not None:
+        return task.report.handoff.value
+    if task.progress == models.Progress.RUNNING:
+        return "In progress"
+    return "Unknown"
+
+
 def _details(
-    run_id: str,
+    run: backend.RunSnapshot,
     task: backend.TaskSnapshot,
     *,
     parent_title: str,
@@ -132,6 +152,7 @@ def _details(
     event = report.event.value if report else "Unknown"
     handoff = report.handoff if report else None
     details = report.details if report else ""
+    evidence = report.evidence if report else ()
     if handoff:
         # The pane already supplies a Details heading. Avoid repeating an
         # optional leading heading while retaining later subsections.
@@ -142,23 +163,29 @@ def _details(
         else task.progress.value
     )
     fields = (
-        ("Task", task.task_id, "bold"),
+        ("Task", _title_label(task.title), "bold"),
         ("Progress", progress, PROGRESS_STYLES[task.progress]),
-        ("Run", run_id, ""),
-        ("Parent", task.parent_id, ""),
-        ("Parent title", parent_title, ""),
-        ("Title", task.title, ""),
-        ("Attempt", task.assignment_id, ""),
-        ("Revision", str(task.revision), ""),
-        ("Sequence", str(report.sequence) if report else "Unknown", ""),
+        (
+            "Handoff",
+            _handoff_label(task),
+            HANDOFF_STYLES[handoff] if handoff else "dim",
+        ),
+        (
+            "Evidence",
+            f"{len(evidence)} reported" if evidence else "None reported",
+            "" if evidence else "dim",
+        ),
+        ("Run", _run_name(run), ""),
+        ("Parent", _title_label(parent_title), ""),
         ("Owner", task.owner or "Unknown", ""),
         ("Latest event", event, ""),
         ("Last update", updated, ""),
-        (
-            "Handoff",
-            handoff or "Unknown",
-            HANDOFF_STYLES[handoff] if handoff else "dim",
-        ),
+        ("Task ID", task.task_id, ""),
+        ("Run ID", run.run_id, ""),
+        ("Parent ID", task.parent_id, ""),
+        ("Attempt", task.assignment_id, ""),
+        ("Revision", str(task.revision), ""),
+        ("Sequence", str(report.sequence) if report else "Unknown", ""),
         ("Acceptance", "unknown", "dim"),
         ("Review", "unknown", "dim"),
         ("Human approval", "unknown", "dim"),
@@ -184,9 +211,7 @@ def _details(
                         "Blockers", report.blockers if report else (), "yellow"
                     ),
                     _prose_section("Details", details, width=width),
-                    _section(
-                        "Evidence", report.evidence if report else (), "cyan"
-                    ),
+                    _section("Evidence", evidence, "cyan"),
                 )
             ),
         )
@@ -203,6 +228,10 @@ def _navigation_hint() -> text.Text:
         " Select ",
         ("G", "bold cyan"),
         " View ",
+        ("E", "bold cyan"),
+        " Evidence ",
+        ("Home", "bold cyan"),
+        " Top ",
         ("R", "bold cyan"),
         " Resize ",
         ("Tab/Shift+Tab", "bold cyan"),
@@ -218,7 +247,7 @@ def _run_cells(run: backend.RunSnapshot) -> tuple[text.Text, ...]:
     return tuple(
         text.Text(str(value), overflow="ellipsis")
         for value in (
-            run.run_id,
+            _run_name(run),
             run.counts.planned,
             run.counts.running,
             run.counts.blocked,
@@ -231,16 +260,16 @@ def _run_cells(run: backend.RunSnapshot) -> tuple[text.Text, ...]:
 def _task_cells(
     task: backend.TaskSnapshot, *, grouped: bool
 ) -> tuple[text.Text, ...]:
-    handoff = task.report.handoff if task.report else None
+    title = _title_label(task.title)
     return tuple(
         text.Text(str(value), overflow="ellipsis")
         for value in (
-            f"  {task.task_id}" if grouped else task.task_id,
+            f"  {title}" if grouped else title,
             RUNNING_LABEL
             if task.progress == models.Progress.RUNNING
             else task.progress.value,
             task.owner or "Unknown",
-            handoff or "Unknown",
+            _handoff_label(task),
         )
     )
 
@@ -279,7 +308,7 @@ class _ParentRow:
         return (
             text.Text(
                 f"{marker} {counts.done}/{self.summary.total} "
-                f"{self.summary.title}",
+                f"{_title_label(self.summary.title)}",
                 style="bold",
                 overflow="ellipsis",
             ),
@@ -293,12 +322,19 @@ class _ParentRow:
         )
 
 
-def _parent_details(run_id: str, row: _ParentRow, *, width: int) -> text.Text:
+def _parent_details(
+    run: backend.RunSnapshot,
+    row: _ParentRow,
+    *,
+    blocked_tasks: tuple[str, ...],
+    width: int,
+) -> text.Text:
     summary = row.summary
     fields = (
-        ("Parent", summary.parent_id, "bold"),
-        ("Run", run_id, ""),
-        ("Title", summary.title, ""),
+        ("Parent", _title_label(summary.title), "bold"),
+        ("Run", _run_name(run), ""),
+        ("Parent ID", summary.parent_id, ""),
+        ("Run ID", run.run_id, ""),
         ("Done/total", f"{summary.counts.done}/{summary.total}", ""),
         (
             "Planned",
@@ -328,7 +364,7 @@ def _parent_details(run_id: str, row: _ParentRow, *, width: int) -> text.Text:
                 for label, value, style in fields
             ),
             text.Text(),
-            _section("Blocked tasks", summary.blocked_task_ids, "yellow"),
+            _section("Blocked tasks", blocked_tasks, "yellow"),
             text.Text(),
             text.Text("Collapsed" if row.collapsed else "Expanded"),
             text.Text("Enter on the parent header to toggle.", style="dim"),
@@ -488,6 +524,7 @@ class MonitorApp(app.App[None]):
     TITLE = "Workflow monitor"
     BINDINGS: ClassVar = [
         ("g", "cycle_grouping", "Change view"),
+        ("e", "show_evidence", "Show evidence"),
         binding.Binding("r", "resize_mode", "Resize panes", priority=True),
         binding.Binding(
             "up,left", "resize_move(-1)", show=False, priority=True
@@ -569,6 +606,7 @@ class MonitorApp(app.App[None]):
                 backend.TaskSnapshot | _ParentRow | None,
                 str,
                 int,
+                str,
             ]
             | None
         ) = None
@@ -797,12 +835,18 @@ class MonitorApp(app.App[None]):
     def check_action(
         self, action: str, parameters: tuple[object, ...]
     ) -> bool | None:
-        """Preserve ordinary key bindings outside active pane resizing.
+        """Make navigation shortcuts available in the appropriate context.
 
         Returns:
-            Whether the resize action is available, or the inherited decision
-            for other actions.
+            Whether the evidence or resize action is available, or the
+            inherited decision for other actions.
         """
+        if action == "show_evidence":
+            return (
+                self._resize_target is None
+                and self._drag is None
+                and self._selected_row in self._tasks
+            )
         if action == "resize_exit":
             return self._resize_target is not None or self._drag is not None
         if action.startswith("resize_") and action != "resize_mode":
@@ -869,7 +913,7 @@ class MonitorApp(app.App[None]):
 
     def _resize_tables(self) -> None:
         # Keep enough width for the count/progress labels and handoff outcomes.
-        # Split the remaining task width between the identifier and the owner.
+        # Split the remaining task width between the title and the owner.
         width = max(MIN_TABLE_WIDTH, self._table_width) - TABLE_FRAME_WIDTH
         run_width = width - len(RUN_COLUMNS) * CELL_PADDING_WIDTH
         count_widths = [len(column) for column in RUN_COLUMNS[1:]]
@@ -966,9 +1010,12 @@ class MonitorApp(app.App[None]):
         else:
             for run_id in delta.changed_runs:
                 run = self._runs[run_id]
-                if run.counts != previous[run_id].counts or len(
-                    run.tasks
-                ) != len(previous[run_id].tasks):
+                old_run = previous[run_id]
+                if (
+                    run.counts != old_run.counts
+                    or len(run.tasks) != len(old_run.tasks)
+                    or _run_name(run) != _run_name(old_run)
+                ):
                     self._update_run_row(run)
         selected_run = self._selected_run
         if selected_run not in self._runs:
@@ -1253,6 +1300,26 @@ class MonitorApp(app.App[None]):
         self.task_table.border_title = f"Tasks · {self._grouping}"
         self._project_tasks(changed=set(self._tasks))
 
+    def action_show_evidence(self) -> None:
+        """Focus the selected task's details and scroll to its evidence."""
+        details = self.query_one("#details", widgets.Static)
+        pane = self.query_one("#detail-pane", containers.VerticalScroll)
+        for offset in range(details.size.height):
+            line = details.render_line(offset)
+            # Match the styled heading, including a partial heading on
+            # very narrow screens. Narrative and evidence entries cannot
+            # introduce this reversed heading style.
+            if any(
+                segment.style is not None
+                and segment.style.reverse
+                and segment.text.strip()
+                and "Evidence".startswith(segment.text.strip())
+                for segment in line
+            ):
+                pane.focus()
+                pane.scroll_to(y=offset, animate=False)
+                return
+
     def _refresh_details(self) -> None:
         if not self.is_running:
             return
@@ -1262,22 +1329,28 @@ class MonitorApp(app.App[None]):
         age = (
             _age(task.report.updated_at) if task and task.report else "Unknown"
         )
+        run = (
+            self._runs.get(self._selected_run)
+            if self._selected_run is not None
+            else None
+        )
         selection = (
             self._selected_run,
             self._selected_row,
             task or group,
             age,
             self._detail_width,
+            _run_name(run) if run is not None else "",
         )
         previous = self._detail_selection
         if previous == selection:
             return
         self._detail_selection = selection
         detail = _empty_details()
-        if self._selected_run is not None:
+        if run is not None:
             if task is not None:
                 detail = _details(
-                    self._selected_run,
+                    run,
                     task,
                     parent_title=self._parents[task.parent_id].title,
                     age=age,
@@ -1285,8 +1358,13 @@ class MonitorApp(app.App[None]):
                 )
             elif group is not None:
                 detail = _parent_details(
-                    self._selected_run,
+                    run,
                     group,
+                    blocked_tasks=tuple(
+                        f"{_title_label(self._tasks[task_id].title)}"
+                        f" ({task_id})"
+                        for task_id in group.summary.blocked_task_ids
+                    ),
                     width=self._detail_width,
                 )
         self.query_one("#details", widgets.Static).update(detail)

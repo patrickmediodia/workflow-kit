@@ -52,9 +52,10 @@ Adopt these files together at their original paths, except for the license.
 | [LICENSE](../../LICENSE) | `LICENSE.workflow-kit` |
 
 The [installer](../../scripts/init.py) defines the exact default and optional
-file selections. Keep the verified source for the
-[required reporting tools](../setup.md#required-state-publication). Contributor
-guidance and CI belong to Workflow Kit itself.
+file selections. It does not install worker roles, which
+[come from the manager](../setup.md#choose-your-hosts). Keep the verified source
+for the [required reporting tools](../setup.md#required-state-publication).
+Contributor guidance and CI belong to Workflow Kit itself.
 
 ## Adopt selected files
 

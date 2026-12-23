@@ -45,7 +45,7 @@ class Change:
         Raises:
             manifest.ProjectError: The path is outside manager ownership.
         """
-        if self.path not in manifest.allowed_paths():
+        if not manifest.is_destination(self.path):
             raise manifest.ProjectError(f"Unsupported destination: {self.path}")
 
 
@@ -152,7 +152,7 @@ def _missing_dirs(
     Returns:
         Missing parent paths in creation order.
     """
-    paths = {manifest.KIT}
+    paths: set[str] = set()
     for change in changes:
         if change.after is not None:
             paths.update(_parents(root, change.path))
@@ -431,8 +431,13 @@ def _clean_journal(root: pathlib.Path) -> None:
     directory.rmdir()
 
 
-def _restore(root: pathlib.Path, changes: Sequence[Change]) -> None:
-    """Restore pre-operation bytes without discarding later local edits.
+def _restoration(
+    root: pathlib.Path, changes: Sequence[Change]
+) -> tuple[Change, ...]:
+    """Find the writes that restore the files from before the operation.
+
+    Returns:
+        Changes from the current state, without files already restored.
 
     Raises:
         manifest.ProjectError: A file has changed outside the transaction.
@@ -447,6 +452,12 @@ def _restore(root: pathlib.Path, changes: Sequence[Change]) -> None:
                 f"Local edits prevent recovery: {change.path}"
             )
         restoration.append(Change(change.path, current, change.before))
+    return tuple(restoration)
+
+
+def _restore(root: pathlib.Path, changes: Sequence[Change]) -> None:
+    """Restore pre-operation bytes without discarding later local edits."""
+    restoration = _restoration(root, changes)
     if read(root, _STAGE) is not None:
         (root / _STAGE).unlink()
     for change in restoration:
@@ -480,16 +491,14 @@ def _journal(
     return committed is not None, changes, created
 
 
-def recovery_plan(
-    root: pathlib.Path,
-) -> tuple[tuple[Change, ...], tuple[str, ...]]:
-    """Inspect prior state to restore, or identify cleanup-only recovery.
+def recovery_plan(root: pathlib.Path) -> Plan:
+    """Preview the file changes that recovery would make.
 
     Returns:
-        Changes and originally missing directories for an uncommitted operation.
+        The remaining changes, or none if only cleanup is left.
     """
-    committed, changes, created = _journal(root)
-    return ((), ()) if committed else (changes, created)
+    committed, changes, _ = _journal(root)
+    return Plan(root, () if committed else _restoration(root, changes))
 
 
 def _prune_removed(root: pathlib.Path, changes: Sequence[Change]) -> None:

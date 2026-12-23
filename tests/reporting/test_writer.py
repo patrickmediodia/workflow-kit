@@ -300,7 +300,8 @@ files = {str(path) for path in distribution.files}
 expected = (
     '__init__.py', 'py.typed', 'housekeeping.py',
     'manager/__init__.py', 'manager/cli.py', 'manager/manifest.py',
-    'manager/project.py', 'manager/releases.py', 'manager/transaction.py',
+    'manager/project.py', 'manager/releases.py', 'manager/roles.py',
+    'manager/transaction.py',
     'state/__init__.py', 'state/models.py', 'state/records.py',
     'state/transitions.py', 'persistence/__init__.py', 'persistence/storage.py',
     'reporting/__init__.py', 'reporting/host.py', 'reporting/writer.py',

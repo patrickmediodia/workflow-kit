@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "workflow-kit"
-version = "0.1.0"
+version = "0.2.0"
 requires-python = ">=3.14,<3.15"
 dependencies = [
     "watchfiles>=1,<2",
