@@ -724,6 +724,101 @@ def test_links_block(
     assert _snapshot(tmp_path) == before
 
 
+def _import_notes(capsys: pytest.CaptureFixture[str]) -> list[str]:
+    """Collect the Claude Code notes printed since the last capture.
+
+    Returns:
+        Complete output lines.
+    """
+    lines = capsys.readouterr().out.splitlines()
+    return [line for line in lines if line.startswith("Note: ")]
+
+
+def _import_note(name: str) -> str:
+    return (
+        "Note: Claude Code may not load AGENTS.md because this project has "
+        f"{name}. Add this line to CLAUDE.md: @AGENTS.md"
+    )
+
+
+def test_import_note_for_each_command(
+    root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Previews and changes print the note only when Claude is selected."""
+    for command, *options in (
+        ("init", "--version", "v0.3.0", "--host", "claude"),
+        ("use", "--templates"),
+        ("upgrade",),
+        ("rollback",),
+    ):
+        before = _snapshot(root)
+        assert _run(root, command, *options) == 0
+        assert _import_notes(capsys) == [_import_note("CLAUDE.md")]
+        assert _snapshot(root) == before
+        _apply(root, command, *options)
+        assert _import_notes(capsys) == [_import_note("CLAUDE.md")]
+        assert (root / "CLAUDE.md").read_bytes() == b"Local instructions\n"
+    _apply(root, "use", "--host", "codex")
+    assert not _import_notes(capsys)
+
+
+@pytest.mark.parametrize(
+    "files, expected",
+    [
+        ({}, None),
+        ({"CLAUDE.md": b"Notes"}, "CLAUDE.md"),
+        ({".claude/CLAUDE.md": b"Notes"}, ".claude/CLAUDE.md"),
+        ({"CLAUDE.local.md": b"\xff"}, "CLAUDE.local.md"),
+        ({"CLAUDE.md": b"See docs@AGENTS.md"}, "CLAUDE.md"),
+        ({"CLAUDE.md": b"@AGENTS.md.bak"}, "CLAUDE.md"),
+        ({"CLAUDE.md": b"@AGENTS.md"}, None),
+        ({"CLAUDE.md": b"\xff\r\nSee @./AGENTS.md first\r\n"}, None),
+        ({".claude/CLAUDE.md": b"@../AGENTS.md\n"}, None),
+        ({"CLAUDE.md": b"Notes", "CLAUDE.local.md": b"@AGENTS.md"}, None),
+        # Text values are link targets.
+        ({"CLAUDE.md": "AGENTS.md"}, None),
+        ({".claude/CLAUDE.md": "../AGENTS.md"}, None),
+        ({"CLAUDE.md": "missing.md"}, None),
+        ({"CLAUDE.md": "CLAUDE.md"}, None),
+        ({"CLAUDE.md": ".claude"}, None),
+    ],
+)
+def test_import_note_for_each_file(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    files: dict[str, bytes | str],
+    expected: str | None,
+) -> None:
+    """The note names the first file unless one of them loads AGENTS.md."""
+    (root / "CLAUDE.md").unlink()
+    for path, content in files.items():
+        if isinstance(content, str):
+            (root / path).symlink_to(content)
+        else:
+            _write(root, path, content)
+    before = _snapshot(root)
+    notes = [] if expected is None else [_import_note(expected)]
+    assert _run(root, "init", "--host", "claude") == 0
+    assert _import_notes(capsys) == notes
+    assert _snapshot(root) == before
+    _apply(root, "init", "--host", "claude")
+    assert _import_notes(capsys) == notes
+    assert before.items() <= _snapshot(root).items()
+    # A link to AGENTS.md now has a target.
+    assert _run(root, "init") == 0
+    assert _import_notes(capsys) == notes
+
+
+def test_import_note_for_unreadable_file(
+    root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A file that cannot be read does not stop the command."""
+    (root / "CLAUDE.md").chmod(0)
+    _apply(root, "init", "--host", "claude")
+    assert _import_notes(capsys) == [_import_note("CLAUDE.md")]
+
+
 def test_old_manifest_component_order(
     root: pathlib.Path, catalog: Catalog
 ) -> None:

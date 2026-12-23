@@ -222,9 +222,11 @@ def _host_list(hosts: Sequence[str]) -> str:
 
 
 def _print_hosts(
-    selection: manifest.Selection, installed: manifest.Manifest | None
+    target: project.Project,
+    selection: manifest.Selection,
+    installed: manifest.Manifest | None,
 ) -> None:
-    """Show the resulting hosts and how they differ from the installation."""
+    """Show the resulting hosts, what changed and any Claude Code note."""
     note = ""
     if installed is None:
         if not selection.hosts:
@@ -233,6 +235,13 @@ def _print_hosts(
     elif selection.hosts != installed.selection.hosts:
         note = f" (was: {_host_list(installed.selection.hosts)})"
     print(f"Hosts: {_host_list(selection.hosts)}{note}")
+    if "claude" in selection.hosts:
+        name = target.claude_file_without_import()
+        if name is not None:
+            print(
+                "Note: Claude Code may not load AGENTS.md because this "
+                f"project has {name}. Add this line to CLAUDE.md: @AGENTS.md"
+            )
 
 
 def _init(target: project.Project, args: argparse.Namespace) -> None:
@@ -247,7 +256,7 @@ def _init(target: project.Project, args: argparse.Namespace) -> None:
     pin = _pin(release, args.approved_commit, installed)
     selection = manifest.Selection(pin, _components(args, current))
     plan = target.plan_init(selection, _contents(selection))
-    _print_hosts(selection, installed)
+    _print_hosts(target, selection, installed)
     _present(plan, apply=args.apply)
 
 
@@ -275,7 +284,7 @@ def _change(
 ) -> None:
     """Preview or apply a different selection for an installation."""
     plan = target.plan_switch(installed, selection, _contents(selection))
-    _print_hosts(selection, installed)
+    _print_hosts(target, selection, installed)
     _present(plan, apply=apply)
 
 

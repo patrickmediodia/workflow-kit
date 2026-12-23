@@ -10,6 +10,9 @@ from workflow_kit.manager import releases
 from workflow_kit.manager import roles
 from workflow_kit.manager import transaction
 
+_CLAUDE_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md")
+_AGENTS_IMPORT = re.compile(rb"(?<!\S)@(?:\.{1,2}/)?AGENTS\.md(?!\S)")
+
 
 class Project:
     """A project with a validated root and fixed manager destinations."""
@@ -58,6 +61,29 @@ class Project:
         ):
             candidates.append("docs/workflow.md")
         return tuple(candidates)
+
+    def claude_file_without_import(self) -> str | None:
+        """Find a root Claude Code file that may keep AGENTS.md from loading.
+
+        Returns:
+            The first such file, or None if there is none or one of them
+            imports or links to AGENTS.md.
+        """
+        found = None
+        for name in _CLAUDE_FILES:
+            path = self.root / name
+            if path.resolve() == self.root / manifest.ENTRY:
+                return None
+            if not path.is_file():
+                continue
+            found = found or name
+            try:
+                data = path.read_bytes()
+            except OSError:
+                continue  # No import can be confirmed.
+            if _AGENTS_IMPORT.search(data):
+                return None
+        return found
 
     def drift(self, installed: manifest.Manifest) -> tuple[str, ...]:
         """Inspect the installed checksums and root integration block.

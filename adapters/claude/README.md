@@ -22,8 +22,10 @@ If the project has one of those files, add this line to the `CLAUDE.md` beside
 @AGENTS.md
 ```
 
-The manager never edits `CLAUDE.md`. Run `/memory` in a session to confirm that
-`AGENTS.md` is listed. If it is missing, also add the import.
+The manager never edits `CLAUDE.md`. It prints a note if the import seems to be
+missing, but checks only the files in the project root. Run `/memory` in a
+session to confirm that `AGENTS.md` is listed. If it is missing, also add the
+import.
 
 ## Check the roles
 
