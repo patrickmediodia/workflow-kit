@@ -9,7 +9,8 @@ the recorded mandate and approval before implementation.
 ## Issue body and comments
 
 The body states what is true now. Comments log how it got there. Without GitHub,
-split the existing work record the same way.
+split the existing work record the same way. Older tickets can keep their
+current approach.
 
 ### What goes where
 
@@ -41,8 +42,9 @@ in effect, repair it before other work:
 
 1. Check who made the change and that approval covers it.
 2. Leave out or undo unauthorized changes.
-3. Check what was already posted, to avoid duplicates on a retry.
-4. Add what is missing.
+3. Add what is missing.
+
+Before retrying any post, check what was already posted, to avoid duplicates.
 
 ### New issues
 
@@ -86,7 +88,8 @@ Never enable or initiate auto-merge. Preserve repository merge requirements.
 
 Record the [final approval](approvals.md#final-approval) on the pull request or
 in the work record, confirm it and meet the
-[auto-merge safeguards](#auto-merge-safeguards). On GitHub, then:
+[auto-merge safeguards](#auto-merge-safeguards). On GitHub, complete these
+checks before merging:
 
 1. Compare the base with the current default branch.
 2. List every completed issue the merge should close, including carried-forward

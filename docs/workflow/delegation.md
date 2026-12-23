@@ -109,5 +109,5 @@ verified, stop and follow "Recovery and rollback" in the same file.
 ## Worker unavailability
 
 If you cannot start a separate worker, hand the step to one manually or keep it
-pending. Manual work follows the same rules. Its brief also gives the attempt ID,
-which the reply must repeat, and how to return the reply.
+pending. Manual or detached work follows the same rules. Its brief also gives
+the attempt ID, which the reply must repeat, and how to return the reply.

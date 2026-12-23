@@ -8,8 +8,8 @@ Questions that request no change need no orchestrated run. For changes:
 
 1. Read [delegation](workflow/delegation.md) and
    [artifacts](workflow/artifacts.md).
-2. Reconcile pending publication and confirm the saved state if resuming, before
-   dispatching or accepting work.
+2. If resuming, reconcile pending state publication and confirm the saved state
+   before dispatching or accepting work.
 3. Follow [live reporting](workflow/delegation.md#live-reporting) before every
    dispatch, including the first planner and manual assignments.
 4. Start a new change at Planning. For an existing pull request:
@@ -37,8 +37,8 @@ Questions that request no change need no orchestrated run. For changes:
 | Implementation | Implementer | [Implementation](workflow/implementation.md), [verification](workflow/verification.md#check-the-change) | In-scope, self-reviewed change |
 | Risk rating, before review and when needed again | Classifier | [Reassessment](workflow/risk.md#reassess-the-reviewed-change) | Higher of approved and classified levels applied |
 | Pull request, updated throughout | Publisher | [Pull requests](workflow/publication.md#pull-requests), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards) | Work and evidence published within scope |
-| Verification, when needed | [Verifier](workflow/delegation.md#when-to-use-each-worker) | [Verification](workflow/verification.md) | Required checks and evidence current. Separate verifier at Elevated and Critical |
-| Review | Reviewers, synthesizer | [Review](workflow/review.md) | Required verdicts in, findings fixed and rechecked |
+| Verification, when needed | [Verifier](workflow/delegation.md#when-to-use-each-worker) | [Verification](workflow/verification.md), [risk levels](workflow/risk.md#risk-levels) | Required checks and evidence current. Separate verifier at Elevated and Critical |
+| Review | Reviewers, synthesizer | [Review](workflow/review.md), [risk levels](workflow/risk.md#risk-levels) | Required verdicts in, findings fixed and rechecked |
 | Final approval | Designated human, artifact writer at Elevated and Critical | [Final approval](workflow/approvals.md#final-approval) | Explicit approval of the reviewed revision |
 | Merge and closure | Publisher | [Merge and closure](workflow/publication.md#merge-and-closure), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards) | Merged, intended issues confirmed closed |
 | Reflection | Host | [Reflection](workflow/publication.md#reflection) | Lessons proposed for opt-in |
