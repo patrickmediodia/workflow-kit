@@ -118,6 +118,249 @@ def test_inventory_skips_unmerged(
     assert "skipped (symbolic ref or main)" in main
 
 
+def _commit(repo: pathlib.Path, content: str) -> str:
+    (repo / "tracked").write_text(content)
+    _git(repo, "commit", "-am", content)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+def _diverge(repo: pathlib.Path) -> tuple[str, str]:
+    """Commit separately to a new `upstream` branch and to `main`.
+
+    Returns:
+        The unpublished commit on `main` and the `upstream` tip.
+    """
+    _git(repo, "switch", "-c", "upstream")
+    upstream = _commit(repo, "upstream")
+    _git(repo, "switch", "main")
+    return _commit(repo, "local work"), upstream
+
+
+def _graft(repo: pathlib.Path, commit: str, parent: str) -> pathlib.Path:
+    """Make Git report a false parent without its deprecation hint.
+
+    Returns:
+        Path of the graft file.
+    """
+    _git(repo, "config", "advice.graftFileDeprecated", "false")
+    grafts = repo / ".git/info/grafts"
+    grafts.write_text(f"{commit} {parent}\n")
+    return grafts
+
+
+def _preview_line(
+    repo: pathlib.Path, ref: str, capsys: pytest.CaptureFixture[str]
+) -> str:
+    """Run the preview and require it to leave every file unchanged.
+
+    Returns:
+        The line reporting the ref.
+    """
+    before = _snapshot(repo.parent)
+    assert housekeeping.main(["--dry-run", "--repo", str(repo)]) == 0
+    assert _snapshot(repo.parent) == before
+    return next(
+        line
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith(f"  '{ref}'")
+    )
+
+
+@pytest.mark.parametrize("linked", [False, True])
+def test_inventory_rejects_grafted_ancestry(
+    repository: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    linked: bool,
+) -> None:
+    """A graft cannot present an unmerged branch as integrated."""
+    repo = repository
+    root = _git(repo, "rev-parse", "HEAD")
+    _, upstream = _diverge(repo)
+    _git(repo, "branch", "integrated", root)
+    _graft(repo, _git(repo, "rev-parse", "HEAD"), upstream)
+    selected = repo
+    if linked:
+        selected = repo.parent / "linked"
+        _git(repo, "worktree", "add", "--detach", str(selected))
+    for branch in ("upstream", "integrated"):
+        line = _preview_line(selected, f"refs/heads/{branch}", capsys)
+        assert "skipped (integration unverified)" in line
+
+
+def test_inventory_rejects_shallow_ancestry(
+    repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Incomplete history cannot establish a cleanup candidate."""
+    _commit(repository, "second")
+    shallow = repository.parent / "shallow"
+    _git(repository, "clone", "--depth=1", repository.as_uri(), str(shallow))
+    _git(shallow, "branch", "free")
+    line = _preview_line(shallow, "refs/heads/free", capsys)
+    assert "skipped (integration unverified)" in line
+
+
+def test_inventory_ignores_replacements(
+    repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A replacement ref cannot present an unmerged branch as integrated."""
+    local, upstream = _diverge(repository)
+    _git(repository, "replace", "--graft", local, upstream)
+    line = _preview_line(repository, "refs/heads/upstream", capsys)
+    assert "skipped (integration unverified)" in line
+
+
+def _lose_commit_behind_graph(repo: pathlib.Path) -> str:
+    """Delete a commit on `main` that the commit-graph still describes.
+
+    Returns:
+        An ancestor of `main` that is reachable only through the lost commit.
+    """
+    root = _git(repo, "rev-parse", "HEAD")
+    lost = _commit(repo, "lost")
+    _commit(repo, "tip")
+    _git(repo, "commit-graph", "write", "--reachable")
+    (repo / ".git/objects" / lost[:2] / lost[2:]).unlink()
+    return root
+
+
+def test_inventory_discloses_missing_history(
+    repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A commit-graph cannot vouch for commits that no longer exist."""
+    _git(repository, "branch", "old", _lose_commit_behind_graph(repository))
+    before = _snapshot(repository.parent)
+    assert housekeeping.main(["--dry-run", "--repo", str(repository)]) == 1
+    captured = capsys.readouterr()
+    assert "Inventory incomplete" in captured.err
+    assert "candidate" not in captured.out
+    assert _snapshot(repository.parent) == before
+
+
+def _ancestry_verified(
+    repo: pathlib.Path, tip: str, base: str, **environment: str
+) -> bool:
+    """Run the ancestry check exactly as the cleanup guide gives it.
+
+    Returns:
+        Whether the check permits the operation.
+    """
+    guide = pathlib.Path(__file__).parents[2] / "docs/workflow/cleanup.md"
+    section = guide.read_text().split("\n## Ancestry\n")[1].split("\n## ")[0]
+    script = section.split("```sh\n")[1].split("```")[0]
+    script = script.replace("<tip>", tip).replace("<base-sha>", base)
+    assert "<" not in script
+    result = subprocess.run(
+        ["bash", "-c", script],
+        cwd=repo,
+        env={
+            **os.environ,
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            **environment,
+        },
+        capture_output=True,
+        check=False,
+    )
+    return result.returncode == 0
+
+
+def test_ancestry_check_prevents_grafted_fast_forward(
+    repository: pathlib.Path,
+) -> None:
+    """The guide rejects a graft that lets a fast-forward drop local work."""
+    repo = repository
+    local, upstream = _diverge(repo)
+    linked = repo.parent / "linked"
+    _git(repo, "worktree", "add", "--detach", str(linked))
+    grafts = _graft(repo, upstream, local)
+    # The previous check passes, so only the full check stops the merge.
+    _git(
+        repo,
+        "--no-replace-objects",
+        "merge-base",
+        "--is-ancestor",
+        local,
+        upstream,
+    )
+    assert not _ancestry_verified(repo, local, upstream)
+    assert not _ancestry_verified(linked, local, upstream)
+
+    _git(
+        repo,
+        "--no-replace-objects",
+        "-c",
+        "maintenance.auto=false",
+        "merge",
+        "--ff-only",
+        "--no-autostash",
+        "--no-overwrite-ignore",
+        upstream,
+    )
+    grafts.unlink()
+    assert _git(repo, "rev-parse", "main") == upstream
+    assert local not in _git(repo, "rev-list", "main").splitlines()
+    assert (repo / "tracked").read_text() == "upstream"
+
+
+def test_ancestry_check_accepts_only_real_ancestors(
+    repository: pathlib.Path,
+) -> None:
+    """Complete history passes for an ancestor and fails for divergence."""
+    root = _git(repository, "rev-parse", "HEAD")
+    local, upstream = _diverge(repository)
+    assert _ancestry_verified(repository, root, upstream)
+    assert not _ancestry_verified(repository, local, upstream)
+
+
+@pytest.mark.parametrize(
+    "alteration",
+    ["environment-graft", "replacement", "environment-replacement"],
+)
+def test_ancestry_check_rejects_altered_history(
+    repository: pathlib.Path, alteration: str
+) -> None:
+    """Overrides are rejected even when the real history is an ancestor."""
+    repo = repository
+    root = _git(repo, "rev-parse", "HEAD")
+    local, upstream = _diverge(repo)
+    environment = {}
+    if alteration == "environment-graft":
+        grafts = _graft(repo, upstream, local)
+        moved = grafts.rename(repo.parent / "grafts")
+        environment["GIT_GRAFT_FILE"] = str(moved)
+    else:
+        _git(repo, "replace", "--graft", upstream, local)
+        if alteration == "environment-replacement":
+            replacement = _git(repo, "rev-parse", f"refs/replace/{upstream}")
+            _git(repo, "update-ref", f"refs/other/{upstream}", replacement)
+            _git(repo, "replace", "-d", upstream)
+            environment["GIT_REPLACE_REF_BASE"] = "refs/other/"
+    assert not _ancestry_verified(repo, root, upstream, **environment)
+    if environment:
+        assert _ancestry_verified(repo, root, upstream)
+
+
+@pytest.mark.parametrize("incomplete", ["shallow", "partial", "missing"])
+def test_ancestry_check_rejects_incomplete_history(
+    repository: pathlib.Path, incomplete: str
+) -> None:
+    """Shallow, partial and damaged repositories cannot prove preservation."""
+    repo = repository
+    if incomplete == "missing":
+        tip = _lose_commit_behind_graph(repo)
+        _git(repo, "merge-base", "--is-ancestor", tip, "main")
+        assert not _ancestry_verified(repo, tip, "main")
+        return
+    _commit(repo, "second")
+    tip = _commit(repo, "third")
+    _git(repo, "config", "uploadpack.allowFilter", "true")
+    clone = repo.parent / "clone"
+    option = "--depth=2" if incomplete == "shallow" else "--filter=blob:none"
+    _git(repo, "clone", option, repo.as_uri(), str(clone))
+    _git(clone, "merge-base", "--is-ancestor", "HEAD~1", tip)
+    assert not _ancestry_verified(clone, "HEAD~1", tip)
+
+
 def test_requires_dry_run(
     repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

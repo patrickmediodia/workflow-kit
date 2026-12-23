@@ -26,7 +26,15 @@ def _git(repo: pathlib.Path, *args: str) -> bytes:
         GIT_TRACE2_PERF="0",
     )
     result = subprocess.run(
-        ["git", "--no-replace-objects", "--no-optional-locks", *args],
+        [
+            "git",
+            "--no-replace-objects",
+            "--no-optional-locks",
+            # A cached graph can hide missing commits.
+            "-c",
+            "core.commitGraph=false",
+            *args,
+        ],
         cwd=repo,
         env=environment,
         capture_output=True,
@@ -113,6 +121,20 @@ def _worktrees(repo: pathlib.Path) -> list[_Worktree]:
     return worktrees
 
 
+def _altered_history(repo: pathlib.Path) -> str:
+    """Find local state that changes the parents Git reports.
+
+    Returns:
+        The kind of altered history, or an empty string if none was found.
+    """
+    if _git(repo, "rev-parse", "--is-shallow-repository") != b"false\n":
+        return "shallow"
+    grafts = _git(repo, "rev-parse", "--git-path", "info/grafts")
+    if os.path.lexists(repo / os.fsdecode(grafts.removesuffix(b"\n"))):
+        return "grafted"
+    return ""
+
+
 def _worktree_reason(
     tree: _Worktree, merged: dict[bytes, bytes], *, primary: bool
 ) -> str:
@@ -152,7 +174,10 @@ def _inventory(repo: pathlib.Path) -> None:
         b"refs/heads/main"
     )
     merged: dict[bytes, bytes] = {}
-    if base is not None:
+    altered = _altered_history(repo)
+    if altered:
+        print(f"Local history is {altered}; integration unverified.")
+    elif base is not None:
         merged = {
             ref.name: ref.oid
             for ref in _refs(repo, f"--merged={base.oid.decode('ascii')}")
