@@ -89,7 +89,7 @@ working, but the new command cannot reinstall or change them.
 
 1. [Update the command](../setup.md#update-the-command). Everyone who
    runs it in the project needs the new version. The v0.2.0 command cannot read
-   an installation that has, or had just before, Claude Code roles.
+   a later release or recover an interrupted upgrade to one.
 2. If you copied any roles by hand,
    [replace them](#replace-roles-you-copied-by-hand).
 3. Preview with `workflow-kit upgrade`, then repeat with `--apply`. Codex roles
@@ -118,18 +118,24 @@ If a command stops:
 | `Unsupported workflow documentation layout.` | Update the command |
 | `Manifest ownership does not match selected files.` from the v0.2.0 command | Update the command |
 | `Unsupported destination: …` | Update the command, then run `workflow-kit recover` again |
-| `… has no worker roles for …` | Choose a release after v0.2.0, or add `--host none` |
+| `… has no worker roles for …` | Choose a release after v0.2.0, or go back without roles as shown below |
 
 The new command cannot install roles from v0.2.0 or earlier, so `rollback` to
-one of them with roles also stops. Go back without roles instead.
+one of them with roles also stops. Go back without roles instead. Preview and
+apply each step before the next.
 
 ```sh
+workflow-kit use --host none
 workflow-kit use v0.2.0 --host none
 ```
 
-To get the v0.2.0 Codex roles back, apply the command above, then run
-`workflow-kit use v0.2.0 --codex` with the v0.2.0 command. This works only if
-neither the current nor the previous selection includes Claude Code.
+Keep both steps, because the v0.2.0 command cannot read a project whose previous
+selection had Claude Code roles. If you already went back in one step, run
+`workflow-kit rollback` first.
+
+To get the v0.2.0 Codex roles back,
+[install the v0.2.0 command](../setup.md#update-the-command) from its verified
+source, then run `workflow-kit use v0.2.0 --codex`.
 
 ### Replace roles you copied by hand
 
