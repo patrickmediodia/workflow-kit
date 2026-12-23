@@ -2,9 +2,54 @@
 
 ## Issue publication
 
-Publish or update the issue (or existing work record without GitHub) and
+Publish or update the issue (or existing work record without GitHub),
+following [issue body and comments](#issue-body-and-comments), and
 confirm the recorded mandate and approval under the
 [initial approval gate](approvals.md#initial-approval) before implementation.
+
+## Issue body and comments
+
+The issue body states what is true now. Comments log how it got there. Without
+GitHub, split the work record the same way. Older tickets can keep their
+current approach.
+
+### What goes where
+
+- **Body.** Status (stage, approvals, pull request, latest change),
+  requirements, scope, risk and plan. Give each decision in effect one short
+  sentence and a link to its comment.
+- **Comments.** Changes, reasons, research, approvals, verification results and
+  review summaries. Correct a comment by posting another that links back.
+- **Never.** Credentials in any record, or private host or session data in
+  anything public. If posted, revoke credentials and remove every copy,
+  including edit history.
+
+### Change the body
+
+Get any required [approval](approvals.md), then:
+
+1. Post a short comment titled "Change N: what changed" with the before, after,
+   reason, approval and anything superseded. Quote criteria and invariants
+   exactly. Put long details, and the previous body if the plan is fully
+   replaced, in `<details>`.
+2. Reread the live body. If the "before" text changed, post a corrected change
+   first. Update the body and link the comment in Status, keeping earlier
+   approvals.
+3. Confirm both before proceeding.
+
+If Status lacks the newest valid change, or the body does not match the changes
+in effect, add what is missing before other work. First check who made the
+change and that approval covers it. Leave out unauthorized changes. Before
+retrying, check what was posted.
+
+### New issues
+
+Create the issue, then post Change 1 with the approval, research and reasons.
+Until Status links it, the issue is incomplete and its approval unrecorded.
+
+### No comment needed
+
+Checkboxes, Status, and typos or formatting outside criteria and invariants.
 
 ## Pull requests
 

@@ -12,7 +12,11 @@ required reading routes in `docs/workflow.md`. Identify the reviewed revision
 (commit SHA where applicable, including relevant uncommitted changes).
 
 Read the complete work record, including all pages of subsequent comments or
-equivalent records. Reconcile the original agreed scope and requirements with
+equivalent records. If the issue body is kept current and comments log its
+changes, start from the body, check that it reflects every approved change
+still in effect and use the comments for history and approvals. Report a
+missing change as unresolved. Do not reapply older changes to the body.
+Otherwise, reconcile the original agreed scope and requirements with
 approved amendments, retaining unaffected requirements and citing the
 controlling amendments. Keep conflicting, inaccessible or unapproved changes
 unresolved and flag them to the orchestrator. Distinguish evidence about the
