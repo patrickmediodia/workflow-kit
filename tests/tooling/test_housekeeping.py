@@ -3,6 +3,8 @@
 import hashlib
 import os
 import pathlib
+import re
+import shlex
 import shutil
 import subprocess
 
@@ -10,10 +12,12 @@ import pytest
 
 from workflow_kit import housekeeping
 
+_WORKFLOW = pathlib.Path(__file__).parents[2] / "docs/workflow"
 
-def _git(repo: pathlib.Path, *args: str) -> str:
+
+def _execute(repo: pathlib.Path, command: list[str], **extra: str) -> str:
     return subprocess.check_output(
-        ["git", *args],
+        command,
         cwd=repo,
         stderr=subprocess.STDOUT,
         text=True,
@@ -25,8 +29,66 @@ def _git(repo: pathlib.Path, *args: str) -> str:
             "GIT_COMMITTER_EMAIL": "test@example.invalid",
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_CONFIG_GLOBAL": os.devnull,
+            **extra,
         },
     ).strip()
+
+
+def _git(repo: pathlib.Path, *args: str) -> str:
+    return _execute(repo, ["git", *args])
+
+
+def _documented(
+    repo: pathlib.Path,
+    start: str,
+    values: dict[str, str],
+    guide: str = "cleanup.md",
+    **extra: str,
+) -> str:
+    """Run the one command in a workflow guide that begins with `start`.
+
+    Returns:
+        The command's output.
+    """
+    text = (_WORKFLOW / guide).read_text()
+    assert text.count(f"{start} ") == 1
+    script = text[text.index(f"{start} ") :].split("`")[0]
+    for name, value in values.items():
+        assert f"<{name}>" in script
+        script = script.replace(f"<{name}>", shlex.quote(value))
+    assert not re.search(r"<[\w-]+>", script)
+    return _execute(repo, ["bash", "-c", script], **extra)
+
+
+def _fetch(repo: pathlib.Path) -> str:
+    """Fetch the base as documented.
+
+    Returns:
+        The only commit in `FETCH_HEAD`.
+    """
+    _documented(
+        repo,
+        "git -c fetch.writeCommitGraph=false fetch",
+        {"remote": "origin", "base": "main"},
+    )
+    (line,) = (repo / ".git/FETCH_HEAD").read_text().splitlines()
+    return line.split()[0]
+
+
+def _fast_forward(repo: pathlib.Path, commit: str) -> None:
+    _documented(
+        repo,
+        "git --no-replace-objects -c maintenance.auto=false",
+        {"fetched-sha": commit},
+    )
+
+
+def _delete_remote(repo: pathlib.Path, branch: str, commit: str) -> None:
+    _documented(
+        repo,
+        "git push --no-mirror",
+        {"remote": "origin", "branch": branch, "approved-sha": commit},
+    )
 
 
 @pytest.fixture
@@ -244,24 +306,16 @@ def _ancestry_verified(
     Returns:
         Whether the check permits the operation.
     """
-    guide = pathlib.Path(__file__).parents[2] / "docs/workflow/cleanup.md"
-    section = guide.read_text().split("\n## Ancestry\n")[1].split("\n## ")[0]
-    script = section.split("```sh\n")[1].split("```")[0]
-    script = script.replace("<tip-sha>", tip).replace("<base-sha>", base)
-    assert "<" not in script
-    result = subprocess.run(
-        ["bash", "-c", script],
-        cwd=repo,
-        env={
-            **os.environ,
-            "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_CONFIG_GLOBAL": os.devnull,
+    try:
+        _documented(
+            repo,
+            '[ "$(git rev-parse --is-shallow-repository)" = false ]',
+            {"tip-sha": tip, "base-sha": base},
             **environment,
-        },
-        capture_output=True,
-        check=False,
-    )
-    return result.returncode == 0
+        )
+    except subprocess.CalledProcessError:
+        return False
+    return True
 
 
 def test_ancestry_check_prevents_grafted_fast_forward(
@@ -285,17 +339,7 @@ def test_ancestry_check_prevents_grafted_fast_forward(
     assert not _ancestry_verified(repo, local, upstream)
     assert not _ancestry_verified(linked, local, upstream)
 
-    _git(
-        repo,
-        "--no-replace-objects",
-        "-c",
-        "maintenance.auto=false",
-        "merge",
-        "--ff-only",
-        "--no-autostash",
-        "--no-overwrite-ignore",
-        upstream,
-    )
+    _fast_forward(repo, upstream)
     grafts.unlink()
     assert _git(repo, "rev-parse", "main") == upstream
     assert local not in _git(repo, "rev-list", "main").splitlines()
@@ -352,26 +396,38 @@ def test_ancestry_check_rejects_altered_history(
         assert _ancestry_verified(repo, root, upstream)
 
 
-@pytest.mark.parametrize("incomplete", ["shallow", "partial", "missing"])
+@pytest.mark.parametrize("incomplete", ["shallow", "missing"])
 def test_ancestry_check_rejects_incomplete_history(
     repository: pathlib.Path, incomplete: str
 ) -> None:
-    """Shallow, partial and damaged repositories cannot prove preservation."""
+    """Shallow and damaged repositories cannot prove preservation."""
     repo = repository
     if incomplete == "missing":
         tip = _lose_commit_behind_graph(repo)
         base = _git(repo, "rev-parse", "main")
-        _git(repo, "merge-base", "--is-ancestor", tip, base)
-        assert not _ancestry_verified(repo, tip, base)
-        return
-    tip = _commit(repo, "second")
-    base = _commit(repo, "third")
-    _git(repo, "config", "uploadpack.allowFilter", "true")
-    clone = repo.parent / "clone"
-    option = "--depth=2" if incomplete == "shallow" else "--filter=blob:none"
-    _git(repo, "clone", option, repo.as_uri(), str(clone))
-    _git(clone, "merge-base", "--is-ancestor", tip, base)
-    assert not _ancestry_verified(clone, tip, base)
+    else:
+        tip = _commit(repo, "second")
+        base = _commit(repo, "third")
+        clone = repo.parent / "clone"
+        _git(repo, "clone", "--depth=2", repo.as_uri(), str(clone))
+        repo = clone
+    _git(repo, "merge-base", "--is-ancestor", tip, base)
+    assert not _ancestry_verified(repo, tip, base)
+
+
+def test_ancestry_check_accepts_partial_clone(
+    repository: pathlib.Path,
+) -> None:
+    """A clone with every commit passes even when old file content is absent."""
+    tip = _commit(repository, "second")
+    base = _commit(repository, "third")
+    _git(repository, "config", "uploadpack.allowFilter", "true")
+    clone = repository.parent / "clone"
+    url = repository.as_uri()
+    _git(repository, "clone", "--filter=blob:none", url, str(clone))
+    objects = _git(clone, "rev-list", "--objects", "--missing=print", base)
+    assert "\n?" in objects
+    assert _ancestry_verified(clone, tip, base)
 
 
 def test_requires_dry_run(
@@ -574,62 +630,53 @@ def test_missing_registration_retains_staging(repository: pathlib.Path) -> None:
     assert (registration / "index").is_file()
 
 
-def test_documented_cleanup_primitives(repository: pathlib.Path) -> None:
-    """Check successful clean removal and exact expected remote deletion."""
-    repo = repository
+def _add_origin(repo: pathlib.Path) -> pathlib.Path:
+    """Publish `main` to a new bare `origin`.
+
+    Returns:
+        Path of the remote repository.
+    """
     remote = repo.parent / "remote"
-    remote.mkdir()
-    _git(remote, "init", "--bare", "-b", "main")
+    _git(repo, "init", "--bare", "-b", "main", str(remote))
     _git(repo, "remote", "add", "origin", str(remote))
     _git(repo, "push", "origin", "main")
+    return remote
+
+
+def test_documented_cleanup(repository: pathlib.Path) -> None:
+    """The guides' own commands clean up a ticket merged by someone else."""
+    repo = repository
+    remote = _add_origin(repo)
     feature = repo.parent / "feature"
-    _git(repo, "worktree", "add", "-b", "ticket", str(feature))
-    (feature / "tracked").write_text("feature")
-    _git(feature, "commit", "-am", "ticket")
-    head = _git(feature, "rev-parse", "HEAD")
+    _git(repo, "fetch", "origin", "main")
+    _documented(
+        repo,
+        "git worktree add",
+        {"branch": "ticket", "path": str(feature)},
+        guide="implementation.md",
+    )
+    head = _commit(feature, "ticket")
     _git(feature, "push", "origin", "ticket")
-    _git(repo, "merge", "--ff-only", head)
-    _git(repo, "push", "origin", "main")
+    other = repo.parent / "other"
+    _git(repo, "clone", str(remote), str(other))
+    _git(other, "merge", "--no-ff", "-m", "merge", "origin/ticket")
+    _git(other, "push", "origin", "main")
     _git(repo, "update-ref", "refs/remotes/origin/unrelated", head)
     _git(repo, "config", "fetch.prune", "true")
-    _git(
-        repo,
-        "fetch",
-        "--no-tags",
-        "--no-prune",
-        "--no-prune-tags",
-        "--no-auto-maintenance",
-        "--no-recurse-submodules",
-        "--refmap=",
-        "origin",
-        "refs/heads/main",
-    )
-    _git(
-        repo,
-        "--no-replace-objects",
-        "merge-base",
-        "--is-ancestor",
-        head,
-        "FETCH_HEAD",
-    )
+
+    base = _fetch(repo)
+    assert base == _git(remote, "rev-parse", "main")
     assert _git(repo, "rev-parse", "refs/remotes/origin/unrelated") == head
-    assert _git(feature, "status", "--porcelain", "--ignored") == ""
-    _git(repo, "worktree", "remove", str(feature))
-    _git(repo, "branch", "-d", "--", "ticket")
-    _git(
-        repo,
-        "push",
-        "--no-mirror",
-        "--no-follow-tags",
-        "--no-prune",
-        "--recurse-submodules=no",
-        f"--force-with-lease=refs/heads/ticket:{head}",
-        "origin",
-        ":refs/heads/ticket",
-    )
-    assert _git(repo, "ls-remote", "origin", "refs/heads/ticket") == ""
-    assert _git(repo, "branch", "--list", "ticket") == ""
+    assert _git(repo, "rev-parse", "refs/remotes/origin/main") != base
+    assert _ancestry_verified(repo, head, base)
+    _documented(repo, "git worktree remove", {"path": str(feature)})
+    _fast_forward(repo, base)
+    assert _git(repo, "rev-parse", "main") == base
+    _documented(repo, "git branch -d --", {"branch": "ticket"})
+    _delete_remote(repo, "ticket", head)
     assert not feature.exists()
+    assert _git(repo, "branch", "--list", "ticket") == ""
+    assert _git(repo, "ls-remote", "origin", "refs/heads/ticket") == ""
 
 
 def test_branch_deletion_needs_current_main(repository: pathlib.Path) -> None:
@@ -651,29 +698,14 @@ def test_guarded_remote_deletion_refuses_changed_tip(
 ) -> None:
     """Retain the advanced remote tip after a lease rejection."""
     repo = repository
-    remote = repo.parent / "remote"
-    remote.mkdir()
-    _git(remote, "init", "--bare", "-b", "main")
-    _git(repo, "remote", "add", "origin", str(remote))
+    remote = _add_origin(repo)
     _git(repo, "switch", "-c", "ticket")
-    old = _git(repo, "rev-parse", "HEAD")
+    old = _commit(repo, "ticket")
     _git(repo, "push", "origin", "ticket")
-    (repo / "tracked").write_text("advanced")
-    _git(repo, "commit", "-am", "advance")
+    new = _commit(repo, "advanced")
     _git(repo, "push", "origin", "ticket")
-    new = _git(repo, "rev-parse", "HEAD")
     with pytest.raises(subprocess.CalledProcessError):
-        _git(
-            repo,
-            "push",
-            "--no-mirror",
-            "--no-follow-tags",
-            "--no-prune",
-            "--recurse-submodules=no",
-            f"--force-with-lease=refs/heads/ticket:{old}",
-            "origin",
-            ":refs/heads/ticket",
-        )
+        _delete_remote(repo, "ticket", old)
     assert _git(remote, "rev-parse", "refs/heads/ticket") == new
 
 
@@ -722,37 +754,50 @@ def test_update_main_only_fast_forward(
 ) -> None:
     """The documented fast-forward refuses divergence without overwriting."""
     repo = repository
-    root = _git(repo, "rev-parse", "HEAD")
-    _git(repo, "switch", "-c", "other")
-    (repo / "tracked").write_text("remote data")
-    _git(repo, "commit", "-am", "remote")
-    remote_tip = _git(repo, "rev-parse", "HEAD")
-    _git(repo, "switch", "main")
-    _git(repo, "merge-base", "--is-ancestor", root, remote_tip)
-    _git(
-        repo,
-        "merge",
-        "--ff-only",
-        "--no-autostash",
-        "--no-overwrite-ignore",
-        remote_tip,
-    )
-    assert _git(repo, "rev-parse", "HEAD") == remote_tip
-    _git(repo, "switch", "-c", "divergent", root)
-    (repo / "tracked").write_text("local data")
-    _git(repo, "commit", "-am", "local")
-    divergent = _git(repo, "rev-parse", "HEAD")
+    local, upstream = _diverge(repo)
     with pytest.raises(subprocess.CalledProcessError):
-        _git(
-            repo,
-            "merge",
-            "--ff-only",
-            "--no-autostash",
-            "--no-overwrite-ignore",
-            remote_tip,
-        )
-    assert _git(repo, "rev-parse", "HEAD") == divergent
-    assert (repo / "tracked").read_text() == "local data"
+        _fast_forward(repo, upstream)
+    assert _git(repo, "rev-parse", "HEAD") == local
+    assert (repo / "tracked").read_text() == "local work"
+
+
+def test_update_main_ignores_merge_options(repository: pathlib.Path) -> None:
+    """Configured merge options cannot replace the fast-forward."""
+    repo = repository
+    _git(repo, "switch", "-c", "upstream")
+    upstream = _commit(repo, "upstream")
+    _git(repo, "switch", "main")
+    _git(repo, "config", "branch.main.mergeOptions", "--strategy=ours")
+    _fast_forward(repo, upstream)
+    assert _git(repo, "rev-parse", "HEAD") == upstream
+    assert (repo / "tracked").read_text() == "upstream"
+
+
+@pytest.mark.parametrize("collides", [False, True])
+def test_update_main_keeps_ignored_files(
+    repository: pathlib.Path, collides: bool
+) -> None:
+    """Ignored files may remain, and an incoming file cannot replace one."""
+    repo = repository
+    (repo / ".gitignore").write_text("cache\n")
+    _git(repo, "add", ".gitignore")
+    _git(repo, "commit", "-m", "ignore")
+    before = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "switch", "-c", "upstream")
+    if collides:
+        (repo / "cache").write_text("incoming")
+        _git(repo, "add", "--force", "cache")
+    upstream = _commit(repo, "upstream")
+    _git(repo, "switch", "main")
+    (repo / "cache").write_text("local data")
+    if collides:
+        with pytest.raises(subprocess.CalledProcessError):
+            _fast_forward(repo, upstream)
+    else:
+        _fast_forward(repo, upstream)
+    expected = before if collides else upstream
+    assert _git(repo, "rev-parse", "HEAD") == expected
+    assert (repo / "cache").read_text() == "local data"
 
 
 def test_remote_tracking_inventory(

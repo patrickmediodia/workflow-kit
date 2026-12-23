@@ -40,9 +40,10 @@ For material scope changes, return to [planning](planning.md) and
 ## Final approval
 
 After required checks and reviews pass, obtain explicit designated human final
-approval for the current reviewed revision. Record the approver and covered
-revision and confirm the approval in the pull request or existing work record
-before merging or accepting the final change through the established process.
+approval for the current reviewed revision. State whether it covers
+[post-merge cleanup](cleanup.md). Record the approver and covered revision and
+confirm the approval in the pull request or existing work record before merging
+or accepting the final change through the established process.
 Initial approval, passing checks and review verdicts cannot substitute for final
 approval. If the revision changes, renew affected checks and reviews and obtain
 fresh final approval. Follow the

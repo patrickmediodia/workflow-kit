@@ -31,9 +31,8 @@ head, dependencies and owners as they become known.
 
 Skip the operation, with a reason, if any check fails or is uncertain.
 
-- Confirm scoped authority, with explicit approval for irreversible actions
-  (include cleanup in final approval where applicable), and exclusive use
-  through mutation.
+- Confirm scoped authority, with explicit approval for irreversible actions,
+  and exclusive use through mutation.
 - Confirm recorded identity and, for ticket resources, trusted, uninterrupted
   ownership. Matching paths, identities, names or SHAs alone cannot prove
   continuity. Skip reuse.
@@ -41,18 +40,17 @@ Skip the operation, with a reason, if any check fails or is uncertain.
 - Verify authority over, and preservation of prior commits and retained
   information in, every affected file, ref and Git metadata item, including
   existing `FETCH_HEAD` before fetch and `ORIG_HEAD` before fast-forward.
-- Revalidate immediately before mutation. Before retrying, inspect results and
-  repeat the checks.
+- Revalidate immediately before every attempt. Inspect results before retrying.
 - Never force deletion, reset, stash, broadly clean or remove retained evidence.
 
 ## Ancestry
 
 Every decision that a commit is preserved in, or an ancestor of, another
-requires complete history without grafts or replacements. This covers
+requires complete commit history without grafts or replacements. This covers
 worktrees, registrations, branches, prior tips and local `main`. After
-fetching, run this in the affected repository for each tip, with the same Git
-environment as the operation. Use full recorded commit SHAs for both values,
-because a branch or tag name can resolve to the wrong commit.
+fetching, run this for each tip with Git 2.45 or later, in the affected
+repository and the operation's Git environment. Use full recorded commit SHAs
+for both values, because a branch or tag name can resolve to the wrong commit.
 
 ```sh
 [ "$(git rev-parse --is-shallow-repository)" = false ] &&
@@ -60,14 +58,12 @@ because a branch or tag name can resolve to the wrong commit.
   [ ! -e "$grafts" ] && [ ! -L "$grafts" ] &&
   replacements=$(git replace --list) && [ -z "$replacements" ] &&
   git --no-replace-objects --no-lazy-fetch -c core.commitGraph=false \
-    rev-list --objects --quiet <tip-sha> <base-sha> &&
+    rev-list --quiet <tip-sha> <base-sha> &&
   git --no-replace-objects --no-lazy-fetch -c core.commitGraph=false \
     merge-base --is-ancestor <tip-sha> <base-sha>
 ```
 
-Skip unless it exits zero, as after a squash or rebase. Do not alter the
-repository to make it pass. `--no-replace-objects` alone does not disable
-grafts or shallow boundaries.
+Skip unless it exits zero. Do not alter the repository to make it pass.
 
 ## PR and base
 
@@ -83,8 +79,9 @@ git -c fetch.writeCommitGraph=false fetch --no-tags --no-prune \
   --refmap= <remote> refs/heads/<base>
 ```
 
-Record `<base-sha>` from `FETCH_HEAD`. Before deleting any worktree or branch
-resource, verify the [ancestry](#ancestry) of the approved head.
+Record `<base-sha>` from `FETCH_HEAD`, which must contain only `<base>`. Before
+deleting any worktree or branch resource, verify the [ancestry](#ancestry) of
+the approved head.
 
 ## Worktrees and files
 
@@ -99,6 +96,10 @@ revert, bisect or sequencer).
   using `git --no-replace-objects ls-files --stage -z` and
   `git --no-replace-objects ls-tree -r -z <head>`. Reject unmerged entries,
   gitlinks, assume-unchanged, skip-worktree and uncertain index flags.
+- **Disposable files.** Remove only authorized, recorded worker files with
+  verified identities and exclusive ownership. Skip shared, symlinked, changed
+  or unrecognized paths and retained artifacts. Never recursively remove by
+  name alone.
 - **Files.** Inspect the filesystem without following symlinks. Require only
   tracked paths, expected directories and checkout metadata. Compare raw bytes
   to `git --no-replace-objects cat-file blob <oid>` (raw target for symlinks)
@@ -111,10 +112,6 @@ revert, bisect or sequencer).
 - **Removal.** Verify the registration is disposable (index, operation state,
   private refs, reflogs and other metadata), with all staged content and
   commits preserved. Use `git worktree remove <path>`.
-- **Disposable files.** Remove only authorized, recorded worker files with
-  verified identities and exclusive ownership. Skip shared, symlinked, changed
-  or unrecognized paths and retained artifacts. Never recursively remove by
-  name alone.
 
 ## Missing registrations
 
@@ -125,20 +122,23 @@ recorded registration identity, continuous ownership and preserved head.
 
 Inspect each registration directly, including its index against HEAD (using its
 Git directory), operation state, private refs, reflogs and metadata. Retain
-locks. Skip the entire prune for active operations, unavailable mounts,
-inaccessible or uncertain contents, or mixed ownership. Recheck the complete
-set, then run `git worktree prune --expire=<cutoff>` with the same cutoff.
+locks. Skip the entire prune for active operations, unavailable mounts, a
+recorded worktree directory that still exists, inaccessible or uncertain
+contents, or mixed ownership. Recheck the complete set, then run
+`git worktree prune --expire=<cutoff>` with the same cutoff.
 
 ## Local `main`
 
-If absent, skip. Apply the identity, idle and clean
-[checkout checks](#worktrees-and-files) against its own HEAD. Verify the
-remote's default branch, fetch `main` as in [PR and base](#pr-and-base) and
-verify the [ancestry](#ancestry) of HEAD against the exact fetched SHA.
+Skip unless a checkout has `main` checked out. There, apply the identity, idle,
+index, file and status [checks](#worktrees-and-files) against its own HEAD,
+except that ignored files may remain because the merge refuses to overwrite
+them. Verify the remote's default branch, fetch `main` as in
+[PR and base](#pr-and-base) and verify the [ancestry](#ancestry) of HEAD against
+the exact fetched SHA.
 
 ```text
-git --no-replace-objects -c maintenance.auto=false merge --ff-only \
-  --no-autostash --no-overwrite-ignore <fetched-sha>
+git --no-replace-objects -c maintenance.auto=false -c branch.main.mergeOptions= \
+  merge --ff-only --no-autostash --no-overwrite-ignore <fetched-sha>
 ```
 
 ## Feature branches

@@ -16,15 +16,15 @@ worktree for the group if one exists. For a new group, confirm the branch name
 and worktree path are unused. If a remote exists, identify the authoritative
 remote, fetch its latest `main` and create the branch in a separate worktree
 directly from that fetched revision (for example,
-`git worktree add -b <branch> <path> origin/main` after fetching `main` from
-`origin` and updating `origin/main`). If the repository is genuinely local-only,
-confirm and use its local `main` revision. Keep work pending if remote authority
-or the base cannot be confirmed, or if the required fetch fails. Use another
-worktree for unrelated groups. If the starting checkout has unrelated staged,
-modified or untracked files, leave them there. Resolve branch or path conflicts
-within the project rules without forcing a checkout, resetting a branch or
-transferring unrelated changes. Without Git, follow the established project
-process and continue using the existing work record.
+`git worktree add --no-track -b <branch> <path> origin/main` after fetching
+`main` from `origin` and updating `origin/main`). If the repository is genuinely
+local-only, confirm and use its local `main` revision. Keep work pending if
+remote authority or the base cannot be confirmed, or if the required fetch
+fails. Use another worktree for unrelated groups. If the starting checkout has
+unrelated staged, modified or untracked files, leave them there. Resolve branch
+or path conflicts within the project rules without forcing a checkout, resetting
+a branch or transferring unrelated changes. Without Git, follow the established
+project process and continue using the existing work record.
 
 For Git repositories, the host keeps
 [ownership records](cleanup.md#ownership-records) through ticket completion,
