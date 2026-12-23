@@ -737,7 +737,8 @@ def _import_notes(capsys: pytest.CaptureFixture[str]) -> list[str]:
 def _import_note(name: str) -> str:
     return (
         "Note: Claude Code may not load AGENTS.md because this project has "
-        f"{name}. Add this line to CLAUDE.md: @AGENTS.md"
+        f"{name}. Add this line to CLAUDE.md in the project root "
+        "(create it if needed): @AGENTS.md"
     )
 
 
@@ -747,7 +748,7 @@ def test_import_note_for_each_command(
     """Previews and changes print the note only when Claude is selected."""
     for command, *options in (
         ("init", "--version", "v0.3.0", "--host", "claude"),
-        ("use", "--templates"),
+        ("use", "--templates", "--host", "codex", "claude"),
         ("upgrade",),
         ("rollback",),
     ):
@@ -772,6 +773,8 @@ def test_import_note_for_each_command(
         ({"CLAUDE.md": b"See docs@AGENTS.md"}, "CLAUDE.md"),
         ({"CLAUDE.md": b"@AGENTS.md.bak"}, "CLAUDE.md"),
         ({"CLAUDE.md": b"@AGENTS-md"}, "CLAUDE.md"),
+        ({".claude/CLAUDE.md": b"docs@../AGENTS.md"}, ".claude/CLAUDE.md"),
+        ({".claude/CLAUDE.md": b"@../AGENTS.md.bak"}, ".claude/CLAUDE.md"),
         ({".claude/CLAUDE.md": b"@../AGENTS-md"}, ".claude/CLAUDE.md"),
         # Imports are relative to the file that contains them.
         ({"CLAUDE.md": b"@../AGENTS.md"}, "CLAUDE.md"),
@@ -784,6 +787,7 @@ def test_import_note_for_each_command(
         ({".claude/CLAUDE.md": b"@../AGENTS.md\n"}, None),
         ({"CLAUDE.md": b"Notes", "CLAUDE.local.md": b"@AGENTS.md"}, None),
         # Text values are link targets.
+        ({"CLAUDE.md": ".claude/agents/helper.md"}, "CLAUDE.md"),
         ({"CLAUDE.md": "AGENTS.md"}, None),
         ({".claude/CLAUDE.md": "../AGENTS.md"}, None),
         ({"CLAUDE.md": "missing.md"}, None),

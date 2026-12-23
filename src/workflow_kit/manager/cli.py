@@ -240,7 +240,8 @@ def _print_hosts(
         if name is not None:
             print(
                 "Note: Claude Code may not load AGENTS.md because this "
-                f"project has {name}. Add this line to CLAUDE.md: @AGENTS.md"
+                f"project has {name}. Add this line to CLAUDE.md in the "
+                "project root (create it if needed): @AGENTS.md"
             )
 
 
