@@ -114,16 +114,19 @@ Edit [roles.toml](roles.toml), then
   `.workflow-kit/docs/workflow/…`.
 
 Templates allow only `$name`, `$description`, `$model`, `$effort` and
-`$instructions`. Projects receive the change with the next release they select.
+`$instructions`. They must not set permissions, tools or hooks. Projects receive
+the change with the next release they select.
 
 ### Add or remove a role
 
 Add, remove or rename the `[roles.<name>]` table in [roles.toml](roles.toml),
 then [try the roles](#try-the-roles-in-a-checkout). A name is lowercase words
 joined by hyphens, such as `artifact-writer`. Update the [role table](#roles) to
-match. No code or test needs to change. The tests do require each role's
-instructions to cite `docs/workflow.md` and at least one other existing guide
-under `docs/workflow/`, not counting `docs/workflow/delegation.md`.
+match. No code or test needs to change.
+
+The tests require each role's instructions to cite `docs/workflow.md` and at
+least one other guide under `docs/workflow/`, not counting
+`docs/workflow/delegation.md`. Every cited guide must exist.
 
 Projects get the change when they select a release that has it. The preview
 lists the files it adds and removes, and rollback reverses them. The command
@@ -138,8 +141,9 @@ yourself.
 
 1. Add a `Host` entry at the end of `HOSTS` in
    [roles.py](../src/workflow_kit/manager/roles.py), with its label, folder,
-   file suffix and a function that reads a role's name. `--host` then accepts
-   it.
+   file suffix and a function that reads a role's name. The suffix has one part,
+   such as `.md`. Keep the order of the existing entries, because installations
+   store hosts in that order. `--host` then accepts the new host.
 2. Add `[models.<host>]` to [roles.toml](roles.toml) and create
    `adapters/<host>/role.tmpl`.
 3. Add the host's agents folder to `.gitignore`, without a trailing slash.
@@ -154,7 +158,9 @@ read an installation that names it, so users must update the command first.
 1. Set `retired=True` on its entry in `HOSTS`. Keep the entry, because the
    command needs it to read and clean up existing installations.
 2. Delete `[models.<host>]` from [roles.toml](roles.toml) and the
-   `adapters/<host>/` folder.
+   `adapters/<host>/` folder. The fixtures in
+   `tests/tooling/test_manager_hosts.py` copy the host's template, so give them
+   their own copy first.
 3. Update the setup guides and the tests that install the host.
 
 `--host` and `workflow-kit roles` then leave the host out. Projects that use it

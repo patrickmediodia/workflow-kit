@@ -41,9 +41,10 @@ message names the file.
 | A kit role name under `[agents]` in `.codex/config.toml` | Rename or remove the entry |
 | A Codex role or `.codex/config.toml` that is not valid TOML | Fix it |
 | A link to the agents folder, or a linked folder or role file inside it | Remove the link, not its target |
+| A link at `.codex` or `.claude` itself, reported as `Unsafe path` | Remove the link, not its target |
 
 Each run reports the first problem it finds, so preview again after each fix.
-You can also leave out that host.
+You can also choose hosts without that one.
 
 The check has limits.
 
@@ -83,6 +84,9 @@ requirements and applicable prior evidence. Follow the
 Releases after v0.2.0 change how roles are installed. Update the command first,
 then the project.
 
+Until a release after v0.2.0 is published, roles you already installed keep
+working, but the new command cannot reinstall or change them.
+
 1. [Update the command](../setup.md#update-the-command). Everyone who
    runs it in the project needs the new version. The v0.2.0 command cannot read
    an installation that has, or had just before, Claude Code roles.
@@ -108,6 +112,8 @@ If a command stops:
 | --- | --- |
 | `Missing release file: adapters/codex/agents/…` | Update the command |
 | `Invalid component selection.` | Update the command |
+| `Manifest ownership does not match selected files.` from the v0.2.0 command | Update the command |
+| `Unsupported destination: .claude/agents/…` | Update the command, then run `workflow-kit recover` again |
 | `… has no worker roles for …` | Choose a release after v0.2.0, or add `--host none` |
 
 The new command cannot install roles from v0.2.0 or earlier, so `rollback` to
@@ -116,6 +122,10 @@ one of them with roles also stops. Go back without roles instead.
 ```sh
 workflow-kit use v0.2.0 --host none
 ```
+
+To go back and keep Codex roles, run `workflow-kit use v0.2.0` with the v0.2.0
+command instead. This works only if neither the current nor the previous
+selection includes Claude Code.
 
 ### Replace roles you copied by hand
 
@@ -170,15 +180,17 @@ on other hosts.
 workflow-kit recover
 ```
 
-Review the recovery preview, then repeat with `--apply` and check status.
-Recovery restores the earlier file state if the change was uncommitted.
-Committed changes stay applied. A success with a cleanup warning means
-recovery will finish removing the journal and empty managed directories.
+The preview shows whether each file will be added, updated or removed. Review
+it, then repeat with `--apply` and check status. Recovery restores the earlier
+file state if the change was uncommitted. Committed changes stay applied. A
+success with a cleanup warning means recovery will finish removing the journal
+and empty managed directories.
 
-Later edits can block recovery of an uncommitted change. Preserve the journal
-and current files. Compare snapshots, expected results and current state,
-then reconcile local edits before retrying. Use project history or your
-backup if needed, and review the restored files before resuming.
+Later edits can block recovery of an uncommitted change. The preview then stops
+and names the file. Preserve the journal and current files. Compare snapshots,
+expected results and current state, then reconcile local edits before retrying.
+Use project history or your backup if needed, and review the restored files
+before resuming.
 
 ## Migrate an existing installation
 

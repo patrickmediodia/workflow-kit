@@ -151,9 +151,9 @@ Both commands work offline.
 
 Preview and repeat with `--apply`. Uninstall preserves pre-existing and
 unknown content, deleting the root entry only if the manager created it
-and it becomes empty. Review retained files and repair dangling links.
-Exit requires an intact root marker. Eject also requires all managed files.
-See [manual exits](setup/manager.md#manual-uninstall-or-eject).
+and it becomes empty. Empty agents folders may remain, and you can delete them.
+Review retained files and repair dangling links. Exit requires an intact root
+marker. Eject also requires all managed files. See [manual exits](setup/manager.md#manual-uninstall-or-eject).
 
 If interrupted, follow [recovery](setup/manager.md#recover-interrupted-changes).
 

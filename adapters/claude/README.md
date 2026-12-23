@@ -33,8 +33,9 @@ The manager never edits `CLAUDE.md`. Run `/memory` in a session to confirm that
    claude plugin validate .claude/agents
    ```
 
-2. In a session at the project root, type `@` and look for the eight roles.
-   Restart Claude Code if they do not appear within a few seconds.
+2. In a session at the project root, type `@` and look for the
+   [kit roles](../README.md#roles). Restart Claude Code if they do not appear
+   within a few seconds.
 3. Dispatch one small authorized task to a role by name. While it runs, use
    `/tasks` to see its model and effort.
 
