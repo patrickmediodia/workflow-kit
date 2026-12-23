@@ -70,18 +70,17 @@ Follow [work record requirements](artifacts.md#documentation-and-work-records).
 
 ## Auto-merge safeguards
 
-Never enable or initiate auto-merge.
+Never enable or initiate auto-merge. Preserve repository merge requirements.
 
 - **Check** that it is disabled when resuming an existing PR and before any
   action that could satisfy merge requirements, including PR updates, branch
   pushes, remote rechecks, status updates and merges. If you cannot confirm it,
   keep work pending.
-- **If it is enabled,** disable it within the approved authority before
+- **If enabled,** disable it within the approved authority and confirm before
   proceeding.
-- **When merging,** preserve repository merge requirements. Avoid commands that
-  can enable auto-merge implicitly, including `gh pr merge` on merge-queue
-  branches if checks are pending or become pending. If no permitted path avoids
-  auto-merge, keep merge pending.
+- **When merging,** avoid commands that can enable auto-merge implicitly,
+  including `gh pr merge` on merge-queue branches if checks are pending or
+  become pending. If no permitted path avoids auto-merge, keep merge pending.
 
 ## Merge and closure
 
@@ -130,9 +129,9 @@ natural existing destination. If none qualifies, say nothing.
   for reflection.
 - **Check** existing guidance, and skip one-off details and lessons already
   covered or already proposed for the ticket.
-- **Keep local** any project-specific lesson, and any you are unsure about. For
-  lessons that apply across projects, propose a separate Workflow Kit follow-up
-  and explain why.
+- **Keep in this project** project-specific lessons, and any you are unsure
+  about. For lessons that apply across projects, propose a separate Workflow Kit
+  follow-up and explain why.
 
 ### How to propose
 
