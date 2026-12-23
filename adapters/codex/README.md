@@ -39,6 +39,12 @@ grep -rsE '^name *=' ~/.codex/agents
 No output means that no names were found. A custom role with the name of a
 [built-in agent][subagents] replaces it. No kit role uses a built-in name.
 
+## Dispatch a role
+
+Start the role without your conversation history. If your version offers
+`fork_turns`, set it to `none`. Leaving it out can copy the whole conversation
+and reject the role's settings.
+
 ## Models and effort
 
 Each role sets `model` and `model_reasoning_effort`. These

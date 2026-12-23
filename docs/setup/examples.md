@@ -38,7 +38,7 @@ record. Prepare the matching publisher before going offline or cache its
 dependencies. Leave the viewer closed and exercise direct and template
 briefs, handoff verification and failure recovery. Keep affected work pending
 if publication or verification cannot be confirmed. For managed installations,
-point to the workflow index under `.workflow-kit/`.
+point the orchestrator to the workflow index under `.workflow-kit/`.
 
 See [review adoption](../setup.md#review-adoption) and
 [choosing tests](../workflow/testing.md#where-to-start).

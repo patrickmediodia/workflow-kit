@@ -26,12 +26,12 @@ issue worktrees.
 ## Workflow
 
 The orchestrator dispatches fresh workers and checks the evidence at each
-gate. The [workflow index](docs/workflow.md) directs the orchestrator and each
-worker to the required procedures, including planning, risk, review and human
-approval. After initial approval, workers carry out in-scope changes,
-including issue and pull request publication and updates, until the final
-approval gate. Follow the same gates in the existing work record when GitHub
-is unavailable.
+gate. The [workflow index](docs/workflow.md) directs the orchestrator to the
+required procedures, including planning, risk, review and human approval. Each
+worker's brief names what that worker reads. After initial approval, workers
+carry out in-scope changes, including issue and pull request publication and
+updates, until the final approval gate. Follow the same gates in the existing
+work record when GitHub is unavailable.
 
 ```mermaid
 flowchart LR
