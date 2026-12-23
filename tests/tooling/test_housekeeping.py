@@ -298,6 +298,29 @@ def test_inventory_discloses_missing_history(
     assert _snapshot(repository.parent) == before
 
 
+def test_inventory_discloses_silent_git_failure(
+    repository: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A Git command killed without an error message is not an empty result."""
+    git = shutil.which("git")
+    assert git is not None
+    wrapper = repository.parent / "bin/git"
+    wrapper.parent.mkdir()
+    wrapper.write_text(
+        "#!/bin/sh\n"
+        'case " $* " in *" worktree list "*) kill -KILL $$ ;; esac\n'
+        f'exec {shlex.quote(git)} "$@"\n'
+    )
+    wrapper.chmod(0o755)
+    monkeypatch.setenv("PATH", str(wrapper.parent), prepend=os.pathsep)
+    assert housekeeping.main(["--dry-run", "--repo", str(repository)]) == 1
+    captured = capsys.readouterr()
+    assert "Inventory incomplete" in captured.err
+    assert "candidate" not in captured.out
+
+
 def _ancestry_verified(
     repo: pathlib.Path, tip: str, base: str, **environment: str
 ) -> bool:
