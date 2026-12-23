@@ -30,7 +30,8 @@ class Host:
     Attributes:
         label: The host's display name.
         directory: The project directory the host reads roles from.
-        suffix: The filename suffix of a role file.
+        suffix: The filename suffix of a role file. It has one part, such as
+            .md.
         declared_name: Reads the role name that a file declares, or None if
             it finds none. Raises ValueError if the file cannot be inspected.
         retired: Whether the host is no longer offered. Installations that
@@ -45,7 +46,7 @@ class Host:
 
 
 def _codex_name(data: bytes) -> str | None:
-    """Read the name from a Codex role.
+    """Read the name from a Codex role, without surrounding whitespace.
 
     Invalid UTF-8 or TOML raises a ValueError.
 
@@ -53,7 +54,7 @@ def _codex_name(data: bytes) -> str | None:
         The declared name, or None if there is no text name.
     """
     name = tomllib.loads(data.decode("utf-8")).get("name")
-    return name if isinstance(name, str) else None
+    return name.strip() if isinstance(name, str) else None
 
 
 def _claude_name(data: bytes) -> str | None:
@@ -82,6 +83,8 @@ def _claude_name(data: bytes) -> str | None:
     return None
 
 
+# Manifests store hosts in this order. Add new hosts at the end, and never
+# reorder or delete them.
 HOSTS: Mapping[str, Host] = {
     "codex": Host("Codex", ".codex/agents", ".toml", _codex_name),
     "claude": Host("Claude Code", ".claude/agents", ".md", _claude_name),
@@ -241,7 +244,9 @@ def _fields(
     if missing := sorted(set(names) - value.keys()):
         raise RoleError(_unsupported(location, f"missing {', '.join(missing)}"))
     if unknown := sorted(value.keys() - set(names)):
-        raise RoleError(_unsupported(location, f"unknown {', '.join(unknown)}"))
+        # Unlike the expected names, these may hold control characters.
+        listed = ", ".join(map(repr, unknown))
+        raise RoleError(_unsupported(location, f"unknown {listed}"))
     return {name: value[name] for name in names}
 
 

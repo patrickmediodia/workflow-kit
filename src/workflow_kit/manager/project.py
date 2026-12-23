@@ -141,7 +141,10 @@ class Project:
         changes = []
         for path, data in files.items():
             if self.read(path) is not None:
-                raise manifest.ProjectError(f"Existing unmanaged file: {path}")
+                raise manifest.ProjectError(
+                    f"Existing unmanaged file: {path}. "
+                    "Move or remove it, then retry."
+                )
             changes.append(
                 transaction.Change(path, None, transaction.FileState(data))
             )
@@ -324,7 +327,7 @@ class Project:
                 except ValueError as error:
                     raise manifest.ProjectError(
                         f"Could not read the role name in {path}: {error}. "
-                        f"Fix or remove it, or leave out --host {host}."
+                        f"Fix or remove it, or choose hosts without {host}."
                     ) from error
                 if name in names:
                     raise manifest.ProjectError(
@@ -416,7 +419,7 @@ def _role_conflict(path: str, name: str, host: str) -> str:
     """
     return (
         f'{path} already defines the role "{name}". '
-        f"Rename or remove it, or leave out --host {host}."
+        f"Rename or remove it, or choose hosts without {host}."
     )
 
 
@@ -458,7 +461,7 @@ def _check_registered_roles(root: pathlib.Path, names: Collection[str]) -> None:
     except ValueError as error:
         raise manifest.ProjectError(
             f"Could not read {path}: {error}. "
-            "Fix it, or leave out --host codex."
+            "Fix it, or choose hosts without codex."
         ) from error
     if isinstance(agents, dict):
         for name in agents:

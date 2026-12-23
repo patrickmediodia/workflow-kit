@@ -611,7 +611,7 @@ def test_competing_role_blocks(
     assert _run(root, command, "--host", "codex", "claude", "--apply") == 1
     assert capsys.readouterr().err == (
         f'Error: {path} already defines the role "planner". '
-        f"Rename or remove it, or leave out --host {host}.\n"
+        f"Rename or remove it, or choose hosts without {host}.\n"
     )
     assert _snapshot(root) == before
     _apply(root, command, "--host", other)
@@ -659,11 +659,21 @@ def test_directory_named_like_a_role_does_not_block(
 @pytest.mark.parametrize(
     "host, path, content, message",
     [
-        ("codex", ".codex/agents/x.toml", b"name =", "Could not read the role"),
+        (
+            "codex",
+            ".codex/agents/x.toml",
+            b"name =",
+            "or choose hosts without codex.",
+        ),
         ("codex", ".codex/agents/x.toml", b"\xff", "Could not read the role"),
-        ("codex", ".codex/config.toml", b"[", "Could not read .codex/config"),
-        ("codex", _CODEX_PLANNER, b'name = "x"', "Existing unmanaged file"),
-        ("claude", _CLAUDE_PLANNER, b"Notes", "Existing unmanaged file"),
+        ("codex", ".codex/config.toml", b"[", "or choose hosts without codex."),
+        (
+            "codex",
+            _CODEX_PLANNER,
+            b'name = "x"',
+            "Move or remove it, then retry.",
+        ),
+        ("claude", _CLAUDE_PLANNER, b"Notes", "Move or remove it, then retry."),
     ],
 )
 def test_unusable_file_blocks(
@@ -978,6 +988,47 @@ def test_unsafe_path_in_manifest_or_journal(
 
 
 @pytest.mark.parametrize(
+    "before, after, current, expected",
+    [
+        (None, b"new", b"new", "Remove: .claude/agents/local.md"),
+        (b"old", b"new", b"new", "Update: .claude/agents/local.md"),
+        (b"old", None, None, "Add: .claude/agents/local.md"),
+        (b"old", b"new", b"old", "Finish transaction cleanup."),
+        (None, b"new", None, "Finish transaction cleanup."),
+    ],
+    ids=["remove", "update", "add", "already-restored", "not-yet-added"],
+)
+def test_recovery_preview_shows_actions(
+    root: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    before: bytes | None,
+    after: bytes | None,
+    current: bytes | None,
+    expected: str,
+) -> None:
+    """The preview names what recovery does to a file, then recovery does it."""
+    path = ".claude/agents/local.md"
+    states = [
+        None if data is None else transaction.FileState(data)
+        for data in (before, after)
+    ]
+    if current is not None:
+        _write(root, path, current)
+        (root / path).chmod(transaction.FileState(current).mode)
+    change = transaction.Change(path, *states)
+    _write(root, transaction._RECORD, transaction._encode_journal([change], []))
+    pending = _snapshot(root)
+
+    assert _run(root, "recover") == 0
+    assert capsys.readouterr().out.splitlines()[:-1] == [expected]
+    assert _snapshot(root) == pending
+
+    _apply(root, "recover")
+    assert transaction.read(root, path) == states[0]
+    assert not transaction.pending(root)
+
+
+@pytest.mark.parametrize(
     "hosts, removed, added",
     [
         (("codex", "claude"), (_CODEX_PLANNER,), ()),
@@ -1074,6 +1125,27 @@ def test_retired_host_can_be_kept_or_left(
     assert _hosts_on_disk(root) == ()
     _apply(root, "uninstall")
     assert _snapshot(root) == original
+
+
+def test_new_role_conflicts_for_retired_host(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    retire_codex: Callable[[], None],
+) -> None:
+    """A kept host is still checked for conflicts after it is retired."""
+    path = ".codex/agents/mine.toml"
+    _write(root, path, b'name = "auditor"\n')
+    _apply(root, "init", "--version", "v0.3.0", "--host", "codex")
+    retire_codex()
+    catalog.published = ("v0.3.0", "v0.7.0")
+    before = _snapshot(root)
+    capsys.readouterr()
+    assert _run(root, "upgrade", "--apply") == 1
+    assert (
+        f'{path} already defines the role "auditor"' in capsys.readouterr().err
+    )
+    assert _snapshot(root) == before
 
 
 def test_release_lacks_roles_for_retired_and_active_hosts(

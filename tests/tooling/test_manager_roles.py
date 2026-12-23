@@ -258,8 +258,15 @@ def test_one_host_needs_only_its_own_sources(
             "adapters/roles.toml",
             'effort = "low"\n',
             'effort = "low"\ntools = "Read"\n',
-            "[roles.planner]: unknown tools",
+            "[roles.planner]: unknown 'tools'",
             id="unknown-role-field",
+        ),
+        pytest.param(
+            "adapters/roles.toml",
+            'effort = "low"\n',
+            'effort = "low"\n"\\u001b[2J" = "Read"\n',
+            r"[roles.planner]: unknown '\x1b[2J'",
+            id="control-character-in-field",
         ),
         pytest.param(
             "adapters/roles.toml",
@@ -286,7 +293,7 @@ def test_one_host_needs_only_its_own_sources(
             "adapters/roles.toml",
             "[models.codex]",
             "[settings]\n[models.codex]",
-            "adapters/roles.toml: unknown settings",
+            "adapters/roles.toml: unknown 'settings'",
             id="unknown-table",
         ),
         pytest.param(
@@ -314,7 +321,7 @@ def test_one_host_needs_only_its_own_sources(
             "adapters/roles.toml",
             'general = "claude-small"\n',
             'general = "claude-small"\nbasic = "claude-tiny"\n',
-            "[models.claude]: unknown basic",
+            "[models.claude]: unknown 'basic'",
             id="unknown-tier-model",
         ),
         pytest.param(
@@ -438,6 +445,16 @@ def test_unsafe_text_names_its_location(
     assert message in str(failure.value)
 
 
+def test_documented_roles() -> None:
+    """The guide's role table lists exactly the shipped roles."""
+    guide = (_ROOT / "adapters/README.md").read_text()
+    _, section = guide.split("\n## Roles\n")
+    table, _ = section.split("\n## ", 1)
+    source = tomllib.loads((_ROOT / roles.SOURCE).read_text())
+    documented = re.findall(r"^\| `([^`]+)` \|", table, re.MULTILINE)
+    assert sorted(documented) == sorted(source["roles"])
+
+
 def test_shipped_source() -> None:
     """The shipped roles hold the source values and valid references."""
     contents = {
@@ -529,11 +546,12 @@ def test_claude_name_beside_invalid_text() -> None:
     ("text", "expected"),
     [
         ('name = "planner"\n', "planner"),
+        ('name = " planner "\n', "planner"),
         ("name = 1\n", None),
         ('[metadata]\nname = "planner"\n', None),
         ("", None),
     ],
-    ids=["text", "wrong-type", "nested", "empty"],
+    ids=["text", "padded", "wrong-type", "nested", "empty"],
 )
 def test_codex_declared_name(text: str, expected: str | None) -> None:
     """Only a top-level text name counts as a declaration."""

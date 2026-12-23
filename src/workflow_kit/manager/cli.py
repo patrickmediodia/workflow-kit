@@ -381,10 +381,10 @@ def _status(target: project.Project, *, check: bool) -> None:
 
 def _recover(target: project.Project, *, apply: bool) -> None:
     """Preview or restore the pre-operation file snapshots."""
-    changes, _ = transaction.recovery_plan(target.root)
-    for change in changes:
-        print(f"Restore prior state: {change.path}")
-    if not changes:
+    lines = transaction.recovery_plan(target.root).describe()
+    for line in lines:
+        print(line)
+    if not lines:
         print("Finish transaction cleanup.")
     if apply:
         transaction.recover(target.root)

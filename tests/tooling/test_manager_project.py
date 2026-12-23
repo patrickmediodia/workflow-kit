@@ -293,6 +293,16 @@ def test_handled_failure_restores_project(
     assert not (tmp_path / manifest.KIT).exists()
 
 
+def test_install_keeps_entry_mode(tmp_path: pathlib.Path) -> None:
+    """Adding the link does not change who can read an existing entry."""
+    entry = tmp_path / manifest.ENTRY
+    entry.write_bytes(b"Local instructions\n")
+    entry.chmod(0o600)
+    project.Project(tmp_path).plan_init(_SELECTION, _content()).execute()
+    assert manifest.LINK in entry.read_bytes()
+    assert entry.stat().st_mode & 0o777 == 0o600
+
+
 def test_interrupted_operation_can_recover(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -322,9 +332,11 @@ def test_interrupted_operation_can_recover(
 
 
 def test_pending_transaction_preserves_new_local_edits(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Recovery refuses to overwrite a newer edit to an affected file."""
+    """Recovery and its preview stop at a newer edit to an affected file."""
     original = transaction._write
 
     def interrupt(root: pathlib.Path, change: transaction.Change) -> None:
@@ -345,6 +357,14 @@ def test_pending_transaction_preserves_new_local_edits(
     before = _tree(tmp_path)
     with pytest.raises(manifest.ProjectError, match="Local edits"):
         transaction.recover(tmp_path)
+    errors = []
+    for options in ((), ("--apply",)):
+        assert cli.main(["recover", "--project", str(tmp_path), *options]) == 1
+        output = capsys.readouterr()
+        assert not output.out
+        errors.append(output.err)
+    assert errors[0].startswith("Error: Local edits prevent recovery: ")
+    assert errors[0] == errors[1]
     assert _tree(tmp_path) == before
 
 
