@@ -38,7 +38,7 @@ flowchart LR
     Plan["Draft issue and plan,<br/>assess risk"] --> Approve["Human approval<br/>of issue and plan"]
     Approve --> Record["Create or confirm<br/>approved issue"]
     Record --> Implement["Implement and<br/>self-review"]
-    Implement --> Verify["Verify the<br/>change"]
+    Implement --> Verify["Rate risk and<br/>verify if needed"]
     Verify --> Review["Required<br/>reviews"]
     Review --> Gate["Confirm final<br/>risk and evidence"]
     Gate --> FinalApproval["Human approval<br/>of reviewed revision"]
