@@ -52,7 +52,7 @@ source for them.
 | Classifier | Diff, revision, affected dependencies, approved scope in one or two lines | Do not give or link the planned level or rationale |
 | Implementer | Approved plan, criteria, invariants, risk level, checks to run, worktree path if it exists | Commit locally. Do not push. If the plan no longer works, stop and explain why |
 | Fix worker | Blocking findings, revision, affected criteria, worktree path | Fix only those findings. Same limits as the implementer |
-| Verifier | Exact checks, including those the risk level requires, criteria, revision, diff, implementer's evidence as claims | Report failures. Never fix them |
+| Verifier | Exact checks, including those the risk level requires, criteria, revision, diff, implementer's evidence as claims. Recheck: also the prior revision, changes since, open findings, and which evidence still holds and why | Report failures. Never fix them |
 | Reviewer | Criteria, diff, revision, dependencies, constraints, risk level and rationale, check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
 | Synthesizer | Every full report, revision, criteria, assigned lenses | Do not fix or approve |
 | Artifact writer | Source records, audience, purpose, template | Keep meaning, results, IDs, severity and uncertainty. Report conflicts. Link original evidence and leave it unchanged |
@@ -90,7 +90,8 @@ Only the orchestrator defines and assigns tasks. The planner may propose them.
   constraints and expected evidence. Dispatch it only once its dependencies are
   accepted.
 - Keep one current attempt per task. A retry or new owner gets a new attempt.
-- Accept work only from the attempt's recorded owner, after checking its
+  Never accept late work from the old one.
+- Accept work only from the current attempt's recorded owner, after checking its
   evidence yourself at the current revision.
 - Blocked and Needs decision leave the task open.
 - If evidence goes missing or stale, reopen the task and anything that depends
@@ -108,5 +109,5 @@ verified, stop and follow "Recovery and rollback" in the same file.
 ## Worker unavailability
 
 If you cannot start a separate worker, hand the step to one manually or keep it
-pending. Manual work follows the same rules. Its brief also gives the attempt ID
-and how to return the reply.
+pending. Manual work follows the same rules. Its brief also gives the attempt ID,
+which the reply must repeat, and how to return the reply.
