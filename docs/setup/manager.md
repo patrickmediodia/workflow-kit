@@ -84,9 +84,6 @@ requirements and applicable prior evidence. Follow the
 Releases after v0.2.0 change how roles are installed. Update the command first,
 then the project.
 
-Until a release after v0.2.0 is published, roles you already installed keep
-working, but the new command cannot reinstall or change them.
-
 1. [Update the command](../setup.md#update-the-command). Everyone who
    runs it in the project needs the new version. The v0.2.0 command cannot read
    an installation that has, or had just before, Claude Code roles.
