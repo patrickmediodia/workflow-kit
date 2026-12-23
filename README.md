@@ -73,7 +73,7 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
 - [Optional acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)
 - [Optional review skills](docs/setup/integrations.md#optional-review-skills) for reviewer
   introductions and human decision briefs
-- [Contributor checks](docs/releasing.md#development-checks) and
+- [Contributor checks](docs/contributing.md) and
   [maintainer release checks](docs/releasing.md)
 
 ## License
