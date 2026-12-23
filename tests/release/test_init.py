@@ -23,6 +23,7 @@ BASE = {
     "docs/workflow.md": "docs/workflow.md",
     "docs/workflow/approvals.md": "docs/workflow/approvals.md",
     "docs/workflow/artifacts.md": "docs/workflow/artifacts.md",
+    "docs/workflow/cleanup.md": "docs/workflow/cleanup.md",
     "docs/workflow/delegation.md": "docs/workflow/delegation.md",
     "docs/workflow/implementation.md": "docs/workflow/implementation.md",
     **{

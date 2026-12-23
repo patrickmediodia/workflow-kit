@@ -214,7 +214,7 @@ def _fixture_repository(repository: pathlib.Path) -> str:
 
 def test_layout_matches_legacy_installer() -> None:
     """Keep standalone adoption and manager source selection aligned."""
-    assert set(releases.BASE_FILES + releases.LENS_FILES) == {
+    assert {*releases.BASE_FILES, *releases.LAYOUTS[-1]} == {
         source for source, _ in init.BASE_FILES
     }
     assert releases.WORKER_TEMPLATES == init.WORKER_TEMPLATES
@@ -250,6 +250,21 @@ def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
         *_ROLE_SOURCES,
     }
     assert second["AGENTS.md"] == b"Second release"
+
+
+@pytest.mark.parametrize("layout", releases.LAYOUTS[1:])
+def test_load_supported_layouts(
+    tmp_path: pathlib.Path, layout: tuple[str, ...]
+) -> None:
+    """Older releases stay installable when a layout adds workflow files."""
+    _fixture_repository(tmp_path)
+    _write_paths(tmp_path, layout)
+    commit = _commit(tmp_path, "layout")
+    _git(tmp_path, "tag", "v0.1.0")
+    loaded = releases.load_release(
+        releases.ReleasePin("v0.1.0", commit), remote=str(tmp_path)
+    )
+    assert set(loaded) == {*releases.BASE_FILES, *layout}
 
 
 @pytest.mark.parametrize(

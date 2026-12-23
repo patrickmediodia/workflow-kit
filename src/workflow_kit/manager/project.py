@@ -527,10 +527,12 @@ def destination_files(
         manifest.ProjectError: The release content does not match the selection.
         roles.RoleError: The release's role source or a template is invalid.
     """
-    paths = manifest.selected_paths(
-        selection, lenses=any(path in content for path in releases.LENS_FILES)
-    )
-    if set(content) != {*paths, *roles.sources(selection.hosts)}:
+    layout = tuple(path for path in releases.LAYOUTS[-1] if path in content)
+    paths = manifest.selected_paths(selection, layout=layout)
+    if layout not in releases.LAYOUTS or set(content) != {
+        *paths,
+        *roles.sources(selection.hosts),
+    }:
         raise manifest.ProjectError(
             "Release files do not match the selected components."
         )

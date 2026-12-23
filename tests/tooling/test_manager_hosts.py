@@ -152,6 +152,8 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
     release("v0.2.0")
     for path in (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
         _write(root, path, (_SOURCE / path).read_bytes())
+    for path in releases.LAYOUTS[-1]:
+        _write(root, path, (_SOURCE / path).read_bytes())
     source = _role_source(_ROLES)
     _write(root, _ROLES_TOML, source)
     release("v0.3.0")

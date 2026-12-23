@@ -110,34 +110,7 @@ until resolved.
 
 ## Post-merge cleanup
 
-After confirming the approved PR merged and intended issues closed, the host
-attempts cleanup once applicable deployment verification and worker use of
-the resources have finished. Run from outside the ticket worktree and follow
-the [cleanup checks](verification.md#cleanup-checks) before each action.
-
-1. Verify the merged PR, resource ownership, authority and dependencies.
-2. Remove the eligible clean worktree and recorded disposable files.
-3. Prune missing registrations only if the entire affected set qualifies.
-4. Delete eligible feature branches locally and remotely.
-5. Fast-forward an existing clean, idle local `main` to verified remote `main`.
-
-Record each result (changed, already absent/current, skipped or failed),
-repository, PR, path/ref, SHA and reason. Revalidate on retry. Keep cleanup
-outcomes separate from merge status and continue to [reflection](#reflection).
-Projects without Git or GitHub PRs use the existing completion route.
-
-### Historical inventory
-
-From the verified Workflow Kit checkout or archive, preview local candidates.
-
-```sh
-uv run --locked workflow-housekeeping --dry-run --repo /path/to/project
-```
-
-Specify the repository root. This read-only inventory uses local ancestry and
-cached refs. Git may silently omit refs such as dangling symbolic refs.
-Remote state, ownership and cleanliness remain unverified.
-Historical cleanup requires its own scope and approval.
+After merge and closure, the host follows [post-merge cleanup](cleanup.md).
 
 ## Reflection
 

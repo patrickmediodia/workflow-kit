@@ -22,9 +22,9 @@ within the project rules without forcing a checkout, resetting a branch or
 transferring unrelated changes. Without Git, follow the established project
 process and continue using the existing work record.
 
-For Git repositories, retain [cleanup ownership records](verification.md#cleanup-ownership)
-in the host work record from resource creation through ticket completion.
-Keep the records outside disposable paths.
+For Git repositories, the host keeps
+[ownership records](cleanup.md#ownership-records) through ticket completion,
+outside disposable paths.
 
 ## Implement and update the plan
 

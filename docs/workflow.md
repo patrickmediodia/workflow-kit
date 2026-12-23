@@ -66,7 +66,7 @@ any action that could satisfy merge requirements.
 | Reassess risk | Orchestrator, assigned reviewers | [Reassess the reviewed change](workflow/risk.md#reassess-the-reviewed-change), [verification](workflow/verification.md#renew-evidence) | Meet agreed and newly applicable requirements for the reviewed revision |
 | Final approval | Orchestrator, designated human | [Final approval](workflow/approvals.md#final-approval) | Confirm explicit final approval for the reviewed revision |
 | Merge and closure | Publication worker, orchestrator | [Final approval](workflow/approvals.md#final-approval), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards), [merge and closure](workflow/publication.md#merge-and-closure) | Merge through the established process and confirm intended issue closure |
-| Post-merge cleanup | Host | [Post-merge cleanup](workflow/publication.md#post-merge-cleanup) | Attempt authorized cleanup after closure and resource use, record results |
+| Post-merge cleanup | Host | [Post-merge cleanup](workflow/cleanup.md) | Attempt authorized cleanup after closure and resource use, record results |
 | Reflection | Host | [Reflection](workflow/publication.md#reflection) | Evaluate reusable lessons at the designated time under the opt-in rules |
 
 ## Exceptions

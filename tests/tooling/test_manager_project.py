@@ -26,7 +26,9 @@ def _content(selection: manifest.Selection = _SELECTION) -> dict[str, bytes]:
     """
     return {
         source: (_SOURCE / source).read_bytes()
-        for source in manifest.selected_paths(selection, lenses=True)
+        for source in manifest.selected_paths(
+            selection, layout=releases.LAYOUTS[-1]
+        )
     }
 
 
@@ -81,7 +83,7 @@ def test_install_and_repeat(
         == entry
     )
     for source, destination in manifest.selected_paths(
-        _SELECTION, lenses=True
+        _SELECTION, layout=releases.LAYOUTS[-1]
     ).items():
         assert (tmp_path / destination).read_bytes() == content[source]
     assert set(_tree(tmp_path)) == {

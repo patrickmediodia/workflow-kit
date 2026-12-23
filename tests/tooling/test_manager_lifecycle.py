@@ -86,7 +86,7 @@ class Catalog:
             roles.sources([host for host in roles.HOSTS if host in components])
         )
         if pin == _NEW:
-            paths.extend(releases.LENS_FILES)
+            paths.extend(releases.LAYOUTS[-1])
             return {path: (_SOURCE / path).read_bytes() for path in paths}
         return {
             path: (

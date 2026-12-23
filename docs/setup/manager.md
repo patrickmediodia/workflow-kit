@@ -113,6 +113,7 @@ If a command stops:
 | `Missing release file: adapters/codex/agents/…` | Update the command |
 | `Invalid component selection.` | Update the command |
 | `Manifest ownership does not match selected files.` from the v0.2.0 command | Update the command |
+| `Unsupported workflow documentation layout.` | Update the command |
 | `Unsupported destination: .claude/agents/…` | Update the command, then run `workflow-kit recover` again |
 | `… has no worker roles for …` | Choose a release after v0.2.0, or add `--host none` |
 
