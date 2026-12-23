@@ -106,11 +106,7 @@ complete these checks before merging.
 
 After merge, confirm each intended issue is closed on GitHub before reporting
 completion. Report any open or unverifiable issue and keep completion pending
-until resolved.
-
-## Post-merge cleanup
-
-After merge and closure, the host follows [post-merge cleanup](cleanup.md).
+until resolved. The host then follows [post-merge cleanup](cleanup.md).
 
 ## Reflection
 

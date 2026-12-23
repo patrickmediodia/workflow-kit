@@ -89,7 +89,7 @@ working, but the new command cannot reinstall or change them.
 
 1. [Update the command](../setup.md#update-the-command). Everyone who
    runs it in the project needs the new version. The v0.2.0 command cannot read
-   an installation that has, or had just before, Claude Code roles.
+   a later release or recover an interrupted upgrade to one.
 2. If you copied any roles by hand,
    [replace them](#replace-roles-you-copied-by-hand).
 3. Preview with `workflow-kit upgrade`, then repeat with `--apply`. Codex roles
@@ -114,7 +114,7 @@ If a command stops:
 | `Invalid component selection.` | Update the command |
 | `Manifest ownership does not match selected files.` from the v0.2.0 command | Update the command |
 | `Unsupported workflow documentation layout.` | Update the command |
-| `Unsupported destination: .claude/agents/…` | Update the command, then run `workflow-kit recover` again |
+| `Unsupported destination: …` from the v0.2.0 command | Update the command, then run `workflow-kit recover` again |
 | `… has no worker roles for …` | Choose a release after v0.2.0, or add `--host none` |
 
 The new command cannot install roles from v0.2.0 or earlier, so `rollback` to
@@ -124,10 +124,23 @@ one of them with roles also stops. Go back without roles instead.
 workflow-kit use v0.2.0 --host none
 ```
 
-To go back and keep Codex roles, run `workflow-kit use v0.2.0` with the v0.2.0
-command instead. This works only if neither the current nor the previous
-selection includes Claude Code and both releases have the same Codex role
-names.
+To go back with Codex roles, preview and apply each step before the next.
+
+1. With the new command, remove all roles, then change the release. Keep them as
+   two steps, because the v0.2.0 command cannot read a project whose previous
+   selection had Claude Code roles.
+
+   ```sh
+   workflow-kit use --host none
+   workflow-kit use v0.2.0 --host none
+   ```
+
+2. [Install the v0.2.0 command](../setup.md#update-the-command) from its verified
+   source, then add the Codex roles.
+
+   ```sh
+   workflow-kit use v0.2.0 --codex
+   ```
 
 ### Replace roles you copied by hand
 

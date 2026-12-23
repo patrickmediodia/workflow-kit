@@ -8,8 +8,8 @@ the resources. Run from outside the ticket worktree and meet the
 1. Verify the [PR and base](#pr-and-base).
 2. Remove the ticket [worktree and disposable files](#worktrees-and-files).
 3. Prune [missing registrations](#missing-registrations).
-4. Delete the local and remote [feature branches](#feature-branches).
-5. Fast-forward local [`main`](#local-main).
+4. Fast-forward local [`main`](#local-main).
+5. Delete the local and remote [feature branches](#feature-branches).
 
 Record each result (changed, already absent/current, skipped or failed) with
 its repository, PR, path/ref, SHA and reason. Keep local paths in the private
@@ -34,8 +34,9 @@ Skip the operation, with a reason, if any check fails or is uncertain.
 - Confirm scoped authority, with explicit approval for irreversible actions
   (include cleanup in final approval where applicable), and exclusive use
   through mutation.
-- Confirm recorded identity and trusted, uninterrupted ownership. Matching
-  paths, identities, names or SHAs alone cannot prove continuity. Skip reuse.
+- Confirm recorded identity and, for ticket resources, trusted, uninterrupted
+  ownership. Matching paths, identities, names or SHAs alone cannot prove
+  continuity. Skip reuse.
 - Inspect Git environment, configuration and hooks for unintended effects.
 - Verify authority over, and preservation of prior commits and retained
   information in, every affected file, ref and Git metadata item, including
@@ -49,8 +50,9 @@ Skip the operation, with a reason, if any check fails or is uncertain.
 Every decision that a commit is preserved in, or an ancestor of, another
 requires complete history without grafts or replacements. This covers
 worktrees, registrations, branches, prior tips and local `main`. After
-fetching, run this in the affected repository for each `<tip>`, with the same
-Git environment as the operation.
+fetching, run this in the affected repository for each tip, with the same Git
+environment as the operation. Use full recorded commit SHAs for both values,
+because a branch or tag name can resolve to the wrong commit.
 
 ```sh
 [ "$(git rev-parse --is-shallow-repository)" = false ] &&
@@ -58,9 +60,9 @@ Git environment as the operation.
   [ ! -e "$grafts" ] && [ ! -L "$grafts" ] &&
   replacements=$(git replace --list) && [ -z "$replacements" ] &&
   git --no-replace-objects --no-lazy-fetch -c core.commitGraph=false \
-    rev-list --objects --quiet <tip> <base-sha> &&
+    rev-list --objects --quiet <tip-sha> <base-sha> &&
   git --no-replace-objects --no-lazy-fetch -c core.commitGraph=false \
-    merge-base --is-ancestor <tip> <base-sha>
+    merge-base --is-ancestor <tip-sha> <base-sha>
 ```
 
 Skip unless it exits zero, as after a squash or rebase. Do not alter the
@@ -103,12 +105,12 @@ revert, bisect or sequencer).
   and verify type and executable mode. Skip modified, transformed, unreadable
   or unexpected content, including empty directories. Stat caches, filters,
   normalized hashes and status cannot prove equality.
-- **Status.** If configuration, filters and hooks allow safe inspection, also
-  require empty output from `git --no-optional-locks status --porcelain
-  --untracked-files=all --ignored --ignore-submodules=none`. Otherwise skip.
+- **Status.** After confirming that configuration, filters and hooks allow safe
+  inspection, require empty output from `git --no-optional-locks status
+  --porcelain --untracked-files=all --ignored --ignore-submodules=none`.
 - **Removal.** Verify the registration is disposable (index, operation state,
   private refs, reflogs and other metadata), with all staged content and
-  commits preserved. Use `git worktree remove <path>` without force.
+  commits preserved. Use `git worktree remove <path>`.
 - **Disposable files.** Remove only authorized, recorded worker files with
   verified identities and exclusive ownership. Skip shared, symlinked, changed
   or unrecognized paths and retained artifacts. Never recursively remove by
@@ -127,14 +129,25 @@ locks. Skip the entire prune for active operations, unavailable mounts,
 inaccessible or uncertain contents, or mixed ownership. Recheck the complete
 set, then run `git worktree prune --expire=<cutoff>` with the same cutoff.
 
+## Local `main`
+
+If absent, skip. Apply the identity, idle and clean
+[checkout checks](#worktrees-and-files) against its own HEAD. Verify the
+remote's default branch, fetch `main` as in [PR and base](#pr-and-base) and
+verify the [ancestry](#ancestry) of HEAD against the exact fetched SHA.
+
+```text
+git --no-replace-objects -c maintenance.auto=false merge --ff-only \
+  --no-autostash --no-overwrite-ignore <fetched-sha>
+```
+
 ## Feature branches
 
 Require the approved tip and verified ticket ownership and authority for every
 affected ref, including mapped remote-tracking refs. Check branch configuration,
 old and new reflog tips and trusted lifecycle records of prior local and remote
 tips. Verify the [ancestry](#ancestry) of every recorded commit against the
-fetched base. Missing reflogs alone cannot prove absent prior tips. Skip unique
-or uncertain recovery history.
+fetched base. Missing reflogs alone cannot prove absent prior tips.
 
 - **Local.** Require no registered worktree using it, then use
   `git branch -d -- <branch>` from a surviving checkout and honor refusal.
@@ -146,28 +159,15 @@ or uncertain recovery history.
     <remote> :refs/heads/<branch>
   ```
 
-  The lease cannot detect same-tip recreation. Require continuous ownership
-  and exclusive use through deletion. Verify resulting refs and treat lookup
-  failures as uncertainty.
-
-## Local `main`
-
-If absent, skip. Apply the identity, idle and clean
-[checkout checks](#worktrees-and-files) against its own HEAD. Verify the
-remote's default branch, fetch `main` as in [PR and base](#pr-and-base) and
-verify the [ancestry](#ancestry) of HEAD against the exact fetched SHA. Skip
-divergent, dirty, busy or unverified checkouts.
-
-```text
-git --no-replace-objects -c maintenance.auto=false merge --ff-only \
-  --no-autostash --no-overwrite-ignore <fetched-sha>
-```
+  The lease cannot detect same-tip recreation, so ownership must be proven.
+  Verify resulting refs and treat lookup failures as uncertainty.
 
 ## Historical inventory
 
-From the verified Workflow Kit checkout or archive, preview older leftovers in
-a repository root. The command is read-only and reports what it cannot verify.
-Cleaning them up requires its own scope and approval.
+From the verified Workflow Kit checkout or archive, preview older leftovers.
+`--repo` must be the repository root, not a subdirectory. The command is
+read-only and reports what it cannot verify. Cleaning them up requires its own
+scope and approval.
 
 ```sh
 uv run --locked workflow-housekeeping --dry-run --repo /path/to/project

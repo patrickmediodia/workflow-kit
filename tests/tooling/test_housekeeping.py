@@ -247,7 +247,7 @@ def _ancestry_verified(
     guide = pathlib.Path(__file__).parents[2] / "docs/workflow/cleanup.md"
     section = guide.read_text().split("\n## Ancestry\n")[1].split("\n## ")[0]
     script = section.split("```sh\n")[1].split("```")[0]
-    script = script.replace("<tip>", tip).replace("<base-sha>", base)
+    script = script.replace("<tip-sha>", tip).replace("<base-sha>", base)
     assert "<" not in script
     result = subprocess.run(
         ["bash", "-c", script],
@@ -312,6 +312,18 @@ def test_ancestry_check_accepts_only_real_ancestors(
     assert not _ancestry_verified(repository, local, upstream)
 
 
+def test_ancestry_check_needs_commit_shas(repository: pathlib.Path) -> None:
+    """A tag can hide a diverged branch of the same name, but not its SHA."""
+    repo = repository
+    root = _git(repo, "rev-parse", "HEAD")
+    base, diverged = _diverge(repo)
+    _git(repo, "branch", "feature", diverged)
+    _git(repo, "tag", "feature", root)
+    # The name resolves to the merged tag, so the guide must require SHAs.
+    assert _ancestry_verified(repo, "feature", base)
+    assert not _ancestry_verified(repo, diverged, base)
+
+
 @pytest.mark.parametrize(
     "alteration",
     ["environment-graft", "replacement", "environment-replacement"],
@@ -348,17 +360,18 @@ def test_ancestry_check_rejects_incomplete_history(
     repo = repository
     if incomplete == "missing":
         tip = _lose_commit_behind_graph(repo)
-        _git(repo, "merge-base", "--is-ancestor", tip, "main")
-        assert not _ancestry_verified(repo, tip, "main")
+        base = _git(repo, "rev-parse", "main")
+        _git(repo, "merge-base", "--is-ancestor", tip, base)
+        assert not _ancestry_verified(repo, tip, base)
         return
-    _commit(repo, "second")
-    tip = _commit(repo, "third")
+    tip = _commit(repo, "second")
+    base = _commit(repo, "third")
     _git(repo, "config", "uploadpack.allowFilter", "true")
     clone = repo.parent / "clone"
     option = "--depth=2" if incomplete == "shallow" else "--filter=blob:none"
     _git(repo, "clone", option, repo.as_uri(), str(clone))
-    _git(clone, "merge-base", "--is-ancestor", "HEAD~1", tip)
-    assert not _ancestry_verified(clone, "HEAD~1", tip)
+    _git(clone, "merge-base", "--is-ancestor", tip, base)
+    assert not _ancestry_verified(clone, tip, base)
 
 
 def test_requires_dry_run(
@@ -617,6 +630,20 @@ def test_documented_cleanup_primitives(repository: pathlib.Path) -> None:
     assert _git(repo, "ls-remote", "origin", "refs/heads/ticket") == ""
     assert _git(repo, "branch", "--list", "ticket") == ""
     assert not feature.exists()
+
+
+def test_branch_deletion_needs_current_main(repository: pathlib.Path) -> None:
+    """Without an upstream, Git keeps a merged branch until main is current."""
+    repo = repository
+    _git(repo, "switch", "-c", "ticket")
+    merged = _commit(repo, "ticket")
+    _git(repo, "switch", "main")
+    with pytest.raises(subprocess.CalledProcessError):
+        _git(repo, "branch", "-d", "--", "ticket")
+    assert _git(repo, "rev-parse", "refs/heads/ticket") == merged
+    _git(repo, "merge", "--ff-only", merged)
+    _git(repo, "branch", "-d", "--", "ticket")
+    assert _git(repo, "branch", "--list", "ticket") == ""
 
 
 def test_guarded_remote_deletion_refuses_changed_tip(
