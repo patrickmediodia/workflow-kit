@@ -32,16 +32,16 @@ better or is simpler to maintain.
 
 For a new library, weigh its provenance, maintenance, license, compatibility,
 security and the cost of transitive dependencies in proportion to the risk.
-Popularity alone cannot establish trust. Explain material trade-offs in the plan.
+Popularity alone cannot establish trust. Explain material trade-offs in the
+[change comment](publication.md#issue-body-and-comments).
 
 ## Draft the plan
 
 Draft the issue and plan using `.github/ISSUE_TEMPLATE/task.md` when
 available. Include scope, stories (US), testable criteria (AC), relevant failure
 cases, applicable invariants (INV), stable IDs, risk rationale, steps, checks,
-reviews and human decisions. Draft the first
-[change comment](publication.md#issue-body-and-comments) with it, holding the
-research, rationale and alternatives.
+reviews and human decisions. Draft
+[Change 1](publication.md#new-issues) with it.
 
 See [Choosing tests](testing.md#where-to-start) to match checks to likely
 failures.

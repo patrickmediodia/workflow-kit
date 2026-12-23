@@ -9,7 +9,7 @@ docs/workflow/publication.md. -->
 
 ## Status
 
-- Stage:
+- Stage (from docs/workflow.md):
 - Approvals (link each comment recording an approver and approved mandate):
 - Pull request:
 - Latest change (link to the newest change comment):
@@ -43,9 +43,10 @@ linked from the work record. Missing or stale evidence is unverified. -->
 
 ## Decisions
 
-<!-- State outcomes only. Link each to the comment that explains it. -->
+<!-- One short sentence per decision in effect, linked to its comment. Remove
+replaced decisions; the comments keep them. -->
 
-- ...
+- Decision ([Change N](link))
 
 ## Risk and review
 
@@ -58,7 +59,9 @@ linked from the work record. Missing or stale evidence is unverified. -->
 child tasks. Give each child an ID, title, objective, role, inputs,
 dependencies, constraints and expected evidence. -->
 
-- **T-001** ...
+**P-1 Outcome.** Done when ...
+
+- **T-001** (P-1) ...
 
 ## Planned checks
 
@@ -68,7 +71,7 @@ dependencies, constraints and expected evidence. -->
 
 ## Migration and rollback
 
-<!-- Remove if not required. -->
+<!-- Remove if not needed. docs/workflow/risk.md says when it is required. -->
 
 - ...
 
@@ -76,6 +79,7 @@ dependencies, constraints and expected evidence. -->
 
 - Initial approval of the issue and plan
 - Final approval before merge
+- Other decisions needed (who and when):
 
 <!-- Obtain approval before issue creation and confirm the published issue,
 including its approval comment, before implementation. Revisit the initial

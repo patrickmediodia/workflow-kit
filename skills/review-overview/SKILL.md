@@ -13,8 +13,9 @@ required reading routes in `docs/workflow.md`. Identify the reviewed revision
 
 Read the complete work record, including all pages of subsequent comments or
 equivalent records. If the issue body is kept current and comments log its
-changes, start from the body, check it against the latest change and use the
-comments for history and approvals. Do not reapply older changes to it.
+changes, start from the body, check that it reflects every approved change
+still in effect and use the comments for history and approvals. Report a
+missing change as unresolved. Do not reapply older changes to the body.
 Otherwise, reconcile the original agreed scope and requirements with
 approved amendments, retaining unaffected requirements and citing the
 controlling amendments. Keep conflicting, inaccessible or unapproved changes

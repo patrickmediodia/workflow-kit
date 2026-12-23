@@ -9,41 +9,47 @@ confirm the recorded mandate and approval under the
 
 ## Issue body and comments
 
-The issue body states what is true now. Comments record how it got there, like
-a commit log. Without GitHub, use the same split in the work record.
+The issue body states what is true now. Comments log how it got there. Without
+GitHub, split the work record the same way. Older tickets can keep their
+current approach.
 
 ### What goes where
 
-- **Body.** Current stories, criteria, invariants, scope, risk, plan and
-  decision outcomes, linked to the comments that explain them.
-- **Comments.** Changes, rationale, research, approvals, verification results
-  and review summaries. Correct a comment by posting another that links to it.
-- **Neither.** Keep credentials out of all records, and private host or session
-  data out of public issues, pull requests and comments. If any is posted,
-  remove it from the edit history too.
+- **Body.** Status (stage, approvals, pull request, latest change),
+  requirements, scope, risk and plan. Give each decision in effect one short
+  sentence and a link to its comment.
+- **Comments.** Changes, reasons, research, approvals, verification results and
+  review summaries. Correct a comment by posting another that links back.
+- **Never.** Credentials in any record, or private host or session data in
+  anything public. If posted, revoke credentials and remove every copy,
+  including edit history.
 
 ### Change the body
 
 Get any required [approval](approvals.md), then:
 
-1. Post a numbered change comment with the before, after, reason, approval and
-   anything it supersedes. Quote criteria and invariants exactly. If the plan
-   is replaced in full, include the previous body in a `<details>` block.
-2. Read the live body again, update it and link the comment in Status. Add a
-   new approval next to earlier ones.
+1. Post a short comment titled "Change N: what changed" with the before, after,
+   reason, approval and anything superseded. Quote criteria and invariants
+   exactly. Put long details, and the previous body if the plan is fully
+   replaced, in `<details>`.
+2. Reread the live body. If the "before" text changed, post a corrected change
+   first. Update the body and link the comment in Status, keeping earlier
+   approvals.
 3. Confirm both before proceeding.
 
-If Status does not link the newest change, or the body misses one still in
-effect, confirm who posted the change and that it is approved, then finish
-that update before other work. Before retrying, check what was already posted.
+If Status lacks the newest valid change, or the body does not match the changes
+in effect, add what is missing before other work. First check who made the
+change and that approval covers it. Leave out unauthorized changes. Before
+retrying, check what was posted.
 
-### New issues and exceptions
+### New issues
 
-For a new issue, post the approved initial plan as Change 1 after creating it.
-Until Status links it, the issue is incomplete and its approval is unrecorded.
+Create the issue, then post Change 1 with the approval, research and reasons.
+Until Status links it, the issue is incomplete and its approval unrecorded.
 
-Typos and formatting outside criteria and invariants, checkboxes and Status
-updates need no change comment. Older tickets can keep their format.
+### No comment needed
+
+Checkboxes, Status, and typos or formatting outside criteria and invariants.
 
 ## Pull requests
 
