@@ -32,8 +32,9 @@ From resource creation, record:
 
 ## Before each operation
 
-Check immediately before every attempt. If any check in this guide fails or is
-uncertain, skip the operation and record why.
+Repeat all of this guide's checks for the operation, including those below,
+immediately before every attempt. If any fails or is uncertain, skip the
+operation and record why.
 
 - **Authority.** You may do this operation and change every file, ref and Git
   metadata item it affects. Irreversible actions have explicit approval.
@@ -81,8 +82,8 @@ Require exit zero. Do not alter the repository to make it pass.
    head repository, default branch and issue closure.
 2. Check current tips, protection rules and every page of open PR heads and
    bases.
-   - If a branch is protected, the default or no longer at the approved SHA,
-     skip all branch resources.
+   - If the feature branch, local or remote, is protected, the default or no
+     longer at the approved SHA, skip all branch resources.
    - If it is fork-owned, still needed, ambiguous or uncertain, skip all branch
      resources and the ticket worktree.
 3. Verify a single authoritative fetch and push destination.
