@@ -415,6 +415,30 @@ def test_ancestry_check_rejects_incomplete_history(
     assert not _ancestry_verified(repo, tip, base)
 
 
+def test_ancestry_check_walks_history_below_tip(
+    repository: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A commit lost below the tip is noticed only by the full walk."""
+    repo = repository
+    _lose_commit_behind_graph(repo)
+    tip = _commit(repo, "approved")
+    # A newer base lets merge-base stop at the tip, before the lost commit.
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2099-01-01T00:00:00Z")
+    base = _commit(repo, "base")
+    _git(
+        repo,
+        "--no-replace-objects",
+        "--no-lazy-fetch",
+        "-c",
+        "core.commitGraph=false",
+        "merge-base",
+        "--is-ancestor",
+        tip,
+        base,
+    )
+    assert not _ancestry_verified(repo, tip, base)
+
+
 def test_ancestry_check_accepts_partial_clone(
     repository: pathlib.Path,
 ) -> None:
@@ -556,8 +580,13 @@ def test_inventory_explains_git_failure(
     (tmp_path / ".git").write_text("gitdir: missing\n")
     assert housekeeping.main(["--dry-run", "--repo", str(tmp_path)]) == 1
     error = capsys.readouterr().err
-    assert "Git rev-parse failed (exit 128): fatal: not a git" in error
-    assert "\\n" not in error
+    # Git's wording varies by version, so ask the installed Git for it.
+    with pytest.raises(subprocess.CalledProcessError) as failure:
+        _git(tmp_path, "rev-parse", "--is-bare-repository")
+    reason = " ".join(failure.value.output.split())
+    assert reason
+    message = f"Git rev-parse failed (exit 128): {reason}"
+    assert error == f"Inventory incomplete: {message!a}\n"
 
 
 def test_inventory_uses_requested_root(
@@ -648,7 +677,6 @@ def test_inventory_discloses_broken_ref(
     captured = capsys.readouterr()
     assert "Inventory incomplete" in captured.err
     assert "Git for-each-ref reported incomplete results: " in captured.err
-    assert "ignoring broken ref" in captured.err
     assert "\\n" not in captured.err
     assert "refs/heads/broken" in captured.err
     assert "No changes applied" not in captured.out

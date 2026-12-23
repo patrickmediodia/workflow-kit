@@ -69,8 +69,9 @@ Skip unless it exits zero. Do not alter the repository to make it pass.
 
 Confirm the recorded repository, merged PR, base, head ref, approved SHA, head
 repository, default branch and issue closure. Check current tips, protection
-rules and every page of open PR heads and bases. Skip protected, fork-owned,
-default, advanced, still-needed or ambiguous branch resources. Verify a single
+rules and every page of open PR heads and bases. Skip protected, default or
+advanced branch resources. For fork-owned, still-needed, ambiguous or uncertain
+branches, skip the ticket worktree and all branch resources. Verify a single
 authoritative fetch and push destination, then fetch only the base.
 
 ```text
@@ -131,10 +132,10 @@ contents, or mixed ownership. Recheck the complete set, then run
 
 Skip unless a checkout has `main` checked out. There, apply the identity, idle,
 index, file and status [checks](#worktrees-and-files) against its own HEAD,
-except that ignored files may remain because the merge refuses to overwrite
-them. Verify the remote's default branch, fetch `main` as in
-[PR and base](#pr-and-base) and verify the [ancestry](#ancestry) of HEAD against
-the exact fetched SHA.
+except that ignored files and folders, including empty directories inside them,
+may remain because the merge refuses to overwrite ignored files. Verify the
+remote's default branch, fetch `main` as in [PR and base](#pr-and-base) and
+verify the [ancestry](#ancestry) of HEAD against the exact fetched SHA.
 
 ```text
 git --no-replace-objects -c maintenance.auto=false -c branch.main.mergeOptions= \
@@ -165,9 +166,8 @@ fetched base. Missing reflogs alone cannot prove absent prior tips.
 ## Historical inventory
 
 From the verified Workflow Kit checkout or archive, preview older leftovers.
-`--repo` must be the repository root, not a subdirectory. The command is
-read-only and reports what it cannot verify. Cleaning them up requires its own
-scope and approval.
+`--repo` must be the repository root. The command is read-only and reports what
+it cannot verify. Cleaning them up requires its own scope and approval.
 
 ```sh
 uv run --locked workflow-housekeeping --dry-run --repo /path/to/project
