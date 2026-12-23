@@ -196,6 +196,9 @@ Resolve failures before announcing the release.
 
 ## Release notes for the manager
 
+If the release changes a skill, the notes must tell people who copied it to
+update it together with the guides.
+
 With publication approval and passing checks, publish a stable
 `vMAJOR.MINOR.PATCH` release. Include exactly one line with its approved
 40-character lowercase commit SHA. The tag must resolve to that SHA.

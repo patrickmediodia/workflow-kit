@@ -39,13 +39,14 @@ Get any required [approval](approvals.md), then:
 
 If Status lacks the newest valid change, or the body does not match the changes
 in effect, add what is missing before other work. First check who made the
-change and that approval covers it. Leave out unauthorized changes. Before
-retrying, check what was posted.
+change and that approval covers it. Leave out or undo unauthorized changes.
+Before retrying, check what was posted.
 
 ### New issues
 
-Create the issue, then post Change 1 with the approval, research and reasons.
-Until Status links it, the issue is incomplete and its approval unrecorded.
+Create the issue, post Change 1 with the approval, research and reasons, then
+link it in Status and Decisions. Until Status links it, the issue is incomplete
+and its approval unrecorded.
 
 ### No comment needed
 
@@ -59,49 +60,49 @@ and verification in the pull request or existing work record using
 
 Follow [work record requirements](artifacts.md#documentation-and-work-records).
 
-Use issue references in non-default-branch PRs and reserve closing directives
-for default-branch PRs. When merging into an integration branch, record the
-completed child issues intended for eventual closure in the PR or work record.
-Carry them forward into the final default-branch integration PR, together with
-its own intended completed issues. Exclude partial, deferred and unrelated
-work from the intended closing set.
+- Use closing directives only in PRs to the default branch. Elsewhere, use
+  issue references.
+- When merging into an integration branch, record the completed child issues to
+  close later in the PR or work record.
+- In the final integration PR to the default branch, carry those issues forward
+  with the PR's own completed issues.
+- Leave partial, deferred and unrelated work out of the issues to close.
 
 ## Auto-merge safeguards
 
-Never enable or initiate auto-merge. When resuming an existing PR and before
-any action that could satisfy merge requirements, confirm auto-merge is
-disabled. This includes PR updates, branch pushes,
-remote rechecks, status updates and merge actions. If auto-merge is enabled,
-disable it within the approved authority before proceeding. Keep work pending
-if its disabled state cannot be confirmed. Avoid merge commands that can enable
-auto-merge implicitly, including `gh pr merge` on merge-queue branches if checks
-are pending or become pending. Preserve repository merge requirements and keep
-merge pending if no permitted path avoids auto-merge.
+Never enable or initiate auto-merge. Preserve repository merge requirements.
+
+- **Check** that it is disabled when resuming an existing PR and before any
+  action that could satisfy merge requirements, including PR updates, branch
+  pushes, remote rechecks, status updates and merges. If you cannot confirm it,
+  keep work pending.
+- **If enabled,** disable it within the approved authority and confirm before
+  proceeding.
+- **When merging,** avoid commands that can enable auto-merge implicitly,
+  including `gh pr merge` on merge-queue branches if checks are pending or
+  become pending. If no permitted path avoids auto-merge, keep merge pending.
 
 ## Merge and closure
 
-After confirming [final approval](approvals.md#final-approval) and meeting the
-[auto-merge safeguards](#auto-merge-safeguards), follow these checks.
-
-For GitHub pull requests, complete these checks before merging.
+Confirm [final approval](approvals.md#final-approval) and meet the
+[auto-merge safeguards](#auto-merge-safeguards). For GitHub pull requests, then
+complete these checks before merging.
 
 1. Compare the PR base with the repository's current default branch.
-2. Determine the complete intended closing set from the completed work and
-   its record, independently of closing directives already in the PR body.
-   Include carried-forward completed child issues and the integration PR's
-   own intended completed issues. Use an empty set when no closures are
-   intended.
-3. Reconcile the intended set with GitHub's recognized closing issues in both
-   directions. Inspect GitHub's closing-issue links, for example with
-   `gh pr view <pr> --json baseRefName,closingIssuesReferences`. Matching
-   keywords in the PR body alone is insufficient.
-4. Report any unavailable required evidence, missing or unexpected closures,
-   or intended closures on a non-default base. Keep merge pending until the
-   problem is resolved and the checks pass on recheck.
-5. Immediately before merge, confirm the current PR head matches the approved
-   revision. Use a revision-matching guard when supported (for example, the
-   `gh pr merge` flag `--match-head-commit <approved-sha>`). Keep merge
-   pending if the match cannot be confirmed.
+2. List every completed issue the merge should close, including carried-forward
+   child issues and the PR's own. Use the completed work and its record, not the
+   closing directives in the PR body. The list may be empty.
+3. Compare the list in both directions with GitHub's recognized closing issues,
+   for example with
+   `gh pr view <pr> --json baseRefName,closingIssuesReferences`. Keywords in the
+   PR body are not enough.
+4. Report unavailable required evidence, missing or unexpected closures, or
+   intended closures on a non-default base. Keep merge pending until the problem
+   is resolved and the checks pass on recheck.
+5. Immediately before merge, confirm the PR head matches the approved revision.
+   Use a revision-matching guard when supported, such as
+   `gh pr merge --match-head-commit <approved-sha>`. Keep merge pending if the
+   match cannot be confirmed.
 
 After merge, confirm each intended issue is closed on GitHub before reporting
 completion. Report any open or unverifiable issue and keep completion pending
@@ -109,29 +110,35 @@ until resolved.
 
 ## Reflection
 
+### When to reflect
+
 Once per ticket, after merge and any applicable deployment verification, the
-host automatically gives brief consideration to novel, actionable, reusable
-lessons with a natural existing destination. Skip reflection after individual
-workers, stages and retries. Remain silent if no lesson qualifies.
+host automatically takes a brief look for lessons, but not after individual
+workers, stages or retries. An explicit "remember this" request triggers the
+same review immediately.
 
-Review the available conversation for this ticket. Look for user corrections,
-mistaken assumptions, unnecessary questions or retries, workflow friction and
-approaches worth repeating. When context is incomplete, consult relevant
-available handoffs, review findings and ticket records. Use only supported
-evidence. Check existing guidance and skip one-off details or lessons already
-covered. Do not save transcripts for reflection.
+### What qualifies
 
-Keep project-specific lessons in the current project. For lessons that apply
-across projects, propose a separate Workflow Kit follow-up and explain why.
-When unsure, keep the lesson local.
+Lessons must be novel, actionable, reusable and supported by evidence, with a
+natural existing destination. If none qualifies, say nothing.
 
-Batch qualifying lessons into one review. Choose the narrowest applicable
-existing instruction, skill, agent definition or workflow document for each.
-Include the reason, destination path and exact proposed diff, and request
-explicit opt-in for each suggestion individually. An explicit "remember this"
-request triggers the same review immediately. Omit lessons already proposed
-for the ticket. Declined or unanswered suggestions and those without explicit
-opt-in cause no persistent changes and do not block ticket completion.
+- **Look for** user corrections, mistaken assumptions, unnecessary questions or
+  retries, workflow friction and approaches worth repeating.
+- **Look in** the ticket's available conversation. If context is incomplete, use
+  relevant handoffs, review findings and ticket records. Never save transcripts
+  for reflection.
+- **Check** existing guidance, and skip one-off details and lessons already
+  covered or already proposed for the ticket.
+- **Keep in this project** project-specific lessons, and any you are unsure
+  about. For lessons that apply across projects, propose a separate Workflow Kit
+  follow-up and explain why.
+
+### How to propose
+
+Put all lessons in one review. For each, give the reason, destination path and
+exact proposed diff, using the narrowest applicable existing instruction,
+skill, agent definition or workflow document. Request explicit opt-in for each
+one. Without it, make no persistent changes and do not hold up the ticket.
 
 Apply existing change controls to approved suggestions and use follow-up work
 for closed tickets. Obtain any designated formal approvals separately.
