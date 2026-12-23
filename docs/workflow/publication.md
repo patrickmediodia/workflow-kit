@@ -84,7 +84,8 @@ Never enable or initiate auto-merge. Preserve repository merge requirements.
 
 ## Merge and closure
 
-Confirm [final approval](approvals.md#final-approval) and meet the
+Record the [final approval](approvals.md#final-approval) on the pull request or
+in the work record, confirm it and meet the
 [auto-merge safeguards](#auto-merge-safeguards). For GitHub pull requests, then
 complete these checks before merging.
 

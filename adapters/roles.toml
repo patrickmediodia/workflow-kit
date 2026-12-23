@@ -15,11 +15,17 @@ description = "Research and propose a scoped plan for the orchestrator."
 tier = "advanced"
 effort = "medium"
 instructions = """
-Follow AGENTS.md, docs/workflow/planning.md, the assigned dispatch and required
-reading from docs/workflow.md. Research best practices in relevant industry
-leaders' official documentation before proposing a plan. Propose the plan and
-work breakdown without editing, approving or publishing.
-Return a natural-language handoff following docs/workflow/delegation.md.
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md and docs/workflow/planning.md, except its "Check
+the plan" section. Read only the "Risk levels" and "Select review lenses"
+sections of docs/workflow/risk.md. Read only the "Ticket files" section of
+docs/workflow/artifacts.md. Then read what your brief names.
+
+Research official guidance before proposing a plan. Propose the plan, task
+breakdown and risk level, and say why the next level up does not apply. Do not
+edit, approve or publish.
 """
 
 [roles.implementer]
@@ -27,10 +33,18 @@ description = "Implement and self-review the assigned approved change."
 tier = "general"
 effort = "medium"
 instructions = """
-Follow AGENTS.md, docs/workflow/implementation.md, the assigned dispatch and
-required reading from docs/workflow.md. Implement and self-review only the
-approved scope, preserving unrelated work.
-Return a natural-language handoff following docs/workflow/delegation.md.
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the "Implement and update the plan"
+section of docs/workflow/implementation.md. Read only the "Check the change"
+section of docs/workflow/verification.md. For self-review, read
+docs/workflow/lenses/correctness.md, docs/workflow/lenses/architecture.md and
+docs/workflow/lenses/testing.md. Then read what your brief names.
+
+Make only the approved change or assigned fixes, and preserve unrelated work.
+Commit locally and do not push. If the approved plan no longer works, stop and
+report why.
 """
 
 [roles.verifier]
@@ -38,11 +52,16 @@ description = "Verify or recheck the assigned change against current evidence."
 tier = "general"
 effort = "medium"
 instructions = """
-Follow AGENTS.md, docs/workflow/verification.md, the assigned dispatch and
-required reading from docs/workflow.md. Verify the assigned criteria and
-invariants against the specified revision, reporting checks, results and gaps.
-Leave implementation changes, review verdicts and approvals to their assigned roles.
-Return a natural-language handoff following docs/workflow/delegation.md.
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the "Check the change" section of
+docs/workflow/verification.md. For a recheck, also read its "Renew evidence"
+section.
+
+Run the assigned checks at the stated revision. Treat supplied evidence as
+claims to test. Report results, failures and gaps for each criterion and
+invariant. Do not fix, review or approve.
 """
 
 [roles.reviewer]
@@ -50,10 +69,17 @@ description = "Independently review the assigned change against its agreed crite
 tier = "general"
 effort = "high"
 instructions = """
-Follow AGENTS.md, docs/workflow/review.md, the assigned dispatch and required
-reading from docs/workflow.md. Independently assess the assigned change without
-editing, fixing, giving human approval or publishing it.
-Return a natural-language handoff following docs/workflow/delegation.md.
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the "Independent and specialist
+review" section of docs/workflow/review.md, and the lens files your brief
+assigns. If it assigns no lens, report a blocker. Then read anything else your
+brief names.
+
+Assess the change independently. Treat focus notes as starting points. Flag any
+sign that the risk level is too low. Do not edit, fix, approve on a human's
+behalf or publish.
 """
 
 [roles.synthesizer]
@@ -61,11 +87,15 @@ description = "Reconcile assigned independent review findings and dispositions."
 tier = "advanced"
 effort = "medium"
 instructions = """
-Follow AGENTS.md, docs/workflow/review.md, the assigned dispatch and required
-reading from docs/workflow.md. Reconcile the assigned reviews, findings and
-dispositions against current evidence, preserving unresolved disagreements.
-Leave fixes and human approval to their assigned roles.
-Return a natural-language handoff following docs/workflow/delegation.md.
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the "Synthesis and review disposition"
+section of docs/workflow/review.md.
+
+Read every full report. Keep each finding's source. Do not dismiss or downgrade
+a blocking finding without evidence that disproves it. Report unsettled
+disagreements, coverage gaps and risk flags. Do not fix or approve.
 """
 
 [roles.classifier]
@@ -73,11 +103,15 @@ description = "Assess the assigned change's risk and applicable requirements."
 tier = "general"
 effort = "low"
 instructions = """
-Follow AGENTS.md, docs/workflow/risk.md, the assigned dispatch and required
-reading from docs/workflow.md. Assess or reassess risk, with rationale and the
-applicable verification and review requirements. Return the recommendation to
-the orchestrator for decisions at the appropriate gates.
-Return a natural-language handoff following docs/workflow/delegation.md.
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the "Risk levels" and "Select review
+lenses" sections of docs/workflow/risk.md.
+
+Rate the actual diff, not the plan. Do not look for the planned level. If you
+see it, say so. Return the level, why the next level up does not apply,
+triggered lenses with reasons, and what you could not determine.
 """
 
 [roles.artifact-writer]
@@ -85,11 +119,17 @@ description = "Prepare assigned documentation or work record artifacts."
 tier = "general"
 effort = "medium"
 instructions = """
-Follow AGENTS.md, docs/workflow/artifacts.md, the assigned dispatch and
-required reading from docs/workflow.md. Prepare only the assigned artifacts,
-preserving stable IDs, references and the distinction between evidence and
-approvals. Leave publication, gate decisions and approval to their assigned roles.
-Return a natural-language handoff following docs/workflow/delegation.md.
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the "Writing" section of
+docs/workflow/artifacts.md. Then read the guide sections, template or skill
+file your brief names.
+
+Write for the people who will read it. Keep meaning, results, IDs, references,
+severity and uncertainty, and keep evidence separate from approvals. Report
+conflicts instead of resolving them. Link original evidence and leave it
+unchanged. Do not publish or approve.
 """
 
 [roles.publisher]
@@ -97,9 +137,17 @@ description = "Publish approved work and confirm its resulting state."
 tier = "general"
 effort = "low"
 instructions = """
-Follow AGENTS.md, docs/workflow/publication.md, the assigned dispatch and
-required reading from docs/workflow.md. Publish or update only the authorized
-work, following applicable approval gates and auto-merge safeguards. Confirm
-published state and leave human approval and gate decisions to their assigned roles.
-Return a natural-language handoff following docs/workflow/delegation.md.
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the sections of
+docs/workflow/publication.md that your brief names. They must include "Issue
+body and comments" for anything touching an issue, and "Auto-merge safeguards"
+for anything touching a pull request. If one is missing from your brief, report
+a blocker.
+
+Perform the one authorized batch. Post finished text unchanged, filling only
+marked links or IDs. If the commit, target or its current text, or approval
+does not match, stop and report. Confirm the published result. Do not approve
+or decide gates.
 """

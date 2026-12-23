@@ -1,10 +1,12 @@
 # Artifacts and work records
 
-## Documentation and work records
+## Writing
 
 Keep documentation, issues, pull requests and comments clear, concise, and easy
 to scan. Use plain language, avoid repetition, and include only the context and
 examples readers need.
+
+## Documentation and work records
 
 Keep current project instructions, constraints and reusable guidance in the
 repository, including useful architecture decision records, migration guides,

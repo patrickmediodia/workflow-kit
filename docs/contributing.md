@@ -82,10 +82,13 @@ Packaging and release verification also require Git.
 
 ## Worker roles
 
-Edit roles, models and effort in `adapters/roles.toml`. The repository holds no
-finished role files. The [worker roles guide](../adapters/README.md#work-on-the-roles)
-explains each change, including adding a role or host. Run the role tests alone
-with this command.
+Edit roles, models and effort in `adapters/roles.toml`. When a role's fixed
+reading changes, update the
+[worker reading table](workflow/delegation.md#worker-reading) too. The tests
+compare them. The repository holds no finished role files. The
+[worker roles guide](../adapters/README.md#work-on-the-roles) explains each
+change, including adding a role or host. Run the role tests alone with this
+command.
 
 ```sh
 uv run --locked python -m pytest tests/tooling/test_manager_roles.py tests/tooling/test_manager_hosts.py

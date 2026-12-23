@@ -4,14 +4,17 @@
 
 See [Choosing tests](testing.md#where-to-start) when assessing evidence gaps.
 
-Verify successful behavior and relevant failure cases and self-review every
-AC and applicable INV against current evidence. Read the
-[core review lenses](risk.md#select-review-lenses) for self-review.
-Separate verification and recheck workers assess current evidence against the
-agreed criteria and invariants, including relevant failure cases. Run
-mandatory project checks and the checks required by the
-[risk rules](risk.md#risk-levels). For remote
-rechecks and status updates, follow the
+Check successful behavior and relevant failure cases for every AC and
+applicable INV against current evidence. Run mandatory project checks and the
+checks in your brief, which include those the risk level requires.
+
+- **Implementers and fix workers.** Self-review with the lens files your role
+  and brief name.
+- **Verifiers and recheck workers.** Run the exact checks at the stated
+  revision. Treat the implementer's evidence as claims to test. Report failures
+  and gaps. Never fix them.
+
+Leave remote rechecks and status updates to the publisher, who follows the
 [auto-merge safeguards](publication.md#auto-merge-safeguards).
 
 ## Renew evidence
