@@ -3,7 +3,8 @@
 ## Issue publication
 
 After [initial approval](approvals.md#initial-approval), publish or update the
-issue, following [issue body and comments](#issue-body-and-comments).
+issue, following [issue body and comments](#issue-body-and-comments). Confirm
+the recorded mandate and approval before implementation.
 
 ## Issue body and comments
 
@@ -35,15 +36,20 @@ Get any required [approval](approvals.md), then:
 3. Update the body and link the comment in Status, keeping earlier approvals.
 4. Confirm both before proceeding.
 
-If the body or its Status does not match the changes in effect, fix that before
-other work. First check who made the change and that approval covers it. Leave
-out or undo unauthorized changes. Before retrying, check what was posted.
+If Status lacks the newest valid change, or the body does not match the changes
+in effect, repair it before other work:
+
+1. Check who made the change and that approval covers it.
+2. Leave out or undo unauthorized changes.
+3. Check what was already posted, to avoid duplicates on a retry.
+4. Add what is missing.
 
 ### New issues
 
-Create the issue, post Change 1 with the approval, research and reasons, then
-link it in Status and Decisions. Until then, the issue is incomplete and its
-approval unrecorded.
+1. Create the issue.
+2. Post Change 1 with the approval, research and reasons.
+3. Link it in Status and Decisions. Until then, the issue is incomplete and its
+   approval unrecorded.
 
 ### No comment needed
 
@@ -78,7 +84,8 @@ Never enable or initiate auto-merge. Preserve repository merge requirements.
 
 ## Merge and closure
 
-Confirm the recorded [final approval](approvals.md#final-approval) and meet the
+Record the [final approval](approvals.md#final-approval) on the pull request or
+in the work record, confirm it and meet the
 [auto-merge safeguards](#auto-merge-safeguards). On GitHub, then:
 
 1. Compare the base with the current default branch.
@@ -91,7 +98,7 @@ Confirm the recorded [final approval](approvals.md#final-approval) and meet the
 4. Report unavailable required evidence, missing or unexpected closures, or
    intended closures on a non-default base. Keep merge pending until resolved
    and rechecked.
-5. Immediately before merge, confirm the head matches the approved revision,
+5. Confirm immediately before merge that the head matches the approved revision,
    using a guard when supported, such as
    `gh pr merge --match-head-commit <approved-sha>`. If the match cannot be
    confirmed, keep merge pending.
@@ -101,16 +108,23 @@ unverifiable issue and keep completion pending until resolved.
 
 ## Reflection
 
-- **Look for** corrections, mistaken assumptions, unnecessary questions or
-  retries, friction and approaches worth repeating. Never save transcripts for
-  this.
-- **Keep** only lessons that are novel, actionable, reusable and supported by
-  evidence, with a natural existing destination. Skip one-off details and
-  anything already covered or proposed. If none qualifies, say nothing.
-- **Propose** all lessons in one review, each with its reason, destination path
-  and exact diff. Request explicit opt-in for each. Without it, make no
-  persistent changes and do not hold up the ticket.
-- **Apply** approved lessons under existing change controls, with follow-up work
-  for closed tickets. Obtain formal approvals separately.
-- **Scope.** Keep project-specific or uncertain lessons in this project. For
-  cross-project ones, propose a separate Workflow Kit follow-up and explain why.
+Reflect once per ticket, after merge and any applicable deployment verification,
+not after individual workers, stages or retries. Reflect immediately on an
+explicit "remember this" request.
+
+1. Look for user corrections, mistaken assumptions, unnecessary questions or
+   retries, friction and approaches worth repeating.
+2. Keep only lessons that are novel, actionable, reusable and supported by
+   evidence, with a natural existing destination. Skip one-off details and
+   anything already covered or proposed. If none qualifies, say nothing.
+3. Propose all lessons in one review, each with its reason, destination path and
+   exact diff.
+4. Request explicit opt-in for each. Without it, make no persistent changes and
+   do not hold up the ticket.
+5. Apply approved lessons under existing change controls, with follow-up work
+   for closed tickets. Obtain formal approvals separately.
+
+- Never save transcripts for reflection.
+- Keep project-specific or uncertain lessons in this project.
+- Propose cross-project lessons as a separate Workflow Kit follow-up, and
+  explain why.
