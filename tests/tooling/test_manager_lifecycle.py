@@ -1,6 +1,7 @@
 """Exercise version transitions, optional integrations and offline exit."""
 
 from collections.abc import Collection
+import itertools
 import pathlib
 import re
 import tomllib
@@ -12,12 +13,19 @@ from workflow_kit.manager import manifest
 from workflow_kit.manager import project
 from workflow_kit.manager import releases
 from workflow_kit.manager import roles
+from workflow_kit.manager import transaction
 
 _OLD = releases.ReleasePin("v0.1.0", "a" * 40)
-_NEW = releases.ReleasePin("v0.2.0", "b" * 40)
+_LENSES = releases.ReleasePin("v0.2.0", "b" * 40)
+_NEW = releases.ReleasePin("v0.3.0", "d" * 40)
+_LAYOUTS = dict(zip((_OLD, _LENSES, _NEW), releases.LAYOUTS, strict=True))
 _SOURCE = pathlib.Path(__file__).resolve().parents[2]
 # Any shipped role serves, so role changes need no edit here.
 _ROLE = next(iter(tomllib.loads((_SOURCE / roles.SOURCE).read_text())["roles"]))
+_TRANSITIONS = [
+    pytest.param(start, end, id=f"{start.version}-{end.version}")
+    for start, end in itertools.permutations(_LAYOUTS, 2)
+]
 _EVERYTHING = ("--templates", "--github", "--host", "codex", "claude")
 
 
@@ -34,6 +42,20 @@ def _tree(root: pathlib.Path) -> dict[str, bytes]:
     }
 
 
+def _paths(root: pathlib.Path) -> dict[str, bytes | None]:
+    """Snapshot files and directories, including empty ones.
+
+    Returns:
+        Project-relative paths, with contents for files.
+    """
+    return {
+        path.relative_to(root).as_posix(): (
+            path.read_bytes() if path.is_file() else None
+        )
+        for path in root.rglob("*")
+    }
+
+
 def _release(pin: releases.ReleasePin) -> releases.Release:
     """Represent a published release with its approved SHA.
 
@@ -44,11 +66,11 @@ def _release(pin: releases.ReleasePin) -> releases.Release:
 
 
 class Catalog:
-    """An injected release catalog with two distinct content revisions."""
+    """An injected release catalog with one release for each layout."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Bind discovery and acquisition to deterministic local fixtures."""
-        self.available = [_release(_OLD), _release(_NEW)]
+        self.available = [_release(pin) for pin in _LAYOUTS]
         self.acquired: list[releases.ReleasePin] = []
         monkeypatch.setattr(releases, "list_releases", self.discover)
         monkeypatch.setattr(releases, "load_release", self.acquire)
@@ -74,10 +96,10 @@ class Catalog:
         Raises:
             releases.ReleaseError: A fixture pin does not match.
         """
-        if pin not in (_OLD, _NEW):
+        if pin not in _LAYOUTS:
             raise releases.ReleaseError("Fixture tag moved.")
         self.acquired.append(pin)
-        paths = list(releases.BASE_FILES)
+        paths = list(_LAYOUTS[pin])
         if "templates" in components:
             paths.extend(releases.WORKER_TEMPLATES)
         if "github" in components:
@@ -86,12 +108,11 @@ class Catalog:
             roles.sources([host for host in roles.HOSTS if host in components])
         )
         if pin == _NEW:
-            paths.extend(releases.LAYOUTS[-1])
             return {path: (_SOURCE / path).read_bytes() for path in paths}
         return {
             path: (
-                f"Legacy fixture: {path}\n".encode()
-                if path in releases.BASE_FILES
+                f"Fixture {pin.version}: {path}\n".encode()
+                if path in _LAYOUTS[pin]
                 else (_SOURCE / path).read_bytes()
             )
             for path in paths
@@ -137,8 +158,13 @@ def test_switch_and_rollback(
     old_tree = _tree(tmp_path)
     assert installed.selection.pin == _OLD
     assert installed.selection.components == ("templates",)
-    lens_paths = {f"{manifest.KIT}/{path}" for path in releases.LENS_FILES}
-    assert lens_paths.isdisjoint(old_tree)
+    added_sources = (
+        *releases.LENS_FILES,
+        releases.CLEANUP_FILE,
+        releases.HANDOFF_FILE,
+    )
+    added_paths = {f"{manifest.KIT}/{path}" for path in added_sources}
+    assert added_paths.isdisjoint(old_tree)
     assert _command(tmp_path, "upgrade", "--github", apply=False) == 0
     assert _tree(tmp_path) == old_tree
     assert _command(tmp_path, "upgrade", "--github") == 0
@@ -146,8 +172,8 @@ def test_switch_and_rollback(
     assert newer.selection.pin == _NEW
     assert newer.selection.components == ("templates", "github")
     assert newer.previous == installed.selection
-    assert lens_paths <= set(_tree(tmp_path))
-    for source in releases.LENS_FILES:
+    assert added_paths <= set(_tree(tmp_path))
+    for source in added_sources:
         assert (tmp_path / manifest.KIT / source).read_bytes() == (
             _SOURCE / source
         ).read_bytes()
@@ -179,8 +205,124 @@ def test_switch_and_rollback(
     )
     assert _installed(tmp_path).selection == manifest.Selection(_OLD)
     assert not (tmp_path / ".workflow-kit/templates/dispatch.md").exists()
-    assert lens_paths.isdisjoint(_tree(tmp_path))
+    assert added_paths.isdisjoint(_tree(tmp_path))
     assert not (tmp_path / manifest.KIT / "docs/workflow/lenses").exists()
+
+
+def _guides(root: pathlib.Path) -> set[str]:
+    """List the installed kit files other than the manifest.
+
+    Returns:
+        Source paths of the installed files.
+    """
+    return {
+        path.removeprefix(f"{manifest.KIT}/")
+        for path in _tree(root)
+        if path.startswith(f"{manifest.KIT}/") and path != manifest.MANIFEST
+    }
+
+
+@pytest.mark.parametrize("start, end", _TRANSITIONS)
+def test_layout_transitions(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    start: releases.ReleasePin,
+    end: releases.ReleasePin,
+) -> None:
+    """Switch, report, roll back and remove between any two layouts."""
+    Catalog(monkeypatch)
+    assert _command(tmp_path, "init", "--version", start.version) == 0
+    for command, current in (
+        (("use", end.version), end),
+        (("rollback",), start),
+        (("rollback",), end),
+    ):
+        assert _command(tmp_path, *command) == 0
+        assert _guides(tmp_path) == set(_LAYOUTS[current])
+        capsys.readouterr()
+        assert cli.main(["status", "--project", str(tmp_path)]) == 0
+        output = capsys.readouterr().out
+        assert f"Installed: {current.version} " in output
+        assert "Managed files and marker match the manifest." in output
+    assert _command(tmp_path, "uninstall") == 0
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("start, end", _TRANSITIONS)
+def test_interrupted_transition_recovers(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    start: releases.ReleasePin,
+    end: releases.ReleasePin,
+) -> None:
+    """Undo a layout change stopped after any of its file writes."""
+    Catalog(monkeypatch)
+    assert _command(tmp_path, "init", "--version", start.version) == 0
+    before = _paths(tmp_path)
+    original = transaction._write
+    # Every kit file changes, and the manifest is written last.
+    total = len({*_LAYOUTS[start], *_LAYOUTS[end]}) + 1
+    for stop in range(1, total + 1):
+        written: list[str] = []
+
+        def interrupt(
+            root: pathlib.Path,
+            change: transaction.Change,
+            stop: int = stop,
+            written: list[str] = written,
+        ) -> None:
+            """Exit once enough files changed, leaving the journal.
+
+            Raises:
+                SystemExit: Simulated process interruption.
+            """
+            original(root, change)
+            written.append(change.path)
+            if len(written) == stop:
+                raise SystemExit(99)
+
+        with monkeypatch.context() as scoped:
+            scoped.setattr(transaction, "_write", interrupt)
+            with pytest.raises(SystemExit):
+                _command(tmp_path, "use", end.version)
+        assert transaction.pending(tmp_path)
+        assert (written[-1] == manifest.MANIFEST) == (stop == total)
+        assert _command(tmp_path, "recover") == 0
+        assert _paths(tmp_path) == before
+    assert _command(tmp_path, "use", end.version) == 0
+    assert _guides(tmp_path) == set(_LAYOUTS[end])
+
+
+@pytest.mark.parametrize("start, end", _TRANSITIONS)
+def test_interrupted_cleanup_keeps_new_layout(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    start: releases.ReleasePin,
+    end: releases.ReleasePin,
+) -> None:
+    """Finish a layout change that stopped after it was committed."""
+    Catalog(monkeypatch)
+    assert _command(tmp_path, "init", "--version", start.version) == 0
+
+    def interrupt(*_args: object) -> None:
+        """Exit before cleanup starts.
+
+        Raises:
+            SystemExit: Simulated process interruption.
+        """
+        raise SystemExit(99)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(transaction, "_finish_committed", interrupt)
+        with pytest.raises(SystemExit):
+            _command(tmp_path, "use", end.version)
+    assert transaction.pending(tmp_path)
+    assert _command(tmp_path, "recover") == 0
+    assert _installed(tmp_path).selection.pin == end
+    assert _guides(tmp_path) == set(_LAYOUTS[end])
+    lenses = tmp_path / manifest.KIT / "docs/workflow/lenses"
+    assert lenses.exists() == (end != _OLD)
 
 
 def test_role_and_template_references(
@@ -240,15 +382,19 @@ def test_new_integration_conflict_leaves_state(
     assert _tree(tmp_path) == before
 
 
-def test_new_lens_conflict_leaves_state(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    "source",
+    [releases.LENS_FILES[0], releases.CLEANUP_FILE, releases.HANDOFF_FILE],
+)
+def test_new_guide_conflict_leaves_state(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, source: str
 ) -> None:
-    """Keep pre-existing local files at new lens destinations."""
+    """Keep pre-existing local files at the destinations of new guides."""
     Catalog(monkeypatch)
     assert _command(tmp_path, "init", "--version", _OLD.version) == 0
-    path = tmp_path / manifest.KIT / releases.LENS_FILES[0]
-    path.parent.mkdir(parents=True)
-    path.write_bytes(b"Local lens guidance")
+    path = tmp_path / manifest.KIT / source
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"Local guidance")
     before = _tree(tmp_path)
     assert _command(tmp_path, "upgrade") == 1
     assert _tree(tmp_path) == before
@@ -273,7 +419,7 @@ def test_release_errors_preserve_installation(
             releases.ReleasePin(_OLD.version, "c" * 40)
         )
     else:
-        catalog.available[1] = _release(
+        catalog.available[-1] = _release(
             releases.ReleasePin(_NEW.version, "c" * 40)
         )
     before = _tree(tmp_path)

@@ -37,8 +37,8 @@ with reassignment.
    and publish and verify the current ordered manifest, including initial
    planning and manual assignments. Extend it as work becomes known.
 2. **Bind and observe.** Record the trusted session, role and settings before
-   delivering the brief. Include the absolute location of this guide.
-   Capture actual lifecycle events. Silence establishes no event.
+   delivering the brief. Capture actual lifecycle events. Silence establishes
+   no event.
 3. **Publish.** Derive reports from observations and interpreted handoff facts.
    Persist exact intent, submit through the writer and verify the full
    confirmation against saved state. Reconcile pending manifest and attempt

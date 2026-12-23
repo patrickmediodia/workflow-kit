@@ -487,17 +487,103 @@ def test_shipped_source() -> None:
         }
         assert body.strip() == role["instructions"].strip()
 
-        references = set(
-            re.findall(r"docs/workflow[\w/-]*\.md", role["instructions"])
-        )
-        assert "docs/workflow.md" in references
-        # Every role also names the guide for its own procedure.
-        assert references - {
-            "docs/workflow.md",
-            "docs/workflow/delegation.md",
+
+def _headings(path: str) -> set[str]:
+    """Read the section names of a cited guide, which must exist.
+
+    Returns:
+        The heading text of every section.
+    """
+    text = (_ROOT / path).read_text()
+    return set(re.findall(r"^#+ (.+)$", text, re.MULTILINE))
+
+
+def _reading(text: str) -> set[tuple[str, str]]:
+    """Find the guides that a role or table cell names.
+
+    A quoted section belongs to the next guide in its sentence, or else to
+    the last guide named before it.
+
+    Returns:
+        Pairs of guide path and part. The part is a section name, "except"
+        and a section name, "part" for sections chosen by the brief, or empty
+        for a whole guide. The path is empty if no guide was named before a
+        section.
+    """
+    found: set[tuple[str, str]] = set()
+    last = ""
+    for sentence in re.split(r"\.\s", " ".join(text.split())):
+        guides = list(re.finditer(r"docs/[\w/-]+\.md", sentence))
+        divided: set[str] = set()
+        for section in re.finditer(r'"([^"]+)"', sentence):
+            before = [g for g in guides if g.end() <= section.start()]
+            after = [g for g in guides if g.start() >= section.end()]
+            excluded = "except" in sentence[: section.start()]
+            if after:
+                path = after[0].group()
+            else:
+                path = before[-1].group() if before else last
+            found.add((path, "except " * excluded + section.group(1)))
+            divided.add(path)
+        for guide in guides:
+            last = guide.group()
+            if last not in divided:
+                chosen = re.search(r"sections? of $", sentence[: guide.start()])
+                found.add((last, "part" if chosen else ""))
+    return found
+
+
+def _reading_table() -> dict[str, tuple[str, str]]:
+    """Read the worker reading table with its links as project paths.
+
+    Returns:
+        The "Always" and "When it applies" cells by role name.
+    """
+    guide = (_ROOT / "docs/workflow/delegation.md").read_text()
+    _, section = guide.split("\n## Worker reading\n")
+    table, _ = section.split("\n## ", 1)
+    # A link to a section explains a term. Only whole-file links are reading.
+    table = re.sub(r"\[([^]]+)\]\([^)#]*#[^)]*\)", r"\1", table)
+    table = re.sub(r"\[[^]]+\]\(([^)]+)\)", r"docs/workflow/\1", table)
+    rows = re.findall(
+        r"^\| `([^`]+)`[^|]* \| ([^|]+) \| ([^|]+) \|$", table, re.MULTILINE
+    )
+    assert len({name for name, _, _ in rows}) == len(rows)
+    return {name: (always, applies) for name, always, applies in rows}
+
+
+def test_role_reading_matches_table() -> None:
+    """Each role cites its fixed reading and nothing outside its row."""
+    source = tomllib.loads((_ROOT / roles.SOURCE).read_text())
+    table = _reading_table()
+    assert sorted(table) == sorted(source["roles"])
+
+    for name, (always_cell, applies_cell) in table.items():
+        required = _reading(always_cell)
+        assert required, name
+        required.add(("docs/workflow/handoff.md", ""))
+        conditional = _reading(applies_cell)
+        headings = {
+            path: _headings(path) for path, _ in required | conditional if path
         }
-        for reference in references:
-            assert (_ROOT / reference).is_file(), reference
+        for path, part in required:
+            section = part.removeprefix("except ")
+            if section not in {"", "part"}:
+                assert section in headings[path], (name, path, section)
+
+        allowed = set(required)
+        for path, part in conditional:
+            if part in {"", "part"}:
+                allowed.add((path, part))
+                continue
+            # This column can name a section without repeating its guide.
+            owners = [path for path in headings if part in headings[path]]
+            assert len(owners) == 1, (name, part, owners)
+            allowed.add((owners[0], part))
+
+        cited = _reading(source["roles"][name]["instructions"])
+        assert required <= cited, (name, required - cited)
+        assert cited <= allowed, (name, cited - allowed)
 
 
 @pytest.mark.parametrize(

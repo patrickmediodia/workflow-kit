@@ -8,7 +8,11 @@ mandate in the issue and confirm the published issue, including the approval,
 before implementation. For existing issues, confirm that a recorded approval
 covers the current mandate or obtain approval and confirm its recording before
 proceeding. Without GitHub, apply the same approval and confirmation
-requirements when recording the plan in the existing work record.
+requirements when recording the plan in the existing work record. Approval
+covers the exact text shown to the human, so finish editing before asking. The
+publisher may fill only marked links, IDs and results copied from the named
+reports. After approval, changing the wording of a criterion, invariant or the
+scope needs the human's agreement.
 
 ## Changes after approval
 
@@ -29,8 +33,9 @@ Obtain explicit human approval for irreversible actions. Setup, releases and
 publication outside the approved change remain subject to their existing
 approval requirements.
 
-For material scope or risk changes, return to
-[planning](planning.md) and [risk assessment](risk.md).
+For material scope changes, return to [planning](planning.md) and
+[risk assessment](risk.md). If only the risk rating differs, follow
+[reassess the reviewed change](risk.md#reassess-the-reviewed-change).
 
 ## Final approval
 

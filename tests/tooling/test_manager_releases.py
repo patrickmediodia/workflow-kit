@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 import pathlib
+import shutil
 import subprocess
 
 import pytest
@@ -212,9 +213,9 @@ def _fixture_repository(repository: pathlib.Path) -> str:
     return _commit(repository, "source fixture")
 
 
-def test_layout_matches_legacy_installer() -> None:
+def test_current_layout_matches_standalone_installer() -> None:
     """Keep standalone adoption and manager source selection aligned."""
-    assert {*releases.BASE_FILES, *releases.LAYOUTS[-1]} == {
+    assert set(releases.LAYOUTS[-1]) == {
         source for source, _ in init.BASE_FILES
     }
     assert releases.WORKER_TEMPLATES == init.WORKER_TEMPLATES
@@ -230,6 +231,9 @@ def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
     _write_paths(tmp_path, releases.LENS_FILES)
     second_commit = _commit(tmp_path, "second release")
     _git(tmp_path, "tag", "-a", "v0.2.0", "-m", "second")
+    _write_paths(tmp_path, (releases.CLEANUP_FILE, releases.HANDOFF_FILE))
+    third_commit = _commit(tmp_path, "third release")
+    _git(tmp_path, "tag", "v0.3.0")
     (tmp_path / "AGENTS.md").write_bytes(b"Uncommitted local content")
 
     first = releases.load_release(
@@ -239,6 +243,9 @@ def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
         releases.ReleasePin("v0.2.0", second_commit),
         ("templates", "github", "codex", "claude"),
         remote=str(tmp_path),
+    )
+    third = releases.load_release(
+        releases.ReleasePin("v0.3.0", third_commit), remote=str(tmp_path)
     )
 
     assert first == {path: path.encode() for path in releases.BASE_FILES}
@@ -250,21 +257,12 @@ def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
         *_ROLE_SOURCES,
     }
     assert second["AGENTS.md"] == b"Second release"
-
-
-@pytest.mark.parametrize("layout", releases.LAYOUTS[1:])
-def test_load_supported_layouts(
-    tmp_path: pathlib.Path, layout: tuple[str, ...]
-) -> None:
-    """Older releases stay installable when a layout adds workflow files."""
-    _fixture_repository(tmp_path)
-    _write_paths(tmp_path, layout)
-    commit = _commit(tmp_path, "layout")
-    _git(tmp_path, "tag", "v0.1.0")
-    loaded = releases.load_release(
-        releases.ReleasePin("v0.1.0", commit), remote=str(tmp_path)
-    )
-    assert set(loaded) == {*releases.BASE_FILES, *layout}
+    assert set(third) == {
+        *releases.BASE_FILES,
+        *releases.LENS_FILES,
+        releases.CLEANUP_FILE,
+        releases.HANDOFF_FILE,
+    }
 
 
 @pytest.mark.parametrize(
@@ -328,6 +326,11 @@ def test_reject_moved_and_missing_tags(tmp_path: pathlib.Path) -> None:
         "partial-lenses",
         "unsafe-lens",
         "unknown-lens",
+        "handoff-without-cleanup",
+        "handoff-without-lenses",
+        "handoff-with-partial-lenses",
+        "handoff-with-unknown",
+        "unsafe-handoff",
     ],
 )
 def test_unsupported_layout(tmp_path: pathlib.Path, change: str) -> None:
@@ -341,6 +344,20 @@ def test_unsupported_layout(tmp_path: pathlib.Path, change: str) -> None:
         source.symlink_to("AGENTS.md")
     elif change == "new-module":
         (tmp_path / "docs/workflow/unknown.md").write_bytes(b"unknown")
+    elif "handoff" in change:
+        _write_paths(tmp_path, releases.LAYOUTS[-1])
+        handoff = tmp_path / releases.HANDOFF_FILE
+        if change == "handoff-without-cleanup":
+            (tmp_path / releases.CLEANUP_FILE).unlink()
+        elif change == "handoff-without-lenses":
+            shutil.rmtree(tmp_path / "docs/workflow/lenses")
+        elif change == "handoff-with-partial-lenses":
+            (tmp_path / releases.LENS_FILES[0]).unlink()
+        elif change == "handoff-with-unknown":
+            handoff.with_name("unknown.md").write_bytes(b"unknown")
+        else:
+            handoff.unlink()
+            handoff.symlink_to("review.md")
     else:
         _write_paths(tmp_path, releases.LENS_FILES)
         lens = tmp_path / releases.LENS_FILES[0]

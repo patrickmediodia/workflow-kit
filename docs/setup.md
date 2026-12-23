@@ -203,11 +203,13 @@ locally and in blocking CI.
 
 ## Review adoption
 
-Check that agents follow the workflow index for new, resumed and exceptional
-assignments and honor required reading, worker and approval rules. Confirm
-recorded approval of existing work before delegated publication. Confirm
-the host can publish and verify every assignment and handoff with the viewer
-closed. Try the [offline delegation exercise](setup/examples.md#check-assignment-exchanges-offline).
+Check that the orchestrator follows the workflow index for new, resumed and
+exceptional assignments, that each brief names the worker's required reading,
+and that workers follow their briefs. Check that all of them honor worker and
+approval rules. Confirm recorded approval of existing work before delegated
+publication. Confirm the host can publish and verify every assignment and
+handoff with the viewer closed. Try the
+[offline delegation exercise](setup/examples.md#check-assignment-exchanges-offline).
 
 Inspect the new files and, in Git projects, the status and diff. Record the
 revision, selections, adaptations, conflicts and outstanding checks in the

@@ -1,6 +1,6 @@
 """Discover published releases and read their approved Git content."""
 
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 import dataclasses
 import http.client
 import json
@@ -41,8 +41,15 @@ LENS_FILES = (
     "docs/workflow/lenses/testing.md",
     "docs/workflow/lenses/usability.md",
 )
-# Workflow files beyond BASE_FILES in each supported release layout, in order.
-LAYOUTS = ((), LENS_FILES, (*LENS_FILES, "docs/workflow/cleanup.md"))
+CLEANUP_FILE = "docs/workflow/cleanup.md"
+HANDOFF_FILE = "docs/workflow/handoff.md"
+# Each layout is the exact set of files that every install of a release copies.
+# Keep earlier ones, because existing manifests and releases still use them.
+LAYOUTS = (
+    BASE_FILES,
+    (*BASE_FILES, *LENS_FILES),
+    (*BASE_FILES, *LENS_FILES, CLEANUP_FILE, HANDOFF_FILE),
+)
 WORKER_TEMPLATES = (
     "templates/dispatch.md",
     "templates/handoff.md",
@@ -355,10 +362,32 @@ def _tree_entries(
     return entries
 
 
+def _workflow_modules(paths: Iterable[str]) -> set[str]:
+    """Keep only the workflow guides, which identify a layout.
+
+    Returns:
+        The paths below docs/workflow/.
+    """
+    return {path for path in paths if path.startswith("docs/workflow/")}
+
+
+def match_layout(paths: Iterable[str]) -> tuple[str, ...] | None:
+    """Find the supported layout with exactly the same workflow guides.
+
+    Returns:
+        All files in that layout, or None if the guides match no layout.
+    """
+    modules = _workflow_modules(paths)
+    for layout in LAYOUTS:
+        if modules == _workflow_modules(layout):
+            return layout
+    return None
+
+
 def _selected_objects(
-    entries: dict[str, tuple[bytes, bytes, str]], paths: Sequence[str]
+    entries: dict[str, tuple[bytes, bytes, str]], optional: Sequence[str]
 ) -> dict[str, str]:
-    """Verify the expected workflow layout and each selected blob type.
+    """Verify the release's layout and each selected blob type.
 
     Returns:
         Selected source paths mapped to their verified Git blob IDs.
@@ -366,20 +395,11 @@ def _selected_objects(
     Raises:
         ReleaseError: The source layout or an expected entry is unsupported.
     """
-    workflow_modules = {
-        path for path in entries if path.startswith("docs/workflow/")
-    }
-    expected_modules = {
-        path for path in BASE_FILES if path.startswith("docs/workflow/")
-    }
-    for layout in LAYOUTS:
-        if workflow_modules == expected_modules.union(layout):
-            paths = (*paths, *layout)
-            break
-    else:
+    layout = match_layout(entries)
+    if layout is None:
         raise ReleaseError("Unsupported workflow documentation layout.")
     objects: dict[str, str] = {}
-    for path in paths:
+    for path in (*layout, *optional):
         if path not in entries:
             raise ReleaseError(f"Missing release file: {path}")
         mode, kind, object_id = entries[path]
@@ -436,19 +456,19 @@ def load_release(
         ReleaseError: Release retrieval, provenance or content checks failed.
         OSError: Temporary repository creation or cleanup failed.
     """
-    paths = list(BASE_FILES)
+    optional: list[str] = []
     if "templates" in components:
-        paths.extend(WORKER_TEMPLATES)
+        optional.extend(WORKER_TEMPLATES)
     if "github" in components:
-        paths.extend(GITHUB_TEMPLATES)
+        optional.extend(GITHUB_TEMPLATES)
     hosts = [host for host in roles.HOSTS if host in components]
-    paths.extend(roles.sources(hosts))
+    optional.extend(roles.sources(hosts))
     with tempfile.TemporaryDirectory(prefix="workflow-kit-fetch-") as temp:
         directory = pathlib.Path(temp)
         _resolve_tag(directory, pin, remote)
         entries = _tree_entries(directory, pin)
         _require_role_sources(entries, pin, hosts)
-        objects = _selected_objects(entries, paths)
+        objects = _selected_objects(entries, optional)
         return {
             path: _git(directory, "cat-file", "blob", object_id)
             for path, object_id in objects.items()

@@ -110,6 +110,9 @@ For managed installations, see [switch releases or roll back](../setup.md#switch
    - **Earlier modular entry.** Move detailed engineering principles, general
      coding requirements and reflection rules to their updated sections.
      Reconcile local additions there.
+   - **Entry that tells every participant to read the workflow index.** Replace
+     that paragraph with the current one. Do the same in local dispatch
+     guidance, customized roles and any `CLAUDE.md` that repeats it.
 
    Retain entry headings for existing references and preserve local context,
    stricter rules, licenses, host restrictions, approval authorities and

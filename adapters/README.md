@@ -121,12 +121,13 @@ the change with the next release they select.
 
 Add, remove or rename the `[roles.<name>]` table in [roles.toml](roles.toml),
 then [try the roles](#try-the-roles-in-a-checkout). A name is lowercase words
-joined by hyphens, such as `artifact-writer`. Update the [role table](#roles) to
-match. No code or test needs to change.
+joined by hyphens, such as `artifact-writer`. Update the [role table](#roles)
+and the tables in [delegation](../docs/workflow/delegation.md#worker-reading)
+to match. No code or test needs to change.
 
-The tests require each role's instructions to cite `docs/workflow.md` and at
-least one other guide under `docs/workflow/`, not counting
-`docs/workflow/delegation.md`. Every cited guide must exist.
+The tests require each role's instructions to cite `docs/workflow/handoff.md`
+and to match its row in the reading table. Every cited guide and section must
+exist.
 
 Projects get the change when they select a release that has it. The preview
 lists the files it adds and removes, and rollback reverses them. The command

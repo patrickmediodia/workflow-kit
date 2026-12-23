@@ -48,15 +48,14 @@ class Selection:
 
 
 def selected_paths(
-    selection: Selection, *, layout: Sequence[str] = ()
+    selection: Selection, layout: Sequence[str]
 ) -> dict[str, str]:
-    """Map copied release files to destinations fixed by the selection.
+    """Map a release layout and optional files to their destinations.
 
     Returns:
         Source paths and destinations. Rendered roles are not included.
     """
-    paths = {source: f"{KIT}/{source}" for source in releases.BASE_FILES}
-    paths.update((source, f"{KIT}/{source}") for source in layout)
+    paths = {source: f"{KIT}/{source}" for source in layout}
     if "templates" in selection.components:
         paths.update(
             (source, f"{KIT}/{source}") for source in releases.WORKER_TEMPLATES
@@ -66,9 +65,7 @@ def selected_paths(
     return paths
 
 
-def _owns(
-    selection: Selection, paths: set[str], *, layout: Sequence[str]
-) -> bool:
+def _owns(selection: Selection, paths: set[str], layout: Sequence[str]) -> bool:
     """Check that paths are one possible installation of a selection.
 
     Returns:
@@ -77,7 +74,7 @@ def _owns(
     """
     names = roles.names(selection.hosts, paths)
     return bool(names) == bool(selection.hosts) and paths == {
-        *selected_paths(selection, layout=layout).values(),
+        *selected_paths(selection, layout).values(),
         *roles.destinations(selection.hosts, names),
     }
 
@@ -91,8 +88,10 @@ def is_destination(path: str) -> bool:
     selection = Selection(releases.ReleasePin("v0.0.0", "0" * 40), COMPONENTS)
     return (
         path in (MANIFEST, ENTRY)
-        or path
-        in selected_paths(selection, layout=releases.LAYOUTS[-1]).values()
+        or any(
+            path in selected_paths(selection, layout).values()
+            for layout in releases.LAYOUTS
+        )
         or bool(roles.names(roles.HOSTS, (path,)))
     )
 
@@ -195,7 +194,7 @@ class Manifest:
             ProjectError: The manifest does not describe a valid installation.
         """
         if not any(
-            _owns(self.selection, set(self.checksums), layout=layout)
+            _owns(self.selection, set(self.checksums), layout)
             for layout in releases.LAYOUTS
         ):
             raise ProjectError(
