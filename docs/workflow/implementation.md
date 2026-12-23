@@ -35,7 +35,9 @@ it under [check the change](verification.md#check-the-change). Commit locally
 and do not push. If the approved plan or its
 [reuse decision](planning.md#reuse-or-implement-locally) no longer works, stop
 and report why. Do not redesign it. Report material decisions and deviations in
-your handoff. The orchestrator handles
+your handoff. If your brief asks for pull request text, include it, say whether
+the real app was run, and mark where links and later results go. The
+orchestrator handles
 [changes after approval](approvals.md#changes-after-approval) and has them
 recorded.
 

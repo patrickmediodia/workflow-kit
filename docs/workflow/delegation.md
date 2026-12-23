@@ -57,9 +57,9 @@ the table and add each "When it applies" item that fits.
 
 | Role | Always | When it applies |
 | --- | --- | --- |
-| `planner` | [Planning](planning.md), except "Check the plan". "Risk levels" and "Select review lenses" in [risk](risk.md). "Ticket files" in [artifacts](artifacts.md) | The issue template, if adopted. New or changed issue: "Issue body and comments" in [publication](publication.md). Code: "Where to start" in [testing](testing.md). Architecture: "Engineering principles" in [implementation](implementation.md). New language or tooling: "Coding conventions" in the same file. Lightweight: "Writing" in artifacts |
+| `planner` | [Planning](planning.md), except "Check the plan". "Risk levels" and "Select review lenses" in [risk](risk.md). "Ticket files" in [artifacts](artifacts.md) | The issue template, if adopted. New or changed issue: "Writing" in artifacts, and "Issue body and comments" in [publication](publication.md). Code: "Where to start" in [testing](testing.md). Architecture: "Engineering principles" in [implementation](implementation.md). New language or tooling: "Coding conventions" in the same file |
 | `classifier` | "Risk levels" and "Select review lenses" in [risk](risk.md) | – |
-| `implementer`, including fixes | "Implement and update the plan" in [implementation](implementation.md). "Check the change" in [verification](verification.md). The [correctness](lenses/correctness.md), [architecture](lenses/architecture.md) and [testing](lenses/testing.md) lenses | First on the ticket: "Worktrees and branches". Code: "Engineering principles", and "Coding conventions" (general and the languages changed). Tests: [testing](testing.md). Documentation: "Writing" and "Documentation and work records" in [artifacts](artifacts.md). Lightweight: triggered specialist lenses, "Writing", and "Pull requests" in [publication](publication.md) |
+| `implementer`, including fixes | "Implement and update the plan" in [implementation](implementation.md). "Check the change" in [verification](verification.md). The [correctness](lenses/correctness.md), [architecture](lenses/architecture.md) and [testing](lenses/testing.md) lenses | First on the ticket: "Worktrees and branches". Code: "Engineering principles", and "Coding conventions" (general and the languages changed). Tests: [testing](testing.md). Documentation: "Writing" and "Documentation and work records" in [artifacts](artifacts.md). Pull request text: "Writing", and "Pull requests" in [publication](publication.md). Lightweight: triggered specialist lenses |
 | `verifier`, including rechecks | "Check the change" in [verification](verification.md) | Recheck: "Renew evidence" |
 | `reviewer` | "Independent and specialist review" in [review](review.md) | Every review: the assigned [lens](risk.md#select-review-lenses) files. Follow-up: "Review scope", and "Renew evidence" in [verification](verification.md). Architecture lens: "Engineering principles" and, for code, "Coding conventions" in [implementation](implementation.md) |
 | `synthesizer` | "Synthesis and review disposition" in [review](review.md) | – |
@@ -81,20 +81,23 @@ source for them.
 | Reviewer | Criteria, diff, revision, dependencies, constraints, risk level and rationale, check results | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
 | Synthesizer | Every full report, revision, criteria, assigned lenses | Do not fix or approve |
 | Artifact writer | Source records, audience, purpose, template | Keep meaning, results, IDs, severity and uncertainty. Report conflicts. Link original evidence and leave it unchanged |
-| Publisher | Finished text, exact target, expected commit, approval record, batch | Post the text unchanged, filling only marked links or IDs. If the commit, target or its current text, or approval does not match, stop |
+| Publisher | Finished text, exact target, expected commit, approval record, batch | Post the text unchanged, filling only marked links, IDs and results copied from the named reports. If the brief does not include the approval record, stop, even if one exists elsewhere. If the commit, target or its current text, or approval does not match, stop |
 
 ## When to use each worker
 
 - **Classifier.** On every ticket, before review, or before final approval if
-  the change is Lightweight. Use again after fixes and for risk disputes. See
+  the change is Lightweight. Use again for risk disputes, and for later changes
+  that go beyond fixing review findings. See
   [reassess the reviewed change](risk.md#reassess-the-reviewed-change).
 - **Verifier.** Always at Elevated and Critical. Below that, only when CI is
   absent or evidence is weak or hard to reproduce. Otherwise, renew evidence
   after a fix through CI and the follow-up review.
 - **Synthesizer.** Only with more than one reviewer.
-- **Artifact writer.** For the issue and plan before human approval, pull
-  request text and results, updates after a review round, and the decision
-  brief. At Lightweight, the planner and implementer write this text.
+- **Artifact writer.** For the decision brief at Elevated and Critical, with any
+  issue or pull request updates it needs, or when a human asks. Otherwise, the
+  planner writes the issue and plan, the implementer writes the pull request
+  text, and the orchestrator writes short change comments. Below Elevated, the
+  review or synthesis report supports the final decision.
 - **Publisher.** One batch per dispatch: the issue; push, pull request and
   results; each review round; or merge. Merge always follows final approval in
   a separate dispatch. Publish plan changes immediately when they must be

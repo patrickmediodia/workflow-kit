@@ -55,10 +55,11 @@ scope and synthesis.
 ## Reassess the reviewed change
 
 A classifier rates the actual diff on every ticket before review, or before
-final approval if the change is Lightweight. If the diff changes later,
-including through fixes, a classifier rates the updated diff again, so the
-final diff is always rated. It returns the level, why the next level up does
-not apply, triggered lenses with reasons, and what it could not determine.
+final approval if the change is Lightweight. Rate again if a later change goes
+beyond fixing review findings, or a reviewer flags higher risk. Before final
+approval, the orchestrator confirms that the last rating still covers the final
+diff. It returns the level, why the next level up does not apply, triggered
+lenses with reasons, and what it could not determine.
 
 Use the higher of the approved and classified levels. Keep the agreed minimum
 checks and reviews, meet any added ones and

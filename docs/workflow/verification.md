@@ -4,9 +4,11 @@
 
 See [Choosing tests](testing.md#where-to-start) when assessing evidence gaps.
 
-Check successful behavior and relevant failure cases for every AC and
-applicable INV against current evidence. Run mandatory project checks and the
-checks in your brief, which include those the risk level requires.
+Check successful behavior and relevant failure cases for every AC and applicable
+INV against current evidence. Run mandatory project checks and the checks in
+your brief, which include those the risk level requires. If the change affects
+something people or programs use, say whether you ran the real app, command or
+API, and what you saw.
 
 - **Implementers and fix workers.** Self-review with the lens files your role
   and brief name.
