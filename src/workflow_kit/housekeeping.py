@@ -42,11 +42,13 @@ def _git(repo: pathlib.Path, *args: str) -> bytes:
         timeout=20,
     )
     if result.returncode or result.stderr:
-        raise ValueError(
-            f"Git {args[0]} reported incomplete results "
-            f"(exit {result.returncode}): "
-            f"{result.stderr.decode(errors='replace')}"
+        problem = (
+            f"failed (exit {result.returncode})"
+            if result.returncode
+            else "reported incomplete results"
         )
+        message = " ".join(result.stderr.decode(errors="replace").split())
+        raise ValueError(f"Git {args[0]} {problem}: {message}")
     return result.stdout
 
 
@@ -68,7 +70,7 @@ def _repository_root(repo: pathlib.Path) -> pathlib.Path:
 class _Ref:
     name: bytes
     oid: bytes
-    symbolic: bool
+    target: bytes
 
 
 def _refs(repo: pathlib.Path, *options: str) -> list[_Ref]:
@@ -81,7 +83,7 @@ def _refs(repo: pathlib.Path, *options: str) -> list[_Ref]:
         "refs/remotes",
     )
     return [
-        _Ref(name, oid, bool(target))
+        _Ref(name, oid, target)
         for name, oid, target in (
             line.split(b"\0") for line in raw.splitlines()
         )
@@ -135,31 +137,82 @@ def _altered_history(repo: pathlib.Path) -> str:
     return ""
 
 
+def _default_branches(refs: list[_Ref]) -> set[bytes]:
+    """Find main and the branch that each remote's cached HEAD points to.
+
+    Returns:
+        Names of the remote-tracking refs and matching local branches.
+    """
+    names = {b"refs/heads/main", b"refs/remotes/origin/main"}
+    for ref in refs:
+        remote = ref.name.removesuffix(b"HEAD")
+        if (
+            ref.name.startswith(b"refs/remotes/")
+            and ref.name.endswith(b"/HEAD")
+            and ref.target.startswith(remote)
+        ):
+            names.add(ref.target)
+            names.add(b"refs/heads/" + ref.target.removeprefix(remote))
+    return names
+
+
+def _busy_branches(repo: pathlib.Path) -> set[bytes]:
+    """Find branches being rebased or bisected, which Git lists as detached.
+
+    Returns:
+        Names of the local branches recorded by those operations.
+    """
+    raw = _git(repo, "rev-parse", "--git-common-dir").removesuffix(b"\n")
+    common = repo / os.fsdecode(raw)
+    branches: set[bytes] = set()
+    for directory in (common, *common.glob("worktrees/*")):
+        for state in (
+            "rebase-merge/head-name",
+            "rebase-merge/update-refs",
+            "rebase-apply/head-name",
+            "BISECT_START",
+        ):
+            try:
+                lines = (directory / state).read_bytes().splitlines()
+            except FileNotFoundError, NotADirectoryError:
+                continue
+            # Other lines, such as commit IDs, cannot match a listed branch.
+            branches.update(
+                b"refs/heads/" + line.removeprefix(b"refs/heads/")
+                for line in lines
+            )
+    return branches
+
+
 def _worktree_reason(
-    tree: _Worktree, merged: dict[bytes, bytes], *, primary: bool
+    tree: _Worktree,
+    merged: dict[bytes, bytes],
+    defaults: set[bytes],
+    *,
+    primary: bool,
 ) -> str:
-    if primary or tree.branch == b"refs/heads/main":
-        return "skipped (primary or main worktree)"
+    if primary or tree.branch in defaults:
+        return "skipped (primary or default branch worktree)"
     if tree.locked:
         return "skipped (locked)"
     if tree.prunable:
         return "candidate registration (Git marks prunable; verify ownership)"
     if not tree.branch or merged.get(tree.branch) != tree.head:
-        return "skipped (attached merged branch unverified)"
+        return "skipped (branch detached or not verified as merged)"
     return "candidate (cleanliness, liveness and ownership unverified)"
 
 
 def _ref_reason(
-    ref: _Ref, merged: dict[bytes, bytes], checked_out: set[bytes]
+    ref: _Ref,
+    merged: dict[bytes, bytes],
+    defaults: set[bytes],
+    in_use: set[bytes],
 ) -> str:
-    if ref.symbolic or ref.name in (
-        b"refs/heads/main",
-        b"refs/remotes/origin/main",
-    ):
-        return "skipped (symbolic ref or main)"
+    if ref.target or ref.name in defaults:
+        return "skipped (symbolic ref or default branch)"
     if merged.get(ref.name) != ref.oid:
         return "skipped (integration unverified)"
-    if ref.name in checked_out:
+    if ref.name in in_use:
         return "candidate (registered worktree must be resolved first)"
     return "candidate (PR, ownership and dependencies unverified)"
 
@@ -169,7 +222,7 @@ def _inventory(repo: pathlib.Path) -> None:
     refs = _refs(repo)
     trees = _worktrees(repo)
     print(f"Repository root: {str(repo)!a}.")
-    names = {ref.name: ref for ref in refs if not ref.symbolic}
+    names = {ref.name: ref for ref in refs if not ref.target}
     base = names.get(b"refs/remotes/origin/main") or names.get(
         b"refs/heads/main"
     )
@@ -188,20 +241,21 @@ def _inventory(repo: pathlib.Path) -> None:
         )
     else:
         print("No local main or cached origin/main; integration unverified.")
+    defaults = _default_branches(refs)
     print("Worktrees:")
     for index, tree in enumerate(trees):
-        reason = _worktree_reason(tree, merged, primary=index == 0)
+        reason = _worktree_reason(tree, merged, defaults, primary=index == 0)
         print(
             f"  {os.fsdecode(tree.path)!a} "
             f"{os.fsdecode(tree.head)!a} "
-            f"{os.fsdecode(tree.branch)!a} — {reason}"
+            f"{os.fsdecode(tree.branch)!a} - {reason}"
         )
     print("Branches (local refs and cached remote-tracking refs):")
-    checked_out = {tree.branch for tree in trees}
+    in_use = {tree.branch for tree in trees} | _busy_branches(repo)
     for ref in refs:
         print(
-            f"  {os.fsdecode(ref.name)!a} {os.fsdecode(ref.oid)!a} — "
-            f"{_ref_reason(ref, merged, checked_out)}"
+            f"  {os.fsdecode(ref.name)!a} {os.fsdecode(ref.oid)!a} - "
+            f"{_ref_reason(ref, merged, defaults, in_use)}"
         )
     print(
         "Incomplete eligibility: no network lookups or file status checks. "

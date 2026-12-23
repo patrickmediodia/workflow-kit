@@ -146,7 +146,7 @@ def test_inventory_is_read_only(
     assert "refs/heads/merged" in next(
         line for line in output.splitlines() if "path with space" in line
     )
-    assert "skipped (attached merged branch unverified)" in next(
+    assert "skipped (branch detached or not verified as merged)" in next(
         line for line in output.splitlines() if str(detached) in line
     )
     assert "candidate (PR, ownership and dependencies unverified)" in next(
@@ -177,7 +177,7 @@ def test_inventory_skips_unmerged(
     main = next(
         line for line in lines if line.startswith("  'refs/heads/main'")
     )
-    assert "skipped (symbolic ref or main)" in main
+    assert "skipped (symbolic ref or default branch)" in main
 
 
 def _commit(repo: pathlib.Path, content: str) -> str:
@@ -430,6 +430,106 @@ def test_ancestry_check_accepts_partial_clone(
     assert _ancestry_verified(clone, tip, base)
 
 
+def test_inventory_checks_worktree_integration(
+    repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Only a linked worktree on a merged branch is a candidate."""
+    repo = repository
+    _git(repo, "switch", "-c", "merged-primary")
+    reasons = {
+        "repo": "skipped (primary or default branch worktree)",
+        "merged": "candidate (cleanliness, liveness and ownership unverified)",
+        "ahead": "skipped (branch detached or not verified as merged)",
+    }
+    for branch in ("merged", "ahead"):
+        _git(repo, "worktree", "add", "-b", branch, str(repo.parent / branch))
+    _commit(repo.parent / "ahead", "ahead")
+    for name, reason in reasons.items():
+        line = _preview_line(repo, str(repo.parent / name), capsys)
+        assert line.endswith(f" - {reason}")
+
+
+def test_inventory_skips_remote_default_branches(
+    repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The branch that a remote's cached HEAD names is never a candidate."""
+    repo = repository
+    tree = repo.parent / "develop"
+    _git(repo, "worktree", "add", "-b", "develop", str(tree))
+    for name in ("origin/develop", "origin/old", "team/fork/trunk"):
+        _git(repo, "update-ref", f"refs/remotes/{name}", "main")
+    for name in ("origin/develop", "team/fork/trunk"):
+        head = f"refs/remotes/{name.rpartition('/')[0]}/HEAD"
+        _git(repo, "symbolic-ref", head, f"refs/remotes/{name}")
+    for ref in (
+        "refs/heads/develop",
+        "refs/remotes/origin/develop",
+        "refs/remotes/team/fork/trunk",
+    ):
+        line = _preview_line(repo, ref, capsys)
+        assert line.endswith(" - skipped (symbolic ref or default branch)")
+    line = _preview_line(repo, str(tree), capsys)
+    assert line.endswith(" - skipped (primary or default branch worktree)")
+    line = _preview_line(repo, "refs/remotes/origin/old", capsys)
+    assert " - candidate (PR, ownership" in line
+
+
+@pytest.mark.parametrize("linked", [False, True])
+@pytest.mark.parametrize(
+    "operation",
+    [
+        "rebase --merge --onto other start",
+        "rebase --merge --update-refs --onto other start",
+        "rebase --apply --onto other start",
+        "bisect start",
+    ],
+)
+def test_inventory_warns_about_busy_branch(
+    repository: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    operation: str,
+    linked: bool,
+) -> None:
+    """A rebase or bisect hides its branch from Git's worktree list."""
+    repo = repository
+    _git(repo, "tag", "start")
+    _git(repo, "switch", "-c", "other")
+    _commit(repo, "conflict")
+    _git(repo, "switch", "-c", "team/ticket", "start")
+    _commit(repo, "first")
+    _git(repo, "branch", "stacked")
+    tip = _commit(repo, "second")
+    _git(repo, "branch", "--force", "main", tip)
+    tree = repo
+    if linked:
+        _git(repo, "switch", "main")
+        tree = repo.parent / "linked"
+        _git(repo, "worktree", "add", str(tree), "team/ticket")
+    if operation.startswith("rebase"):
+        with pytest.raises(subprocess.CalledProcessError):
+            _git(tree, *operation.split())
+    else:
+        _git(tree, *operation.split())
+        _git(tree, "checkout", "--detach")
+    busy = ["team/ticket"]
+    if "--update-refs" in operation:
+        busy.append("stacked")
+    for branch in busy:
+        line = _preview_line(repo, f"refs/heads/{branch}", capsys)
+        assert "registered worktree must be resolved first" in line
+
+
+def test_inventory_output_is_ascii(
+    repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Every line can be printed on a terminal without UTF-8."""
+    _git(repository, "branch", "caf\u00e9")
+    assert housekeeping.main(["--dry-run", "--repo", str(repository)]) == 0
+    output = capsys.readouterr().out
+    assert "caf\\" in output
+    assert output.isascii()
+
+
 def test_requires_dry_run(
     repository: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -447,6 +547,17 @@ def test_inventory_error(
     """Report an inaccessible checkout as an incomplete inventory."""
     assert housekeeping.main(["--dry-run", "--repo", str(tmp_path / "x")]) == 1
     assert "Inventory incomplete" in capsys.readouterr().err
+
+
+def test_inventory_explains_git_failure(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Say that Git failed and why, without escaped line breaks."""
+    (tmp_path / ".git").write_text("gitdir: missing\n")
+    assert housekeeping.main(["--dry-run", "--repo", str(tmp_path)]) == 1
+    error = capsys.readouterr().err
+    assert "Git rev-parse failed (exit 128): fatal: not a git" in error
+    assert "\\n" not in error
 
 
 def test_inventory_uses_requested_root(
@@ -536,7 +647,9 @@ def test_inventory_discloses_broken_ref(
     assert housekeeping.main(["--dry-run", "--repo", str(repo)]) == 1
     captured = capsys.readouterr()
     assert "Inventory incomplete" in captured.err
+    assert "Git for-each-ref reported incomplete results: " in captured.err
     assert "ignoring broken ref" in captured.err
+    assert "\\n" not in captured.err
     assert "refs/heads/broken" in captured.err
     assert "No changes applied" not in captured.out
     assert _snapshot(repo.parent) == before
