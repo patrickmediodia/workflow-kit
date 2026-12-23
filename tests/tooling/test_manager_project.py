@@ -19,14 +19,14 @@ _SOURCE = pathlib.Path(__file__).resolve().parents[2]
 
 
 def _content(selection: manifest.Selection = _SELECTION) -> dict[str, bytes]:
-    """Read the real source layout as a release content fixture.
+    """Read the current source layout as a release content fixture.
 
     Returns:
         Source paths and bytes for the selected files.
     """
     return {
         source: (_SOURCE / source).read_bytes()
-        for source in manifest.selected_paths(selection, lenses=True)
+        for source in manifest.selected_paths(selection, releases.LAYOUTS[-1])
     }
 
 
@@ -81,7 +81,7 @@ def test_install_and_repeat(
         == entry
     )
     for source, destination in manifest.selected_paths(
-        _SELECTION, lenses=True
+        _SELECTION, releases.LAYOUTS[-1]
     ).items():
         assert (tmp_path / destination).read_bytes() == content[source]
     assert set(_tree(tmp_path)) == {
@@ -199,24 +199,50 @@ def test_invalid_manifest(
     assert _tree(tmp_path) == baseline
 
 
-def test_incomplete_lens_content(tmp_path: pathlib.Path) -> None:
-    """Reject a partial new layout even when acquisition is injected."""
+@pytest.mark.parametrize(
+    "missing",
+    [releases.LENS_FILES[:1], releases.LENS_FILES, releases.BASE_FILES[-1:]],
+    ids=["one-lens", "all-lenses", "core-guide"],
+)
+def test_incomplete_content(
+    tmp_path: pathlib.Path, missing: tuple[str, ...]
+) -> None:
+    """Reject a partial layout even when acquisition is injected."""
     content = _content()
-    del content[releases.LENS_FILES[0]]
+    for path in missing:
+        del content[path]
     with pytest.raises(manifest.ProjectError, match="Release files"):
         project.Project(tmp_path).plan_init(_SELECTION, content)
     assert not list(tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("change", ["partial", "unknown"])
-def test_invalid_lens_manifest(tmp_path: pathlib.Path, change: str) -> None:
-    """Reject partial and unknown lens ownership before any file changes."""
+@pytest.mark.parametrize("layout", releases.LAYOUTS, ids=len)
+def test_each_layout_manifest(
+    tmp_path: pathlib.Path, layout: tuple[str, ...]
+) -> None:
+    """Read back an installation that owns exactly one layout's files."""
+    target = project.Project(tmp_path)
+    content = {path: _content()[path] for path in layout}
+    target.plan_init(_SELECTION, content).execute()
+    installed = target.installed_manifest()
+    assert installed is not None
+    assert set(installed.checksums) == {
+        f"{manifest.KIT}/{path}" for path in layout
+    }
+
+
+@pytest.mark.parametrize("change", ["partial", "no-lenses", "unknown"])
+def test_invalid_layout_manifest(tmp_path: pathlib.Path, change: str) -> None:
+    """Reject partial and unknown layout ownership before file changes."""
     target = project.Project(tmp_path)
     target.plan_init(_SELECTION, _content()).execute()
     path = tmp_path / manifest.MANIFEST
     data = json.loads(path.read_bytes())
     if change == "partial":
         del data["checksums"][f"{manifest.KIT}/{releases.LENS_FILES[0]}"]
+    elif change == "no-lenses":
+        for lens in releases.LENS_FILES:
+            del data["checksums"][f"{manifest.KIT}/{lens}"]
     else:
         data["checksums"][f"{manifest.KIT}/docs/workflow/lenses/local.md"] = (
             "a" * 64

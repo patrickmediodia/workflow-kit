@@ -9,9 +9,9 @@ disable-model-invocation: true
 Use the agreed issue or existing work record, agreed plan, reviewed revision,
 implementation handoff, required checks and required review reports. Follow
 the project's `AGENTS.md`, risk, verification, review and approval rules.
-For Workflow Kit, use the required reading routes in `docs/workflow.md`.
-Identify the reviewed revision (commit SHA where applicable, including relevant
-uncommitted changes).
+As a worker, use the reading in your brief. If invoked directly, use the routes
+in `docs/workflow.md`. Identify the reviewed revision (commit SHA where
+applicable, including relevant uncommitted changes).
 
 Read the complete work record, including all pages of subsequent comments or
 equivalent records. If the issue body is kept current and comments log its

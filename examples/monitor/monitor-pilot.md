@@ -9,8 +9,7 @@ observations, evaluates replies and decides acceptance.
 
 With locked dependencies available locally, follow the exercise below in a
 fresh private directory outside Git checkouts, leaving the viewer closed.
-Use the actual creation and review sessions, direct and template briefs
-with the matching reporting guide location, and the
+Use the actual creation and review sessions, direct and template briefs, and the
 [host reporting procedure](../../docs/monitor.md#host-dispatch-and-reporting).
 Retain original replies, trusted bindings, interpreted facts, checks,
 acceptance and pending human approval in the work record.
@@ -66,17 +65,16 @@ verified settings (or Unverified) before delivering its concise direct brief:
 host_pilot bind write "$writer_session" --settings "$writer_settings"
 ```
 
-Give the worker the absolute project path and matching reporting guide
-location (`docs/monitor.md` in the approved checkout or archive). Request a
-concise conversational handoff, optionally Markdown. A
+Give the worker the absolute project path. Request a concise conversational
+handoff, optionally Markdown. A
 [completed example](monitor-fixtures/write-completed.md) illustrates the
 expected kind of evidence. Keep the actual reply verbatim in a private file
 such as `$pilot/write-reply.md`. Independently integrate the facts from the
 reply into a separate host-owned file such as `$pilot/write-facts.json`,
-following this [host facts example](monitor-fixtures/write-completed.json).
-The host supplies all fields of `host.HandoffFacts` and resolves missing or
-ambiguous evidence before proceeding. Workers have no obligation to supply
-that file or follow its structure.
+following this [host facts example](monitor-fixtures/write-completed.json). The
+host supplies all fields of `host.HandoffFacts` and resolves missing or
+ambiguous evidence before proceeding. Workers have no obligation to supply that
+file or follow its structure.
 
 For actual lifecycle and progress observations, retain the original message
 or lifecycle evidence and prepare a separate normalized JSON file under
@@ -124,10 +122,10 @@ To exercise blocking, temporarily move `project/greeting.txt` within the
 private pilot root now, before delivering the review brief. Record the move.
 
 Send a filled copy of [dispatch.md](../../templates/dispatch.md), supplying the
-current file, AC-1 and the same absolute reporting guide location. Request a
-review verdict and evidence against every assigned criterion. Use the
-[example approval](monitor-fixtures/review-approved.md) for orientation.
-The reviewer bases the reply on independently observed evidence.
+current file and AC-1. Request a review verdict and evidence against every
+assigned criterion. Use the
+[example approval](monitor-fixtures/review-approved.md) for orientation. The
+reviewer bases the reply on independently observed evidence.
 
 If exercising blocking, let the reviewer discover the missing file and report
 the blocker, with an unverified AC-1 row if it returns a blocked handoff.

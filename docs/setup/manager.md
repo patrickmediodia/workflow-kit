@@ -95,6 +95,9 @@ working, but the new command cannot reinstall or change them.
 3. Preview with `workflow-kit upgrade`, then repeat with `--apply`. Codex roles
    you installed with the manager are kept. Add `--host codex claude` to also
    install Claude Code roles.
+4. Check your own `AGENTS.md`, `CLAUDE.md`, dispatch guidance and customized
+   roles. Replace any line that tells workers to read the workflow index with
+   "Workers follow their brief and role." Update skills you copied.
 
 What changed:
 
@@ -112,8 +115,9 @@ If a command stops:
 | --- | --- |
 | `Missing release file: adapters/codex/agents/…` | Update the command |
 | `Invalid component selection.` | Update the command |
+| `Unsupported workflow documentation layout.` | Update the command |
 | `Manifest ownership does not match selected files.` from the v0.2.0 command | Update the command |
-| `Unsupported destination: .claude/agents/…` | Update the command, then run `workflow-kit recover` again |
+| `Unsupported destination: …` | Update the command, then run `workflow-kit recover` again |
 | `… has no worker roles for …` | Choose a release after v0.2.0, or add `--host none` |
 
 The new command cannot install roles from v0.2.0 or earlier, so `rollback` to
@@ -123,10 +127,9 @@ one of them with roles also stops. Go back without roles instead.
 workflow-kit use v0.2.0 --host none
 ```
 
-To go back and keep Codex roles, run `workflow-kit use v0.2.0` with the v0.2.0
-command instead. This works only if neither the current nor the previous
-selection includes Claude Code and both releases have the same Codex role
-names.
+To get the v0.2.0 Codex roles back, apply the command above, then run
+`workflow-kit use v0.2.0 --codex` with the v0.2.0 command. This works only if
+neither the current nor the previous selection includes Claude Code.
 
 ### Replace roles you copied by hand
 

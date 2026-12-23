@@ -9,7 +9,7 @@ docs/workflow/publication.md. -->
 
 ## Status
 
-- Stage (from docs/workflow.md):
+- Stage (set by the orchestrator from docs/workflow.md):
 - Approvals (link each comment recording an approver and approved mandate):
 - Pull request:
 - Latest change (link to the newest change comment):

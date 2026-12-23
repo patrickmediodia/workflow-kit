@@ -62,6 +62,12 @@ filename or subfolder. Installation stops if another role in the project's
 
   No output means that no names were found.
 
+## Dispatch a role
+
+Dispatch the role by name, which starts it without your conversation history.
+Do not use a fork, which inherits it. Do not set `omitClaudeMd`, because it
+also removes the project's local rules.
+
 ## Models and effort
 
 Each role pins a full model ID and an effort level, so it does not change when
