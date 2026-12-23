@@ -1,6 +1,7 @@
 ---
 name: verify-acceptance
 description: Verify acceptance criteria and applicable invariants against current evidence, trace user stories to criteria, and identify gaps and next checks. Invoke explicitly to assess a change or handoff against its agreed requirements.
+disable-model-invocation: true
 ---
 
 # Verify acceptance

@@ -1,0 +1,40 @@
+"""Check that every skill runs only on explicit request."""
+
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SKILLS = ROOT / "skills"
+SKILL_NAMES = ("review-artifact", "review-overview", "verify-acceptance")
+
+
+class SkillInvocationTest(unittest.TestCase):
+    """Check the settings that block implicit invocation in each host."""
+
+    def test_skill_directories(self) -> None:
+        """Exactly the named skills are shipped."""
+        self.assertCountEqual(
+            [path.name for path in SKILLS.iterdir()], SKILL_NAMES
+        )
+
+    def test_claude_invocation(self) -> None:
+        """Claude Code cannot start a skill on its own."""
+        for name in SKILL_NAMES:
+            with self.subTest(skill=name):
+                text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+                start, frontmatter, _ = text.split("---\n", 2)
+                self.assertEqual(start, "")
+                # Match whole lines so this check needs no YAML parser.
+                lines = frontmatter.splitlines()
+                self.assertIn(f"name: {name}", lines)
+                self.assertIn("disable-model-invocation: true", lines)
+
+    def test_codex_invocation(self) -> None:
+        """Codex cannot select a skill implicitly."""
+        for name in SKILL_NAMES:
+            with self.subTest(skill=name):
+                metadata = SKILLS / name / "agents/openai.yaml"
+                self.assertEqual(
+                    metadata.read_text(encoding="utf-8").splitlines(),
+                    ["policy:", "  allow_implicit_invocation: false"],
+                )

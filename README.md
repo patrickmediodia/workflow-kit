@@ -8,7 +8,9 @@ templates work with your existing project rules and agent host.
 ## Setup
 
 Use the [manager](docs/setup.md#manage-published-releases) to install and
-switch verified releases under `.workflow-kit/`. For offline file adoption,
+switch verified releases under `.workflow-kit/`. Add `--host codex`,
+`--host claude` or both to install [worker roles](adapters/README.md) for your
+agent host. For offline file adoption,
 use the [standalone installer or manual adoption](docs/setup.md#quick-start).
 For an existing copy-based installation, see
 [migration](docs/setup/manager.md#migrate-an-existing-installation).
@@ -66,11 +68,12 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
   [ticket artifact IDs](docs/workflow.md#ticket-files)
 - [Worker dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
   [review](templates/review.md) templates
-- [Optional Codex role adapter](adapters/codex/README.md) and
-  [acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)
+- Optional [worker roles](adapters/README.md), with notes for
+  [Codex](adapters/codex/README.md) and [Claude Code](adapters/claude/README.md)
+- [Optional acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)
 - [Optional review skills](docs/setup/integrations.md#optional-review-skills) for reviewer
   introductions and human decision briefs
-- [Contributor checks](docs/releasing.md#development-checks) and
+- [Contributor checks](docs/contributing.md) and
   [maintainer release checks](docs/releasing.md)
 
 ## License

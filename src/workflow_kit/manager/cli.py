@@ -9,7 +9,13 @@ import sys
 from workflow_kit.manager import manifest
 from workflow_kit.manager import project
 from workflow_kit.manager import releases
+from workflow_kit.manager import roles
 from workflow_kit.manager import transaction
+
+_NO_HOSTS = "none"
+_SWITCHES = tuple(
+    name for name in manifest.COMPONENTS if name not in roles.HOSTS
+)
 
 
 def _project_argument(parser: argparse.ArgumentParser) -> None:
@@ -34,12 +40,21 @@ def _selection_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--approved-commit", help="Full maintainer-approved commit SHA."
     )
-    for component in manifest.COMPONENTS:
+    parser.add_argument(
+        "--host",
+        action="extend",
+        nargs="+",
+        choices=(*roles.offered(), _NO_HOSTS),
+        help="Install worker roles for exactly these hosts, or none "
+        "(default: keep the current hosts).",
+    )
+    for component in _SWITCHES:
         parser.add_argument(
             f"--{component}",
             action=argparse.BooleanOptionalAction,
             default=None,
-            help=f"Enable or disable {component}; preserve existing selection.",
+            help=f"Enable or disable {component} (default: keep the current "
+            "choice).",
         )
 
 
@@ -71,8 +86,18 @@ def _parser() -> argparse.ArgumentParser:
     upgrade = commands.add_parser(
         "upgrade", help="Switch to the latest newer published release."
     )
-    use = commands.add_parser("use", help="Switch to a published release.")
-    use.add_argument("release_version", help="Published release tag.")
+    use = commands.add_parser(
+        "use",
+        help="Change the release, hosts or templates.",
+        # The generated usage puts the release last, where --host takes it.
+        usage="%(prog)s [release_version] [options]",
+    )
+    use.add_argument(
+        "release_version",
+        nargs="?",
+        help="Published release tag, given before --host "
+        "(default: keep the installed release).",
+    )
     for switch in (upgrade, use):
         _project_argument(switch)
         _apply_argument(switch)
@@ -85,6 +110,12 @@ def _parser() -> argparse.ArgumentParser:
         operation = commands.add_parser(command, help=help_text)
         _project_argument(operation)
         _apply_argument(operation)
+    checkout = commands.add_parser(
+        "roles",
+        help="Create the worker roles in a Workflow Kit checkout.",
+    )
+    _project_argument(checkout)
+    _apply_argument(checkout)
     status = commands.add_parser(
         "status", help="Inspect the local installation."
     )
@@ -136,12 +167,14 @@ def _components(
     Returns:
         The selected components in manifest order.
     """
-    return tuple(
-        component
-        for component in manifest.COMPONENTS
-        if getattr(args, component) is True
-        or (getattr(args, component) is None and component in current)
-    )
+    chosen = set(current)
+    for name in _SWITCHES:
+        choice = getattr(args, name)
+        if choice is not None:
+            (chosen.add if choice else chosen.discard)(name)
+    if args.host is not None:
+        chosen = chosen.difference(roles.HOSTS).union(args.host)
+    return tuple(name for name in manifest.COMPONENTS if name in chosen)
 
 
 def _pin(
@@ -170,17 +203,46 @@ def _pin(
 
 
 def _contents(selection: manifest.Selection) -> dict[str, bytes]:
-    """Acquire the exact selected files from a verified release.
+    """Name the release, then acquire the files the selection needs.
 
     Returns:
         Selected files at their original release paths.
     """
-    return releases.load_release(
-        selection.pin,
-        templates="templates" in selection.components,
-        github="github" in selection.components,
-        codex="codex" in selection.components,
-    )
+    print(f"Release: {selection.pin.version} ({selection.pin.commit})")
+    return releases.load_release(selection.pin, selection.components)
+
+
+def _host_list(hosts: Sequence[str]) -> str:
+    """Format hosts for display.
+
+    Returns:
+        The host names, or none.
+    """
+    return ", ".join(hosts) or _NO_HOSTS
+
+
+def _print_hosts(
+    target: project.Project,
+    selection: manifest.Selection,
+    installed: manifest.Manifest | None,
+) -> None:
+    """Show the resulting hosts, what changed and any Claude Code note."""
+    note = ""
+    if installed is None:
+        if not selection.hosts:
+            options = " or ".join(f"--host {host}" for host in roles.offered())
+            note = f" (add worker roles with {options})"
+    elif selection.hosts != installed.selection.hosts:
+        note = f" (was: {_host_list(installed.selection.hosts)})"
+    print(f"Hosts: {_host_list(selection.hosts)}{note}")
+    if "claude" in selection.hosts:
+        name = target.claude_file_without_import()
+        if name is not None:
+            print(
+                "Note: Claude Code may not load AGENTS.md because this "
+                f"project has {name}. Add this line to CLAUDE.md in the "
+                "project root (create it if needed): @AGENTS.md"
+            )
 
 
 def _init(target: project.Project, args: argparse.Namespace) -> None:
@@ -194,9 +256,9 @@ def _init(target: project.Project, args: argparse.Namespace) -> None:
     release = releases.select_release(releases.list_releases(), requested)
     pin = _pin(release, args.approved_commit, installed)
     selection = manifest.Selection(pin, _components(args, current))
-    contents = _contents(selection)
-    print(f"Release: {pin.version} ({pin.commit})")
-    _present(target.plan_init(selection, contents), apply=args.apply)
+    plan = target.plan_init(selection, _contents(selection))
+    _print_hosts(target, selection, installed)
+    _present(plan, apply=args.apply)
 
 
 def _installed(target: project.Project) -> manifest.Manifest:
@@ -214,6 +276,19 @@ def _installed(target: project.Project) -> manifest.Manifest:
     return installed
 
 
+def _change(
+    target: project.Project,
+    installed: manifest.Manifest,
+    selection: manifest.Selection,
+    *,
+    apply: bool,
+) -> None:
+    """Preview or apply a different selection for an installation."""
+    plan = target.plan_switch(installed, selection, _contents(selection))
+    _print_hosts(target, selection, installed)
+    _present(plan, apply=apply)
+
+
 def _switch(target: project.Project, args: argparse.Namespace) -> None:
     """Prepare a verified upgrade or explicit version/component switch.
 
@@ -222,7 +297,9 @@ def _switch(target: project.Project, args: argparse.Namespace) -> None:
     """
     installed = _installed(target)
     catalog = releases.list_releases()
-    requested = args.release_version if args.command == "use" else None
+    requested = None
+    if args.command == "use":
+        requested = args.release_version or installed.selection.pin.version
     release = releases.select_release(catalog, requested)
     if args.command == "upgrade" and releases.version_key(
         release.version
@@ -234,19 +311,15 @@ def _switch(target: project.Project, args: argparse.Namespace) -> None:
             installed.selection.components
         ):
             raise manifest.ProjectError(
-                "No newer release. Use the installed version to change "
-                "components."
+                "No newer release. To change hosts or templates, run "
+                "workflow-kit use with the same options."
             )
         print("No newer published release.")
     pin = _pin(release, args.approved_commit, installed)
     selection = manifest.Selection(
         pin, _components(args, installed.selection.components)
     )
-    print(f"Release: {pin.version} ({pin.commit})")
-    _present(
-        target.plan_switch(installed, selection, _contents(selection)),
-        apply=args.apply,
-    )
+    _change(target, installed, selection, apply=args.apply)
 
 
 def _rollback(target: project.Project, *, apply: bool) -> None:
@@ -264,11 +337,7 @@ def _rollback(target: project.Project, *, apply: bool) -> None:
     )
     pin = _pin(release, previous.pin.commit, installed)
     selection = manifest.Selection(pin, previous.components)
-    print(f"Release: {pin.version} ({pin.commit})")
-    _present(
-        target.plan_switch(installed, selection, _contents(selection)),
-        apply=apply,
-    )
+    _change(target, installed, selection, apply=apply)
 
 
 def _exit(target: project.Project, *, eject: bool, apply: bool) -> None:
@@ -295,10 +364,13 @@ def _status(target: project.Project, *, check: bool) -> None:
             f"Installed: {installed.selection.pin.version} "
             f"({installed.selection.pin.commit})"
         )
-        print(
-            "Components: "
-            + (", ".join(installed.selection.components) or "default")
-        )
+        print(f"Hosts: {_host_list(installed.selection.hosts)}")
+        components = [
+            name
+            for name in installed.selection.components
+            if name not in roles.HOSTS
+        ]
+        print(f"Components: {', '.join(components) or 'default'}")
         drift = target.drift(installed)
         for line in drift:
             print(line)
@@ -319,10 +391,10 @@ def _status(target: project.Project, *, check: bool) -> None:
 
 def _recover(target: project.Project, *, apply: bool) -> None:
     """Preview or restore the pre-operation file snapshots."""
-    changes, _ = transaction.recovery_plan(target.root)
-    for change in changes:
-        print(f"Restore prior state: {change.path}")
-    if not changes:
+    lines = transaction.recovery_plan(target.root).describe()
+    for line in lines:
+        print(line)
+    if not lines:
         print("Finish transaction cleanup.")
     if apply:
         transaction.recover(target.root)
@@ -340,7 +412,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     Returns:
         Zero on success or one for a release or project operation error.
     """
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    hosts = getattr(args, "host", None) or ()
+    if _NO_HOSTS in hosts and set(hosts) != {_NO_HOSTS}:
+        parser.error("argument --host: none cannot be combined with a host")
     try:
         if args.command == "versions":
             _versions()
@@ -354,6 +430,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 _rollback(target, apply=args.apply)
             elif args.command in ("uninstall", "eject"):
                 _exit(target, eject=args.command == "eject", apply=args.apply)
+            elif args.command == "roles":
+                _present(target.plan_checkout_roles(), apply=args.apply)
             elif args.command == "status":
                 _status(target, check=args.check)
             elif args.command == "recover":

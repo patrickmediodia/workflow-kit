@@ -1,6 +1,7 @@
 ---
 name: review-artifact
 description: Prepare or refresh a human-facing decision brief for a reviewed revision using the agreed requirements, implementation and review evidence. Invoke explicitly when preparing a human decision.
+disable-model-invocation: true
 ---
 
 # Prepare the human review
