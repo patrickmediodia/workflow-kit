@@ -82,8 +82,9 @@ credentials throughout these steps:
 
 1. Check every path component for symlinks.
 2. Reconcile differing files by hand.
-3. Manually copy the reviewed rule file to
-   `.codex/rules/workflow-kit-github-reads.rules`.
+3. If the project has no file at `.codex/rules/workflow-kit-github-reads.rules`,
+   manually copy the reviewed rule file there. Otherwise, keep the reconciled
+   file.
 
 ## Codex policy checks
 

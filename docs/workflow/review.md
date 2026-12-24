@@ -95,6 +95,9 @@ This section applies to whoever combines the reports, under
 Resolve blocking findings through assigned fixes and
 [rechecks](verification.md#renew-evidence).
 
+If blocking findings already need a new commit, ask the human about the advisory
+findings then, so that one recheck covers every fix.
+
 Once a review approves, leave the revision unchanged. For each advisory finding:
 
 1. In the final approval request, list it with its consequence and a
