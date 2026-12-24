@@ -301,9 +301,6 @@ Check that:
   commits. Turn on "Do not require status checks on creation", so that the
   branch can be created. CI runs on pull requests to these branches, so any
   `branches` filter includes `feature/**`.
-- Link tickets to their parent issue as sub-issues with `gh` 2.94.0+, the
-  website or the API, which takes the issue `id`. Changing a pull request's base
-  may not start CI; reopening it does.
 
 Inspect the new files and, in Git projects, the status and diff. Record the
 revision, selections, adaptations, conflicts and outstanding checks in the

@@ -85,7 +85,7 @@ Use the higher of the approved and rated levels:
   [renew affected evidence](verification.md#renew-evidence).
 - Cover each newly triggered lens, even if the level is unchanged.
 - Rate a [feature branch](publication.md#feature-branches)'s final pull request
-  no lower than its highest ticket.
+  no lower than its highest-rated ticket.
 - Later changes to these rules do not reduce what a ticket already agreed,
   unless the designated human says so.
 

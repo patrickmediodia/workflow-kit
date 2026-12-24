@@ -15,11 +15,12 @@ each ticket pull request needs its own worktree and branch. To set one up:
    number, lowercase kebab-case slug, no provider prefix (for example,
    `12-document-cli-help`).
 3. Confirm the branch name and worktree path are unused.
-4. Identify the authoritative remote and fetch the latest base branch: your
-   brief's, otherwise `main`. If the repository is genuinely local-only, confirm
-   and use the local one.
+4. Identify the authoritative remote and fetch the latest base branch: the one
+   your brief names, or `main` if it names none. If the repository is genuinely
+   local-only, confirm and use the local base branch.
 5. Create the branch in a separate worktree from that revision (for example,
-   `git worktree add -b <branch> <path> origin/<base>` after updating it).
+   `git worktree add -b <branch> <path> origin/<base>` after updating
+   `origin/<base>`).
 
 Throughout:
 

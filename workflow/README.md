@@ -21,12 +21,17 @@ For a Lightweight change, take the
    3. Resume at the first unmet gate.
 
 To resume from a [parent issue](publication.md#parent-issues), even without
-saved state, have the user confirm no other session is working. Check it against
-branches, pull requests, CI and evidence. Find unpushed or interrupted work;
-ask the user for unreachable work before redoing it. Check out existing remote
-branches in new worktrees. Correct it,
-[recover state](delegation.md#live-reporting) and continue, repeating nothing
-done.
+saved state:
+
+1. Have the user confirm that no other session is working on it.
+2. Check the parent issue against current branches, pull requests, CI and
+   evidence.
+3. Find unpushed or interrupted work. If you cannot reach some of it, ask the
+   user for it before redoing it.
+4. Check out existing remote branches in new worktrees.
+5. Correct the parent issue,
+   [recover state](delegation.md#live-reporting) and continue. Do not repeat
+   finished work.
 
 ## Short path for Lightweight changes
 
@@ -76,7 +81,7 @@ its new plan and an independent review.
 | Risk rating, before other review work and when needed again | Reviewer, or classifier at Critical | [Reassessment](risk.md#reassess-the-reviewed-change) | Higher of approved and rated levels applied |
 | Review | Reviewer. At Critical, several reviewers and a synthesizer | [Review](review.md), [risk levels](risk.md#risk-levels) | Required verdicts in, findings fixed and rechecked |
 | Final approval | Designated human, with an artifact writer at Critical | [Final](approvals.md#final-approval), [standing](approvals.md#standing-approval-for-a-feature-branch) | Explicit or standing approval of the reviewed revision |
-| Merge and closure | Orchestrator | [Merge and closure](publication.md#merge-and-closure), [auto-merge safeguards](publication.md#auto-merge-safeguards) | Merged, intended issues confirmed closed |
+| Merge and closure | Orchestrator | [Merge and closure](publication.md#merge-and-closure), [feature branches](publication.md#feature-branches), [auto-merge safeguards](publication.md#auto-merge-safeguards) | Merged, intended issues confirmed closed |
 | Reflection | Host | [Reflection](publication.md#reflection) | Lessons proposed for opt-in |
 
 ## Exceptions

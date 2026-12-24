@@ -105,7 +105,8 @@ Only the orchestrator defines and assigns tasks. The planner may propose them.
 - Accept work only from the current attempt's recorded owner, after checking its
   evidence yourself at the current revision.
 - Blocked and Needs decision leave the task open.
-- Push commits after every handoff, even blocked, or worker stop.
+- Push a worker's commits after every handoff, including a blocked one, and
+  whenever a worker stops.
 - If evidence goes missing or stale, reopen the task and anything that depends
   on it.
 - Finished work is not accepted work. Neither one is human approval.
