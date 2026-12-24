@@ -127,7 +127,8 @@ For managed installations, see [switch releases or roll back](../setup.md#switch
    current state before dispatch. Record both revisions and changes, and
    [review adoption](../setup.md#review-adoption).
 
-To roll back:
+To roll back, preserve subsequent edits, local content and licenses throughout
+these steps:
 
 1. Compare saved pre-upgrade files with the current state.
 2. Restore the prior entry, guide, reporting tools and references together after
@@ -136,5 +137,3 @@ To roll back:
 3. Remove only reviewed unchanged additions that the restored guidance does not
    require. Reconcile edited additions by hand.
 4. Verify the restored routes and record the rollback.
-
-Throughout, preserve subsequent edits, local content and licenses.

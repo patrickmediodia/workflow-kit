@@ -30,8 +30,8 @@ Before activation:
 
 - Confirm host protection of the execution grant, CLI executable and resolution,
   configuration, credentials and process environment.
-- Read commands can launch browsers and pagers. Confirm that those programs and
-  their configuration are also trusted and protected from agent modification.
+- Read commands can launch browsers and pagers. Those programs and their
+  configuration must also be trusted and protected from agent modification.
   See the [GitHub CLI environment documentation](https://cli.github.com/manual/gh_help_environment).
 
 Existing host restrictions, project trust and formal workflow approvals apply.
@@ -77,12 +77,13 @@ python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads -
 The flag adds the rule alongside the default files. The default selection,
 `--github` and `--templates` leave permissions as they are.
 
-If customized files block selection:
+If customized files block selection, preserve existing rules, configuration and
+credentials throughout these steps:
 
-- Manually copy the reviewed rule file to
-  `.codex/rules/workflow-kit-github-reads.rules`.
-- Check every path component for symlinks, reconcile differing files by hand and
-  preserve existing rules, configuration and credentials.
+1. Check every path component for symlinks.
+2. Reconcile differing files by hand.
+3. Manually copy the reviewed rule file to
+   `.codex/rules/workflow-kit-github-reads.rules`.
 
 ## Codex policy checks
 

@@ -79,7 +79,7 @@ For an independent review:
   citing a controlling amendment or other source would expose peer conclusions,
   ask the orchestrator for a safe reference or excerpt and flag the citation gap
   privately.
-- Leave required reports and approval decisions to their assigned roles.
 
-Return the introduction within the assigned scope. The skill grants no
-permission to modify work records, publish, approve or merge changes.
+Leave required reports and approval decisions to their assigned roles. Return
+the introduction within the assigned scope. The skill grants no permission to
+modify work records, publish, approve or merge changes.

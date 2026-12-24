@@ -32,11 +32,14 @@ During review:
 
 - Check that docstrings explain what return values mean and when callers can
   expect each exception.
+- Follow the [Python conventions](workflow/implementation.md#python) for manual
+  import review.
+
+For `Raises:` entries and lint violations:
+
 - Trace error handlers before adding a `Raises:` entry. If a function catches an
   exception and returns a status instead, document that status.
 - Fix lint violations without adding ignores.
-- Follow the [Python conventions](workflow/implementation.md#python) for manual
-  import review.
 
 Resolve failures before handoff.
 
