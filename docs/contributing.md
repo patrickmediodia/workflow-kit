@@ -96,6 +96,9 @@ When a change alters rules that agents or people follow, have a fresh worker act
 out realistic scenarios using only the changed guides. Tests and CI cannot show
 whether the text is clear.
 
+Before proposing new wording for a rule, search the other guides for text about
+the same step, and include any edits they need.
+
 ## Worker roles
 
 To change a role:

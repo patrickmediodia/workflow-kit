@@ -82,6 +82,6 @@ Direct writes and a work record alone cannot satisfy the publication gate.
 
 ## Further reading
 
-- [Reporting pilot](../examples/monitor/monitor-pilot.md)
+- [Reporting pilot](../scripts/monitor/pilot/README.md)
 - [Optional viewer and headless readers](monitor/viewer.md)
 - [Contributor reference](monitor/development.md)
