@@ -2364,6 +2364,113 @@ def test_switch_in_both_directions(
     assert not _git(clean, "status", "--porcelain")
 
 
+def test_claude_rule_stays_committed_with_local_roles(
+    root: pathlib.Path,
+    tmp_path: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Switching to local roles leaves the rule in Git and in new clones."""
+    _git(root, "init")
+    _apply(root, "init", *_BOTH)
+    _commit(root, "committed roles")
+    _apply(root, "use", "--local-roles")
+    _untrack_roles(root)
+    _commit(root, "local roles")
+    tracked = _git(root, "ls-files").splitlines()
+    assert _CLAUDE_RULE in tracked
+    assert not _role_paths() & set(tracked)
+    _git(tmp_path, "clone", str(root), "clone")
+    clone = tmp_path / "clone"
+    rule = (clone / _CLAUDE_RULE).read_bytes()
+    assert rule == (_SOURCE / _CLAUDE_RULE_SOURCE).read_bytes()
+
+    created = {*_role_paths(), *_IGNORES}
+    lines = _status_lines(clone, capsys)
+    assert set(lines[:-1]) == {f"Not created: {path}" for path in created}
+    assert _run(clone, "roles") == 0
+    assert _CLAUDE_RULE not in capsys.readouterr().out
+    _apply(clone, "roles")
+    ignored = _git(
+        clone, "ls-files", "--others", "--ignored", "--exclude-standard"
+    )
+    assert set(ignored.splitlines()) == created
+    for path in _IGNORES:
+        assert "workflow-kit.md" not in (clone / path).read_text()
+    (clone / _CLAUDE_RULE).write_bytes(b"mine")
+    assert _git(clone, "status", "--porcelain") == f"M {_CLAUDE_RULE}"
+
+
+@pytest.mark.parametrize("local", [False, True])
+@pytest.mark.parametrize("state", ["missing", "edited"])
+def test_changed_claude_rule_is_not_a_role(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    state: str,
+    local: bool,
+) -> None:
+    """A changed rule is reported and handled like the copied guidance."""
+    options = ("--local-roles",) if local else ()
+    _apply(root, "init", "--version", "v0.3.0", *_BOTH, *options)
+    _apply(root, "upgrade")
+    catalog.published = ("v0.3.0", "v0.4.0", "v0.7.0")
+    rule = root / _CLAUDE_RULE
+    if state == "missing":
+        rule.unlink()
+        problem = f"Missing: {_CLAUDE_RULE}"
+    else:
+        rule.write_bytes(b"mine")
+        problem = f"Modified: {_CLAUDE_RULE}"
+    changed = _snapshot(root)
+    assert _status_lines(root, capsys) == [problem]
+
+    for command in (
+        ("init",),
+        ("use", "--templates"),
+        ("use", "--host", "codex"),
+        ("upgrade",),
+        ("rollback",),
+    ):
+        capsys.readouterr()
+        assert _run(root, *command, "--apply") == 1
+        assert capsys.readouterr().err.startswith(f"Error: {problem}. ")
+        assert _snapshot(root) == changed
+
+    (root / _CLAUDE_PLANNER).unlink()
+    capsys.readouterr()
+    _apply(root, "roles")
+    assert _CLAUDE_RULE not in capsys.readouterr().out
+    assert _snapshot(root) == changed
+
+    if state == "missing":
+        assert _run(root, "eject", "--apply") == 1
+        assert capsys.readouterr().err == (
+            f"Error: Cannot eject missing file: {_CLAUDE_RULE}\n"
+        )
+    else:
+        assert _run(root, "eject") == 0
+    assert _snapshot(root) == changed
+
+    capsys.readouterr()
+    _apply(root, "uninstall")
+    preserved = f"Preserve modified: {_CLAUDE_RULE}" in capsys.readouterr().out
+    assert preserved == rule.exists() == (state == "edited")
+    assert not preserved or rule.read_bytes() == b"mine"
+
+
+@pytest.mark.parametrize("command", ["eject", "uninstall"])
+def test_exit_with_local_roles_and_claude_rule(
+    root: pathlib.Path, catalog: Catalog, command: str
+) -> None:
+    """Eject keeps the unedited rule for the project, and uninstall does not."""
+    _apply(root, "init", *_BOTH, "--local-roles")
+    assert (root / _CLAUDE_RULE).exists()
+    _apply(root, command)
+    assert (root / _CLAUDE_RULE).exists() == (command == "eject")
+    assert not any((root / path).exists() for path in _IGNORES)
+
+
 def test_moving_between_branches(
     owner: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
 ) -> None:

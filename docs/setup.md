@@ -13,9 +13,11 @@ orchestrating work.
 
 ## Set up a cloned project
 
-The guidance in `.workflow-kit/` comes with the clone. Worker roles do too,
-unless the project [keeps them out of Git](#keep-roles-out-of-git). In that
-case, create your own copies.
+The guidance in `.workflow-kit/` comes with the clone, and so does the rule file
+that [loads it in Claude Code](../adapters/claude/README.md#load-the-workflow).
+Worker roles do too, unless the project
+[keeps them out of Git](#keep-roles-out-of-git). In that case, create your own
+copies.
 
 1. [Install the command](#manage-published-releases). You need a version after
    v0.3.0. If you see `Invalid component selection.` or
@@ -150,7 +152,9 @@ If a role already exists, see [role conflicts](setup/manager.md#role-conflicts).
 
 By default, you commit the roles. With `--local-roles`, Git ignores them and
 each person [creates their own copies](#set-up-a-cloned-project). Everyone who
-runs `workflow-kit` in the project then needs a version after v0.3.0.
+runs `workflow-kit` in the project then needs a version after v0.3.0. Keep
+committing `.claude/rules/workflow-kit.md`. It is not a role, and it loads the
+workflow for everyone who clones the project.
 
 For a new installation, add the option to `init`, in the preview and with
 `--apply`.

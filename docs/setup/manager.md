@@ -36,8 +36,9 @@ roles. The manifest stores the choice and the role checksums, so pull requests
 show role changes only as checksums.
 
 The manager creates a `.gitignore` in each host's agents folder. It ignores
-itself and the kit's roles. Git still sees your own roles and settings. Do not
-edit or delete it. Without it, outdated roles count as edited, and you must
+itself and the kit's roles. Git still sees your own roles and settings, and
+`.claude/rules/workflow-kit.md`, which you commit. Do not edit or delete the
+`.gitignore`. Without it, outdated roles count as edited, and you must
 delete them before `roles` can create new ones.
 
 ### Create or refresh roles
@@ -48,7 +49,9 @@ and works offline if nothing is needed. `init`, `use`, `upgrade` and `rollback`
 also refresh local roles. `eject` stops until they are up to date.
 
 If the project commits its roles, `workflow-kit roles` restores missing ones and
-removes what is left over from local roles.
+removes what is left over from local roles. It never changes other installed
+files. If `.claude/rules/workflow-kit.md` is missing or edited,
+[restore it](#edited-files), for example from Git.
 
 | Where | What to do |
 | --- | --- |
@@ -84,6 +87,9 @@ previous selection uses local roles, even with no hosts. The v0.3.0 `roles`
 command instead says `No adapters/roles.toml here`. After
 `use --no-local-roles`, the previous selection still does. Uninstall with the
 newer command, then install with the older one.
+
+They also stop, with `Manifest ownership does not match selected files.`, if the
+project has `.claude/rules/workflow-kit.md` installed. The same steps apply.
 
 [cloud]: https://code.claude.com/docs/en/cloud-environments
 [worktrees]: https://code.claude.com/docs/en/worktrees
@@ -177,7 +183,7 @@ If a command stops:
 | `Missing release file: adapters/codex/agents/…` | Update the command |
 | `Invalid component selection.` | Update the command |
 | `Unsupported workflow documentation layout.` | Update the command |
-| `Manifest ownership does not match selected files.` from the v0.2.0 command | Update the command |
+| `Manifest ownership does not match selected files.` from the v0.2.0 or v0.3.0 command | Update the command |
 | `Unsupported destination: …` | Update the command, then run `workflow-kit recover` again |
 | `… has no worker roles for …` | Choose a release after v0.2.0, or add `--host none` |
 

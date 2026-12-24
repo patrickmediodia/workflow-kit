@@ -1,9 +1,9 @@
-"""Check that later commands keep what the v0.3.0 command installed.
+"""Check a recorded installation of the v0.3.0 release.
 
-The fixture holds the role sources of the v0.3.0 release and the manifest that
-its command wrote in a project with every component of that release. Never
-regenerate it. A failure means that existing installations would no longer
-match the release they were installed from.
+The fixture holds the release's role sources and the manifest of a project with
+its templates, GitHub files and both hosts. Never regenerate it. A failure means
+that the manager reports the unedited files of such a project as edited, or
+rewrites its manifest.
 """
 
 import pathlib
@@ -20,7 +20,7 @@ _FIXTURE = pathlib.Path(__file__).parent / "fixtures/roles/v0.3.0"
 
 @pytest.fixture
 def recorded() -> bytes:
-    """Read the manifest that the v0.3.0 command wrote.
+    """Read the recorded manifest.
 
     Returns:
         The exact bytes.
@@ -29,7 +29,7 @@ def recorded() -> bytes:
 
 
 def test_manifest_round_trips(recorded: bytes) -> None:
-    """A manifest written before local roles keeps its exact bytes."""
+    """Parsing and encoding the manifest keeps its exact bytes."""
     installed = manifest.parse(recorded)
     assert installed.previous is not None
     assert not installed.selection.local_roles
@@ -37,7 +37,7 @@ def test_manifest_round_trips(recorded: bytes) -> None:
 
 
 def test_released_roles_keep_their_bytes(recorded: bytes) -> None:
-    """A released source renders to the checksums recorded at the time."""
+    """The release's sources render to the checksums in the manifest."""
     installed = manifest.parse(recorded)
     hosts = installed.selection.hosts
     assert hosts == ("codex", "claude")

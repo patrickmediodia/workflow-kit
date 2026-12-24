@@ -116,7 +116,7 @@ If a release needs a newer command, say so first in the notes and link to the
 migration steps. The first release after v0.2.0 must tell users to
 [update the command](setup/manager.md#upgrade-from-v020-or-earlier) before the
 project. The first release after v0.3.0 must tell everyone on a project to update
-the command before the project
+the command before the project selects that release for Claude Code or
 [keeps roles out of Git](setup.md#keep-roles-out-of-git), because older commands
 cannot read it afterwards.
 
