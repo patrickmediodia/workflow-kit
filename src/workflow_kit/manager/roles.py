@@ -38,6 +38,8 @@ class Host:
             .md.
         declared_name: Reads the role name that a file declares, or None if
             it finds none. Raises ValueError if the file cannot be inspected.
+        rule: The project file that points the host to the workflow, or None
+            if the host needs none.
         retired: Whether the host is no longer offered. Installations that
             name it can still be read, changed and removed.
     """
@@ -46,6 +48,7 @@ class Host:
     directory: str
     suffix: str
     declared_name: Callable[[bytes], str | None]
+    rule: str | None = None
     retired: bool = False
 
 
@@ -91,7 +94,13 @@ def _claude_name(data: bytes) -> str | None:
 # reorder or delete them.
 HOSTS: Mapping[str, Host] = {
     "codex": Host("Codex", ".codex/agents", ".toml", _codex_name),
-    "claude": Host("Claude Code", ".claude/agents", ".md", _claude_name),
+    "claude": Host(
+        "Claude Code",
+        ".claude/agents",
+        ".md",
+        _claude_name,
+        rule=".claude/rules/workflow-kit.md",
+    ),
 }
 
 
@@ -113,6 +122,19 @@ def sources(hosts: Collection[str]) -> tuple[str, ...]:
     if not hosts:
         return ()
     return (SOURCE, *(_template_path(host) for host in hosts))
+
+
+def rules(hosts: Collection[str]) -> dict[str, str]:
+    """Map the workflow rules of the given HOSTS keys to their destinations.
+
+    Returns:
+        Source paths and project paths.
+    """
+    return {
+        f"adapters/{host}/rule.md": rule
+        for host in hosts
+        if (rule := HOSTS[host].rule) is not None
+    }
 
 
 def destinations(

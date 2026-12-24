@@ -894,6 +894,11 @@ def destination_files(
             "Release files do not match a supported layout."
         )
     paths = manifest.selected_paths(selection, layout)
+    paths.update(
+        (source, target)
+        for source, target in roles.rules(selection.hosts).items()
+        if source in content
+    )
     if set(content) != {*paths, *roles.sources(selection.hosts)}:
         raise manifest.ProjectError(
             "Release files do not match the selected components."

@@ -97,6 +97,7 @@ message names the file.
 | Found | What to do |
 | --- | --- |
 | A file where a kit role goes, such as `.claude/agents/planner.md` | Move or remove it |
+| A file at `.claude/rules/workflow-kit.md` | Move or remove it |
 | A role with a kit role's `name`, in any file or subfolder of the host's agents folder | Rename the role or remove the file |
 | A kit role name under `[agents]` in `.codex/config.toml` | Rename or remove the entry |
 | A Codex role or `.codex/config.toml` that is not valid TOML | Fix it |

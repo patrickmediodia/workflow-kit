@@ -8,9 +8,15 @@ Use Claude Code 2.1.354 or later, which the roles' pinned models
 [require][models]. Check with `claude --version` and upgrade with
 `claude update`.
 
+## Load the workflow
+
+The manager installs `.claude/rules/workflow-kit.md`, which points Claude Code
+to `.workflow-kit/AGENTS.md`. Claude Code [loads it][rules] at session start,
+with or without a `CLAUDE.md`.
+
 ## Load AGENTS.md
 
-Every role follows `AGENTS.md`. By default, Claude Code
+Your own instructions in `AGENTS.md` load separately. By default, Claude Code
 [reads it directly][agents-md] only when there is no `CLAUDE.md`,
 `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or above.
 Your personal `~/.claude/CLAUDE.md` does not count.
@@ -98,4 +104,5 @@ to use it.
 [effort]: https://code.claude.com/docs/en/sub-agents#choose-an-effort-level
 [models]: https://code.claude.com/docs/en/model-config
 [overrides]: https://code.claude.com/docs/en/model-config#override-model-ids-per-version
+[rules]: https://code.claude.com/docs/en/memory#organize-rules-with-claude/rules/
 [scope]: https://code.claude.com/docs/en/sub-agents#choose-the-subagent-scope
