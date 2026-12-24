@@ -150,8 +150,8 @@ To exercise blocking, temporarily move `project/greeting.txt` within the
 private pilot root now, before delivering the review brief. Record the move.
 
 Send a filled copy of [dispatch.md](../../../workflow/templates/dispatch.md),
-supplying the current file and AC-1. Request a review verdict and evidence against every
-assigned criterion. Use the
+supplying the current file and AC-1. Request a review verdict and evidence
+against every assigned criterion. Use the
 [example approval](fixtures/review-approved.md) for orientation. The
 reviewer bases the reply on independently observed evidence.
 

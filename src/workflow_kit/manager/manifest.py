@@ -20,6 +20,12 @@ COMPONENTS = ("templates", "github", LOCAL_ROLES, *roles.HOSTS)
 START = b"<!-- workflow-kit:start -->"
 END = b"<!-- workflow-kit:end -->"
 LINK = b"Follow the [Workflow Kit instructions](.workflow-kit/AGENTS.md)."
+# Advice for metadata that names files this command does not support. The cause
+# can be another version of the command or an edit, and the check cannot tell.
+USE_MATCHING_COMMAND = (
+    "Use the version of the workflow-kit command that installed or last "
+    "changed this project. If you already do,"
+)
 
 
 class ProjectError(ValueError):
@@ -202,7 +208,8 @@ class Manifest:
         """
         if not _owns(self.selection, set(self.checksums)):
             raise ProjectError(
-                "Manifest ownership does not match selected files."
+                "Manifest ownership does not match selected files. "
+                f"{USE_MATCHING_COMMAND} check {MANIFEST} for edits."
             )
         if any(
             not re.fullmatch(r"[0-9a-f]{64}", value)

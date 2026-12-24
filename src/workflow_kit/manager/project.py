@@ -89,13 +89,20 @@ class Project:
     def legacy_paths(self) -> tuple[str, ...]:
         """Identify signs of a prior copy-based adoption.
 
+        The manager never writes to the project's own workflow path, so
+        anything there except a regular index file is not a copied index.
+        Links are not followed.
+
         Returns:
             Candidate legacy paths for human review, without claiming ownership.
         """
         candidates = []
         if transaction.read(self.root, "LICENSE.workflow-kit") is not None:
             candidates.append("LICENSE.workflow-kit")
-        index = transaction.read(self.root, "workflow/README.md")
+        try:
+            index = transaction.read(self.root, "workflow/README.md")
+        except manifest.ProjectError:
+            index = None
         if (
             index is not None
             and b"# Workflow documentation" in index.data

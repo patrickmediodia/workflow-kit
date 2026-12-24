@@ -52,13 +52,47 @@ Get the newer verified source and reinstall.
 uv tool install --reinstall --python 3.14 "/path/to/verified/kit"
 ```
 
-Do this if the command is older than the project or release and reports one of
-these messages:
+### Fix a version mismatch
+
+The command may be older or newer than the project or release if it reports one
+of these messages:
 
 - `Invalid component selection.`
 - `Manifest ownership does not match selected files.`
-- `Unsupported destination: …`. Then run `workflow-kit recover` again.
+- `Unsupported destination: …`, from `workflow-kit recover`
 - `Unsupported workflow documentation layout.`
+
+Find out which version of the command installed or last changed the project, for
+example from whoever did it. Compare the source revisions too, because different
+builds can report the same `--version`.
+
+- **Your command is older.** [Update it](#update-the-command), then repeat what
+  you were doing.
+- **Your command is newer than the project.** Updating again does not help.
+  Get the verified source of the version that installed or last changed the
+  project, and [reinstall from it](#update-the-command). Keep that version for
+  this project, or [move the project to the newer one](#move-a-refused-project).
+- **Your command is newer than the release.** Choose a newer release, or use a
+  version of the command that supports that one.
+- **The versions match.** The manifest or recovery journal may have been edited.
+  Restore the manifest, for example from Git. For the journal, see
+  [recovery](setup/manager.md#recover-interrupted-changes).
+
+#### Move a refused project
+
+If a newer command refuses the project, use the older command first:
+
+1. If a change was interrupted,
+   [recover it](setup/manager.md#recover-interrupted-changes).
+2. Run `workflow-kit status`. Note the hosts, components and local edits.
+3. [Uninstall](#remove-or-eject-the-managed-installation). It keeps and lists
+   edited files. Move them out of the project, including edited roles and GitHub
+   templates, then remove `.workflow-kit/` if it is still there and empty.
+4. [Update the command](#update-the-command) and
+   [install again](#install-in-your-project) with the same hosts and options.
+   Choose a release that the newer command supports.
+5. Reapply your local edits. `workflow-kit rollback` cannot return to the
+   earlier installation, so use Git for that.
 
 ### Install in your project
 

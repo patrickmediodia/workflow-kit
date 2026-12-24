@@ -538,6 +538,102 @@ def test_other_workflow_folder_is_kept(tmp_path: pathlib.Path) -> None:
     assert list(index.parent.iterdir()) == [index]
 
 
+@pytest.mark.parametrize(
+    "name, kind",
+    [
+        ("workflow", "file"),
+        ("workflow", "link"),
+        ("workflow", "dangling link"),
+        ("workflow/README.md", "link"),
+        ("workflow/README.md", "dangling link"),
+    ],
+)
+def test_unrelated_workflow_path_is_kept(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    kind: str,
+) -> None:
+    """Files and links at the index path are neither followed nor changed."""
+    record = releases.Release(_PIN.version, f"Approved-Commit: {_PIN.commit}")
+    monkeypatch.setattr(releases, "list_releases", lambda: (record,))
+    monkeypatch.setattr(
+        releases, "load_release", lambda pin, components: _content()
+    )
+    root = tmp_path / "project"
+    path = root / name
+    path.parent.mkdir(parents=True)
+    # Following a link would find a copied index.
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    index = (_SOURCE / "workflow/README.md").read_bytes()
+    (outside / "README.md").write_bytes(index)
+    target = outside if name == "workflow" else outside / "README.md"
+    if kind == "file":
+        path.write_bytes(b"#!/bin/sh\n")
+    else:
+        path.symlink_to(target if kind == "link" else tmp_path / "absent")
+    link = path.readlink() if path.is_symlink() else None
+
+    assert cli.main(["status", "--project", str(root)]) == 0
+    output = capsys.readouterr().out
+    assert "not installed" in output
+    assert "copy-based" not in output
+    assert cli.main(["init", "--apply", "--project", str(root)]) == 0
+    assert cli.main(["status", "--project", str(root)]) == 0
+
+    assert (root / manifest.MANIFEST).is_file()
+    if link is None:
+        assert path.read_bytes() == b"#!/bin/sh\n"
+    else:
+        assert path.readlink() == link
+    assert _tree(outside) == {"README.md": index}
+
+
+def test_manifest_mismatch_advice(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A manifest naming other files explains which command to use."""
+    project.Project(tmp_path).plan_init(_SELECTION, _content()).execute()
+    path = tmp_path / manifest.MANIFEST
+    data = json.loads(path.read_bytes())
+    data["checksums"][".workflow-kit/guides/other.md"] = "a" * 64
+    path.write_text(json.dumps(data))
+
+    assert cli.main(["status", "--project", str(tmp_path)]) == 1
+
+    assert capsys.readouterr().err == (
+        "Error: Manifest ownership does not match selected files. "
+        "Use the version of the workflow-kit command that installed or last "
+        "changed this project. If you already do, check "
+        ".workflow-kit/manifest.json for edits.\n"
+    )
+
+
+def test_journal_mismatch_advice(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A journal naming other files explains which command to use."""
+    path = ".workflow-kit/guides/other.md"
+    change = {"path": path, "before": None, "after": None}
+    journal = {"schema": 1, "created": [], "changes": [change]}
+    record = tmp_path / transaction.JOURNAL / "journal.json"
+    record.parent.mkdir()
+    record.write_text(json.dumps(journal))
+    baseline = _tree(tmp_path)
+
+    assert cli.main(["recover", "--project", str(tmp_path)]) == 1
+
+    assert capsys.readouterr().err == (
+        f"Error: Unsupported destination: {path}. "
+        "Use the version of the workflow-kit command that installed or last "
+        "changed this project. If you already do, check the journal in "
+        ".workflow-kit.transaction/ for edits.\n"
+    )
+    assert _tree(tmp_path) == baseline
+
+
 def test_stale_preview(tmp_path: pathlib.Path) -> None:
     """Recheck destinations before creating directories or writing files."""
     target = project.Project(tmp_path)
