@@ -10,7 +10,7 @@ observations, evaluates replies and decides acceptance.
 With locked dependencies available locally, follow the exercise below in a
 fresh private directory outside Git checkouts, leaving the viewer closed.
 Use the actual creation and review sessions, direct and template briefs, and the
-[host reporting procedure](../../docs/monitor.md#host-dispatch-and-reporting).
+[host reporting procedure](../../../docs/monitor.md#host-dispatch-and-reporting).
 Retain original replies, trusted bindings, interpreted facts, checks,
 acceptance and pending human approval in the work record.
 
@@ -37,7 +37,7 @@ an empty work record and project:
 ```sh
 pilot=$(mktemp -d) \
   && export WORKFLOW_MONITOR_ROOT="$pilot/state" \
-  && uv run --locked python examples/monitor/src/monitor_pilot.py \
+  && uv run --locked python -m scripts.monitor.pilot.run \
     "$pilot" init \
   && uv run --locked workflow-monitor-report serve
 ```
@@ -48,7 +48,7 @@ second shell with `pilot` set to the same absolute path, run:
 ```sh
 export WORKFLOW_MONITOR_ROOT="$pilot/state"
 host_pilot() {
-  uv run --locked python examples/monitor/src/monitor_pilot.py "$pilot" "$@"
+  uv run --locked python -m scripts.monitor.pilot.run "$pilot" "$@"
 }
 host_pilot publish-manifest \
   && uv run --locked workflow-monitor --once >"$pilot/planned.json" \
@@ -76,13 +76,13 @@ Then brief the worker and record the reply:
 
 1. Give the worker the absolute project path. Request a concise conversational
    handoff, optionally Markdown. A
-   [completed example](monitor-fixtures/write-completed.md) illustrates the
+   [completed example](fixtures/write-completed.md) illustrates the
    expected kind of evidence.
 2. Keep the actual reply verbatim in a private file such as
    `$pilot/write-reply.md`.
 3. Independently integrate the facts from the reply into a separate host-owned
    file such as `$pilot/write-facts.json`, following this
-   [host facts example](monitor-fixtures/write-completed.json).
+   [host facts example](fixtures/write-completed.json).
 
 The host supplies all fields of `host.HandoffFacts` and resolves missing or
 ambiguous evidence before proceeding. Workers have no obligation to supply that
@@ -148,10 +148,10 @@ host_pilot bind review "$review_session" --settings "$review_settings"
 To exercise blocking, temporarily move `project/greeting.txt` within the
 private pilot root now, before delivering the review brief. Record the move.
 
-Send a filled copy of [dispatch.md](../../templates/dispatch.md), supplying the
-current file and AC-1. Request a review verdict and evidence against every
+Send a filled copy of [dispatch.md](../../../templates/dispatch.md), supplying
+the current file and AC-1. Request a review verdict and evidence against every
 assigned criterion. Use the
-[example approval](monitor-fixtures/review-approved.md) for orientation. The
+[example approval](fixtures/review-approved.md) for orientation. The
 reviewer bases the reply on independently observed evidence.
 
 If exercising blocking:
@@ -168,7 +168,7 @@ For the review handoff:
 
 - The host retains the reviewer's exact prose and records the interpreted
   outcome, verdict and criterion evidence in a separate
-  [host facts file](monitor-fixtures/review-approved.json).
+  [host facts file](fixtures/review-approved.json).
 - For this pilot its AC-1 evidence must reference `project/greeting.txt`
   exactly. Include the observed bytes in the summary.
 - Report the prose and interpreted facts using separate files and the actual
@@ -199,8 +199,8 @@ Retain all output and the actual event envelope for each check.
   a completed result with missing evidence, and a blocked result without
   blockers. For review, omit the verdict or AC-1 row in the host facts file.
   Exercise malformed host facts (duplicate JSON fields and multiple objects).
-  Use the separate [rejection-only host facts and prose fixtures](../../tests/tooling/fixtures/monitor/)
-  for malformed inputs and the [runnable sample inputs](monitor-fixtures/)
+  Use the separate [rejection-only host facts and prose fixtures](../../../tests/tooling/fixtures/monitor/)
+  for malformed inputs and the [runnable sample inputs](fixtures/)
   for valid ones, keeping the same expected predecessor. Pass the prose handoff
   and the structured host facts as separate files.
   Save the headless snapshot before each rejection and run
@@ -259,7 +259,7 @@ The check does the following. Every mismatch fails the command.
 To exercise the optional UI:
 
 1. Start the
-   [terminal viewer](../../docs/monitor/viewer.md#terminal-viewer-optional) on
+   [terminal viewer](../../../docs/monitor/viewer.md#terminal-viewer-optional) on
    the same root.
 2. Check the mixed and all-done views, collapsed complete parents, parent
    counts, selection and the flat Workflow view with Ctrl+Home, Ctrl+End and

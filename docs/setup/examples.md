@@ -32,7 +32,7 @@ and architecture decisions in `docs/architecture/`.
 
 ## Check assignment exchanges offline
 
-Use the [offline reporting pilot](../../examples/monitor/monitor-pilot.md#offline-exchange)
+Use the [offline reporting pilot](../../scripts/monitor/pilot/README.md#offline-exchange)
 with separate workers, a disposable private state root and a durable work
 record:
 

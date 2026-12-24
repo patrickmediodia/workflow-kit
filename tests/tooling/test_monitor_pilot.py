@@ -23,18 +23,17 @@ from workflow_kit.state import models
 from workflow_kit.state import records
 from workflow_kit.state import transitions
 
-_SCRIPT = (
-    pathlib.Path(__file__).resolve().parents[2]
-    / "examples/monitor/src/monitor_pilot.py"
-)
-_FIXTURES = _SCRIPT.parents[1] / "monitor-fixtures"
+_ROOT = pathlib.Path(__file__).resolve().parents[2]
+_SCRIPT = _ROOT / "scripts/monitor/pilot/run.py"
+_FIXTURES = _SCRIPT.parent / "fixtures"
 _REJECTIONS = pathlib.Path(__file__).resolve().parent / "fixtures/monitor"
 _TIME = "2026-12-21T12:00:00+00:00"
 
 
 def _call(root: pathlib.Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, str(_SCRIPT), str(root), *args],
+        [sys.executable, "-m", "scripts.monitor.pilot.run", str(root), *args],
+        cwd=_ROOT,
         capture_output=True,
         text=True,
         timeout=10,

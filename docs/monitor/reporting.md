@@ -161,4 +161,4 @@ verification retains original intent. See [recovery](../monitor.md#recovery-and-
 
 ## Pilot
 
-See the [pilot reference host](../../examples/monitor/monitor-pilot.md).
+See the [pilot reference host](../../scripts/monitor/pilot/README.md).
