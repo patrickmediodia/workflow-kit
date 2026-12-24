@@ -4,7 +4,8 @@ For the orchestrator only. Read [AGENTS.md](../AGENTS.md) first.
 
 ## Start or resume
 
-For changes:
+For a Lightweight change, take the
+[short path](#short-path-for-lightweight-changes). For other changes:
 
 1. Read [delegation](workflow/delegation.md) and
    [artifacts](workflow/artifacts.md).
@@ -12,8 +13,7 @@ For changes:
    before dispatching or accepting work.
 3. Follow [live reporting](workflow/delegation.md#live-reporting) before every
    dispatch, including the first planner and manual assignments.
-4. Start a Lightweight change on the short path, and any other new change at
-   Planning. For an existing pull request:
+4. Start a new change at Planning. For an existing pull request:
    1. Apply the
       [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards).
    2. Check the latest handoff, approved mandate, current revision and
@@ -23,8 +23,8 @@ For changes:
 ## Short path for Lightweight changes
 
 If the change is within the [Lightweight limits](workflow/risk.md#lightweight-limits),
-do it yourself, without workers, a new issue or state publication. Read the
-guides linked below instead of those in step 1 above.
+do it yourself, without workers, a new issue or state publication. Read only the
+guides linked below.
 
 1. **Propose.** In a few lines, give the change, why it is Lightweight, the
    checks and the steps to approve. Get
@@ -43,9 +43,9 @@ guides linked below instead of those in step 1 above.
 5. **[Merge](workflow/publication.md#merge-and-closure)** and do any other
    approved steps.
 
-If a limit is broken or you become unsure, stop. Start at Planning with the work
-so far as input. The change then needs approval of its new plan and an
-independent review.
+If a limit is broken or you become unsure, stop. Follow the steps for other
+changes above, with the work so far as input. The change then needs approval of
+its new plan and an independent review.
 
 ## Stages
 
@@ -82,6 +82,7 @@ independent review.
 | Stale or missing evidence, or a changed revision | [Renew evidence](workflow/verification.md#renew-evidence), then the affected review, risk and approval gates |
 | Merge requirements, base, closing issues or head not confirmed | [Merge and closure](workflow/publication.md#merge-and-closure) |
 | Local-only repository or no Git | [Worktrees and branches](workflow/implementation.md#worktrees-and-branches) |
+| Upgrading Workflow Kit | [Workflow Kit upgrades](workflow/risk.md#workflow-kit-upgrades) |
 | No GitHub | [Work records](workflow/artifacts.md#documentation-and-work-records) and [approvals](workflow/approvals.md) |
 
 ## Ticket files

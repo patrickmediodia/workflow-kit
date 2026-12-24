@@ -6,7 +6,7 @@ Assess impact and reversibility, and select the highest applicable risk level.
 
 | Risk | Change | Minimum verification and review |
 | --- | --- | --- |
-| Lightweight | Small, reversible change within the [Lightweight limits](#lightweight-limits) | CI, and self-review covering the core lenses. No workers |
+| Lightweight | Small, reversible change within the [Lightweight limits](#lightweight-limits) | CI, and self-review covering the core and any triggered lenses. No workers |
 | Standard | Bounded, compatible behavior change or substantial refactor | CI, and one fresh independent reviewer covering the core lenses and every triggered lens |
 | Elevated | Breaking change, operational impact or change in authority | As Standard. The reviewer also assesses migration and rollback, and runs the most important check that CI cannot, usually a rollback rehearsal |
 | Critical | Irreversible change or severe impact | A separate classifier. A separate verifier who runs the full check suite, repeats the proof that new tests can fail, and rehearses migration and rollback. A separate fresh reviewer for each core lens and each triggered lens, one of them assigned the migration and rollback assessment. A fresh holistic reviewer for interactions across lenses. A synthesizer and a decision brief. Explicit human approval immediately before each irreversible action |
@@ -76,7 +76,8 @@ and what could not be determined.
 Use the higher of the approved and rated levels. Keep the agreed minimum
 checks and reviews, meet any added ones and
 [renew affected evidence](verification.md#renew-evidence). Cover each newly
-triggered lens, even if the level is unchanged.
+triggered lens, even if the level is unchanged. Later changes to these rules do
+not reduce what a ticket already agreed, unless the designated human says so.
 
 - **Rated higher.** Apply the stricter checks automatically. Return to
   [initial approval](approvals.md#initial-approval) only if the change exceeds
@@ -98,12 +99,13 @@ planner. The orchestrator writes the short plan. After
 reviewer are enough if:
 
 - the project already uses the manager, and `workflow-kit status` is clean
-  before and after
+  before and after. Agree with the human how to resolve edited files first
 - the only other edits update project text or copied skills to match the release
 - CI passes
 
 The implementer records a rollback rehearsal in a throwaway clone, showing that
-reverting the change restores the base exactly. The reviewer checks that:
+reverting the change restores the base exactly. The reviewer uses that record
+instead of repeating it. The reviewer checks that:
 
 - the recorded commit is the release's approved commit
 - previewing the same release again reports nothing to change, which compares

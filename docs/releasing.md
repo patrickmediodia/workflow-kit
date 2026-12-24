@@ -11,7 +11,7 @@ lacked its required review.
 
 [Rate the edit](workflow/risk.md#lightweight-limits) on its diff. Publishing risk
 is covered by the checks below, not by more reviewers. Before tagging, confirm
-that the merged files match the approved head and that hosted checks passed on
+that the merge added only the approved diff and that hosted checks passed on
 the merged commit. Publish only after the hosted release workflow and download
 checks pass.
 

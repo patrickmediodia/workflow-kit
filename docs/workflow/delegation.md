@@ -40,8 +40,8 @@ every "When it applies" item that fits.
 | `planner` | [Planning](planning.md), except "Check the plan". "Risk levels" and "Select review lenses" in [risk](risk.md). "Ticket files" in [artifacts](artifacts.md) | The issue template, if adopted. New or changed issue: "Writing" in artifacts, and "Issue body and comments" in [publication](publication.md). Code: "Where to start" in [testing](testing.md). Architecture: "Engineering principles" in [implementation](implementation.md). New language or tooling: "Coding conventions" in the same file |
 | `classifier` | "Risk levels" and "Select review lenses" in [risk](risk.md) | – |
 | `implementer`, including fixes | "Implement and update the plan" in [implementation](implementation.md). "Check the change" in [verification](verification.md). The [correctness](lenses/correctness.md), [architecture](lenses/architecture.md) and [testing](lenses/testing.md) lenses | First on the ticket: "Worktrees and branches". Code: "Engineering principles", and "Coding conventions" (general and the languages changed). Tests: [testing](testing.md). Documentation: "Writing" and "Documentation and work records" in [artifacts](artifacts.md). Pull request text: "Writing", and "Pull requests" in [publication](publication.md) |
-| `verifier`, including rechecks | "Check the change" in [verification](verification.md) | Recheck: "Renew evidence" |
-| `reviewer` | "Independent and specialist review" in [review](review.md). "Risk levels", "Select review lenses" and "Reassess the reviewed change" in [risk](risk.md). "Rely on recorded evidence" in [verification](verification.md) | Every review: the assigned [lens](risk.md#select-review-lenses) files. Follow-up: "Review scope", and "Renew evidence" in [verification](verification.md). Architecture lens: "Engineering principles" and, for code, "Coding conventions" in [implementation](implementation.md) |
+| `verifier` | "Check the change" in [verification](verification.md) | Critical: "Show that a test can fail" in [testing](testing.md) |
+| `reviewer`, including rechecks | "Independent and specialist review" in [review](review.md). "Risk levels", "Select review lenses" and "Reassess the reviewed change" in [risk](risk.md). "Rely on recorded evidence" in [verification](verification.md) | Every review: the assigned [lens](risk.md#select-review-lenses) files. Follow-up: "Review scope", and "Renew evidence" in [verification](verification.md). Architecture lens: "Engineering principles" and, for code, "Coding conventions" in [implementation](implementation.md) |
 | `synthesizer` | "Synthesis and review disposition" in [review](review.md) | – |
 | `artifact-writer` | "Writing" in [artifacts](artifacts.md) | The template for the text, if adopted. Issue or issue comment: "Issue body and comments" in [publication](publication.md). Pull request: "Pull requests" in the same file. Results and review summaries: "Documentation and work records" in artifacts. Decision brief: the `SKILL.md` file of `review-artifact`, by path, because agents cannot start that skill themselves |
 | `publisher` | The section of [publication](publication.md) for its action | Anything touching an issue: "Issue body and comments". Anything touching a pull request: "Auto-merge safeguards" |
@@ -56,7 +56,7 @@ Include the limits in the brief.
 | Classifier | Diff, revision, affected dependencies, approved scope in one or two lines | Do not give or link the planned level or rationale |
 | Implementer | Approved plan, criteria, invariants, risk level, checks to run, worktree path if it exists | Commit locally. Do not push. If the plan no longer works, stop and explain why |
 | Fix worker | Blocking findings, revision, affected criteria, worktree path | Fix only those findings. Same limits as the implementer |
-| Verifier | Exact checks, including those the risk level requires, criteria, revision, diff, implementer's evidence as claims. Recheck: also the prior revision, changes since, open findings, and which evidence still holds and why | Report failures. Never fix them |
+| Verifier | Exact checks, including those the risk level requires, criteria, revision, diff, implementer's evidence as claims | Report failures. Never fix them |
 | Reviewer | Criteria, diff, revision, dependencies, constraints, risk level and rationale, the CI run, recorded proof and other check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
 | Synthesizer | Every full report, revision, criteria, assigned lenses | Do not fix or approve |
 | Artifact writer | Source records, audience, purpose, template | Keep meaning, results, IDs, severity and uncertainty. Report conflicts. Link original evidence and leave it unchanged |
@@ -67,11 +67,10 @@ Include the limits in the brief.
 Before asking for initial approval, list the planned workers. If they look out
 of proportion to the change, offer a lighter route and say what it gives up.
 
-- **Reviewer.** One at Standard and Elevated. See
-  [risk levels](risk.md#risk-levels) before adding another.
+- **Reviewer.** One at Standard and Elevated, and a fresh one to recheck a fix
+  and its effects. See [risk levels](risk.md#risk-levels) before adding another.
 - **Classifier.** At Critical, or when a rating is disputed.
-- **Verifier.** At Critical, for rechecks, or for a check that the reviewer
-  cannot run. One worker rechecks a fix and its effects.
+- **Verifier.** At Critical, or for a check that the reviewer cannot run.
 - **Synthesizer.** At Critical, or when reports conflict. Otherwise the
   orchestrator combines the reports, and cannot dismiss or downgrade a blocking
   finding.

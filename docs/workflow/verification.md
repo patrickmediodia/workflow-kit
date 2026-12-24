@@ -12,9 +12,9 @@ API, and what you saw.
   record [proof that new tests can fail](testing.md#show-that-a-test-can-fail),
   and run what CI cannot, such as the real app or a migration. Self-review with
   the lens files your role and brief name.
-- **Verifiers and recheck workers.** Run the exact checks at the stated
-  revision. Treat the implementer's evidence as claims to test. Report failures
-  and gaps. Never fix them.
+- **Verifiers.** Run the exact checks at the stated revision. Treat the
+  implementer's evidence as claims to test. Report failures and gaps. Never fix
+  them.
 
 Leave remote rechecks and status updates to the orchestrator.
 
@@ -33,15 +33,16 @@ CI counts only if:
 - **The checks were not weakened.** If the change edits CI or test selection,
   confirm that the expected tests ran.
 
-If CI is absent or does not cover a suite, the implementer runs that suite on
-the final commit and records the command and result. The reviewer then runs the
-checks most likely to expose a serious failure.
+If CI is absent or does not cover a suite, whoever made the change runs that
+suite on the final commit and records the command and result. Any reviewer then
+runs the checks most likely to expose a serious failure.
 
 Otherwise, repeat a suite or proof only if its evidence is missing, belongs to
 another revision or looks wrong, such as a test that failed for the wrong reason
 or changed after its proof. Repeat the smallest part that settles the doubt, and
-record why. Missing proof without a reason is unverified. At Critical, the
-separate verifier repeats both, using a throwaway copy for the proof.
+record why. Missing proof without a reason is unverified. Return it to the
+implementer before review. At Critical, the separate verifier repeats both,
+using a throwaway copy for the proof.
 
 ## Renew evidence
 

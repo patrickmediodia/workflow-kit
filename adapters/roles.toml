@@ -48,7 +48,7 @@ report why.
 """
 
 [roles.verifier]
-description = "Verify or recheck the assigned change against current evidence."
+description = "Verify the assigned change against current evidence."
 tier = "general"
 effort = "medium"
 instructions = """
@@ -56,8 +56,8 @@ Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
 has not loaded it.
 
 Read docs/workflow/handoff.md. Read only the "Check the change" section of
-docs/workflow/verification.md. For a recheck, also read its "Renew evidence"
-section.
+docs/workflow/verification.md. At Critical, also read only the "Show that a test
+can fail" section of docs/workflow/testing.md.
 
 Run the assigned checks at the stated revision. Treat supplied evidence as
 claims to test. Report results, failures and gaps for each criterion and

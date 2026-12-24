@@ -2,9 +2,9 @@
 
 ## Independent and specialist review
 
-Rate the diff first, under the
-[risk rules](risk.md#reassess-the-reviewed-change), and flag any sign that the
-risk level is too low.
+Below Critical, rate the diff first, under the
+[risk rules](risk.md#reassess-the-reviewed-change). Flag any sign that the risk
+level is too low.
 
 Challenge the actual change in context, using the assigned lenses as starting
 points. Seek concrete counterexamples and assess their consequences. Investigate
@@ -21,9 +21,9 @@ a throwaway copy. Checks a reviewer runs are part of the review. Ask for another
 reviewer or verifier only for a risk you cannot assess, and name it. Leave the
 working files unchanged.
 
-A finding is blocking if it breaks a criterion or invariant, or if the change
-introduces a defect, a false statement or a security or data risk. Other
-findings are advisory.
+A finding is blocking if it breaks a criterion or invariant, if required
+evidence is missing, or if the change introduces a defect, a false statement or
+a security or data risk. Other findings are advisory.
 
 Return:
 
@@ -79,7 +79,8 @@ This section applies to whoever combines the reports, under
 Resolve blocking findings through assigned fixes and
 [rechecks](verification.md#renew-evidence).
 
-Once a review approves, record every advisory finding as follow-up and leave the
-revision unchanged. List each one in the final approval request with its
-consequence. Fix one before merge only if the human asks, after saying that it
-needs a new commit, recheck and CI run.
+Once a review approves, leave the revision unchanged. In the final approval
+request, list each advisory finding with its consequence and a recommendation:
+fix now, follow up or drop, with the reason. Record what the human decides. Fix
+one before merge only if the human asks, after saying that it needs a new
+commit, recheck and CI run.

@@ -57,10 +57,12 @@ request and reply before starting. A step that was not named is not approved.
 
 Stop and ask again before the next step if:
 
-- the approved head changed, or the merged files differ from it
+- the approved head changed, or the merge added more than the approved diff
 - a named check failed, was skipped or cannot be confirmed
 - a target, version or text to be published changed
 - an earlier step failed or its result cannot be confirmed
+
+If a step fails after the merge, ask whether to revert or fix forward.
 
 A commit created by the approved merge may be filled in as a result. At
 Critical, approve each irreversible action separately.
