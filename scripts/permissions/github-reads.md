@@ -14,19 +14,26 @@ approval. The following command prefixes define the optional read scope.
   `gh search repos`
 
 Review the scope of any additional arguments the host permits, including
-`--log` and `--web`. Reads can target any repository accessible to the user's
-GitHub credentials, including private repositories. Searches and repository
-lists can span repositories. Run watching polls until completion and uses
-time and API quota. Git commands, arbitrary API calls and GitHub writes retain
-ordinary approval requirements. See the [GitHub CLI manual](https://cli.github.com/manual/).
+`--log` and `--web`. Reads have these effects:
+
+- Reads can target any repository accessible to the user's GitHub credentials,
+  including private repositories.
+- Searches and repository lists can span repositories.
+- Run watching polls until completion and uses time and API quota.
+
+Git commands, arbitrary API calls and GitHub writes retain ordinary approval
+requirements. See the [GitHub CLI manual](https://cli.github.com/manual/).
 
 ## Host requirements
 
-Before activation, confirm host protection of the execution grant, CLI
-executable and resolution, configuration, credentials and process environment.
-Read commands can launch browsers and pagers. Those programs and their
-configuration must also be trusted and protected from agent modification.
-See the [GitHub CLI environment documentation](https://cli.github.com/manual/gh_help_environment).
+Before activation:
+
+- Confirm host protection of the execution grant, CLI executable and resolution,
+  configuration, credentials and process environment.
+- Read commands can launch browsers and pagers. Those programs and their
+  configuration must also be trusted and protected from agent modification.
+  See the [GitHub CLI environment documentation](https://cli.github.com/manual/gh_help_environment).
+
 Existing host restrictions, project trust and formal workflow approvals apply.
 If protection is unverified, keep the rules inactive and confirm ordinary
 approvals remain required.
@@ -34,10 +41,12 @@ approvals remain required.
 ## Adoption, verification and rollback
 
 Have the maintainer review and approve the read scope. Use the host's supported
-permission configuration and grant only the reviewed prefixes. Local computer
-access with Work Cloud uses managed command rules in Agent Security and may skip
-project rule files. Work Cloud containers use existing policies. Some hosts may
-still prompt.
+permission configuration and grant only the reviewed prefixes. Hosts differ:
+
+- Local computer access with Work Cloud uses managed command rules in Agent
+  Security and may skip project rule files.
+- Work Cloud containers use existing policies.
+- Some hosts may still prompt.
 
 Inspect the effective policy against every listed read, representative
 excluded commands and other applicable rules. Record the maintainer's review
@@ -66,11 +75,15 @@ python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads -
 ```
 
 The flag adds the rule alongside the default files. The default selection,
-`--github` and `--templates` leave permissions as they are. If customized
-files block selection, manually copy the reviewed rule file to
-`.codex/rules/workflow-kit-github-reads.rules`. Check every path component
-for symlinks, reconcile differing files by hand and preserve existing rules,
-configuration and credentials.
+`--github` and `--templates` leave permissions as they are.
+
+If customized files block selection, preserve existing rules, configuration and
+credentials throughout these steps:
+
+1. Check every path component for symlinks.
+2. Reconcile differing files by hand.
+3. Manually copy the reviewed rule file to
+   `.codex/rules/workflow-kit-github-reads.rules`.
 
 ## Codex policy checks
 

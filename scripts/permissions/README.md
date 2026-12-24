@@ -63,16 +63,22 @@ opt into [read permissions](github-reads.md) when their requirements are met.
    }
    ```
 
-   Keep the binding under administrator control. Record the source revision
-   and approved scope in the work record. Use a new or reauthorized
-   installation for each issue. Revoke the grant when work ends, is cancelled or its
-   mandate changes. Reopening an issue requires fresh authorization.
+   For the binding and its grant:
+
+   - Keep the binding under administrator control.
+   - Record the source revision and approved scope in the work record.
+   - Use a new or reauthorized installation for each issue. Reopening an issue
+     requires fresh authorization.
+   - Revoke the grant when work ends, is cancelled or its mandate changes.
+
 3. Test in a disposable repository under ordinary approvals first, following
    the checks below. Independently confirm the host protections. The
    administrator can then approve only the protected executable's exact
-   absolute path, where supported. Preserve existing restrictions, approval
-   settings and unrelated rules. Blanket grants for Git, GitHub CLI/API,
-   shells or interpreters exceed this scope.
+   absolute path, where supported:
+
+   - Preserve existing restrictions, approval settings and unrelated rules.
+   - Blanket grants for Git, GitHub CLI/API, shells or interpreters exceed this
+     scope.
 
 ## Use the helper
 
@@ -104,14 +110,17 @@ root of `/opt/workflow-kit-scoped-12`, use the executable as follows.
 /opt/workflow-kit-scoped-12/permissions/scoped_git.py push
 ```
 
-Mutations require verification of the bound, open issue in the approved
-repository. Issue creation follows ordinary approved publication because its
-one-time authorization cannot be consumed by a fixed binding. History
-rewrites and branch deletions require separate approval and the expected
-remote revision checked at action time. The lease check provides neither
-execution nor authorization. Merges, repository settings and secrets,
-releases, workflow execution, arbitrary Git arguments and unrelated mutations
-remain outside this grant.
+These limits apply:
+
+- Mutations require verification of the bound, open issue in the approved
+  repository.
+- Issue creation follows ordinary approved publication because its one-time
+  authorization cannot be consumed by a fixed binding.
+- History rewrites and branch deletions require separate approval and the
+  expected remote revision checked at action time. The lease check provides
+  neither execution nor authorization.
+- Merges, repository settings and secrets, releases, workflow execution,
+  arbitrary Git arguments and unrelated mutations remain outside this grant.
 
 ## Verify and roll back
 
@@ -132,8 +141,11 @@ authorized routine operation before and after adoption in a fresh trusted
 session. If reliable prompt reduction or scope enforcement is unverified,
 remove the grant and use ordinary approvals.
 
-Before an update or rollback, remove the scoped grant and confirm it is
-inactive. Restore prior binding and code or remove only this installation.
-Preserve other rules and installations, and review replacement code and
-binding before granting execution again. Repository protection and workflow
-gates continue to apply.
+For an update or rollback:
+
+1. Before starting, remove the scoped grant and confirm it is inactive.
+2. Restore prior binding and code or remove only this installation. Preserve
+   other rules and installations.
+3. Review replacement code and binding before granting execution again.
+
+Repository protection and workflow gates continue to apply.

@@ -4,15 +4,23 @@
 
 At every risk level, obtain explicit designated human approval of the issue
 draft and plan before creating the issue. Approval covers the exact text shown
-to the human, so finish editing before asking. Whoever publishes may fill only
-marked links, IDs and results copied from the named reports. After approval,
-changing the wording of a criterion, invariant or the scope needs the human's
-agreement.
+to the human:
 
-Record the approver and approved mandate in the issue. Confirm the published
-issue, including the approval, before implementation. For an existing issue,
-confirm that a recorded approval covers the current mandate, or obtain one and
-confirm its recording. Without GitHub, do the same in the existing work record.
+- Finish editing before asking.
+- Whoever publishes may fill only marked links, IDs and results copied from the
+  named reports.
+- After approval, changing the wording of a criterion, invariant or the scope
+  needs the human's agreement.
+
+After approval:
+
+1. Record the approver and approved mandate in the issue.
+2. Confirm the published issue, including the approval, before implementation.
+
+For an existing issue, confirm that a recorded approval covers the current
+mandate, or obtain one and confirm its recording.
+
+Without GitHub, do the same in the existing work record.
 
 A [Lightweight change](../workflow.md#short-path-for-lightweight-changes) needs
 approval of a short plan, but no issue. Its pull request or work record holds
@@ -43,17 +51,31 @@ issue-branch pushes and minor in-scope plan edits.
 
 After required checks and reviews pass, obtain explicit designated human final
 approval for the current reviewed revision. Initial approval, passing checks and
-review verdicts cannot substitute for it. Record the approver and covered
-revision, and confirm the record in the pull request or existing work record,
-before merging or accepting the change. If the revision changes, renew affected
-checks and reviews and obtain fresh final approval.
+review verdicts cannot substitute for it.
+
+Before merging or accepting the change:
+
+1. Record the approver and covered revision.
+2. Confirm the record in the pull request or existing work record.
+
+If the revision changes, renew affected checks and reviews and obtain fresh
+final approval.
+
+A human may approve a revision earlier, on condition that its checks and reviews
+pass. A new commit or a blocking finding cancels that approval.
+A message sent before the human saw the request is not an answer to it.
 
 ## Approve several steps at once
 
 One reply can approve several steps, such as "merge, tag and publish if the
-checks pass". The request must name each step in order, its exact target, any
-text to be published, and the checks that must pass before it. Record the
-request and reply before starting. A step that was not named is not approved.
+checks pass". The request must name each step in order and, for each:
+
+- its exact target
+- any text to be published
+- the checks that must pass before it
+
+Record the request and reply before starting. A step that was not named is not
+approved.
 
 Stop and ask again before the next step if:
 

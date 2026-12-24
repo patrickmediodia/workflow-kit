@@ -12,14 +12,17 @@ Assess impact and reversibility, and select the highest applicable risk level.
 | Critical | Irreversible change or severe impact | A separate classifier. A separate verifier who runs the full check suite, repeats the proof that new tests can fail, and rehearses migration and rollback. A separate fresh reviewer for each core lens and each triggered lens, one of them assigned the migration and rollback assessment. A fresh holistic reviewer for interactions across lenses. A synthesizer and a decision brief. Explicit human approval immediately before each irreversible action |
 
 At Standard and Elevated, add a reviewer or verifier only for a specific risk
-that one reviewer cannot assess well, or a check they cannot run. Record the
-reason. The orchestrator decides, and records why if it declines a reviewer's
-request. Let one added reviewer cover related lenses.
-[CI and recorded proof](verification.md#rely-on-recorded-evidence) are evidence
-at every level.
+that one reviewer cannot assess well, or a check they cannot run:
 
-Self-review, mandatory project checks and stronger project requirements apply
-at every level.
+- Record the reason.
+- The orchestrator decides, and records why if it declines a reviewer's request.
+- Let one added reviewer cover related lenses.
+
+At every level:
+
+- [CI and recorded proof](verification.md#rely-on-recorded-evidence) are
+  evidence.
+- Self-review, mandatory project checks and stronger project requirements apply.
 
 ## Lightweight limits
 
@@ -55,10 +58,12 @@ affected dependencies.
 | [Performance and scalability](lenses/performance.md) | Critical paths or workloads whose resource consumption or latency could grow materially |
 | [User experience and usability](lenses/usability.md) | How people use interfaces, CLIs, APIs, documentation or developer workflows |
 
-Record the selected and excluded lenses with reasons in the plan. Reassess the
-risk level if a trigger exposes higher impact. At Critical, assign the migration
-and rollback assessment to the compatibility reviewer, or to the architecture
-reviewer if compatibility is not triggered.
+Once the lenses are selected:
+
+- Record the selected and excluded lenses with reasons in the plan.
+- Reassess the risk level if a trigger exposes higher impact.
+- At Critical, assign the migration and rollback assessment to the compatibility
+  reviewer, or to the architecture reviewer if compatibility is not triggered.
 
 ## Reassess the reviewed change
 
@@ -74,11 +79,15 @@ Rate again if a later change goes beyond fixing review findings. A rating gives
 the level, why the next level up does not apply, triggered lenses with reasons,
 and what could not be determined.
 
-Use the higher of the approved and rated levels. Keep the agreed minimum
-checks and reviews, meet any added ones and
-[renew affected evidence](verification.md#renew-evidence). Cover each newly
-triggered lens, even if the level is unchanged. Later changes to these rules do
-not reduce what a ticket already agreed, unless the designated human says so.
+Use the higher of the approved and rated levels:
+
+- Keep the agreed minimum checks and reviews, meet any added ones and
+  [renew affected evidence](verification.md#renew-evidence).
+- Cover each newly triggered lens, even if the level is unchanged.
+- Later changes to these rules do not reduce what a ticket already agreed,
+  unless the designated human says so.
+
+Then follow each case that applies:
 
 - **Rated higher.** Apply the stricter checks automatically. Return to
   [initial approval](approvals.md#initial-approval) only if the change exceeds
@@ -115,6 +124,9 @@ instead of repeating it. The reviewer checks that:
 - project-owned edits are correct
 - any new authority or approval rule in the release is named for the approver
 
-Use the normal route if any condition fails, if copied guidance is being
-replaced for the first time, or if the upgrade changes application code,
-dependencies, CI, permissions or the format of saved workflow state.
+Use the normal route in any of these cases:
+
+- any condition fails
+- copied guidance is being replaced for the first time
+- the upgrade changes application code, dependencies, CI, permissions or the
+  format of saved workflow state

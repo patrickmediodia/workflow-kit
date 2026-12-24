@@ -30,8 +30,8 @@ guides linked below.
    checks and the steps to approve. Get
    [initial approval](workflow/approvals.md#initial-approval).
 2. **Edit.** Follow [implementation](workflow/implementation.md) in a separate
-   worktree. Run lint and relevant tests, and self-review the core and any
-   triggered lenses.
+   worktree. Run lint and relevant tests, and self-review with the files for the
+   core and any triggered [lenses](workflow/risk.md#select-review-lenses).
 3. **Open the pull request** under the
    [publication rules](workflow/publication.md#pull-requests) and
    [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards).

@@ -9,11 +9,15 @@ is required.
 
 ### Test examples
 
-Start with a concrete failure that a user or another component would observe.
-Check the architecture, test conventions, existing coverage and constraints such
-as available services and CI time. Reuse an existing test if it already catches
-the problem. Otherwise, prefer the simplest check that reliably exposes it. A
-rounding bug might need only a unit test. A rollback bug needs a test that
+To choose a test:
+
+1. Start with a concrete failure that a user or another component would observe.
+2. Check the architecture, test conventions, existing coverage and constraints
+   such as available services and CI time.
+3. Reuse an existing test if it already catches the problem. Otherwise, prefer
+   the simplest check that reliably exposes it.
+
+A rounding bug might need only a unit test. A rollback bug needs a test that
 exercises the database boundary. If a new fixture, service or tool would help,
 explain what it would catch and what it would cost to run and maintain.
 

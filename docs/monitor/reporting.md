@@ -110,12 +110,15 @@ and acceptance on failed or uncertain reconciliation.
 
 ### CLI and saved handoff verification
 
-From the matching checkout or archive, use
-`uv run --locked workflow-monitor-report manifest FILE` and
-`uv run --locked workflow-monitor-report publish FILE` with separate host-owned
-JSON inputs. Success emits the full durable confirmation on stdout. Failure
-returns nonzero with stderr. Perform the same durable intent, confirmation
-and evidence checks as the API. Worker messages convey no publication authority.
+From the matching checkout or archive, use these commands with separate
+host-owned JSON inputs:
+
+- `uv run --locked workflow-monitor-report manifest FILE`
+- `uv run --locked workflow-monitor-report publish FILE`
+
+Success emits the full durable confirmation on stdout. Failure returns nonzero
+with stderr. Perform the same durable intent, confirmation and evidence checks
+as the API. Worker messages convey no publication authority.
 
 After subsequent events produce an acknowledged handoff at sequence 5, retrieve
 it using the full current identity and sequence.
@@ -127,13 +130,21 @@ uv run --locked workflow-monitor-report verify \
   --revision 1 --sequence 5
 ```
 
-API `verify_saved_handoff()` takes the acknowledged `AttemptRecord` and
-independent evidence inspection callback, compares the full report and
-rechecks identity and sequence after inspection. CLI verification checks
-identity, sequence and required evidence presence and prints the saved report
-with acceptance pending. Apply the [host acceptance procedure](../monitor.md#host-dispatch-and-reporting)
-before accepting. Missing, invalid, stale, superseded or mismatched reports,
-unconfirmed saves, inconsistent facts or unavailable evidence keep work pending.
+The API and CLI verify a saved handoff differently:
+
+- API `verify_saved_handoff()` takes the acknowledged `AttemptRecord` and
+  independent evidence inspection callback, compares the full report and
+  rechecks identity and sequence after inspection.
+- CLI verification checks identity, sequence and required evidence presence and
+  prints the saved report with acceptance pending.
+
+Apply the [host acceptance procedure](../monitor.md#host-dispatch-and-reporting)
+before accepting. Any of these keeps work pending:
+
+- missing, invalid, stale, superseded or mismatched reports
+- unconfirmed saves
+- inconsistent facts
+- unavailable evidence
 
 ## Correct a definitively rejected request
 

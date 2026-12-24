@@ -2,12 +2,16 @@
 
 ## Worker separation
 
-Above Lightweight, give planning, implementation, review, fixes and rechecks to
-separate fresh workers, and add others only when
-[the change needs them](#when-to-use-each-worker). The orchestrator does the
-remaining steps itself, including publication, merging and tagging, and checks
-gates. Whoever wrote a change never counts as its independent reviewer.
-Designated humans approve.
+Divide the work as follows:
+
+- **Workers.** Above Lightweight, give planning, implementation, review, fixes
+  and rechecks to separate fresh workers, and add others only when
+  [the change needs them](#when-to-use-each-worker).
+- **Orchestrator.** Does the remaining steps itself, including publication,
+  merging and tagging, and checks gates.
+- **Designated humans.** Approve.
+
+Whoever wrote a change never counts as its independent reviewer.
 
 ## Dispatch and handoff
 
@@ -21,13 +25,14 @@ Start each worker without your conversation history. Use
 - Required reading, inputs and limits from the tables below
 - Expected evidence
 
-Give file paths from the project root, which start with `.workflow-kit/` in a
-managed installation. Name sections in words, because file tools ignore
-`#section` links. Tell the worker to open `AGENTS.md` only if its host does not
-load it.
+In every brief:
 
-State the outcome and limits. Leave the approach to the worker unless the
-approved plan fixes it.
+- Give file paths from the project root, which start with `.workflow-kit/` in a
+  managed installation.
+- Name sections in words, because file tools ignore `#section` links.
+- Tell the worker to open `AGENTS.md` only if its host does not load it.
+- State the outcome and limits. Leave the approach to the worker unless the
+  approved plan fixes it.
 
 ## Worker reading
 
@@ -55,7 +60,7 @@ Include the limits in the brief.
 | Planner | Request, constraints, known decisions, related work | Propose only. Do not edit, approve or publish |
 | Classifier | Diff, revision, affected dependencies, approved scope in one or two lines | Do not give or link the planned level or rationale |
 | Implementer | Approved plan, criteria, invariants, risk level, checks to run, worktree path if it exists | Commit locally. Do not push. If the plan no longer works, stop and explain why |
-| Fix worker | Blocking findings, revision, affected criteria, worktree path | Fix only those findings. Same limits as the implementer |
+| Fix worker | Blocking findings and any advisory ones the human asked to fix, revision, affected criteria, worktree path | Fix only those findings. Same limits as the implementer |
 | Verifier | Exact checks, including those the risk level requires, criteria, revision, diff, implementer's evidence as claims | Report failures. Never fix them |
 | Reviewer | Criteria, diff, revision, dependencies, constraints, risk level and rationale, the CI run, recorded proof and other check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
 | Synthesizer | Every full report, revision, criteria, assigned lenses | Do not fix or approve |
@@ -107,10 +112,12 @@ Only the orchestrator defines and assigns tasks. The planner may propose them.
 ## Live reporting
 
 Before every dispatch, including planning, and before every acceptance, follow
-"Host dispatch and reporting" in `docs/monitor.md`. Use the copy in the Workflow
-Kit checkout or verified archive that matches your guidance, outside the
-project. Publish only through its writer. If state cannot be published and
-verified, stop and follow "Recovery and rollback" in the same file.
+"Host dispatch and reporting" in `docs/monitor.md`:
+
+- Use the copy in the Workflow Kit checkout or verified archive that matches
+  your guidance, outside the project. Publish only through its writer.
+- If state cannot be published and verified, stop and follow "Recovery and
+  rollback" in the same file.
 
 A run that dispatches no worker needs no state publication. Publish before the
 first dispatch if that changes.

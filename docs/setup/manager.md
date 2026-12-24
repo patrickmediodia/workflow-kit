@@ -7,12 +7,18 @@ For normal installation, version changes and removal, see the
 
 The manager lists published stable `vMAJOR.MINOR.PATCH` releases from
 `patrickmediodia/workflow-kit` in descending numeric order. Each requires a
-maintainer-approved full 40-character commit SHA from the release notes
-(`Approved-Commit:`) or an independently approved release record
-(`--approved-commit`). A tag alone is insufficient. The manager verifies the
-tag resolves to that SHA and reads expected regular files from its Git tree
-without executing release code. Conflicting pins, unavailable releases and
-unsupported layouts stop the operation.
+maintainer-approved full 40-character commit SHA from one of these sources:
+
+- the release notes (`Approved-Commit:`)
+- an independently approved release record (`--approved-commit`)
+
+A tag alone is insufficient. The manager verifies the tag resolves to that SHA
+and reads expected regular files from its Git tree without executing release
+code. Any of these stops the operation:
+
+- conflicting pins
+- unavailable releases
+- unsupported layouts
 
 The manifest records the version, commit, components, owned paths and SHA-256
 checksums, marker ownership and the previous successful selection.
@@ -66,22 +72,26 @@ example from Git. To keep a changed role,
 
 ## Version changes
 
-Switches check installed checksums and the root marker. Rollback fetches and
-verifies the previous recorded release pin, then makes the former current
-selection the previous one. It also restores that selection's hosts and
-templates. If the releases have different roles, a switch adds and removes the
-matching files. Missing history blocks rollback. Reapplying an identical
-selection leaves files and history unchanged.
+Version changes work as follows:
+
+- Switches check installed checksums and the root marker. If the releases have
+  different roles, a switch adds and removes the matching files.
+- Rollback fetches and verifies the previous recorded release pin, then makes
+  the former current selection the previous one. It also restores that
+  selection's hosts and templates. Missing history blocks rollback.
+- Reapplying an identical selection leaves files and history unchanged.
 
 To plan and review the change, follow the
 [Workflow Kit upgrade route](../workflow/risk.md#workflow-kit-upgrades).
 
-When changing guidance that requires state publication, reconcile pending
-publication before switching. Use the matching reporting tools, preserve
-state and history, and verify current state before dispatch. Reassess in-flight
-review requirements against the adopted risk rules, retaining agreed minimum
-requirements and applicable prior evidence. Follow the
-[cutover procedure](../monitor.md#recovery-and-rollback).
+When changing guidance that requires state publication:
+
+- Reconcile pending publication before switching.
+- Use the matching reporting tools, preserve state and history, and verify
+  current state before dispatch.
+- Reassess in-flight review requirements against the adopted risk rules,
+  retaining agreed minimum requirements and applicable prior evidence.
+- Follow the [cutover procedure](../monitor.md#recovery-and-rollback).
 
 ## Upgrade from v0.2.0 or earlier
 
@@ -152,12 +162,18 @@ The manager does not take over copied roles.
 
 ## Manual uninstall or eject
 
-If [automatic exit](../setup.md#remove-or-eject-the-managed-installation)
-is blocked, save a project snapshot. Reconcile the marker and local edits
-by hand. Check manifest paths against the [installation layout](../setup.md#manage-published-releases) and
-verify ownership, including external templates and roles, against recorded
-SHA-256 checksums. If the manifest is missing or unreliable, establish
-ownership from a reviewed snapshot before deletion.
+If [automatic exit](../setup.md#remove-or-eject-the-managed-installation) is
+blocked:
+
+1. Save a project snapshot.
+2. Reconcile the marker and local edits by hand.
+3. Check manifest paths against the
+   [installation layout](../setup.md#manage-published-releases) and verify
+   ownership, including external templates and roles, against recorded SHA-256
+   checksums. If the manifest is missing or unreliable, establish ownership from
+   a reviewed snapshot before deletion.
+
+Then uninstall or eject:
 
 - **Uninstall.** Remove only unchanged owned files and the exact marked root
   block, including the added newline if marker `separator` is true. Remove
@@ -186,16 +202,22 @@ workflow-kit recover
 ```
 
 The preview shows whether each file will be added, updated or removed. Review
-it, then repeat with `--apply` and check status. Recovery restores the earlier
-file state if the change was uncommitted. Committed changes stay applied. A
-success with a cleanup warning means recovery will finish removing the journal
+it, then repeat with `--apply` and check status. The result depends on the
+interrupted change:
+
+- **Uncommitted.** Recovery restores the earlier file state.
+- **Committed.** The changes stay applied.
+
+A success with a cleanup warning means recovery will finish removing the journal
 and empty managed directories.
 
 Later edits can block recovery of an uncommitted change. The preview then stops
-and names the file. Preserve the journal and current files. Compare snapshots,
-expected results and current state, then reconcile local edits before retrying.
-Use project history or your backup if needed, and review the restored files
-before resuming.
+and names the file. To continue:
+
+1. Preserve the journal and current files.
+2. Compare snapshots, expected results and current state, then reconcile local
+   edits before retrying. Use project history or your backup if needed.
+3. Review the restored files before resuming.
 
 ## Migrate an existing installation
 
@@ -221,8 +243,12 @@ those signals remain. Confirm ownership using source content.
 4. Review the diff against the snapshot with the maintainer. Record both
    revisions and reconciled paths.
 
-To reverse migration, compare the snapshot with current files and preserve
-subsequent local edits. Restore the prior guidance, integrations, entry and
-references from the snapshot, removing only reviewed managed additions.
-Recheck local policy, license and workflow routes before recording the
-reversal. The manager's `rollback` restores only a previous managed selection.
+To reverse migration:
+
+1. Compare the snapshot with current files and preserve subsequent local edits.
+2. Restore the prior guidance, integrations, entry and references from the
+   snapshot, removing only reviewed managed additions.
+3. Recheck local policy, license and workflow routes before recording the
+   reversal.
+
+The manager's `rollback` restores only a previous managed selection.

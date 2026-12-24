@@ -20,11 +20,15 @@ Confirm `{"ready": true}` before dispatch or resumption. Run one writer per
 root. Reconcile pending requests and coordinate submissions before stopping
 with Ctrl+C or SIGTERM, which drains accepted requests.
 
-The default root is shown above. Both CLIs honor `WORKFLOW_MONITOR_ROOT`
-and take `--root /absolute/private/path` before subcommands. Use private
-local storage outside Git checkouts, shared under one Unix account. The store
-requires owner-only access (0700 directories, 0600 files) and rejects symlinks.
-Same-account access is trusted. Route restricted workers through the host proxy.
+The default root is shown above. These rules apply to any root:
+
+- Both CLIs honor `WORKFLOW_MONITOR_ROOT` and take
+  `--root /absolute/private/path` before subcommands.
+- Use private local storage outside Git checkouts, shared under one Unix
+  account. Same-account access is trusted.
+- The store requires owner-only access (0700 directories, 0600 files) and
+  rejects symlinks.
+- Route restricted workers through the host proxy.
 
 ## Host dispatch and reporting
 
