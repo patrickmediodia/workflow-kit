@@ -1,85 +1,62 @@
 # Workflow documentation
 
-This index is for the orchestrator. Workers follow their brief and role, and do
-not need this file. Read [AGENTS.md](../AGENTS.md) for project instructions,
-then use this index to find the reading and gates for the current stage.
+For the orchestrator only. Read [AGENTS.md](../AGENTS.md) first.
 
 ## Start or resume
 
-Before dispatching any worker, including the first planner or a manual
-assignment, follow the mandatory
-[workflow state publication procedure](workflow/delegation.md#live-reporting).
-When resuming, reconcile pending publication and confirm current saved state
-before dispatching or accepting work. Direct answers to questions without a
-requested change require no orchestrated run.
+Questions that request no change need no orchestrated run. For changes:
 
-- **New change.** Start at Planning in the [stages](#stages) table.
-- **Existing pull request.** First follow the
-  [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards).
-  Check the latest handoff, approved mandate, current revision and
-  [evidence](workflow/verification.md#renew-evidence), then resume at the
-  first unmet gate.
-
-## Roles
-
-Before acting, the orchestrator reads [delegation](workflow/delegation.md) and
-[artifacts and work records](workflow/artifacts.md), then the guidance for the
-current stage.
-
-- **Orchestrator.** Read the guidance for the current stage before dispatching,
-  checking gates, recording decisions or advancing to the next stage. Follow
-  the [exception routes](#exceptions) where applicable.
-- **Workers.** Read what the
-  [worker reading table](workflow/delegation.md#worker-reading) lists for the
-  role, as named in the brief. Return the [handoff](workflow/handoff.md).
-- **Designated humans.** Make the decisions governed by
-  [approvals](workflow/approvals.md). The orchestrator confirms recorded
-  approval at the corresponding gate.
-- **Host.** Follow the [reflection procedure](workflow/publication.md#reflection)
-  once per ticket after merge and any applicable deployment verification, or
-  immediately on an explicit “remember this” request.
+1. Read [delegation](workflow/delegation.md) and
+   [artifacts](workflow/artifacts.md).
+2. If resuming, reconcile pending state publication and confirm the saved state
+   before dispatching or accepting work.
+3. Follow [live reporting](workflow/delegation.md#live-reporting) before every
+   dispatch, including the first planner and manual assignments.
+4. Start a new change at Planning. For an existing pull request:
+   1. Apply the
+      [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards).
+   2. Check the latest handoff, approved mandate, current revision and
+      [evidence](workflow/verification.md#renew-evidence).
+   3. Resume at the first unmet gate.
 
 ## Stages
 
-Follow the gates in order, returning to affected stages when requirements or
-evidence change. After initial approval, use the
-[changes after approval](workflow/approvals.md#changes-after-approval) rules
-to dispatch authorized work, including PR creation and updates as needed
-throughout the change. Apply the
-[auto-merge safeguards](workflow/publication.md#auto-merge-safeguards) before
-any action that could satisfy merge requirements.
+- Follow the gates in order, and check each one yourself.
+- Read a stage's guides before dispatching, deciding or advancing.
+- Return to affected stages when requirements or evidence change.
+- After initial approval, dispatch authorized work under
+  [changes after approval](workflow/approvals.md#changes-after-approval).
+- Apply the auto-merge safeguards before any action that could satisfy merge
+  requirements.
 
-| Stage | Participant | Orchestrator reads | Decision or gate |
+| Stage | Who | Read | Gate |
 | --- | --- | --- | --- |
-| Planning | Planner, orchestrator | [Planning](workflow/planning.md), [risk levels](workflow/risk.md#risk-levels) | Complete researched plan, risk and proposed mandate |
-| Initial approval | Orchestrator, designated human | [Initial approval](workflow/approvals.md#initial-approval) | Explicit approval of the draft and plan |
-| Issue publication | Publication worker, orchestrator | [Initial approval](workflow/approvals.md#initial-approval), [issue publication](workflow/publication.md#issue-publication) | Confirm the published approved mandate before implementation |
-| Implementation | Implementer or fix worker | [Implementation](workflow/implementation.md), [verification](workflow/verification.md#check-the-change) | In-scope change and self-review against current evidence |
-| Risk rating (before review, and again when needed) | Classifier, orchestrator | [Reassess the reviewed change](workflow/risk.md#reassess-the-reviewed-change), [verification](workflow/verification.md#renew-evidence) | Apply the higher of the approved and classified levels, and meet agreed and newly applicable requirements for the reviewed revision |
-| PR creation and updates (throughout authorized work) | Publication worker, orchestrator | [Pull requests](workflow/publication.md#pull-requests), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards), [changes after approval](workflow/approvals.md#changes-after-approval) | Publish or update the work and its evidence within the approved scope |
-| Verification | [Verification or recheck worker](workflow/delegation.md#when-to-use-each-worker), when needed | [Verification](workflow/verification.md), [risk levels](workflow/risk.md#risk-levels) | Required current checks and evidence. A separate verifier is required at Elevated and Critical |
-| Review | Independent or specialist reviewer, synthesis worker | [Review](workflow/review.md), [risk levels](workflow/risk.md#risk-levels), [verification](workflow/verification.md#renew-evidence) | Required verdicts and dispositions, then fixes and rechecks where needed |
-| Final approval | Artifact writer (Elevated and Critical), orchestrator, designated human | [Final approval](workflow/approvals.md#final-approval) | Confirm explicit final approval for the reviewed revision |
-| Merge and closure | Publication worker, orchestrator | [Final approval](workflow/approvals.md#final-approval), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards), [merge and closure](workflow/publication.md#merge-and-closure) | Merge through the established process and confirm intended issue closure |
-| Reflection | Host | [Reflection](workflow/publication.md#reflection) | Evaluate reusable lessons at the designated time under the opt-in rules |
+| Planning | Planner | [Planning](workflow/planning.md), [risk levels](workflow/risk.md#risk-levels) | Complete researched plan, risk and mandate |
+| Initial approval | Designated human | [Initial approval](workflow/approvals.md#initial-approval) | Explicit approval of the draft and plan |
+| Issue publication | Publisher | [Issue publication](workflow/publication.md#issue-publication) | Published mandate and approval confirmed before implementation |
+| Implementation | Implementer | [Implementation](workflow/implementation.md), [verification](workflow/verification.md#check-the-change) | In-scope, self-reviewed change |
+| Risk rating, before review and when needed again | Classifier | [Reassessment](workflow/risk.md#reassess-the-reviewed-change) | Higher of approved and classified levels applied |
+| Pull request, updated throughout | Publisher | [Pull requests](workflow/publication.md#pull-requests), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards) | Work and evidence published within scope |
+| Verification, when needed | [Verifier](workflow/delegation.md#when-to-use-each-worker) | [Verification](workflow/verification.md), [risk levels](workflow/risk.md#risk-levels) | Required checks and evidence current. Separate verifier at Elevated and Critical |
+| Review | Reviewers, synthesizer | [Review](workflow/review.md), [risk levels](workflow/risk.md#risk-levels) | Required verdicts in, findings fixed and rechecked |
+| Final approval | Designated human, artifact writer at Elevated and Critical | [Final approval](workflow/approvals.md#final-approval) | Explicit approval of the reviewed revision |
+| Merge and closure | Publisher | [Merge and closure](workflow/publication.md#merge-and-closure), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards) | Merged, intended issues confirmed closed |
+| Reflection | Host | [Reflection](workflow/publication.md#reflection) | Lessons proposed for opt-in |
 
 ## Exceptions
 
 | Situation | Follow |
 | --- | --- |
-| Required writer unavailable or state publication unconfirmed | [Workflow state publication](workflow/delegation.md#live-reporting) |
+| State not published or confirmed | [Live reporting](workflow/delegation.md#live-reporting) |
 | Worker unavailable | [Worker unavailability](workflow/delegation.md#worker-unavailability) |
-| Worker settings preference unavailable or unverified | [Worker settings](workflow/delegation.md#worker-settings) |
-| Minor in-scope plan edit | [Changes after approval](workflow/approvals.md#changes-after-approval) |
-| Classified risk differs from the approved level | [Reassess the reviewed change](workflow/risk.md#reassess-the-reviewed-change) |
-| Material scope change | [Planning](workflow/planning.md), [risk](workflow/risk.md), [changes after approval](workflow/approvals.md#changes-after-approval) |
-| Missing required approval or unconfirmed publication | [Changes after approval](workflow/approvals.md#changes-after-approval) |
-| Stale or missing evidence, or changed reviewed revision | [Renew evidence](workflow/verification.md#renew-evidence) and follow the affected review, risk and approval gates |
+| Risk rating differs from the approved level | [Reassessment](workflow/risk.md#reassess-the-reviewed-change) |
+| Plan edit, scope change, missing approval or unconfirmed publication | [Changes after approval](workflow/approvals.md#changes-after-approval) |
+| Stale or missing evidence, or a changed revision | [Renew evidence](workflow/verification.md#renew-evidence), then the affected review, risk and approval gates |
+| Merge requirements, base, closing issues or head not confirmed | [Merge and closure](workflow/publication.md#merge-and-closure) |
 | Local-only repository or no Git | [Worktrees and branches](workflow/implementation.md#worktrees-and-branches) |
 | No GitHub | [Work records](workflow/artifacts.md#documentation-and-work-records) and [approvals](workflow/approvals.md) |
-| Merge requirements, base, closing issues or head cannot be confirmed | [Auto-merge safeguards](workflow/publication.md#auto-merge-safeguards) and [merge and closure](workflow/publication.md#merge-and-closure) |
 
 ## Ticket files
 
-Follow [ticket files](workflow/artifacts.md#ticket-files) for the rules on
-artifact definitions, stable IDs and references within and across tickets.
+Follow [ticket files](workflow/artifacts.md#ticket-files) for IDs and
+references.
