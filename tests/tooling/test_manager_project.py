@@ -200,6 +200,73 @@ def test_invalid_manifest(
 
 
 @pytest.mark.parametrize(
+    "marker", [manifest.START, manifest.END], ids=["start", "end"]
+)
+def test_lone_marker_blocks_install(
+    tmp_path: pathlib.Path, marker: bytes
+) -> None:
+    """Refuse to install over an entry with only one of the two markers."""
+    (tmp_path / manifest.ENTRY).write_bytes(b"Local rules\n" + marker + b"\n")
+    baseline = _tree(tmp_path)
+    with pytest.raises(manifest.ProjectError, match="already contains"):
+        project.Project(tmp_path).plan_init(_SELECTION, _content())
+    assert _tree(tmp_path) == baseline
+
+
+@pytest.mark.parametrize(
+    "change", ["extra", "missing", "extra-in-marker", "marker-list"]
+)
+def test_unexpected_manifest_fields(
+    tmp_path: pathlib.Path, change: str
+) -> None:
+    """Refuse extra, missing and wrongly shaped fields with a clear error."""
+    target = project.Project(tmp_path)
+    target.plan_init(_SELECTION, _content()).execute()
+    path = tmp_path / manifest.MANIFEST
+    data = json.loads(path.read_bytes())
+    match change:
+        case "extra":
+            data["extra"] = 1
+        case "missing":
+            del data["previous"]
+        case "extra-in-marker":
+            data["marker"]["extra"] = 1
+        case "marker-list":
+            # The list holds the expected names, so only its type is wrong.
+            data["marker"] = list(data["marker"])
+    path.write_text(json.dumps(data))
+    baseline = _tree(tmp_path)
+    with pytest.raises(
+        manifest.ProjectError, match="Unexpected metadata fields"
+    ):
+        target.installed_manifest()
+    assert _tree(tmp_path) == baseline
+
+
+@pytest.mark.parametrize("eject", [False, True], ids=["uninstall", "eject"])
+@pytest.mark.parametrize("deleted", [False, True], ids=["changed", "deleted"])
+def test_stale_manifest_blocks_exit(
+    tmp_path: pathlib.Path, deleted: bool, eject: bool
+) -> None:
+    """Stop when the manifest changed or disappeared since it was read."""
+    target = project.Project(tmp_path)
+    target.plan_init(_SELECTION, _content()).execute()
+    installed = target.installed_manifest()
+    assert installed is not None
+    path = tmp_path / manifest.MANIFEST
+    if deleted:
+        path.unlink()
+    else:
+        data = json.loads(path.read_bytes())
+        data["commit"] = "b" * 40
+        path.write_text(json.dumps(data))
+    baseline = _tree(tmp_path)
+    with pytest.raises(manifest.ProjectError, match="changed since inspection"):
+        target.plan_exit(installed, eject=eject)
+    assert _tree(tmp_path) == baseline
+
+
+@pytest.mark.parametrize(
     "missing",
     [releases.LENS_FILES[:1], releases.LENS_FILES, releases.BASE_FILES[-1:]],
     ids=["one-lens", "all-lenses", "core-guide"],
