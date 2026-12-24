@@ -38,7 +38,8 @@ refresh roles. `init`, `use`, `upgrade` and `rollback` also refresh them.
 - **Edits.** Do not edit local roles. Git can overwrite ignored files without
   warning when you switch to or merge a branch that tracks them.
   [Make your own role](../../adapters/README.md#use-a-different-model-or-instructions)
-  instead.
+  instead. If you keep a role that the kit no longer installs, give it a new
+  filename. Otherwise `workflow-kit roles` can delete it in other clones.
 - **`.gitignore`.** The manager creates one in each host's agents folder, for the
   kit's roles and itself. Do not edit or delete it. Without it, outdated roles
   count as edited, and you must delete them before you can refresh.
@@ -97,7 +98,7 @@ Missing or outdated [local roles](#local-roles) do not stop these changes.
 ## Version changes
 
 - Rollback fetches and verifies the previous recorded release pin, then makes
-  the former current selection the previous one.
+  the former current selection the previous one. It needs a previous selection.
 - Reapplying an identical selection leaves files and history unchanged, except
   that it refreshes [local roles](#local-roles).
 
