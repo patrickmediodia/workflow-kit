@@ -49,15 +49,19 @@ delete them before `roles` can create new ones.
 
 ### Create or refresh roles
 
-`workflow-kit roles` creates missing roles, replaces outdated ones and removes
-those the project no longer uses. It gets them from the pinned commit on GitHub,
-and works offline if nothing is needed. `init`, `use`, `upgrade` and `rollback`
-also refresh local roles. `eject` stops until they are up to date.
+`workflow-kit roles` gets roles from the pinned commit on GitHub, and works
+offline if nothing is needed. What it does depends on the project:
 
-If the project commits its roles, `workflow-kit roles` restores missing ones and
-removes what is left over from local roles. It never changes other installed
-files. If `.claude/rules/workflow-kit.md` is missing or edited,
-[restore it](#edited-files), for example from Git.
+- **Local roles.** It creates missing roles, replaces outdated ones and removes
+  those the project no longer uses.
+- **Committed roles.** It restores missing roles and removes what is left over
+  from local roles.
+
+It never changes other installed files. If `.claude/rules/workflow-kit.md` is
+missing or edited, [restore it](#edited-files), for example from Git.
+
+`init`, `use`, `upgrade` and `rollback` also refresh local roles. `eject` stops
+until they are up to date.
 
 | Where | What to do |
 | --- | --- |
@@ -80,22 +84,27 @@ instead. If a command stops at an edited role, follow its message.
 
 ### After someone uninstalls or ejects
 
-Git does not remove ignored files from other clones. After pulling the change,
-delete the `.gitignore` that starts with `# Created by workflow-kit` from
-`.claude/agents/` and `.codex/agents/`. After an uninstall, also delete the
-roles it lists. `workflow-kit roles` cannot do this once the manifest is gone.
-If you are reinstalling, `init` handles unedited files itself.
+Git does not remove ignored files from other clones, and `workflow-kit roles`
+cannot do it once the manifest is gone. If you are reinstalling, `init` handles
+unedited files itself. Otherwise, after pulling the change:
+
+1. In `.claude/agents/` and `.codex/agents/`, find the `.gitignore` that starts
+   with `# Created by workflow-kit`.
+2. After an uninstall, delete the roles it lists.
+3. Delete that `.gitignore`.
 
 ### Return to v0.3.0 or earlier
 
-Those commands stop with `Invalid component selection.` if the current or
-previous selection uses local roles, even with no hosts. The v0.3.0 `roles`
-command instead says `No adapters/roles.toml here`. After
-`use --no-local-roles`, the previous selection still does. Uninstall with the
-newer command, then install with the older one.
+Uninstall with the newer command, then install with the older one. Otherwise,
+the older commands stop in these cases:
 
-They also stop, with `Manifest ownership does not match selected files.`, if the
-project has `.claude/rules/workflow-kit.md` installed. The same steps apply.
+| Project has | Message |
+| --- | --- |
+| Local roles in the current or previous selection, even with no hosts | `Invalid component selection.`, or `No adapters/roles.toml here` from the v0.3.0 `roles` command |
+| `.claude/rules/workflow-kit.md` installed | `Manifest ownership does not match selected files.` |
+
+`use --no-local-roles` is not enough, because the previous selection still uses
+local roles.
 
 [cloud]: https://code.claude.com/docs/en/cloud-environments
 [worktrees]: https://code.claude.com/docs/en/worktrees
@@ -151,7 +160,9 @@ Version changes work as follows:
   that it refreshes [local roles](#local-roles).
 
 To plan and review the change, follow the
-[Workflow Kit upgrade route](../workflow/risk.md#workflow-kit-upgrades).
+[Workflow Kit upgrade route](../workflow/risk.md#workflow-kit-upgrades). With
+local roles, first run `workflow-kit roles --apply` in each clone or worktree
+used for its checks. Otherwise `status` lists missing or outdated roles.
 
 When changing guidance that requires state publication:
 

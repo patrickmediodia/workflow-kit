@@ -186,10 +186,13 @@ To switch a project that already commits its roles:
 5. Commit the result. When others pull it, Git deletes their copies, and they
    run `workflow-kit roles --apply`.
 
-To commit the roles again, ask others to move their edits first, because Git can
-overwrite ignored files without warning. Then apply
-`workflow-kit use --no-local-roles` and commit the manifest and roles. After
-pulling, others run `workflow-kit roles --apply` to clean up.
+To commit the roles again:
+
+1. Ask others to move their edits first, because Git can overwrite ignored files
+   without warning.
+2. Preview with `workflow-kit use --no-local-roles`, then repeat with `--apply`.
+3. Commit the manifest and roles. After pulling, others run
+   `workflow-kit roles --apply` to clean up.
 
 ### Add templates
 
