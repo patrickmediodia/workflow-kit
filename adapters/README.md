@@ -22,6 +22,10 @@ that already has a managed installation, replace `init` with `use`. See
 [choose your hosts](../docs/setup.md#choose-your-hosts) to add, change or
 remove hosts later.
 
+You commit the roles by default. To have each person create their own copies
+instead, [keep them out of Git](../docs/setup.md#keep-roles-out-of-git). If you
+cloned such a project, [create the roles](../docs/setup.md#set-up-a-cloned-project).
+
 Then follow the check for [Codex](codex/README.md#check-the-roles) or
 [Claude Code](claude/README.md#check-the-roles).
 

@@ -15,6 +15,7 @@ from workflow_kit.manager import transaction
 _NO_HOSTS = "none"
 _SETUP_GUIDE = (
     f"https://github.com/{releases.REPOSITORY}/blob/main/docs/setup.md"
+    "#keep-roles-out-of-git"
 )
 _SWITCHES = tuple(
     name for name in manifest.COMPONENTS if name not in roles.HOSTS

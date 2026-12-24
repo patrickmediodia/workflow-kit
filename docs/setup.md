@@ -1,5 +1,7 @@
 # Set up Workflow Kit
 
+- [Cloned projects](#set-up-a-cloned-project) that already use Workflow Kit may
+  need one command to create their worker roles.
 - [Managed releases](#manage-published-releases) pin a release per project
   and provide commands to upgrade, downgrade, roll back or remove it.
 - [Standalone installation](#quick-start) copies guidance from a verified
@@ -8,6 +10,37 @@
 Commit either installation so contributors can read the guidance offline.
 Prepare [required state publication](#required-state-publication) before
 orchestrating work.
+
+## Set up a cloned project
+
+The guidance in `.workflow-kit/` comes with the clone. Worker roles do too,
+unless the project [keeps them out of Git](#keep-roles-out-of-git). In that
+case, create your own copies.
+
+1. [Install the command](#manage-published-releases). You need a version after
+   v0.3.0. If you see `Invalid component selection.` or
+   `No adapters/roles.toml here`, [update it](#update-the-command).
+2. From the project root, preview the roles, then create them. This needs access
+   to GitHub.
+
+   ```sh
+   workflow-kit roles
+   workflow-kit roles --apply
+   ```
+
+This is optional. You can work without the roles, and agents then follow the
+[missing role instructions](../adapters/README.md#roles).
+
+Roles can go missing or out of date when you pull, switch branches or add a
+worktree. `workflow-kit status` tells you when to run the command again. See
+[local roles](setup/manager.md#local-roles) for details.
+
+**Maintainers:** this guide is not copied into your project. Consider linking to
+this section from your README.
+
+```text
+https://github.com/patrickmediodia/workflow-kit/blob/main/docs/setup.md#set-up-a-cloned-project
+```
 
 ## Manage published releases
 
@@ -78,8 +111,9 @@ Follow the [Workflow Kit instructions](.workflow-kit/AGENTS.md).
 <!-- workflow-kit:end -->
 ```
 
-Commit the installed files, including the manifest and any roles. Add local
-instructions outside the marked block.
+Commit the installed files, including the manifest and any roles that you do not
+[keep out of Git](#keep-roles-out-of-git). Add local instructions outside the
+marked block.
 
 If you use Claude Code and the project has a `CLAUDE.md`,
 [import `AGENTS.md`](../adapters/claude/README.md#load-agentsmd) so that Claude
@@ -111,6 +145,47 @@ after it. The preview shows the new hosts and the previous ones, for example
 
 If a role already exists, see [role conflicts](setup/manager.md#role-conflicts).
 
+### Keep roles out of Git
+
+By default, you commit the roles. With `--local-roles`, Git ignores them and
+each person [creates their own copies](#set-up-a-cloned-project). Everyone who
+runs `workflow-kit` in the project then needs a version after v0.3.0.
+
+For a new installation, add the option to `init`, in the preview and with
+`--apply`.
+
+```sh
+workflow-kit init --host codex claude --local-roles
+```
+
+To switch a project that already commits its roles:
+
+1. Ask everyone to [update the command](#update-the-command) and to move any
+   edits to [a role with a new name](../adapters/README.md#use-a-different-model-or-instructions).
+2. Preview with `workflow-kit use --local-roles`, then repeat with `--apply`.
+   Your role files stay on disk.
+3. From the project root, list the ignored files that Git still tracks.
+
+   ```sh
+   git ls-files -ci --exclude-standard -- .claude/agents .codex/agents
+   ```
+
+4. If the list shows only the kit's roles, stop tracking them. This keeps the
+   files on disk.
+
+   ```sh
+   git ls-files -ciz --exclude-standard -- .claude/agents .codex/agents |
+     xargs -0 git rm --cached --
+   ```
+
+5. Commit the result. When others pull it, Git deletes their copies, and they
+   run `workflow-kit roles --apply`.
+
+To commit the roles again, ask others to move their edits first, because Git can
+overwrite ignored files without warning. Then apply
+`workflow-kit use --no-local-roles` and commit the manifest and roles. After
+pulling, others run `workflow-kit roles --apply` to clean up.
+
 ### Add templates
 
 | Flag | Installed files |
@@ -127,6 +202,7 @@ Remove them with `--no-templates` or `--no-github`.
 | --- | --- |
 | `workflow-kit status` | Show the installed release, hosts and local edits offline |
 | `workflow-kit status --check` | Also check for available updates |
+| `workflow-kit roles` | Create or refresh the worker roles of the installed release |
 | `workflow-kit upgrade` | Select the highest newer stable release |
 | `workflow-kit use '<tag>'` | Select a specific release in either direction |
 | `workflow-kit rollback` | Restore the previous release with its own hosts and templates |
