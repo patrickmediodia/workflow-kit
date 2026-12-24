@@ -37,6 +37,9 @@ evidence at each gate. The workflow runs as follows:
 - The [workflow index](workflow/README.md) directs the orchestrator to the
   required procedures, including planning, risk, review and human approval.
 - Each worker's brief names what that worker reads.
+- Related tickets that ship together can use a
+  [feature branch](workflow/publication.md#feature-branches) and a
+  [parent issue](workflow/publication.md#parent-issues).
 - After initial approval, in-scope work continues without routine approvals
   until the final approval gate.
 - Follow the same gates in the existing work record when GitHub is unavailable.

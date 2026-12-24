@@ -15,6 +15,7 @@ Start the worker without your conversation history. -->
 
 - Revision:
 - Working location:
+- Base branch:
 - Criteria and invariants:
 - Risk level, and rationale for reviews (leave both out for the classifier):
 - Inputs and links:

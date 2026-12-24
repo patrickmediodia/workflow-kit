@@ -20,6 +20,12 @@ For a Lightweight change, take the
       [evidence](verification.md#renew-evidence).
    3. Resume at the first unmet gate.
 
+To resume from a [parent issue](publication.md#parent-issues), even without
+saved state, confirm no other session is working. Verify it against current
+branches, pull requests, CI and evidence. Find unpushed or interrupted work, repeating
+nothing done. Correct it, recover state under
+[live reporting](delegation.md#live-reporting), then continue.
+
 ## Short path for Lightweight changes
 
 If the change is within the [Lightweight limits](risk.md#lightweight-limits),
@@ -67,8 +73,8 @@ its new plan and an independent review.
 | Verification | CI, plus a [verifier](delegation.md#when-to-use-each-worker) when needed | [Verification](verification.md), [risk levels](risk.md#risk-levels) | Required checks and evidence current. Separate verifier at Critical |
 | Risk rating, before other review work and when needed again | Reviewer, or classifier at Critical | [Reassessment](risk.md#reassess-the-reviewed-change) | Higher of approved and rated levels applied |
 | Review | Reviewer. At Critical, several reviewers and a synthesizer | [Review](review.md), [risk levels](risk.md#risk-levels) | Required verdicts in, findings fixed and rechecked |
-| Final approval | Designated human, with an artifact writer at Critical | [Final approval](approvals.md#final-approval) | Explicit approval of the reviewed revision |
-| Merge and closure | Orchestrator | [Merge and closure](publication.md#merge-and-closure), [auto-merge safeguards](publication.md#auto-merge-safeguards) | Merged, intended issues confirmed closed |
+| Final approval | Designated human, with an artifact writer at Critical | [Final](approvals.md#final-approval), [standing](approvals.md#standing-approval-for-a-feature-branch) | Explicit or standing approval of the reviewed revision |
+| Merge and closure | Orchestrator | [Merge and closure](publication.md#merge-and-closure), [feature branches](publication.md#feature-branches), [auto-merge safeguards](publication.md#auto-merge-safeguards) | Merged, intended issues confirmed closed |
 | Reflection | Host | [Reflection](publication.md#reflection) | Lessons proposed for opt-in |
 
 ## Exceptions
@@ -81,6 +87,7 @@ its new plan and an independent review.
 | Plan edit, scope change, missing approval or unconfirmed publication | [Changes after approval](approvals.md#changes-after-approval) |
 | Stale or missing evidence, or a changed revision | [Renew evidence](verification.md#renew-evidence), then the affected review, risk and approval gates |
 | Merge requirements, base, closing issues or head not confirmed | [Merge and closure](publication.md#merge-and-closure) |
+| Feature branch | [Publication](publication.md#feature-branches) |
 | Local-only repository or no Git | [Worktrees and branches](implementation.md#worktrees-and-branches) |
 | Upgrading Workflow Kit | [Workflow Kit upgrades](risk.md#workflow-kit-upgrades) |
 | No GitHub | [Work records](artifacts.md#documentation-and-work-records) and [approvals](approvals.md) |

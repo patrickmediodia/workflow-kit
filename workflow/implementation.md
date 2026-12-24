@@ -14,11 +14,11 @@ Use one dedicated worktree per group of related changes. To set one up:
    number, lowercase kebab-case slug, no provider prefix (for example,
    `12-document-cli-help`).
 3. Confirm the branch name and worktree path are unused.
-4. Identify the authoritative remote and fetch its latest `main`. If the
-   repository is genuinely local-only, confirm and use its local `main`.
+4. Identify the authoritative remote and fetch the latest base branch: your
+   brief's, otherwise `main`. If the repository is genuinely local-only, confirm
+   and use the local one.
 5. Create the branch in a separate worktree from that revision (for example,
-   `git worktree add -b <branch> <path> origin/main` after updating
-   `origin/main`).
+   `git worktree add -b <branch> <path> origin/<base>` after updating it).
 
 Throughout:
 
@@ -37,7 +37,8 @@ Throughout:
 - See [Choosing tests](testing.md#where-to-start) when adding or adapting tests,
   and [show that they can fail](testing.md#show-that-a-test-can-fail).
 - Self-review under [check the change](verification.md#check-the-change).
-- Commit locally. Do not push.
+- Commit locally after each finished part and before every handoff. Do not
+  push.
 - Stop and report why if the approved plan or its
   [reuse decision](planning.md#reuse-or-implement-locally) no longer works. Do
   not redesign it.

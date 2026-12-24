@@ -19,9 +19,9 @@ current approach.
   sentence and a link to its comment.
 - **Comments.** Changes, reasons, research, approvals, verification results and
   review summaries. Correct a comment by posting another that links back.
-- **Never.** Credentials in any record, or private host or session data in
-  anything public. If posted, revoke credentials and remove every copy,
-  including edit history.
+- **Never.** Credentials in any record, or local paths or private host or
+  session data in anything public. If posted, revoke credentials and remove
+  every copy, including edit history.
 
 ### Change the body
 
@@ -55,7 +55,8 @@ Before retrying any post, check what was already posted, to avoid duplicates.
 
 ### No comment needed
 
-Checkboxes, Status, and typos or formatting outside criteria and invariants.
+Checkboxes, Status, "Where to resume", and typos or formatting outside criteria
+and invariants.
 
 ## Pull requests
 
@@ -65,10 +66,49 @@ Checkboxes, Status, and typos or formatting outside criteria and invariants.
 - Follow the
   [work record requirements](artifacts.md#documentation-and-work-records).
 - Use closing directives only in pull requests to the default branch. Elsewhere,
-  use issue references.
-- When merging into an integration branch, record completed child issues. The
-  final pull request to the default branch closes them with its own.
+  use `Refs`, and keep closing keywords out of commit and merge messages.
 - Never close partial, deferred or unrelated work.
+
+## Feature branches
+
+Use one when two or more tickets, each with a pull request, must reach the
+default branch together. Project rules may name another target, but not
+waive default branch [final approval](approvals.md#final-approval).
+
+Create `feature/<parent-id>-<slug>` from the latest remote default branch.
+Ticket worktrees start from its latest remote revision, and ticket pull requests
+target it. Confirm current-head checks before each merge, protected or not.
+
+After the first ticket merges, open a draft final pull request to the default
+branch, so CI tests the combined code. It lists `Closes` for completed tickets
+and `Refs` for the parent, and needs [review](review.md#review-scope). Resolve
+open ticket pull requests before merging it, or branch deletion retargets them.
+
+Never rewrite the feature branch. To update it, merge `main` into a new branch
+from it, then merge that by pull request with a merge commit. Clean updates need
+CI; conflict resolutions also need review.
+
+To retarget a ticket pull request from `main`, change its base, swap `Closes`
+for `Refs`, report closing keywords in commits, compare the diff with the
+approved change and get new CI, e.g. by reopening it.
+
+## Parent issues
+
+A feature branch needs an [approved](approvals.md#initial-approval) parent
+issue; a single ticket does not. Link tickets as sub-issues through `gh`
+2.94.0+, the website or API (by issue `id`). Otherwise list them in a tracker
+parent item, issue or work record.
+
+Its body states the goal, decisions in effect, approvals and coverage, order of
+work with dependencies and unplanned steps, feature branch, final pull request
+and "Where to resume": each active ticket's stage, branch, last pushed revision,
+next step and what awaits people. Link, never copy, ticket plans, approval status,
+evidence and reviews.
+
+Update it on stage changes, dispatches, handoffs and decisions sought or made;
+batch freely. Save finished plans as comments marked "Not approved" before
+requesting approval. The orchestrator closes it after the final pull request
+merges and all sub-issues are confirmed closed.
 
 ## Auto-merge safeguards
 
@@ -91,10 +131,11 @@ in the work record, confirm it and meet the
 [auto-merge safeguards](#auto-merge-safeguards). On GitHub, complete these
 checks before merging:
 
-1. Compare the base with the current default branch.
+1. Compare the base with the current default branch, or a ticket's
+   [feature branch](#feature-branches).
 2. List every completed issue the merge should close, including carried-forward
-   child issues. Use the completed work and its record, not the pull request
-   body. The list may be empty.
+   tickets. Use the completed work and its record, not the pull request body.
+   The list may be empty. Expect none on a feature branch.
 3. Compare the list in both directions with GitHub's recognized closing issues,
    not body keywords, for example with
    `gh pr view <pr> --json baseRefName,closingIssuesReferences`.

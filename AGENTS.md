@@ -7,7 +7,7 @@ Answer questions directly when no change is requested.
 For changes, the main agent orchestrates. It does small changes and publication
 steps itself, and gives other work to fresh workers. The orchestrator reads the
 [workflow index](workflow/README.md) before acting, uses its routes for new
-changes and resumed pull requests, checks gates and presents decisions to
+changes and resumed work, checks gates and presents decisions to
 designated humans for approval.
 
 If you were dispatched as a worker, follow your brief and role, plus these

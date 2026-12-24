@@ -22,6 +22,9 @@ mandate, or obtain one and confirm its recording.
 
 Without GitHub, do the same in the existing work record.
 
+Record a shared approval once, with conditions and limits, on the
+[parent issue](publication.md#parent-issues), linked from each ticket.
+
 A [Lightweight change](README.md#short-path-for-lightweight-changes) needs
 approval of a short plan, but no issue. Its pull request or work record holds
 the plan and approvals.
@@ -51,7 +54,8 @@ issue-branch pushes and minor in-scope plan edits.
 
 After required checks and reviews pass, obtain explicit designated human final
 approval for the current reviewed revision. Initial approval, passing checks and
-review verdicts cannot substitute for it.
+review verdicts cannot substitute for it. Only a
+[standing approval](#standing-approval-for-a-feature-branch) can.
 
 Before merging or accepting the change:
 
@@ -93,3 +97,19 @@ If a step fails after the merge, ask whether to revert or fix forward.
 
 A commit created by the approved merge may be filled in as a result. At
 Critical, approve each irreversible action separately.
+
+## Standing approval for a feature branch
+
+One recorded approval naming a
+[feature branch](publication.md#feature-branches), tickets and these conditions
+covers their merges:
+
+- approved plan and that base branch
+- required checks passed on current head
+- required review approved that head, without blocking findings
+- not Critical or rated above its approved level
+- no deployment, publication or irreversible effect
+
+Only the approver adds tickets, and may withdraw it anytime. Other merges,
+including `main` updates, need their own final approval. Link the approval and
+head on each pull request. List advisory findings in the final approval request.
