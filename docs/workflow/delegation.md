@@ -48,8 +48,7 @@ every "When it applies" item that fits.
 
 ## Inputs and limits
 
-Include the limits in the brief. Projects without role files have no other
-source for them.
+Include the limits in the brief.
 
 | Role | Give | Limits |
 | --- | --- | --- |

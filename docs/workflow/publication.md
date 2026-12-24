@@ -112,8 +112,7 @@ unverifiable issue and keep completion pending until resolved.
 ## Reflection
 
 Reflect once per ticket, after merge and any applicable deployment verification,
-not after individual workers, stages or retries. Reflect immediately on an
-explicit "remember this" request.
+or immediately on an explicit "remember this" request.
 
 1. Look for user corrections, mistaken assumptions, unnecessary questions or
    retries, friction and approaches worth repeating.

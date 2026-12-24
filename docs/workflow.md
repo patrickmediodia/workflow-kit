@@ -4,7 +4,7 @@ For the orchestrator only. Read [AGENTS.md](../AGENTS.md) first.
 
 ## Start or resume
 
-Questions that request no change need no orchestrated run. For changes:
+For changes:
 
 1. Read [delegation](workflow/delegation.md) and
    [artifacts](workflow/artifacts.md).

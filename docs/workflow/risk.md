@@ -37,31 +37,27 @@ release edit on its diff. Publishing has its own checks and approval.
 ## Select review lenses
 
 Use the three core lenses for every change. Do not open lens files to select
-lenses. The trigger table is enough.
+lenses.
 
 - [Requirements and correctness](lenses/correctness.md)
 - [Architecture and maintainability](lenses/architecture.md)
 - [Testing and verification](lenses/testing.md)
 
-Select every conditional lens whose trigger applies to the proposed change
-or its affected dependencies. Several triggers can apply to the same change.
+Select every specialist lens whose trigger applies to the proposed change or its
+affected dependencies.
 
-| Specialist lens | Trigger |
+| Specialist lens | Trigger: changes affecting |
 | --- | --- |
-| [Security and authority](lenses/security.md) | Changes affecting permissions, credentials, trust boundaries, handling of untrusted inputs or approval gates |
-| [Reliability and resilience](lenses/reliability.md) | Changes affecting persistence, asynchronous operations, interruptions, retries or concurrency |
-| [Compatibility and regression](lenses/compatibility.md) | Changes affecting existing consumers of APIs, schemas, configuration or other shared contracts |
-| [Performance and scalability](lenses/performance.md) | Changes affecting critical paths or workloads whose resource consumption or latency could grow materially |
-| [User experience and usability](lenses/usability.md) | Changes affecting how people use interfaces, CLIs, APIs, documentation or developer workflows |
+| [Security and authority](lenses/security.md) | Permissions, credentials, trust boundaries, handling of untrusted inputs or approval gates |
+| [Reliability and resilience](lenses/reliability.md) | Persistence, asynchronous operations, interruptions, retries or concurrency |
+| [Compatibility and regression](lenses/compatibility.md) | Existing consumers of APIs, schemas, configuration or other shared contracts |
+| [Performance and scalability](lenses/performance.md) | Critical paths or workloads whose resource consumption or latency could grow materially |
+| [User experience and usability](lenses/usability.md) | How people use interfaces, CLIs, APIs, documentation or developer workflows |
 
 Record the selected and excluded lenses with reasons in the plan. Reassess the
-risk level if a trigger exposes higher impact. Selecting a lens adds it to the
-reviewer's assignment. It does not by itself add a reviewer, except at Critical.
-At Critical, assign the migration and rollback assessment to the compatibility
-reviewer, or to the architecture reviewer if compatibility is not triggered.
-
-Follow the [review procedure](review.md) for assignments, independence,
-scope and synthesis.
+risk level if a trigger exposes higher impact. At Critical, assign the migration
+and rollback assessment to the compatibility reviewer, or to the architecture
+reviewer if compatibility is not triggered.
 
 ## Reassess the reviewed change
 
@@ -106,7 +102,7 @@ reviewer are enough if:
 - the only other edits update project text or copied skills to match the release
 - CI passes
 
-The implementer records a rollback rehearsal in a throwaway clone. It shows that
+The implementer records a rollback rehearsal in a throwaway clone, showing that
 reverting the change restores the base exactly. The reviewer checks that:
 
 - the recorded commit is the release's approved commit
@@ -115,6 +111,6 @@ reverting the change restores the base exactly. The reviewer checks that:
 - project-owned edits are correct
 - any new authority or approval rule in the release is named for the approver
 
-Use the normal route if any condition fails, or the upgrade changes
-application code, dependencies, CI, permissions or saved workflow state.
-Replacing copied guidance for the first time also uses the normal route.
+Use the normal route if any condition fails, if copied guidance is being
+replaced for the first time, or if the upgrade changes application code,
+dependencies, CI, permissions or saved workflow state.
