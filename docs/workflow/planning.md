@@ -45,7 +45,8 @@ available. Include scope, stories (US), testable criteria (AC), relevant failure
 cases, applicable invariants (INV), stable IDs, risk rationale, steps, checks,
 reviews and human decisions. Draft
 [Change 1](publication.md#new-issues) with it. For each task, give its
-objective, role, dependencies and expected evidence.
+objective, role, dependencies and expected evidence. Tasks set outcomes, not
+steps.
 
 See [Choosing tests](testing.md#where-to-start) to match checks to likely
 failures.
@@ -53,8 +54,8 @@ failures.
 Propose a risk level using the [risk rules](risk.md#risk-levels) and say why
 the next level up does not apply. Identify the
 [required review lenses and assignments](risk.md#select-review-lenses) and
-record why each was selected or excluded. At Elevated and Critical, name who
-assesses migration and rollback.
+record why each was selected or excluded. At Critical, name who assesses
+migration and rollback. At Elevated, the reviewer does.
 
 ## Check the plan
 

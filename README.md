@@ -15,8 +15,8 @@ use the [standalone installer or manual adoption](docs/setup.md#quick-start).
 For an existing copy-based installation, see
 [migration](docs/setup/manager.md#migrate-an-existing-installation).
 Commit the installed guidance. Current guidance requires
-[state publication](docs/setup.md#required-state-publication) for every
-orchestrated run. The viewer is optional.
+[state publication](docs/setup.md#required-state-publication) for every run
+that dispatches a worker. The viewer is optional.
 
 Compatible hosts can opt into
 [GitHub read permissions](scripts/permissions/github-reads.md) or
@@ -25,21 +25,23 @@ issue worktrees.
 
 ## Workflow
 
-The orchestrator dispatches fresh workers and checks the evidence at each
-gate. The [workflow index](docs/workflow.md) directs the orchestrator to the
-required procedures, including planning, risk, review and human approval. Each
-worker's brief names what that worker reads. After initial approval, workers
-carry out in-scope changes, including issue and pull request publication and
-updates, until the final approval gate. Follow the same gates in the existing
-work record when GitHub is unavailable.
+The orchestrator does
+[small changes](docs/workflow.md#short-path-for-lightweight-changes) and
+publication steps itself, gives other work to fresh workers and checks the
+evidence at each gate. The [workflow index](docs/workflow.md) directs the
+orchestrator to the required procedures, including planning, risk, review and
+human approval. Each worker's brief names what that worker reads. After initial
+approval, in-scope work continues without routine approvals until the final
+approval gate. Follow the same gates in the existing work record when GitHub is
+unavailable. The diagram shows changes above Lightweight.
 
 ```mermaid
 flowchart LR
     Plan["Draft issue and plan,<br/>assess risk"] --> Approve["Human approval<br/>of issue and plan"]
     Approve --> Record["Create or confirm<br/>approved issue"]
     Record --> Implement["Implement and<br/>self-review"]
-    Implement --> Verify["Rate risk and<br/>verify if needed"]
-    Verify --> Review["Required<br/>reviews"]
+    Implement --> Verify["Open pull request,<br/>run CI and verify<br/>if needed"]
+    Verify --> Review["Rate risk and<br/>review"]
     Review --> Gate["Confirm final<br/>risk and evidence"]
     Gate --> FinalApproval["Human approval<br/>of reviewed revision"]
     FinalApproval --> Merge["Merge after<br/>closure checks"]

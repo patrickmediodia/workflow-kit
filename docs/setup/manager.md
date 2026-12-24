@@ -72,6 +72,9 @@ templates. If the releases have different roles, a switch adds and removes the
 matching files. Missing history blocks rollback. Reapplying an identical
 selection leaves files and history unchanged.
 
+To plan and review the change, follow the
+[Workflow Kit upgrade route](../workflow/risk.md#workflow-kit-upgrades).
+
 When changing guidance that requires state publication, reconcile pending
 publication before switching. Use the matching reporting tools, preserve
 state and history, and verify current state before dispatch. Reassess in-flight

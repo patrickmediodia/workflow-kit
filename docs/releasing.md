@@ -3,8 +3,17 @@
 This guide is for Workflow Kit contributors and maintainers. Consumer projects
 use their own checks and release processes.
 
-Obtain explicit human approval before tagging and separate approval before
-publishing a release.
+Tagging and publishing each need explicit human approval. One request can cover
+merge, tag and publish under
+[several steps at once](workflow/approvals.md#approve-several-steps-at-once).
+Show the final notes, and list breaking changes and any merged change that
+lacked its required review.
+
+[Rate the edit](workflow/risk.md#lightweight-limits) on its diff. Publishing risk
+is covered by the checks below, not by more reviewers. Before tagging, confirm
+that the merged files match the approved head and that hosted checks passed on
+the merged commit. Publish only after the hosted release workflow and download
+checks pass.
 
 ## Check the candidate
 

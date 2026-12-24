@@ -34,9 +34,11 @@ Throughout:
 - Make only the approved change. Preserve behavior outside scope.
 - Consult a library's official documentation for the version in use, as needed,
   when using or changing its integration. Reuse research from planning.
-- See [Choosing tests](testing.md#where-to-start) when adding or adapting tests.
+- See [Choosing tests](testing.md#where-to-start) when adding or adapting tests,
+  and [show that they can fail](testing.md#show-that-a-test-can-fail).
 - Self-review under [check the change](verification.md#check-the-change).
-- Commit locally. Do not push, because the publisher checks auto-merge first.
+- Commit locally. Do not push, because whoever publishes checks auto-merge
+  first.
 - Stop and report why if the approved plan or its
   [reuse decision](planning.md#reuse-or-implement-locally) no longer works. Do
   not redesign it, because approval covers only that plan.

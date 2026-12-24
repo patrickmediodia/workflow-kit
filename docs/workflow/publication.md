@@ -32,8 +32,8 @@ Get any required [approval](approvals.md), then:
    exactly. Put long details, and any fully replaced plan's previous body, in
    `<details>`.
 2. Reread the live body. If the "before" text changed, post a corrected change
-   first. A publisher instead stops and reports, and the correction comes in a
-   new batch.
+   first. A publisher worker instead stops and reports, and the correction comes
+   in a new batch.
 3. Update the body and link the comment in Status, keeping earlier approvals.
 4. Confirm both before proceeding.
 

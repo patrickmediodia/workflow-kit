@@ -5,6 +5,8 @@
 Read only the sections relevant to the failure you want to catch.
 
 - [Test examples](#test-examples) for choosing a check or reusing coverage.
+- [Show that a test can fail](#show-that-a-test-can-fail) for behavior changes,
+  bug fixes and tests that close a gap.
 - [User interfaces](#user-interfaces) for risks to how people use the product.
 - [Performance](#performance) for a reported slowdown, an agreed target or a
   likely change in latency, throughput, memory use or responsiveness.
@@ -35,8 +37,34 @@ would catch and what it would cost to run and maintain.
 
 Regression describes the purpose of a test. A rounding bug might need only
 a unit test. A rollback bug needs a test that exercises the database boundary.
-For either fix, check that the test exposes the original failure when feasible
-and passes with the fix.
+
+## Show that a test can fail
+
+A test that passes whether or not the code works protects nothing. When a test
+covers a behavior change or bug fix, or closes a gap, show that it fails
+without the correct code and passes with it.
+
+- **Before the change.** Run the new test first.
+- **After the change.** In a throwaway copy, undo the change and keep the test.
+  One run can cover several tests.
+- **New code, or nothing to undo.** In a throwaway copy, plant a small bug in
+  the behavior the test covers.
+
+Then check and record the result.
+
+- **Right reason.** The test must fail because the behavior is wrong. Import,
+  setup and collection errors and unrelated failures do not count.
+- **Safe copy.** Never plant a bug in the working tree or a shared branch, or
+  run one against shared services or data. Confirm that the test loads its code
+  from the copy and passes there before you break anything.
+- **Record.** In the handoff and work record, give the revision, what you undid
+  or planted, the test and how it failed.
+- **Not feasible.** Say why and what you checked instead, for example when the
+  test needs a service you cannot reach.
+
+Changes that keep behavior the same, such as refactors, documentation and
+formatting, need no such proof. Writing tests first is a good way to get it but
+is not required. No tool or mutation score is needed.
 
 ## User interfaces
 

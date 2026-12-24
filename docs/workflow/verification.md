@@ -10,14 +10,41 @@ your brief, which include those the risk level requires. If the change affects
 something people or programs use, say whether you ran the real app, command or
 API, and what you saw.
 
-- **Implementers and fix workers.** Self-review with the lens files your role
-  and brief name.
+- **Implementers and fix workers.** Before handoff, run lint and unit tests,
+  record [proof that new tests can fail](testing.md#show-that-a-test-can-fail),
+  and run what CI cannot, such as the real app or a migration. Self-review with
+  the lens files your role and brief name.
 - **Verifiers and recheck workers.** Run the exact checks at the stated
   revision. Treat the implementer's evidence as claims to test. Report failures
   and gaps. Never fix them.
 
-Leave remote rechecks and status updates to the publisher, who follows the
+Leave remote rechecks and status updates to the orchestrator, who follows the
 [auto-merge safeguards](publication.md#auto-merge-safeguards).
+
+## Rely on recorded evidence
+
+Passing CI is the evidence for the suites it runs. The implementer's record is
+the evidence that [new tests can fail](testing.md#show-that-a-test-can-fail).
+
+CI counts only if:
+
+- **It ran for the current head.** GitHub pull request runs normally test the
+  head merged with the base. If the base has moved since, decide whether the
+  result still applies under [renew evidence](#renew-evidence).
+- **Every job that runs a needed suite passed.** Skipped, neutral, cancelled,
+  pending or missing jobs are not evidence, even where GitHub accepts them.
+- **The checks were not weakened.** If the change edits CI or test selection,
+  confirm that the expected tests ran.
+
+If CI is absent or does not cover a suite, the implementer runs that suite on
+the final commit and records the command and result. The reviewer then runs the
+checks most likely to expose a serious failure.
+
+Otherwise, repeat a suite or proof only if its evidence is missing, belongs to
+another revision or looks wrong, such as a test that failed for the wrong reason
+or changed after its proof. Repeat the smallest part that settles the doubt, and
+record why. Missing proof without a reason is unverified. At Critical, the
+separate verifier repeats both, using a throwaway copy for the proof.
 
 ## Renew evidence
 

@@ -1,6 +1,6 @@
 # Workflow state publication
 
-Every orchestrated run requires verified publication to
+Every run that dispatches a worker requires verified publication to
 `<root>/<run_id>/state.json`. The viewer is optional. Follow the
 [workflow coordination rules](workflow/delegation.md#live-reporting).
 
