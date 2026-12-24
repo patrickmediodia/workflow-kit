@@ -24,6 +24,8 @@ _INSTALLED_FILES = (
     "permissions/scoped_git.py",
     "permissions/scoped_github.py",
     "permissions/__pycache__/scoped_github.cpython-314.pyc",
+    # Not part of the package, but Python could import it.
+    "permissions/extra.so",
 )
 
 

@@ -175,16 +175,17 @@ def test_local_drift_blocks_repeat(tmp_path: pathlib.Path, path: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "field, value",
+    "field, value, message",
     [
-        ("schema", 2),
-        ("schema", True),
-        ("checksums", {"../local": "a" * 64}),
-        ("repository", "other/repo"),
+        ("schema", 2, "Unsupported manifest schema"),
+        ("schema", True, "Unsupported manifest schema"),
+        ("checksums", {"../local": "a" * 64}, "ownership does not match"),
+        ("checksums", [manifest.ENTRY], "Invalid checksums"),
+        ("repository", "other/repo", "Unsupported manifest schema"),
     ],
 )
 def test_invalid_manifest(
-    tmp_path: pathlib.Path, field: str, value: object
+    tmp_path: pathlib.Path, field: str, value: object, message: str
 ) -> None:
     """Reject invalid schema and ownership before reading manifest paths."""
     target = project.Project(tmp_path)
@@ -194,7 +195,26 @@ def test_invalid_manifest(
     data[field] = value
     path.write_text(json.dumps(data))
     baseline = _tree(tmp_path)
-    with pytest.raises(manifest.ProjectError):
+    with pytest.raises(manifest.ProjectError, match=message):
+        target.installed_manifest()
+    assert _tree(tmp_path) == baseline
+
+
+@pytest.mark.parametrize(
+    "field, value", [("newline", 1), ("separator", "no"), ("root_created", 1)]
+)
+def test_invalid_marker_types(
+    tmp_path: pathlib.Path, field: str, value: object
+) -> None:
+    """Refuse a marker field of the wrong type, before any later check."""
+    target = project.Project(tmp_path)
+    target.plan_init(_SELECTION, _content()).execute()
+    path = tmp_path / manifest.MANIFEST
+    data = json.loads(path.read_bytes())
+    data["marker"][field] = value
+    path.write_text(json.dumps(data))
+    baseline = _tree(tmp_path)
+    with pytest.raises(manifest.ProjectError, match="Invalid marker fields"):
         target.installed_manifest()
     assert _tree(tmp_path) == baseline
 
@@ -214,7 +234,8 @@ def test_lone_marker_blocks_install(
 
 
 @pytest.mark.parametrize(
-    "change", ["extra", "missing", "extra-in-marker", "marker-list"]
+    "change",
+    ["extra", "missing", "extra-in-marker", "marker-list", "extra-in-previous"],
 )
 def test_unexpected_manifest_fields(
     tmp_path: pathlib.Path, change: str
@@ -234,6 +255,13 @@ def test_unexpected_manifest_fields(
         case "marker-list":
             # The list holds the expected names, so only its type is wrong.
             data["marker"] = list(data["marker"])
+        case "extra-in-previous":
+            data["previous"] = {
+                "version": _PIN.version,
+                "commit": _PIN.commit,
+                "components": [],
+                "extra": 1,
+            }
     path.write_text(json.dumps(data))
     baseline = _tree(tmp_path)
     with pytest.raises(
