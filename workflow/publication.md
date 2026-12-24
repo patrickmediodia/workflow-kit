@@ -136,7 +136,9 @@ checks before merging:
    [feature branch](#feature-branches).
 2. List every completed issue the merge should close, including carried-forward
    tickets. Use the completed work and its record, not the pull request body.
-   The list may be empty. Expect none on a feature branch.
+   The list may be empty. Expect none on a feature branch. A moved pull request
+   may still list its old closing link. This alone does not hold its merge into
+   a feature branch. Confirm after merging that the issue is still open.
 3. Compare the list in both directions with GitHub's recognized closing issues,
    not body keywords, for example with
    `gh pr view <pr> --json baseRefName,closingIssuesReferences`.
