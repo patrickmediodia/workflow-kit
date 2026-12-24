@@ -33,7 +33,8 @@ CI counts only if:
 - **The checks were not weakened.** If the change edits CI or test selection,
   confirm that the expected tests ran.
 
-If CI is absent or does not cover a suite, whoever made the change runs that
+If a needed job was skipped or cancelled, run it in CI if you can. Otherwise, or
+if CI is absent or does not cover a suite, whoever made the change runs that
 suite on the final commit and records the command and result. Any reviewer then
 runs the checks most likely to expose a serious failure.
 

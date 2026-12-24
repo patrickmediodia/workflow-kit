@@ -13,7 +13,8 @@ Assess impact and reversibility, and select the highest applicable risk level.
 
 At Standard and Elevated, add a reviewer or verifier only for a specific risk
 that one reviewer cannot assess well, or a check they cannot run. Record the
-reason. Let one added reviewer cover related lenses.
+reason. The orchestrator decides, and records why if it declines a reviewer's
+request. Let one added reviewer cover related lenses.
 [CI and recorded proof](verification.md#rely-on-recorded-evidence) are evidence
 at every level.
 
@@ -99,7 +100,8 @@ planner. The orchestrator writes the short plan. After
 reviewer are enough if:
 
 - the project already uses the manager, and `workflow-kit status` is clean
-  before and after. Agree with the human how to resolve edited files first
+  before and after. Agree with the human how to resolve edited files first. The
+  route applies once `status` is clean.
 - the only other edits update project text or copied skills to match the release
 - CI passes
 
@@ -115,4 +117,4 @@ instead of repeating it. The reviewer checks that:
 
 Use the normal route if any condition fails, if copied guidance is being
 replaced for the first time, or if the upgrade changes application code,
-dependencies, CI, permissions or saved workflow state.
+dependencies, CI, permissions or the format of saved workflow state.
