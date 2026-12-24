@@ -63,7 +63,12 @@ final approval.
 
 A human may approve a revision earlier, on condition that its checks and reviews
 pass. A new commit or a blocking finding cancels that approval.
-A message sent before the human saw the request is not an answer to it.
+If the review finds only advisory issues, the approval still stands. Merge, then
+list each one with its consequence and a recommendation to follow up or drop, and
+record what the human decides.
+
+Apart from such an early approval, a message sent before the human saw the
+request is not an answer to it.
 
 ## Approve several steps at once
 
