@@ -79,6 +79,9 @@ When changing code:
   locked dependencies.
 - Include human review of exceptions and rules the tools cannot enforce.
 - Explain targeted suppressions.
+- Never write comments or docstrings about history or backwards compatibility,
+  such as "Releases up to v0.3.0 do not have these files." Describe what the
+  code does now. History belongs in Git and the work record.
 
 ### Python
 

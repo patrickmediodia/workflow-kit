@@ -70,8 +70,7 @@ def _owns(selection: Selection, paths: set[str], layout: Sequence[str]) -> bool:
 
     Returns:
         Whether they are exactly the copied files, plus the same roles for
-        each selected host. The hosts' rules are optional, because earlier
-        releases do not have them.
+        each selected host. The hosts' rules are optional.
     """
     names = roles.names(selection.hosts, paths)
     rules = set(roles.rules(selection.hosts).values())

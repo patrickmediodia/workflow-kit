@@ -43,7 +43,6 @@ LENS_FILES = (
 )
 HANDOFF_FILE = "docs/workflow/handoff.md"
 # Each layout is the exact set of files that every install of a release copies.
-# Keep earlier ones, because existing manifests and releases still use them.
 LAYOUTS = (
     BASE_FILES,
     (*BASE_FILES, *LENS_FILES),

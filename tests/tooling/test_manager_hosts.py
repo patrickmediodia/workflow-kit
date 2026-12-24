@@ -526,7 +526,6 @@ def test_old_release_with_roles(
     root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Cross the guide and role layout boundaries in both directions."""
-    # Apart from the handoff guide, a v0.2.0 installation has the same files.
     selection = manifest.Selection(catalog.pins["v0.2.0"], ("codex",))
     content = releases.load_release(catalog.pins["v0.3.0"], ("codex",))
     del content[releases.HANDOFF_FILE]
@@ -887,7 +886,7 @@ def test_existing_claude_rule_is_kept(
 def test_old_manifest_component_order(
     root: pathlib.Path, catalog: Catalog
 ) -> None:
-    """A stored v0.2.0 component list still parses."""
+    """A stored component list parses in its saved order."""
     _apply(root, "init", "--templates", "--github", "--host", "codex")
     path = root / manifest.MANIFEST
     data = json.loads(path.read_bytes())

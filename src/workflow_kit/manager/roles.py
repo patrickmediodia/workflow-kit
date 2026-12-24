@@ -123,8 +123,6 @@ def sources(hosts: Collection[str]) -> tuple[str, ...]:
 def rules(hosts: Collection[str]) -> dict[str, str]:
     """Map the workflow rules of the given HOSTS keys to their destinations.
 
-    Releases up to v0.3.0 do not have these files.
-
     Returns:
         Source paths and project paths.
     """

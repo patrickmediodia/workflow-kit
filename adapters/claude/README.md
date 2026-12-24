@@ -12,8 +12,7 @@ Use Claude Code 2.1.354 or later, which the roles' pinned models
 
 The manager installs `.claude/rules/workflow-kit.md`, which points Claude Code
 to `.workflow-kit/AGENTS.md`. Claude Code [loads it][rules] at session start,
-with or without a `CLAUDE.md`. Releases up to v0.3.0 do not have this file. With
-those, import `AGENTS.md` as described below.
+with or without a `CLAUDE.md`.
 
 ## Load AGENTS.md
 
