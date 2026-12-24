@@ -54,7 +54,7 @@ evidence.
   for each. Include unresolved blocking findings, missing required reviews or
   synthesis and failed or missing required checks. Include stale,
   inconclusive and revision-mismatched required evidence. For publication
-  requirements applicable to the decision, ask the publication worker to
+  requirements applicable to the decision, ask the orchestrator to
   verify them and record the result in the PR or existing work record.
 - **Decision** — Ask the designated approver a specific question. Explain
   the options, material trade-offs and the consequence of the choice. For

@@ -7,7 +7,7 @@
 
 Commit either installation so contributors can read the guidance offline.
 Prepare [required state publication](#required-state-publication) before
-orchestrating work.
+dispatching workers.
 
 ## Manage published releases
 
@@ -179,10 +179,10 @@ roles, which [come from the manager](#choose-your-hosts). See the
 
 ## Required state publication
 
-Current guidance requires the Linux reporting writer for every orchestrated
-run. Keep a verified checkout or extracted archive outside the adopting
-project, matching the approved guidance revision. Use uv and Python 3.14 to
-prepare the writer and its private state. Follow the
+Current guidance requires the Linux reporting writer for every run that
+dispatches a worker. Keep a verified checkout or extracted archive outside the
+adopting project, matching the approved guidance revision. Use uv and Python
+3.14 to prepare the writer and its private state. Follow the
 [monitor guide](monitor.md) and confirm readiness before any worker dispatch.
 The terminal viewer is optional. Keep orchestration pending if publication
 cannot be verified.
@@ -207,10 +207,15 @@ locally and in blocking CI.
 Check that the orchestrator follows the workflow index for new, resumed and
 exceptional assignments, that each brief names the worker's required reading,
 and that workers follow their briefs. Check that all of them honor worker and
-approval rules. Confirm recorded approval of existing work before delegated
-publication. Confirm the host can publish and verify every assignment and
+approval rules. Confirm recorded approval of existing work before publication.
+Confirm the host can publish and verify every assignment and
 handoff with the viewer closed. Try the
 [offline delegation exercise](setup/examples.md#check-assignment-exchanges-offline).
+
+Require your CI jobs on the default branch, using branch protection or a
+ruleset. Without that, GitHub allows merging when they fail. The manager does
+not change repository settings. GitHub accepts a skipped job as passing, so
+check that required jobs run on every pull request.
 
 Inspect the new files and, in Git projects, the status and diff. Record the
 revision, selections, adaptations, conflicts and outstanding checks in the

@@ -2,10 +2,12 @@
 
 ## Worker separation
 
-Give each planning, implementation, verification, risk rating, review, fix,
-recheck, synthesis, writing and publication step to a fresh worker, when
-[the change needs it](#when-to-use-each-worker). One publication batch is one
-step. The orchestrator checks gates. Designated humans approve.
+Above Lightweight, give planning, implementation, review, fixes and rechecks to
+separate fresh workers, and add others only when
+[the change needs them](#when-to-use-each-worker). The orchestrator does the
+remaining steps itself, including publication, merging and tagging, and checks
+gates. Whoever wrote a change never counts as its independent reviewer.
+Designated humans approve.
 
 ## Dispatch and handoff
 
@@ -24,6 +26,9 @@ managed installation. Name sections in words, because file tools ignore
 `#section` links. Tell the worker to open `AGENTS.md` only if its host does not
 load it.
 
+State the outcome and limits. Leave the approach to the worker unless the
+approved plan fixes it.
+
 ## Worker reading
 
 This table is the authority for worker reading. Every worker also reads the
@@ -34,17 +39,16 @@ every "When it applies" item that fits.
 | --- | --- | --- |
 | `planner` | [Planning](planning.md), except "Check the plan". "Risk levels" and "Select review lenses" in [risk](risk.md). "Ticket files" in [artifacts](artifacts.md) | The issue template, if adopted. New or changed issue: "Writing" in artifacts, and "Issue body and comments" in [publication](publication.md). Code: "Where to start" in [testing](testing.md). Architecture: "Engineering principles" in [implementation](implementation.md). New language or tooling: "Coding conventions" in the same file |
 | `classifier` | "Risk levels" and "Select review lenses" in [risk](risk.md) | – |
-| `implementer`, including fixes | "Implement and update the plan" in [implementation](implementation.md). "Check the change" in [verification](verification.md). The [correctness](lenses/correctness.md), [architecture](lenses/architecture.md) and [testing](lenses/testing.md) lenses | First on the ticket: "Worktrees and branches". Code: "Engineering principles", and "Coding conventions" (general and the languages changed). Tests: [testing](testing.md). Documentation: "Writing" and "Documentation and work records" in [artifacts](artifacts.md). Pull request text: "Writing", and "Pull requests" in [publication](publication.md). Lightweight: triggered specialist lenses |
-| `verifier`, including rechecks | "Check the change" in [verification](verification.md) | Recheck: "Renew evidence" |
-| `reviewer` | "Independent and specialist review" in [review](review.md) | Every review: the assigned [lens](risk.md#select-review-lenses) files. Follow-up: "Review scope", and "Renew evidence" in [verification](verification.md). Architecture lens: "Engineering principles" and, for code, "Coding conventions" in [implementation](implementation.md) |
+| `implementer`, including fixes | "Implement and update the plan" in [implementation](implementation.md). "Check the change" in [verification](verification.md). The [correctness](lenses/correctness.md), [architecture](lenses/architecture.md) and [testing](lenses/testing.md) lenses | First on the ticket: "Worktrees and branches". Code: "Engineering principles", and "Coding conventions" (general and the languages changed). Tests: [testing](testing.md). Documentation: "Writing" and "Documentation and work records" in [artifacts](artifacts.md). Pull request text: "Writing", and "Pull requests" in [publication](publication.md) |
+| `verifier` | "Check the change" in [verification](verification.md) | Critical: "Show that a test can fail" in [testing](testing.md) |
+| `reviewer`, including rechecks | "Independent and specialist review" in [review](review.md). "Risk levels", "Select review lenses" and "Reassess the reviewed change" in [risk](risk.md). "Rely on recorded evidence" in [verification](verification.md) | Every review: the assigned [lens](risk.md#select-review-lenses) files. Follow-up: "Review scope", and "Renew evidence" in [verification](verification.md). Architecture lens: "Engineering principles" and, for code, "Coding conventions" in [implementation](implementation.md) |
 | `synthesizer` | "Synthesis and review disposition" in [review](review.md) | – |
 | `artifact-writer` | "Writing" in [artifacts](artifacts.md) | The template for the text, if adopted. Issue or issue comment: "Issue body and comments" in [publication](publication.md). Pull request: "Pull requests" in the same file. Results and review summaries: "Documentation and work records" in artifacts. Decision brief: the `SKILL.md` file of `review-artifact`, by path, because agents cannot start that skill themselves |
 | `publisher` | The section of [publication](publication.md) for its action | Anything touching an issue: "Issue body and comments". Anything touching a pull request: "Auto-merge safeguards" |
 
 ## Inputs and limits
 
-Include the limits in the brief. Projects without role files have no other
-source for them.
+Include the limits in the brief.
 
 | Role | Give | Limits |
 | --- | --- | --- |
@@ -52,28 +56,30 @@ source for them.
 | Classifier | Diff, revision, affected dependencies, approved scope in one or two lines | Do not give or link the planned level or rationale |
 | Implementer | Approved plan, criteria, invariants, risk level, checks to run, worktree path if it exists | Commit locally. Do not push. If the plan no longer works, stop and explain why |
 | Fix worker | Blocking findings, revision, affected criteria, worktree path | Fix only those findings. Same limits as the implementer |
-| Verifier | Exact checks, including those the risk level requires, criteria, revision, diff, implementer's evidence as claims. Recheck: also the prior revision, changes since, open findings, and which evidence still holds and why | Report failures. Never fix them |
-| Reviewer | Criteria, diff, revision, dependencies, constraints, risk level and rationale, check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
+| Verifier | Exact checks, including those the risk level requires, criteria, revision, diff, implementer's evidence as claims | Report failures. Never fix them |
+| Reviewer | Criteria, diff, revision, dependencies, constraints, risk level and rationale, the CI run, recorded proof and other check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
 | Synthesizer | Every full report, revision, criteria, assigned lenses | Do not fix or approve |
 | Artifact writer | Source records, audience, purpose, template | Keep meaning, results, IDs, severity and uncertainty. Report conflicts. Link original evidence and leave it unchanged |
 | Publisher | Finished text, exact target, expected commit, approval record, batch | Post the text unchanged, filling only marked links, IDs and results copied from the named reports. If the brief does not include the approval record, stop, even if one exists elsewhere. If the commit, target or its current text, or approval does not match, stop |
 
 ## When to use each worker
 
-- **Classifier.** On every ticket. See
-  [when to rate, and rate again](risk.md#reassess-the-reviewed-change).
-- **Verifier.** Always at Elevated and Critical. Below that, only when CI is
-  absent or evidence is weak or hard to reproduce.
-- **Synthesizer.** Only with more than one reviewer.
-- **Artifact writer.** For the decision brief at Elevated and Critical, or when
-  a human asks. Otherwise the planner writes the issue and plan, the
-  implementer writes the pull request text, and the orchestrator writes short
-  change comments and review updates. Below Elevated, the review or synthesis
-  report supports the final decision, or the check results if there was no
-  independent review.
-- **Publisher.** One batch per dispatch: the issue; push, pull request and
-  results; each review round; or merge. Merge always follows final approval in
-  a separate dispatch.
+Before asking for initial approval, list the planned workers. If they look out
+of proportion to the change, offer a lighter route and say what it gives up.
+
+- **Reviewer.** One at Standard and Elevated, and a fresh one to recheck a fix
+  and its effects. See [risk levels](risk.md#risk-levels) before adding another.
+- **Classifier.** At Critical, or when a rating is disputed.
+- **Verifier.** At Critical, or for a check that the reviewer cannot run.
+- **Synthesizer.** At Critical, or when reports conflict. Otherwise the
+  orchestrator combines the reports, and cannot dismiss or downgrade a blocking
+  finding.
+- **Artifact writer.** For the decision brief at Critical, or when a human asks.
+  Otherwise the planner writes the issue and plan, the implementer writes the
+  pull request text, and the orchestrator writes the rest.
+- **Publisher.** Only when the orchestrator cannot publish, or a human asks.
+  Give it one batch per dispatch, and send a merge separately, after final
+  approval.
 
 ## Worker settings
 
@@ -105,6 +111,9 @@ Before every dispatch, including planning, and before every acceptance, follow
 Kit checkout or verified archive that matches your guidance, outside the
 project. Publish only through its writer. If state cannot be published and
 verified, stop and follow "Recovery and rollback" in the same file.
+
+A run that dispatches no worker needs no state publication. Publish before the
+first dispatch if that changes.
 
 ## Worker unavailability
 

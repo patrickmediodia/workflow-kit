@@ -4,7 +4,8 @@ For the orchestrator only. Read [AGENTS.md](../AGENTS.md) first.
 
 ## Start or resume
 
-Questions that request no change need no orchestrated run. For changes:
+For a Lightweight change, take the
+[short path](#short-path-for-lightweight-changes). For other changes:
 
 1. Read [delegation](workflow/delegation.md) and
    [artifacts](workflow/artifacts.md).
@@ -19,12 +20,39 @@ Questions that request no change need no orchestrated run. For changes:
       [evidence](workflow/verification.md#renew-evidence).
    3. Resume at the first unmet gate.
 
+## Short path for Lightweight changes
+
+If the change is within the [Lightweight limits](workflow/risk.md#lightweight-limits),
+do it yourself, without workers, a new issue or state publication. Read only the
+guides linked below.
+
+1. **Propose.** In a few lines, give the change, why it is Lightweight, the
+   checks and the steps to approve. Get
+   [initial approval](workflow/approvals.md#initial-approval).
+2. **Edit.** Follow [implementation](workflow/implementation.md) in a separate
+   worktree. Run lint and relevant tests, and self-review the core and any
+   triggered lenses.
+3. **Open the pull request** under the
+   [publication rules](workflow/publication.md#pull-requests) and
+   [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards).
+   Include the plan and approval. Wait for
+   [CI that counts](workflow/verification.md#rely-on-recorded-evidence).
+4. **Ask for [final approval](workflow/approvals.md#final-approval).** Compare
+   the final diff with the limits first. Give the diff, the CI result, and say
+   that nobody independent has reviewed it.
+5. **[Merge](workflow/publication.md#merge-and-closure)** and do any other
+   approved steps.
+
+If a limit is broken or you become unsure, stop. Follow the steps for other
+changes above, with the work so far as input. The change then needs approval of
+its new plan and an independent review.
+
 ## Stages
 
 - Follow the gates in order, and check each one yourself.
 - Read a stage's guides before dispatching, deciding or advancing.
 - Return to affected stages when requirements or evidence change.
-- After initial approval, dispatch authorized work under
+- After initial approval, carry out or dispatch authorized work under
   [changes after approval](workflow/approvals.md#changes-after-approval).
 - Apply the auto-merge safeguards before any action that could satisfy merge
   requirements.
@@ -33,14 +61,14 @@ Questions that request no change need no orchestrated run. For changes:
 | --- | --- | --- | --- |
 | Planning | Planner | [Planning](workflow/planning.md), [risk levels](workflow/risk.md#risk-levels) | Complete researched plan, risk and mandate |
 | Initial approval | Designated human | [Initial approval](workflow/approvals.md#initial-approval) | Explicit approval of the draft and plan |
-| Issue publication | Publisher | [Issue publication](workflow/publication.md#issue-publication) | Published mandate and approval confirmed before implementation |
+| Issue publication | Orchestrator | [Issue publication](workflow/publication.md#issue-publication) | Published mandate and approval confirmed before implementation |
 | Implementation | Implementer | [Implementation](workflow/implementation.md), [verification](workflow/verification.md#check-the-change) | In-scope, self-reviewed change |
-| Risk rating, before review and when needed again | Classifier | [Reassessment](workflow/risk.md#reassess-the-reviewed-change) | Higher of approved and classified levels applied |
-| Pull request, updated throughout | Publisher | [Pull requests](workflow/publication.md#pull-requests), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards) | Work and evidence published within scope |
-| Verification, when needed | [Verifier](workflow/delegation.md#when-to-use-each-worker) | [Verification](workflow/verification.md), [risk levels](workflow/risk.md#risk-levels) | Required checks and evidence current. Separate verifier at Elevated and Critical |
-| Review | Reviewers, synthesizer | [Review](workflow/review.md), [risk levels](workflow/risk.md#risk-levels) | Required verdicts in, findings fixed and rechecked |
-| Final approval | Designated human, artifact writer at Elevated and Critical | [Final approval](workflow/approvals.md#final-approval) | Explicit approval of the reviewed revision |
-| Merge and closure | Publisher | [Merge and closure](workflow/publication.md#merge-and-closure), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards) | Merged, intended issues confirmed closed |
+| Pull request, updated throughout | Orchestrator | [Pull requests](workflow/publication.md#pull-requests), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards) | Work and evidence published within scope. CI finished before review starts |
+| Verification | CI, plus a [verifier](workflow/delegation.md#when-to-use-each-worker) when needed | [Verification](workflow/verification.md), [risk levels](workflow/risk.md#risk-levels) | Required checks and evidence current. Separate verifier at Critical |
+| Risk rating, before other review work and when needed again | Reviewer, or classifier at Critical | [Reassessment](workflow/risk.md#reassess-the-reviewed-change) | Higher of approved and rated levels applied |
+| Review | Reviewer. At Critical, several reviewers and a synthesizer | [Review](workflow/review.md), [risk levels](workflow/risk.md#risk-levels) | Required verdicts in, findings fixed and rechecked |
+| Final approval | Designated human, with an artifact writer at Critical | [Final approval](workflow/approvals.md#final-approval) | Explicit approval of the reviewed revision |
+| Merge and closure | Orchestrator | [Merge and closure](workflow/publication.md#merge-and-closure), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards) | Merged, intended issues confirmed closed |
 | Reflection | Host | [Reflection](workflow/publication.md#reflection) | Lessons proposed for opt-in |
 
 ## Exceptions
@@ -54,6 +82,7 @@ Questions that request no change need no orchestrated run. For changes:
 | Stale or missing evidence, or a changed revision | [Renew evidence](workflow/verification.md#renew-evidence), then the affected review, risk and approval gates |
 | Merge requirements, base, closing issues or head not confirmed | [Merge and closure](workflow/publication.md#merge-and-closure) |
 | Local-only repository or no Git | [Worktrees and branches](workflow/implementation.md#worktrees-and-branches) |
+| Upgrading Workflow Kit | [Workflow Kit upgrades](workflow/risk.md#workflow-kit-upgrades) |
 | No GitHub | [Work records](workflow/artifacts.md#documentation-and-work-records) and [approvals](workflow/approvals.md) |
 
 ## Ticket files

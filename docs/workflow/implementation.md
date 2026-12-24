@@ -34,12 +34,13 @@ Throughout:
 - Make only the approved change. Preserve behavior outside scope.
 - Consult a library's official documentation for the version in use, as needed,
   when using or changing its integration. Reuse research from planning.
-- See [Choosing tests](testing.md#where-to-start) when adding or adapting tests.
+- See [Choosing tests](testing.md#where-to-start) when adding or adapting tests,
+  and [show that they can fail](testing.md#show-that-a-test-can-fail).
 - Self-review under [check the change](verification.md#check-the-change).
-- Commit locally. Do not push, because the publisher checks auto-merge first.
+- Commit locally. Do not push.
 - Stop and report why if the approved plan or its
   [reuse decision](planning.md#reuse-or-implement-locally) no longer works. Do
-  not redesign it, because approval covers only that plan.
+  not redesign it.
 - Report material decisions and deviations in your handoff.
 - Include pull request text if your brief asks for it. Say whether the real app
   was run, and mark where links and later results go.
@@ -94,7 +95,6 @@ Follow the [Google Python Style Guide](https://google.github.io/styleguide/pygui
   when lint passes.
 - Check that aliases aid readability, and that exemptions for `typing`,
   `typing_extensions` and `collections.abc` serve type checking.
-- Run the required formatting, lint, type and test checks.
 
 ### Bash
 

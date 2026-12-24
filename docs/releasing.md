@@ -3,8 +3,17 @@
 This guide is for Workflow Kit contributors and maintainers. Consumer projects
 use their own checks and release processes.
 
-Obtain explicit human approval before tagging and separate approval before
-publishing a release.
+Tagging and publishing each need explicit human approval. One request can cover
+merge, tag and publish under
+[several steps at once](workflow/approvals.md#approve-several-steps-at-once).
+Show the final notes, and list breaking changes and any merged change that
+lacked its required review.
+
+[Rate the edit](workflow/risk.md#lightweight-limits) on its diff. Publishing risk
+is covered by the checks below, not by more reviewers. Before tagging, confirm
+that the merge added only the approved diff and that hosted checks passed on
+the merged commit. Publish only after the hosted release workflow and download
+checks pass.
 
 ## Check the candidate
 
@@ -76,9 +85,9 @@ components), checks lightweight or annotated tag provenance against the
 event and fetched `origin/main`, selects Python 3.14 and runs the release
 unittest suite before verifying the candidate and both GitHub ZIPs.
 
-The workflow has read-only repository access, checks ZIPs as data and
-leaves tag creation, asset uploads and publication to humans. It runs after
-tagging. Require a successful hosted run.
+The workflow has read-only repository access, checks ZIPs as data, and
+does not create tags, upload assets or publish. It runs after tagging. Require
+a successful hosted run.
 
 From the reviewed checkout with Python 3.14.x, Git and network access,
 confirm the intended tag resolves to the approved SHA and run the live
