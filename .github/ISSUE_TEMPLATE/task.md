@@ -5,11 +5,11 @@ about: Define the outcome, acceptance criteria and plan for a change.
 
 <!-- Keep this body current. Record changes, rationale, research, approvals and
 evidence in comments, following "Issue body and comments" in
-docs/workflow/publication.md. -->
+workflow/publication.md. -->
 
 ## Status
 
-- Stage (set by the orchestrator from docs/workflow.md):
+- Stage (set by the orchestrator from workflow/README.md):
 - Approvals (link each comment recording an approver and approved mandate):
 - Pull request:
 - Latest change (link to the newest change comment):
@@ -21,7 +21,7 @@ docs/workflow/publication.md. -->
 ## Acceptance criteria
 
 <!-- Give each criterion a stable ID and include relevant failure cases.
-Use the ticket-local ID rules in docs/workflow/artifacts.md for all artifacts. -->
+Use the ticket-local ID rules in workflow/artifacts.md for all artifacts. -->
 
 - [ ] **AC-001** ...
 
@@ -50,8 +50,8 @@ replaced decisions; the comments keep them. -->
 
 ## Risk and review
 
-- Risk and rationale (highest applicable level in docs/workflow/risk.md):
-- Required review (based on docs/workflow/risk.md):
+- Risk and rationale (highest applicable level in workflow/risk.md):
+- Required review (based on workflow/risk.md):
 
 ## Tasks
 
@@ -71,7 +71,7 @@ dependencies, constraints and expected evidence. -->
 
 ## Migration and rollback
 
-<!-- Remove if not needed. docs/workflow/risk.md says when it is required. -->
+<!-- Remove if not needed. workflow/risk.md says when it is required. -->
 
 - ...
 

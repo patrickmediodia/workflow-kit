@@ -1,7 +1,7 @@
 # Worker roles
 
 Workflow Kit includes optional worker roles for Codex and Claude Code.
-The [workflow](../docs/workflow.md) also works without them.
+The [workflow](../workflow/README.md) also works without them.
 
 - [Install roles](#install-roles) in your project.
 - [Use a different model or instructions](#use-a-different-model-or-instructions).
@@ -10,7 +10,7 @@ The [workflow](../docs/workflow.md) also works without them.
 ## Install roles
 
 [Install the manager](../docs/setup.md#manage-published-releases), then name
-your hosts. Roles need a release after v0.2.0.
+your hosts.
 
 ```sh
 workflow-kit init --host codex claude
@@ -41,12 +41,12 @@ Then follow the check for [Codex](codex/README.md#check-the-roles) or
 | `artifact-writer` | Documentation and work record preparation, when needed |
 | `publisher` | Authorized publication, when needed |
 
-See [when to use each worker](../docs/workflow/delegation.md#when-to-use-each-worker).
+See [when to use each worker](../workflow/delegation.md#when-to-use-each-worker).
 Request a role by its name and follow the
-[delegation procedure](../docs/workflow/delegation.md). If a role is missing or
+[delegation procedure](../workflow/delegation.md). If a role is missing or
 incompatible, use a fresh general-purpose worker with the same instructions
 when project rules allow it. Otherwise follow the
-[worker unavailability route](../docs/workflow/delegation.md#worker-unavailability).
+[worker unavailability route](../workflow/delegation.md#worker-unavailability).
 
 Roles describe responsibilities. They grant no permissions, and the host's own
 controls still apply.
@@ -93,16 +93,6 @@ both folders. Run it again after each change to the sources. If it is
 interrupted, use
 [`uv run workflow-kit recover`](../docs/setup/manager.md#recover-interrupted-changes).
 
-**If `.codex/agents` is a link** from earlier setup instructions, the command
-stops. Remove the link, then retry. Do not add a trailing slash.
-
-```sh
-rm .codex/agents
-uv run workflow-kit roles --apply
-```
-
-You can leave the old `/.codex/agents` line in `.git/info/exclude`.
-
 ### Change a role or model
 
 Edit [roles.toml](roles.toml), then
@@ -114,8 +104,8 @@ Edit [roles.toml](roles.toml), then
 - **Effort.** Set `effort` to `low`, `medium`, `high`, `xhigh` or `max`. Both
   hosts accept these levels, but a model may not support all of them.
 - **Instructions.** Leave out backslashes and triple double quotes. Refer to
-  guides as `docs/workflow/…`. Installation changes these to
-  `.workflow-kit/docs/workflow/…`.
+  guides by their full path, such as `workflow/risk.md`. Installation changes it
+  to `.workflow-kit/workflow/risk.md`.
 
 Templates allow only `$name`, `$description`, `$model`, `$effort` and
 `$instructions`. They must not set permissions, tools or hooks. Projects receive
@@ -126,12 +116,11 @@ the change with the next release they select.
 Add, remove or rename the `[roles.<name>]` table in [roles.toml](roles.toml),
 then [try the roles](#try-the-roles-in-a-checkout). A name is lowercase words
 joined by hyphens, such as `artifact-writer`. Update the [role table](#roles)
-and the tables in [delegation](../docs/workflow/delegation.md#worker-reading)
+and the tables in [delegation](../workflow/delegation.md#worker-reading)
 to match. No code or test needs to change.
 
-The tests require each role's instructions to cite `docs/workflow/handoff.md`
-and to match its row in the reading table. Every cited guide and section must
-exist.
+The tests require each role's instructions to cite `workflow/handoff.md` and to
+match its row in the reading table. Every cited guide and section must exist.
 
 Projects get the change when they select a release that has it. The preview
 lists the files it adds and removes, and rollback reverses them. The command

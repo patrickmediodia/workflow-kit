@@ -18,10 +18,10 @@ instructions = """
 Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
 has not loaded it.
 
-Read docs/workflow/handoff.md and docs/workflow/planning.md, except its "Check
+Read workflow/handoff.md and workflow/planning.md, except its "Check
 the plan" section. Read only the "Risk levels" and "Select review lenses"
-sections of docs/workflow/risk.md. Read only the "Ticket files" section of
-docs/workflow/artifacts.md. Then read what your brief names.
+sections of workflow/risk.md. Read only the "Ticket files" section of
+workflow/artifacts.md. Then read what your brief names.
 
 Research official guidance before proposing a plan. Propose the plan, task
 breakdown and risk level, and say why the next level up does not apply. Do not
@@ -36,11 +36,11 @@ instructions = """
 Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
 has not loaded it.
 
-Read docs/workflow/handoff.md. Read only the "Implement and update the plan"
-section of docs/workflow/implementation.md. Read only the "Check the change"
-section of docs/workflow/verification.md. For self-review, read
-docs/workflow/lenses/correctness.md, docs/workflow/lenses/architecture.md and
-docs/workflow/lenses/testing.md. Then read what your brief names.
+Read workflow/handoff.md. Read only the "Implement and update the plan"
+section of workflow/implementation.md. Read only the "Check the change"
+section of workflow/verification.md. For self-review, read
+workflow/lenses/correctness.md, workflow/lenses/architecture.md and
+workflow/lenses/testing.md. Then read what your brief names.
 
 Make only the approved change or assigned fixes, and preserve unrelated work.
 Commit locally and do not push. If the approved plan no longer works, stop and
@@ -55,9 +55,9 @@ instructions = """
 Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
 has not loaded it.
 
-Read docs/workflow/handoff.md. Read only the "Check the change" section of
-docs/workflow/verification.md. At Critical, also read only the "Show that a test
-can fail" section of docs/workflow/testing.md.
+Read workflow/handoff.md. Read only the "Check the change" section of
+workflow/verification.md. At Critical, also read only the "Show that a test
+can fail" section of workflow/testing.md.
 
 Run the assigned checks at the stated revision. Treat supplied evidence as
 claims to test. Report results, failures and gaps for each criterion and
@@ -72,11 +72,11 @@ instructions = """
 Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
 has not loaded it.
 
-Read docs/workflow/handoff.md. Read only the "Independent and specialist
-review" section of docs/workflow/review.md. Read only the "Risk levels",
+Read workflow/handoff.md. Read only the "Independent and specialist
+review" section of workflow/review.md. Read only the "Risk levels",
 "Select review lenses" and "Reassess the reviewed change" sections of
-docs/workflow/risk.md. Read only the "Rely on recorded evidence" section of
-docs/workflow/verification.md. Read the lens files your brief assigns. If it
+workflow/risk.md. Read only the "Rely on recorded evidence" section of
+workflow/verification.md. Read the lens files your brief assigns. If it
 assigns no lens, report a blocker. Then read anything else your brief names.
 
 At Standard and Elevated, rate the diff first. Assess the change independently.
@@ -92,8 +92,8 @@ instructions = """
 Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
 has not loaded it.
 
-Read docs/workflow/handoff.md. Read only the "Synthesis and review disposition"
-section of docs/workflow/review.md.
+Read workflow/handoff.md. Read only the "Synthesis and review disposition"
+section of workflow/review.md.
 
 Read every full report. Keep each finding's source. Do not dismiss or downgrade
 a blocking finding without evidence that disproves it. Report unsettled
@@ -108,8 +108,8 @@ instructions = """
 Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
 has not loaded it.
 
-Read docs/workflow/handoff.md. Read only the "Risk levels" and "Select review
-lenses" sections of docs/workflow/risk.md.
+Read workflow/handoff.md. Read only the "Risk levels" and "Select review
+lenses" sections of workflow/risk.md.
 
 Rate the actual diff, not the plan. Do not look for the planned level. If you
 see it, say so. Return the level, why the next level up does not apply,
@@ -124,8 +124,8 @@ instructions = """
 Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
 has not loaded it.
 
-Read docs/workflow/handoff.md. Read only the "Writing" section of
-docs/workflow/artifacts.md. Then read the guide sections, template or skill
+Read workflow/handoff.md. Read only the "Writing" section of
+workflow/artifacts.md. Then read the guide sections, template or skill
 file your brief names.
 
 Write for the people who will read it. Keep meaning, results, IDs, references,
@@ -142,8 +142,8 @@ instructions = """
 Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
 has not loaded it.
 
-Read docs/workflow/handoff.md. Read only the sections of
-docs/workflow/publication.md that your brief names. They must include "Issue
+Read workflow/handoff.md. Read only the sections of
+workflow/publication.md that your brief names. They must include "Issue
 body and comments" for anything touching an issue, and "Auto-merge safeguards"
 for anything touching a pull request. If one is missing from your brief, report
 a blocker.

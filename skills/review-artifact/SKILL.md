@@ -12,7 +12,7 @@ To prepare:
   implementation handoff, required checks and required review reports.
 - Follow the project's `AGENTS.md`, risk, verification, review and approval
   rules. As a worker, use the reading in your brief. If invoked directly, use
-  the routes in `docs/workflow.md`.
+  the routes in `workflow/README.md`.
 - Identify the reviewed revision (commit SHA where applicable, including
   relevant uncommitted changes).
 

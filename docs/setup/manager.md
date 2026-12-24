@@ -14,7 +14,8 @@ The manager installs only published stable `vMAJOR.MINOR.PATCH` releases from
 
 A tag alone is insufficient. The manager verifies the tag resolves to that SHA
 and reads expected regular files from its Git tree without executing release
-code. It stops on conflicting pins, unavailable releases or unsupported layouts.
+code. It stops on conflicting pins, unavailable releases or an unsupported set
+of guides.
 
 The manifest records the version, commit, components, owned paths and SHA-256
 checksums, marker ownership and the previous successful selection.
@@ -50,10 +51,6 @@ refresh roles. `init`, `use`, `upgrade` and `rollback` also refresh them.
 - **Cloud sessions.** Create the roles in the session or a setup script. This
   needs Python 3.14 and Git access to the Workflow Kit repository. A
   [cached setup][cloud] can leave roles outdated.
-- **Older commands.** v0.3.0 and earlier stop if the current or previous
-  selection has local roles, or if `.claude/rules/workflow-kit.md` is installed.
-  [Update the command](../setup.md#update-the-command). To return to an older
-  one, uninstall with the newer command, then install with the older one.
 
 **After someone uninstalls or ejects,** Git leaves ignored files in other clones.
 Pull the change, then clean up in `.claude/agents/` and `.codex/agents/`:
@@ -103,7 +100,7 @@ Missing or outdated [local roles](#local-roles) do not stop these changes.
   that it refreshes [local roles](#local-roles).
 
 To plan and review the change, follow the
-[Workflow Kit upgrade route](../workflow/risk.md#workflow-kit-upgrades). With
+[Workflow Kit upgrade route](../../workflow/risk.md#workflow-kit-upgrades). With
 local roles, first run `workflow-kit roles --apply` in each clone or worktree
 used for its checks.
 
@@ -172,7 +169,7 @@ If the preview reports `Local edits prevent recovery`:
 ## Migrate an existing installation
 
 `init` stops while the project has `LICENSE.workflow-kit` or a recognizable copy
-of `docs/workflow.md`. Confirm ownership using source content.
+of `workflow/README.md`. Confirm ownership using source content.
 
 1. Record the prior revision and components. Back up all project files,
    including uncommitted and untracked work, outside the project. Compare

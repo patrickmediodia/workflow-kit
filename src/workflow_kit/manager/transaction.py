@@ -46,7 +46,11 @@ class Change:
             manifest.ProjectError: The path is outside manager ownership.
         """
         if not manifest.is_destination(self.path):
-            raise manifest.ProjectError(f"Unsupported destination: {self.path}")
+            raise manifest.ProjectError(
+                f"Unsupported destination: {self.path}. "
+                f"{manifest.USE_MATCHING_COMMAND} check the journal in "
+                f"{JOURNAL}/ for edits."
+            )
 
 
 def _exists(path: pathlib.Path, *, directory: bool) -> bool:

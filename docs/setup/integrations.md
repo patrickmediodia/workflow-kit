@@ -59,7 +59,7 @@ use in Claude Code.
 To remove a skill, remove only its reviewed additions and restore prior
 settings or files. Preserve local guidance, other skills and recorded
 decisions. Custom roles are optional, and the
-[workflow rules](../workflow.md) apply independently.
+[workflow rules](../../workflow/README.md) apply independently.
 
 ## Optional acceptance-verification skill
 
