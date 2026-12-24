@@ -80,6 +80,8 @@ When changing code:
   locked dependencies.
 - Include human review of exceptions and rules the tools cannot enforce.
 - Explain targeted suppressions.
+- Never write comments or docstrings about history or backwards compatibility.
+  Describe what the code does now. History belongs in Git and the work record.
 
 ### Python
 

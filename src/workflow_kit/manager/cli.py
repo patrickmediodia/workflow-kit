@@ -1,7 +1,7 @@
 """Manage a project's versioned Workflow Kit installation."""
 
 import argparse
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 import importlib.metadata
 import pathlib
 import sys
@@ -225,6 +225,7 @@ def _print_hosts(
     target: project.Project,
     selection: manifest.Selection,
     installed: manifest.Manifest | None,
+    contents: Collection[str],
 ) -> None:
     """Show the resulting hosts, what changed and any Claude Code note."""
     note = ""
@@ -238,9 +239,11 @@ def _print_hosts(
     if "claude" in selection.hosts:
         name = target.claude_file_without_import()
         if name is not None:
+            has_rule = not roles.rules(("claude",)).keys().isdisjoint(contents)
+            subject = "your own instructions in " if has_rule else ""
             print(
-                "Note: Claude Code may not load AGENTS.md because this "
-                f"project has {name}. Add this line to CLAUDE.md in the "
+                f"Note: Claude Code may not load {subject}AGENTS.md because "
+                f"this project has {name}. Add this line to CLAUDE.md in the "
                 "project root (create it if needed): @AGENTS.md"
             )
 
@@ -256,8 +259,9 @@ def _init(target: project.Project, args: argparse.Namespace) -> None:
     release = releases.select_release(releases.list_releases(), requested)
     pin = _pin(release, args.approved_commit, installed)
     selection = manifest.Selection(pin, _components(args, current))
-    plan = target.plan_init(selection, _contents(selection))
-    _print_hosts(target, selection, installed)
+    contents = _contents(selection)
+    plan = target.plan_init(selection, contents)
+    _print_hosts(target, selection, installed, contents)
     _present(plan, apply=args.apply)
 
 
@@ -284,8 +288,9 @@ def _change(
     apply: bool,
 ) -> None:
     """Preview or apply a different selection for an installation."""
-    plan = target.plan_switch(installed, selection, _contents(selection))
-    _print_hosts(target, selection, installed)
+    contents = _contents(selection)
+    plan = target.plan_switch(installed, selection, contents)
+    _print_hosts(target, selection, installed, contents)
     _present(plan, apply=apply)
 
 

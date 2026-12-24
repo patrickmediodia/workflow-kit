@@ -70,10 +70,11 @@ def _owns(selection: Selection, paths: set[str], layout: Sequence[str]) -> bool:
 
     Returns:
         Whether they are exactly the copied files, plus the same roles for
-        each selected host.
+        each selected host. The hosts' rules are optional.
     """
     names = roles.names(selection.hosts, paths)
-    return bool(names) == bool(selection.hosts) and paths == {
+    rules = set(roles.rules(selection.hosts).values())
+    return bool(names) == bool(selection.hosts) and paths - rules == {
         *selected_paths(selection, layout).values(),
         *roles.destinations(selection.hosts, names),
     }
@@ -83,11 +84,12 @@ def is_destination(path: str) -> bool:
     """Check an untrusted path against everything the manager can write.
 
     Returns:
-        Whether it is a copied file, a role file, the manifest or the entry.
+        Whether it is a copied file, a role or rule file, the manifest or the
+        entry.
     """
     selection = Selection(releases.ReleasePin("v0.0.0", "0" * 40), COMPONENTS)
     return (
-        path in (MANIFEST, ENTRY)
+        path in (MANIFEST, ENTRY, *roles.rules(roles.HOSTS).values())
         or any(
             path in selected_paths(selection, layout).values()
             for layout in releases.LAYOUTS
