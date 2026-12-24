@@ -99,10 +99,10 @@ def _role_source(
 class Catalog:
     """Local fixture releases.
 
-    v0.2.0 has neither the handoff guide nor role templates, v0.3.0 has the
-    current layout and v0.4.0 changes every role's text. v0.5.0 and v0.6.0 are
-    broken. v0.7.0 has _CHANGED_ROLES, v0.8.0 drops Codex and each v1.0.x adds
-    the unsafe name at that index.
+    v0.2.0 lacks the cleanup and handoff guides and role templates, v0.3.0 has
+    the current layout and v0.4.0 changes every role's text. v0.5.0 and v0.6.0
+    are broken. v0.7.0 has _CHANGED_ROLES, v0.8.0 drops Codex and each v1.0.x
+    adds the unsafe name at that index.
     """
 
     remote: pathlib.Path
@@ -150,7 +150,12 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
     ):
         _write(root, path, (_SOURCE / path).read_bytes())
     release("v0.2.0")
-    for path in (releases.HANDOFF_FILE, _CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
+    for path in (
+        releases.CLEANUP_FILE,
+        releases.HANDOFF_FILE,
+        _CODEX_TEMPLATE,
+        _CLAUDE_TEMPLATE,
+    ):
         _write(root, path, (_SOURCE / path).read_bytes())
     source = _role_source(_ROLES)
     _write(root, _ROLES_TOML, source)
@@ -519,18 +524,20 @@ def test_old_release_with_roles(
     root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Cross the guide and role layout boundaries in both directions."""
-    # Apart from the handoff guide, a v0.2.0 installation has the same files.
+    # Apart from the added guides, a v0.2.0 installation has the same files.
     selection = manifest.Selection(catalog.pins["v0.2.0"], ("codex",))
     content = releases.load_release(catalog.pins["v0.3.0"], ("codex",))
-    del content[releases.HANDOFF_FILE]
+    added = (releases.CLEANUP_FILE, releases.HANDOFF_FILE)
+    for path in added:
+        del content[path]
     project.Project(root).plan_init(selection, content).execute()
-    handoff = root / manifest.KIT / releases.HANDOFF_FILE
-    assert not handoff.exists()
+    guides = [root / manifest.KIT / path for path in added]
+    assert not any(guide.exists() for guide in guides)
     assert _run(root, "status") == 0
     catalog.published = ("v0.2.0", "v0.3.0")
     _apply(root, "upgrade")
     assert _hosts_on_disk(root) == ("codex",)
-    assert handoff.is_file()
+    assert all(guide.is_file() for guide in guides)
 
     before = _snapshot(root)
     for command, reported in (
@@ -547,7 +554,7 @@ def test_old_release_with_roles(
     _apply(root, "use", "v0.2.0", "--host", "none")
     assert _selection(root) == manifest.Selection(catalog.pins["v0.2.0"])
     assert _hosts_on_disk(root) == ()
-    assert not handoff.exists()
+    assert not any(guide.exists() for guide in guides)
 
 
 @pytest.mark.parametrize(

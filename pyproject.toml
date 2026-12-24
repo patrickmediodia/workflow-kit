@@ -17,6 +17,7 @@ ui = ["textual>=8,<9"]
 workflow-kit = "workflow_kit.manager.cli:main"
 workflow-monitor = "workflow_kit.monitoring.cli:main"
 workflow-monitor-report = "workflow_kit.reporting.cli:main"
+workflow-housekeeping = "workflow_kit.housekeeping:main"
 
 [dependency-groups]
 dev = [

@@ -158,7 +158,11 @@ def test_switch_and_rollback(
     old_tree = _tree(tmp_path)
     assert installed.selection.pin == _OLD
     assert installed.selection.components == ("templates",)
-    added_sources = (*releases.LENS_FILES, releases.HANDOFF_FILE)
+    added_sources = (
+        *releases.LENS_FILES,
+        releases.CLEANUP_FILE,
+        releases.HANDOFF_FILE,
+    )
     added_paths = {f"{manifest.KIT}/{path}" for path in added_sources}
     assert added_paths.isdisjoint(old_tree)
     assert _command(tmp_path, "upgrade", "--github", apply=False) == 0
@@ -379,7 +383,8 @@ def test_new_integration_conflict_leaves_state(
 
 
 @pytest.mark.parametrize(
-    "source", [releases.LENS_FILES[0], releases.HANDOFF_FILE]
+    "source",
+    [releases.LENS_FILES[0], releases.CLEANUP_FILE, releases.HANDOFF_FILE],
 )
 def test_new_guide_conflict_leaves_state(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, source: str

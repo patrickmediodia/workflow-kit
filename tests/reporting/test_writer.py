@@ -284,7 +284,7 @@ import importlib.util
 import os
 import pathlib
 import sys
-from workflow_kit import state
+from workflow_kit import housekeeping, state
 from workflow_kit.persistence import storage
 from workflow_kit.reporting import cli as reporting_cli
 from workflow_kit.reporting import host, verify, writer
@@ -298,7 +298,7 @@ distribution = importlib.metadata.distribution('workflow-kit')
 assert distribution.metadata['Name'] == 'workflow-kit'
 files = {str(path) for path in distribution.files}
 expected = (
-    '__init__.py', 'py.typed',
+    '__init__.py', 'py.typed', 'housekeeping.py',
     'manager/__init__.py', 'manager/cli.py', 'manager/manifest.py',
     'manager/project.py', 'manager/releases.py', 'manager/roles.py',
     'manager/transaction.py',
@@ -319,9 +319,10 @@ assert {ep.name: ep.value for ep in distribution.entry_points} == {
     'workflow-kit': 'workflow_kit.manager.cli:main',
     'workflow-monitor': 'workflow_kit.monitoring.cli:main',
     'workflow-monitor-report': 'workflow_kit.reporting.cli:main',
+    'workflow-housekeeping': 'workflow_kit.housekeeping:main',
 }
-for module in (state, storage, reporting_cli, host, verify, writer,
-               models, records, transitions):
+for module in (housekeeping, state, storage, reporting_cli, host, verify,
+               writer, models, records, transitions):
     assert pathlib.Path(module.__file__).is_relative_to(sys.prefix)
 record = host.ManifestRecord('run1')
 assert host.parse_manifest_record(host.manifest_record_data(record)) == record
@@ -373,6 +374,12 @@ assert storage.default_root() == (
             timeout=10,
             check=False,
         )
+
+    housekeeping_help = invoke(
+        [str(installed_bin / "workflow-housekeeping")], "--help"
+    )
+    assert housekeeping_help.returncode == 0, housekeeping_help.stderr
+    assert "--dry-run" in housekeeping_help.stdout
 
     for command in (
         [

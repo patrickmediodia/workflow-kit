@@ -231,7 +231,7 @@ def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
     _write_paths(tmp_path, releases.LENS_FILES)
     second_commit = _commit(tmp_path, "second release")
     _git(tmp_path, "tag", "-a", "v0.2.0", "-m", "second")
-    _write_paths(tmp_path, (releases.HANDOFF_FILE,))
+    _write_paths(tmp_path, (releases.CLEANUP_FILE, releases.HANDOFF_FILE))
     third_commit = _commit(tmp_path, "third release")
     _git(tmp_path, "tag", "v0.3.0")
     (tmp_path / "AGENTS.md").write_bytes(b"Uncommitted local content")
@@ -260,6 +260,7 @@ def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
     assert set(third) == {
         *releases.BASE_FILES,
         *releases.LENS_FILES,
+        releases.CLEANUP_FILE,
         releases.HANDOFF_FILE,
     }
 
@@ -325,6 +326,7 @@ def test_reject_moved_and_missing_tags(tmp_path: pathlib.Path) -> None:
         "partial-lenses",
         "unsafe-lens",
         "unknown-lens",
+        "handoff-without-cleanup",
         "handoff-without-lenses",
         "handoff-with-partial-lenses",
         "handoff-with-unknown",
@@ -345,7 +347,9 @@ def test_unsupported_layout(tmp_path: pathlib.Path, change: str) -> None:
     elif "handoff" in change:
         _write_paths(tmp_path, releases.LAYOUTS[-1])
         handoff = tmp_path / releases.HANDOFF_FILE
-        if change == "handoff-without-lenses":
+        if change == "handoff-without-cleanup":
+            (tmp_path / releases.CLEANUP_FILE).unlink()
+        elif change == "handoff-without-lenses":
             shutil.rmtree(tmp_path / "docs/workflow/lenses")
         elif change == "handoff-with-partial-lenses":
             (tmp_path / releases.LENS_FILES[0]).unlink()

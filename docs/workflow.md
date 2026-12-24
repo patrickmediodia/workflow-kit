@@ -35,9 +35,11 @@ current stage.
 - **Designated humans.** Make the decisions governed by
   [approvals](workflow/approvals.md). The orchestrator confirms recorded
   approval at the corresponding gate.
-- **Host.** Follow the [reflection procedure](workflow/publication.md#reflection)
-  once per ticket after merge and any applicable deployment verification, or
-  immediately on an explicit “remember this” request.
+- **Host.** Attempt [post-merge cleanup](workflow/cleanup.md) before reflection,
+  without delaying it. Follow the
+  [reflection procedure](workflow/publication.md#reflection) once per ticket
+  after merge and any applicable deployment verification, or immediately on an
+  explicit “remember this” request.
 
 ## Stages
 
@@ -61,6 +63,7 @@ any action that could satisfy merge requirements.
 | Review | Independent or specialist reviewer, synthesis worker | [Review](workflow/review.md), [risk levels](workflow/risk.md#risk-levels), [verification](workflow/verification.md#renew-evidence) | Required verdicts and dispositions, then fixes and rechecks where needed |
 | Final approval | Artifact writer (Elevated and Critical), orchestrator, designated human | [Final approval](workflow/approvals.md#final-approval) | Confirm explicit final approval for the reviewed revision |
 | Merge and closure | Publication worker, orchestrator | [Final approval](workflow/approvals.md#final-approval), [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards), [merge and closure](workflow/publication.md#merge-and-closure) | Merge through the established process and confirm intended issue closure |
+| Post-merge cleanup | Host | [Post-merge cleanup](workflow/cleanup.md) | Attempt authorized cleanup after closure and resource use, record results |
 | Reflection | Host | [Reflection](workflow/publication.md#reflection) | Evaluate reusable lessons at the designated time under the opt-in rules |
 
 ## Exceptions

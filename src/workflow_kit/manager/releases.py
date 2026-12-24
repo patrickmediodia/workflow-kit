@@ -41,13 +41,14 @@ LENS_FILES = (
     "docs/workflow/lenses/testing.md",
     "docs/workflow/lenses/usability.md",
 )
+CLEANUP_FILE = "docs/workflow/cleanup.md"
 HANDOFF_FILE = "docs/workflow/handoff.md"
 # Each layout is the exact set of files that every install of a release copies.
 # Keep earlier ones, because existing manifests and releases still use them.
 LAYOUTS = (
     BASE_FILES,
     (*BASE_FILES, *LENS_FILES),
-    (*BASE_FILES, *LENS_FILES, HANDOFF_FILE),
+    (*BASE_FILES, *LENS_FILES, CLEANUP_FILE, HANDOFF_FILE),
 )
 WORKER_TEMPLATES = (
     "templates/dispatch.md",
