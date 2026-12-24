@@ -16,42 +16,36 @@ from workflow_kit.manager import roles
 
 REPOSITORY = "patrickmediodia/workflow-kit"
 GITHUB_REMOTE = f"https://github.com/{REPOSITORY}.git"
+# Every install copies exactly these files. A release or manifest with any other
+# set of guides is refused.
 BASE_FILES = (
     "AGENTS.md",
     "LICENSE",
-    "docs/workflow.md",
-    "docs/workflow/approvals.md",
-    "docs/workflow/artifacts.md",
-    "docs/workflow/delegation.md",
-    "docs/workflow/implementation.md",
-    "docs/workflow/planning.md",
-    "docs/workflow/publication.md",
-    "docs/workflow/review.md",
-    "docs/workflow/risk.md",
-    "docs/workflow/testing.md",
-    "docs/workflow/verification.md",
-)
-LENS_FILES = (
-    "docs/workflow/lenses/architecture.md",
-    "docs/workflow/lenses/compatibility.md",
-    "docs/workflow/lenses/correctness.md",
-    "docs/workflow/lenses/performance.md",
-    "docs/workflow/lenses/reliability.md",
-    "docs/workflow/lenses/security.md",
-    "docs/workflow/lenses/testing.md",
-    "docs/workflow/lenses/usability.md",
-)
-HANDOFF_FILE = "docs/workflow/handoff.md"
-# Each layout is the exact set of files that every install of a release copies.
-LAYOUTS = (
-    BASE_FILES,
-    (*BASE_FILES, *LENS_FILES),
-    (*BASE_FILES, *LENS_FILES, HANDOFF_FILE),
+    "workflow/README.md",
+    "workflow/approvals.md",
+    "workflow/artifacts.md",
+    "workflow/delegation.md",
+    "workflow/handoff.md",
+    "workflow/implementation.md",
+    "workflow/lenses/architecture.md",
+    "workflow/lenses/compatibility.md",
+    "workflow/lenses/correctness.md",
+    "workflow/lenses/performance.md",
+    "workflow/lenses/reliability.md",
+    "workflow/lenses/security.md",
+    "workflow/lenses/testing.md",
+    "workflow/lenses/usability.md",
+    "workflow/planning.md",
+    "workflow/publication.md",
+    "workflow/review.md",
+    "workflow/risk.md",
+    "workflow/testing.md",
+    "workflow/verification.md",
 )
 WORKER_TEMPLATES = (
-    "templates/dispatch.md",
-    "templates/handoff.md",
-    "templates/review.md",
+    "workflow/templates/dispatch.md",
+    "workflow/templates/handoff.md",
+    "workflow/templates/review.md",
 )
 GITHUB_TEMPLATES = (
     ".github/ISSUE_TEMPLATE/task.md",
@@ -360,44 +354,35 @@ def _tree_entries(
     return entries
 
 
-def _workflow_modules(paths: Iterable[str]) -> set[str]:
-    """Keep only the workflow guides, which identify a layout.
+def _guides(paths: Iterable[str]) -> set[str]:
+    """Keep only the workflow guides, without the optional templates.
 
     Returns:
-        The paths below docs/workflow/.
+        The paths below workflow/, except those below workflow/templates/.
     """
-    return {path for path in paths if path.startswith("docs/workflow/")}
-
-
-def match_layout(paths: Iterable[str]) -> tuple[str, ...] | None:
-    """Find the supported layout with exactly the same workflow guides.
-
-    Returns:
-        All files in that layout, or None if the guides match no layout.
-    """
-    modules = _workflow_modules(paths)
-    for layout in LAYOUTS:
-        if modules == _workflow_modules(layout):
-            return layout
-    return None
+    return {
+        path
+        for path in paths
+        if path.startswith("workflow/")
+        and not path.startswith("workflow/templates/")
+    }
 
 
 def _selected_objects(
     entries: dict[str, tuple[bytes, bytes, str]], optional: Sequence[str]
 ) -> dict[str, str]:
-    """Verify the release's layout and each selected blob type.
+    """Verify the release's guides and each selected blob type.
 
     Returns:
         Selected source paths mapped to their verified Git blob IDs.
 
     Raises:
-        ReleaseError: The source layout or an expected entry is unsupported.
+        ReleaseError: The guides or an expected entry are unsupported.
     """
-    layout = match_layout(entries)
-    if layout is None:
+    if _guides(entries) != _guides(BASE_FILES):
         raise ReleaseError("Unsupported workflow documentation layout.")
     objects: dict[str, str] = {}
-    for path in (*layout, *optional):
+    for path in (*BASE_FILES, *optional):
         if path not in entries:
             raise ReleaseError(f"Missing release file: {path}")
         mode, kind, object_id = entries[path]

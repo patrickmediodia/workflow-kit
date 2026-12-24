@@ -16,8 +16,8 @@ The guidance comes with the clone. Worker roles do too, unless the project
 [keeps them out of Git](#keep-roles-out-of-git). You can work
 [without the roles](../adapters/README.md#roles), or create your own copies:
 
-1. [Install the command](#manage-published-releases), using a version after
-   v0.3.0, or [update it](#update-the-command).
+1. [Install the command](#manage-published-releases), or
+   [update it](#update-the-command).
 2. From the project root, preview the roles, then create them.
 
    ```sh
@@ -57,7 +57,6 @@ these messages:
 
 - `Invalid component selection.`
 - `Manifest ownership does not match selected files.`
-- `No adapters/roles.toml here`
 - `Unsupported destination: …`. Then run `workflow-kit recover` again.
 - `Unsupported workflow documentation layout.`
 
@@ -68,8 +67,7 @@ A new install requires `.workflow-kit/` to be absent. Reconcile any existing
 unmanaged directory, even if empty.
 
 From the project root, preview the latest stable release with worker roles for
-the hosts you use. Roles need a release after v0.2.0. Leave out `--host` to
-install the guidance alone.
+the hosts you use. Leave out `--host` to install the guidance alone.
 
 ```sh
 workflow-kit init --host codex claude
@@ -95,9 +93,9 @@ workflow-kit init --version '<tag>' --approved-commit '<approved full commit SHA
 Use literal paths with symlink-free ancestors and keep the project stable
 between preview and apply. For another project, add `--project "/path/to/project"`.
 
-The default install puts `AGENTS.md`, `docs/workflow.md`, the release's modules
-and any review lenses, `LICENSE` and `manifest.json` under `.workflow-kit/`.
-Your root `AGENTS.md` keeps local instructions and gains this link.
+The default install puts `AGENTS.md`, `LICENSE`, `manifest.json` and a
+`workflow/` folder with the guides under `.workflow-kit/`. Your root `AGENTS.md`
+keeps local instructions and gains this link.
 
 ```markdown
 <!-- workflow-kit:start -->
@@ -139,9 +137,8 @@ after it. If a role already exists, see
 ### Keep roles out of Git
 
 With `--local-roles`, Git ignores the roles and each person
-[creates their own copies](#set-up-a-cloned-project). Everyone who runs
-`workflow-kit` in the project needs a version after v0.3.0. Keep committing the
-other installed files, including `.claude/rules/workflow-kit.md`.
+[creates their own copies](#set-up-a-cloned-project). Keep committing the other
+installed files, including `.claude/rules/workflow-kit.md`.
 
 For a new installation, add `--local-roles` to `init`. To switch a project that
 already commits its roles:
@@ -178,7 +175,7 @@ To commit the roles again:
 
 | Flag | Installed files |
 | --- | --- |
-| `--templates` | Worker templates in `.workflow-kit/templates/` |
+| `--templates` | Worker templates in `.workflow-kit/workflow/templates/` |
 | `--github` | Issue and pull request templates in `.github/` |
 
 Use these with `init`, `use` or `upgrade`. Templates stay installed until you
@@ -259,8 +256,9 @@ In `AGENTS.md`:
 Contributor-only Workflow Kit checks apply to Workflow Kit itself.
 
 See the [example entry](setup/examples.md#example-project-entry).
-For Python projects, run the [required checks](workflow/implementation.md#python)
-locally and in blocking CI.
+For Python projects, run the
+[required checks](../workflow/implementation.md#python) locally and in blocking
+CI.
 
 ## Review adoption
 

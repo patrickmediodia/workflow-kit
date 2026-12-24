@@ -12,7 +12,7 @@ To prepare:
   scope, the change and the evidence under review.
 - Follow the project's `AGENTS.md` and applicable review requirements. As a
   worker, use the reading in your brief. If invoked directly, use the routes in
-  `docs/workflow.md`.
+  `workflow/README.md`.
 - Identify the reviewed revision (commit SHA where applicable, including
   relevant uncommitted changes).
 

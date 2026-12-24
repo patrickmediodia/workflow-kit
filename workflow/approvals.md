@@ -22,7 +22,7 @@ mandate, or obtain one and confirm its recording.
 
 Without GitHub, do the same in the existing work record.
 
-A [Lightweight change](../workflow.md#short-path-for-lightweight-changes) needs
+A [Lightweight change](README.md#short-path-for-lightweight-changes) needs
 approval of a short plan, but no issue. Its pull request or work record holds
 the plan and approvals.
 

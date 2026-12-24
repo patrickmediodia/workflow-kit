@@ -2,7 +2,7 @@
 
 Workflow Kit helps coding agents plan changes, verify results, coordinate
 reviews and hand work back to you for approval. Its reusable
-[AGENTS.md](AGENTS.md), [workflow guide](docs/workflow.md) and optional
+[AGENTS.md](AGENTS.md), [workflow guide](workflow/README.md) and optional
 templates work with your existing project rules and agent host.
 
 ## Setup
@@ -30,11 +30,11 @@ issue worktrees.
 ## Workflow
 
 The orchestrator does
-[small changes](docs/workflow.md#short-path-for-lightweight-changes) and
+[small changes](workflow/README.md#short-path-for-lightweight-changes) and
 publication steps itself, gives other work to fresh workers and checks the
 evidence at each gate. The workflow runs as follows:
 
-- The [workflow index](docs/workflow.md) directs the orchestrator to the
+- The [workflow index](workflow/README.md) directs the orchestrator to the
   required procedures, including planning, risk, review and human approval.
 - Each worker's brief names what that worker reads.
 - After initial approval, in-scope work continues without routine approvals
@@ -74,10 +74,11 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
 
 ## Resources
 
-- [Project entry](AGENTS.md), [workflow index](docs/workflow.md) and
-  [ticket artifact IDs](docs/workflow.md#ticket-files)
-- [Worker dispatch](templates/dispatch.md), [handoff](templates/handoff.md) and
-  [review](templates/review.md) templates
+- [Project entry](AGENTS.md), [workflow index](workflow/README.md) and
+  [ticket artifact IDs](workflow/README.md#ticket-files)
+- [Worker dispatch](workflow/templates/dispatch.md),
+  [handoff](workflow/templates/handoff.md) and
+  [review](workflow/templates/review.md) templates
 - Optional [worker roles](adapters/README.md), with notes for
   [Codex](adapters/codex/README.md) and [Claude Code](adapters/claude/README.md)
 - [Optional acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)

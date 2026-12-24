@@ -1,6 +1,5 @@
 """Define and validate the metadata for a managed Workflow Kit installation."""
 
-from collections.abc import Sequence
 import dataclasses
 import hashlib
 import json
@@ -56,15 +55,13 @@ class Selection:
         return LOCAL_ROLES in self.components
 
 
-def selected_paths(
-    selection: Selection, layout: Sequence[str]
-) -> dict[str, str]:
-    """Map a release layout and optional files to their destinations.
+def selected_paths(selection: Selection) -> dict[str, str]:
+    """Map a release's guides and optional files to their destinations.
 
     Returns:
         Source paths and destinations. Rendered roles are not included.
     """
-    paths = {source: f"{KIT}/{source}" for source in layout}
+    paths = {source: f"{KIT}/{source}" for source in releases.BASE_FILES}
     if "templates" in selection.components:
         paths.update(
             (source, f"{KIT}/{source}") for source in releases.WORKER_TEMPLATES
@@ -74,8 +71,8 @@ def selected_paths(
     return paths
 
 
-def _owns(selection: Selection, paths: set[str], layout: Sequence[str]) -> bool:
-    """Check that paths are one possible installation of a selection.
+def _owns(selection: Selection, paths: set[str]) -> bool:
+    """Check that paths are a complete installation of a selection.
 
     Returns:
         Whether they are exactly the copied files, plus the same roles for
@@ -84,7 +81,7 @@ def _owns(selection: Selection, paths: set[str], layout: Sequence[str]) -> bool:
     names = roles.names(selection.hosts, paths)
     rules = set(roles.rules(selection.hosts).values())
     return bool(names) == bool(selection.hosts) and paths - rules == {
-        *selected_paths(selection, layout).values(),
+        *selected_paths(selection).values(),
         *roles.destinations(selection.hosts, names),
     }
 
@@ -101,10 +98,7 @@ def is_destination(path: str) -> bool:
         path in (MANIFEST, ENTRY)
         or path in map(roles.ignore_path, roles.HOSTS)
         or path in roles.rules(roles.HOSTS).values()
-        or any(
-            path in selected_paths(selection, layout).values()
-            for layout in releases.LAYOUTS
-        )
+        or path in selected_paths(selection).values()
         or bool(roles.names(roles.HOSTS, (path,)))
     )
 
@@ -206,10 +200,7 @@ class Manifest:
         Raises:
             ProjectError: The manifest does not describe a valid installation.
         """
-        if not any(
-            _owns(self.selection, set(self.checksums), layout)
-            for layout in releases.LAYOUTS
-        ):
+        if not _owns(self.selection, set(self.checksums)):
             raise ProjectError(
                 "Manifest ownership does not match selected files."
             )

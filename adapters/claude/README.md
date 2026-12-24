@@ -90,7 +90,7 @@ an alias such as `opus` moves to a newer model.
 The `CLAUDE_CODE_EFFORT_LEVEL` environment variable [overrides][effort] every
 role's effort. If your organization blocks a pinned model, Claude Code
 [substitutes another][blocked-model]. Follow the
-[worker settings procedure](../../docs/workflow/delegation.md#worker-settings)
+[worker settings procedure](../../workflow/delegation.md#worker-settings)
 to record what was used.
 
 ## Skills

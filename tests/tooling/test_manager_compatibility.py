@@ -1,9 +1,9 @@
-"""Check a recorded installation of the v0.3.0 release.
+"""Check a recorded installation with every component and both hosts.
 
-The fixture holds the release's role sources and the manifest of a project with
-its templates, GitHub files and both hosts. Never regenerate it. A failure means
-that the manager reports the unedited files of such a project as edited, or
-rewrites its manifest.
+The fixture holds the role sources and the manifest of an example project. Its
+version and commit are placeholders, not a published release. Never regenerate
+it to make a test pass. A failure means that the manager reports the unedited
+files of such a project as edited, or rewrites its manifest.
 """
 
 import pathlib
@@ -15,7 +15,7 @@ from workflow_kit.manager import project
 from workflow_kit.manager import releases
 from workflow_kit.manager import roles
 
-_FIXTURE = pathlib.Path(__file__).parent / "fixtures/roles/v0.3.0"
+_FIXTURE = pathlib.Path(__file__).parent / "fixtures/roles"
 
 
 @pytest.fixture
@@ -36,13 +36,13 @@ def test_manifest_round_trips(recorded: bytes) -> None:
     assert installed.encode() == recorded
 
 
-def test_released_roles_keep_their_bytes(recorded: bytes) -> None:
-    """The release's sources render to the checksums in the manifest."""
+def test_recorded_roles_keep_their_bytes(recorded: bytes) -> None:
+    """The recorded sources render to the checksums in the manifest."""
     installed = manifest.parse(recorded)
     hosts = installed.selection.hosts
     assert hosts == ("codex", "claude")
-    # The guides only identify the layout, so their text does not matter.
-    content = dict.fromkeys(releases.LAYOUTS[-1], b"")
+    # Only the roles are compared, so the text of the guides does not matter.
+    content = dict.fromkeys(releases.BASE_FILES, b"")
     content.update(
         (path, (_FIXTURE / path).read_bytes()) for path in roles.sources(hosts)
     )

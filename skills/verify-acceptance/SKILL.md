@@ -12,7 +12,7 @@ To prepare:
   available verification evidence.
 - Follow the project's `AGENTS.md` and the assigned scope. As a worker, use the
   reading in your brief. If invoked directly, use the routes in
-  `docs/workflow.md`.
+  `workflow/README.md`.
 
 This assessment works independently of custom agent roles.
 
@@ -50,7 +50,7 @@ When returning the assessment:
 - Keep assessment results separate from human approvals and independent review
   verdicts.
 - For an assigned worker handoff, return the evidence within scope in natural
-  language following `docs/workflow/handoff.md`.
+  language following `workflow/handoff.md`.
 
 The project's existing verification, review and approval requirements continue
 to apply. The skill itself grants no permission to modify work records, publish

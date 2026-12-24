@@ -16,7 +16,7 @@ Whoever wrote a change never counts as its independent reviewer.
 ## Dispatch and handoff
 
 Start each worker without your conversation history. Use
-`templates/dispatch.md` if adopted, or write a brief with:
+`workflow/templates/dispatch.md` if adopted, or write a brief with:
 
 - Role, objective, scope and constraints
 - Revision and working location

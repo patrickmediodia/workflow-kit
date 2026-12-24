@@ -513,7 +513,7 @@ def _reading(text: str) -> set[tuple[str, str]]:
     found: set[tuple[str, str]] = set()
     last = ""
     for sentence in re.split(r"\.\s", " ".join(text.split())):
-        guides = list(re.finditer(r"docs/[\w/-]+\.md", sentence))
+        guides = list(re.finditer(r"workflow/[\w/-]+\.md", sentence))
         divided: set[str] = set()
         for section in re.finditer(r'"([^"]+)"', sentence):
             before = [g for g in guides if g.end() <= section.start()]
@@ -539,12 +539,12 @@ def _reading_table() -> dict[str, tuple[str, str]]:
     Returns:
         The "Always" and "When it applies" cells by role name.
     """
-    guide = (_ROOT / "docs/workflow/delegation.md").read_text()
+    guide = (_ROOT / "workflow/delegation.md").read_text()
     _, section = guide.split("\n## Worker reading\n")
     table, _ = section.split("\n## ", 1)
     # A link to a section explains a term. Only whole-file links are reading.
     table = re.sub(r"\[([^]]+)\]\([^)#]*#[^)]*\)", r"\1", table)
-    table = re.sub(r"\[[^]]+\]\(([^)]+)\)", r"docs/workflow/\1", table)
+    table = re.sub(r"\[[^]]+\]\(([^)]+)\)", r"workflow/\1", table)
     rows = re.findall(
         r"^\| `([^`]+)`[^|]* \| ([^|]+) \| ([^|]+) \|$", table, re.MULTILINE
     )
@@ -561,7 +561,7 @@ def test_role_reading_matches_table() -> None:
     for name, (always_cell, applies_cell) in table.items():
         required = _reading(always_cell)
         assert required, name
-        required.add(("docs/workflow/handoff.md", ""))
+        required.add(("workflow/handoff.md", ""))
         conditional = _reading(applies_cell)
         headings = {
             path: _headings(path) for path, _ in required | conditional if path
