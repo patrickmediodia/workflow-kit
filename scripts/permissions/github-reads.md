@@ -80,7 +80,8 @@ The flag adds the rule alongside the default files. The default selection,
 If customized files block selection, preserve existing rules, configuration and
 credentials throughout these steps:
 
-1. Check every path component for symlinks.
+1. Check every path component for symlinks. If you find one, stop and ask the
+   maintainer.
 2. Reconcile differing files by hand.
 3. If the project has no file at `.codex/rules/workflow-kit-github-reads.rules`,
    manually copy the reviewed rule file there. Otherwise, keep the reconciled

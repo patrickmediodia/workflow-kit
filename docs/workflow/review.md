@@ -98,7 +98,9 @@ Resolve blocking findings through assigned fixes and
 If blocking findings already need a new commit, ask the human about the advisory
 findings then, so that one recheck covers every fix.
 
-Once a review approves, leave the revision unchanged. For each advisory finding:
+Once a review approves, leave the revision unchanged. If an
+[early approval](approvals.md#final-approval) still stands, follow that section.
+Otherwise, for each advisory finding:
 
 1. In the final approval request, list it with its consequence and a
    recommendation: fix now, follow up or drop, with the reason.
