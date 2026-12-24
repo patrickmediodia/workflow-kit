@@ -43,7 +43,6 @@ LENS_FILES = (
 )
 HANDOFF_FILE = "docs/workflow/handoff.md"
 # Each layout is the exact set of files that every install of a release copies.
-# Keep earlier ones, because existing manifests and releases still use them.
 LAYOUTS = (
     BASE_FILES,
     (*BASE_FILES, *LENS_FILES),
@@ -467,6 +466,7 @@ def load_release(
         _resolve_tag(directory, pin, remote)
         entries = _tree_entries(directory, pin)
         _require_role_sources(entries, pin, hosts)
+        optional.extend(path for path in roles.rules(hosts) if path in entries)
         objects = _selected_objects(entries, optional)
         return {
             path: _git(directory, "cat-file", "blob", object_id)

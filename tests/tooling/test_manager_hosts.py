@@ -27,6 +27,8 @@ _CODEX_TEMPLATE = "adapters/codex/role.tmpl"
 _CLAUDE_TEMPLATE = "adapters/claude/role.tmpl"
 _CODEX_PLANNER = ".codex/agents/planner.toml"
 _CLAUDE_PLANNER = ".claude/agents/planner.md"
+_CLAUDE_RULE = ".claude/rules/workflow-kit.md"
+_CLAUDE_RULE_SOURCE = "adapters/claude/rule.md"
 _HOST_SETS = (("codex",), ("claude",), ("codex", "claude"))
 _ROLES = ("artifact-writer", "planner", "reviewer")
 # v0.7.0 removes reviewer, renames planner to strategist and adds auditor.
@@ -100,7 +102,8 @@ class Catalog:
     """Local fixture releases.
 
     v0.2.0 has neither the handoff guide nor role templates, v0.3.0 has the
-    current layout and v0.4.0 changes every role's text. v0.5.0 and v0.6.0 are
+    current layout and v0.4.0 changes every role's text and adds the Claude Code
+    rule. v0.5.0 and v0.6.0 are
     broken. v0.7.0 has _CHANGED_ROLES, v0.8.0 drops Codex and each v1.0.x adds
     the unsafe name at that index.
     """
@@ -160,6 +163,9 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
         _ROLES_TOML,
         source.replace(b'instructions = """\n', b'instructions = """\nNew.\n'),
     )
+    _write(
+        root, _CLAUDE_RULE_SOURCE, (_SOURCE / _CLAUDE_RULE_SOURCE).read_bytes()
+    )
     release("v0.4.0")
     _write(root, _ROLES_TOML, source.replace(b'tier = "', b'tier = "un', 1))
     release("v0.5.0")
@@ -208,6 +214,7 @@ def root(tmp_path: pathlib.Path) -> pathlib.Path:
     _write(path, "CLAUDE.md", b"Local instructions\n")
     _write(path, ".claude/settings.json", b"{}\n")
     _write(path, ".claude/agents/helper.md", b"---\nname: helper\n---\n")
+    _write(path, ".claude/rules/local.md", b"Local rule\n")
     _write(path, ".codex/config.toml", b"[agents]\nenabled = true\n")
     _write(path, ".codex/agents/helper.toml", b'name = "helper"\n')
     return path
@@ -519,7 +526,6 @@ def test_old_release_with_roles(
     root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Cross the guide and role layout boundaries in both directions."""
-    # Apart from the handoff guide, a v0.2.0 installation has the same files.
     selection = manifest.Selection(catalog.pins["v0.2.0"], ("codex",))
     content = releases.load_release(catalog.pins["v0.3.0"], ("codex",))
     del content[releases.HANDOFF_FILE]
@@ -739,10 +745,11 @@ def _import_notes(capsys: pytest.CaptureFixture[str]) -> list[str]:
     return [line for line in lines if line.startswith("Note: ")]
 
 
-def _import_note(name: str) -> str:
+def _import_note(name: str, *, rule: bool = True) -> str:
+    subject = "your own instructions in " if rule else ""
     return (
-        "Note: Claude Code may not load AGENTS.md because this project has "
-        f"{name}. Add this line to CLAUDE.md in the project root "
+        f"Note: Claude Code may not load {subject}AGENTS.md because this "
+        f"project has {name}. Add this line to CLAUDE.md in the project root "
         "(create it if needed): @AGENTS.md"
     )
 
@@ -751,18 +758,19 @@ def test_import_note_for_each_command(
     root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Previews and changes print the note only when Claude is selected."""
-    for command, *options in (
-        ("init", "--version", "v0.3.0", "--host", "claude"),
-        ("use", "--templates", "--host", "codex", "claude"),
-        ("upgrade",),
-        ("rollback",),
+    for rule, command, *options in (
+        (False, "init", "--version", "v0.3.0", "--host", "claude"),
+        (False, "use", "--templates", "--host", "codex", "claude"),
+        (True, "upgrade"),
+        (False, "rollback"),
     ):
+        note = _import_note("CLAUDE.md", rule=rule)
         before = _snapshot(root)
         assert _run(root, command, *options) == 0
-        assert _import_notes(capsys) == [_import_note("CLAUDE.md")]
+        assert _import_notes(capsys) == [note]
         assert _snapshot(root) == before
         _apply(root, command, *options)
-        assert _import_notes(capsys) == [_import_note("CLAUDE.md")]
+        assert _import_notes(capsys) == [note]
         assert (root / "CLAUDE.md").read_bytes() == b"Local instructions\n"
     _apply(root, "use", "--host", "codex")
     assert not _import_notes(capsys)
@@ -839,10 +847,46 @@ def test_import_note_for_unreadable_file(
     assert not _import_notes(capsys)
 
 
+def test_claude_rule_lifecycle(root: pathlib.Path, catalog: Catalog) -> None:
+    """The rule follows the release and the Claude Code host."""
+    rule = root / _CLAUDE_RULE
+    _apply(root, "init", "--version", "v0.3.0", "--host", "claude")
+    assert not rule.exists()
+    _apply(root, "upgrade")
+    assert rule.read_bytes() == (_SOURCE / _CLAUDE_RULE_SOURCE).read_bytes()
+    _apply(root, "init")
+    _apply(root, "rollback")
+    assert not rule.exists()
+    _apply(root, "init")
+    _apply(root, "upgrade", "--host", "codex")
+    assert not rule.exists()
+    _apply(root, "use", "--host", "claude")
+    assert rule.exists()
+    _apply(root, "eject")
+    assert rule.exists()
+
+
+@pytest.mark.parametrize("command", ["init", "upgrade"])
+def test_existing_claude_rule_is_kept(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+) -> None:
+    """A project's own file at the rule's path stops the command."""
+    if command == "upgrade":
+        _apply(root, "init", "--version", "v0.3.0", "--host", "claude")
+    _write(root, _CLAUDE_RULE, b"Mine\n")
+    before = _snapshot(root)
+    assert _run(root, command, "--host", "claude", "--apply") == 1
+    assert f"Existing unmanaged file: {_CLAUDE_RULE}" in capsys.readouterr().err
+    assert _snapshot(root) == before
+
+
 def test_old_manifest_component_order(
     root: pathlib.Path, catalog: Catalog
 ) -> None:
-    """A stored v0.2.0 component list still parses."""
+    """A stored component list parses in its saved order."""
     _apply(root, "init", "--templates", "--github", "--host", "codex")
     path = root / manifest.MANIFEST
     data = json.loads(path.read_bytes())

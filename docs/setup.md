@@ -83,7 +83,8 @@ instructions outside the marked block.
 
 If you use Claude Code and the project has a `CLAUDE.md`,
 [import `AGENTS.md`](../adapters/claude/README.md#load-agentsmd) so that Claude
-Code reads it.
+Code reads your own instructions there. The workflow
+[loads without it](../adapters/claude/README.md#load-the-workflow).
 
 ### Choose your hosts
 
@@ -93,7 +94,7 @@ release's [worker roles](../adapters/README.md) for each host you name.
 | Host | Location | Notes |
 | --- | --- | --- |
 | `codex` | `.codex/agents/` | [Codex](../adapters/codex/README.md) |
-| `claude` | `.claude/agents/` | [Claude Code](../adapters/claude/README.md) |
+| `claude` | `.claude/agents/`, `.claude/rules/workflow-kit.md` | [Claude Code](../adapters/claude/README.md) |
 
 **The list replaces your current hosts.** Name every host you want to keep.
 Without `--host`, your hosts stay as they are.

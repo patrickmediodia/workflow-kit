@@ -463,7 +463,7 @@ def test_uninstall_clean_round_trip(
 def test_legacy_manifest_offline_exit(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, command: str
 ) -> None:
-    """Keep legacy schema-1 manifests usable without contacting GitHub."""
+    """Uninstall and eject work without contacting GitHub."""
     Catalog(monkeypatch)
     assert _command(tmp_path, "init", "--version", _OLD.version) == 0
     before = _tree(tmp_path)

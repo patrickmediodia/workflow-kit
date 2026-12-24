@@ -29,6 +29,9 @@ so. Run required project checks before handoff. When contributing to Workflow
 Kit itself, use the contributor-only development checks in
 `docs/contributing.md`.
 
+Never write comments about history or backwards compatibility. Describe what the
+code does now.
+
 ## Reflect at ticket completion
 
 The host follows the [reflection procedure](docs/workflow/publication.md#reflection)
