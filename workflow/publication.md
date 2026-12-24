@@ -71,44 +71,45 @@ and invariants.
 
 ## Feature branches
 
-Use one when two or more tickets, each with a pull request, must reach the
-default branch together. Project rules may name another target, but not
+Use one when separate ticket pull requests must reach the default branch
+together. Project rules may name another target, but not
 waive default branch [final approval](approvals.md#final-approval).
 
-Create `feature/<parent-id>-<slug>` from the latest remote default branch.
-Ticket worktrees start from its latest remote revision, and ticket pull requests
-target it. Confirm current-head checks before each merge, protected or not.
+After the parent's [initial approval](approvals.md#initial-approval), the
+orchestrator creates `feature/<parent-id>-<slug>` from the latest remote default
+branch. Ticket worktrees start from its latest remote revision; ticket pull
+requests target it. Confirm current-head checks before each merge, protected or
+not.
 
 After the first ticket merges, open a draft final pull request to the default
-branch, so CI tests the combined code. It lists `Closes` for completed tickets
-and `Refs` for the parent, and needs [review](review.md#review-scope). Resolve
-open ticket pull requests before merging it, or branch deletion retargets them.
+branch for combined CI. It lists `Closes` for completed tickets and `Refs` for
+the parent, and needs [review](review.md#review-scope). Before merging, the
+designated human chooses to merge, retarget or close each open ticket pull
+request.
 
-Never rewrite the feature branch. To update it, merge `main` into a new branch
-from it, then merge that by pull request with a merge commit. Clean updates need
-CI; conflict resolutions also need review.
+Never rewrite the feature branch. Merge `main` into a new branch from it,
+then merge that by pull request with a merge commit. Clean updates need CI;
+conflict resolutions also need review.
 
-To retarget a ticket pull request from `main`, change its base, swap `Closes`
-for `Refs`, report closing keywords in commits, compare the diff with the
-approved change and get new CI, e.g. by reopening it.
+To move a ticket pull request off `main`, change its base, swap `Closes` for
+`Refs`, report closing keywords in commits, compare the diff with the approved
+change and get new CI.
 
 ## Parent issues
 
-A feature branch needs an [approved](approvals.md#initial-approval) parent
-issue; a single ticket does not. Link tickets as sub-issues through `gh`
-2.94.0+, the website or API (by issue `id`). Otherwise list them in a tracker
-parent item, issue or work record.
+A feature branch needs a parent issue; single tickets don't. Link tickets
+as sub-issues. Otherwise list them in a tracker parent, issue or work record.
 
-Its body states the goal, decisions in effect, approvals and coverage, order of
-work with dependencies and unplanned steps, feature branch, final pull request
+Its body states the goal, decisions in effect, approvals and coverage, order
+of work with dependencies and unplanned steps, feature branch, final pull request
 and "Where to resume": each active ticket's stage, branch, last pushed revision,
-next step and what awaits people. Link, never copy, ticket plans, approval status,
-evidence and reviews.
+next step and what awaits people. Link, never copy, ticket plans, approval
+status, evidence and reviews.
 
 Update it on stage changes, dispatches, handoffs and decisions sought or made;
-batch freely. Save finished plans as comments marked "Not approved" before
-requesting approval. The orchestrator closes it after the final pull request
-merges and all sub-issues are confirmed closed.
+batch freely. Post finished plans as "Not approved" comments before seeking
+approval. Once the final pull request merges and sub-issues are confirmed
+closed, the orchestrator closes it.
 
 ## Auto-merge safeguards
 

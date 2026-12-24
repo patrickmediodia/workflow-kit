@@ -105,11 +105,11 @@ One recorded approval naming a
 covers their merges:
 
 - approved plan and that base branch
-- required checks passed on current head
-- required review approved that head, without blocking findings
+- required checks and review passed on current head, no blocking findings
 - not Critical or rated above its approved level
 - no deployment, publication or irreversible effect
 
 Only the approver adds tickets, and may withdraw it anytime. Other merges,
 including `main` updates, need their own final approval. Link the approval and
-head on each pull request. List advisory findings in the final approval request.
+head on each pull request. List advisory findings when requesting the final
+pull request's approval.

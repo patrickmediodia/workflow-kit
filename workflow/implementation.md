@@ -6,7 +6,8 @@ The first implementer on a ticket creates the worktree, or reuses the group's
 existing one, and reports its absolute path and branch. Later workers get that
 path from the orchestrator and skip this section.
 
-Use one dedicated worktree per group of related changes. To set one up:
+Use one dedicated worktree per group of related changes. On a feature branch,
+each ticket pull request needs its own worktree and branch. To set one up:
 
 1. Inspect existing worktrees and their branches. If the group has one, reuse it
    and skip the remaining steps.

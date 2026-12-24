@@ -59,7 +59,7 @@ Include the limits in the brief.
 | --- | --- | --- |
 | Planner | Request, constraints, known decisions, related work | Propose only. Do not edit, approve or publish |
 | Classifier | Diff, revision, affected dependencies, approved scope in one or two lines | Do not give or link the planned level or rationale |
-| Implementer | Approved plan, criteria, invariants, risk level, checks to run, worktree path if it exists, feature base branch | Commit locally. Do not push. If the plan no longer works, stop and explain why |
+| Implementer | Approved plan, criteria, invariants, risk level, checks to run, worktree path if it exists, base branch | Commit locally. Do not push. If the plan no longer works, stop and explain why |
 | Fix worker | Blocking findings and any advisory ones the human asked to fix, revision, affected criteria, worktree path | Fix only those findings. Same limits as the implementer |
 | Verifier | Exact checks, including those the risk level requires, criteria, revision, diff, implementer's evidence as claims | Report failures. Never fix them |
 | Reviewer | Criteria, diff, revision, dependencies, constraints, risk level and rationale, the CI run, recorded proof and other check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
@@ -105,7 +105,7 @@ Only the orchestrator defines and assigns tasks. The planner may propose them.
 - Accept work only from the current attempt's recorded owner, after checking its
   evidence yourself at the current revision.
 - Blocked and Needs decision leave the task open.
-- Push commits after every handoff, even blocked, and when workers stop.
+- Push commits after every handoff, even blocked, or worker stop.
 - If evidence goes missing or stale, reopen the task and anything that depends
   on it.
 - Finished work is not accepted work. Neither one is human approval.

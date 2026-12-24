@@ -54,7 +54,7 @@ evidence are missing.
 
 The initial review covers the entire proposed change across the required
 assignments. For a [feature branch](publication.md#feature-branches)'s final
-pull request, cover how the parts work together, `main` updates, conflict
+pull request, cover interactions between parts, `main` updates, conflict
 resolutions and unreviewed changes. Reuse ticket reviews that still apply.
 
 Follow-up reviews are incremental by default. Across the required
