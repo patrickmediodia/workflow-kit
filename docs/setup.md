@@ -192,7 +192,7 @@ remove them with `--no-templates` or `--no-github`.
 | `workflow-kit roles` | Create or refresh the worker roles of the installed release |
 | `workflow-kit upgrade` | Select the highest newer stable release |
 | `workflow-kit use '<tag>'` | Select a specific release in either direction |
-| `workflow-kit rollback` | Restore the previous release with its own hosts and templates |
+| `workflow-kit rollback` | Restore the previous release with its own hosts, templates and local roles choice |
 
 Before switching, reconcile [local edits](setup/manager.md#edited-files) and see
 [version changes](setup/manager.md#version-changes). To apply exactly the

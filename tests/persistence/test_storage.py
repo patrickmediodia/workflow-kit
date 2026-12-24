@@ -242,7 +242,8 @@ def test_failed_manifest_replacement_allows_current_attempt(
 def test_root_requires_private_outside_checkout(tmp_path: pathlib.Path) -> None:
     """A public root or a root within a checkout is rejected."""
     root = tmp_path / "public"
-    root.mkdir(mode=0o755)
+    root.mkdir()
+    root.chmod(0o755)
     store = storage.StateStore(root)
     assert store.list_runs() == ()
     with pytest.raises(PermissionError), store.writer() as owner:
