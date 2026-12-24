@@ -13,8 +13,9 @@ from workflow_kit.manager import roles
 KIT = ".workflow-kit"
 MANIFEST = f"{KIT}/manifest.json"
 ENTRY = "AGENTS.md"
-# A setting without files of its own. It records that the project's worker roles
-# are local to each clone, and has no effect while no host is selected.
+# A setting that keeps the project's worker roles out of Git, so that each clone
+# creates its own. It has no effect while no host is selected. Checksums never
+# include the ignore files it generates, because they are not shared.
 LOCAL_ROLES = "local-roles"
 COMPONENTS = ("templates", "github", LOCAL_ROLES, *roles.HOSTS)
 START = b"<!-- workflow-kit:start -->"
@@ -91,11 +92,12 @@ def is_destination(path: str) -> bool:
     """Check an untrusted path against everything the manager can write.
 
     Returns:
-        Whether it is a copied file, a role file, the manifest or the entry.
+        Whether it is a copied file, a role file or its generated ignore file,
+        the manifest or the entry.
     """
     selection = Selection(releases.ReleasePin("v0.0.0", "0" * 40), COMPONENTS)
     return (
-        path in (MANIFEST, ENTRY)
+        path in (MANIFEST, ENTRY, *map(roles.ignore_path, roles.HOSTS))
         or any(
             path in selected_paths(selection, layout).values()
             for layout in releases.LAYOUTS

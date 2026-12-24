@@ -1178,8 +1178,9 @@ def test_unsafe_name_in_release(
         ".claude/settings.json",
         ".cursor/agents/local.md",
         "/local.toml",
-        # Safe, but its host is not selected. A journal can span both hosts.
+        # Safe, but not owned here. A journal can hold these.
         ".claude/agents/local.md",
+        ".codex/agents/.gitignore",
     ],
 )
 def test_unsafe_path_in_manifest_or_journal(
@@ -1203,7 +1204,7 @@ def test_unsafe_path_in_manifest_or_journal(
     assert _run(root, "status") == 1
     assert _snapshot(root.parent) == before
 
-    if path == ".claude/agents/local.md":
+    if manifest.is_destination(path):
         return
     metadata.write_bytes(original)
     # Restoring this change would delete the file.
@@ -1439,3 +1440,964 @@ def test_interrupted_checkout_roles_recover(
     assert _run(checkout, "roles") == 1
     _apply(checkout, "recover")
     assert _snapshot(checkout) == before
+
+
+_BOTH = ("--host", "codex", "claude")
+_IGNORES = (".codex/agents/.gitignore", ".claude/agents/.gitignore")
+_REFRESH = "To create or refresh worker roles, run: workflow-kit roles --apply"
+
+
+def _role_paths(names: Sequence[str] = _ROLES) -> set[str]:
+    return set(roles.destinations(("codex", "claude"), names))
+
+
+def _commit(root: pathlib.Path, message: str) -> None:
+    _git(root, "add", "--all")
+    _git(root, "commit", "-m", message)
+
+
+def _pull(root: pathlib.Path) -> None:
+    _git(root, "pull", "--ff-only")
+
+
+def _untrack_roles(root: pathlib.Path) -> None:
+    """Stop tracking ignored roles, as the setup guide describes."""
+    listed = _git(
+        root,
+        *("ls-files", "-ciz", "--exclude-standard"),
+        *("--", ".claude/agents", ".codex/agents"),
+    )
+    _git(root, "rm", "--cached", "--", *listed.rstrip("\0").split("\0"))
+
+
+def _status_lines(
+    root: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> list[str]:
+    """Run status, which must succeed.
+
+    Returns:
+        The lines after the release, hosts, local roles and components.
+    """
+    capsys.readouterr()
+    assert _run(root, "status") == 0
+    lines = capsys.readouterr().out.splitlines()
+    return lines[
+        1 + next(i for i, x in enumerate(lines) if "Components" in x) :
+    ]
+
+
+@pytest.fixture
+def owner(root: pathlib.Path, catalog: Catalog) -> pathlib.Path:
+    """Commit a project that uses local roles from v0.3.0.
+
+    Returns:
+        The project root, which has its roles on disk.
+    """
+    _git(root, "init")
+    _commit(root, "project")
+    _apply(root, "init", "--version", "v0.3.0", *_BOTH, "--local-roles")
+    _commit(root, "install")
+    return root
+
+
+@pytest.fixture
+def clone(owner: pathlib.Path, tmp_path: pathlib.Path) -> pathlib.Path:
+    """Clone the project as a teammate, without any kit role.
+
+    Returns:
+        The clone's root.
+    """
+    path = tmp_path / "clone"
+    _git(tmp_path, "clone", str(owner), str(path))
+    return path
+
+
+def _forbid_release_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail any later use of the GitHub release API."""
+
+    def fail() -> tuple[releases.Release, ...]:
+        """Refuse to list releases.
+
+        Raises:
+            AssertionError: Always.
+        """
+        raise AssertionError("The release API was used.")
+
+    monkeypatch.setattr(releases, "list_releases", fail)
+
+
+def _go_offline(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(
+        pin: releases.ReleasePin, components: tuple[str, ...]
+    ) -> dict[str, bytes]:
+        """Simulate a failed fetch.
+
+        Raises:
+            releases.ReleaseError: Always.
+        """
+        raise releases.ReleaseError("Git fetch failed (exit status 128).")
+
+    monkeypatch.setattr(releases, "load_release", fail)
+
+
+def test_git_ignores_only_generated_files(owner: pathlib.Path) -> None:
+    """Custom roles and settings stay visible, and roles never appear."""
+    assert not _git(owner, "status", "--porcelain")
+    assert not _role_paths() & set(_git(owner, "ls-files").splitlines())
+    custom = {
+        ".claude/agents/mine.md",
+        ".claude/agents/planner.txt",
+        ".claude/agents/team/planner.md",
+        ".claude/planner.md",
+        ".claude/skills/x/SKILL.md",
+        ".codex/agents/mine.toml",
+        ".codex/rules/x.rules",
+        "planner.md",
+    }
+    for path in custom:
+        _write(owner, path, b"mine")
+    status = _git(owner, "status", "--porcelain", "--untracked-files=all")
+    assert set(status.splitlines()) == {f"?? {path}" for path in custom}
+    ignored = _git(
+        owner, "ls-files", "--others", "--ignored", "--exclude-standard"
+    )
+    assert set(ignored.splitlines()) == {*_role_paths(), *_IGNORES}
+    for path in (*_role_paths(), *_IGNORES):
+        assert _git(owner, "check-ignore", path) == path
+
+
+def test_ignore_file_format(owner: pathlib.Path) -> None:
+    """The file lists itself, then each role after its checksum."""
+    checksums = {
+        name: manifest.digest((owner / f".claude/agents/{name}").read_bytes())
+        for name in ("artifact-writer.md", "planner.md", "reviewer.md")
+    }
+    assert (owner / _IGNORES[1]).read_text() == (
+        "# Created by workflow-kit. To refresh: workflow-kit roles --apply\n"
+        "/.gitignore\n"
+        + "".join(f"# sha256 {c}\n/{name}\n" for name, c in checksums.items())
+    )
+
+
+def test_roles_create_missing_roles_in_clone(
+    owner: pathlib.Path,
+    clone: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Status shows the command, which gives a clone the owner's files."""
+    # An agents folder may not exist at all.
+    for path in (".claude/agents/helper.md", ".codex/agents/helper.toml"):
+        _git(owner, "rm", path)
+    _commit(owner, "no custom roles")
+    _pull(clone)
+    _forbid_release_api(monkeypatch)
+    assert not (clone / ".claude/agents").exists()
+    index = (clone / ".git/index").read_bytes()
+    before = _snapshot(clone)
+    missing = {*_role_paths(), *_IGNORES}
+
+    lines = _status_lines(clone, capsys)
+    assert set(lines[:-1]) == {f"Not created: {path}" for path in missing}
+    assert lines[-1] == _REFRESH
+    assert _run(clone, "roles") == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith("Release: v0.3.0 (")
+    assert set(lines[1:-1]) == {f"Add: {path}" for path in missing}
+    assert lines[-1] == "Preview only. Use --apply to apply changes."
+    assert _snapshot(clone) == before
+
+    _apply(clone, "roles")
+    for path in missing:
+        assert (clone / path).read_bytes() == (owner / path).read_bytes()
+    assert (clone / ".git/index").read_bytes() == index
+    assert not _git(clone, "status", "--porcelain")
+    current = _snapshot(clone)
+
+    # Nothing more is needed, so this works offline.
+    _go_offline(monkeypatch)
+    capsys.readouterr()
+    _apply(clone, "roles")
+    assert capsys.readouterr().out == "No changes.\nComplete.\n"
+    assert _status_lines(clone, capsys) == [
+        "Managed files and marker match the manifest."
+    ]
+    assert _snapshot(clone) == current
+
+
+def test_worktree_gets_its_own_roles(
+    owner: pathlib.Path, tmp_path: pathlib.Path
+) -> None:
+    """A manual worktree starts without roles and does not share them."""
+    path = tmp_path / "worktree"
+    _git(owner, "worktree", "add", str(path))
+    assert not (path / _CLAUDE_PLANNER).exists()
+    _apply(path, "roles")
+    assert not _git(path, "status", "--porcelain")
+    _apply(path, "upgrade")
+    assert not _git(owner, "status", "--porcelain")
+    assert "New." in (path / _CLAUDE_PLANNER).read_text()
+    assert "New." not in (owner / _CLAUDE_PLANNER).read_text()
+
+
+@pytest.mark.parametrize("fault", ["fetch", "tag", "checksum"])
+@pytest.mark.parametrize("missing", [1, 6])
+def test_unavailable_or_wrong_content_changes_nothing(
+    owner: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    fault: str,
+    missing: int,
+) -> None:
+    """Every role must match the manifest before any is written."""
+    for path in sorted(_role_paths())[:missing]:
+        (owner / path).unlink()
+    message = "Could not get the worker roles from GitHub: Git fetch failed"
+    metadata = owner / manifest.MANIFEST
+    data = json.loads(metadata.read_bytes())
+    if fault == "fetch":
+        _go_offline(monkeypatch)
+    elif fault == "tag":
+        data["commit"] = "a" * 40
+        message = "GitHub: v0.3.0 no longer resolves to " + "a" * 40
+    else:
+        data["checksums"][min(_role_paths())] = "0" * 64
+        (owner / min(_role_paths())).unlink(missing_ok=True)
+        message = (
+            "The worker roles in v0.3.0 do not match the manifest checksums. "
+            "Update workflow-kit, then retry."
+        )
+    metadata.write_text(json.dumps(data))
+    before = _snapshot(owner)
+    assert _run(owner, "roles", "--apply") == 1
+    assert message in capsys.readouterr().err
+    assert _snapshot(owner) == before
+
+
+@pytest.mark.parametrize("command", ["roles", "init", "use", "upgrade"])
+def test_clone_catches_up_after_several_releases(
+    owner: pathlib.Path,
+    clone: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+) -> None:
+    """Changed, renamed, added and removed roles all follow the manifest."""
+    _apply(clone, "roles")
+    catalog.published = ("v0.3.0", "v0.4.0", "v0.7.0")
+    _apply(owner, "use", "v0.4.0")
+    _commit(owner, "v0.4.0")
+    _apply(owner, "upgrade")
+    _commit(owner, "v0.7.0")
+    _pull(clone)
+    # artifact-writer has the same text in v0.3.0 and v0.7.0.
+    stale = _role_paths(("planner", "reviewer"))
+    new = _role_paths(("auditor", "strategist"))
+    lines = _status_lines(clone, capsys)
+    assert set(lines[:-1]) == {
+        *(f"Outdated: {path}" for path in (*stale, *_IGNORES)),
+        *(f"Not created: {path}" for path in new),
+    }
+    assert lines[-1] == _REFRESH
+
+    assert _run(clone, command) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert {line for line in lines if "/agents/" in line} == {
+        *(f"Remove: {path}" for path in stale),
+        *(f"Add: {path}" for path in new),
+        *(f"Update: {path}" for path in _IGNORES),
+    }
+    _apply(clone, command)
+    assert _hosts_on_disk_local(clone, _CHANGED_ROLES) == ("codex", "claude")
+    assert not _git(clone, "status", "--porcelain")
+    assert "Managed files" in _status_lines(clone, capsys)[0]
+
+
+def _hosts_on_disk_local(
+    root: pathlib.Path, names: Sequence[str] = _ROLES
+) -> tuple[str, ...]:
+    """Identify hosts with the named kit roles and a matching ignore file.
+
+    Returns:
+        Host names, after checking that other hosts have neither.
+    """
+    found = []
+    for host in ("codex", "claude"):
+        folder = root / f".{host}/agents"
+        files = {path.name for path in folder.iterdir()}
+        files = {name for name in files if not name.startswith("helper")}
+        if not files:
+            continue
+        assert {pathlib.Path(name).stem for name in files} == {
+            ".gitignore",
+            *names,
+        }
+        generated = roles.parse_ignore(
+            host, (folder / ".gitignore").read_bytes()
+        )
+        assert generated == {
+            f".{host}/agents/{name}": manifest.digest(
+                (folder / name).read_bytes()
+            )
+            for name in files - {".gitignore"}
+        }
+        found.append(host)
+    return tuple(found)
+
+
+def test_outdated_role_text_is_replaced(
+    owner: pathlib.Path, clone: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A role keeps its name but gets the text of the pulled release."""
+    _outdate(owner, clone)
+    (clone / _CODEX_PLANNER).unlink()
+    (clone / _CLAUDE_PLANNER).chmod(0o600)
+    _forbid_release_api(monkeypatch)
+    _apply(clone, "roles")
+    for path in _role_paths():
+        assert "New." in (clone / path).read_text()
+    assert (clone / _CLAUDE_PLANNER).stat().st_mode & 0o777 == 0o600
+
+
+def _outdate(owner: pathlib.Path, clone: pathlib.Path) -> None:
+    """Leave a clone with v0.3.0 roles and the v0.4.0 manifest."""
+    _apply(clone, "roles")
+    _apply(owner, "upgrade")
+    _commit(owner, "v0.4.0")
+    _pull(clone)
+
+
+@pytest.mark.parametrize("host", ["claude", "none"])
+@pytest.mark.parametrize("edited", [False, True])
+def test_dropped_host_is_cleaned_up(
+    owner: pathlib.Path,
+    clone: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    host: str,
+    edited: bool,
+) -> None:
+    """A clone removes the roles of hosts that a teammate dropped."""
+    _apply(clone, "roles")
+    _apply(owner, "use", "--host", host)
+    _commit(owner, "drop hosts")
+    _pull(clone)
+    _go_offline(monkeypatch)
+    if edited:
+        (clone / _CODEX_PLANNER).write_bytes(b"mine")
+        before = _snapshot(clone)
+        capsys.readouterr()
+        assert _run(clone, "roles", "--apply") == 1
+        assert capsys.readouterr().err == (
+            f"Error: Edited: {_CODEX_PLANNER}. It is no longer a kit role. To "
+            "keep it, move it out of the folder, retry, then move it back.\n"
+        )
+        assert f"Edited: {_CODEX_PLANNER}" in _status_lines(clone, capsys)
+        assert _snapshot(clone) == before
+        (clone / _CODEX_PLANNER).rename(clone / "saved")
+    _apply(clone, "roles")
+    kept = ("claude",) if host == "claude" else ()
+    assert _hosts_on_disk_local(clone) == kept
+    if edited:
+        (clone / "saved").rename(clone / _CODEX_PLANNER)
+        assert "Managed files" in _status_lines(clone, capsys)[0]
+        # Git shows the kept file again.
+        shown = _git(clone, "status", "--porcelain")
+        assert shown == f"?? {_CODEX_PLANNER}"
+
+
+@pytest.mark.parametrize("ignore_file", ["kept", "deleted"])
+@pytest.mark.parametrize(
+    "command",
+    [
+        ("roles",),
+        ("init",),
+        ("use",),
+        ("use", "--host", "claude"),
+        ("use", "--no-local-roles"),
+        ("upgrade",),
+        ("rollback",),
+    ],
+)
+def test_edited_local_role_blocks(
+    owner: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    command: tuple[str, ...],
+    ignore_file: str,
+) -> None:
+    """Every changing command stops at an edit and names it."""
+    _apply(owner, "use", "--templates")
+    (owner / _CODEX_PLANNER).write_bytes(b"mine")
+    # Missing roles must not hide the edit.
+    (owner / ".codex/agents/artifact-writer.toml").unlink()
+    if ignore_file == "deleted":
+        (owner / _IGNORES[0]).unlink()
+    before = _snapshot(owner)
+    capsys.readouterr()
+    assert _run(owner, *command, "--apply") == 1
+    assert capsys.readouterr().err == (
+        f"Error: Edited: {_CODEX_PLANNER}. To keep your changes, move them to "
+        "a role with a new name. Then delete this file and retry.\n"
+    )
+    assert f"Edited: {_CODEX_PLANNER}" in _status_lines(owner, capsys)
+    assert _snapshot(owner) == before
+    (owner / _CODEX_PLANNER).unlink()
+    _apply(owner, *command)
+
+
+def test_mismatch_without_ignore_file_is_an_edit(
+    owner: pathlib.Path, clone: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An old role cannot be recognized once its checksum is gone."""
+    _outdate(owner, clone)
+    (clone / _IGNORES[1]).unlink()
+    lines = _status_lines(clone, capsys)
+    assert f"Edited: {_CLAUDE_PLANNER}" in lines
+    assert f"Outdated: {_CODEX_PLANNER}" in lines
+    before = _snapshot(clone)
+    assert _run(clone, "roles", "--apply") == 1
+    assert _snapshot(clone) == before
+
+
+@pytest.mark.parametrize("state", ["missing", "outdated"])
+@pytest.mark.parametrize(
+    "command",
+    [
+        ("init",),
+        ("use",),
+        ("use", "--host", "claude"),
+        ("use", "--templates"),
+        ("use", "--no-local-roles"),
+        ("upgrade",),
+        ("rollback",),
+    ],
+)
+def test_missing_or_outdated_roles_do_not_block(
+    owner: pathlib.Path,
+    clone: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    state: str,
+    command: tuple[str, ...],
+) -> None:
+    """A change also brings the clone's roles up to date."""
+    if state == "missing":
+        _apply(owner, "upgrade")
+        _commit(owner, "v0.4.0")
+        _pull(clone)
+    else:
+        _outdate(owner, clone)
+    catalog.published = ("v0.3.0", "v0.4.0", "v0.7.0")
+    _apply(clone, *command)
+    installed = project.Project(clone).installed_manifest()
+    assert installed is not None
+    assert not project.Project(clone).drift(installed)
+    assert not project.Project(clone).outdated_roles(installed)
+    hosts = ("claude",) if "claude" in command else ("codex", "claude")
+    if "--no-local-roles" in command:
+        assert _hosts_on_disk(clone) == hosts
+    else:
+        names = _CHANGED_ROLES if command == ("upgrade",) else _ROLES
+        assert _hosts_on_disk_local(clone, names) == hosts
+
+
+def test_uninstall_local_roles(
+    owner: pathlib.Path,
+    clone: pathlib.Path,
+    catalog: Catalog,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Unedited roles of any release go, and edited ones stay visible."""
+    _apply(clone, "roles")
+    catalog.published = ("v0.3.0", "v0.7.0")
+    _apply(owner, "upgrade")
+    _commit(owner, "v0.7.0")
+    _pull(clone)
+    _go_offline(monkeypatch)
+    edited = {_CODEX_PLANNER, ".claude/agents/artifact-writer.md"}
+    for path in edited:
+        (clone / path).write_bytes(b"mine")
+    capsys.readouterr()
+    _apply(clone, "uninstall")
+    output = capsys.readouterr().out.splitlines()
+    preserved = {f"Preserve modified: {path}" for path in edited}
+    assert {x for x in output if x.startswith("Preserve")} == preserved
+    assert not (clone / manifest.KIT).exists()
+    status = _git(clone, "status", "--porcelain")
+    assert {x[3:] for x in status.splitlines() if x.startswith("??")} == edited
+    assert all((clone / path).read_bytes() == b"mine" for path in edited)
+    assert not any((clone / path).exists() for path in _IGNORES)
+    assert not (clone / _CLAUDE_PLANNER).exists()
+
+
+def test_eject_local_roles(
+    owner: pathlib.Path,
+    clone: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Eject needs complete, current roles and then shows them to Git."""
+    hint = "Run workflow-kit roles --apply, then retry.\n"
+    before = _snapshot(clone)
+    capsys.readouterr()
+    assert _run(clone, "eject", "--apply") == 1
+    error = capsys.readouterr().err
+    assert error.startswith("Error: Cannot eject missing file: .claude/agents/")
+    assert error.endswith(hint)
+    assert _snapshot(clone) == before
+
+    _outdate(owner, clone)
+    before = _snapshot(clone)
+    capsys.readouterr()
+    assert _run(clone, "eject", "--apply") == 1
+    error = capsys.readouterr().err
+    assert error.startswith(
+        "Error: Cannot eject outdated role: .claude/agents/"
+    )
+    assert error.endswith(hint)
+    assert _snapshot(clone) == before
+
+    _apply(clone, "roles")
+    (clone / _CODEX_PLANNER).write_bytes(b"mine")
+    _go_offline(monkeypatch)
+    _apply(clone, "eject")
+    assert (clone / _CODEX_PLANNER).read_bytes() == b"mine"
+    status = _git(clone, "status", "--porcelain").splitlines()
+    assert {x[3:] for x in status if x.startswith("??")} == _role_paths()
+
+
+def test_eject_stops_at_leftover_role(
+    owner: pathlib.Path,
+    clone: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A role of a dropped host must not become a project file."""
+    _apply(clone, "roles")
+    _apply(owner, "use", "--host", "claude")
+    _commit(owner, "drop codex")
+    _pull(clone)
+    capsys.readouterr()
+    assert _run(clone, "eject", "--apply") == 1
+    assert "Cannot eject outdated role: .codex/" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("kind", ["own", "edited", "link", "directory"])
+def test_foreign_ignore_file_blocks(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    kind: str,
+) -> None:
+    """Commands with local roles stop, change nothing and name the file."""
+    path = root / _IGNORES[1]
+
+    def replace() -> None:
+        path.unlink(missing_ok=True)
+        if kind == "link":
+            path.symlink_to("../../CLAUDE.md")
+        elif kind == "directory":
+            path.mkdir()
+        else:
+            path.write_bytes(b"/mine\n" if kind == "own" else edited)
+
+    def expect_stop(command: str, *args: str) -> None:
+        before = _snapshot(root)
+        capsys.readouterr()
+        assert _run(root, command, *args, "--apply") == 1
+        error = capsys.readouterr().err
+        assert _IGNORES[1] in error
+        if kind in ("own", "edited"):
+            assert error == (
+                f"Error: {_IGNORES[1]} was not created by workflow-kit, or was "
+                "edited. Move its rules to another .gitignore, delete this "
+                "file, then retry.\n"
+            )
+        assert _snapshot(root) == before
+
+    edited = roles.render_ignore("claude", {}) + b"/mine\n"
+    replace()
+    expect_stop("init", *_BOTH, "--local-roles")
+    if kind != "edited":  # Commands never take over their own header.
+        _apply(root, "init", *_BOTH)
+        expect_stop("use", "--local-roles")
+        _apply(root, "uninstall")
+    if kind == "directory":
+        path.rmdir()
+    else:
+        path.unlink()
+
+    _apply(root, "init", "--version", "v0.3.0", *_BOTH, "--local-roles")
+    _apply(root, "use", "--templates")
+    edited = path.read_bytes() + b"/mine\n"
+    replace()
+    for command, *args in (
+        ("roles",),
+        ("init",),
+        ("use", "--host", "none"),
+        ("use", "--no-local-roles"),
+        ("upgrade",),
+        ("rollback",),
+        ("eject",),
+    ):
+        expect_stop(command, *args)
+    assert any(_IGNORES[1] in line for line in _status_lines(root, capsys))
+    kept = path.lstat().st_mode, kind == "directory" or path.read_bytes()
+    _apply(root, "uninstall")
+    assert not (root / _CLAUDE_PLANNER).exists()
+    assert kept == (
+        path.lstat().st_mode,
+        kind == "directory" or path.read_bytes(),
+    )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "../settings.json",
+        "../../CLAUDE.md",
+        "/etc/passwd",
+        "team/x.md",
+        "helper.toml",
+        "Helper.md",
+        "*.md",
+        ".gitignore",
+        "helper.md\r",
+    ],
+)
+def test_unsafe_ignore_file_entry(
+    owner: pathlib.Path,
+    clone: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+) -> None:
+    """A tampered ignore file cannot name anything but a role beside it."""
+    _outdate(owner, clone)
+    path = clone / _IGNORES[1]
+    target = clone / ".claude/agents" / name
+    data = target.read_bytes() if target.is_file() else b""
+    entry = f"# sha256 {manifest.digest(data)}\n/{name}\n"
+    with path.open("ab") as file:
+        file.write(entry.encode())
+    before = _snapshot(clone.parent)
+    for command in ("roles", "init", "use", "upgrade", "rollback", "eject"):
+        capsys.readouterr()
+        assert _run(clone, command, "--apply") == 1
+        assert _IGNORES[1] in capsys.readouterr().err
+    assert _run(clone, "status") == 0
+    assert _snapshot(clone.parent) == before
+    # Its checksums are not trusted either, so mismatched roles are kept.
+    _apply(clone, "uninstall")
+    after = _snapshot(clone.parent)
+    changed = {path for path in before if before.get(path) != after.get(path)}
+    assert not any(".claude/" in path for path in changed)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda data: data.replace(b"\n", b"\r\n"),
+        lambda data: data[:-1],
+        lambda data: data + data[-1:],
+        lambda data: data + b"\xff",
+        lambda data: data.replace(b"/.gitignore\n", b""),
+        lambda data: data.replace(b"# sha256 ", b"# sha256 A", 1),
+        lambda data: data + b"".join(data.splitlines(keepends=True)[-2:]),
+    ],
+    ids=["crlf", "cut", "blank", "binary", "visible", "checksum", "twice"],
+)
+def test_malformed_ignore_file(change: Callable[[bytes], bytes]) -> None:
+    """Only exact generated content is accepted."""
+    checksums = {
+        ".claude/agents/a.md": "0" * 64,
+        ".claude/agents/b.md": "1" * 64,
+    }
+    data = roles.render_ignore("claude", checksums)
+    assert roles.parse_ignore("claude", data) == checksums
+    with pytest.raises(roles.RoleError):
+        roles.parse_ignore("claude", change(data))
+    # An intact file from the other host is not accepted here.
+    with pytest.raises(roles.RoleError):
+        roles.parse_ignore("codex", data)
+
+
+def test_listed_custom_role_is_kept_unless_it_matches(
+    owner: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A made-up checksum for a custom role stops the command."""
+    path = ".claude/agents/helper.md"
+    checksums = {
+        item: manifest.digest((owner / item).read_bytes())
+        for item in _role_paths()
+    }
+    (owner / _IGNORES[1]).write_bytes(
+        roles.render_ignore("claude", {**checksums, path: "0" * 64})
+    )
+    before = _snapshot(owner)
+    for command in ("roles", "init", "use", "upgrade"):
+        capsys.readouterr()
+        assert _run(owner, command, "--apply") == 1
+        assert f"Edited: {path}. It is no longer" in capsys.readouterr().err
+    assert _snapshot(owner) == before
+
+
+@pytest.mark.parametrize("state", ["own", "link", "folder-link"])
+def test_projects_with_committed_roles_keep_their_ignore_files(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    state: str,
+) -> None:
+    """Without local roles, an ignore file never affects a command."""
+    path = root / _IGNORES[1]
+    if state == "own":
+        path.write_bytes(b"/mine\n")
+    elif state == "link":
+        path.symlink_to("../../CLAUDE.md")
+    else:
+        # Only an unselected host can have a linked folder.
+        (root / ".claude/agents").rename(root / "agents")
+        (root / ".claude/agents").symlink_to("../agents")
+    before = _snapshot(root)
+    host = "codex" if state == "folder-link" else "claude"
+    _apply(root, "init", "--version", "v0.3.0", "--host", host)
+    assert _status_lines(root, capsys) == [
+        "Managed files and marker match the manifest."
+    ]
+    _apply(root, "use", "--templates")
+    _apply(root, "upgrade")
+    _apply(root, "roles")
+    _apply(root, "rollback")
+    _apply(root, "uninstall")
+    assert "Preserve" not in capsys.readouterr().out
+    assert _snapshot(root) == before
+
+
+def test_roles_restore_missing_committed_roles(
+    root: pathlib.Path,
+    catalog: Catalog,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A project that commits its roles can restore deleted ones."""
+    _apply(root, "init", "--version", "v0.3.0", *_BOTH)
+    before = _snapshot(root)
+    _forbid_release_api(monkeypatch)
+    (root / _CLAUDE_PLANNER).unlink()
+    assert _status_lines(root, capsys) == [f"Missing: {_CLAUDE_PLANNER}"]
+    _apply(root, "roles")
+    assert _snapshot(root) == before
+    (root / _CLAUDE_PLANNER).write_bytes(b"mine")
+    assert _status_lines(root, capsys) == [f"Modified: {_CLAUDE_PLANNER}"]
+    assert _run(root, "roles", "--apply") == 1
+    assert (root / _CLAUDE_PLANNER).read_bytes() == b"mine"
+
+
+def test_roles_stop_at_competing_role(
+    owner: pathlib.Path, clone: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A clone's own role with a kit role's name is reported, not joined."""
+    _write(clone, ".claude/agents/mine.md", b"---\nname: planner\n---\n")
+    before = _snapshot(clone)
+    assert _run(clone, "roles", "--apply") == 1
+    assert "mine.md already defines the role" in capsys.readouterr().err
+    assert _snapshot(clone) == before
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ("roles",),
+        ("upgrade",),
+        ("use", "--no-local-roles"),
+        ("use", "--host", "claude"),
+        ("uninstall",),
+    ],
+)
+def test_interrupted_local_role_changes_recover(
+    owner: pathlib.Path,
+    clone: pathlib.Path,
+    catalog: Catalog,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: tuple[str, ...],
+) -> None:
+    """Recovery works after each write, with roles in several states."""
+    _outdate(owner, clone)
+    (clone / _CODEX_PLANNER).unlink()
+    catalog.published = ("v0.3.0", "v0.4.0", "v0.7.0")
+    before = _snapshot(clone)
+    capsys.readouterr()
+    assert _run(clone, *command) == 0
+    actions = ("Add: ", "Update: ", "Remove: ")
+    lines = capsys.readouterr().out.splitlines()
+    writes = sum(line.startswith(actions) for line in lines)
+    assert writes > 6
+    for count in range(1, writes + 1):
+        _interrupt_after(monkeypatch, count, lambda: _apply(clone, *command))
+        assert _run(clone, "roles") == 1
+        _apply(clone, "recover")
+        assert _snapshot(clone) == before
+
+
+def test_interrupted_first_roles_recover(
+    clone: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Recovery also removes the ignore files of a first setup."""
+    before = _snapshot(clone)
+    for count in range(1, 9):
+        _interrupt_after(monkeypatch, count, lambda: _apply(clone, "roles"))
+        _apply(clone, "recover")
+        assert _snapshot(clone) == before
+
+
+def test_switch_in_both_directions(
+    root: pathlib.Path,
+    tmp_path: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Two clones move to local roles and back without losing an edit."""
+    _git(root, "init")
+    _apply(root, "init", "--version", "v0.3.0", *_BOTH)
+    _commit(root, "committed roles")
+    for name in ("clean", "edited"):
+        _git(tmp_path, "clone", str(root), name)
+    clean, edited = tmp_path / "clean", tmp_path / "edited"
+    (edited / _CLAUDE_PLANNER).write_bytes(b"mine")
+
+    # The switch keeps the files, leaves the index alone and names the guide.
+    index = _git(root, "ls-files", "--stage")
+    files = {path: (root / path).read_bytes() for path in _role_paths()}
+    note = (
+        "Note: Git still tracks any roles that were committed. For the "
+        "commands to stop tracking them, see https://github.com/"
+        "patrickmediodia/workflow-kit/blob/main/docs/setup.md"
+    )
+    capsys.readouterr()
+    assert _run(root, "use", "--local-roles") == 0
+    assert note in capsys.readouterr().out.splitlines()
+    _apply(root, "use", "--local-roles")
+    assert note in capsys.readouterr().out.splitlines()
+    assert _git(root, "ls-files", "--stage") == index
+    assert files == {path: (root / path).read_bytes() for path in files}
+    _untrack_roles(root)
+    _commit(root, "local roles")
+    assert not _role_paths() & set(_git(root, "ls-files").splitlines())
+    _apply(root, "use", "--templates")
+    assert "Note: Git" not in capsys.readouterr().out
+    _commit(root, "templates")
+
+    # Git deletes unedited roles and refuses to touch an edited one.
+    _pull(clean)
+    assert not (clean / _CLAUDE_PLANNER).exists()
+    _apply(clean, "roles")
+    assert _hosts_on_disk_local(clean) == ("codex", "claude")
+    with pytest.raises(subprocess.CalledProcessError):
+        _pull(edited)
+    assert (edited / _CLAUDE_PLANNER).read_bytes() == b"mine"
+
+    # Back again, with another release at the same time.
+    catalog.published = ("v0.3.0", "v0.7.0")
+    _apply(root, "upgrade", "--no-local-roles")
+    assert not any((root / path).exists() for path in _IGNORES)
+    _commit(root, "committed again")
+    tracked = set(_git(root, "ls-files").splitlines())
+    assert _role_paths(_CHANGED_ROLES) <= tracked
+    _pull(clean)
+    # The clone still has its ignore files and two roles that are gone.
+    leftover = (*_role_paths(("planner", "reviewer")), *_IGNORES)
+    lines = _status_lines(clean, capsys)
+    assert set(lines[:-1]) == {f"Outdated: {path}" for path in leftover}
+    assert lines[-1] == _REFRESH
+    _apply(clean, "roles")
+    assert _hosts_on_disk(clean, _CHANGED_ROLES) == ("codex", "claude")
+    assert not _git(clean, "status", "--porcelain")
+
+
+def test_moving_between_branches(
+    owner: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Refresh works on branches with committed, older and newer roles."""
+    _git(owner, "branch", "old")
+    _git(owner, "checkout", "-b", "committed")
+    _apply(owner, "use", "--no-local-roles")
+    _commit(owner, "committed roles")
+    _git(owner, "checkout", "-b", "new", "old")
+    assert not (owner / _CLAUDE_PLANNER).exists()
+    catalog.published = ("v0.3.0", "v0.7.0")
+    _apply(owner, "upgrade")
+    _commit(owner, "v0.7.0")
+    for branch, names, local in (
+        ("old", _ROLES, True),
+        ("committed", _ROLES, False),
+        ("new", _CHANGED_ROLES, True),
+        ("committed", _ROLES, False),
+        ("old", _ROLES, True),
+    ):
+        _git(owner, "checkout", branch)
+        assert _run(owner, "status") == 0
+        _apply(owner, "roles")
+        check = _hosts_on_disk_local if local else _hosts_on_disk
+        assert check(owner, names) == ("codex", "claude")
+        assert not _git(owner, "status", "--porcelain")
+        assert "Managed files" in _status_lines(owner, capsys)[0]
+
+
+@pytest.mark.parametrize("local", [False, True])
+def test_install_after_teammate_uninstalled(
+    owner: pathlib.Path,
+    clone: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    local: bool,
+) -> None:
+    """A new install recognizes the roles that an old one left in a clone."""
+    _apply(clone, "roles")
+    _apply(owner, "uninstall")
+    _commit(owner, "uninstall")
+    _pull(clone)
+    assert (clone / _CLAUDE_PLANNER).exists()
+    options = ("--host", "claude", *(("--local-roles",) if local else ()))
+    (clone / _CLAUDE_PLANNER).write_bytes(b"mine")
+    capsys.readouterr()
+    assert _run(clone, "init", *options, "--apply") == 1
+    assert f"Edited: {_CLAUDE_PLANNER}. To keep" in capsys.readouterr().err
+    (clone / _CLAUDE_PLANNER).unlink()
+    _apply(clone, "init", *options)
+    check = _hosts_on_disk_local if local else _hosts_on_disk
+    assert check(clone) == ("claude",)
+
+
+def test_commands_leave_git_and_settings_alone(
+    owner: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """No command changes the index, history, settings or project rules."""
+    _write(owner, ".gitignore", b"/build\n")
+    _write(owner, ".claude/.gitignore", b"/cache\n")
+    _commit(owner, "rules")
+    kept = (
+        *("CLAUDE.md", ".claude/settings.json", ".codex/config.toml"),
+        *(".gitignore", ".claude/.gitignore", ".claude/agents/helper.md"),
+    )
+
+    def guarded() -> dict[str, tuple[int, bytes]]:
+        return {
+            path: state
+            for path, state in _snapshot(owner).items()
+            if path in kept or path.startswith(".git/")
+        }
+
+    before = guarded()
+    for command in (
+        ("status",),
+        ("roles", "--apply"),
+        ("init", "--apply"),
+        ("use", "--no-local-roles", "--apply"),
+        ("use", "--local-roles", "--apply"),
+        ("upgrade", "--apply"),
+        ("rollback", "--apply"),
+        ("eject",),
+        ("uninstall", "--apply"),
+    ):
+        assert _run(owner, *command) == 0
+        assert guarded() == before

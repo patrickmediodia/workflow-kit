@@ -13,11 +13,15 @@ from workflow_kit.manager import roles
 from workflow_kit.manager import transaction
 
 _NO_HOSTS = "none"
+_SETUP_GUIDE = (
+    f"https://github.com/{releases.REPOSITORY}/blob/main/docs/setup.md"
+)
 _SWITCHES = tuple(
     name for name in manifest.COMPONENTS if name not in roles.HOSTS
 )
 _SWITCH_HELP = {
-    manifest.LOCAL_ROLES: "Record whether worker roles are local to each clone",
+    manifest.LOCAL_ROLES: "Keep worker roles out of Git, so each clone creates "
+    "its own with workflow-kit roles",
 }
 
 
@@ -114,12 +118,13 @@ def _parser() -> argparse.ArgumentParser:
         operation = commands.add_parser(command, help=help_text)
         _project_argument(operation)
         _apply_argument(operation)
-    checkout = commands.add_parser(
+    role_files = commands.add_parser(
         "roles",
-        help="Create the worker roles in a Workflow Kit checkout.",
+        help="Create or refresh the worker roles of an installed project or "
+        "a Workflow Kit checkout.",
     )
-    _project_argument(checkout)
-    _apply_argument(checkout)
+    _project_argument(role_files)
+    _apply_argument(role_files)
     status = commands.add_parser(
         "status", help="Inspect the local installation."
     )
@@ -244,8 +249,20 @@ def _print_choices(
     print(f"Hosts: {_host_list(selection.hosts)}{note}")
     was_local = installed is not None and installed.selection.local_roles
     if selection.local_roles:
-        changed = installed is not None and not was_local
-        print(f"Local roles: yes{' (was: no)' if changed else ''}")
+        if installed is None or was_local:
+            print("Local roles: yes")
+        else:
+            print("Local roles: yes (was: no)")
+        if (
+            installed is not None
+            and not was_local
+            and installed.selection.hosts
+            and selection.hosts
+        ):
+            print(
+                "Note: Git still tracks any roles that were committed. For "
+                f"the commands to stop tracking them, see {_SETUP_GUIDE}"
+            )
     elif was_local:
         print("Local roles: no (was: yes)")
     if "claude" in selection.hosts:
@@ -364,6 +381,33 @@ def _exit(target: project.Project, *, eject: bool, apply: bool) -> None:
     _present(plan, apply=apply)
 
 
+def _role_contents(selection: manifest.Selection) -> dict[str, bytes]:
+    """Acquire the recorded release when local roles need its content.
+
+    Returns:
+        Selected files at their original release paths.
+
+    Raises:
+        manifest.ProjectError: The release could not be read.
+    """
+    try:
+        return _contents(selection)
+    except releases.ReleaseError as error:
+        raise manifest.ProjectError(
+            f"Could not get the worker roles from GitHub: {error}"
+        ) from error
+
+
+def _roles(target: project.Project, *, apply: bool) -> None:
+    """Create or refresh the roles of an installation or a kit checkout."""
+    installed = target.installed_manifest()
+    if installed is None:
+        plan = target.plan_checkout_roles()
+    else:
+        plan = target.plan_roles(installed, _role_contents)
+    _present(plan, apply=apply)
+
+
 def _status(target: project.Project, *, check: bool) -> None:
     """Report local installation details and optional update availability."""
     installed = target.installed_manifest()
@@ -389,7 +433,15 @@ def _status(target: project.Project, *, check: bool) -> None:
         drift = target.drift(installed)
         for line in drift:
             print(line)
-        if not drift:
+        outdated = target.outdated_roles(installed)
+        for line in outdated:
+            print(line)
+        if outdated:
+            print(
+                "To create or refresh worker roles, run: "
+                "workflow-kit roles --apply"
+            )
+        if not drift and not outdated:
             print("Managed files and marker match the manifest.")
     if check:
         catalog = releases.list_releases()
@@ -446,7 +498,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             elif args.command in ("uninstall", "eject"):
                 _exit(target, eject=args.command == "eject", apply=args.apply)
             elif args.command == "roles":
-                _present(target.plan_checkout_roles(), apply=args.apply)
+                _roles(target, apply=args.apply)
             elif args.command == "status":
                 _status(target, check=args.check)
             elif args.command == "recover":
