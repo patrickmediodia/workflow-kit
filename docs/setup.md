@@ -1,7 +1,6 @@
 # Set up Workflow Kit
 
-- [Cloned projects](#set-up-a-cloned-project) that already use Workflow Kit may
-  need one command to create their worker roles.
+- [Cloned projects](#set-up-a-cloned-project) may need their worker roles created.
 - [Managed releases](#manage-published-releases) pin a release per project
   and provide commands to upgrade, downgrade, roll back or remove it.
 - [Standalone installation](#quick-start) copies guidance from a verified
@@ -13,36 +12,26 @@ dispatching workers.
 
 ## Set up a cloned project
 
-The guidance in `.workflow-kit/` comes with the clone, and so does the rule file
-that [loads it in Claude Code](../adapters/claude/README.md#load-the-workflow).
-Worker roles do too, unless the project
-[keeps them out of Git](#keep-roles-out-of-git). In that case, create your own
-copies.
+The guidance comes with the clone. Worker roles do too, unless the project
+[keeps them out of Git](#keep-roles-out-of-git). You can work
+[without the roles](../adapters/README.md#roles), or create your own copies:
 
-1. [Install the command](#manage-published-releases). You need a version after
-   v0.3.0. If you see `Invalid component selection.` or
+1. [Install the command](#manage-published-releases), using a version after
+   v0.3.0. If it reports `Invalid component selection.` or
    `No adapters/roles.toml here`, [update it](#update-the-command).
-2. From the project root, preview the roles, then create them. This needs access
-   to GitHub.
+2. From the project root, preview the roles, then create them.
 
    ```sh
    workflow-kit roles
    workflow-kit roles --apply
    ```
 
-This is optional. You can work without the roles, and agents then follow the
-[missing role instructions](../adapters/README.md#roles).
+After you pull, switch branches or add a worktree, `workflow-kit status` tells
+you if you need to run this again. See [local roles](setup/manager.md#local-roles)
+for worktrees, CI and cloud sessions.
 
-Roles can go missing or out of date when you pull, switch branches or add a
-worktree. `workflow-kit status` tells you when to run the command again. See
-[local roles](setup/manager.md#local-roles) for details.
-
-**Maintainers:** this guide is not copied into your project. Consider linking to
-this section from your README.
-
-```text
-https://github.com/patrickmediodia/workflow-kit/blob/main/docs/setup.md#set-up-a-cloned-project
-```
+This guide is not copied into projects, so maintainers should link to this
+section from their README.
 
 ## Manage published releases
 
@@ -113,9 +102,8 @@ Follow the [Workflow Kit instructions](.workflow-kit/AGENTS.md).
 <!-- workflow-kit:end -->
 ```
 
-Commit the installed files, including the manifest and any roles that you do not
-[keep out of Git](#keep-roles-out-of-git). Add local instructions outside the
-marked block.
+Commit the installed files, including the manifest and any roles that Git does
+not ignore. Add local instructions outside the marked block.
 
 If you use Claude Code and the project has a `CLAUDE.md`,
 [import `AGENTS.md`](../adapters/claude/README.md#load-agentsmd) so that Claude
@@ -150,25 +138,17 @@ If a role already exists, see [role conflicts](setup/manager.md#role-conflicts).
 
 ### Keep roles out of Git
 
-By default, you commit the roles. With `--local-roles`, Git ignores them and
-each person [creates their own copies](#set-up-a-cloned-project). Everyone who
-runs `workflow-kit` in the project then needs a version after v0.3.0. Keep
-committing `.claude/rules/workflow-kit.md`. It is not a role, and it loads the
-workflow for everyone who clones the project.
+With `--local-roles`, Git ignores the roles and each person
+[creates their own copies](#set-up-a-cloned-project). Everyone who runs
+`workflow-kit` in the project needs a version after v0.3.0. Keep committing the
+other installed files, including `.claude/rules/workflow-kit.md`.
 
-For a new installation, add the option to `init`, in the preview and with
-`--apply`.
-
-```sh
-workflow-kit init --host codex claude --local-roles
-```
-
-To switch a project that already commits its roles:
+For a new installation, add `--local-roles` to `init`. To switch a project that
+already commits its roles:
 
 1. Ask everyone to [update the command](#update-the-command) and to move any
    edits to [a role with a new name](../adapters/README.md#use-a-different-model-or-instructions).
 2. Preview with `workflow-kit use --local-roles`, then repeat with `--apply`.
-   Your role files stay on disk.
 3. From the project root, list the ignored files that Git still tracks.
 
    ```sh

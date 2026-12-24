@@ -36,75 +36,36 @@ control. The manager does not edit them.
 
 ## Local roles
 
-See [keep roles out of Git](../setup.md#keep-roles-out-of-git) to switch, and
-[set up a cloned project](../setup.md#set-up-a-cloned-project) to create the
-roles. The manifest stores the choice and the role checksums, so pull requests
-show role changes only as checksums.
+See [keep roles out of Git](../setup.md#keep-roles-out-of-git) to switch in
+either direction, and
+[set up a cloned project](../setup.md#set-up-a-cloned-project) to create or
+refresh roles. `init`, `use`, `upgrade` and `rollback` also refresh them.
 
-The manager creates a `.gitignore` in each host's agents folder. It ignores
-itself and the kit's roles. Git still sees your own roles and settings, and
-`.claude/rules/workflow-kit.md`, which you commit. Do not edit or delete the
-`.gitignore`. Without it, outdated roles count as edited, and you must
-delete them before `roles` can create new ones.
+- **Edits.** Do not edit local roles. Git can overwrite ignored files without
+  warning when you switch to or merge a branch that tracks them.
+  [Make your own role](../../adapters/README.md#use-a-different-model-or-instructions)
+  instead.
+- **`.gitignore`.** The manager creates one in each host's agents folder, for the
+  kit's roles and itself. Do not edit or delete it. Without it, outdated roles
+  count as edited, and you must delete them before you can refresh.
+- **Git worktrees.** Create the roles in each one. Without a `.claude/agents`
+  folder there, Claude Code [uses the main checkout's roles][worktrees], which
+  may be from another release.
+- **CI.** Create the roles only if a job uses them.
+- **Cloud sessions.** Create the roles in the session or a setup script. This
+  needs Python 3.14 and Git access to the Workflow Kit repository. A
+  [cached setup][cloud] can leave roles outdated.
+- **Older commands.** v0.3.0 and earlier stop if the current or previous
+  selection has local roles, or if `.claude/rules/workflow-kit.md` is installed.
+  [Update the command](../setup.md#update-the-command). To return to an older
+  one, uninstall with the newer command, then install with the older one.
 
-### Create or refresh roles
+**After someone uninstalls or ejects,** Git leaves ignored files in other clones.
+Pull the change, then clean up in `.claude/agents/` and `.codex/agents/`:
 
-`workflow-kit roles` gets roles from the pinned commit on GitHub, and works
-offline if nothing is needed. What it does depends on the project:
-
-- **Local roles.** It creates missing roles, replaces outdated ones and removes
-  those the project no longer uses.
-- **Committed roles.** It restores missing roles and removes what is left over
-  from local roles.
-
-It never changes other installed files. If `.claude/rules/workflow-kit.md` is
-missing or edited, [restore it](#edited-files), for example from Git.
-
-`init`, `use`, `upgrade` and `rollback` also refresh local roles. `eject` stops
-until they are up to date.
-
-| Where | What to do |
-| --- | --- |
-| New clone, or after a pull or branch switch | Run `workflow-kit status`. If it lists roles to create or refresh, run `workflow-kit roles --apply`. |
-| Git worktree | Run it in each worktree. Without a `.claude/agents` folder there, Claude Code [uses the main checkout's roles][worktrees], which may be from another release. |
-| CI | Needed only if a job uses the roles. |
-| Cloud session | Run it in the session or a setup script. The environment needs Python 3.14 and Git access to the Workflow Kit repository. A [cached setup][cloud] can leave roles outdated. |
-
-### Edited local roles
-
-Do not edit these files. Git can overwrite ignored files without warning when
-you switch to or merge a branch that tracks them.
-[Make your own role](../../adapters/README.md#use-a-different-model-or-instructions)
-instead. If a command stops at an edited role, follow its message.
-
-| Message | What to do |
-| --- | --- |
-| `Edited: … move them to a role with a new name` | Copy your changes to a role with a new filename and `name`, delete the edited file, then retry |
-| `Edited: … It is no longer a kit role` | Delete it, or move it out of the folder, retry, then move it back. This also applies to your own role under a former kit filename. |
-
-### After someone uninstalls or ejects
-
-Git does not remove ignored files from other clones, and `workflow-kit roles`
-cannot do it once the manifest is gone. If you are reinstalling, `init` handles
-unedited files itself. Otherwise, after pulling the change:
-
-1. In `.claude/agents/` and `.codex/agents/`, find the `.gitignore` that starts
-   with `# Created by workflow-kit`.
-2. After an uninstall, delete the roles it lists.
+1. Find the `.gitignore` that starts with `# Created by workflow-kit`.
+2. After an uninstall, save any edits, then delete the roles it lists.
 3. Delete that `.gitignore`.
-
-### Return to v0.3.0 or earlier
-
-Uninstall with the newer command, then install with the older one. Otherwise,
-the older commands stop in these cases:
-
-| Project has | Message |
-| --- | --- |
-| Local roles in the current or previous selection, even with no hosts | `Invalid component selection.`, or `No adapters/roles.toml here` from the v0.3.0 `roles` command |
-| `.claude/rules/workflow-kit.md` installed | `Manifest ownership does not match selected files.` |
-
-`use --no-local-roles` is not enough, because the previous selection still uses
-local roles.
 
 [cloud]: https://code.claude.com/docs/en/cloud-environments
 [worktrees]: https://code.claude.com/docs/en/worktrees
@@ -124,7 +85,6 @@ message names the file.
 | A Codex role or `.codex/config.toml` that is not valid TOML | Fix it |
 | A link to the agents folder, or a linked folder or role file inside it | Remove the link, not its target |
 | A link at `.codex` or `.claude` itself, reported as `Unsafe path` | Remove the link, not its target |
-| With local roles, a `.gitignore` in the agents folder that the kit did not create, or that was edited | Move its rules to another `.gitignore`, then delete it |
 
 Each run reports the first problem it finds, so preview again after each fix.
 You can also choose hosts without that one.
@@ -162,7 +122,7 @@ Version changes work as follows:
 To plan and review the change, follow the
 [Workflow Kit upgrade route](../workflow/risk.md#workflow-kit-upgrades). With
 local roles, first run `workflow-kit roles --apply` in each clone or worktree
-used for its checks. Otherwise `status` lists missing or outdated roles.
+used for its checks.
 
 When changing guidance that requires state publication:
 
