@@ -14,11 +14,15 @@ If you were dispatched as a worker, follow your brief and role, plus these
 project instructions. Read the workflow guides they name. You do not need the
 workflow index.
 
-## Design and code
+## Engineering principles
 
 Apply the
 [engineering principles](docs/workflow/implementation.md#engineering-principles)
-to design and code, and the
+to design and code. Workers read them when their brief says so.
+
+## Coding conventions
+
+Apply the
 [coding conventions](docs/workflow/implementation.md#coding-conventions) and
 applicable language guidance to code. Workers read them when their brief says
 so. Run required project checks before handoff. When contributing to Workflow

@@ -7,6 +7,8 @@ project's required checks, [risk minimums](risk.md#risk-levels) and
 [approval gates](approvals.md). No fixed test mix, coverage target or framework
 is required.
 
+### Test examples
+
 Start with a concrete failure that a user or another component would observe.
 Check the architecture, test conventions, existing coverage and constraints such
 as available services and CI time. Reuse an existing test if it already catches
