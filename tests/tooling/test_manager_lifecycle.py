@@ -328,7 +328,11 @@ def test_role_and_template_references(
     Catalog(monkeypatch)
     assert _command(tmp_path, "init", *_EVERYTHING) == 0
     installed = _installed(tmp_path)
-    assert installed.selection.components == manifest.COMPONENTS
+    assert installed.selection.components == (
+        "templates",
+        "github",
+        *roles.HOSTS,
+    )
     for relative in installed.checksums:
         path = tmp_path / relative
         if relative.startswith(".workflow-kit/") and not relative.startswith(

@@ -1,6 +1,8 @@
 """Inspect managed projects and construct installation previews."""
 
-from collections.abc import Collection, Iterator
+from collections.abc import Callable, Collection, Iterator, Mapping
+import dataclasses
+import enum
 import pathlib
 import re
 import tomllib
@@ -17,6 +19,32 @@ _CLAUDE_IMPORTS = {
     ".claude/CLAUDE.md": re.compile(rb"(?<!\S)@\.\./AGENTS\.md(?!\S)"),
     "CLAUDE.local.md": _ROOT_IMPORT,
 }
+
+
+class _State(enum.Enum):
+    """How a managed file compares with its recorded checksums."""
+
+    CURRENT = enum.auto()
+    MISSING = enum.auto()
+    OUTDATED = enum.auto()
+    EDITED = enum.auto()
+
+
+@dataclasses.dataclass(frozen=True)
+class _IgnoreFile:
+    """A host's ignore file, which may be absent, generated or unusable.
+
+    Attributes:
+        path: The project-relative path.
+        state: The file, or None if it is absent or irrelevant.
+        checksums: The roles it says were generated, by path.
+        problem: Why no command may change it, or None.
+    """
+
+    path: str
+    state: transaction.FileState | None = None
+    checksums: Mapping[str, str] = dataclasses.field(default_factory=dict)
+    problem: str | None = None
 
 
 class Project:
@@ -93,16 +121,28 @@ class Project:
     def drift(self, installed: manifest.Manifest) -> tuple[str, ...]:
         """Inspect the installed checksums and root integration block.
 
+        Files that the roles command can create or refresh are left to
+        outdated_roles.
+
         Returns:
             Descriptions of missing, edited, or ambiguous managed files.
         """
-        drifted = []
-        for path, expected in installed.checksums.items():
-            current = self.read(path)
-            if current is None:
+        ignores = self._ignore_files(installed.selection)
+        generated = _generated(ignores)
+        local = _local_roles(installed)
+        drifted = [item.problem for item in ignores.values() if item.problem]
+        for path in {**installed.checksums, **generated}:
+            state = _state(
+                self.read(path),
+                installed.checksums.get(path),
+                generated.get(path),
+            )
+            if state is _State.MISSING and path not in local:
                 drifted.append(f"Missing: {path}")
-            elif manifest.digest(current.data) != expected:
-                drifted.append(f"Modified: {path}")
+            elif state is _State.EDITED:
+                is_local = path in local or path in generated
+                label = "Edited" if is_local else "Modified"
+                drifted.append(f"{label}: {path}")
         root = self.read(manifest.ENTRY)
         if root is None:
             drifted.append("Missing: AGENTS.md")
@@ -112,6 +152,75 @@ class Project:
             except manifest.ProjectError as error:
                 drifted.append(str(error))
         return tuple(drifted)
+
+    def outdated_roles(self, installed: manifest.Manifest) -> tuple[str, ...]:
+        """Find what the roles command would create, replace or remove.
+
+        Projects that never used local roles have none. Their missing roles
+        are reported as drift.
+
+        Returns:
+            Descriptions of role files and generated ignore files.
+        """
+        ignores = self._ignore_files(installed.selection)
+        generated = _generated(ignores)
+        local = _local_roles(installed)
+        outdated = []
+        for path in {**dict.fromkeys(local), **generated}:
+            recorded = installed.checksums.get(path)
+            state = _state(self.read(path), recorded, generated.get(path))
+            if state is _State.MISSING and path in local:
+                outdated.append(f"Not created: {path}")
+            elif state is _State.OUTDATED:
+                outdated.append(f"Outdated: {path}")
+        for host, ignore in ignores.items():
+            desired = _ignore_data(
+                installed.selection, host, installed.checksums
+            )
+            current = None if ignore.state is None else ignore.state.data
+            if ignore.problem or current == desired:
+                continue
+            label = "Not created" if current is None else "Outdated"
+            outdated.append(f"{label}: {ignore.path}")
+        return tuple(outdated)
+
+    def _ignore_files(
+        self, *selections: manifest.Selection
+    ) -> dict[str, _IgnoreFile]:
+        """Read every host's ignore file as untrusted input.
+
+        A host may no longer be selected, so all of them are inspected. Where
+        no selection has local roles, only a generated file matters.
+
+        Returns:
+            One entry for each known host.
+        """
+        local = {
+            host
+            for selection in selections
+            if selection.local_roles
+            for host in selection.hosts
+        }
+        found = {}
+        for host in roles.HOSTS:
+            path = roles.ignore_path(host)
+            state = checksums = problem = None
+            try:
+                _require_unlinked_roles(self.root, host)
+                state = self.read(path)
+                if state is not None:
+                    checksums = roles.parse_ignore(host, state.data)
+                if state is not None and checksums is None:
+                    if host in local:
+                        problem = _foreign_ignore(path)
+                    else:
+                        state = None
+            except roles.RoleError:
+                problem = _foreign_ignore(path)
+            except (manifest.ProjectError, OSError) as error:
+                problem = str(error) if host in local else None
+            found[host] = _IgnoreFile(path, state, checksums or {}, problem)
+        return found
 
     def plan_init(
         self, selection: manifest.Selection, content: dict[str, bytes]
@@ -139,8 +248,12 @@ class Project:
             raise manifest.ProjectError(
                 "Existing unmanaged .workflow-kit directory."
             )
-        self._check_role_conflicts(selection, files, ())
-        changes = self._new_files(files)
+        ignores = self._ignore_files(selection)
+        generated = _generated(ignores)
+        states = {path: self.read(path) for path in generated}
+        _require_unedited({}, states, ignores, files)
+        self._check_role_conflicts(selection, files, states)
+        changes = self._plan_files(selection, files, states, ignores)
         entry = self.read(manifest.ENTRY)
         marker, updated = manifest.add_marker(
             None if entry is None else entry.data
@@ -159,6 +272,47 @@ class Project:
             )
         )
         return transaction.Plan(self.root, tuple(changes))
+
+    def _plan_files(
+        self,
+        selection: manifest.Selection,
+        files: dict[str, bytes],
+        states: Mapping[str, transaction.FileState | None],
+        ignores: Mapping[str, _IgnoreFile],
+    ) -> list[transaction.Change]:
+        """Plan the kit's files and the ignore files for local roles.
+
+        Args:
+            selection: The selection being installed.
+            files: The desired contents of all the kit's files.
+            states: Files that may be replaced or removed.
+            ignores: The current ignore files, none with a problem.
+
+        Returns:
+            Additions, then replacements and removals, then ignore files.
+        """
+        changes = self._new_files(
+            {path: data for path, data in files.items() if path not in states}
+        )
+        for path, state in states.items():
+            desired = (
+                with_contents(state, files[path]) if path in files else None
+            )
+            changes.append(transaction.Change(path, state, desired))
+        checksums = {
+            path: manifest.digest(files[path])
+            for path in roles.files(selection.hosts, files)
+        }
+        for host, ignore in ignores.items():
+            data = _ignore_data(selection, host, checksums)
+            desired = (
+                None if data is None else with_contents(ignore.state, data)
+            )
+            if ignore.state != desired:
+                changes.append(
+                    transaction.Change(ignore.path, ignore.state, desired)
+                )
+        return changes
 
     def _new_files(self, files: dict[str, bytes]) -> list[transaction.Change]:
         """Plan only additions, preserving all pre-existing destinations.
@@ -189,8 +343,12 @@ class Project:
     ) -> transaction.Plan:
         """Verify that reapplying an installation is byte-for-byte a no-op.
 
+        Local roles are the exception, because a clone may lack them or have
+        those of another release.
+
         Returns:
-            A plan guarding all current managed files without replacing them.
+            A plan guarding all current managed files. It changes only local
+            roles and their ignore files.
 
         Raises:
             manifest.ProjectError: The request differs from the installation.
@@ -198,7 +356,7 @@ class Project:
         if selection != installed.selection:
             raise manifest.ProjectError(
                 "Already installed. Run workflow-kit use to change the "
-                "version, hosts or templates."
+                "version, hosts, templates or local roles."
             )
         new_manifest = manifest.build_manifest(
             selection, files, installed.marker, installed.previous
@@ -207,40 +365,67 @@ class Project:
             raise manifest.ProjectError(
                 "Installed manifest differs from verified release content."
             )
-        states = self._installed_states(installed)
-        _require_clean(installed, states)
+        ignores = self._ignore_files(selection)
+        states, entry, metadata = self._installed_states(installed, ignores)
+        _require_unedited(
+            installed.checksums,
+            states,
+            ignores,
+            files,
+            _local_roles(installed),
+        )
         return transaction.Plan(
             self.root,
-            tuple(
-                transaction.Change(path, state, state)
-                for path, state in states.items()
+            (
+                *self._plan_files(selection, files, states, ignores),
+                transaction.Change(manifest.ENTRY, entry, entry),
+                transaction.Change(manifest.MANIFEST, metadata, metadata),
             ),
         )
 
     def _installed_states(
-        self, installed: manifest.Manifest
-    ) -> dict[str, transaction.FileState | None]:
+        self,
+        installed: manifest.Manifest,
+        ignores: Mapping[str, _IgnoreFile],
+    ) -> tuple[
+        dict[str, transaction.FileState | None],
+        transaction.FileState,
+        transaction.FileState,
+    ]:
         """Read the snapshots used for both validation and preview.
 
         Returns:
-            Current managed files, metadata and root entry.
+            Current managed files, including roles left from another release,
+            then the root entry and the metadata.
 
         Raises:
             manifest.ProjectError: Metadata changed or the marker is invalid.
         """
-        transaction.require_idle(self.root)
-        paths = (*installed.checksums, manifest.ENTRY, manifest.MANIFEST)
+        paths = {**installed.checksums, **_generated(ignores)}
         states = {path: self.read(path) for path in paths}
-        metadata = states[manifest.MANIFEST]
+        entry = self.read(manifest.ENTRY)
+        metadata = self._metadata(installed)
+        if entry is None:
+            raise manifest.ProjectError("Missing: AGENTS.md")
+        installed.marker.remove(entry.data)
+        return states, entry, metadata
+
+    def _metadata(self, installed: manifest.Manifest) -> transaction.FileState:
+        """Read the manifest again to guard it during a change.
+
+        Returns:
+            The manifest file.
+
+        Raises:
+            manifest.ProjectError: It no longer describes this installation.
+        """
+        transaction.require_idle(self.root)
+        metadata = self.read(manifest.MANIFEST)
         if metadata is None or manifest.parse(metadata.data) != installed:
             raise manifest.ProjectError(
                 "Installation changed since inspection."
             )
-        entry = states[manifest.ENTRY]
-        if entry is None:
-            raise manifest.ProjectError("Missing: AGENTS.md")
-        installed.marker.remove(entry.data)
-        return states
+        return metadata
 
     def plan_switch(
         self,
@@ -259,25 +444,21 @@ class Project:
         files = destination_files(selection, content)
         if selection == installed.selection:
             return self._plan_repeat(installed, selection, files)
-        states = self._installed_states(installed)
-        _require_clean(installed, states)
-        self._check_role_conflicts(selection, files, installed.checksums)
-        additions = {
-            path: data for path, data in files.items() if path not in states
-        }
-        changes = self._new_files(additions)
-        for path in installed.checksums:
-            current = states[path]
-            desired = (
-                with_contents(current, files[path]) if path in files else None
-            )
-            changes.append(transaction.Change(path, current, desired))
-        entry = states[manifest.ENTRY]
+        ignores = self._ignore_files(installed.selection, selection)
+        states, entry, metadata = self._installed_states(installed, ignores)
+        _require_unedited(
+            installed.checksums,
+            states,
+            ignores,
+            files,
+            _local_roles(installed),
+        )
+        self._check_role_conflicts(selection, files, states)
+        changes = self._plan_files(selection, files, states, ignores)
         changes.append(transaction.Change(manifest.ENTRY, entry, entry))
         updated = manifest.build_manifest(
             selection, files, installed.marker, installed.selection
         )
-        metadata = states[manifest.MANIFEST]
         changes.append(
             transaction.Change(
                 manifest.MANIFEST,
@@ -287,13 +468,71 @@ class Project:
         )
         return transaction.Plan(self.root, tuple(changes))
 
+    def plan_roles(
+        self,
+        installed: manifest.Manifest,
+        load: Callable[[manifest.Selection], dict[str, bytes]],
+    ) -> transaction.Plan:
+        """Preview creating or refreshing only an installation's roles.
+
+        Args:
+            installed: The current installation.
+            load: Acquires the recorded release. It is called only if a role
+                needs content.
+
+        Returns:
+            A plan for the roles and their ignore files.
+
+        Raises:
+            manifest.ProjectError: A role was edited, an ignore file is not
+                the kit's, or the content does not match the manifest.
+        """
+        metadata = self._metadata(installed)
+        selection = installed.selection
+        recorded = {
+            path: installed.checksums[path]
+            for path in roles.files(selection.hosts, installed.checksums)
+        }
+        ignores = self._ignore_files(selection)
+        states = {
+            path: self.read(path)
+            for path in {**recorded, **_generated(ignores)}
+        }
+        _require_unedited(recorded, states, ignores, recorded, recorded)
+        files = {
+            path: state.data
+            for path, checksum in recorded.items()
+            if (state := states[path]) is not None
+            and manifest.digest(state.data) == checksum
+        }
+        if files.keys() != recorded.keys():
+            content = destination_files(selection, load(selection))
+            files = {
+                path: content[path]
+                for path in roles.files(selection.hosts, content)
+            }
+            if recorded != {
+                path: manifest.digest(data) for path, data in files.items()
+            }:
+                raise manifest.ProjectError(
+                    f"The worker roles in {selection.pin.version} do not match "
+                    "the manifest checksums. Update workflow-kit, then retry."
+                )
+            self._check_role_conflicts(selection, files, states)
+        changes = self._plan_files(selection, files, states, ignores)
+        changes.append(
+            transaction.Change(manifest.MANIFEST, metadata, metadata)
+        )
+        return transaction.Plan(self.root, tuple(changes))
+
     def plan_exit(
         self, installed: manifest.Manifest, *, eject: bool
     ) -> transaction.Plan:
         """Preview an offline uninstall or transfer to project ownership.
 
         Modified managed files are retained during uninstall. Eject retains
-        every file, and requires the managed content to still be present.
+        every file, and requires the managed content to still be present and
+        no role to be outdated. Both remove generated ignore files.
 
         Returns:
             A plan removing ownership metadata and adjusting the root entry.
@@ -301,22 +540,26 @@ class Project:
         Raises:
             manifest.ProjectError: The marker or installation is invalid.
         """
-        states = self._installed_states(installed)
+        ignores = self._ignore_files(installed.selection)
+        generated = _generated(ignores)
+        states, entry, metadata = self._installed_states(installed, ignores)
+        if eject:
+            _require_usable(ignores)
         changes = []
-        for path, expected in installed.checksums.items():
-            current = states[path]
-            if eject and current is None:
-                raise manifest.ProjectError(
-                    f"Cannot eject missing file: {path}"
-                )
-            edited = current is not None and (
-                manifest.digest(current.data) != expected
+        for path, current in states.items():
+            state = _state(
+                current, installed.checksums.get(path), generated.get(path)
             )
-            desired = current if eject or edited else None
+            if eject:
+                _require_ejectable(path, state, _local_roles(installed))
+            desired = current if eject or state is _State.EDITED else None
             changes.append(transaction.Change(path, current, desired))
-        entry = states[manifest.ENTRY]
-        if entry is None:
-            raise manifest.ProjectError("Missing: AGENTS.md")
+        for ignore in ignores.values():
+            if ignore.state is not None:
+                desired = ignore.state if ignore.problem else None
+                changes.append(
+                    transaction.Change(ignore.path, ignore.state, desired)
+                )
         updated = installed.marker.remove(entry.data, eject=eject)
         changes.extend(
             (
@@ -325,9 +568,7 @@ class Project:
                     entry,
                     None if updated is None else with_contents(entry, updated),
                 ),
-                transaction.Change(
-                    manifest.MANIFEST, states[manifest.MANIFEST], None
-                ),
+                transaction.Change(manifest.MANIFEST, metadata, None),
             )
         )
         return transaction.Plan(self.root, tuple(changes))
@@ -454,27 +695,147 @@ def _role_conflict(path: str, name: str, host: str) -> str:
     )
 
 
-def _require_clean(
-    installed: manifest.Manifest,
-    states: dict[str, transaction.FileState | None],
+def _state(
+    current: transaction.FileState | None,
+    recorded: str | None,
+    generated: str | None,
+) -> _State:
+    """Compare a file with its manifest and ignore file checksums.
+
+    Returns:
+        The state. Without a recorded checksum, the installation no longer
+        needs the file, so an absent one is current.
+    """
+    if current is None:
+        return _State.CURRENT if recorded is None else _State.MISSING
+    checksum = manifest.digest(current.data)
+    if checksum == recorded:
+        return _State.CURRENT
+    return _State.OUTDATED if checksum == generated else _State.EDITED
+
+
+def _generated(ignores: Mapping[str, _IgnoreFile]) -> dict[str, str]:
+    """Combine the roles that all ignore files say were generated.
+
+    Returns:
+        Checksums by path.
+    """
+    return {
+        path: checksum
+        for ignore in ignores.values()
+        for path, checksum in ignore.checksums.items()
+    }
+
+
+def _local_roles(installed: manifest.Manifest) -> tuple[str, ...]:
+    """List the roles that a clone may lack.
+
+    Returns:
+        The installed role paths, or none if the project commits them.
+    """
+    if not installed.selection.local_roles:
+        return ()
+    return roles.files(installed.selection.hosts, installed.checksums)
+
+
+def _ignore_data(
+    selection: manifest.Selection, host: str, checksums: Mapping[str, str]
+) -> bytes | None:
+    """Determine a host's ignore file for a selection.
+
+    Returns:
+        Its contents, or None if the selection needs no such file.
+    """
+    if not selection.local_roles or host not in selection.hosts:
+        return None
+    return roles.render_ignore(host, checksums)
+
+
+def _foreign_ignore(path: str) -> str:
+    """Describe an ignore file that the manager must not change.
+
+    Returns:
+        The error message.
+    """
+    return (
+        f"{path} was not created by workflow-kit, or was edited. Move its "
+        "rules to another .gitignore, delete this file, then retry."
+    )
+
+
+def _require_usable(ignores: Mapping[str, _IgnoreFile]) -> None:
+    """Stop at an ignore file that the manager must not change.
+
+    Raises:
+        manifest.ProjectError: An ignore file has a problem.
+    """
+    for ignore in ignores.values():
+        if ignore.problem:
+            raise manifest.ProjectError(ignore.problem)
+
+
+def _require_unedited(
+    recorded: Mapping[str, str],
+    states: Mapping[str, transaction.FileState | None],
+    ignores: Mapping[str, _IgnoreFile],
+    wanted: Collection[str],
+    creatable: Collection[str] = (),
 ) -> None:
     """Validate the exact snapshots used in a lifecycle plan.
 
+    Args:
+        recorded: Manifest checksums by path.
+        states: Current files, including roles left from another release.
+        ignores: The current ignore files.
+        wanted: Files that the operation installs or keeps.
+        creatable: Role files that may be missing.
+
     Raises:
-        manifest.ProjectError: Managed content is missing or modified.
+        manifest.ProjectError: Managed content is missing or modified, or an
+            ignore file has a problem.
     """
-    for path, expected in installed.checksums.items():
-        state = states[path]
-        if state is None:
+    _require_usable(ignores)
+    generated = _generated(ignores)
+    for path, current in states.items():
+        state = _state(current, recorded.get(path), generated.get(path))
+        if state is _State.MISSING and path not in creatable:
             raise manifest.ProjectError(
                 f"Missing: {path}. Restore it, then retry. "
                 "Run workflow-kit status to list every edit."
             )
-        if manifest.digest(state.data) != expected:
+        if state is not _State.EDITED:
+            continue
+        if path not in recorded and path not in wanted:
             raise manifest.ProjectError(
-                f"Modified: {path}. Restore it or move your changes, then "
-                "retry. Run workflow-kit status to list every edit."
+                f"Edited: {path}. It is no longer a kit role. To keep it, move "
+                "it out of the folder, retry, then move it back."
             )
+        if path in creatable or path not in recorded:
+            raise manifest.ProjectError(
+                f"Edited: {path}. To keep your changes, move them to a role "
+                "with a new name. Then delete this file and retry."
+            )
+        raise manifest.ProjectError(
+            f"Modified: {path}. Restore it or move your changes, then "
+            "retry. Run workflow-kit status to list every edit."
+        )
+
+
+def _require_ejectable(
+    path: str, state: _State, local: Collection[str]
+) -> None:
+    """Require a managed file to be present and not outdated.
+
+    Raises:
+        manifest.ProjectError: Ejecting would leave an incomplete or old copy.
+    """
+    hint = ". Run workflow-kit roles --apply, then retry."
+    if state is _State.MISSING:
+        raise manifest.ProjectError(
+            f"Cannot eject missing file: {path}{hint if path in local else ''}"
+        )
+    if state is _State.OUTDATED:
+        raise manifest.ProjectError(f"Cannot eject outdated role: {path}{hint}")
 
 
 def _check_registered_roles(root: pathlib.Path, names: Collection[str]) -> None:

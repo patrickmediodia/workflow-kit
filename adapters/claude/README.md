@@ -43,7 +43,8 @@ import.
 
 2. In a session at the project root, type `@` and look for the
    [kit roles](../README.md#roles). Restart Claude Code if they do not appear
-   within a few seconds.
+   within a few seconds. If the files are missing,
+   [create them](../../docs/setup.md#set-up-a-cloned-project).
 3. Dispatch one small authorized task to a role by name. While it runs, use
    `/tasks` to see its model and effort.
 

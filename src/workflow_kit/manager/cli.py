@@ -13,9 +13,17 @@ from workflow_kit.manager import roles
 from workflow_kit.manager import transaction
 
 _NO_HOSTS = "none"
+_SETUP_GUIDE = (
+    f"https://github.com/{releases.REPOSITORY}/blob/main/docs/setup.md"
+    "#keep-roles-out-of-git"
+)
 _SWITCHES = tuple(
     name for name in manifest.COMPONENTS if name not in roles.HOSTS
 )
+_SWITCH_HELP = {
+    manifest.LOCAL_ROLES: "Keep worker roles out of Git, so each clone creates "
+    "its own with workflow-kit roles",
+}
 
 
 def _project_argument(parser: argparse.ArgumentParser) -> None:
@@ -49,12 +57,13 @@ def _selection_arguments(parser: argparse.ArgumentParser) -> None:
         "(default: keep the current hosts).",
     )
     for component in _SWITCHES:
+        summary = _SWITCH_HELP.get(component, f"Enable or disable {component}")
         parser.add_argument(
             f"--{component}",
+            dest=component,
             action=argparse.BooleanOptionalAction,
             default=None,
-            help=f"Enable or disable {component} (default: keep the current "
-            "choice).",
+            help=f"{summary} (default: keep the current choice).",
         )
 
 
@@ -88,7 +97,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     use = commands.add_parser(
         "use",
-        help="Change the release, hosts or templates.",
+        help="Change the release, hosts, templates or local roles.",
         # The generated usage puts the release last, where --host takes it.
         usage="%(prog)s [release_version] [options]",
     )
@@ -110,12 +119,13 @@ def _parser() -> argparse.ArgumentParser:
         operation = commands.add_parser(command, help=help_text)
         _project_argument(operation)
         _apply_argument(operation)
-    checkout = commands.add_parser(
+    role_files = commands.add_parser(
         "roles",
-        help="Create the worker roles in a Workflow Kit checkout.",
+        help="Create or refresh the worker roles of an installed project or "
+        "a Workflow Kit checkout.",
     )
-    _project_argument(checkout)
-    _apply_argument(checkout)
+    _project_argument(role_files)
+    _apply_argument(role_files)
     status = commands.add_parser(
         "status", help="Inspect the local installation."
     )
@@ -221,13 +231,16 @@ def _host_list(hosts: Sequence[str]) -> str:
     return ", ".join(hosts) or _NO_HOSTS
 
 
-def _print_hosts(
+def _print_choices(
     target: project.Project,
     selection: manifest.Selection,
     installed: manifest.Manifest | None,
     contents: Collection[str],
 ) -> None:
-    """Show the resulting hosts, what changed and any Claude Code note."""
+    """Show the resulting hosts and local roles, with any Claude Code note.
+
+    Projects that commit their roles see nothing about local roles.
+    """
     note = ""
     if installed is None:
         if not selection.hosts:
@@ -236,6 +249,24 @@ def _print_hosts(
     elif selection.hosts != installed.selection.hosts:
         note = f" (was: {_host_list(installed.selection.hosts)})"
     print(f"Hosts: {_host_list(selection.hosts)}{note}")
+    was_local = installed is not None and installed.selection.local_roles
+    if selection.local_roles:
+        if installed is None or was_local:
+            print("Local roles: yes")
+        else:
+            print("Local roles: yes (was: no)")
+        if (
+            installed is not None
+            and not was_local
+            and installed.selection.hosts
+            and selection.hosts
+        ):
+            print(
+                "Note: Git still tracks any roles that were committed. For "
+                f"the commands to stop tracking them, see {_SETUP_GUIDE}"
+            )
+    elif was_local:
+        print("Local roles: no (was: yes)")
     if "claude" in selection.hosts:
         name = target.claude_file_without_import()
         if name is not None:
@@ -261,7 +292,7 @@ def _init(target: project.Project, args: argparse.Namespace) -> None:
     selection = manifest.Selection(pin, _components(args, current))
     contents = _contents(selection)
     plan = target.plan_init(selection, contents)
-    _print_hosts(target, selection, installed, contents)
+    _print_choices(target, selection, installed, contents)
     _present(plan, apply=args.apply)
 
 
@@ -290,7 +321,7 @@ def _change(
     """Preview or apply a different selection for an installation."""
     contents = _contents(selection)
     plan = target.plan_switch(installed, selection, contents)
-    _print_hosts(target, selection, installed, contents)
+    _print_choices(target, selection, installed, contents)
     _present(plan, apply=apply)
 
 
@@ -316,8 +347,8 @@ def _switch(target: project.Project, args: argparse.Namespace) -> None:
             installed.selection.components
         ):
             raise manifest.ProjectError(
-                "No newer release. To change hosts or templates, run "
-                "workflow-kit use with the same options."
+                "No newer release. To change hosts, templates or local roles, "
+                "run workflow-kit use with the same options."
             )
         print("No newer published release.")
     pin = _pin(release, args.approved_commit, installed)
@@ -356,6 +387,33 @@ def _exit(target: project.Project, *, eject: bool, apply: bool) -> None:
     _present(plan, apply=apply)
 
 
+def _role_contents(selection: manifest.Selection) -> dict[str, bytes]:
+    """Acquire the recorded release when local roles need its content.
+
+    Returns:
+        Selected files at their original release paths.
+
+    Raises:
+        manifest.ProjectError: The release could not be read.
+    """
+    try:
+        return _contents(selection)
+    except releases.ReleaseError as error:
+        raise manifest.ProjectError(
+            f"Could not get the worker roles from GitHub: {error}"
+        ) from error
+
+
+def _roles(target: project.Project, *, apply: bool) -> None:
+    """Create or refresh the roles of an installation or a kit checkout."""
+    installed = target.installed_manifest()
+    if installed is None:
+        plan = target.plan_checkout_roles()
+    else:
+        plan = target.plan_roles(installed, _role_contents)
+    _present(plan, apply=apply)
+
+
 def _status(target: project.Project, *, check: bool) -> None:
     """Report local installation details and optional update availability."""
     installed = target.installed_manifest()
@@ -370,16 +428,26 @@ def _status(target: project.Project, *, check: bool) -> None:
             f"({installed.selection.pin.commit})"
         )
         print(f"Hosts: {_host_list(installed.selection.hosts)}")
+        if installed.selection.local_roles:
+            print("Local roles: yes")
         components = [
             name
             for name in installed.selection.components
-            if name not in roles.HOSTS
+            if name not in (*roles.HOSTS, manifest.LOCAL_ROLES)
         ]
         print(f"Components: {', '.join(components) or 'default'}")
         drift = target.drift(installed)
         for line in drift:
             print(line)
-        if not drift:
+        outdated = target.outdated_roles(installed)
+        for line in outdated:
+            print(line)
+        if outdated:
+            print(
+                "To create or refresh worker roles, run: "
+                "workflow-kit roles --apply"
+            )
+        if not drift and not outdated:
             print("Managed files and marker match the manifest.")
     if check:
         catalog = releases.list_releases()
@@ -436,7 +504,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             elif args.command in ("uninstall", "eject"):
                 _exit(target, eject=args.command == "eject", apply=args.apply)
             elif args.command == "roles":
-                _present(target.plan_checkout_roles(), apply=args.apply)
+                _roles(target, apply=args.apply)
             elif args.command == "status":
                 _status(target, check=args.check)
             elif args.command == "recover":

@@ -14,6 +14,10 @@ import string
 import tomllib
 
 SOURCE = "adapters/roles.toml"
+_IGNORE_HEADER = (
+    "# Created by workflow-kit. To refresh: workflow-kit roles --apply\n"
+)
+_IGNORE_ENTRY = re.compile(r"# sha256 ([0-9a-f]{64})\n/([^\n]+)\n")
 _NAME = re.compile(r"[a-z]+(-[a-z]+)*")
 _ROLE_FIELDS = ("description", "tier", "effort", "instructions")
 _TIERS = ("advanced", "general")
@@ -165,6 +169,66 @@ def names(hosts: Collection[str], paths: Iterable[str]) -> set[str]:
     }
 
 
+def files(hosts: Collection[str], paths: Iterable[str]) -> tuple[str, ...]:
+    """Select the role files of the given HOSTS keys from untrusted paths.
+
+    Returns:
+        The role files, in the order given.
+    """
+    return tuple(path for path in paths if names(hosts, (path,)))
+
+
+def ignore_path(host: str) -> str:
+    """Locate the ignore file that keeps a host's local roles out of Git.
+
+    Returns:
+        Its path relative to the project root.
+    """
+    return f"{HOSTS[host].directory}/.gitignore"
+
+
+def render_ignore(host: str, checksums: Mapping[str, str]) -> bytes:
+    """List a host's role files, and the ignore file itself, for Git.
+
+    Args:
+        host: The HOSTS key.
+        checksums: Checksums by path. Paths that are not role files of this
+            host are left out.
+
+    Returns:
+        The complete ignore file.
+    """
+    entries = (
+        f"# sha256 {checksums[path]}\n/{pathlib.PurePosixPath(path).name}\n"
+        for path in sorted(files((host,), checksums))
+    )
+    return "".join((_IGNORE_HEADER, "/.gitignore\n", *entries)).encode()
+
+
+def parse_ignore(host: str, data: bytes) -> dict[str, str] | None:
+    """Read the roles that an untrusted ignore file says were generated.
+
+    Only the exact output of render_ignore is accepted, so a result names
+    only role files of this host.
+
+    Returns:
+        Checksums by path, or None if the file is not a generated one.
+
+    Raises:
+        RoleError: The file starts like a generated one but was changed.
+    """
+    text = data.decode("utf-8", errors="replace")
+    checksums = {
+        f"{HOSTS[host].directory}/{name}": checksum
+        for checksum, name in _IGNORE_ENTRY.findall(text)
+    }
+    if render_ignore(host, checksums) == data:
+        return checksums
+    if text.startswith(_IGNORE_HEADER.rstrip()):
+        raise RoleError(f"{ignore_path(host)} was edited")
+    return None
+
+
 def render(
     hosts: Collection[str], contents: Mapping[str, bytes]
 ) -> dict[str, bytes]:
@@ -191,12 +255,12 @@ def render(
         name: _role(value, f"{SOURCE} [roles.{name}]")
         for name, value in _role_tables(tables["roles"])
     }
-    files = {}
+    rendered = {}
     for host in hosts:
         models = _models(tables["models"], host)
         for name, role in roles.items():
             (path,) = destinations((host,), (name,))
-            files[path] = _render_role(
+            rendered[path] = _render_role(
                 host,
                 contents[_template_path(host)],
                 {
@@ -207,7 +271,7 @@ def render(
                 },
                 role["instructions"],
             )
-    return files
+    return rendered
 
 
 def _template_path(host: str) -> str:

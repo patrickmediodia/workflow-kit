@@ -13,7 +13,11 @@ from workflow_kit.manager import roles
 KIT = ".workflow-kit"
 MANIFEST = f"{KIT}/manifest.json"
 ENTRY = "AGENTS.md"
-COMPONENTS = ("templates", "github", *roles.HOSTS)
+# A setting that keeps the project's worker roles out of Git, so that each clone
+# creates its own. It has no effect while no host is selected. Checksums never
+# include the ignore files it generates, because they are not shared.
+LOCAL_ROLES = "local-roles"
+COMPONENTS = ("templates", "github", LOCAL_ROLES, *roles.HOSTS)
 START = b"<!-- workflow-kit:start -->"
 END = b"<!-- workflow-kit:end -->"
 LINK = b"Follow the [Workflow Kit instructions](.workflow-kit/AGENTS.md)."
@@ -45,6 +49,11 @@ class Selection:
     def hosts(self) -> tuple[str, ...]:
         """The components that install worker roles for a host."""
         return tuple(name for name in self.components if name in roles.HOSTS)
+
+    @property
+    def local_roles(self) -> bool:
+        """Whether worker roles are local to each clone."""
+        return LOCAL_ROLES in self.components
 
 
 def selected_paths(
@@ -84,12 +93,14 @@ def is_destination(path: str) -> bool:
     """Check an untrusted path against everything the manager can write.
 
     Returns:
-        Whether it is a copied file, a role or rule file, the manifest or the
-        entry.
+        Whether it is a copied file, a role, ignore or rule file, the manifest
+        or the entry.
     """
     selection = Selection(releases.ReleasePin("v0.0.0", "0" * 40), COMPONENTS)
     return (
-        path in (MANIFEST, ENTRY, *roles.rules(roles.HOSTS).values())
+        path in (MANIFEST, ENTRY)
+        or path in map(roles.ignore_path, roles.HOSTS)
+        or path in roles.rules(roles.HOSTS).values()
         or any(
             path in selected_paths(selection, layout).values()
             for layout in releases.LAYOUTS
