@@ -482,6 +482,7 @@ def test_accepts_host_protected_file() -> None:
     [
         ("/opt/helper", stat.S_IFREG | 0o755, 1000),
         ("/opt", stat.S_IFDIR | 0o755, 1000),
+        ("/", stat.S_IFDIR | 0o755, 1000),
         ("/opt/helper", stat.S_IFREG | 0o775, 0),
         ("/opt", stat.S_IFDIR | 0o757, 0),
         # Real links are mode 0777. These are not writable, so that only the
@@ -492,6 +493,7 @@ def test_accepts_host_protected_file() -> None:
     ids=[
         "file-owner",
         "parent-owner",
+        "top-parent-owner",
         "file-group-writable",
         "parent-world-writable",
         "file-link",
@@ -499,7 +501,7 @@ def test_accepts_host_protected_file() -> None:
     ],
 )
 def test_refuses_unprotected_path(faulty: str, mode: int, owner: int) -> None:
-    """Refuse one fault at a time in a file or its parent folder.
+    """Refuse one fault at a time in a file or its parent folders.
 
     The file details are simulated, because an ordinary test run cannot create
     files owned by root. This shows how the helper judges those details, not
