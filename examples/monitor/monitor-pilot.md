@@ -120,14 +120,14 @@ When recording events:
 - A progress update retains the current progress and existing blockers until an
   actual resume or other lifecycle event.
 
-`inspect` works in this order:
+`inspect` makes these checks:
 
-1. It compares the current saved handoff with its exact binding.
-2. It checks the retained original reply when `--reply` is supplied.
-3. It checks the recorded evidence and actual file bytes.
-4. It persists evidence verification under the same host record lock.
+- It compares the current saved handoff with its exact binding.
+- It checks the retained original reply when `--reply` is supplied.
+- It checks the recorded evidence and actual file bytes.
 
-The host still decides acceptance and keeps human approval pending.
+It then persists evidence verification under the same host record lock. The host
+still decides acceptance and keeps human approval pending.
 
 Across invocations:
 
@@ -269,14 +269,14 @@ Check restart and negative identity/count fixtures using the untimed benchmark
 reader tests. Avoid timed trials when performance measurement is waived; record
 timing as unverified.
 
-To cut over:
+Close the viewer if open, stop new updates and drain the writer with SIGTERM or
+Ctrl+C.
 
-1. Close the viewer if open, stop new updates and drain the writer with SIGTERM
-   or Ctrl+C.
-2. Reconcile any pending work and evidence before switching guidance or
-   packages.
-3. Use a separate fresh root for any incompatible revision; reconcile and
-   redispatch outstanding work with fresh identities.
+For the pilot's work and records:
 
-Retain the private state root, work record, original observations and artifacts
-for review. Keep technical acceptance and designated-human approval separate.
+- Reconcile any pending work and evidence before switching guidance or packages.
+- Retain the private state root, work record, original observations and artifacts
+  for review.
+- Use a separate fresh root for any incompatible revision; reconcile and
+  redispatch outstanding work with fresh identities.
+- Keep technical acceptance and designated-human approval separate.
