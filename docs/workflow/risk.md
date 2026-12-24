@@ -77,19 +77,18 @@ Rate again if a later change goes beyond fixing review findings. A rating gives
 the level, why the next level up does not apply, triggered lenses with reasons,
 and what could not be determined.
 
-Use the higher of the approved and classified levels. Keep the agreed minimum
+Use the higher of the approved and rated levels. Keep the agreed minimum
 checks and reviews, meet any added ones and
 [renew affected evidence](verification.md#renew-evidence). Cover each newly
 triggered lens, even if the level is unchanged.
 
 - **Rated higher.** Apply the stricter checks automatically. Return to
   [initial approval](approvals.md#initial-approval) only if the change exceeds
-  the approved mandate or the level is now Critical. The orchestrator cannot
-  overrule the rating. If it disagrees, it asks the designated human.
+  the approved mandate or the level is now Critical.
 - **Rated lower.** Keep the approved level unless the designated human agrees
   to lower it.
-- **Reviewers.** Any reviewer may flag higher risk. Send the question to a
-  classifier.
+- **Disputed.** If a reviewer or the orchestrator disagrees with a rating, send
+  it to a classifier. Only the designated human can go below the higher rating.
 
 Record the rating and rationale, lens changes, required and completed reviews,
 verdicts, findings, gaps, decisions and approvals against the reviewed revision

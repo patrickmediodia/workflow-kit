@@ -12,7 +12,8 @@ Questions that request no change need no orchestrated run. For changes:
    before dispatching or accepting work.
 3. Follow [live reporting](workflow/delegation.md#live-reporting) before every
    dispatch, including the first planner and manual assignments.
-4. Start a new change at Planning. For an existing pull request:
+4. Start a Lightweight change on the short path, and any other new change at
+   Planning. For an existing pull request:
    1. Apply the
       [auto-merge safeguards](workflow/publication.md#auto-merge-safeguards).
    2. Check the latest handoff, approved mandate, current revision and

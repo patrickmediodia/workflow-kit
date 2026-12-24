@@ -73,11 +73,11 @@ Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
 has not loaded it.
 
 Read docs/workflow/handoff.md. Read only the "Independent and specialist
-review" section of docs/workflow/review.md. Read only the "Risk levels" and
-"Select review lenses" sections of docs/workflow/risk.md. Read only the "Rely on
-recorded evidence" section of docs/workflow/verification.md. Read the lens files
-your brief assigns. If it assigns no lens, report a blocker. Then read anything
-else your brief names.
+review" section of docs/workflow/review.md. Read only the "Risk levels",
+"Select review lenses" and "Reassess the reviewed change" sections of
+docs/workflow/risk.md. Read only the "Rely on recorded evidence" section of
+docs/workflow/verification.md. Read the lens files your brief assigns. If it
+assigns no lens, report a blocker. Then read anything else your brief names.
 
 At Standard and Elevated, rate the diff first. Assess the change independently.
 Treat focus notes as starting points. Flag any sign that the risk level is too

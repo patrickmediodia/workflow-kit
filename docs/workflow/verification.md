@@ -57,9 +57,10 @@ record. Return accepted work with invalidated evidence, including affected
 dependent work, to pending under the
 [assignment coordination rules](delegation.md#coordinate-assignments).
 
-Renew checks, reviews and approvals affected by edits. Confirm cumulative
-coverage of all agreed criteria and applicable invariants at the current
-revision. Mandatory checks and risk requirements continue to apply.
+Renew checks, reviews and approvals affected by edits. Below Critical, CI on the
+new commit and one fresh recheck renew the evidence after a fix. Confirm
+cumulative coverage of all agreed criteria and applicable invariants at the
+current revision. Mandatory checks and risk requirements continue to apply.
 Route affected reviews to [review](review.md), reassess
 [risk](risk.md#reassess-the-reviewed-change) and apply the
 [final approval gate](approvals.md#final-approval) for the current revision.

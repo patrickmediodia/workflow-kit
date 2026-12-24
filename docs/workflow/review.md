@@ -35,7 +35,12 @@ Use [CI and recorded proof](verification.md#rely-on-recorded-evidence) instead o
 repeating them. At Elevated, run the most important check that CI cannot, in a
 throwaway copy. Ask for another reviewer or verifier only for a risk you cannot
 assess, and name it. Report what you ran, what you relied on and what remains
-unverified. Leave the working files unchanged.
+unverified. Leave the working files unchanged. Checks a reviewer runs are part
+of the review.
+
+A finding is blocking if it breaks a criterion or invariant, or if the change
+introduces a defect, a false statement or a security or data risk. Other
+findings are advisory.
 
 Flag any sign that the risk level is too low.
 
@@ -76,10 +81,6 @@ previous findings to their reports and track their dispositions through each
 review cycle. Close findings when fixes are verified, retain unresolved
 findings and reopen resolved findings only with new evidence. Address or
 escalate newly discovered blocking findings even outside the assigned scope.
-
-A finding is blocking if it breaks a criterion or invariant, or if the change
-introduces a defect, a false statement or a security or data risk. Other
-findings are advisory.
 
 Once a review approves, record every advisory finding as follow-up and leave the
 revision unchanged. List each one in the final approval request with its
