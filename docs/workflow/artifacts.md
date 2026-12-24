@@ -5,6 +5,8 @@
 Keep documentation, issues, pull requests and comments clear, concise and easy
 to scan. Use plain language, avoid repetition, and include only the context and
 examples readers need.
+Number steps whose order matters, and bullet separate rules. Keep reasoning as
+prose.
 
 ## Documentation and work records
 
