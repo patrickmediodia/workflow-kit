@@ -34,11 +34,16 @@ and architecture decisions in `docs/architecture/`.
 
 Use the [offline reporting pilot](../../examples/monitor/monitor-pilot.md#offline-exchange)
 with separate workers, a disposable private state root and a durable work
-record. Prepare the matching publisher before going offline or cache its
-dependencies. Leave the viewer closed and exercise direct and template
-briefs, handoff verification and failure recovery. Keep affected work pending
-if publication or verification cannot be confirmed. For managed installations,
-point the orchestrator to the workflow index under `.workflow-kit/`.
+record:
+
+1. Prepare the matching publisher before going offline or cache its
+   dependencies.
+2. Leave the viewer closed and exercise direct and template briefs, handoff
+   verification and failure recovery.
+
+Keep affected work pending if publication or verification cannot be confirmed.
+For managed installations, point the orchestrator to the workflow index under
+`.workflow-kit/`.
 
 See [review adoption](../setup.md#review-adoption) and
 [choosing tests](../workflow/testing.md#where-to-start).

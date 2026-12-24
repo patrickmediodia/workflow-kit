@@ -4,8 +4,8 @@ Follow project instructions, conventions and host requirements. Inspect existing
 work and, when resuming, check the latest handoff against the current revision.
 Answer questions directly when no change is requested.
 
-For changes, the main agent orchestrates and separate fresh workers execute
-each assigned step. The orchestrator reads the
+For changes, the main agent orchestrates. It does small changes and publication
+steps itself, and gives other work to fresh workers. The orchestrator reads the
 [workflow index](docs/workflow.md) before acting, uses its routes for new
 changes and resumed pull requests, checks gates and presents decisions to
 designated humans for approval.

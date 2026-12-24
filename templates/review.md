@@ -43,10 +43,10 @@ needed guidance would be lost or affected links would remain broken. -->
 
 ## Findings
 
-<!-- Blocking findings are defects, unmet requirements or required evidence gaps
-that prevent approval. Resolve them before approval. Follow the disposition rules
-in docs/workflow/review.md, linking prior findings to their reports and recording
-resolved, outstanding and new findings, including deferred advisory improvements. -->
+<!-- Use the definition of blocking in docs/workflow/review.md. Resolve blocking
+findings before approval. Follow the disposition rules in
+docs/workflow/review.md, linking prior findings to their reports and recording
+resolved, outstanding and new findings, both blocking and advisory. -->
 
 | Prior finding reference (if any) | Severity (blocking / advisory) | Location and evidence | Impact | Proposed remedy | Disposition |
 | --- | --- | --- | --- | --- | --- |

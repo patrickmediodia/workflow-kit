@@ -16,13 +16,16 @@ The contributor tests enforce package boundaries.
 Base installation includes watchfiles. The `ui` extra adds Textual for
 interactive use. Entry points assemble dependencies.
 
-The writer fsyncs a private sibling temporary file, atomically replaces the
-run image and fsyncs its directory. For first publication it stages the run
-directory before renaming and syncing the root. Bounded FIFO batches combine
-compatible updates per run, commit runs independently and isolate invalid
-requests. Readers validate entire images, coalesce events (50 ms step and
-debounce), reconcile every five seconds and retry failed reads. Display
-sanitizes terminal control characters.
+Each part handles state as follows:
+
+- **Writer.** Fsyncs a private sibling temporary file, atomically replaces the
+  run image and fsyncs its directory. For first publication it stages the run
+  directory before renaming and syncing the root.
+- **Bounded FIFO batches.** Combine compatible updates per run, commit runs
+  independently and isolate invalid requests.
+- **Readers.** Validate entire images, coalesce events (50 ms step and
+  debounce), reconcile every five seconds and retry failed reads.
+- **Display.** Sanitizes terminal control characters.
 
 ## Verification and performance
 

@@ -35,13 +35,14 @@ Then follow the check for [Codex](codex/README.md#check-the-roles) or
 | --- | --- |
 | `planner` | Research and planning |
 | `implementer` | Implementation, fixes and self-review |
-| `verifier` | Verification and rechecks |
-| `reviewer` | Independent general and specialist review |
-| `synthesizer` | Review synthesis and dispositions |
-| `classifier` | Risk assessment and reassessment |
-| `artifact-writer` | Documentation and work record preparation |
-| `publisher` | Authorized publication |
+| `verifier` | Verification |
+| `reviewer` | Independent general and specialist review, and rechecks |
+| `synthesizer` | Review synthesis and dispositions, when needed |
+| `classifier` | Risk assessment and reassessment, when needed |
+| `artifact-writer` | Documentation and work record preparation, when needed |
+| `publisher` | Authorized publication, when needed |
 
+See [when to use each worker](../docs/workflow/delegation.md#when-to-use-each-worker).
 Request a role by its name and follow the
 [delegation procedure](../docs/workflow/delegation.md). If a role is missing or
 incompatible, use a fresh general-purpose worker with the same instructions
