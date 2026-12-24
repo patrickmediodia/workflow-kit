@@ -13,7 +13,10 @@ from workflow_kit.manager import roles
 KIT = ".workflow-kit"
 MANIFEST = f"{KIT}/manifest.json"
 ENTRY = "AGENTS.md"
-COMPONENTS = ("templates", "github", *roles.HOSTS)
+# A setting without files of its own. It records that the project's worker roles
+# are local to each clone, and has no effect while no host is selected.
+LOCAL_ROLES = "local-roles"
+COMPONENTS = ("templates", "github", LOCAL_ROLES, *roles.HOSTS)
 START = b"<!-- workflow-kit:start -->"
 END = b"<!-- workflow-kit:end -->"
 LINK = b"Follow the [Workflow Kit instructions](.workflow-kit/AGENTS.md)."
@@ -45,6 +48,11 @@ class Selection:
     def hosts(self) -> tuple[str, ...]:
         """The components that install worker roles for a host."""
         return tuple(name for name in self.components if name in roles.HOSTS)
+
+    @property
+    def local_roles(self) -> bool:
+        """Whether worker roles are local to each clone."""
+        return LOCAL_ROLES in self.components
 
 
 def selected_paths(

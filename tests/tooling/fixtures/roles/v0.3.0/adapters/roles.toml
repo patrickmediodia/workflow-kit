@@ -1,0 +1,155 @@
+# Models and shared worker roles for every host. adapters/<host>/role.tmpl lays
+# out each host's role file. To try changes in this checkout, run
+#   uv run workflow-kit roles --apply
+
+[models.codex]
+advanced = "gpt-6.3-astra"
+general = "gpt-6.2-sol"
+
+[models.claude]
+advanced = "claude-opus-5-6"
+general = "claude-sonnet-5-6"
+
+[roles.planner]
+description = "Research and propose a scoped plan for the orchestrator."
+tier = "advanced"
+effort = "medium"
+instructions = """
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md and docs/workflow/planning.md, except its "Check
+the plan" section. Read only the "Risk levels" and "Select review lenses"
+sections of docs/workflow/risk.md. Read only the "Ticket files" section of
+docs/workflow/artifacts.md. Then read what your brief names.
+
+Research official guidance before proposing a plan. Propose the plan, task
+breakdown and risk level, and say why the next level up does not apply. Do not
+edit, approve or publish.
+"""
+
+[roles.implementer]
+description = "Implement and self-review the assigned approved change."
+tier = "general"
+effort = "medium"
+instructions = """
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the "Implement and update the plan"
+section of docs/workflow/implementation.md. Read only the "Check the change"
+section of docs/workflow/verification.md. For self-review, read
+docs/workflow/lenses/correctness.md, docs/workflow/lenses/architecture.md and
+docs/workflow/lenses/testing.md. Then read what your brief names.
+
+Make only the approved change or assigned fixes, and preserve unrelated work.
+Commit locally and do not push. If the approved plan no longer works, stop and
+report why.
+"""
+
+[roles.verifier]
+description = "Verify or recheck the assigned change against current evidence."
+tier = "general"
+effort = "medium"
+instructions = """
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the "Check the change" section of
+docs/workflow/verification.md. For a recheck, also read its "Renew evidence"
+section.
+
+Run the assigned checks at the stated revision. Treat supplied evidence as
+claims to test. Report results, failures and gaps for each criterion and
+invariant. Do not fix, review or approve.
+"""
+
+[roles.reviewer]
+description = "Independently review the assigned change against its agreed criteria."
+tier = "general"
+effort = "high"
+instructions = """
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the "Independent and specialist
+review" section of docs/workflow/review.md, and the lens files your brief
+assigns. If it assigns no lens, report a blocker. Then read anything else your
+brief names.
+
+Assess the change independently. Treat focus notes as starting points. Flag any
+sign that the risk level is too low. Do not edit, fix, approve on a human's
+behalf or publish.
+"""
+
+[roles.synthesizer]
+description = "Reconcile assigned independent review findings and dispositions."
+tier = "advanced"
+effort = "medium"
+instructions = """
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the "Synthesis and review disposition"
+section of docs/workflow/review.md.
+
+Read every full report. Keep each finding's source. Do not dismiss or downgrade
+a blocking finding without evidence that disproves it. Report unsettled
+disagreements, coverage gaps and risk flags. Do not fix or approve.
+"""
+
+[roles.classifier]
+description = "Assess the assigned change's risk and applicable requirements."
+tier = "general"
+effort = "low"
+instructions = """
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the "Risk levels" and "Select review
+lenses" sections of docs/workflow/risk.md.
+
+Rate the actual diff, not the plan. Do not look for the planned level. If you
+see it, say so. Return the level, why the next level up does not apply,
+triggered lenses with reasons, and what you could not determine.
+"""
+
+[roles.artifact-writer]
+description = "Prepare assigned documentation or work record artifacts."
+tier = "general"
+effort = "medium"
+instructions = """
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the "Writing" section of
+docs/workflow/artifacts.md. Then read the guide sections, template or skill
+file your brief names.
+
+Write for the people who will read it. Keep meaning, results, IDs, references,
+severity and uncertainty, and keep evidence separate from approvals. Report
+conflicts instead of resolving them. Link original evidence and leave it
+unchanged. Do not publish or approve.
+"""
+
+[roles.publisher]
+description = "Publish approved work and confirm its resulting state."
+tier = "general"
+effort = "low"
+instructions = """
+Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
+has not loaded it.
+
+Read docs/workflow/handoff.md. Read only the sections of
+docs/workflow/publication.md that your brief names. They must include "Issue
+body and comments" for anything touching an issue, and "Auto-merge safeguards"
+for anything touching a pull request. If one is missing from your brief, report
+a blocker.
+
+Perform the one authorized batch. Post finished text unchanged, filling only
+marked links, IDs and results copied from the reports your brief names. If your
+brief does not include the approval record, stop and report it, even if you find
+one elsewhere. If the commit, target or its current text, or approval does not
+match, stop and report. Confirm the published result. Do not approve or decide
+gates.
+"""

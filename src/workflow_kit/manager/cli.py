@@ -16,6 +16,9 @@ _NO_HOSTS = "none"
 _SWITCHES = tuple(
     name for name in manifest.COMPONENTS if name not in roles.HOSTS
 )
+_SWITCH_HELP = {
+    manifest.LOCAL_ROLES: "Record whether worker roles are local to each clone",
+}
 
 
 def _project_argument(parser: argparse.ArgumentParser) -> None:
@@ -49,12 +52,13 @@ def _selection_arguments(parser: argparse.ArgumentParser) -> None:
         "(default: keep the current hosts).",
     )
     for component in _SWITCHES:
+        summary = _SWITCH_HELP.get(component, f"Enable or disable {component}")
         parser.add_argument(
             f"--{component}",
+            dest=component,
             action=argparse.BooleanOptionalAction,
             default=None,
-            help=f"Enable or disable {component} (default: keep the current "
-            "choice).",
+            help=f"{summary} (default: keep the current choice).",
         )
 
 
@@ -88,7 +92,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     use = commands.add_parser(
         "use",
-        help="Change the release, hosts or templates.",
+        help="Change the release, hosts, templates or local roles.",
         # The generated usage puts the release last, where --host takes it.
         usage="%(prog)s [release_version] [options]",
     )
@@ -221,12 +225,15 @@ def _host_list(hosts: Sequence[str]) -> str:
     return ", ".join(hosts) or _NO_HOSTS
 
 
-def _print_hosts(
+def _print_choices(
     target: project.Project,
     selection: manifest.Selection,
     installed: manifest.Manifest | None,
 ) -> None:
-    """Show the resulting hosts, what changed and any Claude Code note."""
+    """Show the resulting hosts and local roles, with any Claude Code note.
+
+    Projects that commit their roles see nothing about local roles.
+    """
     note = ""
     if installed is None:
         if not selection.hosts:
@@ -235,6 +242,12 @@ def _print_hosts(
     elif selection.hosts != installed.selection.hosts:
         note = f" (was: {_host_list(installed.selection.hosts)})"
     print(f"Hosts: {_host_list(selection.hosts)}{note}")
+    was_local = installed is not None and installed.selection.local_roles
+    if selection.local_roles:
+        changed = installed is not None and not was_local
+        print(f"Local roles: yes{' (was: no)' if changed else ''}")
+    elif was_local:
+        print("Local roles: no (was: yes)")
     if "claude" in selection.hosts:
         name = target.claude_file_without_import()
         if name is not None:
@@ -257,7 +270,7 @@ def _init(target: project.Project, args: argparse.Namespace) -> None:
     pin = _pin(release, args.approved_commit, installed)
     selection = manifest.Selection(pin, _components(args, current))
     plan = target.plan_init(selection, _contents(selection))
-    _print_hosts(target, selection, installed)
+    _print_choices(target, selection, installed)
     _present(plan, apply=args.apply)
 
 
@@ -285,7 +298,7 @@ def _change(
 ) -> None:
     """Preview or apply a different selection for an installation."""
     plan = target.plan_switch(installed, selection, _contents(selection))
-    _print_hosts(target, selection, installed)
+    _print_choices(target, selection, installed)
     _present(plan, apply=apply)
 
 
@@ -311,8 +324,8 @@ def _switch(target: project.Project, args: argparse.Namespace) -> None:
             installed.selection.components
         ):
             raise manifest.ProjectError(
-                "No newer release. To change hosts or templates, run "
-                "workflow-kit use with the same options."
+                "No newer release. To change hosts, templates or local roles, "
+                "run workflow-kit use with the same options."
             )
         print("No newer published release.")
     pin = _pin(release, args.approved_commit, installed)
@@ -365,10 +378,12 @@ def _status(target: project.Project, *, check: bool) -> None:
             f"({installed.selection.pin.commit})"
         )
         print(f"Hosts: {_host_list(installed.selection.hosts)}")
+        if installed.selection.local_roles:
+            print("Local roles: yes")
         components = [
             name
             for name in installed.selection.components
-            if name not in roles.HOSTS
+            if name not in (*roles.HOSTS, manifest.LOCAL_ROLES)
         ]
         print(f"Components: {', '.join(components) or 'default'}")
         drift = target.drift(installed)

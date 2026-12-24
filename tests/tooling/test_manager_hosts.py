@@ -332,6 +332,122 @@ def test_use_keeps_version_and_changes_templates(
     assert _selection(root) == manifest.Selection(pin, ("codex",))
 
 
+def _local_role_lines(capsys: pytest.CaptureFixture[str]) -> list[str]:
+    """Read the lines about local roles from the output so far.
+
+    Returns:
+        The matching lines.
+    """
+    lines = capsys.readouterr().out.splitlines()
+    return [line for line in lines if line.startswith("Local roles:")]
+
+
+@pytest.mark.parametrize("command", ["use", "upgrade"])
+@pytest.mark.parametrize(
+    "current, option, expected, shown",
+    [
+        (False, (), False, []),
+        (False, ("--no-local-roles",), False, []),
+        (False, ("--local-roles",), True, ["Local roles: yes (was: no)"]),
+        (True, (), True, ["Local roles: yes"]),
+        (True, ("--local-roles",), True, ["Local roles: yes"]),
+        (True, ("--no-local-roles",), False, ["Local roles: no (was: yes)"]),
+    ],
+)
+def test_local_roles_option_changes_or_keeps_choice(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+    current: bool,
+    option: tuple[str, ...],
+    expected: bool,
+    shown: list[str],
+) -> None:
+    """The option sets the choice, and omission keeps it."""
+    first = ("--local-roles",) if current else ()
+    _apply(root, "init", "--version", "v0.3.0", "--host", "claude", *first)
+    assert _selection(root).local_roles == current
+    before = _snapshot(root)
+    capsys.readouterr()
+
+    # The second option shows that other choices do not affect this one.
+    assert _run(root, command, "--templates", *option) == 0
+    assert _local_role_lines(capsys) == shown
+    assert _snapshot(root) == before
+
+    _apply(root, command, "--templates", *option)
+    components = ("templates", *(("local-roles",) if expected else ()))
+    version = "v0.3.0" if command == "use" else "v0.4.0"
+    assert _selection(root) == manifest.Selection(
+        catalog.pins[version], (*components, "claude")
+    )
+    capsys.readouterr()
+    assert _run(root, "status") == 0
+    assert capsys.readouterr().out.splitlines()[1:] == [
+        "Hosts: claude",
+        *(["Local roles: yes"] if expected else []),
+        "Components: templates",
+        "Managed files and marker match the manifest.",
+    ]
+
+
+def test_new_install_can_choose_local_roles(
+    root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The first install records the choice, and a repeat keeps it."""
+    for options, shown in (
+        ((), []),
+        (("--no-local-roles",), []),
+        (("--local-roles",), ["Local roles: yes"]),
+    ):
+        assert _run(root, "init", "--host", "codex", *options) == 0
+        assert _local_role_lines(capsys) == shown
+    _apply(root, "init", "--host", "codex", "--local-roles")
+    before = _snapshot(root)
+    data = json.loads((root / manifest.MANIFEST).read_bytes())
+    assert data["schema"] == 1
+    assert data["components"] == ["local-roles", "codex"]
+    capsys.readouterr()
+    _apply(root, "init")
+    assert _local_role_lines(capsys) == ["Local roles: yes"]
+    assert _run(root, "init", "--no-local-roles", "--apply") == 1
+    assert "use to change the version, hosts, templates or local roles" in (
+        capsys.readouterr().err
+    )
+    assert _snapshot(root) == before
+
+
+def test_local_roles_choice_survives_other_changes(
+    root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Removing every host keeps the choice, and rollback restores it."""
+    _apply(root, "init", "--host", "claude", "--local-roles")
+    _apply(root, "use", "--host", "none")
+    assert _selection(root).components == ("local-roles",)
+    _apply(root, "use", "--host", "claude", "--no-local-roles")
+    assert _selection(root).components == ("claude",)
+    capsys.readouterr()
+    _apply(root, "rollback")
+    assert _local_role_lines(capsys) == ["Local roles: yes (was: no)"]
+    assert _selection(root).components == ("local-roles",)
+
+
+def test_upgrade_without_newer_release_keeps_local_roles_choice(
+    root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Without a newer release, upgrade points to use for this change."""
+    _apply(root, "init", "--host", "claude")
+    before = _snapshot(root)
+    capsys.readouterr()
+    assert _run(root, "upgrade", "--local-roles", "--apply") == 1
+    assert capsys.readouterr().err == (
+        "Error: No newer release. To change hosts, templates or local roles, "
+        "run workflow-kit use with the same options.\n"
+    )
+    assert _snapshot(root) == before
+
+
 @pytest.mark.parametrize(
     "arguments",
     [

@@ -198,7 +198,7 @@ class Project:
         if selection != installed.selection:
             raise manifest.ProjectError(
                 "Already installed. Run workflow-kit use to change the "
-                "version, hosts or templates."
+                "version, hosts, templates or local roles."
             )
         new_manifest = manifest.build_manifest(
             selection, files, installed.marker, installed.previous
