@@ -3,16 +3,30 @@
 import dataclasses
 import importlib
 import json
+import os
 import pathlib
+import re
 import shutil
+import stat
 import subprocess
 import sys
+import types
 from unittest import mock
 
 import pytest
 
 from scripts.permissions import scoped_git
 from scripts.permissions import scoped_github
+
+_INSTALLED_FILES = (
+    "binding.json",
+    "permissions/__init__.py",
+    "permissions/scoped_git.py",
+    "permissions/scoped_github.py",
+    "permissions/__pycache__/scoped_github.cpython-314.pyc",
+    # Not part of the package, but Python could import it.
+    "permissions/extra.so",
+)
 
 
 def _git(cwd: pathlib.Path, *args: str) -> str:
@@ -355,16 +369,29 @@ def test_invalid_issue_stops_git_operations(
         assert not binding.worktree.exists()
 
 
+def _binding_data(binding: scoped_git.Binding) -> dict[str, object]:
+    """Represent the fixture binding as the fields of a valid binding file.
+
+    Returns:
+        JSON-compatible fields with an accepted GitHub origin.
+    """
+    return dataclasses.asdict(binding) | {
+        "checkout": str(binding.checkout),
+        "worktree": str(binding.worktree),
+        "git_common_dir": str(binding.git_common_dir),
+        "origin_url": "git@github.com:owner/repo.git",
+    }
+
+
 def test_binding_validation(
     binding: scoped_git.Binding, tmp_path: pathlib.Path
 ) -> None:
     """Allow only the precise non-main repository/worktree schema."""
-    data = json.loads(json.dumps(dataclasses.asdict(binding), default=str))
-    data["origin_url"] = "git@github.com:owner/repo.git"
+    data = _binding_data(binding)
     path = tmp_path / "binding.json"
     path.write_text(json.dumps(data))
     assert scoped_git.read_binding(path).branch == binding.branch
-    for change in [
+    changes: list[dict[str, object]] = [
         {"branch": "main"},
         {"branch": "13-other"},
         {"issue": 0},
@@ -372,10 +399,66 @@ def test_binding_validation(
         {"default_branch": "trunk"},
         {"worktree": str(binding.checkout)},
         {"unknown": 1},
-    ]:
+    ]
+    for change in changes:
         path.write_text(json.dumps(data | change))
         with pytest.raises(ValueError):
             scoped_git.read_binding(path)
+
+
+@pytest.mark.parametrize(
+    ("locations", "message"),
+    [
+        (
+            {"worktree": "checkout/nested"},
+            "must be separate from the checkout",
+        ),
+        ({"checkout": "worktree/nested"}, "cannot contain the checkout"),
+        (
+            {"git_common_dir": "metadata", "worktree": "metadata/nested"},
+            "must be separate from repository metadata",
+        ),
+        (
+            {"git_common_dir": "worktree/nested"},
+            "must be separate from repository metadata",
+        ),
+    ],
+    ids=[
+        "worktree-in-checkout",
+        "checkout-in-worktree",
+        "worktree-in-metadata",
+        "metadata-in-worktree",
+    ],
+)
+def test_binding_refuses_nested_locations(
+    binding: scoped_git.Binding,
+    tmp_path: pathlib.Path,
+    locations: dict[str, str],
+    message: str,
+) -> None:
+    """Refuse a worktree that contains or is inside another location."""
+    data = _binding_data(binding)
+    path = tmp_path / "binding.json"
+    path.write_text(json.dumps(data))
+    assert scoped_git.read_binding(path).worktree == binding.worktree
+    nested = {
+        name: str(tmp_path / location) for name, location in locations.items()
+    }
+    path.write_text(json.dumps(data | nested))
+    with pytest.raises(ValueError, match=message):
+        scoped_git.read_binding(path)
+
+
+def test_refuses_python_without_isolation() -> None:
+    """Running the helper with plain Python fails for that reason."""
+    result = subprocess.run(
+        [sys.executable, scoped_git.__file__, "refs"],
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode == 1
+    assert "requires isolated Python" in result.stderr
 
 
 def test_untrusted_executable_refuses_checkout_installation() -> None:
@@ -388,6 +471,95 @@ def test_untrusted_executable_refuses_checkout_installation() -> None:
     )
     assert result.returncode != 0
     assert "Scoped Git operation refused" in result.stderr
+    assert "must be host-protected" in result.stderr
+
+
+def test_accepts_host_protected_file() -> None:
+    """Accept a real file owned by root, which the helper itself requires."""
+    scoped_git._protected(pathlib.Path(scoped_git.GIT))
+
+
+@pytest.mark.parametrize(
+    ("faulty", "mode", "owner"),
+    [
+        ("/opt/helper", stat.S_IFREG | 0o755, 1000),
+        ("/opt", stat.S_IFDIR | 0o755, 1000),
+        ("/", stat.S_IFDIR | 0o755, 1000),
+        ("/opt/helper", stat.S_IFREG | 0o775, 0),
+        ("/opt", stat.S_IFDIR | 0o757, 0),
+        # Real links are mode 0777. These are not writable, so that only the
+        # link itself can be the reason for refusal.
+        ("/opt/helper", stat.S_IFLNK | 0o755, 0),
+        ("/opt", stat.S_IFLNK | 0o755, 0),
+    ],
+    ids=[
+        "file-owner",
+        "parent-owner",
+        "top-parent-owner",
+        "file-group-writable",
+        "parent-world-writable",
+        "file-link",
+        "parent-link",
+    ],
+)
+def test_refuses_unprotected_path(faulty: str, mode: int, owner: int) -> None:
+    """Refuse one fault at a time in a file or its parent folders.
+
+    The file details are simulated, because an ordinary test run cannot create
+    files owned by root. This shows how the helper judges those details, not
+    that a real installation is protected.
+    """
+    details = {
+        "/": (stat.S_IFDIR | 0o755, 0),
+        "/opt": (stat.S_IFDIR | 0o755, 0),
+        "/opt/helper": (stat.S_IFREG | 0o755, 0),
+    }
+
+    def lstat(path: pathlib.Path) -> os.stat_result:
+        path_mode, path_owner = details[str(path)]
+        return os.stat_result((path_mode, 0, 0, 1, path_owner, 0, 0, 0, 0, 0))
+
+    helper = pathlib.Path("/opt/helper")
+    with mock.patch.object(pathlib.Path, "lstat", lstat):
+        scoped_git._protected(helper)
+        details[faulty] = (mode, owner)
+        with pytest.raises(
+            ValueError, match=f"must be host-protected: {re.escape(faulty)}$"
+        ):
+            scoped_git._protected(helper)
+
+
+@pytest.mark.parametrize("unprotected", _INSTALLED_FILES)
+def test_checks_every_installed_file(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    unprotected: str,
+) -> None:
+    """Refuse an installation when any one of its files is unprotected.
+
+    Isolated mode and the judgment of each path are simulated.
+    """
+    package = tmp_path / "permissions"
+    (package / "__pycache__").mkdir(parents=True)
+    for name in _INSTALLED_FILES:
+        (tmp_path / name).touch()
+    refused: set[pathlib.Path] = set()
+
+    def protected(path: pathlib.Path) -> None:
+        if path in refused:
+            raise ValueError(f"Unprotected: {path}")
+
+    monkeypatch.setattr(scoped_git, "__file__", str(package / "scoped_git.py"))
+    monkeypatch.setattr(
+        scoped_git,
+        "sys",
+        types.SimpleNamespace(flags=types.SimpleNamespace(isolated=1)),
+    )
+    monkeypatch.setattr(scoped_git, "_protected", protected)
+    assert scoped_git._trusted_binding_path() == tmp_path / "binding.json"
+    refused.add(tmp_path / unprotected)
+    with pytest.raises(ValueError, match=re.escape(unprotected)):
+        scoped_git._trusted_binding_path()
 
 
 def test_entry_point_uses_relocated_helper(
