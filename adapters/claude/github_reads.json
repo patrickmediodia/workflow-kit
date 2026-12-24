@@ -1,0 +1,20 @@
+{
+  "name": "workflow-kit-github-reads",
+  "description": "Allow listed GitHub reads without asking.",
+  "version": "1.0.0",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(gh *)",
+            "command": "python3 -I \"${CLAUDE_PROJECT_DIR}/.claude/hooks/workflow-kit-github-reads.py\" 2>/dev/null || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -12,7 +12,16 @@ COMPONENT = "github-reads"
 SOURCE = "adapters/github-reads.toml"
 _DESTINATIONS = {
     "codex": (".codex/rules/workflow-kit-github-reads.rules",),
+    # The plugin registers the script. Claude Code loads it from this folder,
+    # so the manager needs no change to the project's settings.
+    "claude": (
+        ".claude/hooks/workflow-kit-github-reads.py",
+        ".claude/skills/workflow-kit-github-reads/.claude-plugin/plugin.json",
+    ),
 }
+_CLAUDE_SCRIPT = "adapters/claude/github_reads.py"
+_CLAUDE_PLUGIN = "adapters/claude/github_reads.json"
+_CLAUDE_COMMANDS = b"\nCOMMANDS: tuple[str, ...] = ()\n"
 _VERBS = ("view", "list", "status", "checks", "diff", "watch")
 _ALLOWED = frozenset(
     (
@@ -45,7 +54,10 @@ def sources(hosts: Collection[str]) -> tuple[str, ...]:
     Returns:
         Paths relative to the Workflow Kit root, or none without hosts.
     """
-    return (SOURCE,) if hosts else ()
+    if not hosts:
+        return ()
+    claude = (_CLAUDE_SCRIPT, _CLAUDE_PLUGIN) if "claude" in hosts else ()
+    return (SOURCE, *claude)
 
 
 def destinations(hosts: Collection[str]) -> tuple[str, ...]:
@@ -112,6 +124,10 @@ def render(
     if "codex" in hosts:
         (rules,) = _DESTINATIONS["codex"]
         files[rules] = _render_codex(listed)
+    if "claude" in hosts:
+        script, plugin = _DESTINATIONS["claude"]
+        files[script] = _render_claude(contents[_CLAUDE_SCRIPT], listed)
+        files[plugin] = contents[_CLAUDE_PLUGIN]
     return files
 
 
@@ -131,6 +147,26 @@ def _render_codex(listed: tuple[str, ...]) -> bytes:
         for command in listed
     )
     return "".join((_CODEX_HEADER, *rules)).encode()
+
+
+def _render_claude(script: bytes, listed: tuple[str, ...]) -> bytes:
+    """Put the commands into the Claude Code hook script.
+
+    Returns:
+        The complete script.
+
+    Raises:
+        PermissionSourceError: The script has no single place for them.
+    """
+    if script.count(_CLAUDE_COMMANDS) != 1:
+        raise PermissionSourceError(
+            _unsupported(_CLAUDE_SCRIPT, "expected one empty COMMANDS line")
+        )
+    lines = "".join(f'    "{command}",\n' for command in listed)
+    return script.replace(
+        _CLAUDE_COMMANDS,
+        f"\nCOMMANDS: tuple[str, ...] = (\n{lines})\n".encode(),
+    )
 
 
 def _unsupported(location: str, problem: str) -> str:

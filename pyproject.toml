@@ -35,7 +35,7 @@ dev = [
 
 [tool.mypy]
 python_version = "3.14"
-files = ["scripts", "src", "tests"]
+files = ["adapters", "scripts", "src", "tests"]
 mypy_path = ["src"]
 explicit_package_bases = true
 strict = true
@@ -51,6 +51,8 @@ follow_untyped_imports = true
 target-version = "py314"
 line-length = 80
 indent-width = 4
+# The Claude Code hook runs with the python3 of each user's system.
+per-file-target-version = { "adapters/claude/github_reads.py" = "py39" }
 
 [tool.ruff.lint]
 extend-select = [
