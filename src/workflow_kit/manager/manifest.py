@@ -7,17 +7,25 @@ import json
 import re
 from typing import cast
 
+from workflow_kit.manager import permissions
 from workflow_kit.manager import releases
 from workflow_kit.manager import roles
 
 KIT = ".workflow-kit"
 MANIFEST = f"{KIT}/manifest.json"
+GITHUB_READS = f"{KIT}/{permissions.SOURCE}"
 ENTRY = "AGENTS.md"
 # A setting that keeps the project's worker roles out of Git, so that each clone
 # creates its own. It has no effect while no host is selected. Checksums never
 # include the ignore files it generates, because they are not shared.
 LOCAL_ROLES = "local-roles"
-COMPONENTS = ("templates", "github", LOCAL_ROLES, *roles.HOSTS)
+COMPONENTS = (
+    "templates",
+    "github",
+    LOCAL_ROLES,
+    permissions.COMPONENT,
+    *roles.HOSTS,
+)
 START = b"<!-- workflow-kit:start -->"
 END = b"<!-- workflow-kit:end -->"
 LINK = b"Follow the [Workflow Kit instructions](.workflow-kit/AGENTS.md)."
@@ -35,7 +43,7 @@ class Selection:
     components: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        """Validate that components are known, unique and ordered.
+        """Validate that components are known, unique, ordered and usable.
 
         Raises:
             ProjectError: The component selection is invalid.
@@ -44,6 +52,8 @@ class Selection:
             name for name in COMPONENTS if name in self.components
         ):
             raise ProjectError("Invalid component selection.")
+        if self.github_reads and not self.hosts:
+            raise ProjectError("GitHub read permissions need a host.")
 
     @property
     def hosts(self) -> tuple[str, ...]:
@@ -55,6 +65,16 @@ class Selection:
         """Whether worker roles are local to each clone."""
         return LOCAL_ROLES in self.components
 
+    @property
+    def github_reads(self) -> bool:
+        """Whether the hosts may run listed GitHub reads without asking."""
+        return permissions.COMPONENT in self.components
+
+    @property
+    def permission_files(self) -> tuple[str, ...]:
+        """The project files that grant permissions, if any."""
+        return permissions.destinations(self.hosts if self.github_reads else ())
+
 
 def selected_paths(
     selection: Selection, layout: Sequence[str]
@@ -62,7 +82,8 @@ def selected_paths(
     """Map a release layout and optional files to their destinations.
 
     Returns:
-        Source paths and destinations. Rendered roles are not included.
+        Source paths and destinations. Rendered roles and permission files are
+        not included.
     """
     paths = {source: f"{KIT}/{source}" for source in layout}
     if "templates" in selection.components:
@@ -71,6 +92,9 @@ def selected_paths(
         )
     if "github" in selection.components:
         paths.update((source, source) for source in releases.GITHUB_TEMPLATES)
+    if selection.github_reads:
+        # Later changes compare this copy with the list in the next release.
+        paths[permissions.SOURCE] = GITHUB_READS
     return paths
 
 
@@ -78,13 +102,14 @@ def _owns(selection: Selection, paths: set[str], layout: Sequence[str]) -> bool:
     """Check that paths are one possible installation of a selection.
 
     Returns:
-        Whether they are exactly the copied files, plus the same roles for
-        each selected host. The hosts' rules are optional.
+        Whether they are exactly the copied and permission files, plus the
+        same roles for each selected host. The hosts' rules are optional.
     """
     names = roles.names(selection.hosts, paths)
     rules = set(roles.rules(selection.hosts).values())
     return bool(names) == bool(selection.hosts) and paths - rules == {
         *selected_paths(selection, layout).values(),
+        *selection.permission_files,
         *roles.destinations(selection.hosts, names),
     }
 
@@ -93,14 +118,15 @@ def is_destination(path: str) -> bool:
     """Check an untrusted path against everything the manager can write.
 
     Returns:
-        Whether it is a copied file, a role, ignore or rule file, the manifest
-        or the entry.
+        Whether it is a copied file, a role, ignore, rule or permission file,
+        the manifest or the entry.
     """
     selection = Selection(releases.ReleasePin("v0.0.0", "0" * 40), COMPONENTS)
     return (
         path in (MANIFEST, ENTRY)
         or path in map(roles.ignore_path, roles.HOSTS)
         or path in roles.rules(roles.HOSTS).values()
+        or path in selection.permission_files
         or any(
             path in selected_paths(selection, layout).values()
             for layout in releases.LAYOUTS

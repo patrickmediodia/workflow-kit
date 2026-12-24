@@ -419,8 +419,9 @@ def test_new_install_can_choose_local_roles(
     _apply(root, "init")
     assert _local_role_lines(capsys) == ["Local roles: yes"]
     assert _run(root, "init", "--no-local-roles", "--apply") == 1
-    assert "use to change the version, hosts, templates or local roles" in (
-        capsys.readouterr().err
+    assert capsys.readouterr().err == (
+        "Error: Already installed. Run workflow-kit use to change the version, "
+        "hosts, templates, local roles or GitHub reads.\n"
     )
     assert _snapshot(root) == before
 
@@ -449,8 +450,8 @@ def test_upgrade_without_newer_release_keeps_local_roles_choice(
     capsys.readouterr()
     assert _run(root, "upgrade", "--local-roles", "--apply") == 1
     assert capsys.readouterr().err == (
-        "Error: No newer release. To change hosts, templates or local roles, "
-        "run workflow-kit use with the same options.\n"
+        "Error: No newer release. To change hosts, templates, local roles or "
+        "GitHub reads, run workflow-kit use with the same options.\n"
     )
     assert _snapshot(root) == before
 

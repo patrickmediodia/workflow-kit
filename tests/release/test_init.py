@@ -55,8 +55,6 @@ GITHUB = {
     ".github/ISSUE_TEMPLATE/task.md": ".github/ISSUE_TEMPLATE/task.md",
     ".github/pull_request_template.md": ".github/pull_request_template.md",
 }
-CODEX_GITHUB_RULES = ".codex/rules/workflow-kit-github-reads.rules"
-CODEX = {CODEX_GITHUB_RULES: CODEX_GITHUB_RULES}
 
 
 class InitTest(unittest.TestCase):
@@ -72,7 +70,6 @@ class InitTest(unittest.TestCase):
             *BASE.values(),
             *TEMPLATES.values(),
             *GITHUB.values(),
-            *CODEX.values(),
             "scripts/init.py",
         ]:
             destination = self.kit / relative
@@ -168,11 +165,6 @@ class InitTest(unittest.TestCase):
             (("--templates",), {**BASE, **TEMPLATES}),
             (("--github",), {**BASE, **GITHUB}),
             (("--templates", "--github"), {**BASE, **TEMPLATES, **GITHUB}),
-            (("--codex-github-reads",), {**BASE, **CODEX}),
-            (
-                ("--templates", "--github", "--codex-github-reads"),
-                {**BASE, **TEMPLATES, **GITHUB, **CODEX},
-            ),
         )
         for index, (flags, expected) in enumerate(cases):
             with self.subTest(flags=flags):
@@ -189,75 +181,14 @@ class InitTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assert_selection(expected)
 
-    def test_codex_rules_adoption_and_repeat(self) -> None:
-        """Add the policy to an existing adoption without touching settings."""
-        self.assertEqual(self.run_init("--apply").returncode, 0)
-        local = {
-            ".codex/config.toml": b'approval_policy = "on-request"\n',
-            ".codex/rules/local.rules": b"# Existing local rules\n",
-        }
-        for name, contents in local.items():
-            path = self.project / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(contents)
-        before = set(self.project.rglob("*"))
-        preview = self.run_init("--codex-github-reads")
-        self.assertEqual(preview.returncode, 0, preview.stderr)
-        self.assertIn(
-            f"Add: {self.project / CODEX_GITHUB_RULES}", preview.stdout
-        )
-        self.assertEqual(set(self.project.rglob("*")), before)
-
+    def test_unknown_option_adds_nothing(self) -> None:
+        """The installer has no option for host permissions."""
         result = self.run_init("--codex-github-reads", "--apply")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        policy = self.project / CODEX_GITHUB_RULES
-        self.assertEqual(
-            policy.read_bytes(), (self.kit / CODEX_GITHUB_RULES).read_bytes()
-        )
-        self.assertEqual(set(self.project.rglob("*")), before | {policy})
-        metadata = {
-            path: path.stat().st_mtime_ns for path in self.project.rglob("*")
-        }
-        repeated = self.run_init("--codex-github-reads", "--apply")
-        self.assertEqual(repeated.returncode, 0, repeated.stderr)
-        self.assertIn(f"Identical: {policy}", repeated.stdout)
-        self.assertEqual(
-            {path: path.stat().st_mtime_ns for path in self.project.rglob("*")},
-            metadata,
-        )
-        for name, contents in local.items():
-            self.assertEqual((self.project / name).read_bytes(), contents)
-
-    def test_codex_conflict_blocks_selected_adoption(self) -> None:
-        """A local policy at the selected path blocks all additions."""
-        policy = self.project / CODEX_GITHUB_RULES
-        policy.parent.mkdir(parents=True)
-        policy.write_bytes(b"# Customized policy\n")
-        before = set(self.project.rglob("*"))
-        for flags in ((), ("--apply",)):
-            result = self.run_init("--codex-github-reads", *flags)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn(f"Conflict: {policy}", result.stdout)
-            self.assertEqual(set(self.project.rglob("*")), before)
-            self.assertEqual(policy.read_bytes(), b"# Customized policy\n")
-
-        result = self.run_init("--apply")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(policy.read_bytes(), b"# Customized policy\n")
-
-    def test_missing_codex_rules_source(self) -> None:
-        """Require the optional policy source only when selected."""
-        (self.kit / CODEX_GITHUB_RULES).unlink()
-        result = self.run_init("--codex-github-reads", "--apply")
-        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 2)
         self.assertIn(
-            f"Missing kit source: {self.kit / CODEX_GITHUB_RULES}",
-            result.stderr,
+            "unrecognized arguments: --codex-github-reads", result.stderr
         )
         self.assertFalse(self.project.exists())
-        result = self.run_init("--github", "--apply")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assert_selection({**BASE, **GITHUB})
 
     def test_multiple_conflicts_block_all_additions(self) -> None:
         """Existing custom files block preview and apply, even after merging."""
@@ -438,31 +369,6 @@ class InitTest(unittest.TestCase):
             path.symlink_to(target, target_is_directory=directory)
         except (NotImplementedError, OSError) as error:
             self.skipTest(f"Symlinks unavailable: {error}")
-
-    def test_codex_destination_symlinks(self) -> None:
-        """Reject both a rules directory link and a policy file link."""
-        external = self.root / "external rules"
-        external.mkdir()
-        source = external / pathlib.Path(CODEX_GITHUB_RULES).name
-        shutil.copyfile(self.kit / CODEX_GITHUB_RULES, source)
-        policy = self.project / CODEX_GITHUB_RULES
-        policy.parent.parent.mkdir(parents=True)
-        self.make_symlink(policy.parent, external, directory=True)
-        result = self.run_init("--codex-github-reads", "--apply")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(f"Symlink is not allowed: {policy.parent}", result.stderr)
-        self.assertFalse((self.project / "AGENTS.md").exists())
-
-        policy.parent.unlink()
-        policy.parent.mkdir()
-        self.make_symlink(policy, source, directory=False)
-        result = self.run_init("--codex-github-reads", "--apply")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(f"Symlink is not allowed: {policy}", result.stderr)
-        self.assertFalse((self.project / "AGENTS.md").exists())
-        self.assertEqual(
-            source.read_bytes(), (self.kit / CODEX_GITHUB_RULES).read_bytes()
-        )
 
     def test_source_symlink_and_linked_directory(self) -> None:
         """Reject selected symlinks in leaf and directory components."""

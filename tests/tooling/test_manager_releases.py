@@ -220,7 +220,6 @@ def test_current_layout_matches_standalone_installer() -> None:
     }
     assert releases.WORKER_TEMPLATES == init.WORKER_TEMPLATES
     assert releases.GITHUB_TEMPLATES == init.GITHUB_TEMPLATES
-    assert init.CODEX_GITHUB_READ_RULES not in roles.sources(roles.HOSTS)
 
 
 def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
