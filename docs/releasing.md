@@ -10,10 +10,13 @@ Show the final notes, and list breaking changes and any merged change that
 lacked its required review.
 
 [Rate the edit](workflow/risk.md#lightweight-limits) on its diff. Publishing risk
-is covered by the checks below, not by more reviewers. Before tagging, confirm
-that the merge added only the approved diff and that hosted checks passed on
-the merged commit. Publish only after the hosted release workflow and download
-checks pass.
+is covered by the checks below, not by more reviewers.
+
+For each release:
+
+1. Before tagging, confirm that the merge added only the approved diff and that
+   hosted checks passed on the merged commit.
+2. Publish only after the hosted release workflow and download checks pass.
 
 ## Check the candidate
 
@@ -33,12 +36,15 @@ python3 scripts/release/package.py "$revision" "$check_dir/candidate.zip"
 ```
 
 [Package](../scripts/release/package.py) verifies an archive of the exact commit,
-including hidden files, independently of dirty or untracked files. It checks
-regular file paths, bytes, readability and the required SHA comment against
-Git. The output parent must exist and support hard links. Success prints the
-SHA and output path. Failure exits nonzero and cleans temporary files.
-Existing files and dangling links block creation. Keep the output directory
-stable and choose a new output path when retrying.
+including hidden files, independently of dirty or untracked files:
+
+- It checks regular file paths, bytes, readability and the required SHA comment
+  against Git.
+- The output parent must exist and support hard links. Existing files and
+  dangling links block creation.
+- Success prints the SHA and output path. Failure exits nonzero and cleans
+  temporary files.
+- Keep the output directory stable and choose a new output path when retrying.
 
 Exercise the candidate in disposable projects.
 

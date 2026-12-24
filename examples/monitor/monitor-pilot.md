@@ -16,10 +16,17 @@ acceptance and pending human approval in the work record.
 
 Reopen the record in a fresh host session, reconcile publication and recheck
 saved state, association, evidence and verdict. Exercise the negative cases
-below, including wrong sender, superseded attempt, missing outcome or other
-facts, missing evidence, unavailable writer and uncertain save. Exercise a
-Needs decision handoff as well as a Blocked handoff. Both remain unresolved.
-Workers may respond in prose or Markdown.
+below, including:
+
+- wrong sender
+- superseded attempt
+- missing outcome or other facts
+- missing evidence
+- unavailable writer
+- uncertain save
+
+Exercise a Needs decision handoff as well as a Blocked handoff. Both remain
+unresolved. Workers may respond in prose or Markdown.
 
 ## Live exercise
 
@@ -65,25 +72,34 @@ verified settings (or Unverified) before delivering its concise direct brief:
 host_pilot bind write "$writer_session" --settings "$writer_settings"
 ```
 
-Give the worker the absolute project path. Request a concise conversational
-handoff, optionally Markdown. A
-[completed example](monitor-fixtures/write-completed.md) illustrates the
-expected kind of evidence. Keep the actual reply verbatim in a private file
-such as `$pilot/write-reply.md`. Independently integrate the facts from the
-reply into a separate host-owned file such as `$pilot/write-facts.json`,
-following this [host facts example](monitor-fixtures/write-completed.json). The
-host supplies all fields of `host.HandoffFacts` and resolves missing or
+Then brief the worker and record the reply:
+
+1. Give the worker the absolute project path. Request a concise conversational
+   handoff, optionally Markdown. A
+   [completed example](monitor-fixtures/write-completed.md) illustrates the
+   expected kind of evidence.
+2. Keep the actual reply verbatim in a private file such as
+   `$pilot/write-reply.md`.
+3. Independently integrate the facts from the reply into a separate host-owned
+   file such as `$pilot/write-facts.json`, following this
+   [host facts example](monitor-fixtures/write-completed.json).
+
+The host supplies all fields of `host.HandoffFacts` and resolves missing or
 ambiguous evidence before proceeding. Workers have no obligation to supply that
 file or follow its structure.
 
-For actual lifecycle and progress observations, retain the original message
-or lifecycle evidence and prepare a separate normalized JSON file under
-`$pilot` with a summary and optional evidence, blockers and details. The host
-supplies the bound session, observed event kind, unique event ID, predecessor
-ID (omit for the initial event) and original observation time with UTC offset.
-For a handoff, pass the original worker reply and the separate host facts file.
-The script uses `host.HandoffObservation` to validate the host's interpreted
-facts and derive the report. The host checks those facts against the reply. The following calls illustrate the actual captured values:
+Prepare the input for each kind of observation:
+
+- **Actual lifecycle and progress observations.** Retain the original message or
+  lifecycle evidence and prepare a separate normalized JSON file under `$pilot`
+  with a summary and optional evidence, blockers and details.
+- **Handoff.** Pass the original worker reply and the separate host facts file.
+  The script uses `host.HandoffObservation` to validate the host's interpreted
+  facts and derive the report. The host checks those facts against the reply.
+
+The host supplies the bound session, observed event kind, unique event ID,
+predecessor ID (omit for the initial event) and original observation time with
+UTC offset. The following calls illustrate the actual captured values:
 
 ```sh
 host_pilot event write "$writer_session" start "$start_id" "$start_time" \
@@ -96,20 +112,31 @@ host_pilot event write "$writer_session" start "$start_id" "$start_time" \
   && host_pilot inspect write --reply "$pilot/write-reply.md"
 ```
 
-Use the actual predecessor of each event. Questions and discoveries should be
-ordinary session messages; normalize a meaningful progress update when one
-occurs. A progress update retains the current progress and existing blockers
-until an actual resume or other lifecycle event. `inspect` compares the
-current saved handoff with its exact binding,
-checks the retained original reply when `--reply` is supplied, checks the
-recorded evidence and actual file bytes, then persists evidence
-verification under the same host record lock. The host still decides acceptance
-and keeps human approval pending. Retain failed output and inspect the work
-record if an invocation fails. Every invocation reloads the record, including
-the exact prepared request, original handoff prose and interpreted facts.
-A newer correctly bound observation invalidates previous evidence verification
-even if validation or publication fails. Resolve it through a corrected or
-reconciled observation before reinspection or dependent dispatch.
+When recording events:
+
+- Use the actual predecessor of each event.
+- Questions and discoveries should be ordinary session messages; normalize a
+  meaningful progress update when one occurs.
+- A progress update retains the current progress and existing blockers until an
+  actual resume or other lifecycle event.
+
+`inspect` works in this order:
+
+1. It compares the current saved handoff with its exact binding.
+2. It checks the retained original reply when `--reply` is supplied.
+3. It checks the recorded evidence and actual file bytes.
+4. It persists evidence verification under the same host record lock.
+
+The host still decides acceptance and keeps human approval pending.
+
+Across invocations:
+
+- Retain failed output and inspect the work record if an invocation fails.
+- Every invocation reloads the record, including the exact prepared request,
+  original handoff prose and interpreted facts.
+- A newer correctly bound observation invalidates previous evidence verification
+  even if validation or publication fails. Resolve it through a corrected or
+  reconciled observation before reinspection or dependent dispatch.
 
 After independent inspection, bind a fresh read-only reviewer. Binding checks
 the writer's confirmed report and rechecks the exact file bytes.
@@ -127,20 +154,27 @@ assigned criterion. Use the
 [example approval](monitor-fixtures/review-approved.md) for orientation. The
 reviewer bases the reply on independently observed evidence.
 
-If exercising blocking, let the reviewer discover the missing file and report
-the blocker, with an unverified AC-1 row if it returns a blocked handoff.
-Restore the exact original file, record the restoration and observe actual
-resumption by the same bound worker if the host supports it. Capture actual
-block and resume events as they occur. Keep a distinct file for every raw
-reply, including blocked replies.
+If exercising blocking:
 
-The host retains the reviewer's exact prose and records the interpreted
-outcome, verdict and criterion evidence in a separate
-[host facts file](monitor-fixtures/review-approved.json).
-For this pilot its AC-1 evidence must reference `project/greeting.txt` exactly.
-Include the observed bytes in the summary. Report the prose and interpreted
-facts using separate files and the actual review observation metadata. The
-following shows a review with no intervening events. Adjust the predecessor
+1. Let the reviewer discover the missing file and report the blocker, with an
+   unverified AC-1 row if it returns a blocked handoff.
+2. Restore the exact original file, record the restoration and observe actual
+   resumption by the same bound worker if the host supports it.
+
+Capture actual block and resume events as they occur. Keep a distinct file for
+every raw reply, including blocked replies.
+
+For the review handoff:
+
+- The host retains the reviewer's exact prose and records the interpreted
+  outcome, verdict and criterion evidence in a separate
+  [host facts file](monitor-fixtures/review-approved.json).
+- For this pilot its AC-1 evidence must reference `project/greeting.txt`
+  exactly. Include the observed bytes in the summary.
+- Report the prose and interpreted facts using separate files and the actual
+  review observation metadata.
+
+The following shows a review with no intervening events. Adjust the predecessor
 to the actual last review event.
 
 ```sh
@@ -214,22 +248,35 @@ uv run --locked workflow-monitor --once >"$pilot/settled.json" \
   && host_pilot check --snapshot "$pilot/settled.json" --settled
 ```
 
-The check compares parent order, task membership, attempt identity, revision,
-sequence, progress, handoff, summary, evidence, blockers, details, retired
-assignments and every progress count. It reloads the original replies
-and validates their host-interpreted facts, then independently rechecks both tasks' evidence.
-Every mismatch fails the command. To exercise the optional UI, start the
-[terminal viewer](../../docs/monitor/viewer.md#terminal-viewer-optional) on the
-same root. Check the mixed and all-done views,
-collapsed complete parents, parent counts, selection and the flat Workflow view
-with Ctrl+Home, Ctrl+End and Down. Check restart and negative identity/count
-fixtures using the untimed benchmark reader tests. Avoid timed trials when
-performance measurement is waived; record timing as unverified.
+The check does the following. Every mismatch fails the command.
 
-Close the viewer if open, stop new updates and drain the writer with SIGTERM
-or Ctrl+C.
-Reconcile any pending work and evidence before switching guidance or packages.
+- It compares parent order, task membership, attempt identity, revision,
+  sequence, progress, handoff, summary, evidence, blockers, details, retired
+  assignments and every progress count.
+- It reloads the original replies and validates their host-interpreted facts,
+  then independently rechecks both tasks' evidence.
+
+To exercise the optional UI:
+
+1. Start the
+   [terminal viewer](../../docs/monitor/viewer.md#terminal-viewer-optional) on
+   the same root.
+2. Check the mixed and all-done views, collapsed complete parents, parent
+   counts, selection and the flat Workflow view with Ctrl+Home, Ctrl+End and
+   Down.
+
+Check restart and negative identity/count fixtures using the untimed benchmark
+reader tests. Avoid timed trials when performance measurement is waived; record
+timing as unverified.
+
+To cut over:
+
+1. Close the viewer if open, stop new updates and drain the writer with SIGTERM
+   or Ctrl+C.
+2. Reconcile any pending work and evidence before switching guidance or
+   packages.
+3. Use a separate fresh root for any incompatible revision; reconcile and
+   redispatch outstanding work with fresh identities.
+
 Retain the private state root, work record, original observations and artifacts
-for review. Use a separate fresh root for any incompatible revision; reconcile
-and redispatch outstanding work with fresh identities. Keep technical acceptance
-and designated-human approval separate.
+for review. Keep technical acceptance and designated-human approval separate.

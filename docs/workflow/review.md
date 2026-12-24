@@ -7,23 +7,34 @@ Below Critical, rate the diff first, under the
 level is too low.
 
 Challenge the actual change in context, using the assigned lenses as starting
-points. Seek concrete counterexamples and assess their consequences. Investigate
-material findings outside your lenses too. For documentation changes, check for
-stale snapshots and broken references. Flag any removed report whose evidence is
-not accessible from the work record or whose guidance is still needed.
+points:
+
+- Seek concrete counterexamples and assess their consequences.
+- Investigate material findings outside your lenses too.
+- For documentation changes, check for stale snapshots and broken references.
+- Flag any removed report whose evidence is not accessible from the work record
+  or whose guidance is still needed.
 
 The Critical holistic review is assigned all selected lens files. It focuses on
 their interactions and gaps between assessments.
 
-Use [CI and recorded proof](verification.md#rely-on-recorded-evidence) instead
-of repeating them. At Elevated, run the most important check that CI cannot, in
-a throwaway copy. Checks a reviewer runs are part of the review. Ask for another
-reviewer or verifier only for a risk you cannot assess, and name it. Leave the
-working files unchanged.
+During the review:
 
-A finding is blocking if it breaks a criterion or invariant, if required
-evidence is missing, or if the change introduces a defect, a false statement or
-a security or data risk. Other findings are advisory.
+- Use [CI and recorded proof](verification.md#rely-on-recorded-evidence) instead
+  of repeating them.
+- At Elevated, run the most important check that CI cannot, in a throwaway copy.
+- Checks a reviewer runs are part of the review.
+- Ask for another reviewer or verifier only for a risk you cannot assess, and
+  name it.
+- Leave the working files unchanged.
+
+A finding is blocking if any of these is true:
+
+- It breaks a criterion or invariant.
+- Required evidence is missing.
+- The change introduces a defect, a false statement or a security or data risk.
+
+Other findings are advisory.
 
 Return:
 
@@ -53,12 +64,17 @@ assignments, they cover, in context:
 Keep unaffected accepted work under the
 [evidence renewal rules](verification.md#renew-evidence).
 
-Reviewers explain any wider effect, finding or risk that justifies more scope or
-another lens. The orchestrator reassesses selection, expands the affected
-assignments and, at Critical, assigns fresh reviewers for newly required lenses.
-Review the initial scope relevant to a new lens unless accepted evidence already
-covers it under the same renewal rules. Return to full review if the prior
-baseline is missing or unreliable, or the impact cannot be bounded.
+When the scope may need to grow:
+
+- Reviewers explain any wider effect, finding or risk that justifies more scope
+  or another lens.
+- The orchestrator reassesses selection, expands the affected assignments and,
+  at Critical, assigns fresh reviewers for newly required lenses.
+- Review the initial scope relevant to a new lens unless accepted evidence
+  already covers it under the same renewal rules.
+
+Return to full review if the prior baseline is missing or unreliable, or the
+impact cannot be bounded.
 
 ## Synthesis and review disposition
 
@@ -79,8 +95,10 @@ This section applies to whoever combines the reports, under
 Resolve blocking findings through assigned fixes and
 [rechecks](verification.md#renew-evidence).
 
-Once a review approves, leave the revision unchanged. In the final approval
-request, list each advisory finding with its consequence and a recommendation:
-fix now, follow up or drop, with the reason. Record what the human decides. Fix
-one before merge only if the human asks, after saying that it needs a new
-commit, recheck and CI run.
+Once a review approves, leave the revision unchanged. For each advisory finding:
+
+1. In the final approval request, list it with its consequence and a
+   recommendation: fix now, follow up or drop, with the reason.
+2. Record what the human decides.
+3. Fix it before merge only if the human asks, after saying that it needs a new
+   commit, recheck and CI run.

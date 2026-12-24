@@ -28,16 +28,30 @@ uv run --locked --extra ui workflow-monitor
 | Ctrl+Q | Quit |
 | Ctrl+C | Display a quit hint |
 
-The task table starts in Work mode, grouped by parent in manifest order.
-Workflow mode displays a flat manifest order. Completed groups collapse
-initially. New blockers or unfinished tasks reopen them. The viewer preserves
-selection and explicit collapse choices per run. A selected task stays visible
-when changing views or completing its parent.
+The task table has two modes:
 
-Wide terminals (118+ columns) put details beside the runs and tasks. Narrow
-terminals stack them vertically. Drag the divider between Runs and Tasks up
-or down. Drag the Task details divider horizontally in wide layouts or
-vertically in stacked layouts. Release to finish, or press Esc to cancel.
+- **Work.** The table starts in this mode, grouped by parent in manifest order.
+- **Workflow.** Displays a flat manifest order.
+
+Groups and selection behave as follows:
+
+- Completed groups collapse initially. New blockers or unfinished tasks reopen
+  them.
+- The viewer preserves selection and explicit collapse choices per run.
+- A selected task stays visible when changing views or completing its parent.
+
+The layout depends on the terminal width:
+
+- Wide terminals (118+ columns) put details beside the runs and tasks.
+- Narrow terminals stack them vertically.
+
+To resize an area:
+
+- Drag the divider between Runs and Tasks up or down.
+- Drag the Task details divider horizontally in wide layouts or vertically in
+  stacked layouts.
+
+Release to finish, or press Esc to cancel.
 
 Resize mode starts with the Runs divider selected.
 
@@ -62,12 +76,17 @@ task without a handoff displays "In progress". Actual handoff outcomes take
 precedence, and other missing outcomes display "Unknown".
 
 Task details show identity, owner, progress, event, update time, handoff,
-blockers and evidence. The evidence count appears below Handoff. Select a
-task and press E to read the full evidence list in the details pane.
-Press Home to return to the report, or Shift-Tab to return to the task
-table. Parent details show group counts and blocked tasks. Summaries and
-details support Markdown, JSON and YAML. Links are inert and images display
-as text. Elapsed time alone never changes worker status.
+blockers and evidence. The evidence count appears below Handoff.
+
+In task details:
+
+- To read the full evidence list in the details pane, select a task and press E.
+- To return to the report, press Home.
+- To return to the task table, press Shift-Tab.
+
+Parent details show group counts and blocked tasks. Summaries and details
+support Markdown, JSON and YAML. Links are inert and images display as text.
+Elapsed time alone never changes worker status.
 
 ## Headless readers
 

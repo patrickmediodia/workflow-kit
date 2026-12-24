@@ -7,13 +7,17 @@ templates work with your existing project rules and agent host.
 
 ## Setup
 
-Use the [manager](docs/setup.md#manage-published-releases) to install and
-switch verified releases under `.workflow-kit/`. Add `--host codex`,
-`--host claude` or both to install [worker roles](adapters/README.md) for your
-agent host. For offline file adoption,
-use the [standalone installer or manual adoption](docs/setup.md#quick-start).
-For an existing copy-based installation, see
-[migration](docs/setup/manager.md#migrate-an-existing-installation).
+Set up the kit in one of these ways:
+
+- **Managed installation.** Use the
+  [manager](docs/setup.md#manage-published-releases) to install and switch
+  verified releases under `.workflow-kit/`. Add `--host codex`, `--host claude`
+  or both to install [worker roles](adapters/README.md) for your agent host.
+- **Offline file adoption.** Use the
+  [standalone installer or manual adoption](docs/setup.md#quick-start).
+- **Existing copy-based installation.** See
+  [migration](docs/setup/manager.md#migrate-an-existing-installation).
+
 Commit the installed guidance. Current guidance requires
 [state publication](docs/setup.md#required-state-publication) for every run
 that dispatches a worker. The viewer is optional.
@@ -28,12 +32,16 @@ issue worktrees.
 The orchestrator does
 [small changes](docs/workflow.md#short-path-for-lightweight-changes) and
 publication steps itself, gives other work to fresh workers and checks the
-evidence at each gate. The [workflow index](docs/workflow.md) directs the
-orchestrator to the required procedures, including planning, risk, review and
-human approval. Each worker's brief names what that worker reads. After initial
-approval, in-scope work continues without routine approvals until the final
-approval gate. Follow the same gates in the existing work record when GitHub is
-unavailable. The diagram shows changes above Lightweight.
+evidence at each gate. The workflow runs as follows:
+
+- The [workflow index](docs/workflow.md) directs the orchestrator to the
+  required procedures, including planning, risk, review and human approval.
+- Each worker's brief names what that worker reads.
+- After initial approval, in-scope work continues without routine approvals
+  until the final approval gate.
+- Follow the same gates in the existing work record when GitHub is unavailable.
+
+The diagram shows changes above Lightweight.
 
 ```mermaid
 flowchart LR

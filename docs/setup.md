@@ -150,12 +150,14 @@ Both commands work offline.
 | `workflow-kit uninstall` | Remove the manifest, unchanged managed files and marked root link. Preserve and report modified files. |
 | `workflow-kit eject` | Keep the guidance, license and integrations as editable project files. Remove the manifest and marker delimiters, leaving the link. |
 
-Preview and repeat with `--apply`. Uninstall preserves pre-existing and
-unknown content, deleting the root entry only if the manager created it
-and it becomes empty. Empty agents folders may remain, and you can delete them.
-Review retained files and repair dangling links. Exit requires an intact root
-marker. Eject also requires all managed files. See
-[manual exits](setup/manager.md#manual-uninstall-or-eject).
+Preview and repeat with `--apply`. These rules apply:
+
+- Exit requires an intact root marker. Eject also requires all managed files.
+  See [manual exits](setup/manager.md#manual-uninstall-or-eject).
+- Uninstall preserves pre-existing and unknown content, deleting the root entry
+  only if the manager created it and it becomes empty.
+- Empty agents folders may remain, and you can delete them.
+- Review retained files and repair dangling links.
 
 If interrupted, follow [recovery](setup/manager.md#recover-interrupted-changes).
 
@@ -180,22 +182,30 @@ roles, which [come from the manager](#choose-your-hosts). See the
 ## Required state publication
 
 Current guidance requires the Linux reporting writer for every run that
-dispatches a worker. Keep a verified checkout or extracted archive outside the
-adopting project, matching the approved guidance revision. Use uv and Python
-3.14 to prepare the writer and its private state. Follow the
-[monitor guide](monitor.md) and confirm readiness before any worker dispatch.
-The terminal viewer is optional. Keep orchestration pending if publication
-cannot be verified.
+dispatches a worker. The terminal viewer is optional.
+
+Before any worker dispatch:
+
+1. Keep a verified checkout or extracted archive outside the adopting project,
+   matching the approved guidance revision.
+2. Use uv and Python 3.14 to prepare the writer and its private state.
+3. Follow the [monitor guide](monitor.md) and confirm readiness.
+
+Keep orchestration pending if publication cannot be verified.
 
 When adopting publication or switching revisions, reconcile existing work and
 follow the [recovery and rollback procedure](monitor.md#recovery-and-rollback).
 
 ## Customize the project entry
 
-Add project context, development and verification commands, constraints and
-documentation links to `AGENTS.md`. Preserve stricter local rules, approvals
-and checks. For a standalone install, merge the existing entry by hand,
-retaining workflow, worker separation, approval and reflection routes.
+In `AGENTS.md`:
+
+- Add project context, development and verification commands, constraints and
+  documentation links.
+- Preserve stricter local rules, approvals and checks.
+- For a standalone install, merge the existing entry by hand, retaining
+  workflow, worker separation, approval and reflection routes.
+
 Contributor-only Workflow Kit checks apply to Workflow Kit itself.
 
 See the [example entry](setup/examples.md#example-project-entry).
@@ -204,18 +214,29 @@ locally and in blocking CI.
 
 ## Review adoption
 
-Check that the orchestrator follows the workflow index for new, resumed and
-exceptional assignments, that each brief names the worker's required reading,
-and that workers follow their briefs. Check that all of them honor worker and
-approval rules. Confirm recorded approval of existing work before publication.
-Confirm the host can publish and verify every assignment and
-handoff with the viewer closed. Try the
-[offline delegation exercise](setup/examples.md#check-assignment-exchanges-offline).
+Check that:
 
-Require your CI jobs on the default branch, using branch protection or a
-ruleset. Without that, GitHub allows merging when they fail. The manager does
-not change repository settings. GitHub accepts a skipped job as passing, so
-check that required jobs run on every pull request.
+- the orchestrator follows the workflow index for new, resumed and exceptional
+  assignments
+- each brief names the worker's required reading
+- workers follow their briefs
+- the orchestrator and workers all honor worker and approval rules
+
+In addition:
+
+- Confirm recorded approval of existing work before publication.
+- Confirm the host can publish and verify every assignment and handoff with the
+  viewer closed.
+- Try the
+  [offline delegation exercise](setup/examples.md#check-assignment-exchanges-offline).
+
+For your CI jobs:
+
+- Require them on the default branch, using branch protection or a ruleset.
+  Without that, GitHub allows merging when they fail. The manager does not
+  change repository settings.
+- Check that required jobs run on every pull request, because GitHub accepts a
+  skipped job as passing.
 
 Inspect the new files and, in Git projects, the status and diff. Record the
 revision, selections, adaptations, conflicts and outstanding checks in the

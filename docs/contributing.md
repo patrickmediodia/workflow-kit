@@ -28,12 +28,17 @@ undocumented exceptions (`DOC501`). The script also runs strict mypy,
 Pylint's [C9001 import rule](../scripts/ci/pylint_imports.py) and shell lint
 and formatting checks.
 
-During review, check that docstrings explain what return values mean and
-when callers can expect each exception. Trace error handlers before adding
-a `Raises:` entry. If a function catches an exception and returns a status
-instead, document that status. Fix lint violations without adding ignores.
-Follow the [Python conventions](workflow/implementation.md#python) for
-manual import review. Resolve failures before handoff.
+During review:
+
+- Check that docstrings explain what return values mean and when callers can
+  expect each exception.
+- Trace error handlers before adding a `Raises:` entry. If a function catches an
+  exception and returns a status instead, document that status.
+- Fix lint violations without adding ignores.
+- Follow the [Python conventions](workflow/implementation.md#python) for manual
+  import review.
+
+Resolve failures before handoff.
 
 The locked contributor dependencies include ShellCheck (`shellcheck-py`),
 shfmt (`shfmt-py`), PyYAML and its type stubs. The `uv sync` command above
@@ -72,21 +77,33 @@ static script locally. Hosted CI runs the full suite on the pushed commit.
 Assign new tests to a covered scope or add CI coverage. Keep release tests flat
 or use package markers in nested directories for unittest discovery.
 
-Development dependencies, including the shell checking tools, are
-contributor-only. The required reporting tools have their own runtime
-dependencies. The terminal viewer uses the optional UI extra. The
-[monitor development reference](monitor/development.md) describes package
-boundaries and includes checks for the headless installation. The adoption
-and release scripts run without Bash using the Python 3.14 standard library.
-Packaging and release verification also require Git.
+Dependencies differ by use:
+
+- Development dependencies, including the shell checking tools, are
+  contributor-only.
+- The required reporting tools have their own runtime dependencies.
+- The terminal viewer uses the optional UI extra.
+- The adoption and release scripts run without Bash using the Python 3.14
+  standard library. Packaging and release verification also require Git.
+
+The [monitor development reference](monitor/development.md) describes package
+boundaries and includes checks for the headless installation.
+
+When a change alters rules that agents or people follow, have a fresh worker act
+out realistic scenarios using only the changed guides. Tests and CI cannot show
+whether the text is clear.
 
 ## Worker roles
 
-Edit roles, models and effort in `adapters/roles.toml`. When a role's fixed
-reading changes, update the
-[worker reading table](workflow/delegation.md#worker-reading) too. The tests
-compare them. The repository holds no finished role files. The
-[worker roles guide](../adapters/README.md#work-on-the-roles) explains each
+To change a role:
+
+- Edit roles, models and effort in `adapters/roles.toml`. The repository holds
+  no finished role files.
+- When a role's fixed reading changes, update the
+  [worker reading table](workflow/delegation.md#worker-reading) too. The tests
+  compare them.
+
+The [worker roles guide](../adapters/README.md#work-on-the-roles) explains each
 change, including adding a role or host. Run the role tests alone with this
 command.
 
@@ -96,12 +113,16 @@ uv run --locked python -m pytest tests/tooling/test_manager_roles.py tests/tooli
 
 ## Codex rules
 
-Follow the [Bazel Starlark style guide](https://bazel.build/rules/bzl-style)
-for `.codex/rules/*.rules`. Keep these files to literal `prefix_rule` calls
-with explicit keyword arguments. The restricted syntax is compatible with
-Python's parser. Use the locked Ruff formatter and targeted lint rules
-for that subset, with Ruff's keyword spacing and the kit's 80-column target.
-Ruff recognizes the Codex-provided `prefix_rule` builtin in this check.
+For `.codex/rules/*.rules`:
+
+- Follow the
+  [Bazel Starlark style guide](https://bazel.build/rules/bzl-style).
+- Keep these files to literal `prefix_rule` calls with explicit keyword
+  arguments. The restricted syntax is compatible with Python's parser.
+- Use the locked Ruff formatter and targeted lint rules for that subset, with
+  Ruff's keyword spacing and the kit's 80-column target. Ruff recognizes the
+  Codex-provided `prefix_rule` builtin in this check.
+
 Run the same formatting and lint commands as the blocking static gate.
 
 ```sh
@@ -111,11 +132,15 @@ uv run --locked --extra ui ruff check --extension rules:python \
 ```
 
 To format the rules, omit `--check` from the first command. Ruff's version is
-locked in `uv.lock`. The
-[Codex adapter test](../tests/release/test_codex_adapter.py) checks the
-literal syntax, approved prefixes and decisions in blocking release tests.
-Reviewers must also manually assess rule semantics, authority, inline
-examples and compatibility with the actual Codex policy engine.
-Use `codex execpolicy check` with a compatible installed Codex CLI
-(verified with 0.179.0), as described in
-[permission setup](../scripts/permissions/github-reads.md#codex-policy-checks).
+locked in `uv.lock`.
+
+The rules are checked in two ways:
+
+- **Tests.** The [Codex adapter test](../tests/release/test_codex_adapter.py)
+  checks the literal syntax, approved prefixes and decisions in blocking release
+  tests.
+- **Manual review.** Reviewers must also manually assess rule semantics,
+  authority, inline examples and compatibility with the actual Codex policy
+  engine. Use `codex execpolicy check` with a compatible installed Codex CLI
+  (verified with 0.179.0), as described in
+  [permission setup](../scripts/permissions/github-reads.md#codex-policy-checks).

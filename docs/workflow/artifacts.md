@@ -15,16 +15,22 @@ audit reports, test snapshots and review summaries out of the working tree.
 
 Record research, decisions and rationale, audit results, verification outcomes
 and review summaries on the GitHub issue, with the reviewed commit SHA and
-evidence links where applicable. Follow
-[issue body and comments](publication.md#issue-body-and-comments) for what goes
-where. Cross-link the issue and pull request. Keep native reviews and approvals
-on the pull request and link them from the issue. Without GitHub, use the
-existing work record.
+evidence links where applicable. For these records:
+
+- Follow [issue body and comments](publication.md#issue-body-and-comments) for
+  what goes where.
+- Cross-link the issue and pull request.
+- Keep native reviews and approvals on the pull request and link them from the
+  issue.
+- Without GitHub, use the existing work record.
 
 Review changed documentation for stale snapshots and broken references. Before
-removing a historical report, verify that its evidence is accessible from the
-work record, preserve any guidance still needed and update affected links. If
-the evidence is inaccessible, flag the proposed removal and keep it pending.
+removing a historical report:
+
+- Verify that its evidence is accessible from the work record. If the evidence
+  is inaccessible, flag the proposed removal and keep it pending.
+- Preserve any guidance still needed.
+- Update affected links.
 
 ## Ticket files
 
