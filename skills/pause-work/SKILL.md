@@ -40,10 +40,12 @@ Handle only workers this session started.
    changes uncommitted, even where a guide says to commit before a handoff,
    because section 3 saves them under the limits above. If the user wants them
    to finish, wait instead. If a worker does not reply, stop it through the
-   host.
-2. Keep each reply unchanged in the work record. Report what happened under
-   "Host dispatch and reporting" in `docs/monitor.md`, and reconcile pending
-   requests. If that fails, keep the pending request and record it.
+   host. Push nothing here, even where a guide says to push after a handoff or
+   when a worker stops. Section 3 pushes.
+2. Keep each reply unchanged in the work record. If a reply quotes a credential,
+   remove the value and say so. Report what happened under "Host dispatch and
+   reporting" in `docs/monitor.md`, and reconcile pending requests. If that
+   fails, keep the pending request and record it.
 3. Do not accept work just to finish the pause.
 4. Leave the monitor writer running. Other work may use it.
 
@@ -57,9 +59,12 @@ a short name if there is none:
 ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/<run>/
 ```
 
-Give new folders mode 0700 and the file mode 0600. If `paused.md` exists, read
-it first and keep anything still unresolved. If the host blocks this folder, ask
-the user. Do not save the record in the project instead.
+If the folder already holds records of another project or other work, use
+another folder name. If this work's `paused.md` exists, read it first and keep
+anything still unresolved.
+
+Give new folders mode 0700 and the file mode 0600. If the host blocks this
+folder, ask the user. Do not save the record in the project instead.
 
 ```markdown
 # <Title of the work>
@@ -75,7 +80,8 @@ the user. Do not save the record in the project instead.
 ## Approvals
 
 - Initial: <approver, what it covers and where it is recorded, or Not given>
-- Final: <the same, with the revision, or Not given>
+- Final: <the same, with the revision or, for a standing approval, the branch
+  and tickets, or Not given>
 
 ## Open decisions
 
@@ -109,7 +115,8 @@ the user. Do not save the record in the project instead.
 - Keep absolute paths, session IDs and other data about this computer in the
   last section.
 - Take the project from the authoritative remote's address, without any user
-  name or token. With no remote, use the folder name and the first commit.
+  name or token. With no remote, use the main checkout's folder name and the
+  first commit.
 - Name a file that may hold a secret, but never its contents.
 
 ## 3. Save the code
@@ -124,14 +131,15 @@ one:
 1. List changed and untracked files. Read the diff and every new file.
 2. Leave out ignored files, credentials, private data, generated files and
    anything that is not this work's.
-3. If the pull request's current head passed review or has final approval, do
-   not commit or push. List the changes and ask the user, because a new commit
-   would cancel that approval or make the review stale.
+3. If the pull request's current head passed review or has final approval, or
+   you cannot tell, do not commit or push. List the changes and ask the user,
+   because a new commit would cancel that approval or make the review stale.
 4. Commit the remaining files by name, so that other staged changes stay out.
    Start the message with `WIP:` and say what is unfinished. Use no closing
    keywords or instructions to skip CI. If a hook refuses the commit, leave the
    files as they are.
-5. Check that the commits to push hold only this work and no secrets. Follow
+5. Check that the commits to push hold only this work and no secrets. If they do
+   not, or you cannot tell, do not push. Record why and ask. Otherwise, follow
    "Auto-merge safeguards" in `workflow/publication.md`, then push. If the
    remote refuses or has commits you do not, do not merge, rebase or force.
    Record both revisions and how to finish.

@@ -1,4 +1,4 @@
-"""Check that every skill runs only on explicit request."""
+"""Check that skills run only on request and share one record folder."""
 
 import pathlib
 import unittest

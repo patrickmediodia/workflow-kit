@@ -18,7 +18,7 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 - The record is a starting point, not proof. For facts, trust Git, GitHub, CI
   and saved monitor state over the record.
 - An approval counts only if its original record shows who approved which text
-  or revision.
+  or revision or, for a standing approval, which branch and tickets.
 - Until the user confirms that no other session is working on this, only read
   and run `git fetch`.
 - Never discard, overwrite, reset or stash changes, and never force push.
@@ -34,9 +34,9 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/
 - **If the user names a run, issue or pull request,** use it, even if it has no
   `paused.md`.
 - **Otherwise,** look for `paused.md` files with `Status: Paused` whose
-  `Project` matches this repository's remote, as host/owner/repository. With no
-  remote, match the folder name and first commit. Read only those two lines until
-  a record matches.
+  `Project` matches this repository's authoritative remote, as
+  host/owner/repository. With no remote, match the main checkout's folder name
+  and first commit. Read only those two lines until a record matches.
   - One: use it.
   - Several: list the title, stage, next step and date of each, and ask.
   - None: look for unfinished work in this project's other records, open issues,
@@ -90,13 +90,14 @@ said. Wait for the answer.
 1. Follow "Start or resume" in `workflow/README.md`. Use its steps for a parent
    issue for any kind of work, with this record and any issue in place of the
    parent issue.
-2. Change the record to `Status: Resumed <UTC time>`, and correct the record and
-   the issue.
+2. Change the record to `Status: Resumed <UTC time>` and correct it. After
+   initial approval, correct the issue too.
 3. Update this work's worktree only if it is clean and can fast-forward.
    Otherwise, report the difference. Ask before updating a checkout of the
    default branch, because other sessions may use it.
-4. Check that the monitor writer is ready and recover worker state under
-   `docs/monitor.md`. Never start a second writer for the same folder.
+4. If the work used workers, check that the monitor writer is ready and recover
+   worker state under `docs/monitor.md`. Never start a second writer for the
+   same folder.
    - Unfinished task: use a new attempt and retire the old one.
    - Finished but not accepted: check the handoff and evidence before accepting.
 5. Tell the next implementer which `WIP:` commits are unfinished and unchecked.
