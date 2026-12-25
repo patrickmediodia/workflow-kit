@@ -29,8 +29,8 @@ parent issue with a current milestone, plan and get approval for that first.
 
 Run the checks in `docs/setup/github-settings.md` every time. If a recorded
 agreement still applies and the checks find nothing new, go to section 2. An
-agreement ends when its milestone is merged or its stopping point is reached.
-Otherwise, ask the owner, in one request, to agree on what is still missing:
+agreement ends, with its standing approval, when its milestone is merged or its
+stopping point is reached. Plan approvals stay. Otherwise, ask the owner, in one request, to agree on what is still missing:
 
 - the milestone, its tickets, their order, and what "done" means
 - each ticket plan that is ready for approval
@@ -40,15 +40,15 @@ Otherwise, ask the owner, in one request, to agree on what is still missing:
 - what you may do alone: the work that the approved plans and any standing
   approval cover. Ask what else they want to be asked first
 - the limits: workers at once (suggest two), failed attempts at the same problem
-  (suggest three), and when to stop, such as a time or number of tickets
+  (suggest three), and when to stop, such as a time or number of merged tickets
 - any missing protection the checks found, and whether merges into the feature
   branch may continue without it
 
 Record the request and the reply on the parent issue and confirm them. Treat
 anything unanswered as not agreed.
 
-Build nothing until the milestone, its tickets and order, what "done" means and
-every limit are agreed. After that, an unapproved plan holds up only its ticket.
+Build nothing until everything except the ticket plans, the standing approval and
+missing protection is agreed. After that, an unapproved plan holds up only its ticket.
 Without a standing approval, or with missing protection the owner has not
 accepted, only the merges wait.
 
@@ -74,9 +74,10 @@ ask whether to continue.
   the plan on the waiting list for approval.
 - **New work.** Create no ticket without its approval. Propose it for a later
   milestone, unless this one cannot work without it. Keep the agreed order
-  unless there is a real risk, and log the reason.
-- **Same problem again.** Count each fix that leaves the same check or finding
-  failing, and keep the count on the parent issue. At the agreed number, stop
+  unless there is a real risk, and log the reason. Put proposals on the waiting
+  list.
+- **Same problem again.** Count each fix or rerun that leaves the same check or
+  finding failing, and keep the count on the parent issue. At the agreed number, stop
   that ticket and any that depend on it, and put the cause on the waiting list.
 - **Message from the owner.** Answer it and record any change. Pause only the
   work it affects: stop its worker, save the work, and resume once the change is
@@ -95,7 +96,7 @@ Stop when the milestone is ready, when everything left waits for the owner, when
 the agreed stopping point is reached, or when the owner says so. Ready means that
 CI and review have passed and only merges into the default branch are left.
 
-Dispatch no more workers and merge nothing. Let running workers hand off, and
+Start no new work, dispatch no workers and merge nothing. Let running workers hand off, and
 save their work as the guides require.
 
 Update the parent issue, then tell the owner, in this order:
