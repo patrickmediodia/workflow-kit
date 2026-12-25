@@ -91,8 +91,9 @@ until only your decisions are left.
 - **Protect the branches first.** Apply the
   [recommended GitHub settings](github-settings.md). Only a separate account for
   the agent lets GitHub itself enforce your approval.
-- **Host permissions stay yours.** A permission prompt stops the work until you
-  answer.
+- **Tried in Claude Code only.** The skill has not been run in Codex yet.
+- **Host permissions stay yours.** A permission prompt or refusal holds up the
+  affected work until you act.
 - **Usage limits.** Claude Code v2.1.234 or later
   [can continue by itself](https://code.claude.com/docs/en/interactive-mode) in
   an open interactive session signed in with a claude.ai subscription. In other
