@@ -39,6 +39,18 @@ Kit itself, use the contributor-only development checks in
 Never write comments about history or backwards compatibility. Describe what the
 code does now.
 
+## Save context
+
+- Search first, then read only the lines you need. Read a whole file if it is
+  short, or if your task, brief or role needs all of it.
+- Do not read a file again unless it changed or you no longer have what you need
+  from it.
+- Save long command output to a file outside the repository. Show the exit
+  status, the failures and a short summary.
+
+Never skip evidence, required reading or a check to save context. If a shortened
+result leaves doubt, read the rest.
+
 ## Reflect at ticket completion
 
 The host follows the [reflection procedure](workflow/publication.md#reflection)
