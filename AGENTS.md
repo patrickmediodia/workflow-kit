@@ -20,6 +20,13 @@ Apply the
 [engineering principles](workflow/implementation.md#engineering-principles)
 to design and code. Workers read them when their brief says so.
 
+## Enforce rules
+
+Prefer a script, lint or other deterministic check to an instruction, in code
+and in agent instructions. Follow
+[enforce rules](workflow/implementation.md#enforce-rules) when you add a rule,
+repeat a manual step or correct a mistake again.
+
 ## Coding conventions
 
 Apply the
