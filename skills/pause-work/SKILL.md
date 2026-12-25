@@ -42,7 +42,8 @@ Handle only workers this session started.
    to finish, wait instead. If a worker does not reply, stop it through the
    host. Push nothing here, even where a guide says to push after a handoff or
    when a worker stops. Section 3 pushes. If you cannot confirm that a worker
-   stopped, record that and leave its worktree out of section 3.
+   stopped, record it as "stopped, not confirmed" and leave its worktree out of
+   section 3.
 2. Keep each reply unchanged in the work record. If a reply quotes a credential,
    remove the value and say so. Report what happened under "Host dispatch and
    reporting" in `docs/monitor.md`, and reconcile pending requests. If that
