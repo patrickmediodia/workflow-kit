@@ -103,7 +103,7 @@ SETTINGS = {
 }
 _MAX_LENGTH = 4000
 # Characters that no shell expands, and quotes without anything to expand.
-_WORD = r"""(?!=)(?:[A-Za-z0-9_./:@,+%=-]|'[^']*'|"[^"$`\\!]*")+"""
+_WORD = r"""(?!(?:''|"")*=)(?:[A-Za-z0-9_./:@,+%=-]|'[^']*'|"[^"$`\\!]*")+"""
 _COMMAND = re.compile(f"{_WORD}(?: +{_WORD})*")
 _QUOTED = re.compile(r"'([^']*)'" r'|"([^"]*)"')
 _REPOSITORY = re.compile(r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+")

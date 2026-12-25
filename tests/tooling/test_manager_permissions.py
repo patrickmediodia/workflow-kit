@@ -347,6 +347,9 @@ _READS = (
     *_COMMANDS,
     "gh pr view 1",
     "gh pr view  1   --comments",
+    "gh search code ''",
+    "gh search code '=ls' a=b ''a=b '''=ls'",
+    "gh pr list --limit=5 --search=''=ls",
     "gh pr view 1 -c -R o/r",
     "gh pr view 1 --repo o/r --json number,title --jq '.title // \"x\"'",
     "gh pr view --json=title --jq=.title",
@@ -412,6 +415,9 @@ _OTHERS = (
     *_asks("gh search issues", '"$(x)"', '"`x`"', '"$X"', '"a\\b"', '"a!b"'),
     *_asks("gh search issues", "$X", "$(x)", "`x`", "*", "{1,2}", "~", "=ls"),
     *_asks("gh pr list --search", '"$(x)"', '"`x`"', '"$X"', "{a,b}", "=ls"),
+    # A leading = behind empty quotes, which zsh expands to a program's path.
+    *_asks("gh search code", "''=ls", '""=ls', "''\"\"=ls"),
+    *_asks("gh pr list --search", "''=ls", '""=ls', "''\"\"=ls"),
     # Options that are unsafe, unknown, combined or hidden by quotes.
     *_asks("gh pr view 1", "--web", "-w", "-cw", '"--web"', "'--we'b"),
     *_asks("gh pr view 1", "''--web", "--web=true", "--web=false", "--we"),
