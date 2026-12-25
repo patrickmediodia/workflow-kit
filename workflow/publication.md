@@ -137,8 +137,8 @@ Link to ticket plans, approval status, evidence and reviews. Never copy them.
 
 - Update the body when a stage changes, a worker is dispatched or hands off, or
   a decision is requested or made. You may batch updates.
-- Post each finished plan as a comment marked "Not approved" before requesting
-  its approval.
+- Post each finished ticket plan as a comment marked "Not approved" before
+  requesting its approval.
 - The orchestrator closes the parent issue after the final pull request merges
   and all sub-issues are confirmed closed.
 
