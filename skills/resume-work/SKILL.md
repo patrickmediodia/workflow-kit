@@ -90,7 +90,7 @@ state from these sources. If they do not settle it, ask.
 
 ## 4. Report and confirm
 
-In one message, tell the user:
+In one message, tell the user the following, then stop and wait for the reply:
 
 - the current stage and state
 - what differs from the record
@@ -98,16 +98,17 @@ In one message, tell the user:
 - what is missing, or only on this computer
 - the next step
 
-Unless the user has already said, ask whether another session is working on
-this, and wait for the answer. A ticket that another session holds is not
-part of this resume. Leave its worker, worktree, branch and issue text alone,
-and have the user confirm that no other session is working on the rest.
+Unless the user has already said, also ask whether another session is working on
+this. A ticket that another session holds is not part of this resume. Leave its
+worker, worktree, branch and issue text alone, and have the user confirm that no
+other session is working on the rest.
+
+Always stop here, even if the user picked this work from a list or already said
+to go on. They had not seen this report yet.
 
 ## 5. Continue
 
-Before you change, push or post anything, send the section 4 report for this
-work as its own message. Do this even if the user has already said to go on. A
-list of possible work is not that report.
+Start only after the user has replied to the section 4 report.
 
 1. Follow "Start or resume" in `workflow/README.md`. Use its steps for a parent
    issue for any kind of work, with this record and any issue in place of the
