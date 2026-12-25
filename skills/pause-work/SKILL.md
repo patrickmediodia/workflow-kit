@@ -119,6 +119,9 @@ folder, ask the user. Do not save the record in the project instead.
 ```
 
 - Link to the issue, pull request and reports. Do not copy them.
+- With a parent issue, write `Pull request: None`, and name the ticket to
+  continue first in the stage and next step. Each ticket's own stage and pull
+  request belong on the parent issue.
 - Give every started task one of the three worker states. A worker that was lost
   counts as stopped, even if an earlier session started it. If it may still be
   running, add "not confirmed".
@@ -165,9 +168,10 @@ body and comments" in `workflow/publication.md`.
 
 - Give the same stage as the record everywhere in the Status, and the branch,
   pushed revision, next step and what is waiting on people.
-- On a parent issue, do this for each active ticket. Say which pushed revisions
-  are unfinished `WIP:` commits, which work is not pushed, and which workers
-  were not confirmed as stopped. A session that sees only the parent issue must
+- On a parent issue, do this for each active ticket in this pause, with that
+  ticket's own stage and pull request. Say which pushed revisions are unfinished
+  `WIP:` commits, which work is not pushed, and which workers were not confirmed
+  as stopped. A session that sees only the parent issue must
   not take that work for finished or missing. Bring its lists of waiting and
   made decisions up to date too.
 - If a check held work back, say that nobody may push that work or merge its

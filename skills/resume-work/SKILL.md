@@ -43,7 +43,7 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/
   resumed one if its issue is closed or its pull request is merged. Otherwise,
   say that another session may still be using it.
   - One paused: use it.
-  - Several: list the title, status, stage, next step and date of each, and ask.
+  - Several paused: list the title, status, stage, next step and date of each, and ask.
   - None, or only resumed ones: also look for unfinished work in this project's
     other records, open issues, pull requests, branches and worktrees. Give one
     line for each, with any sign that someone is still working on it. One such
@@ -94,7 +94,9 @@ In one message, tell the user:
 - the next step
 
 Ask whether any other session is working on this, unless the user has already
-said. Wait for the answer.
+said. Wait for the answer. A ticket that another session holds is not part of
+this resume. Leave its worker, worktree, branch and issue text alone, and have
+the user confirm that no other session is working on the rest.
 
 ## 5. Continue
 
@@ -123,5 +125,12 @@ said. Wait for the answer.
 6. Tell the next implementer which `WIP:` commits are unfinished and unchecked.
 7. If the parent issue records a `drive-to-completion` agreement that still
    applies, stop here. Tell the user to invoke that skill with the parent issue,
-   because you cannot start it yourself. Otherwise, continue at the first unmet
-   gate. If it needs an approval or decision, show the exact text again and ask.
+   because you cannot start it yourself. Name any ticket that another session
+   holds, because that skill covers them all.
+
+   If the agreement has ended, say so. Ask whether to agree on a new one by
+   invoking that skill, or to continue one named ticket without it, and wait for
+   the answer.
+
+   Otherwise, continue at the first unmet gate. If it needs an approval or
+   decision, show the exact text again and ask.
