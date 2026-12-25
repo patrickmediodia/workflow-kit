@@ -158,7 +158,8 @@ refuse direct pushes from release jobs and bots, so move those to pull requests.
 ### Change or undo
 
 Step 2 fails with "Name must be unique" if a ruleset has that name. To change that
-ruleset, find its ID and save it once, before the first change:
+ruleset, find its ID and save its current rules, replacing any older copy. Do not
+save again until you have finished:
 
 ```sh
 gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | [.id, .name] | @tsv'
@@ -196,8 +197,8 @@ its workflow.
 2. Otherwise, the owner opens **Settings > Rules > Rulesets**, sets the ruleset
    to **Disabled**, merges and sets it back to **Active**. For branch protection,
    the owner edits the rule and restores it afterwards.
-3. If a job was renamed or removed, update the required check names in every
-   ruleset and branch protection rule to match the jobs that now run.
+3. If a required check name matches no job that runs on every pull request,
+   correct or remove it in every ruleset and branch protection rule.
 4. Run the [check commands](#check), and record what was changed and why.
 
 ## Delete a finished feature branch
