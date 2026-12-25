@@ -46,11 +46,11 @@ before reading further.
 2. If one is `Status: Paused`, use it. If several are, list the title, status,
    stage, next step and date of each, and ask.
 3. If none is, look for unfinished work in this project's other records, open
-   issues, pull requests, branches and worktrees. Give one line for each, with
-   any sign that someone is still working on it, such as a worker recorded as
-   dispatched, on the issue or its parent, with no handoff. Ask which to
-   continue, then do sections 2 to 4 for only that one. If there is nothing, say
-   so and stop.
+   issues, pull requests, branches and worktrees. Give each ticket or parent
+   issue its own line, with any sign that someone is still working on it, such
+   as a worker recorded as dispatched, on the issue or its parent, with no
+   handoff. Ask which to continue, then do sections 2 to 4 for only that one. If
+   there is nothing, say so and stop.
 
 Include `Status: Resumed` records in the list in step 2 or 3, and say that
 another session may still be using them. Skip a resumed record if its issue is
@@ -90,7 +90,8 @@ state from these sources. If they do not settle it, ask.
 
 ## 4. Report and confirm
 
-In one message, tell the user the following, then stop and wait for the reply:
+In one message, tell the user the following and ask whether to continue. Then
+stop and wait for the reply:
 
 - the current stage and state
 - what differs from the record
@@ -103,20 +104,21 @@ this. A ticket that another session holds is not part of this resume. Leave its
 worker, worktree, branch and issue text alone, and have the user confirm that no
 other session is working on the rest.
 
-Always stop here, even if the user picked this work from a list or already said
-to go on. They had not seen this report yet.
+Stop even if the user picked this work from a list or already said to go on,
+because they have not seen this report.
 
 ## 5. Continue
 
-Start only after the user has replied to the section 4 report.
+Continue only when the reply to the section 4 report allows it.
 
 1. Follow "Start or resume" in `workflow/README.md`. Use its steps for a parent
    issue for any kind of work, with this record and any issue in place of the
    parent issue. Reuse a worktree that already has the branch. Advance no ticket
    before step 7.
 2. Change the record to `Status: Resumed <UTC time>` and correct it. If there is
-   none, write one with the template in `pause-work`, so that other sessions can
-   see that this work is in use. After initial approval, correct the issue too.
+   none, write one as section 2 of [pause-work](../pause-work/SKILL.md) says,
+   with `Status: Resumed`, so that other sessions can see that this work is in
+   use. After initial approval, correct the issue too.
 3. If the work used workers, check that the monitor writer is ready and recover
    their state under `docs/monitor.md`. Never start a second writer for the same
    folder.
@@ -135,11 +137,11 @@ Start only after the user has replied to the section 4 report.
    default branch, because other sessions may use it.
 6. Tell the next implementer which `WIP:` commits are unfinished and unchecked.
 7. Continue according to the agreement from section 3:
-   - **It still applies:** stop here. Tell the user to invoke
-     `drive-to-completion` with the parent issue, because you cannot start it.
-     Name any ticket that another session holds, because that skill works on
-     every ticket in the milestone. Say which tasks need a new attempt and which
-     `WIP:` commits are unchecked, on the parent issue too.
+   - **It still applies:** say which tasks need a new attempt and which `WIP:`
+     commits are unchecked, on the parent issue too. Then stop. Tell the user to
+     invoke `drive-to-completion` with the parent issue, because you cannot
+     start it. Name any ticket that another session holds, because that skill
+     works on every ticket in the milestone.
    - **It has ended:** say so. Ask whether to make a new one by invoking that
      skill, or to continue one named ticket without it, and wait. For a named
      ticket, continue as under "There is none".
