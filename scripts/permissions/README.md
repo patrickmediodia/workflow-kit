@@ -23,9 +23,12 @@ Confirm all of these protections before activation.
   auto-merge changes with helper execution.
 - An authoritative GitHub.com repository with a protected `main` default
   branch and a published, approved issue that defines the permitted scope.
-  Preserve the [worktree](../../docs/workflow/implementation.md#worktrees-and-branches),
-  [approval](../../docs/workflow/approvals.md) and
-  [publication](../../docs/workflow/publication.md) gates.
+  Preserve the [worktree](../../workflow/implementation.md#worktrees-and-branches),
+  [approval](../../workflow/approvals.md) and
+  [publication](../../workflow/publication.md) gates.
+
+The helper supports only tickets based on `main`, so use the ordinary approval
+route for a [feature branch](../../workflow/publication.md#feature-branches).
 
 Use the ordinary approval route if any protection is absent or unverified.
 A trusted project or command-prefix rule alone is insufficient to establish

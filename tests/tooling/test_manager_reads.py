@@ -129,7 +129,7 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
         )
 
     for path in (
-        *releases.LAYOUTS[-1],
+        *releases.BASE_FILES,
         *releases.WORKER_TEMPLATES,
         *releases.GITHUB_TEMPLATES,
         *_ROLE_SOURCES,

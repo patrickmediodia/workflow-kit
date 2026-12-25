@@ -42,7 +42,7 @@ If the project already has that skill, compare the files and merge by hand
 instead. Restart the host if the skill does not appear. For other hosts, follow
 their skill locations and invocation methods.
 
-All three skills run only when you invoke them. The model cannot start them
+The skills run only when you invoke them. The model cannot start them
 on its own.
 
 - Codex reads `allow_implicit_invocation: false` in `agents/openai.yaml`.
@@ -59,7 +59,7 @@ use in Claude Code.
 To remove a skill, remove only its reviewed additions and restore prior
 settings or files. Preserve local guidance, other skills and recorded
 decisions. Custom roles are optional, and the
-[workflow rules](../workflow.md) apply independently.
+[workflow rules](../../workflow/README.md) apply independently.
 
 ## Optional acceptance-verification skill
 
@@ -80,6 +80,28 @@ invariant results, and outstanding checks.
   record, plan, revision, implementation handoff, check results and required
   reviews (including synthesis where required) for a human decision brief.
   Include the prior brief and human decisions when refreshing it.
+
+## Optional drive-to-completion skill
+
+[Install the skill](#install-and-invoke-skills) first. Then invoke
+[drive-to-completion](../../skills/drive-to-completion/) with a goal or a parent
+issue. It asks for one agreement, then works through the milestone's tickets
+until only your decisions are left.
+
+- **Protect the branches first.** Apply the
+  [recommended GitHub settings](github-settings.md). Only a separate account for
+  the agent lets GitHub itself enforce your approval.
+- **Tried in Claude Code only.** The skill has not been run in Codex yet.
+- **Host permissions stay yours.** A permission prompt or refusal holds up the
+  affected work until you act.
+- **Usage limits.** Claude Code v2.1.234 or later
+  [can continue by itself](https://code.claude.com/docs/en/interactive-mode) in
+  an open interactive session signed in with a claude.ai subscription. In other
+  cases, start a session and invoke the skill again with the parent issue.
+- **Turns that end early.** `/goal` in
+  [Claude Code](https://code.claude.com/docs/en/goal) and
+  [Codex](https://learn.chatgpt.com/docs/long-running-work) can keep a session
+  working. Include your limits in the goal. It grants no approval.
 
 [skill-control]: https://code.claude.com/docs/en/skills#frontmatter-reference
 [skill-fields]: https://code.claude.com/docs/en/skills#using-skill-frontmatter-outside-claude-code

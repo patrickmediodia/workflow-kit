@@ -1,8 +1,8 @@
 """Exercise release discovery, provenance and the manager entry point."""
 
 from collections.abc import Sequence
+import functools
 import pathlib
-import shutil
 import subprocess
 
 import pytest
@@ -14,6 +14,7 @@ from workflow_kit.manager import roles
 
 _SHA = "a" * 40
 _OTHER_SHA = "b" * 40
+_UNSUPPORTED = "Unsupported workflow documentation layout."
 _ROLE_SOURCES = (
     "adapters/roles.toml",
     "adapters/codex/role.tmpl",
@@ -195,7 +196,7 @@ def _write_paths(repository: pathlib.Path, paths: Sequence[str]) -> None:
 
 
 def _fixture_repository(repository: pathlib.Path) -> str:
-    """Create a release using the established file layout.
+    """Create a release with every file that can be installed.
 
     Returns:
         Commit identifier of the initial source version.
@@ -213,11 +214,23 @@ def _fixture_repository(repository: pathlib.Path) -> str:
     return _commit(repository, "source fixture")
 
 
-def test_current_layout_matches_standalone_installer() -> None:
+def _serve(
+    monkeypatch: pytest.MonkeyPatch, repository: pathlib.Path, commit: str
+) -> None:
+    """Publish a fixture commit as the only release."""
+    _git(repository, "tag", "v0.1.0")
+    record = releases.Release("v0.1.0", f"Approved-Commit: {commit}")
+    monkeypatch.setattr(releases, "list_releases", lambda: (record,))
+    monkeypatch.setattr(
+        releases,
+        "load_release",
+        functools.partial(releases.load_release, remote=str(repository)),
+    )
+
+
+def test_files_match_standalone_installer() -> None:
     """Keep standalone adoption and manager source selection aligned."""
-    assert set(releases.LAYOUTS[-1]) == {
-        source for source, _ in init.BASE_FILES
-    }
+    assert set(releases.BASE_FILES) == {source for source, _ in init.BASE_FILES}
     assert releases.WORKER_TEMPLATES == init.WORKER_TEMPLATES
     assert releases.GITHUB_TEMPLATES == init.GITHUB_TEMPLATES
 
@@ -227,12 +240,8 @@ def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
     commit = _fixture_repository(tmp_path)
     _git(tmp_path, "tag", "v0.1.0")
     (tmp_path / "AGENTS.md").write_bytes(b"Second release")
-    _write_paths(tmp_path, releases.LENS_FILES)
     second_commit = _commit(tmp_path, "second release")
     _git(tmp_path, "tag", "-a", "v0.2.0", "-m", "second")
-    _write_paths(tmp_path, (releases.HANDOFF_FILE,))
-    third_commit = _commit(tmp_path, "third release")
-    _git(tmp_path, "tag", "v0.3.0")
     (tmp_path / "AGENTS.md").write_bytes(b"Uncommitted local content")
 
     first = releases.load_release(
@@ -243,24 +252,15 @@ def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:
         ("templates", "github", "codex", "claude"),
         remote=str(tmp_path),
     )
-    third = releases.load_release(
-        releases.ReleasePin("v0.3.0", third_commit), remote=str(tmp_path)
-    )
 
     assert first == {path: path.encode() for path in releases.BASE_FILES}
     assert set(second) == {
         *releases.BASE_FILES,
-        *releases.LENS_FILES,
         *releases.WORKER_TEMPLATES,
         *releases.GITHUB_TEMPLATES,
         *_ROLE_SOURCES,
     }
     assert second["AGENTS.md"] == b"Second release"
-    assert set(third) == {
-        *releases.BASE_FILES,
-        *releases.LENS_FILES,
-        releases.HANDOFF_FILE,
-    }
 
 
 @pytest.mark.parametrize(
@@ -316,59 +316,81 @@ def test_reject_moved_and_missing_tags(tmp_path: pathlib.Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "change",
+    "path, change, message",
     [
-        "missing",
-        "symlink",
-        "new-module",
-        "partial-lenses",
-        "unsafe-lens",
-        "unknown-lens",
-        "handoff-without-lenses",
-        "handoff-with-partial-lenses",
-        "handoff-with-unknown",
-        "unsafe-handoff",
+        ("AGENTS.md", "missing", "Missing release file: AGENTS.md"),
+        ("LICENSE", "linked", "Expected a regular file: LICENSE"),
+        ("workflow/README.md", "missing", _UNSUPPORTED),
+        ("workflow/handoff.md", "missing", _UNSUPPORTED),
+        ("workflow/lenses/security.md", "missing", _UNSUPPORTED),
+        ("workflow/lenses", "missing", _UNSUPPORTED),
+        ("workflow/local.md", "extra", _UNSUPPORTED),
+        ("workflow/lenses/local.md", "extra", _UNSUPPORTED),
+        ("workflow/README.md", "linked", "Expected a regular file"),
+        ("workflow/review.md", "linked", "Expected a regular file"),
+        ("workflow/lenses/testing.md", "linked", "Expected a regular file"),
+        ("workflow/lenses", "linked", _UNSUPPORTED),
+        ("workflow", "linked", _UNSUPPORTED),
+        ("workflow", "moved", _UNSUPPORTED),
+        ("workflow/templates/review.md", "missing", "Missing release file"),
+        ("workflow/templates/review.md", "linked", "Expected a regular file"),
     ],
 )
-def test_unsupported_layout(tmp_path: pathlib.Path, change: str) -> None:
-    """Reject missing core paths, links and unexpected workflow modules."""
-    _fixture_repository(tmp_path)
-    if change == "missing":
-        (tmp_path / "AGENTS.md").unlink()
-    elif change == "symlink":
-        source = tmp_path / "LICENSE"
-        source.unlink()
-        source.symlink_to("AGENTS.md")
-    elif change == "new-module":
-        (tmp_path / "docs/workflow/unknown.md").write_bytes(b"unknown")
-    elif "handoff" in change:
-        _write_paths(tmp_path, releases.LAYOUTS[-1])
-        handoff = tmp_path / releases.HANDOFF_FILE
-        if change == "handoff-without-lenses":
-            shutil.rmtree(tmp_path / "docs/workflow/lenses")
-        elif change == "handoff-with-partial-lenses":
-            (tmp_path / releases.LENS_FILES[0]).unlink()
-        elif change == "handoff-with-unknown":
-            handoff.with_name("unknown.md").write_bytes(b"unknown")
-        else:
-            handoff.unlink()
-            handoff.symlink_to("review.md")
+def test_unsupported_release_files(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    path: str,
+    change: str,
+    message: str,
+) -> None:
+    """Refuse missing, extra, linked and moved files, and install nothing."""
+    remote = tmp_path / "remote"
+    remote.mkdir()
+    _fixture_repository(remote)
+    target = remote / path
+    if change == "extra":
+        target.write_bytes(b"Unknown guide")
+    elif change == "moved":
+        (remote / "guides").mkdir()
+        target.rename(remote / "guides/workflow")
     else:
-        _write_paths(tmp_path, releases.LENS_FILES)
-        lens = tmp_path / releases.LENS_FILES[0]
-        if change == "partial-lenses":
-            lens.unlink()
-        elif change == "unsafe-lens":
-            lens.unlink()
-            lens.symlink_to("compatibility.md")
-        else:
-            lens.with_name("unknown.md").write_bytes(b"unknown")
-    commit = _commit(tmp_path, change)
-    _git(tmp_path, "tag", "v0.1.0")
-    with pytest.raises(releases.ReleaseError):
-        releases.load_release(
-            releases.ReleasePin("v0.1.0", commit), remote=str(tmp_path)
-        )
+        original = remote / "original"
+        target.rename(original)
+        if change == "linked":
+            target.symlink_to(original)
+    _serve(monkeypatch, remote, _commit(remote, change))
+    root = tmp_path / "project"
+    root.mkdir()
+
+    command = ["init", "--project", str(root), "--templates", "--apply"]
+    assert cli.main(command) == 1
+
+    assert message in capsys.readouterr().err
+    assert not list(root.iterdir())
+
+
+def test_unknown_template_is_left_out(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A template that this version does not know is not part of the guides."""
+    remote = tmp_path / "remote"
+    remote.mkdir()
+    _fixture_repository(remote)
+    (remote / "workflow/templates/local.md").write_bytes(b"Unknown template")
+    _serve(monkeypatch, remote, _commit(remote, "extra template"))
+    root = tmp_path / "project"
+    root.mkdir()
+
+    command = ["init", "--project", str(root), "--templates", "--apply"]
+    assert cli.main(command) == 0
+
+    installed = root / ".workflow-kit/workflow/templates"
+    assert {path.name for path in installed.iterdir()} == {
+        "dispatch.md",
+        "handoff.md",
+        "review.md",
+    }
 
 
 def test_cli_lists_versions(

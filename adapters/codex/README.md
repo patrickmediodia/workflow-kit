@@ -52,7 +52,7 @@ Each role sets `model` and `model_reasoning_effort`. These
 [take precedence][subagents] over the values in a spawn request and over
 `[agents]` defaults. To use others,
 [make your own role](../README.md#use-a-different-model-or-instructions).
-Follow the [worker settings procedure](../../docs/workflow/delegation.md#worker-settings)
+Follow the [worker settings procedure](../../workflow/delegation.md#worker-settings)
 to record what was used.
 
 Roles need no entry in `.codex/config.toml`. For optional subagent settings,

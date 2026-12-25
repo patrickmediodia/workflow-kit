@@ -2,7 +2,7 @@
 
 Every run that dispatches a worker requires verified publication to
 `<root>/<run_id>/state.json`. The viewer is optional. Follow the
-[workflow coordination rules](workflow/delegation.md#live-reporting).
+[workflow coordination rules](../workflow/delegation.md#live-reporting).
 
 ## Setup and use
 
@@ -70,7 +70,7 @@ Direct writes and a work record alone cannot satisfy the publication gate.
 - When adopting publication for existing work, reconcile prior records,
   bindings, revisions, evidence and approvals. Preserve original history,
   use fresh roots and identities for unverifiable history and apply
-  [evidence renewal](workflow/verification.md#renew-evidence).
+  [evidence renewal](../workflow/verification.md#renew-evidence).
   Publish the manifest before dispatch or recheck. Withhold acceptance and
   dependent work until saved handoffs and evidence are verified. Capture
   actual events as they occur. Never invent historical events.

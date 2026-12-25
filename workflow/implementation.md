@@ -2,23 +2,26 @@
 
 ## Worktrees and branches
 
-The first implementer on a ticket creates the worktree, or reuses the group's
-existing one, and reports its absolute path and branch. Later workers get that
-path from the orchestrator and skip this section.
+The first implementer on a ticket creates or reuses the worktree, and reports
+its absolute path and branch. Later workers get that path from the orchestrator
+and skip this section.
 
-Use one dedicated worktree per group of related changes. To set one up:
+Use one dedicated worktree per group of related changes. On a feature branch,
+each ticket pull request needs its own worktree and branch. To set one up:
 
-1. Inspect existing worktrees and their branches. If the group has one, reuse it
-   and skip the remaining steps.
+1. Inspect existing worktrees and their branches. Reuse an existing worktree
+   and skip the remaining steps: on a feature branch, only this ticket pull
+   request's own; otherwise, the group's.
 2. Name the branch `<issue-id>-<issue-slug>` for a numbered issue: unpadded
    number, lowercase kebab-case slug, no provider prefix (for example,
    `12-document-cli-help`).
 3. Confirm the branch name and worktree path are unused.
-4. Identify the authoritative remote and fetch its latest `main`. If the
-   repository is genuinely local-only, confirm and use its local `main`.
+4. Identify the authoritative remote and fetch the latest base branch, which is
+   `main` unless your brief names another. If the repository is genuinely
+   local-only, confirm and use the local base branch.
 5. Create the branch in a separate worktree from that revision (for example,
-   `git worktree add -b <branch> <path> origin/main` after updating
-   `origin/main`).
+   `git worktree add -b <branch> <path> origin/<base>` after updating
+   `origin/<base>`).
 
 Throughout:
 
@@ -37,7 +40,8 @@ Throughout:
 - See [Choosing tests](testing.md#where-to-start) when adding or adapting tests,
   and [show that they can fail](testing.md#show-that-a-test-can-fail).
 - Self-review under [check the change](verification.md#check-the-change).
-- Commit locally. Do not push.
+- Commit locally after each finished part and before every handoff. Do not
+  push.
 - Stop and report why if the approved plan or its
   [reuse decision](planning.md#reuse-or-implement-locally) no longer works. Do
   not redesign it.

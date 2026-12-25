@@ -16,7 +16,7 @@ Whoever wrote a change never counts as its independent reviewer.
 ## Dispatch and handoff
 
 Start each worker without your conversation history. Use
-`templates/dispatch.md` if adopted, or write a brief with:
+`workflow/templates/dispatch.md` if adopted, or write a brief with:
 
 - Role, objective, scope and constraints
 - Revision and working location
@@ -42,11 +42,11 @@ every "When it applies" item that fits.
 
 | Role | Always | When it applies |
 | --- | --- | --- |
-| `planner` | [Planning](planning.md), except "Check the plan". "Risk levels" and "Select review lenses" in [risk](risk.md). "Ticket files" in [artifacts](artifacts.md) | The issue template, if adopted. New or changed issue: "Writing" in artifacts, and "Issue body and comments" in [publication](publication.md). Code: "Where to start" in [testing](testing.md). Architecture: "Engineering principles" in [implementation](implementation.md). New language or tooling: "Coding conventions" in the same file |
+| `planner` | [Planning](planning.md), except "Check the plan". "Risk levels" and "Select review lenses" in [risk](risk.md). "Ticket files" in [artifacts](artifacts.md) | The issue template, if adopted. New or changed issue: "Writing" in artifacts, and "Issue body and comments" in [publication](publication.md). Code: "Where to start" in [testing](testing.md). Architecture: "Engineering principles" in [implementation](implementation.md). New language or tooling: "Coding conventions" in the same file. Feature branch or milestones: "Feature branches" and "Parent issues" in [publication](publication.md) |
 | `classifier` | "Risk levels" and "Select review lenses" in [risk](risk.md) | – |
-| `implementer`, including fixes | "Implement and update the plan" in [implementation](implementation.md). "Check the change" in [verification](verification.md). The [correctness](lenses/correctness.md), [architecture](lenses/architecture.md) and [testing](lenses/testing.md) lenses | First on the ticket: "Worktrees and branches". Code: "Engineering principles", and "Coding conventions" (general and the languages changed). Tests: [testing](testing.md). Documentation: "Writing" and "Documentation and work records" in [artifacts](artifacts.md). Pull request text: "Writing", and "Pull requests" in [publication](publication.md) |
+| `implementer`, including fixes | "Implement and update the plan" in [implementation](implementation.md). "Check the change" in [verification](verification.md). The [correctness](lenses/correctness.md), [architecture](lenses/architecture.md) and [testing](lenses/testing.md) lenses | First on the ticket: "Worktrees and branches". Code: "Engineering principles", and "Coding conventions" (general and the languages changed). Tests: [testing](testing.md). Documentation: "Writing" and "Documentation and work records" in [artifacts](artifacts.md). Pull request text: "Writing", and "Pull requests" in [publication](publication.md). Feature branch: "Feature branches" in the same file |
 | `verifier` | "Check the change" in [verification](verification.md) | Critical: "Show that a test can fail" in [testing](testing.md) |
-| `reviewer`, including rechecks | "Independent and specialist review" in [review](review.md). "Risk levels", "Select review lenses" and "Reassess the reviewed change" in [risk](risk.md). "Rely on recorded evidence" in [verification](verification.md) | Every review: the assigned [lens](risk.md#select-review-lenses) files. Follow-up: "Review scope", and "Renew evidence" in [verification](verification.md). Architecture lens: "Engineering principles" and, for code, "Coding conventions" in [implementation](implementation.md) |
+| `reviewer`, including rechecks | "Independent and specialist review" in [review](review.md). "Risk levels", "Select review lenses" and "Reassess the reviewed change" in [risk](risk.md). "Rely on recorded evidence" in [verification](verification.md) | Every review: the assigned [lens](risk.md#select-review-lenses) files, and "Writing" in [artifacts](artifacts.md). Follow-up: "Review scope", and "Renew evidence" in [verification](verification.md). Architecture lens: "Engineering principles" and, for code, "Coding conventions" in [implementation](implementation.md). Final pull request: "Review scope". Feature branch: "Feature branches" in [publication](publication.md) |
 | `synthesizer` | "Synthesis and review disposition" in [review](review.md) | – |
 | `artifact-writer` | "Writing" in [artifacts](artifacts.md) | The template for the text, if adopted. Issue or issue comment: "Issue body and comments" in [publication](publication.md). Pull request: "Pull requests" in the same file. Results and review summaries: "Documentation and work records" in artifacts. Decision brief: the `SKILL.md` file of `review-artifact`, by path, because agents cannot start that skill themselves |
 | `publisher` | The section of [publication](publication.md) for its action | Anything touching an issue: "Issue body and comments". Anything touching a pull request: "Auto-merge safeguards" |
@@ -59,10 +59,10 @@ Include the limits in the brief.
 | --- | --- | --- |
 | Planner | Request, constraints, known decisions, related work | Propose only. Do not edit, approve or publish |
 | Classifier | Diff, revision, affected dependencies, approved scope in one or two lines | Do not give or link the planned level or rationale |
-| Implementer | Approved plan, criteria, invariants, risk level, checks to run, worktree path if it exists | Commit locally. Do not push. If the plan no longer works, stop and explain why |
-| Fix worker | Blocking findings and any advisory ones the human asked to fix, revision, affected criteria, worktree path | Fix only those findings. Same limits as the implementer |
+| Implementer | Approved plan, including the linked current change comments, criteria, invariants, risk level, checks to run, worktree path if it exists, base branch | Commit locally. Do not push. If the plan no longer works, stop and explain why |
+| Fix worker | Blocking findings and any advisory ones the human asked to fix, revision, affected criteria, linked current change comments, worktree path | Fix only those findings. Same limits as the implementer |
 | Verifier | Exact checks, including those the risk level requires, criteria, revision, diff, implementer's evidence as claims | Report failures. Never fix them |
-| Reviewer | Criteria, diff, revision, dependencies, constraints, risk level and rationale, the CI run, recorded proof and other check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
+| Reviewer | Criteria, linked current change comments, diff, pull request text without its self-review results, revision, dependencies, constraints, risk level and rationale, the CI run, recorded proof and other check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
 | Synthesizer | Every full report, revision, criteria, assigned lenses | Do not fix or approve |
 | Artifact writer | Source records, audience, purpose, template | Keep meaning, results, IDs, severity and uncertainty. Report conflicts. Link original evidence and leave it unchanged |
 | Publisher | Finished text, exact target, expected commit, approval record, batch | Post the text unchanged, filling only marked links, IDs and results copied from the named reports. If the brief does not include the approval record, stop, even if one exists elsewhere. If the commit, target or its current text, or approval does not match, stop |
@@ -105,6 +105,8 @@ Only the orchestrator defines and assigns tasks. The planner may propose them.
 - Accept work only from the current attempt's recorded owner, after checking its
   evidence yourself at the current revision.
 - Blocked and Needs decision leave the task open.
+- Push a worker's commits after every handoff, including a blocked one, and
+  whenever a worker stops.
 - If evidence goes missing or stale, reopen the task and anything that depends
   on it.
 - Finished work is not accepted work. Neither one is human approval.

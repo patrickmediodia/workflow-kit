@@ -46,4 +46,4 @@ For managed installations, point the orchestrator to the workflow index under
 `.workflow-kit/`.
 
 See [review adoption](../setup.md#review-adoption) and
-[choosing tests](../workflow/testing.md#where-to-start).
+[choosing tests](../../workflow/testing.md#where-to-start).

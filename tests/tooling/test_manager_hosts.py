@@ -91,7 +91,7 @@ def _role_source(
         'tier = "advanced"\n'
         'effort = "low"\n'
         'instructions = """\n'
-        'Follow AGENTS.md, docs/workflow/planning.md.\n"""\n'
+        'Follow AGENTS.md, workflow/planning.md.\n"""\n'
         for name in names
     )
     return "\n".join((*models, *tables)).encode()
@@ -101,11 +101,10 @@ def _role_source(
 class Catalog:
     """Local fixture releases.
 
-    v0.2.0 has neither the handoff guide nor role templates, v0.3.0 has the
-    current layout and v0.4.0 changes every role's text and adds the Claude Code
-    rule. v0.5.0 and v0.6.0 are
-    broken. v0.7.0 has _CHANGED_ROLES, v0.8.0 drops Codex and each v1.0.x adds
-    the unsafe name at that index.
+    v0.2.0 has no roles, v0.3.0 adds them and v0.4.0 changes every role's text
+    and adds the Claude Code rule. v0.5.0 and v0.6.0 are broken. v0.7.0 has
+    _CHANGED_ROLES, v0.8.0 drops Codex and each v1.0.x adds the unsafe name at
+    that index.
     """
 
     remote: pathlib.Path
@@ -147,13 +146,12 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
 
     for path in (
         *releases.BASE_FILES,
-        *releases.LENS_FILES,
         *releases.WORKER_TEMPLATES,
         *releases.GITHUB_TEMPLATES,
     ):
         _write(root, path, (_SOURCE / path).read_bytes())
     release("v0.2.0")
-    for path in (releases.HANDOFF_FILE, _CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
+    for path in (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
         _write(root, path, (_SOURCE / path).read_bytes())
     source = _role_source(_ROLES)
     _write(root, _ROLES_TOML, source)
@@ -528,7 +526,7 @@ def test_lifecycle(
     for host, path in (("codex", _CODEX_PLANNER), ("claude", _CLAUDE_PLANNER)):
         if host in hosts:
             text = (root / path).read_text()
-            assert "New.\nFollow AGENTS.md, .workflow-kit/docs/" in text
+            assert "New.\nFollow AGENTS.md, .workflow-kit/workflow/" in text
     # A rollback restores the earlier hosts, not only the release.
     _apply(root, "use", "--host", "none")
     _apply(root, "rollback")
@@ -642,18 +640,14 @@ def test_interrupted_change_recovers(
 def test_old_release_with_roles(
     root: pathlib.Path, catalog: Catalog, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Cross the guide and role layout boundaries in both directions."""
+    """Upgrade from a release without role sources, but not back with roles."""
     selection = manifest.Selection(catalog.pins["v0.2.0"], ("codex",))
     content = releases.load_release(catalog.pins["v0.3.0"], ("codex",))
-    del content[releases.HANDOFF_FILE]
     project.Project(root).plan_init(selection, content).execute()
-    handoff = root / manifest.KIT / releases.HANDOFF_FILE
-    assert not handoff.exists()
     assert _run(root, "status") == 0
     catalog.published = ("v0.2.0", "v0.3.0")
     _apply(root, "upgrade")
     assert _hosts_on_disk(root) == ("codex",)
-    assert handoff.is_file()
 
     before = _snapshot(root)
     for command, reported in (
@@ -670,7 +664,6 @@ def test_old_release_with_roles(
     _apply(root, "use", "v0.2.0", "--host", "none")
     assert _selection(root) == manifest.Selection(catalog.pins["v0.2.0"])
     assert _hosts_on_disk(root) == ()
-    assert not handoff.exists()
 
 
 @pytest.mark.parametrize(
@@ -1047,7 +1040,7 @@ def test_checkout_roles(
     assert not (checkout / manifest.KIT).exists()
     assert not _git(checkout, "status", "--porcelain")
     planner = (checkout / _CLAUDE_PLANNER).read_text()
-    assert "Follow AGENTS.md, docs/workflow/planning.md" in planner
+    assert "Follow AGENTS.md, workflow/planning.md" in planner
 
     capsys.readouterr()
     assert _run(checkout, "roles") == 0
@@ -1077,7 +1070,7 @@ def test_checkout_roles_refuse_old_link(
     target = checkout / "adapters/codex/agents"
     _write(target, "planner.toml", b"keep me")
     _git(checkout, "add", ".")
-    _git(checkout, "commit", "-m", "old layout")
+    _git(checkout, "commit", "-m", "tracked roles")
     link = checkout / ".codex/agents"
     link.parent.mkdir()
     link.symlink_to("../adapters/codex/agents")

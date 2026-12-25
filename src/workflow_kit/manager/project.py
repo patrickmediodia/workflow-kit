@@ -20,6 +20,15 @@ _CLAUDE_IMPORTS = {
     ".claude/CLAUDE.md": re.compile(rb"(?<!\S)@\.\./AGENTS\.md(?!\S)"),
     "CLAUDE.local.md": _ROOT_IMPORT,
 }
+# A guide or template named from the project root. URLs, paths below other
+# folders and paths already in the kit's folder do not match.
+_KIT_REFERENCE = re.compile(rb"(?<![\w./-])workflow/(?=[\w/-]+\.md\b)")
+# These name guides from the project root. Other files use relative links.
+_ROOT_REFERENCES = (
+    *releases.WORKER_TEMPLATES,
+    *releases.GITHUB_TEMPLATES,
+    "workflow/delegation.md",
+)
 
 
 class _State(enum.Enum):
@@ -81,19 +90,26 @@ class Project:
     def legacy_paths(self) -> tuple[str, ...]:
         """Identify signs of a prior copy-based adoption.
 
+        The manager never writes to the project's own workflow path, so
+        anything there except a regular index file is not a copied index.
+        Links are not followed.
+
         Returns:
             Candidate legacy paths for human review, without claiming ownership.
         """
         candidates = []
         if transaction.read(self.root, "LICENSE.workflow-kit") is not None:
             candidates.append("LICENSE.workflow-kit")
-        index = transaction.read(self.root, "docs/workflow.md")
+        try:
+            index = transaction.read(self.root, "workflow/README.md")
+        except manifest.ProjectError:
+            index = None
         if (
             index is not None
             and b"# Workflow documentation" in index.data
-            and b"workflow/delegation.md" in index.data
+            and b"(delegation.md)" in index.data
         ):
-            candidates.append("docs/workflow.md")
+            candidates.append("workflow/README.md")
         return tuple(candidates)
 
     def claude_file_without_import(self) -> str | None:
@@ -947,12 +963,7 @@ def destination_files(
         permissions.PermissionSourceError: The release's list of GitHub reads
             or the hook script is invalid.
     """
-    layout = releases.match_layout(content)
-    if layout is None:
-        raise manifest.ProjectError(
-            "Release files do not match a supported layout."
-        )
-    paths = manifest.selected_paths(selection, layout)
+    paths = manifest.selected_paths(selection)
     paths.update(
         (source, target)
         for source, target in roles.rules(selection.hosts).items()
@@ -968,45 +979,23 @@ def destination_files(
             "Release files do not match the selected components."
         )
     files = {
-        target: _adapt_references(source, content[source], selection)
+        target: (
+            _adapt_references(content[source])
+            if source in _ROOT_REFERENCES
+            else content[source]
+        )
         for source, target in paths.items()
     }
     for target, data in roles.render(selection.hosts, content).items():
-        files[target] = _adapt_workflow_routes(data)
+        files[target] = _adapt_references(data)
     files.update(permissions.render(readers, content))
     return files
 
 
-def _adapt_workflow_routes(data: bytes) -> bytes:
-    """Route project-root workflow references to the kit.
+def _adapt_references(data: bytes) -> bytes:
+    """Route project-root references to guides and templates to the kit.
 
     Returns:
         The adapted bytes.
     """
-    return re.sub(
-        rb"(?<![\w./-])docs/workflow(?=\.md|/)",
-        b".workflow-kit/docs/workflow",
-        data,
-    )
-
-
-def _adapt_references(
-    source: str, data: bytes, selection: manifest.Selection
-) -> bytes:
-    """Adapt a copied file's project-root references for the managed layout.
-
-    Returns:
-        Installed bytes with project-root references routed to the kit.
-    """
-    if source in (*releases.WORKER_TEMPLATES, *releases.GITHUB_TEMPLATES):
-        data = _adapt_workflow_routes(data)
-    if source in releases.WORKER_TEMPLATES or (
-        source == "docs/workflow/delegation.md"
-        and "templates" in selection.components
-    ):
-        data = re.sub(
-            rb"(?<![\w./-])templates/(?=(dispatch|handoff|review)\.md)",
-            b".workflow-kit/templates/",
-            data,
-        )
-    return data
+    return _KIT_REFERENCE.sub(f"{manifest.KIT}/workflow/".encode(), data)

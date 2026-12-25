@@ -1,7 +1,7 @@
 # Dispatch
 
 <!-- For the orchestrator. Remove comments and unused fields before sending.
-Take reading, inputs and limits from the tables in docs/workflow/delegation.md.
+Take reading, inputs and limits from the tables in workflow/delegation.md.
 Start the worker without your conversation history. -->
 
 ## Task
@@ -15,6 +15,7 @@ Start the worker without your conversation history. -->
 
 - Revision:
 - Working location:
+- Base branch:
 - Criteria and invariants:
 - Risk level, and rationale for reviews (leave both out for the classifier):
 - Inputs and links:
@@ -28,7 +29,7 @@ Start the worker without your conversation history. -->
 
 Open `AGENTS.md` only if your host has not loaded it.
 
-- docs/workflow/handoff.md
+- workflow/handoff.md
 - Read only the "..." section of ...
 
 If anything listed here or in your role is missing, stop and report it.
@@ -36,7 +37,7 @@ If anything listed here or in your role is missing, stop and report it.
 ## Expected result
 
 - Evidence:
-- Output (optional formats: templates/handoff.md, or templates/review.md for a
+- Output (optional formats: workflow/templates/handoff.md, or workflow/templates/review.md for a
   review or synthesis):
 - Manual or detached worker only: attempt ID, preferred settings and how to
   return the reply:

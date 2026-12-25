@@ -16,8 +16,8 @@ The guidance comes with the clone. Worker roles do too, unless the project
 [keeps them out of Git](#keep-roles-out-of-git). You can work
 [without the roles](../adapters/README.md#roles), or create your own copies:
 
-1. [Install the command](#manage-published-releases), using a version after
-   v0.3.0, or [update it](#update-the-command).
+1. [Install the command](#manage-published-releases), or
+   [update it](#update-the-command).
 2. From the project root, preview the roles, then create them.
 
    ```sh
@@ -52,14 +52,31 @@ Get the newer verified source and reinstall.
 uv tool install --reinstall --python 3.14 "/path/to/verified/kit"
 ```
 
-Do this if the command is older than the project or release and reports one of
-these messages:
+### Fix a version mismatch
+
+The command may be older or newer than the project or release if it reports one
+of these messages:
 
 - `Invalid component selection.`
 - `Manifest ownership does not match selected files.`
-- `No adapters/roles.toml here`
-- `Unsupported destination: …`. Then run `workflow-kit recover` again.
+- `Unsupported destination: …`, from `workflow-kit recover`
 - `Unsupported workflow documentation layout.`
+
+Find out which version of the command installed or last changed the project, for
+example from whoever did it. Compare the source revisions too, because different
+builds can report the same `--version`.
+
+- **Your command is older.** [Update it](#update-the-command), then repeat what
+  you were doing.
+- **Your command is newer than the project.** Updating again does not help.
+  Get the verified source of the version that installed or last changed the
+  project, and [reinstall from it](#update-the-command). Keep that version for
+  this project.
+- **Your command is newer than the release.** Choose a newer release, or use a
+  version of the command that supports that one.
+- **The versions match.** The manifest or recovery journal may have been edited.
+  Restore the manifest, for example from Git. For the journal, see
+  [recovery](setup/manager.md#recover-interrupted-changes).
 
 ### Install in your project
 
@@ -68,8 +85,7 @@ A new install requires `.workflow-kit/` to be absent. Reconcile any existing
 unmanaged directory, even if empty.
 
 From the project root, preview the latest stable release with worker roles for
-the hosts you use. Roles need a release after v0.2.0. Leave out `--host` to
-install the guidance alone.
+the hosts you use. Leave out `--host` to install the guidance alone.
 
 ```sh
 workflow-kit init --host codex claude
@@ -95,9 +111,9 @@ workflow-kit init --version '<tag>' --approved-commit '<approved full commit SHA
 Use literal paths with symlink-free ancestors and keep the project stable
 between preview and apply. For another project, add `--project "/path/to/project"`.
 
-The default install puts `AGENTS.md`, `docs/workflow.md`, the release's modules
-and any review lenses, `LICENSE` and `manifest.json` under `.workflow-kit/`.
-Your root `AGENTS.md` keeps local instructions and gains this link.
+The default install puts `AGENTS.md`, `LICENSE`, `manifest.json` and a
+`workflow/` folder with the guides under `.workflow-kit/`. Your root `AGENTS.md`
+keeps local instructions and gains this link.
 
 ```markdown
 <!-- workflow-kit:start -->
@@ -139,9 +155,8 @@ after it. If a role already exists, see
 ### Keep roles out of Git
 
 With `--local-roles`, Git ignores the roles and each person
-[creates their own copies](#set-up-a-cloned-project). Everyone who runs
-`workflow-kit` in the project needs a version after v0.3.0. Keep committing the
-other installed files, including `.claude/rules/workflow-kit.md`.
+[creates their own copies](#set-up-a-cloned-project). Keep committing the other
+installed files, including `.claude/rules/workflow-kit.md`.
 
 For a new installation, add `--local-roles` to `init`. To switch a project that
 already commits its roles:
@@ -178,7 +193,7 @@ To commit the roles again:
 
 | Flag | Installed files |
 | --- | --- |
-| `--templates` | Worker templates in `.workflow-kit/templates/` |
+| `--templates` | Worker templates in `.workflow-kit/workflow/templates/` |
 | `--github` | Issue and pull request templates in `.github/` |
 
 Use these with `init`, `use` or `upgrade`. Templates stay installed until you
@@ -259,8 +274,9 @@ In `AGENTS.md`:
 Contributor-only Workflow Kit checks apply to Workflow Kit itself.
 
 See the [example entry](setup/examples.md#example-project-entry).
-For Python projects, run the [required checks](workflow/implementation.md#python)
-locally and in blocking CI.
+For Python projects, run the
+[required checks](../workflow/implementation.md#python) locally and in blocking
+CI.
 
 ## Review adoption
 
@@ -275,11 +291,17 @@ Check that:
 - The host can publish and verify every assignment and handoff with the viewer
   closed. Try the
   [offline delegation exercise](setup/examples.md#check-assignment-exchanges-offline).
-- Your CI jobs are required on the default branch, using branch protection or a
-  ruleset. Without that, GitHub allows merging when they fail. The manager does
-  not change repository settings.
+- The repository uses the
+  [recommended GitHub settings](setup/github-settings.md), or the owner has
+  accepted the gaps. Without them, GitHub allows merging when CI fails. The
+  manager does not change repository settings.
 - Required jobs run on every pull request, because GitHub accepts a skipped job
   as passing.
+- For [feature branches](../workflow/publication.md#feature-branches), a
+  `feature/*` ruleset requires pull requests and the same CI checks, allows
+  merge commits and turns on "Do not require status checks on creation", so that
+  the branch can be created. CI runs on pull requests to them, so any `branches`
+  filter includes `feature/**`.
 
 Inspect the new files and, in Git projects, the status and diff. Record the
 revision, selections, adaptations, conflicts and outstanding checks in the
@@ -289,6 +311,7 @@ work record. Review and commit through your project's process.
 
 Install [worker roles](../adapters/README.md) with the manager. Set up
 [permissions](setup/integrations.md#optional-permissions), the
-[acceptance-verification skill](setup/integrations.md#optional-acceptance-verification-skill)
-and [review skills](setup/integrations.md#optional-review-skills) by hand from
-the same verified kit revision.
+[acceptance-verification skill](setup/integrations.md#optional-acceptance-verification-skill),
+[review skills](setup/integrations.md#optional-review-skills) and
+[drive-to-completion skill](setup/integrations.md#optional-drive-to-completion-skill)
+by hand from the same verified kit revision.

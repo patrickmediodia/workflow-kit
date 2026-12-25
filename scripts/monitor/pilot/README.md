@@ -43,7 +43,8 @@ pilot=$(mktemp -d) \
 ```
 
 The final command runs in the foreground. Wait for `{"ready": true}`. In a
-second shell with `pilot` set to the same absolute path, run:
+second shell, also in the kit's root and with `pilot` set to the same absolute
+path, run:
 
 ```sh
 export WORKFLOW_MONITOR_ROOT="$pilot/state"
@@ -148,9 +149,9 @@ host_pilot bind review "$review_session" --settings "$review_settings"
 To exercise blocking, temporarily move `project/greeting.txt` within the
 private pilot root now, before delivering the review brief. Record the move.
 
-Send a filled copy of [dispatch.md](../../../templates/dispatch.md), supplying
-the current file and AC-1. Request a review verdict and evidence against every
-assigned criterion. Use the
+Send a filled copy of [dispatch.md](../../../workflow/templates/dispatch.md),
+supplying the current file and AC-1. Request a review verdict and evidence
+against every assigned criterion. Use the
 [example approval](fixtures/review-approved.md) for orientation. The
 reviewer bases the reply on independently observed evidence.
 

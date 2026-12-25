@@ -3,16 +3,31 @@ name: Task
 about: Define the outcome, acceptance criteria and plan for a change.
 ---
 
-<!-- Keep this body current. Record changes, rationale, research, approvals and
-evidence in comments, following "Issue body and comments" in
-docs/workflow/publication.md. -->
+<!-- Keep this body current, following "Issue body and comments" in
+workflow/publication.md. -->
+
+## Summary
+
+<!-- Enough to decide on. Put detailed design, exact wording and research in the
+change comment. -->
+
+What the change gives.
+
+- **Risk (level and main risk):**
+- **Cost:**
+- **Irreversible steps:**
+- **Depends on:**
+- **Decisions for the approver:**
 
 ## Status
 
-- Stage (set by the orchestrator from docs/workflow.md):
-- Approvals (link each comment recording an approver and approved mandate):
-- Pull request:
-- Latest change (link to the newest change comment):
+| Stage | <!-- Stage name from workflow/README.md, set by the orchestrator --> |
+| --- | --- |
+| **Waiting for** | |
+| **Approvals** | <!-- Initial and final: link each comment recording an approver and approved mandate --> |
+| **Pull request** | |
+| **Parent issue (if any)** | |
+| **Latest change** | <!-- Link to the newest change comment --> |
 
 ## User stories
 
@@ -21,7 +36,7 @@ docs/workflow/publication.md. -->
 ## Acceptance criteria
 
 <!-- Give each criterion a stable ID and include relevant failure cases.
-Use the ticket-local ID rules in docs/workflow/artifacts.md for all artifacts. -->
+Use the ticket-local ID rules in workflow/artifacts.md for all artifacts. -->
 
 - [ ] **AC-001** ...
 
@@ -43,17 +58,44 @@ linked from the work record. Missing or stale evidence is unverified. -->
 
 ## Decisions
 
-<!-- One short sentence per decision in effect, linked to its comment. Remove
+<!-- One short sentence per current decision, linked to its comment. Remove
 replaced decisions; the comments keep them. -->
 
 - Decision (link to Change N)
 
-## Risk and review
+## Human decisions
 
-- Risk and rationale (highest applicable level in docs/workflow/risk.md):
-- Required review (based on docs/workflow/risk.md):
+- Initial approval of the issue and plan
+- Final approval before merge
+- Standing approval for merges into a feature branch, if wanted
+- Other decisions needed (who and when):
 
-## Tasks
+<!-- Obtain approval before issue creation and confirm the published issue,
+including its approval comment, before implementation. Revisit the initial
+approval gate for material changes beyond the approved mandate. -->
+
+## Plan details
+
+Approval covers these too.
+
+<details>
+<summary><b>Risk and review</b> · level and reviewers</summary>
+
+<br>
+
+- Risk and rationale (highest applicable level in workflow/risk.md):
+- Required review (based on workflow/risk.md):
+
+| Lens | Selected | Reason |
+| --- | --- | --- |
+| | | |
+
+</details>
+
+<details>
+<summary><b>Tasks</b> · number and short names</summary>
+
+<br>
 
 <!-- Define each parent ID, title, outcome and completion criteria before its
 child tasks. Give each child an ID, title, objective, role, inputs,
@@ -61,26 +103,35 @@ dependencies, constraints and expected evidence. -->
 
 **P-1 Outcome.** Done when ...
 
-- **T-001** (P-1) ...
+| Task | Work | Role | Depends on | Evidence |
+| --- | --- | --- | --- | --- |
+| **T-001** (P-1) | | | | |
 
-## Planned checks
+**Inputs and constraints for T-001:** ...
+
+</details>
+
+<details>
+<summary><b>Planned checks</b> · number of checks</summary>
+
+<br>
 
 <!-- Cover successful behavior, relevant failures and regressions. -->
 
-- **CHECK-001** (AC-001) ...
-
-## Migration and rollback
-
-<!-- Remove if not needed. docs/workflow/risk.md says when it is required. -->
+**CHECK-001: Title** (AC-001)
 
 - ...
 
-## Human decisions
+</details>
 
-- Initial approval of the issue and plan
-- Final approval before merge
-- Other decisions needed (who and when):
+<details>
+<summary><b>Migration and rollback</b> · short answer</summary>
 
-<!-- Obtain approval before issue creation and confirm the published issue,
-including its approval comment, before implementation. Revisit the initial
-approval gate for material changes beyond the approved mandate. -->
+<br>
+
+<!-- Remove this section if not needed. -->
+
+- **Migration:** ...
+- **Rollback:** ...
+
+</details>

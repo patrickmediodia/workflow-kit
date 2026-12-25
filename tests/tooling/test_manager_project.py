@@ -1,5 +1,6 @@
 """Check installation previews, file ownership and interruption recovery."""
 
+from collections.abc import Sequence
 import json
 import os
 import pathlib
@@ -16,17 +17,20 @@ from workflow_kit.manager import transaction
 _PIN = releases.ReleasePin("v0.1.0", "a" * 40)
 _SELECTION = manifest.Selection(_PIN)
 _SOURCE = pathlib.Path(__file__).resolve().parents[2]
+_LENSES = tuple(
+    path for path in releases.BASE_FILES if path.startswith("workflow/lenses/")
+)
 
 
 def _content(selection: manifest.Selection = _SELECTION) -> dict[str, bytes]:
-    """Read the current source layout as a release content fixture.
+    """Read the current sources as a release content fixture.
 
     Returns:
         Source paths and bytes for the selected files.
     """
     return {
         source: (_SOURCE / source).read_bytes()
-        for source in manifest.selected_paths(selection, releases.LAYOUTS[-1])
+        for source in manifest.selected_paths(selection)
     }
 
 
@@ -57,7 +61,7 @@ def _tree(root: pathlib.Path) -> dict[str, bytes]:
 def test_install_and_repeat(
     tmp_path: pathlib.Path, entry: bytes | None
 ) -> None:
-    """Install the exact release layout, preserving surrounding entry bytes."""
+    """Install the exact release files, preserving surrounding entry bytes."""
     if entry is not None:
         (tmp_path / manifest.ENTRY).write_bytes(entry)
     permissions = tmp_path / ".codex/rules/existing.rules"
@@ -80,10 +84,10 @@ def test_install_and_repeat(
         installed.marker.remove((tmp_path / manifest.ENTRY).read_bytes())
         == entry
     )
-    for source, destination in manifest.selected_paths(
-        _SELECTION, releases.LAYOUTS[-1]
-    ).items():
-        assert (tmp_path / destination).read_bytes() == content[source]
+    for source, destination in manifest.selected_paths(_SELECTION).items():
+        data = (tmp_path / destination).read_bytes()
+        if source != "workflow/delegation.md":
+            assert data == content[source]
     assert set(_tree(tmp_path)) == {
         *baseline,
         *installed.checksums,
@@ -113,8 +117,8 @@ def test_templates_are_contained(tmp_path: pathlib.Path) -> None:
     selection = manifest.Selection(_PIN, ("templates",))
     target = project.Project(tmp_path)
     target.plan_init(selection, _content(selection)).execute()
-    assert (tmp_path / ".workflow-kit/templates/dispatch.md").is_file()
-    assert not (tmp_path / "templates").exists()
+    assert (tmp_path / ".workflow-kit/workflow/templates/dispatch.md").is_file()
+    assert not (tmp_path / "workflow").exists()
 
 
 def test_cli_preview_and_status(
@@ -154,7 +158,7 @@ def test_cli_preview_and_status(
 
 
 @pytest.mark.parametrize(
-    "path", [manifest.ENTRY, ".workflow-kit/docs/workflow.md"]
+    "path", [manifest.ENTRY, ".workflow-kit/workflow/README.md"]
 )
 def test_local_drift_blocks_repeat(tmp_path: pathlib.Path, path: str) -> None:
     """Edited files and ambiguous entry markers prevent mutation."""
@@ -295,58 +299,194 @@ def test_stale_manifest_blocks_exit(
 
 
 @pytest.mark.parametrize(
-    "missing",
-    [releases.LENS_FILES[:1], releases.LENS_FILES, releases.BASE_FILES[-1:]],
-    ids=["one-lens", "all-lenses", "core-guide"],
+    "missing, extra",
+    [
+        (("workflow/lenses/architecture.md",), ()),
+        (_LENSES, ()),
+        (("workflow/verification.md",), ()),
+        (("workflow/README.md",), ()),
+        ((), ("workflow/local.md",)),
+        ((), ("workflow/lenses/local.md",)),
+        ((), ("workflow/templates/dispatch.md",)),
+    ],
+    ids=[
+        "one-lens",
+        "all-lenses",
+        "core-guide",
+        "index",
+        "extra-guide",
+        "extra-lens",
+        "unselected-template",
+    ],
 )
-def test_incomplete_content(
-    tmp_path: pathlib.Path, missing: tuple[str, ...]
+def test_unexpected_content(
+    tmp_path: pathlib.Path, missing: Sequence[str], extra: Sequence[str]
 ) -> None:
-    """Reject a partial layout even when acquisition is injected."""
+    """Reject other files even when acquisition is injected."""
     content = _content()
     for path in missing:
         del content[path]
+    content.update((path, b"Unknown") for path in extra)
     with pytest.raises(manifest.ProjectError, match="Release files"):
         project.Project(tmp_path).plan_init(_SELECTION, content)
     assert not list(tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("layout", releases.LAYOUTS, ids=len)
-def test_each_layout_manifest(
-    tmp_path: pathlib.Path, layout: tuple[str, ...]
-) -> None:
-    """Read back an installation that owns exactly one layout's files."""
-    target = project.Project(tmp_path)
-    content = {path: _content()[path] for path in layout}
-    target.plan_init(_SELECTION, content).execute()
-    installed = target.installed_manifest()
-    assert installed is not None
-    assert set(installed.checksums) == {
-        f"{manifest.KIT}/{path}" for path in layout
+def _change_guides(checksums: dict[str, str], change: str) -> dict[str, str]:
+    """Edit manifest checksums so that they name another set of guides.
+
+    Returns:
+        The edited checksums.
+    """
+    guides = f"{manifest.KIT}/workflow/"
+    omitted = {
+        "missing-lens": f"{guides}lenses/testing.md",
+        "no-lenses": f"{guides}lenses/",
+        "missing-index": f"{guides}README.md",
+    }
+    added = {
+        "extra-guide": f"{guides}local.md",
+        "extra-lens": f"{guides}lenses/local.md",
+        "unselected-template": f"{guides}templates/dispatch.md",
+    }
+    if change in omitted:
+        return {
+            path: checksum
+            for path, checksum in checksums.items()
+            if not path.startswith(omitted[change])
+        }
+    if change in added:
+        return {**checksums, added[change]: "a" * 64}
+    assert change == "moved"
+    return {
+        path.replace(guides, f"{manifest.KIT}/guides/"): checksum
+        for path, checksum in checksums.items()
     }
 
 
-@pytest.mark.parametrize("change", ["partial", "no-lenses", "unknown"])
-def test_invalid_layout_manifest(tmp_path: pathlib.Path, change: str) -> None:
-    """Reject partial and unknown layout ownership before file changes."""
+@pytest.mark.parametrize(
+    "change",
+    [
+        "missing-lens",
+        "no-lenses",
+        "missing-index",
+        "extra-guide",
+        "extra-lens",
+        "unselected-template",
+        "moved",
+    ],
+)
+def test_manifest_with_other_guides(
+    tmp_path: pathlib.Path, change: str
+) -> None:
+    """Refuse a manifest that owns any other set of guides."""
     target = project.Project(tmp_path)
     target.plan_init(_SELECTION, _content()).execute()
     path = tmp_path / manifest.MANIFEST
     data = json.loads(path.read_bytes())
-    if change == "partial":
-        del data["checksums"][f"{manifest.KIT}/{releases.LENS_FILES[0]}"]
-    elif change == "no-lenses":
-        for lens in releases.LENS_FILES:
-            del data["checksums"][f"{manifest.KIT}/{lens}"]
-    else:
-        data["checksums"][f"{manifest.KIT}/docs/workflow/lenses/local.md"] = (
-            "a" * 64
-        )
+    checksums = _change_guides(data["checksums"], change)
+    assert checksums != data["checksums"]
+    data["checksums"] = checksums
     path.write_text(json.dumps(data))
     baseline = _tree(tmp_path)
     with pytest.raises(manifest.ProjectError, match="ownership"):
         target.installed_manifest()
     assert _tree(tmp_path) == baseline
+
+
+@pytest.mark.parametrize("change", ["missing-lens", "extra-guide", "moved"])
+@pytest.mark.parametrize(
+    "command",
+    [
+        ("status",),
+        ("roles",),
+        ("roles", "--apply"),
+        ("init", "--apply"),
+        ("use", _PIN.version, "--apply"),
+        ("upgrade", "--apply"),
+        ("rollback", "--apply"),
+        ("uninstall", "--apply"),
+        ("eject", "--apply"),
+    ],
+    ids=" ".join,
+)
+def test_commands_refuse_other_guides(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: tuple[str, ...],
+    change: str,
+) -> None:
+    """Every command stops at another set of guides and changes nothing."""
+    project.Project(tmp_path).plan_init(_SELECTION, _content()).execute()
+    path = tmp_path / manifest.MANIFEST
+    data = json.loads(path.read_bytes())
+    data["checksums"] = _change_guides(data["checksums"], change)
+    path.write_text(json.dumps(data))
+    baseline = _tree(tmp_path)
+    record = releases.Release(_PIN.version, f"Approved-Commit: {_PIN.commit}")
+    monkeypatch.setattr(releases, "list_releases", lambda: (record,))
+    monkeypatch.setattr(
+        releases, "load_release", lambda pin, components: _content()
+    )
+
+    assert cli.main([*command, "--project", str(tmp_path)]) == 1
+
+    assert "Manifest ownership does not match" in capsys.readouterr().err
+    assert _tree(tmp_path) == baseline
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("workflow/risk.md", ".workflow-kit/workflow/risk.md"),
+        ("`workflow/README.md`.", "`.workflow-kit/workflow/README.md`."),
+        (
+            "Read\nworkflow/lenses/testing.md, then act",
+            "Read\n.workflow-kit/workflow/lenses/testing.md, then act",
+        ),
+        (
+            "(workflow/templates/review.md)",
+            "(.workflow-kit/workflow/templates/review.md)",
+        ),
+        (
+            "workflow/artifact-notes.md#ticket-files",
+            ".workflow-kit/workflow/artifact-notes.md#ticket-files",
+        ),
+        (".github/workflows/checks.yml", None),
+        (".github/workflow/risk.md", None),
+        (".workflow-kit/workflow/risk.md", None),
+        ("https://example.com/workflow/risk.md", None),
+        ("../workflow/risk.md", None),
+        ("./workflow/risk.md", None),
+        ("guides/workflow/risk.md", None),
+        ("my-workflow/risk.md", None),
+        ("workflow/Snakefile", None),
+        ("workflow/approval gates", None),
+        ("workflow/risk.mdx", None),
+        ("a workflow in risk.md", None),
+    ],
+)
+def test_path_rule(text: str, expected: str | None) -> None:
+    """Adapt only guides and templates named from the project root."""
+    selection = manifest.Selection(_PIN, ("templates", "github"))
+    adapted = {
+        "workflow/delegation.md",
+        *releases.WORKER_TEMPLATES,
+        *releases.GITHUB_TEMPLATES,
+    }
+    paths = manifest.selected_paths(selection)
+    content = dict.fromkeys(paths, text.encode())
+
+    files = project.destination_files(selection, content)
+
+    result = (text if expected is None else expected).encode()
+    for source, destination in paths.items():
+        assert files[destination] == (
+            result if source in adapted else text.encode()
+        ), source
+    again = project.destination_files(selection, dict.fromkeys(paths, result))
+    assert set(again.values()) == {result}
 
 
 @pytest.mark.parametrize("relative", [manifest.ENTRY, manifest.KIT])
@@ -371,6 +511,127 @@ def test_migration_detection(tmp_path: pathlib.Path) -> None:
     with pytest.raises(manifest.ProjectError, match="migration"):
         target.plan_init(_SELECTION, _content())
     assert _tree(tmp_path) == {"LICENSE.workflow-kit": b"existing license"}
+
+
+def test_copied_index_detection(tmp_path: pathlib.Path) -> None:
+    """A copied workflow index requires review even without its license."""
+    index = tmp_path / "workflow/README.md"
+    index.parent.mkdir()
+    index.write_bytes((_SOURCE / "workflow/README.md").read_bytes())
+    baseline = _tree(tmp_path)
+    target = project.Project(tmp_path)
+    assert target.legacy_paths() == ("workflow/README.md",)
+    with pytest.raises(manifest.ProjectError, match="workflow/README.md"):
+        target.plan_init(_SELECTION, _content())
+    assert _tree(tmp_path) == baseline
+
+
+def test_other_workflow_folder_is_kept(tmp_path: pathlib.Path) -> None:
+    """A project's own workflow folder does not prevent an installation."""
+    index = tmp_path / "workflow/README.md"
+    index.parent.mkdir()
+    index.write_bytes(b"# Pipeline\n\nRun the Snakefile.\n")
+    target = project.Project(tmp_path)
+    assert target.legacy_paths() == ()
+    target.plan_init(_SELECTION, _content()).execute()
+    assert index.read_bytes() == b"# Pipeline\n\nRun the Snakefile.\n"
+    assert list(index.parent.iterdir()) == [index]
+
+
+@pytest.mark.parametrize(
+    "name, kind",
+    [
+        ("workflow", "file"),
+        ("workflow", "link"),
+        ("workflow", "dangling link"),
+        ("workflow/README.md", "link"),
+        ("workflow/README.md", "dangling link"),
+    ],
+)
+def test_unrelated_workflow_path_is_kept(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    kind: str,
+) -> None:
+    """Files and links at the index path are neither followed nor changed."""
+    record = releases.Release(_PIN.version, f"Approved-Commit: {_PIN.commit}")
+    monkeypatch.setattr(releases, "list_releases", lambda: (record,))
+    monkeypatch.setattr(
+        releases, "load_release", lambda pin, components: _content()
+    )
+    root = tmp_path / "project"
+    path = root / name
+    path.parent.mkdir(parents=True)
+    # Following a link would find a copied index.
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    index = (_SOURCE / "workflow/README.md").read_bytes()
+    (outside / "README.md").write_bytes(index)
+    target = outside if name == "workflow" else outside / "README.md"
+    if kind == "file":
+        path.write_bytes(b"#!/bin/sh\n")
+    else:
+        path.symlink_to(target if kind == "link" else tmp_path / "absent")
+    link = path.readlink() if path.is_symlink() else None
+
+    assert cli.main(["status", "--project", str(root)]) == 0
+    output = capsys.readouterr().out
+    assert "not installed" in output
+    assert "copy-based" not in output
+    assert cli.main(["init", "--apply", "--project", str(root)]) == 0
+    assert cli.main(["status", "--project", str(root)]) == 0
+
+    assert (root / manifest.MANIFEST).is_file()
+    if link is None:
+        assert path.read_bytes() == b"#!/bin/sh\n"
+    else:
+        assert path.readlink() == link
+    assert _tree(outside) == {"README.md": index}
+
+
+def test_manifest_mismatch_advice(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A manifest naming other files explains which command to use."""
+    project.Project(tmp_path).plan_init(_SELECTION, _content()).execute()
+    path = tmp_path / manifest.MANIFEST
+    data = json.loads(path.read_bytes())
+    data["checksums"][".workflow-kit/guides/other.md"] = "a" * 64
+    path.write_text(json.dumps(data))
+
+    assert cli.main(["status", "--project", str(tmp_path)]) == 1
+
+    assert capsys.readouterr().err == (
+        "Error: Manifest ownership does not match selected files. "
+        "Use the version of the workflow-kit command that installed or last "
+        "changed this project. If you already do, check "
+        ".workflow-kit/manifest.json for edits.\n"
+    )
+
+
+def test_journal_mismatch_advice(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A journal naming other files explains which command to use."""
+    path = ".workflow-kit/guides/other.md"
+    change = {"path": path, "before": None, "after": None}
+    journal = {"schema": 1, "created": [], "changes": [change]}
+    record = tmp_path / transaction.JOURNAL / "journal.json"
+    record.parent.mkdir()
+    record.write_text(json.dumps(journal))
+    baseline = _tree(tmp_path)
+
+    assert cli.main(["recover", "--project", str(tmp_path)]) == 1
+
+    assert capsys.readouterr().err == (
+        f"Error: Unsupported destination: {path}. "
+        "Use the version of the workflow-kit command that installed or last "
+        "changed this project. If you already do, check the journal in "
+        ".workflow-kit.transaction/ for edits.\n"
+    )
+    assert _tree(tmp_path) == baseline
 
 
 def test_stale_preview(tmp_path: pathlib.Path) -> None:
@@ -705,7 +966,7 @@ def test_failure_creating_kit_children(
         Raises:
             OSError: Injected directory creation failure.
         """
-        if path == tmp_path / manifest.KIT / "docs":
+        if path == tmp_path / manifest.KIT / "workflow":
             raise OSError("injected child mkdir failure")
         original(path, mode, parents, exist_ok)
 

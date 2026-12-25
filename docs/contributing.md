@@ -32,8 +32,8 @@ During review:
 
 - Check that docstrings explain what return values mean and when callers can
   expect each exception.
-- Follow the [Python conventions](workflow/implementation.md#python) for manual
-  import review.
+- Follow the [Python conventions](../workflow/implementation.md#python) for
+  manual import review.
 
 For `Raises:` entries and lint violations:
 
@@ -57,7 +57,7 @@ shell scripts and inline Bash in the checks and release workflows, including
 single-line and multiline `run` steps and Bash shell aliases. It parses
 workflow YAML and reads scripts as data, reports missing tools, unreadable
 workflows and violations as failures, and leaves source files unchanged.
-Review the [Bash conventions](workflow/implementation.md#bash) for
+Review the [Bash conventions](../workflow/implementation.md#bash) for
 manual checks.
 
 The [contributor workflow](../.github/workflows/checks.yml) runs the same
@@ -106,8 +106,8 @@ To change a role:
 - Edit roles, models and effort in `adapters/roles.toml`. The repository holds
   no finished role files.
 - When a role's fixed reading changes, update the
-  [worker reading table](workflow/delegation.md#worker-reading) too. The tests
-  compare them.
+  [worker reading table](../workflow/delegation.md#worker-reading) too. The
+  tests compare them.
 
 The [worker roles guide](../adapters/README.md#work-on-the-roles) explains each
 change, including adding a role or host. Run the role tests alone with this

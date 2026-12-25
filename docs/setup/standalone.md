@@ -46,9 +46,9 @@ Adopt these files together at their original paths, except for the license.
 | Source | Project destination |
 | --- | --- |
 | [AGENTS.md](../../AGENTS.md) | `AGENTS.md` |
-| [docs/workflow.md](../workflow.md) | `docs/workflow.md` |
-| [Workflow modules](../workflow/) | `docs/workflow/*.md` |
-| [Review lenses](../workflow/lenses/) | `docs/workflow/lenses/*.md` |
+| [workflow/README.md](../../workflow/README.md) | `workflow/README.md` |
+| [Workflow modules](../../workflow/) | `workflow/*.md` |
+| [Review lenses](../../workflow/lenses/) | `workflow/lenses/*.md` |
 | [LICENSE](../../LICENSE) | `LICENSE.workflow-kit` |
 
 The [installer](../../scripts/init.py) defines the exact default and optional
@@ -85,8 +85,8 @@ the project directory and initialize Git if desired.
   policies. Preserve existing licenses and merge any missing MIT copyright
   and permission notice into `LICENSE.workflow-kit`. Check the adopted
   guide's links and adapt routes to existing local documentation.
-- Optionally copy the [worker templates](../../templates/) (`--templates`) and
-  GitHub [issue](../../.github/ISSUE_TEMPLATE/task.md) and
+- Optionally copy the [worker templates](../../workflow/templates/)
+  (`--templates`) and GitHub [issue](../../.github/ISSUE_TEMPLATE/task.md) and
   [pull request](../../.github/pull_request_template.md) templates (`--github`)
   to their original paths. Add GitHub templates on the default branch.
 - Optionally copy reviewed [Codex GitHub read permissions](../../scripts/permissions/github-reads.md#codex-adoption)
@@ -103,23 +103,12 @@ For managed installations, see [switch releases or roll back](../setup.md#switch
 2. Preview with the intended flags. Review every conflict and addition.
    Compare the prior source, current files and new source, then merge
    conflicts manually.
-3. Choose the migration path for the current AGENTS.md.
-
-   - **Former all-in-one entry.** Move shared procedures into the workflow
-     index and modules. Keep project-specific instructions.
-   - **Earlier modular entry.** Move detailed engineering principles, general
-     coding requirements and reflection rules to their updated sections.
-     Reconcile local additions there.
-   - **Entry that tells every participant to read the workflow index.** Replace
-     that paragraph with the current one. Do the same in local dispatch
-     guidance, customized roles and any `CLAUDE.md` that repeats it.
-
-   Retain entry headings for existing references and preserve local context,
-   stricter rules, licenses, host restrictions, approval authorities and
-   checks. See [customize the project entry](../setup.md#customize-the-project-entry).
+3. Merge the current `AGENTS.md`. Retain entry headings for existing references
+   and preserve local context, stricter rules, licenses, host restrictions,
+   approval authorities and checks. See [customize the project entry](../setup.md#customize-the-project-entry).
 4. Adopt the entry, index, modules and review lenses together. Reconcile
    templates, roles and references. Reassess in-flight review requirements
-   against the adopted [risk rules](../workflow/risk.md), retaining agreed
+   against the adopted [risk rules](../../workflow/risk.md), retaining agreed
    minimum requirements and applicable prior evidence.
 5. Confirm the matching [state publisher](../setup.md#required-state-publication).
    Reconcile existing work and pending publication using the
