@@ -108,8 +108,9 @@ documented and in place from its introduction:
 When changing code:
 
 - Preserve stricter project requirements.
-- Run required checks before handoff with the project's configured tools and any
-  locked dependencies.
+- Before handoff, run the checks that
+  [verification](verification.md#check-the-change) asks for, with the project's
+  configured tools and any locked dependencies.
 - Include human review of exceptions and rules the tools cannot enforce.
 - Explain targeted suppressions.
 - Never write comments or docstrings about history or backwards compatibility.
