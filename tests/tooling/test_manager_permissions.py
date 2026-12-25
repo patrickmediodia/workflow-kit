@@ -408,6 +408,7 @@ _OTHERS = (
     *("gh pr view\u00a01", "gh pr view\u20281", "gh pr view '\ud800'"),
     *("gh pr view 1\x1b[2K", "gh pr view \u0661"),
     # Shell features where any text is a valid argument.
+    *_asks("gh search code", "x;y", "x|y", "x&y", "x<y", "x>y"),
     *_asks("gh search issues", '"$(x)"', '"`x`"', '"$X"', '"a\\b"', '"a!b"'),
     *_asks("gh search issues", "$X", "$(x)", "`x`", "*", "{1,2}", "~", "=ls"),
     *_asks("gh pr list --search", '"$(x)"', '"`x`"', '"$X"', "{a,b}", "=ls"),
