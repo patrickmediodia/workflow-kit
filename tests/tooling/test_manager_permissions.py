@@ -384,6 +384,10 @@ _OTHERS = (
     *("gh pr view \\\n1", "gh pr view 1\0", "gh pr view 'a\nb'"),
     *("gh pr view\u00a01", "gh pr view\u20281", "gh pr view '\ud800'"),
     *("gh pr view 1\x1b[2K", "gh pr view \u0661"),
+    # Shell features where any text is a valid argument.
+    *_asks("gh search issues", '"$(x)"', '"`x`"', '"$X"', '"a\\b"', '"a!b"'),
+    *_asks("gh search issues", "$X", "$(x)", "`x`", "*", "{1,2}", "~", "=ls"),
+    *_asks("gh pr list --search", '"$(x)"', '"`x`"', '"$X"', "{a,b}", "=ls"),
     # Options that are unsafe, unknown, combined or hidden by quotes.
     *_asks("gh pr view 1", "--web", "-w", "-cw", '"--web"', "'--we'b"),
     *_asks("gh pr view 1", "''--web", "--web=true", "--web=false", "--we"),
