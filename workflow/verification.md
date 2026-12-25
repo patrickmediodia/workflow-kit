@@ -13,10 +13,12 @@ For every change:
 
 By role:
 
-- **Implementers and fix workers.** Before handoff, run lint and unit tests,
-  record [proof that new tests can fail](testing.md#show-that-a-test-can-fail),
-  and run what CI cannot, such as the real app, or a migration in a throwaway
-  copy. Self-review with the lens files your role and brief name.
+- **Implementers and fix workers.** Before handoff, run lint and the tests of
+  what you changed, record
+  [proof that new tests can fail](testing.md#show-that-a-test-can-fail), and run
+  what CI cannot, such as the real app, or a migration in a throwaway copy. Leave
+  full suites to CI if it runs them. Self-review with the lens files your role
+  and brief name.
 - **Verifiers.** Run the exact checks at the stated revision. Treat the
   implementer's evidence as claims to test. Report failures and gaps. Never fix
   them.
