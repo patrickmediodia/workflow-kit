@@ -15,7 +15,7 @@ from workflow_kit.manager import transaction
 
 _NO_HOSTS = "none"
 _SETUP_GUIDE = (
-    f"https://github.com/{releases.REPOSITORY}/blob/main/docs/setup.md"
+    f"https://github.com/{releases.REPOSITORY}/blob/main/docs/setup/README.md"
     "#keep-roles-out-of-git"
 )
 _SWITCHES = tuple(

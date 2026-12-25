@@ -1,7 +1,7 @@
 # Workflow monitor viewer
 
 Readers use the matching checkout or archive and private state root from the
-[publication procedure](../monitor.md).
+[publication procedure](README.md).
 
 ## Terminal viewer (optional)
 

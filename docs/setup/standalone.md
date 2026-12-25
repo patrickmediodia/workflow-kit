@@ -1,6 +1,6 @@
 # Standalone installation and source verification
 
-Verify your local source, then follow the [quick start](../setup.md#quick-start)
+Verify your local source, then follow the [quick start](README.md#quick-start)
 or [manual adoption](#manual-adoption). The installer runs offline. Use
 the same archive checks for the release manager's source.
 
@@ -54,8 +54,8 @@ Adopt these files together at their original paths, except for the license.
 The [installer](../../scripts/init.py) defines the exact default and optional
 file selections. It does not install worker roles or
 [GitHub read permissions](../../scripts/permissions/github-reads.md), which
-[come from the manager](../setup.md#manage-published-releases). Keep the verified source
-for the [required reporting tools](../setup.md#required-state-publication).
+[come from the manager](README.md#manage-published-releases). Keep the verified source
+for the [required reporting tools](README.md#required-state-publication).
 Contributor guidance and CI belong to Workflow Kit itself.
 
 ## Adopt selected files
@@ -90,12 +90,12 @@ the project directory and initialize Git if desired.
   (`--templates`) and GitHub [issue](../../.github/ISSUE_TEMPLATE/task.md) and
   [pull request](../../.github/pull_request_template.md) templates (`--github`)
   to their original paths. Add GitHub templates on the default branch.
-- Prepare [required state publication](../setup.md#required-state-publication)
+- Prepare [required state publication](README.md#required-state-publication)
   before dispatching any worker.
 
 ## Upgrade or roll back
 
-For managed installations, see [switch releases or roll back](../setup.md#switch-releases-or-roll-back).
+For managed installations, see [switch releases or roll back](README.md#switch-releases-or-roll-back).
 
 1. Obtain the verified new source and recorded prior revision. Back up
    selected files and local work, and record existing paths.
@@ -104,16 +104,16 @@ For managed installations, see [switch releases or roll back](../setup.md#switch
    conflicts manually.
 3. Merge the current `AGENTS.md`. Retain entry headings for existing references
    and preserve local context, stricter rules, licenses, host restrictions,
-   approval authorities and checks. See [customize the project entry](../setup.md#customize-the-project-entry).
+   approval authorities and checks. See [customize the project entry](README.md#customize-the-project-entry).
 4. Adopt the entry, index, modules and review lenses together. Reconcile
    templates, roles and references. Reassess in-flight review requirements
    against the adopted [risk rules](../../workflow/risk.md), retaining agreed
    minimum requirements and applicable prior evidence.
-5. Confirm the matching [state publisher](../setup.md#required-state-publication).
+5. Confirm the matching [state publisher](README.md#required-state-publication).
    Reconcile existing work and pending publication using the
-   [cutover procedure](../monitor.md#recovery-and-rollback). Verify routes and
+   [cutover procedure](../monitor/README.md#recovery-and-rollback). Verify routes and
    current state before dispatch. Record both revisions and changes, and
-   [review adoption](../setup.md#review-adoption).
+   [review adoption](README.md#review-adoption).
 
 To roll back, preserve subsequent edits, local content and licenses throughout
 these steps:
@@ -121,7 +121,7 @@ these steps:
 1. Compare saved pre-upgrade files with the current state.
 2. Restore the prior entry, guide, reporting tools and references together after
    reconciling pending publication. Preserve prior state and host history using
-   the [recovery and rollback procedure](../monitor.md#recovery-and-rollback).
+   the [recovery and rollback procedure](../monitor/README.md#recovery-and-rollback).
 3. Remove only reviewed unchanged additions that the restored guidance does not
    require. Reconcile edited additions by hand.
 4. Verify the restored routes and record the rollback.

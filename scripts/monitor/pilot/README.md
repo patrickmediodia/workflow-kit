@@ -10,7 +10,7 @@ observations, evaluates replies and decides acceptance.
 With locked dependencies available locally, follow the exercise below in a
 fresh private directory outside Git checkouts, leaving the viewer closed.
 Use the actual creation and review sessions, direct and template briefs, and the
-[host reporting procedure](../../../docs/monitor.md#host-dispatch-and-reporting).
+[host reporting procedure](../../../docs/monitor/README.md#host-dispatch-and-reporting).
 Retain original replies, trusted bindings, interpreted facts, checks,
 acceptance and pending human approval in the work record.
 

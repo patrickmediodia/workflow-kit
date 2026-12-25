@@ -10,7 +10,7 @@ Find the saved work, check it against the real state, report, then continue with
 what is approved.
 
 Guide paths start with `.workflow-kit/` in a managed installation.
-`docs/monitor.md` is in the separate Workflow Kit checkout.
+`docs/monitor/README.md` is in the separate Workflow Kit checkout.
 
 ## Limits
 
@@ -120,8 +120,8 @@ Continue only when the reply to the section 4 report allows it.
    with `Status: Resumed`, so that other sessions can see that this work is in
    use. After initial approval, correct the issue too.
 3. If the work used workers, check that the monitor writer is ready and recover
-   their state under `docs/monitor.md`. Never start a second writer for the same
-   folder.
+   their state under `docs/monitor/README.md`. Never start a second writer for
+   the same folder.
    - **May still be running** (stop not confirmed, or dispatched with no
      handoff): stop it, or have the user confirm that it ended, before using its
      worktree or starting a new attempt.

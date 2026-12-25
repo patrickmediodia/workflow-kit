@@ -19,7 +19,7 @@ roles load.
 
    Look for the [kit roles](../README.md#roles). If they are missing, check
    whether the project is trusted and whether you need to
-   [create them](../../docs/setup.md#set-up-a-cloned-project). Keep the output
+   [create them](../../docs/setup/README.md#set-up-a-cloned-project). Keep the output
    private, because it can contain project and personal context.
 2. In a new session, ask Codex to give one small authorized task to a role by
    name. Use `/subagents` in the CLI to follow it.

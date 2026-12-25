@@ -9,7 +9,7 @@ The [workflow](../workflow/README.md) also works without them.
 
 ## Install roles
 
-[Install the manager](../docs/setup.md#manage-published-releases), then name
+[Install the manager](../docs/setup/README.md#manage-published-releases), then name
 your hosts.
 
 ```sh
@@ -19,11 +19,11 @@ workflow-kit init --host codex claude --apply
 
 The first command previews the files and the second writes them. In a project
 that already has a managed installation, replace `init` with `use`. See
-[choose your hosts](../docs/setup.md#choose-your-hosts) to add, change or
+[choose your hosts](../docs/setup/README.md#choose-your-hosts) to add, change or
 remove hosts later.
 
 To have each person create their own copies instead of committing the roles,
-[keep them out of Git](../docs/setup.md#keep-roles-out-of-git).
+[keep them out of Git](../docs/setup/README.md#keep-roles-out-of-git).
 
 Then follow the check for [Codex](codex/README.md#check-the-roles) or
 [Claude Code](claude/README.md#check-the-roles).
@@ -63,7 +63,7 @@ role instead.
 3. Name your role in your project's dispatch guidance.
 
 The manager leaves your file alone. To take over every installed file instead,
-[eject](../docs/setup.md#remove-or-eject-the-managed-installation). The manager
+[eject](../docs/setup/README.md#remove-or-eject-the-managed-installation). The manager
 then no longer updates them.
 
 ## Work on the roles

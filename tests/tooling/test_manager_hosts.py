@@ -2312,10 +2312,10 @@ def test_switch_in_both_directions(
     note = (
         "Note: Git still tracks any roles that were committed. For the "
         "commands to stop tracking them, see https://github.com/"
-        "patrickmediodia/workflow-kit/blob/main/docs/setup.md"
+        "patrickmediodia/workflow-kit/blob/main/docs/setup/README.md"
         "#keep-roles-out-of-git"
     )
-    guide = (_SOURCE / "docs/setup.md").read_text(encoding="utf-8")
+    guide = (_SOURCE / "docs/setup/README.md").read_text(encoding="utf-8")
     assert "### Keep roles out of Git" in guide.splitlines()
     capsys.readouterr()
     assert _run(root, "use", "--local-roles") == 0

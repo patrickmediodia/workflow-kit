@@ -1,7 +1,7 @@
 # Managed installation reference
 
 For normal installation, version changes and removal, see the
-[setup guide](../setup.md#manage-published-releases).
+[setup guide](README.md#manage-published-releases).
 
 ## Release selection and provenance
 
@@ -22,8 +22,8 @@ checksums, marker ownership and the previous successful selection.
 
 ## Hosts and templates
 
-[Hosts](../setup.md#choose-your-hosts) and
-[templates](../setup.md#add-templates) you do not mention stay as they are when
+[Hosts](README.md#choose-your-hosts) and
+[templates](README.md#add-templates) you do not mention stay as they are when
 you change release. The manager adapts paths in templates and roles to
 `.workflow-kit/`. It never replaces a file that it did not install, even an
 identical one, or edits project settings, `CLAUDE.md`, CI or trust. It adds
@@ -32,9 +32,9 @@ setting.
 
 ## Local roles
 
-See [keep roles out of Git](../setup.md#keep-roles-out-of-git) to switch in
+See [keep roles out of Git](README.md#keep-roles-out-of-git) to switch in
 either direction, and
-[set up a cloned project](../setup.md#set-up-a-cloned-project) to create or
+[set up a cloned project](README.md#set-up-a-cloned-project) to create or
 refresh roles. `init`, `use`, `upgrade` and `rollback` also refresh them.
 
 - **Edits.** Do not edit local roles. Git can overwrite ignored files without
@@ -125,7 +125,7 @@ used for its checks.
 When changing guidance that requires state publication:
 
 - Before switching, reconcile pending publication and follow the
-  [cutover procedure](../monitor.md#recovery-and-rollback). Use the matching
+  [cutover procedure](../monitor/README.md#recovery-and-rollback). Use the matching
   reporting tools, preserve state and history, and verify current state before
   dispatch.
 - Reassess in-flight review requirements against the adopted risk rules,
@@ -133,13 +133,13 @@ When changing guidance that requires state publication:
 
 ## Manual uninstall or eject
 
-If [automatic exit](../setup.md#remove-or-eject-the-managed-installation) is
+If [automatic exit](README.md#remove-or-eject-the-managed-installation) is
 blocked:
 
 1. Save a project snapshot.
 2. Reconcile the marker and local edits by hand.
 3. Check manifest paths against the
-   [installation layout](../setup.md#install-in-your-project) and verify
+   [installation layout](README.md#install-in-your-project) and verify
    ownership, including external templates and roles, against recorded SHA-256
    checksums. If the manifest is missing or unreliable, establish ownership from
    a reviewed snapshot before deletion.
@@ -199,9 +199,9 @@ of `workflow/README.md`. Confirm ownership using source content.
    project-owned paths and update links. Preserve local rules, approvals,
    license notices, settings and permissions. Resolve conflicting managed
    destinations or leave those components unmanaged.
-3. [Preview and apply installation](../setup.md#install-in-your-project).
+3. [Preview and apply installation](README.md#install-in-your-project).
    Inspect every destination and the entry block. Check status, update links
-   to the managed directory and [verify adoption](../setup.md#review-adoption).
+   to the managed directory and [verify adoption](README.md#review-adoption).
    Confirm matching reporting tools and reconcile existing work as described
    under [version changes](#version-changes).
 4. Review the diff against the snapshot with the maintainer. Record both

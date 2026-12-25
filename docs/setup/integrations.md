@@ -5,8 +5,8 @@ host settings, approval requirements and trust decisions. Review each
 integration with the project maintainer.
 
 Install [worker roles](../../adapters/README.md) with the manager's
-[`--host` option](../setup.md#choose-your-hosts). Permissions are a separate
-[option](../setup.md#allow-github-reads), and skills are set up by hand.
+[`--host` option](README.md#choose-your-hosts). Permissions are a separate
+[option](README.md#allow-github-reads), and skills are set up by hand.
 
 ## Optional permissions
 

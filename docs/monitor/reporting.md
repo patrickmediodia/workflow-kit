@@ -76,7 +76,7 @@ verdicts, acceptance and human decisions in the host record.
 
 ## Host dispatch and reporting
 
-Implement the [host procedure](../monitor.md#host-dispatch-and-reporting) with
+Implement the [host procedure](README.md#host-dispatch-and-reporting) with
 `workflow_kit.reporting.host`. Persistence callbacks return only after atomic,
 durable storage.
 
@@ -138,7 +138,7 @@ The API and CLI verify a saved handoff differently:
 - CLI verification checks identity, sequence and required evidence presence and
   prints the saved report with acceptance pending.
 
-Apply the [host acceptance procedure](../monitor.md#host-dispatch-and-reporting)
+Apply the [host acceptance procedure](README.md#host-dispatch-and-reporting)
 before accepting. Any of these keeps work pending:
 
 - missing, invalid, stale, superseded or mismatched reports
@@ -157,7 +157,7 @@ of the relevant predecessor.
 | Manifest aggregate capacity, retired UUID or UUID allocated in another run | Acknowledged manifest remains current or new run is absent. |
 
 Invalid or unreadable state cannot establish absence. Failed or uncertain
-verification retains original intent. See [recovery](../monitor.md#recovery-and-rollback).
+verification retains original intent. See [recovery](README.md#recovery-and-rollback).
 
 ## Pilot
 
