@@ -329,6 +329,7 @@ Install [worker roles](../adapters/README.md) and
 [GitHub read permissions](#allow-github-reads) with the manager. Set up
 [other permissions](setup/integrations.md#optional-permissions), the
 [acceptance-verification skill](setup/integrations.md#optional-acceptance-verification-skill),
-[review skills](setup/integrations.md#optional-review-skills) and
+[review skills](setup/integrations.md#optional-review-skills),
 [drive-to-completion skill](setup/integrations.md#optional-drive-to-completion-skill)
+and [pause and resume skills](setup/integrations.md#optional-pause-and-resume-skills)
 by hand from the same verified kit revision.

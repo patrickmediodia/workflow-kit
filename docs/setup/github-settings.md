@@ -6,6 +6,7 @@
 | | Required CI checks | GitHub otherwise allows merging when they fail |
 | | No force push, no deletion | Protects shared history |
 | Feature branches | [Pull request and CI rules](../setup.md#review-adoption), plus no force push or deletion | They hold finished tickets that are not on the default branch yet |
+| Release tags | No moving or deletion | A published version stays the same |
 | Repository | Secret scanning with push protection | Blocks known kinds of credentials before they are published |
 | | Vulnerable package alerts | Tells you when a dependency has a known vulnerability |
 
@@ -31,14 +32,14 @@ approve a pull request that your account opened, so nothing could merge.
 
 | Setting | Public | Private, paid plan | Private, free plan |
 | --- | --- | --- | --- |
-| Branch rules | Yes | Yes | No |
+| Branch and tag rules | Yes | Yes | No |
 | Secret scanning and push protection | Yes | Organizations with GitHub Secret Protection. Personal repositories only with Enterprise Managed Users | No |
 | Vulnerable package alerts | Yes | Yes | Yes |
 
-Where a setting is missing, the
+Without branch rules, the
 [merge checks](../../workflow/publication.md#merge-and-closure) are your only
-protection, so do not leave merges unattended. Consider running a secret scanner
-in CI.
+protection, so do not leave merges unattended. Without secret scanning, consider
+running a secret scanner in CI.
 
 ## Check
 
@@ -53,6 +54,10 @@ gh api 'repos/{owner}/{repo}/rules/branches/feature/1-example' --jq '.[] | {type
 
 # Who can bypass a ruleset: use each ruleset_id from above
 gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '.bypass_actors'
+
+# Tag rulesets: list them, then show what each one covers and who can bypass it
+gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | select(.target == "tag") | [.id, .name, .enforcement] | @tsv'
+gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '{conditions, rules: [.rules[].type], bypass_actors}'
 
 # Branch protection: repeat with an existing feature branch in place of main
 gh api 'repos/{owner}/{repo}/branches/main/protection' --jq '{
@@ -74,6 +79,8 @@ gh api 'repos/{owner}/{repo}/vulnerability-alerts' --silent && echo "Alerts are 
 
 - A branch is covered if its rulesets and branch protection together include
   every setting. No output from a ruleset command means no ruleset applies.
+- Release tags are covered if an `active` tag ruleset includes them, has the
+  `update` and `deletion` rules and has an empty `bypass_actors` list.
 - In branch protection, `enforce_admins` must be `true`. Otherwise
   administrators bypass it.
 - `bypass_allowances` must be `null` or list nobody. Anyone listed can skip the
@@ -135,13 +142,34 @@ refuse direct pushes from release jobs and bots, so move those to pull requests.
    - `include`: `refs/heads/feature/*`
    - `do_not_enforce_on_create`: `true`
 
-4. Turn on vulnerable package alerts.
+4. Protect release tags from being moved or deleted. New tags still work.
+   Change `v*` to match your tag names. List any tag that you move on purpose,
+   such as `refs/tags/v1`, in `exclude`.
+
+   ```sh
+   gh api --method POST 'repos/{owner}/{repo}/rulesets' --input - <<'JSON'
+   {
+     "name": "Protect release tags",
+     "target": "tag",
+     "enforcement": "active",
+     "bypass_actors": [],
+     "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}},
+     "rules": [
+       {"type": "update"},
+       {"type": "deletion"},
+       {"type": "non_fast_forward"}
+     ]
+   }
+   JSON
+   ```
+
+5. Turn on vulnerable package alerts.
 
    ```sh
    gh api --method PUT 'repos/{owner}/{repo}/vulnerability-alerts'
    ```
 
-5. If your [plan includes](#availability) secret scanning, turn it on with push
+6. If your [plan includes](#availability) secret scanning, turn it on with push
    protection.
 
    ```sh
@@ -153,13 +181,13 @@ refuse direct pushes from release jobs and bots, so move those to pull requests.
    JSON
    ```
 
-6. Run the [check commands](#check) again.
+7. Run the [check commands](#check) again.
 
 ### Change or undo
 
-Step 2 fails with "Name must be unique" if a ruleset has that name. To change that
-ruleset, find its ID and save its current rules, replacing any older copy. Do not
-save again until you have finished:
+Steps 2 to 4 fail with "Name must be unique" if a ruleset has that name. To
+change that ruleset, find its ID and save its current rules, replacing any
+older copy. Do not save again until you have finished:
 
 ```sh
 gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | [.id, .name] | @tsv'
@@ -211,3 +239,14 @@ branch until it is **Active** again.
 Disable the rule as in steps 3 and 4 of
 [the section above](#if-a-rule-blocks-every-merge), but delete the branch
 instead of merging.
+
+## Fix a bad release tag
+
+**Warning:** disabling the tag ruleset unprotects every release tag until it is
+**Active** again.
+
+If you can, publish a new version instead. Otherwise, disable the rule as in
+steps 3 and 4 of
+[If a rule blocks every merge](#if-a-rule-blocks-every-merge), but move or delete
+the tag instead of merging. Then correct its release and check the downloads
+again.

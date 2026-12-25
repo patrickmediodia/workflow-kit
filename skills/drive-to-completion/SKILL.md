@@ -31,18 +31,20 @@ at https://github.com/patrickmediodia/workflow-kit, at the installed revision.
 Read `workflow/README.md` and follow "Start or resume". If there is no approved
 parent issue with a current milestone, plan and get approval for that first.
 
-Run the checks in `docs/setup/github-settings.md` every time. If a recorded
-agreement still applies and the checks find nothing new, go to section 2. An
-agreement ends, with its standing approval, when its milestone is merged or its
-stopping point is reached. Plan approvals stay. Otherwise, ask the owner, in one
-request, to agree on what is still missing:
+Run the checks in `docs/setup/github-settings.md` every time. A check that
+cannot run counts as missing protection. If a recorded agreement still applies
+and the checks find nothing new, confirm again that no other session is working
+on these tickets, then go to section 2. An agreement ends, with its standing
+approval, when its milestone is merged or its stopping point is reached. Plan
+approvals stay. Otherwise, ask the owner, in one request, to agree on what is
+still missing:
 
 - that no other session is working on these tickets
 - the milestone, its tickets, their order, and what "done" means
 - each ticket plan that is ready for approval
 - whether the tickets land together on a feature branch. If so, ask for a
-  standing approval under `workflow/approvals.md`. Otherwise, say that every
-  merge will wait for them
+  standing approval under `workflow/approvals.md` that ends with this
+  agreement. Otherwise, say that every merge will wait for them
 - what you may do alone: the work that the approved plans and any standing
   approval cover. Ask what else they want to be asked first
 - the limits: workers at once (suggest two), failed attempts at the same problem
@@ -51,8 +53,8 @@ request, to agree on what is still missing:
 - any missing protection the checks found, and whether merges into the feature
   branch may continue without it
 
-Record the request and the reply on the parent issue and confirm them. Treat
-anything unanswered as not agreed.
+Record the request, the reply and when the agreement ends on the parent issue,
+and confirm them. Treat anything unanswered as not agreed.
 
 Build nothing until everything except the ticket plans, the standing approval
 and missing protection is agreed. After that, an unapproved plan holds up only
@@ -65,8 +67,8 @@ Repeat until section 3 applies:
 
 1. Reread the parent issue, new messages from the owner, finished handoffs and
    CI results.
-2. Choose the ready tickets: plan approved, dependencies merged, and no ticket
-   already under way changes the same files. A ticket is under way until it is
+2. Choose the ready tickets: plan approved, dependencies merged, and no other
+   started ticket changes the same files. A started ticket counts until it is
    merged or dropped. Work on several at once only within the agreed limit.
 3. Take each one to its next gate. Do the same for the feature branch's final
    pull request.
