@@ -67,7 +67,8 @@ Repeat until section 3 applies:
    pull request.
 4. If a ticket needs the owner, add it to the waiting list and continue with the
    others.
-5. Update the parent issue.
+5. Update the parent issue. Pass long GitHub text from a file, for example with
+   `--body-file`. Hosts may refuse it inline.
 
 Finishing a ticket, or waiting for CI or a worker, is not a reason to stop or to
 ask whether to continue.
