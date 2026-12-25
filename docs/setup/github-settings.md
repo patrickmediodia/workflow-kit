@@ -5,7 +5,7 @@
 | Default branch | Pull requests only | Nothing lands without a visible diff and CI |
 | | Required CI checks | GitHub otherwise allows merging when they fail |
 | | No force push, no deletion | Protects shared history |
-| Feature branches | [Pull request and CI rules](../setup.md#review-adoption), plus no force push and no deletion | They hold finished tickets that are not on the default branch yet |
+| Feature branches | [Pull request and CI rules](../setup.md#review-adoption), plus no force push or deletion | They hold finished tickets that are not on the default branch yet |
 | Repository | Secret scanning with push protection | Blocks known kinds of credentials before they are published |
 | | Vulnerable package alerts | Tells you when a dependency has a known vulnerability |
 
@@ -76,8 +76,8 @@ gh api 'repos/{owner}/{repo}/vulnerability-alerts' --silent && echo "Alerts are 
   every setting. No output from a ruleset command means no ruleset applies.
 - In branch protection, `enforce_admins` must be `true`. Otherwise
   administrators bypass it.
-- `bypass_allowances` must be `null` or have only empty lists. Anyone listed
-  there can skip the pull request rule.
+- `bypass_allowances` must be `null` or list nobody. Anyone listed can skip the
+  pull request rule.
 - "Branch not protected" and "Vulnerability alerts are disabled" mean the setting
   is off. "Not Found" usually means you lack admin access. "Upgrade to GitHub
   Pro" means your plan does not include the setting.
@@ -158,15 +158,12 @@ refuse direct pushes from release jobs and bots, so move those to pull requests.
 ### Change or undo
 
 Step 2 fails with "Name must be unique" if a ruleset has that name. To change that
-ruleset, find its ID and save it:
+ruleset, find its ID and save it once, before the first change:
 
 ```sh
 gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | [.id, .name] | @tsv'
-(set -C; gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '{name, target, enforcement, bypass_actors, conditions, rules}' > ~/ruleset-<ruleset_id>-before.json)
+gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '{name, target, enforcement, bypass_actors, conditions, rules}' > ~/ruleset-<ruleset_id>-before.json
 ```
-
-`set -C` makes the command refuse to overwrite a saved copy, so keep that one. If
-`gh` itself reports an error, delete the file it left and run the command again.
 
 Copy the file to `~/ruleset-new.json` and edit the copy. **Keep every rule you
 want: the new `rules` list replaces the old one.** Then send it:
@@ -175,7 +172,7 @@ want: the new `rules` list replaces the old one.** Then send it:
 gh api --method PUT 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --silent --input ~/ruleset-new.json
 ```
 
-Undo only what you changed. The output you kept shows what was off before.
+Undo only what you changed. Your kept output shows what was off.
 
 - Changed ruleset: send `~/ruleset-<ruleset_id>-before.json` with the same
   command.
@@ -183,8 +180,8 @@ Undo only what you changed. The output you kept shows what was off before.
   `gh api --method DELETE 'repos/{owner}/{repo}/rulesets/<ruleset_id>'`
 - Alerts, if they were off:
   `gh api --method DELETE 'repos/{owner}/{repo}/vulnerability-alerts'`
-- Push protection, then secret scanning, each only if it was off: run this with
-  `<setting>` as `secret_scanning_push_protection` or `secret_scanning`.
+- Push protection, then secret scanning, each only if it was off. `<setting>` is
+  `secret_scanning_push_protection` or `secret_scanning`:
 
   ```sh
   gh api --method PATCH 'repos/{owner}/{repo}' --silent -f 'security_and_analysis[<setting>][status]=disabled'
