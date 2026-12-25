@@ -12,6 +12,7 @@ workflow/publication.md. -->
 - Stage (set by the orchestrator from workflow/README.md):
 - Approvals (link each comment recording an approver and approved mandate):
 - Pull request:
+- Parent issue (if any):
 - Latest change (link to the newest change comment):
 
 ## User stories
@@ -79,6 +80,7 @@ dependencies, constraints and expected evidence. -->
 
 - Initial approval of the issue and plan
 - Final approval before merge
+- Standing approval for merges into a feature branch, if wanted
 - Other decisions needed (who and when):
 
 <!-- Obtain approval before issue creation and confirm the published issue,

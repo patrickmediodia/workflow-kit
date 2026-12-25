@@ -53,7 +53,11 @@ evidence are missing.
 ## Review scope
 
 The initial review covers the entire proposed change across the required
-assignments. Follow-up reviews are incremental by default. Across the required
+assignments. For a [feature branch](publication.md#feature-branches)'s final
+pull request, cover how the parts work together, updates from `main`, conflict
+resolutions and any unreviewed changes. Reuse ticket reviews that still apply.
+
+Follow-up reviews are incremental by default. Across the required
 assignments, they cover, in context:
 
 - All changes since the prior reviewed revision

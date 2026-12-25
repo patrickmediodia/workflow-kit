@@ -27,6 +27,9 @@ Confirm all of these protections before activation.
   [approval](../../workflow/approvals.md) and
   [publication](../../workflow/publication.md) gates.
 
+The helper supports only tickets based on `main`, so use the ordinary approval
+route for a [feature branch](../../workflow/publication.md#feature-branches).
+
 Use the ordinary approval route if any protection is absent or unverified.
 A trusted project or command-prefix rule alone is insufficient to establish
 repository, branch, or worktree identity. Compatible hosts can separately

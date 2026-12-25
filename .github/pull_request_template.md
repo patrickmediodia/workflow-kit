@@ -3,7 +3,8 @@
 Closes #...
 
 <!-- Repeat Closes for each completed issue (Closes #..., Closes #...). Use
-Refs #... for partial or related work. Link this pull request from the issue.
+Refs #... for partial or related work, and when the base is a
+feature branch. Link this pull request from the issue.
 Follow the issue-closure checks in workflow/publication.md before and
 after merge. -->
 

@@ -296,6 +296,11 @@ Check that:
   not change repository settings.
 - Required jobs run on every pull request, because GitHub accepts a skipped job
   as passing.
+- For [feature branches](../workflow/publication.md#feature-branches), a
+  `feature/*` ruleset requires pull requests and the same CI checks, allows
+  merge commits and turns on "Do not require status checks on creation", so that
+  the branch can be created. CI runs on their pull requests, so any `branches`
+  filter includes `feature/**`.
 
 Inspect the new files and, in Git projects, the status and diff. Record the
 revision, selections, adaptations, conflicts and outstanding checks in the

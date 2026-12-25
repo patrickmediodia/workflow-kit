@@ -13,12 +13,31 @@ For a Lightweight change, take the
    before dispatching or accepting work.
 3. Follow [live reporting](delegation.md#live-reporting) before every
    dispatch, including the first planner and manual assignments.
-4. Start a new change at Planning. For an existing pull request:
+4. Start a new change at Planning. If tickets with separate pull requests must
+   reach the default branch together, read
+   [Feature branches](publication.md#feature-branches) and
+   [Parent issues](publication.md#parent-issues). Publish the approved parent
+   issue before asking for approval of any ticket plan.
+
+   For an existing pull request:
+
    1. Apply the
       [auto-merge safeguards](publication.md#auto-merge-safeguards).
    2. Check the latest handoff, approved mandate, current revision and
       [evidence](verification.md#renew-evidence).
    3. Resume at the first unmet gate.
+
+To resume from a [parent issue](publication.md#parent-issues), even without
+saved state:
+
+1. Have the user confirm that no other session is working on it.
+2. Check it against current branches, pull requests, CI and evidence.
+3. Find unpushed or interrupted work. Ask the user for work you cannot reach
+   before redoing it.
+4. Check out existing remote branches in new worktrees.
+5. Correct the parent issue,
+   [recover state](delegation.md#live-reporting) and continue. Do not repeat
+   finished work.
 
 ## Short path for Lightweight changes
 
@@ -67,8 +86,8 @@ its new plan and an independent review.
 | Verification | CI, plus a [verifier](delegation.md#when-to-use-each-worker) when needed | [Verification](verification.md), [risk levels](risk.md#risk-levels) | Required checks and evidence current. Separate verifier at Critical |
 | Risk rating, before other review work and when needed again | Reviewer, or classifier at Critical | [Reassessment](risk.md#reassess-the-reviewed-change) | Higher of approved and rated levels applied |
 | Review | Reviewer. At Critical, several reviewers and a synthesizer | [Review](review.md), [risk levels](risk.md#risk-levels) | Required verdicts in, findings fixed and rechecked |
-| Final approval | Designated human, with an artifact writer at Critical | [Final approval](approvals.md#final-approval) | Explicit approval of the reviewed revision |
-| Merge and closure | Orchestrator | [Merge and closure](publication.md#merge-and-closure), [auto-merge safeguards](publication.md#auto-merge-safeguards) | Merged, intended issues confirmed closed |
+| Final approval | Designated human, with an artifact writer at Critical | [Final](approvals.md#final-approval), [standing](approvals.md#standing-approval-for-a-feature-branch) | Explicit or standing approval of the reviewed revision |
+| Merge and closure | Orchestrator | [Merge and closure](publication.md#merge-and-closure), [feature branches](publication.md#feature-branches), [auto-merge safeguards](publication.md#auto-merge-safeguards) | Merged, intended issues confirmed closed |
 | Reflection | Host | [Reflection](publication.md#reflection) | Lessons proposed for opt-in |
 
 ## Exceptions
@@ -81,6 +100,7 @@ its new plan and an independent review.
 | Plan edit, scope change, missing approval or unconfirmed publication | [Changes after approval](approvals.md#changes-after-approval) |
 | Stale or missing evidence, or a changed revision | [Renew evidence](verification.md#renew-evidence), then the affected review, risk and approval gates |
 | Merge requirements, base, closing issues or head not confirmed | [Merge and closure](publication.md#merge-and-closure) |
+| Feature branch | [Publication](publication.md#feature-branches) |
 | Local-only repository or no Git | [Worktrees and branches](implementation.md#worktrees-and-branches) |
 | Upgrading Workflow Kit | [Workflow Kit upgrades](risk.md#workflow-kit-upgrades) |
 | No GitHub | [Work records](artifacts.md#documentation-and-work-records) and [approvals](approvals.md) |
