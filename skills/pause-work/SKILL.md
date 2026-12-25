@@ -110,8 +110,12 @@ the user. Do not save the record in the project instead.
 
 ## 3. Save the code
 
-Before initial approval, skip this step and list any changes in the record.
-Otherwise, find this work's worktrees with `git worktree list`. For each one:
+List any changes in the default branch's checkout in the record, and leave them
+there.
+
+Before initial approval, save no code and list this work's changes in the record
+too. Otherwise, find this work's worktrees with `git worktree list`. For each
+one:
 
 1. List changed and untracked files. Read the diff and every new file.
 2. Leave out ignored files, credentials, private data, generated files and
@@ -131,8 +135,9 @@ Otherwise, find this work's worktrees with `git worktree list`. For each one:
 
 ## 4. Update the issue
 
-If the work has a published issue, update its Status, or "Where to resume" on a
-parent issue. Follow "Issue body and comments" in `workflow/publication.md`.
+Before initial approval, publish nothing. Otherwise, if the work has a published
+issue, update its Status, or "Where to resume" on a parent issue. Follow "Issue
+body and comments" in `workflow/publication.md`.
 
 - Give the stage, branch, pushed revision, next step and what is waiting on
   people.
