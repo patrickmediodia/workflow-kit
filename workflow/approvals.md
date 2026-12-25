@@ -114,7 +114,7 @@ tickets and these conditions for each merge:
 - The ticket is neither Critical nor rated above its approved level.
 - The merge involves no deployment, publication or irreversible effect.
 
-Only the approver can add tickets, and may withdraw the approval at any time.
+Only the approver can add tickets. They may withdraw the approval at any time.
 Any other merge needs its own final approval, including a merge of updates from
 `main`.
 

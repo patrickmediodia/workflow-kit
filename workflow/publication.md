@@ -107,9 +107,9 @@ to the default branch, so that CI tests the combined code.
 
 - It lists `Closes` for each completed ticket and `Refs` for the parent issue,
   and needs [review](review.md#review-scope).
-- Before it merges, the designated human chooses to merge, retarget or close
-  each still-open ticket pull request, because deleting the feature branch
-  retargets open ones. Restore `Closes` on any retargeted to the default branch.
+- Before the final pull request merges, merge, retarget or close each
+  still-open ticket pull request, as the designated human chooses, because
+  deleting the feature branch retargets open ones. Restore `Closes` on any retargeted to the default branch.
 - Closing keywords in its commits can close issues on merge, unseen in GitHub's
   list of closing issues. Before the merge, the orchestrator tells the approver
   which issues they would close. After it, the orchestrator reopens any that
@@ -137,9 +137,9 @@ A clean update needs CI. One with conflict resolutions also needs review.
 ## Parent issues
 
 A feature branch needs a parent issue. A single ticket does not. Link each
-ticket to it as a sub-issue, using `gh` 2.94.0+, the website or the API (which
-takes the issue `id`). Without sub-issues, list the tickets in a tracker parent
-item, issue or work record.
+ticket to the parent as a sub-issue, using `gh` 2.94.0+, the website or the API
+(which takes the issue `id`). Without sub-issues, list the tickets in a tracker
+parent item, issue or work record.
 
 The parent issue's body states:
 
