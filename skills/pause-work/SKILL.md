@@ -42,8 +42,8 @@ Handle only workers this session started.
    to finish, wait instead. If a worker does not reply, stop it through the
    host. Push nothing here, even where a guide says to push after a handoff or
    when a worker stops. Section 3 pushes. If you cannot confirm that a worker
-   stopped, record it as "stopped, not confirmed" and leave its worktree out of
-   section 3.
+   stopped, record it as "stopped, not confirmed", list its worktree under "On
+   this computer only" and leave that worktree out of section 3.
 2. Keep each reply unchanged in the work record. If a reply quotes a credential,
    remove the value and say so. Report what happened under "Host dispatch and
    reporting" in `docs/monitor.md`, and reconcile pending requests. If that
@@ -95,7 +95,8 @@ folder, ask the user. Do not save the record in the project instead.
 
 ## Workers
 
-- <task: accepted, finished but not accepted, or stopped, and what is left>
+- <task: accepted, finished but not accepted, or stopped (say if not confirmed),
+  and what is left>
 
 ## Notes
 
@@ -113,7 +114,8 @@ folder, ask the user. Do not save the record in the project instead.
 
 - Link to the issue, pull request and reports. Do not copy them.
 - Give every started task one of the three worker states. A worker that was lost
-  counts as stopped, even if an earlier session started it.
+  counts as stopped, even if an earlier session started it. If it may still be
+  running, add "not confirmed".
 - Keep absolute paths, session IDs and other data about this computer in the
   last section.
 - Take the project from the authoritative remote's address, without any user
@@ -154,8 +156,8 @@ Before initial approval, publish nothing. Otherwise, if the work has a published
 issue, update its Status, or "Where to resume" on a parent issue. Follow "Issue
 body and comments" in `workflow/publication.md`.
 
-- Give the stage, branch, pushed revision, next step and what is waiting on
-  people.
+- Give the same stage as the record everywhere in the Status, and the branch,
+  pushed revision, next step and what is waiting on people.
 - Post results or reasons that are not recorded yet as a comment. Say which
   results are not accepted.
 - Leave out local paths and private host or session data. Post an unapproved
