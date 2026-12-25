@@ -75,15 +75,18 @@ would be costly, use the first of these that works:
 3. A lint, script or test that runs locally and as a blocking CI job
 4. An instruction, for what needs judgment
 
-For an action that must never happen, use a repository setting or permission.
-Use a host hook if neither can stop it, and say which hosts it does not cover.
+For an action that must never happen, use a setting or permission where it
+happens, such as the repository or cloud account. Use a host hook if neither can
+stop it, and say which hosts it does not cover.
 
 - Show that the check fails on the mistake. Its error says how to fix it.
 - If a check cannot run, it fails. It never counts as a pass.
-- Once a check fully covers an instruction, remove the instruction.
+- Once a check fully covers an instruction, remove the instruction. Keep links
+  to style guides.
 - Skip a check that would often be wrong, or cost more to maintain than the
   mistakes it prevents.
-- If a step should give the same result every time, use a script.
+- Use a script for a step that should give the same result every time, even if
+  it has never gone wrong.
 - A check never replaces a required approval or independent review.
 
 Keep one table in the project's contributor guide that pairs each enforced rule
