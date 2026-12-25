@@ -33,21 +33,24 @@ Records are in this folder, one subfolder for each run:
 ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/
 ```
 
-- **If the user names a run, issue or pull request,** use it, even if it has no
-  `paused.md`.
-- **Otherwise,** look for `paused.md` files with `Status: Paused` whose
-  `Project` matches this repository's authoritative remote, as
+- **If the user names a record folder, run, issue or pull request,** use it,
+  even if it has no `paused.md`. If its record is for another project, say so
+  and ask before reading further.
+- **Otherwise,** look for `paused.md` files with `Status: Paused` or `Resumed`
+  whose `Project` matches this repository's authoritative remote, as
   host/owner/repository. With no remote, match the main checkout's folder name
-  and first commit. Read only those two lines until a record matches.
+  and first commit. Read only those two lines until a record matches. Skip a
+  resumed one if its issue is closed or its pull request is merged. Otherwise,
+  say that another session may still be using it.
   - One: use it.
-  - Several: list the title, stage, next step and date of each, and ask.
+  - Several: list the title, status, stage, next step and date of each, and ask.
   - None: look for unfinished work in this project's other records, open issues,
     pull requests, branches and worktrees. Give one line for each, with any sign
     that someone is still working on it. One such sign is a worker recorded as
     dispatched, on the issue or its parent, with no handoff. Ask which to
     continue, then examine only that one.
 
-For paused work in other projects, say only how many there are.
+For work in other projects, say only how many paused records there are.
 
 ## 2. Read
 
@@ -97,17 +100,21 @@ said. Wait for the answer.
    parent issue.
 2. Change the record to `Status: Resumed <UTC time>` and correct it. After
    initial approval, correct the issue too.
-3. Update this work's worktree only if it is clean and can fast-forward.
-   Otherwise, report the difference. Ask before updating a checkout of the
-   default branch, because other sessions may use it.
-4. If the work used workers, check that the monitor writer is ready and recover
+3. If the work used workers, check that the monitor writer is ready and recover
    worker state under `docs/monitor.md`. Never start a second writer for the
    same folder.
    - Stop not confirmed, or dispatched with no handoff: before using its
-     worktree or starting a new attempt, stop it or have the user confirm that it
-     ended.
+     worktree or starting a new attempt, stop it or have the user confirm that
+     it ended.
    - Unfinished task: use a new attempt and retire the old one.
    - Finished but not accepted: check the handoff and evidence before accepting.
+   - Commits from an earlier worker: before pushing them, even where a guide
+     says to push when a worker stops, check that they hold only this work and
+     no secrets. If they do not, or you cannot tell, do not push, and ask. Ask
+     first too if the pull request's head passed review or has final approval.
+4. Update this work's worktree only if it is clean and can fast-forward.
+   Otherwise, report the difference. Ask before updating a checkout of the
+   default branch, because other sessions may use it.
 5. Tell the next implementer which `WIP:` commits are unfinished and unchecked.
 6. Continue at the first unmet gate. If it needs an approval or decision, show
    the exact text again and ask.

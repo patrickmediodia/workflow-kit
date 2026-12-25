@@ -129,8 +129,9 @@ List any changes in the default branch's checkout in the record, and leave them
 there.
 
 Before initial approval, save no code and list this work's changes in the record
-too. Otherwise, find this work's worktrees with `git worktree list`. For each
-one:
+too. Otherwise, find this work's worktrees with `git worktree list`. Leave out
+the worktree of any worker recorded as not confirmed, even one that an earlier
+session started. For each of the others:
 
 1. List changed and untracked files. Read the diff and every new file.
 2. Leave out ignored files, credentials, private data, generated files and
@@ -175,6 +176,6 @@ Then tell the user:
 - what is only on this computer, and why
 - what failed, and how to finish it
 - which approvals and decisions are still open
-- how to continue: invoke `resume-work`, with the run name if needed
+- how to continue: invoke `resume-work`, with the record's folder name if needed
 
 Call something saved only if you checked it. Then stop.
