@@ -41,8 +41,7 @@ before reading further.
 
 1. Read only the `Status` and `Project` lines until a record matches. `Project`
    is the authoritative remote as host/owner/repository or, with no remote, the
-   main checkout's folder name and first commit. For other projects, say only
-   how many paused records there are.
+   main checkout's folder name and first commit.
 2. If one is `Status: Paused`, use it. If several are, list the title, status,
    stage, next step and date of each, and ask.
 3. If none is, look for unfinished work in this project's other records, open
@@ -51,9 +50,11 @@ before reading further.
    dispatched, on the issue or its parent, with no handoff. Ask which to
    continue, then examine only that one. If there is nothing, say so and stop.
 
-Include `Status: Resumed` records in either list, and say that another session
-may still be using them. Skip one if its issue is closed or its pull request is
-merged.
+Include `Status: Resumed` records in the list in step 2 or 3, and say that
+another session may still be using them. Skip a resumed record if its issue is
+closed or its pull request is merged.
+
+For other projects, say only how many paused records there are.
 
 ## 2. Read
 
@@ -102,18 +103,21 @@ have the user confirm that no other session is working on the rest.
 
 ## 5. Continue
 
-1. Follow the steps for a parent issue in "Start or resume" in
-   `workflow/README.md`, for any kind of work. Reuse a worktree that already has
-   the branch. Advance no ticket before step 7.
+1. Follow "Start or resume" in `workflow/README.md`. Use its steps for a parent
+   issue for any kind of work, with this record and any issue in place of the
+   parent issue. Reuse a worktree that already has the branch. Advance no ticket
+   before step 7.
 2. Change the record to `Status: Resumed <UTC time>` and correct it. After
    initial approval, correct the issue too.
 3. If the work used workers, check that the monitor writer is ready and recover
    their state under `docs/monitor.md`. Never start a second writer for the same
    folder.
-   - **May still be running:** stop it, or have the user confirm that it ended,
-     before using its worktree or starting a new attempt.
+   - **May still be running** (stop not confirmed, or dispatched with no
+     handoff): stop it, or have the user confirm that it ended, before using its
+     worktree or starting a new attempt.
    - **Unfinished:** use a new attempt and retire the old one.
-   - **Finished but not accepted:** check the handoff and evidence first.
+   - **Finished but not accepted:** check the handoff and evidence before
+     accepting it.
 4. Before pushing any commit from before the pause, even where a guide says to
    push, check that it holds only this work and no secrets. If not, or you
    cannot tell, ask instead. Ask too if the pull request's head passed review or
@@ -125,9 +129,10 @@ have the user confirm that no other session is working on the rest.
 7. Continue according to the agreement from section 3:
    - **It still applies:** stop here. Tell the user to invoke
      `drive-to-completion` with the parent issue, because you cannot start it.
-     Name any ticket that another session holds, because that skill covers them
-     all.
+     Name any ticket that another session holds, because that skill works on
+     every ticket in the milestone.
    - **It has ended:** say so. Ask whether to make a new one by invoking that
-     skill, or to continue one named ticket without it, and wait.
+     skill, or to continue one named ticket without it, and wait. For a named
+     ticket, continue as under "There is none".
    - **There is none:** continue at the first unmet gate. If it needs an
      approval or decision, show the exact text again and ask.

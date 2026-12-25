@@ -20,19 +20,18 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 
 ## Limits
 
-These override any guide that says to commit or push when a worker stops.
-
 - Save work, do not advance it. Start nothing new, and accept no worker's result
   just to finish the pause.
-- Invoking this skill approves nothing and answers no open question. It does not
-  end, renew or extend an agreement or standing approval.
+- Invoking this skill approves nothing and answers no open question, and neither
+  does "stop here". Record only approvals that were given. Pausing does not end,
+  renew or extend an agreement or standing approval.
 - Commit and push only this work's files, on its own branch, after initial
-  approval. Before that, save no code and publish nothing.
+  approval. Before that, save no code and push or post nothing to GitHub.
 - Never commit or push to the default branch or a feature branch, force push,
   skip hooks, merge, or create an issue or pull request.
 - Never discard, overwrite, move or stash changes, or apply or drop a stash.
-- Leave other changes where they are. If you are unsure whose a change is, treat
-  it as someone else's.
+- Leave unrelated changes and other sessions' work where they are. If you are
+  unsure whose a change is, treat it as someone else's.
 
 If a step fails or the host refuses it, record that and continue with the steps
 that do not depend on it.
@@ -40,16 +39,19 @@ that do not depend on it.
 ## 1. Stop the workers
 
 Handle only workers this session started. Leave the monitor writer running,
-because other work may use it.
+because other work may use it. Push nothing in this section, even where a guide
+says to push after a handoff or when a worker stops. Section 3 pushes.
 
-1. Ask each running worker to stop and hand off, without committing or pushing
-   anything more. If the user wants it to finish, wait instead. If it does not
-   reply, stop it through the host.
+1. Ask each running worker to stop and hand off without pushing, and to leave
+   unfinished changes uncommitted, even where a guide says to commit before a
+   handoff. If the user wants it to finish, wait instead. If it does not reply,
+   stop it through the host.
 2. If you cannot confirm that it stopped, record it as "stopped, not confirmed".
-3. Keep each reply unchanged in the record folder, except for credentials.
-   Remove those and say so.
+3. Keep each reply unchanged in the record folder (section 2), except for
+   credentials. Remove those and say so.
 4. Report the result under "Host dispatch and reporting" in `docs/monitor.md`,
-   and reconcile pending requests. Record any that fail.
+   and reconcile pending requests. If that fails, keep the pending request and
+   record it.
 
 ## 2. Write the record
 
@@ -61,7 +63,7 @@ ID, or a short name if there is none:
 ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/<run>/
 ```
 
-- If the folder holds other work, choose another name. If it holds this work's
+- If the folder holds other work, choose another folder name. If it holds this work's
   `paused.md`, keep anything still unresolved.
 - Give new folders mode 0700 and the file mode 0600.
 - If the host blocks the folder, ask the user. Do not use the project instead.
@@ -112,10 +114,9 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/<run>/
 
 - **Links:** link to the issue, pull request and reports. Do not copy them.
 - **Parent issue:** give it as the issue, and write `Pull request: None`. Name
-  the ticket to continue first in the stage and next step. Keep each ticket's
-  own state on the parent issue.
-- **Workers:** list every started task. One that was lost counts as stopped,
-  even if an earlier session started it. Add "not confirmed" if it may still be
+  the ticket to continue first in the stage and next step.
+- **Workers:** list every started task. A lost worker counts as stopped, even if
+  an earlier session started it. Add "not confirmed" if it may still be
   running.
 - **Project:** use the authoritative remote's address without any user name or
   token. With no remote, use the main checkout's folder name and first commit.
@@ -144,8 +145,8 @@ of the others:
 4. Check that every commit to be pushed holds only this work and no secrets. If
    not, or you cannot tell, do not push. Record why and ask.
 5. Follow "Auto-merge safeguards" in `workflow/publication.md`, then push. If
-   the remote refuses or has other commits, do not merge or rebase. Record both
-   revisions and how to finish.
+   the remote refuses or has commits you do not have, do not merge or rebase.
+   Record both revisions and how to finish.
 6. Confirm with `git ls-remote` that the remote branch is at your revision.
 
 ## 4. Update the issue
@@ -153,11 +154,11 @@ of the others:
 If there is no published issue, skip this section. Otherwise, follow "Issue body
 and comments" in `workflow/publication.md`.
 
-1. Update the Status with the stage, branch, pushed revision, next step and what
-   is waiting on people. Give the same stage everywhere.
-2. On a parent issue, do this under "Where to resume" for each active ticket in
-   this pause, with its own stage and pull request. Update its lists of waiting
-   and made decisions too.
+1. For a single ticket, update the Status with the branch, pushed revision, next
+   step and what is waiting on people. Give the record's stage everywhere.
+2. On a parent issue, give these under "Where to resume" for each active ticket
+   in this pause, with its own stage and pull request. Update the lists of
+   waiting and made decisions too.
 3. Say which pushed commits are unfinished, which work is not pushed, and which
    workers are not confirmed as stopped. A later session may see only the issue.
 4. If a check held work back, say that nobody may push it or merge its ticket

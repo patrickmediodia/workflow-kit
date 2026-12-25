@@ -110,7 +110,8 @@ until only your decisions are left.
 - Invoke [pause-work](../../skills/pause-work/) to stop for now. It stops this
   session's workers and saves the stage, next step, decisions and approvals.
   After initial approval, it also commits and pushes unfinished code to the
-  ticket's branch, which makes that code public in a public repository.
+  ticket's branch, which makes that code public in a public repository. It asks
+  first if the pull request's head is already reviewed or approved.
 - Invoke [resume-work](../../skills/resume-work/) in a new session. Name a run,
   issue or pull request if you have several. It checks what was saved against
   the current state, then continues.
