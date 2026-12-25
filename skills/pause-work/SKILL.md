@@ -42,10 +42,10 @@ Handle only workers this session started. Leave the monitor writer running,
 because other work may use it. Push nothing in this section, even where a guide
 says to push after a handoff or when a worker stops. Section 3 pushes.
 
-1. Ask each running worker to stop and hand off without pushing, and to leave
-   unfinished changes uncommitted, even where a guide says to commit before a
-   handoff. If the user wants it to finish, wait instead. If it does not reply,
-   stop it through the host.
+1. Ask each running worker to stop and hand off with its outcome, without
+   pushing, and to leave unfinished changes uncommitted, even where a guide says
+   to commit before a handoff. If the user wants it to finish, wait instead. If
+   it does not reply, stop it through the host.
 2. If you cannot confirm that it stopped, record it as "stopped, not confirmed".
 3. Keep each reply unchanged in the record folder (section 2), except for
    credentials. Remove those and say so.
@@ -55,16 +55,17 @@ says to push after a handoff or when a worker stops. Section 3 pushes.
 
 ## 2. Write the record
 
-Write it before saving code, so that a later failure leaves something to resume
-from. Save it as `paused.md` in this folder. For `<run>`, use the monitor's run
-ID, or a short name if there is none:
+Fill in every section before saving code, so that a later failure leaves
+something to resume from. Write None rather than leaving a line out. Save it as
+`paused.md` in this folder. For `<run>`, use the monitor's run ID, or a short
+name if there is none:
 
 ```text
 ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/<run>/
 ```
 
-- If the folder holds other work, choose another folder name. If it holds this work's
-  `paused.md`, keep anything still unresolved.
+- If the folder holds other work, choose another folder name. If it holds this
+  work's `paused.md`, keep anything still unresolved.
 - Give new folders mode 0700 and the file mode 0600.
 - If the host blocks the folder, ask the user. Do not use the project instead.
 
@@ -91,7 +92,8 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/<run>/
 
 ## Branches
 
-- <branch, base, full pushed revision, what is unfinished, checks not run>
+- <each branch, merged ones too: base, full pushed revision, what is unfinished,
+  checks not run>
 
 ## Workers
 
@@ -139,15 +141,19 @@ of the others:
 2. If the pull request's head passed review or has final approval, or you cannot
    tell, commit and push nothing. List the changes and ask the user, because a
    new commit would cancel that approval or make the review stale.
-3. Commit the files by name, so that other staged changes stay out. Start the
+3. Check that the record is complete and current: every line of the section 2
+   template is filled in, and `grep -c '^## ' <folder>/paused.md` must print at
+   least 7. Run it on its own and read the number first. If the record is not
+   complete, finish section 2 before you commit anything.
+4. Commit the files by name, so that other staged changes stay out. Start the
    message with `WIP:` and say what is unfinished. Use no closing keywords or
    instructions to skip CI. If a hook refuses, leave the files as they are.
-4. Check that every commit to be pushed holds only this work and no secrets. If
+5. Check that every commit to be pushed holds only this work and no secrets. If
    not, or you cannot tell, do not push. Record why and ask.
-5. Follow "Auto-merge safeguards" in `workflow/publication.md`, then push. If
+6. Follow "Auto-merge safeguards" in `workflow/publication.md`, then push. If
    the remote refuses or has commits you do not have, do not merge or rebase.
    Record both revisions and how to finish.
-6. Confirm with `git ls-remote` that the remote branch is at your revision.
+7. Confirm with `git ls-remote` that the remote branch is at your revision.
 
 ## 4. Update the issue
 
@@ -158,20 +164,23 @@ and comments" in `workflow/publication.md`.
    step and what is waiting on people. Give the record's stage everywhere.
 2. On a parent issue, give these under "Where to resume" for each active ticket
    in this pause, with its own stage and pull request. Update the lists of
-   waiting and made decisions too.
+   waiting and made decisions too, and the Status of each such ticket's own
+   issue.
 3. Say which pushed commits are unfinished, which work is not pushed, and which
    workers are not confirmed as stopped. A later session may see only the issue.
 4. If a check held work back, say that nobody may push it or merge its ticket
    until the user decides. Do not say where a possible secret is.
 5. Post results and reasons that are not recorded yet as a comment. Say which
-   results are not accepted.
+   results are not accepted, and credit a worker only with what its reply says.
 
 Leave out local paths and private host or session data. Post an unapproved draft
 only where the guides allow it.
 
 ## 5. Check and report
 
-Reread the record, the issue and the remote revisions, and correct the record.
+Reread the record, the issue, any comment you posted and the remote revisions.
+Correct the record and what you wrote in the issue body. Correct a wrong comment
+by posting another that links back.
 Call something saved only if you checked it. Then tell the user, and stop:
 
 - the stage and next step

@@ -35,7 +35,7 @@ applicable language guidance to code. Workers read them when their brief says
 so. Before handoff, run the checks that
 [verification](workflow/verification.md#check-the-change) asks for. When
 contributing to Workflow Kit itself, use the contributor-only development checks
-in `docs/contributing.md`.
+and the rules for changing rules in `docs/contributing.md`.
 
 Never write comments about history or backwards compatibility. Describe what the
 code does now.

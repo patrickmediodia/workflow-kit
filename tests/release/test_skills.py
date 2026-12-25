@@ -52,9 +52,24 @@ class PausedWorkTest(unittest.TestCase):
     """Check that resuming looks where pausing saves."""
 
     def test_shared_record(self) -> None:
-        """Both skills name the same folder, file and status."""
+        """Both skills name the same folder, file, status and search lines."""
         for name in ("pause-work", "resume-work"):
             text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
-            for expected in (RECORDS, "`paused.md`", "Status: Paused"):
+            for expected in (
+                RECORDS,
+                "`paused.md`",
+                "Status: Paused",
+                "- Status:",
+                "- Project:",
+            ):
                 with self.subTest(skill=name, expected=expected):
                     self.assertIn(expected, text)
+
+    def test_record_section_count(self) -> None:
+        """The count that pausing checks matches its record template."""
+        text = (SKILLS / "pause-work/SKILL.md").read_text(encoding="utf-8")
+        template = text.split("```markdown\n", 1)[1].split("```", 1)[0]
+        sections = template.count("\n## ")
+        self.assertRegex(
+            text, rf"paused\.md` must\s+print\s+at\s+least\s+{sections}\."
+        )

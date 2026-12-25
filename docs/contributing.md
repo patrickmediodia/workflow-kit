@@ -92,9 +92,15 @@ Dependencies differ by use:
 The [monitor development reference](monitor/development.md) describes package
 boundaries and includes checks for the headless installation.
 
+## Changing rules
+
 When a change alters rules that agents or people follow, have a fresh worker act
 out realistic scenarios using only the changed guides. Tests and CI cannot show
 whether the text is clear.
+
+When shortening or rewording rules, compare the old and new text rule by rule
+before handoff, and have the reviewer do the same. List every rule that was
+dropped or changed.
 
 Before proposing new wording for a rule, search the other guides for text about
 the same step, and include any edits they need.
