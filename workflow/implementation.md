@@ -65,6 +65,34 @@ project conventions:
 - **Boy Scout rule.** Make only small, relevant cleanups within the approved
   scope that preserve behavior. Propose wider ones separately.
 
+## Enforce rules
+
+Agents can miss instructions. In the project's code and its agent instructions,
+when a mistake happens twice or one failure would be costly, use the first of
+these that works:
+
+1. A design with one source of truth, or one supported way to do the task
+2. A type, schema or generated file
+3. A lint, script or test that runs locally and as a blocking CI job
+4. An instruction, for what needs judgment
+
+For an action that must never happen, use a setting or permission where it
+happens, such as the repository or cloud account. Changing one needs the owner's
+approval. Use a host hook only if neither works, and name the hosts it misses.
+
+- Show that the check fails on the mistake. Its error says how to fix it.
+- If a check cannot run, treat it as failed, never as passed.
+- A check never replaces a required approval or independent review.
+- Skip a check that would often be wrong, or cost more to maintain than the
+  mistakes it prevents.
+- Remove an instruction once a check fully covers it. Keep style guide links.
+- Script any step that should give the same result every time, even if it has
+  never gone wrong.
+
+Change the project's own files for this, never installed Workflow Kit files. In
+the contributor guide, keep one table of rules and their checks. List an
+unenforced rule only if breaking it would be costly.
+
 ## Coding conventions
 
 Every programming or scripting language, including embedded scripts, needs these

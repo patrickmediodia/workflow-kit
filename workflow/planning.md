@@ -49,6 +49,8 @@ together with [Change 1](publication.md#new-issues). Include:
 - Scope, stories (US), testable criteria (AC), relevant failure cases and
   applicable invariants (INV)
 - Stable IDs
+- For each new rule, [what enforces it](implementation.md#enforce-rules), or why
+  it stays an instruction
 - Steps, checks, reviews and human decisions
 - For each task, its objective, role, dependencies and expected evidence. Tasks
   set outcomes, not steps
