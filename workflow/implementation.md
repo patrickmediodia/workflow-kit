@@ -108,8 +108,7 @@ documented and in place from its introduction:
 - Reproducible local check commands, also run as blocking CI jobs
 
 Each project chooses its own limits. Start from the linter's defaults, and check
-that the rules are on, because many linters leave them off. Never raise a limit
-or exempt a whole file to make code pass.
+that the rules are on, because many linters leave them off.
 
 When adding a limit to existing code, suppress it for each function already over
 it, or use the linter's own baseline, so that new functions are still held to
