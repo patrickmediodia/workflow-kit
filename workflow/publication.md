@@ -111,6 +111,12 @@ into the default branch before starting the next milestone.
    [closing keyword rules](#pull-requests).
 3. Before each merge, confirm the checks on the current head, even if the branch
    is protected.
+4. When a ticket's last pull request has merged and nothing is left to do, label
+   its issue `in-feature-branch` and keep it open. Create the label if needed.
+   Remove it if that changes, for example if the work is reverted or dropped. If
+   you cannot label, carry on.
+
+   To see the work that is left, filter by `is:open -label:in-feature-branch`.
 
 ### Final pull request
 
@@ -127,6 +133,8 @@ to the default branch, so that CI tests the combined code.
   list of closing issues. Before the merge, the orchestrator tells the approver
   which issues they would close. After it, the orchestrator reopens any that
   should have stayed open.
+- After [confirming the closures](#merge-and-closure), remove the label from all
+  closed issues (`is:closed label:in-feature-branch`).
 
 ### Update from `main`
 
