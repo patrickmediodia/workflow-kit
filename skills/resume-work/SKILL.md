@@ -42,13 +42,13 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/
   and first commit. Read only those two lines until a record matches. Skip a
   resumed one if its issue is closed or its pull request is merged. Otherwise,
   say that another session may still be using it.
-  - One: use it.
+  - One paused: use it.
   - Several: list the title, status, stage, next step and date of each, and ask.
-  - None: look for unfinished work in this project's other records, open issues,
-    pull requests, branches and worktrees. Give one line for each, with any sign
-    that someone is still working on it. One such sign is a worker recorded as
-    dispatched, on the issue or its parent, with no handoff. Ask which to
-    continue, then examine only that one.
+  - None, or only resumed ones: also look for unfinished work in this project's
+    other records, open issues, pull requests, branches and worktrees. Give one
+    line for each, with any sign that someone is still working on it. One such
+    sign is a worker recorded as dispatched, on the issue or its parent, with no
+    handoff. Ask which to continue, then examine only that one.
 
 For work in other projects, say only how many paused records there are.
 
@@ -108,13 +108,16 @@ said. Wait for the answer.
      it ended.
    - Unfinished task: use a new attempt and retire the old one.
    - Finished but not accepted: check the handoff and evidence before accepting.
-   - Commits from an earlier worker: before pushing them, even where a guide
-     says to push when a worker stops, check that they hold only this work and
-     no secrets. If they do not, or you cannot tell, do not push, and ask. Ask
-     first too if the pull request's head passed review or has final approval.
+   - Unpushed commits from before the pause: before any push that includes them,
+     even where a guide says to push when a worker stops, check that they hold
+     only this work and no secrets. If they do not, or you cannot tell, do not
+     push, and ask. Ask first too if the pull request's head passed review or has
+     final approval.
 4. Update this work's worktree only if it is clean and can fast-forward.
    Otherwise, report the difference. Ask before updating a checkout of the
    default branch, because other sessions may use it.
 5. Tell the next implementer which `WIP:` commits are unfinished and unchecked.
-6. Continue at the first unmet gate. If it needs an approval or decision, show
-   the exact text again and ask.
+6. If the parent issue records a `drive-to-completion` agreement that still
+   applies, stop here. Tell the user to invoke that skill with the parent issue,
+   because you cannot start it yourself. Otherwise, continue at the first unmet
+   gate. If it needs an approval or decision, show the exact text again and ask.

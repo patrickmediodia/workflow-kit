@@ -11,6 +11,9 @@ Save what a new session needs to continue, check that it arrived, then stop.
 Pause the work this session is running, or the work the user names. If that
 could mean several pieces of work, ask. If there is none, say so and stop.
 
+Tickets that share a parent issue are one piece of work. Name the parent issue
+in the record, and keep each ticket's state there under "Where to resume".
+
 Guide paths start with `.workflow-kit/` in a managed installation.
 `docs/monitor.md` is in the separate Workflow Kit checkout.
 
@@ -27,6 +30,7 @@ Invoking this skill lets you save work, not advance it.
 - Never discard, overwrite, move or stash changes. Never apply or drop a stash.
 - Leave unrelated changes and other sessions' work where they are. If you are
   unsure whose a change is, treat it as someone else's.
+- Pausing does not end, renew or extend an agreement or standing approval.
 - Start no new work.
 
 If a step fails or the host refuses it, record that and continue with the steps
@@ -159,6 +163,11 @@ body and comments" in `workflow/publication.md`.
 
 - Give the same stage as the record everywhere in the Status, and the branch,
   pushed revision, next step and what is waiting on people.
+- On a parent issue, do this for each active ticket. Say which pushed revisions
+  are unfinished `WIP:` commits, which work is not pushed, and which workers
+  were not confirmed as stopped. A session that sees only the parent issue must
+  not take that work for finished or missing. Bring its lists of waiting and
+  made decisions up to date too.
 - Post results or reasons that are not recorded yet as a comment. Say which
   results are not accepted.
 - Leave out local paths and private host or session data. Post an unapproved
