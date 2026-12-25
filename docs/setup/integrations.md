@@ -103,5 +103,22 @@ until only your decisions are left.
   [Codex](https://learn.chatgpt.com/docs/long-running-work) can keep a session
   working. Include your limits in the goal. It grants no approval.
 
+## Optional pause and resume skills
+
+[Install both skills](#install-and-invoke-skills) first.
+
+- Invoke [pause-work](../../skills/pause-work/) to stop for now. It stops this
+  session's workers and saves the stage, next step, decisions and approvals.
+  After initial approval, it also commits and pushes unfinished code to the
+  ticket's branch, which makes that code public in a public repository. It asks
+  first if the pull request's head is already reviewed or approved.
+- Invoke [resume-work](../../skills/resume-work/) in a new session. Name a run,
+  issue or pull request if you have several. It checks what was saved against
+  the current state, then continues.
+
+Records stay on this computer, in
+`${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/`. The host may ask
+before it writes there, commits or pushes.
+
 [skill-control]: https://code.claude.com/docs/en/skills#frontmatter-reference
 [skill-fields]: https://code.claude.com/docs/en/skills#using-skill-frontmatter-outside-claude-code

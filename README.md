@@ -91,6 +91,8 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
   introductions and human decision briefs
 - [Optional drive-to-completion skill](docs/setup/integrations.md#optional-drive-to-completion-skill)
   to work through a milestone's tickets
+- [Optional pause and resume skills](docs/setup/integrations.md#optional-pause-and-resume-skills)
+  to stop work and continue it in a new session
 - [Contributor checks](docs/contributing.md) and
   [maintainer release checks](docs/releasing.md)
 
