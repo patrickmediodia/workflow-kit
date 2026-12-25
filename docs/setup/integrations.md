@@ -108,13 +108,12 @@ until only your decisions are left.
 [Install both skills](#install-and-invoke-skills) first.
 
 - Invoke [pause-work](../../skills/pause-work/) to stop for now. It stops this
-  session's workers and records the stage, next step, decisions and approvals.
-  After initial approval it also commits unfinished code to the ticket's branch
-  and pushes it, so unfinished code in a public repository becomes public. If
-  the pull request's head is already reviewed or approved, it asks first.
-- Invoke [resume-work](../../skills/resume-work/) in a new session, with a run,
-  issue or pull request if you have several. It checks the record against the
-  current state before continuing.
+  session's workers and saves the stage, next step, decisions and approvals.
+  After initial approval, it also commits and pushes unfinished code to the
+  ticket's branch, which makes that code public in a public repository.
+- Invoke [resume-work](../../skills/resume-work/) in a new session. Name a run,
+  issue or pull request if you have several. It checks what was saved against
+  the current state, then continues.
 
 Records stay on this computer, in
 `${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/`. The host may ask

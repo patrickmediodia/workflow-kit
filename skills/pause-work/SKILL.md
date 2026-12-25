@@ -6,73 +6,65 @@ disable-model-invocation: true
 
 # Pause work
 
-Save what a new session needs to continue, check that it arrived, then stop.
+Save what a new session needs, check that it arrived, then stop.
 
 Pause the work this session is running, or the work the user names. If that
-could mean several pieces of work, ask. If there is none, say so and stop.
+could mean several, ask. If there is none, say so and stop.
 
-Tickets that share a parent issue are one piece of work. Name the parent issue
-in the record, and keep each ticket's state on that issue, under "Where to
-resume". A ticket that another session is working on is not part of this pause.
-Name it in the record, and leave its worktree, branch and issue text alone.
+Tickets that share a parent issue are one piece of work. Leave out any ticket
+that another session is working on: name it in the record, and do not touch its
+worktree, branch or issue text.
 
 Guide paths start with `.workflow-kit/` in a managed installation.
 `docs/monitor.md` is in the separate Workflow Kit checkout.
 
 ## Limits
 
-Invoking this skill lets you save work, not advance it.
+These override any guide that says to commit or push when a worker stops.
 
-- It is not an approval or an answer to an open question. Neither is "stop
-  here". Record only approvals that were given.
-- Commit only this work's files, only on its own branch. Push only that branch,
-  and only after initial approval.
+- Save work, do not advance it. Start nothing new, and accept no worker's result
+  just to finish the pause.
+- Invoking this skill approves nothing and answers no open question. It does not
+  end, renew or extend an agreement or standing approval.
+- Commit and push only this work's files, on its own branch, after initial
+  approval. Before that, save no code and publish nothing.
 - Never commit or push to the default branch or a feature branch, force push,
   skip hooks, merge, or create an issue or pull request.
-- Never discard, overwrite, move or stash changes. Never apply or drop a stash.
-- Leave unrelated changes and other sessions' work where they are. If you are
-  unsure whose a change is, treat it as someone else's.
-- Pausing does not end, renew or extend an agreement or standing approval.
-- Start no new work.
+- Never discard, overwrite, move or stash changes, or apply or drop a stash.
+- Leave other changes where they are. If you are unsure whose a change is, treat
+  it as someone else's.
 
 If a step fails or the host refuses it, record that and continue with the steps
 that do not depend on it.
 
 ## 1. Stop the workers
 
-Handle only workers this session started.
+Handle only workers this session started. Leave the monitor writer running,
+because other work may use it.
 
-1. Ask each running worker to hand off and stop. Tell it to leave unfinished
-   changes uncommitted, even where a guide says to commit before a handoff,
-   because section 3 saves them under the limits above. If the user wants them
-   to finish, wait instead. If a worker does not reply, stop it through the
-   host. Push nothing here, even where a guide says to push after a handoff or
-   when a worker stops. Section 3 pushes. If you cannot confirm that a worker
-   stopped, record it as "stopped, not confirmed", list its worktree under "On
-   this computer only" and leave that worktree out of section 3.
-2. Keep each reply unchanged in the work record. If a reply quotes a credential,
-   remove the value and say so. Report what happened under "Host dispatch and
-   reporting" in `docs/monitor.md`, and reconcile pending requests. If that
-   fails, keep the pending request and record it.
-3. Do not accept work just to finish the pause.
-4. Leave the monitor writer running. Other work may use it.
+1. Ask each running worker to stop and hand off, without committing or pushing
+   anything more. If the user wants it to finish, wait instead. If it does not
+   reply, stop it through the host.
+2. If you cannot confirm that it stopped, record it as "stopped, not confirmed".
+3. Keep each reply unchanged in the record folder, except for credentials.
+   Remove those and say so.
+4. Report the result under "Host dispatch and reporting" in `docs/monitor.md`,
+   and reconcile pending requests. Record any that fail.
 
 ## 2. Write the record
 
-Write it before saving the code, so that a later failure leaves something to
-resume from. Use `paused.md` in this folder, with the run ID from the monitor or
-a short name if there is none:
+Write it before saving code, so that a later failure leaves something to resume
+from. Save it as `paused.md` in this folder. For `<run>`, use the monitor's run
+ID, or a short name if there is none:
 
 ```text
 ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/<run>/
 ```
 
-If the folder already holds records of another project or other work, use
-another folder name. If this work's `paused.md` exists, read it first and keep
-anything still unresolved.
-
-Give new folders mode 0700 and the file mode 0600. If the host blocks this
-folder, ask the user. Do not save the record in the project instead.
+- If the folder holds other work, choose another name. If it holds this work's
+  `paused.md`, keep anything still unresolved.
+- Give new folders mode 0700 and the file mode 0600.
+- If the host blocks the folder, ask the user. Do not use the project instead.
 
 ```markdown
 # <Title of the work>
@@ -118,81 +110,72 @@ folder, ask the user. Do not save the record in the project instead.
   folder, pending requests, failed steps and how to finish them>
 ```
 
-- Link to the issue, pull request and reports. Do not copy them.
-- With a parent issue, write `Pull request: None`, and name the ticket to
-  continue first in the stage and next step. Each ticket's own stage and pull
-  request belong on the parent issue.
-- Give every started task one of the three worker states. A worker that was lost
-  counts as stopped, even if an earlier session started it. If it may still be
-  running, add "not confirmed".
-- Keep absolute paths, session IDs and other data about this computer in the
+- **Links:** link to the issue, pull request and reports. Do not copy them.
+- **Parent issue:** give it as the issue, and write `Pull request: None`. Name
+  the ticket to continue first in the stage and next step. Keep each ticket's
+  own state on the parent issue.
+- **Workers:** list every started task. One that was lost counts as stopped,
+  even if an earlier session started it. Add "not confirmed" if it may still be
+  running.
+- **Project:** use the authoritative remote's address without any user name or
+  token. With no remote, use the main checkout's folder name and first commit.
+- **This computer:** keep absolute paths, session IDs and similar data in the
   last section.
-- Take the project from the authoritative remote's address, without any user
-  name or token. With no remote, use the main checkout's folder name and the
-  first commit.
-- Name a file that may hold a secret, but never its contents.
+- **Secrets:** name a file that may hold one, but never its contents.
 
 ## 3. Save the code
 
-List any changes in the default branch's checkout in the record, and leave them
-there.
+List changes in the default branch's checkout in the record and leave them
+there. Before initial approval, do the same with this work's changes and go to
+section 5.
 
-Before initial approval, save no code and list this work's changes in the record
-too. Otherwise, find this work's worktrees with `git worktree list`. Leave out
-the worktree of any worker recorded as not confirmed, even one that an earlier
-session started. For each of the others:
+Otherwise, find this work's worktrees with `git worktree list`. Leave out any
+whose worker is not confirmed as stopped, and list it in the record. For each
+of the others:
 
-1. List changed and untracked files. Read the diff and every new file.
-2. Leave out ignored files, credentials, private data, generated files and
-   anything that is not this work's.
-3. If the pull request's current head passed review or has final approval, or
-   you cannot tell, do not commit or push. List the changes and ask the user,
-   because a new commit would cancel that approval or make the review stale.
-4. Commit the remaining files by name, so that other staged changes stay out.
-   Start the message with `WIP:` and say what is unfinished. Use no closing
-   keywords or instructions to skip CI. If a hook refuses the commit, leave the
-   files as they are.
-5. Check that the commits to push hold only this work and no secrets. If they do
-   not, or you cannot tell, do not push. Record why and ask. Otherwise, follow
-   "Auto-merge safeguards" in `workflow/publication.md`, then push. If the
-   remote refuses or has commits you do not, do not merge, rebase or force.
-   Record both revisions and how to finish.
-6. If you pushed, confirm with `git ls-remote` that the remote branch is at your
-   local revision.
+1. Read the diff and every new file. Leave out ignored and generated files,
+   credentials, private data and anything that is not this work's.
+2. If the pull request's head passed review or has final approval, or you cannot
+   tell, commit and push nothing. List the changes and ask the user, because a
+   new commit would cancel that approval or make the review stale.
+3. Commit the files by name, so that other staged changes stay out. Start the
+   message with `WIP:` and say what is unfinished. Use no closing keywords or
+   instructions to skip CI. If a hook refuses, leave the files as they are.
+4. Check that every commit to be pushed holds only this work and no secrets. If
+   not, or you cannot tell, do not push. Record why and ask.
+5. Follow "Auto-merge safeguards" in `workflow/publication.md`, then push. If
+   the remote refuses or has other commits, do not merge or rebase. Record both
+   revisions and how to finish.
+6. Confirm with `git ls-remote` that the remote branch is at your revision.
 
 ## 4. Update the issue
 
-Before initial approval, publish nothing. Otherwise, if the work has a published
-issue, update its Status, or "Where to resume" on a parent issue. Follow "Issue
-body and comments" in `workflow/publication.md`.
+If there is no published issue, skip this section. Otherwise, follow "Issue body
+and comments" in `workflow/publication.md`.
 
-- Give the same stage as the record everywhere in the Status, and the branch,
-  pushed revision, next step and what is waiting on people.
-- On a parent issue, do this for each active ticket in this pause, with that
-  ticket's own stage and pull request. Say which pushed revisions are unfinished
-  `WIP:` commits, which work is not pushed, and which workers were not confirmed
-  as stopped. A session that sees only the parent issue must
-  not take that work for finished or missing. Bring its lists of waiting and
-  made decisions up to date too.
-- If a check held work back, say that nobody may push that work or merge its
-  ticket until the user decides. Do not say where a possible secret is.
-- Post results or reasons that are not recorded yet as a comment. Say which
-  results are not accepted.
-- Leave out local paths and private host or session data. Post an unapproved
-  draft only where the guides allow it.
+1. Update the Status with the stage, branch, pushed revision, next step and what
+   is waiting on people. Give the same stage everywhere.
+2. On a parent issue, do this under "Where to resume" for each active ticket in
+   this pause, with its own stage and pull request. Update its lists of waiting
+   and made decisions too.
+3. Say which pushed commits are unfinished, which work is not pushed, and which
+   workers are not confirmed as stopped. A later session may see only the issue.
+4. If a check held work back, say that nobody may push it or merge its ticket
+   until the user decides. Do not say where a possible secret is.
+5. Post results and reasons that are not recorded yet as a comment. Say which
+   results are not accepted.
 
-If there is no issue, publish nothing.
+Leave out local paths and private host or session data. Post an unapproved draft
+only where the guides allow it.
 
 ## 5. Check and report
 
 Reread the record, the issue and the remote revisions, and correct the record.
-Then tell the user:
+Call something saved only if you checked it. Then tell the user, and stop:
 
 - the stage and next step
 - what is saved, and where
 - what is only on this computer, and why
 - what failed, and how to finish it
-- which approvals and decisions are still open
+- which approvals and decisions are open
 - how to continue: invoke `resume-work`, with the record's folder name if needed
-
-Call something saved only if you checked it. Then stop.
