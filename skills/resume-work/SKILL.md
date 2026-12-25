@@ -39,9 +39,10 @@ before reading further.
 
 **Otherwise,** look for this project's `paused.md` files:
 
-1. Read only the `Status` and `Project` lines until a record matches. `Project`
-   is the authoritative remote as host/owner/repository or, with no remote, the
-   main checkout's folder name and first commit.
+1. Read only the lines that start with `- Status:` and `- Project:` until a
+   record matches. The project is the authoritative remote as
+   host/owner/repository or, with no remote, the main checkout's folder name and
+   first commit.
 2. If one is `Status: Paused`, use it. If several are, list the title, status,
    stage, next step and date of each, and ask.
 3. If none is, look for unfinished work in this project's other records, open
@@ -96,10 +97,11 @@ In one message, tell the user:
 - what is missing, or only on this computer
 - the next step
 
-Unless the user has already said, ask whether another session is working on
-this, and wait for the answer. A ticket that another session holds is not part
-of this resume. Leave its worker, worktree, branch and issue text alone, and
-have the user confirm that no other session is working on the rest.
+Send this before section 5, even if the user has already picked the work or
+answered. Unless they have already said, ask whether another session is working
+on this, and wait for the answer. A ticket that another session holds is not
+part of this resume. Leave its worker, worktree, branch and issue text alone,
+and have the user confirm that no other session is working on the rest.
 
 ## 5. Continue
 
@@ -107,8 +109,9 @@ have the user confirm that no other session is working on the rest.
    issue for any kind of work, with this record and any issue in place of the
    parent issue. Reuse a worktree that already has the branch. Advance no ticket
    before step 7.
-2. Change the record to `Status: Resumed <UTC time>` and correct it. After
-   initial approval, correct the issue too.
+2. Change the record to `Status: Resumed <UTC time>` and correct it. If there is
+   none, write one with the template in `pause-work`, so that other sessions can
+   see that this work is in use. After initial approval, correct the issue too.
 3. If the work used workers, check that the monitor writer is ready and recover
    their state under `docs/monitor.md`. Never start a second writer for the same
    folder.
@@ -130,7 +133,8 @@ have the user confirm that no other session is working on the rest.
    - **It still applies:** stop here. Tell the user to invoke
      `drive-to-completion` with the parent issue, because you cannot start it.
      Name any ticket that another session holds, because that skill works on
-     every ticket in the milestone.
+     every ticket in the milestone. Say which tasks need a new attempt and which
+     `WIP:` commits are unchecked, on the parent issue too.
    - **It has ended:** say so. Ask whether to make a new one by invoking that
      skill, or to continue one named ticket without it, and wait. For a named
      ticket, continue as under "There is none".

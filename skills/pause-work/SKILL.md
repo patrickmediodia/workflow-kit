@@ -55,16 +55,17 @@ says to push after a handoff or when a worker stops. Section 3 pushes.
 
 ## 2. Write the record
 
-Write it before saving code, so that a later failure leaves something to resume
-from. Save it as `paused.md` in this folder. For `<run>`, use the monitor's run
-ID, or a short name if there is none:
+Fill in every section before saving code, so that a later failure leaves
+something to resume from. Write None rather than leaving a line out. Save it as
+`paused.md` in this folder. For `<run>`, use the monitor's run ID, or a short
+name if there is none:
 
 ```text
 ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/<run>/
 ```
 
-- If the folder holds other work, choose another folder name. If it holds this work's
-  `paused.md`, keep anything still unresolved.
+- If the folder holds other work, choose another folder name. If it holds this
+  work's `paused.md`, keep anything still unresolved.
 - Give new folders mode 0700 and the file mode 0600.
 - If the host blocks the folder, ask the user. Do not use the project instead.
 
@@ -164,14 +165,15 @@ and comments" in `workflow/publication.md`.
 4. If a check held work back, say that nobody may push it or merge its ticket
    until the user decides. Do not say where a possible secret is.
 5. Post results and reasons that are not recorded yet as a comment. Say which
-   results are not accepted.
+   results are not accepted, and credit a worker only with what its reply says.
 
 Leave out local paths and private host or session data. Post an unapproved draft
 only where the guides allow it.
 
 ## 5. Check and report
 
-Reread the record, the issue and the remote revisions, and correct the record.
+Reread the record, the issue, any comment you posted and the remote revisions,
+and correct the text that is wrong.
 Call something saved only if you checked it. Then tell the user, and stop:
 
 - the stage and next step

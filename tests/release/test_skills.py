@@ -52,9 +52,15 @@ class PausedWorkTest(unittest.TestCase):
     """Check that resuming looks where pausing saves."""
 
     def test_shared_record(self) -> None:
-        """Both skills name the same folder, file and status."""
+        """Both skills name the same folder, file, status and search lines."""
         for name in ("pause-work", "resume-work"):
             text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
-            for expected in (RECORDS, "`paused.md`", "Status: Paused"):
+            for expected in (
+                RECORDS,
+                "`paused.md`",
+                "Status: Paused",
+                "- Status:",
+                "- Project:",
+            ):
                 with self.subTest(skill=name, expected=expected):
                     self.assertIn(expected, text)
