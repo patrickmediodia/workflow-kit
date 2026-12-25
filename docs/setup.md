@@ -300,7 +300,7 @@ Check that:
 - For [feature branches](../workflow/publication.md#feature-branches), a
   `feature/*` ruleset requires pull requests and the same CI checks, allows
   merge commits and turns on "Do not require status checks on creation", so that
-  the branch can be created. CI runs on their pull requests, so any `branches`
+  the branch can be created. CI runs on pull requests to them, so any `branches`
   filter includes `feature/**`.
 
 Inspect the new files and, in Git projects, the status and diff. Record the
