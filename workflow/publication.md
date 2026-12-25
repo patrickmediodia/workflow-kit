@@ -14,14 +14,25 @@ current approach.
 
 ### What goes where
 
-- **Body.** Status (stage, approvals, pull request, latest change),
-  requirements, scope, risk and plan. Give each decision in effect one short
-  sentence and a link to its comment.
-- **Comments.** Changes, reasons, research, approvals, verification results and
-  review summaries. Correct a comment by posting another that links back.
+- **Visible body.** Start with a summary: what the change gives and depends on,
+  its risk level and main risk, its cost, any irreversible step and each
+  decision the approver must make. Then give status, requirements, scope and
+  each decision in effect, as one short sentence linked to its comment.
+- **Folded body.** Put detailed risk and review, tasks, planned checks, and
+  migration and rollback in `<details>`, never nested. Leave a blank line after
+  `</summary>` and before `</details>`, so that Markdown works.
+- **Change comment.** Detailed design, exact wording, research and reasons,
+  linked from the body. If the design changes, the new comment gives the full
+  current design.
+- **Other comments.** Approvals, verification results and review summaries.
+  Correct a comment by posting another that links back.
 - **Never.** Credentials in any record, or local paths or private host or
   session data in anything public. If posted, revoke credentials and remove
   every copy, including edit history.
+
+Never fold away, or leave only in a comment, a decision, cost, risk or
+irreversible step that the approver is approving. State it in the visible body
+and link the detail.
 
 ### Change the body
 
@@ -63,6 +74,8 @@ and invariants.
 - Link the plan. Record changes, deviations, story-to-criterion mapping and
   verification, using `.github/pull_request_template.md` when available. Without
   GitHub, use the work record.
+- Use the [same split](#what-goes-where). Keep the summary, linked issues,
+  result for each criterion, and open findings and decisions visible.
 - Follow the
   [work record requirements](artifacts.md#documentation-and-work-records).
 - Use closing directives only in pull requests to the default branch. Elsewhere,
