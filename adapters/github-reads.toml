@@ -1,0 +1,27 @@
+# GitHub CLI commands that the optional GitHub read permissions allow.
+# See https://github.com/patrickmediodia/workflow-kit/blob/main/scripts/permissions/github-reads.md
+commands = [
+    "gh issue view",
+    "gh issue list",
+    "gh issue status",
+    "gh pr view",
+    "gh pr list",
+    "gh pr checks",
+    "gh pr diff",
+    "gh pr status",
+    "gh repo view",
+    "gh repo list",
+    "gh run view",
+    "gh run list",
+    "gh run watch",
+    "gh release list",
+    "gh release view",
+    "gh label list",
+    "gh workflow list",
+    "gh workflow view",
+    "gh search issues",
+    "gh search prs",
+    "gh search commits",
+    "gh search code",
+    "gh search repos",
+]

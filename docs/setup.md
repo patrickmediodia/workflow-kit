@@ -199,21 +199,37 @@ To commit the roles again:
 Use these with `init`, `use` or `upgrade`. Templates stay installed until you
 remove them with `--no-templates` or `--no-github`.
 
+### Allow GitHub reads
+
+`--github-reads` lets the selected hosts run listed
+[GitHub CLI reads](../scripts/permissions/github-reads.md) without asking. It is
+off by default. Read the
+[risks](../scripts/permissions/github-reads.md#review-before-turning-it-on)
+first, and ask everyone to [update the command](#update-the-command), because an
+older one cannot read the project afterwards.
+
+```sh
+workflow-kit use --github-reads
+```
+
+It works with `init`, `use` and `upgrade`. Without it, the current choice stays.
+Turn it off with `--no-github-reads`.
+
 ### Switch releases or roll back
 
 | Command | Action |
 | --- | --- |
-| `workflow-kit status` | Show the installed release, hosts and local edits offline. Add `--check` to look for updates. |
+| `workflow-kit status` | Show the installed release, hosts, choices and local edits offline. Add `--check` to look for updates. |
 | `workflow-kit roles` | Create or refresh the worker roles of the installed release |
 | `workflow-kit upgrade` | Select the highest newer stable release |
 | `workflow-kit use '<tag>'` | Select a specific release in either direction |
-| `workflow-kit rollback` | Restore the previous release with its own hosts, templates and local roles choice |
+| `workflow-kit rollback` | Restore the previous release with its own hosts, templates, local roles and GitHub reads choices |
 
 Before switching, reconcile [local edits](setup/manager.md#edited-files) and see
 [version changes](setup/manager.md#version-changes). To apply exactly the
 release you previewed, use
-`workflow-kit use '<tag>' --approved-commit '<SHA>' --apply` with the same host
-and template options.
+`workflow-kit use '<tag>' --approved-commit '<SHA>' --apply` with the same host,
+template, local roles and GitHub reads options.
 
 ### Remove or eject the managed installation
 
@@ -309,8 +325,9 @@ work record. Review and commit through your project's process.
 
 ## Optional integrations
 
-Install [worker roles](../adapters/README.md) with the manager. Set up
-[permissions](setup/integrations.md#optional-permissions), the
+Install [worker roles](../adapters/README.md) and
+[GitHub read permissions](#allow-github-reads) with the manager. Set up
+[other permissions](setup/integrations.md#optional-permissions), the
 [acceptance-verification skill](setup/integrations.md#optional-acceptance-verification-skill),
 [review skills](setup/integrations.md#optional-review-skills),
 [drive-to-completion skill](setup/integrations.md#optional-drive-to-completion-skill)

@@ -1,0 +1,94 @@
+{
+  "gh issue list": {
+    "without_value": "--help --web -w",
+    "with_value": "--app --assignee --author --jq --json --label --limit --mention --milestone --repo --search --state --template -A -L -R -S -a -l -m -q -s -t"
+  },
+  "gh issue status": {
+    "without_value": "--help",
+    "with_value": "--jq --json --repo --template -R -q -t"
+  },
+  "gh issue view": {
+    "without_value": "--comments --help --web -c -w",
+    "with_value": "--jq --json --repo --template -R -q -t"
+  },
+  "gh label list": {
+    "without_value": "--help --web -w",
+    "with_value": "--jq --json --limit --order --repo --search --sort --template -L -R -S -q -t"
+  },
+  "gh pr checks": {
+    "without_value": "--fail-fast --help --required --watch --web -w",
+    "with_value": "--interval --jq --json --repo --template -R -i -q -t"
+  },
+  "gh pr diff": {
+    "without_value": "--help --name-only --patch --web -w",
+    "with_value": "--color --repo -R"
+  },
+  "gh pr list": {
+    "without_value": "--draft --help --web -d -w",
+    "with_value": "--app --assignee --author --base --head --jq --json --label --limit --repo --search --state --template -A -B -H -L -R -S -a -l -q -s -t"
+  },
+  "gh pr status": {
+    "without_value": "--conflict-status --help -c",
+    "with_value": "--jq --json --repo --template -R -q -t"
+  },
+  "gh pr view": {
+    "without_value": "--comments --help --web -c -w",
+    "with_value": "--jq --json --repo --template -R -q -t"
+  },
+  "gh release list": {
+    "without_value": "--exclude-drafts --exclude-pre-releases --help",
+    "with_value": "--jq --json --limit --order --repo --template -L -O -R -q -t"
+  },
+  "gh release view": {
+    "without_value": "--help --web -w",
+    "with_value": "--jq --json --repo --template -R -q -t"
+  },
+  "gh repo list": {
+    "without_value": "--archived --fork --help --no-archived --source",
+    "with_value": "--jq --json --language --limit --template --topic --visibility -L -l -q -t"
+  },
+  "gh repo view": {
+    "without_value": "--help --web -w",
+    "with_value": "--branch --jq --json --template -b -q -t"
+  },
+  "gh run list": {
+    "without_value": "--all --help -a",
+    "with_value": "--branch --commit --created --event --jq --json --limit --repo --status --template --user --workflow -L -R -b -c -e -q -s -t -u -w"
+  },
+  "gh run view": {
+    "without_value": "--exit-status --help --log --log-failed --verbose --web -v -w",
+    "with_value": "--attempt --job --jq --json --repo --template -R -a -j -q -t"
+  },
+  "gh run watch": {
+    "without_value": "--compact --exit-status --help",
+    "with_value": "--interval --repo -R -i"
+  },
+  "gh search code": {
+    "without_value": "--help --web -w",
+    "with_value": "--extension --filename --jq --json --language --limit --match --owner --repo --size --template -L -R -q -t"
+  },
+  "gh search commits": {
+    "without_value": "--help --merge --web -w",
+    "with_value": "--author --author-date --author-email --author-name --committer --committer-date --committer-email --committer-name --hash --jq --json --limit --order --owner --parent --repo --sort --template --tree --visibility -L -R -q -t"
+  },
+  "gh search issues": {
+    "without_value": "--archived --help --include-prs --locked --no-assignee --no-label --no-milestone --no-project --web -w",
+    "with_value": "--app --assignee --author --closed --commenter --comments --created --interactions --involves --jq --json --label --language --limit --match --mentions --milestone --order --owner --project --reactions --repo --sort --state --team-mentions --template --updated --visibility -L -R -q -t"
+  },
+  "gh search prs": {
+    "without_value": "--archived --draft --help --locked --merged --no-assignee --no-label --no-milestone --no-project --web -w",
+    "with_value": "--app --assignee --author --base --checks --closed --commenter --comments --created --head --interactions --involves --jq --json --label --language --limit --match --mentions --merged-at --milestone --order --owner --project --reactions --repo --review --review-requested --reviewed-by --sort --state --team-mentions --template --updated --visibility -B -H -L -R -q -t"
+  },
+  "gh search repos": {
+    "without_value": "--archived --help --web -w",
+    "with_value": "--created --followers --forks --good-first-issues --help-wanted-issues --include-forks --jq --json --language --license --limit --match --number-topics --order --owner --size --sort --stars --template --topic --updated --visibility -L -q -t"
+  },
+  "gh workflow list": {
+    "without_value": "--all --help -a",
+    "with_value": "--jq --json --limit --repo --template -L -R -q -t"
+  },
+  "gh workflow view": {
+    "without_value": "--help --web --yaml -w -y",
+    "with_value": "--ref --repo -R -r"
+  }
+}

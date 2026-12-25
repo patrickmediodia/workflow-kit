@@ -1,12 +1,13 @@
 """Manage a project's versioned Workflow Kit installation."""
 
 import argparse
-from collections.abc import Collection, Sequence
+from collections.abc import Mapping, Sequence
 import importlib.metadata
 import pathlib
 import sys
 
 from workflow_kit.manager import manifest
+from workflow_kit.manager import permissions
 from workflow_kit.manager import project
 from workflow_kit.manager import releases
 from workflow_kit.manager import roles
@@ -23,6 +24,8 @@ _SWITCHES = tuple(
 _SWITCH_HELP = {
     manifest.LOCAL_ROLES: "Keep worker roles out of Git, so each clone creates "
     "its own with workflow-kit roles",
+    permissions.COMPONENT: "Let the hosts run listed GitHub reads without "
+    "asking",
 }
 
 
@@ -97,7 +100,8 @@ def _parser() -> argparse.ArgumentParser:
     )
     use = commands.add_parser(
         "use",
-        help="Change the release, hosts, templates or local roles.",
+        help="Change the release, hosts, templates, local roles or GitHub "
+        "reads.",
         # The generated usage puts the release last, where --host takes it.
         usage="%(prog)s [release_version] [options]",
     )
@@ -126,6 +130,14 @@ def _parser() -> argparse.ArgumentParser:
     )
     _project_argument(role_files)
     _apply_argument(role_files)
+    role_files.add_argument(
+        f"--{permissions.COMPONENT}",
+        dest=permissions.COMPONENT,
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Add or remove the GitHub read permission files. Only in a "
+        "Workflow Kit checkout (default: refresh the ones that exist).",
+    )
     status = commands.add_parser(
         "status", help="Inspect the local installation."
     )
@@ -175,7 +187,11 @@ def _components(
     """Resolve explicit component choices against the current selection.
 
     Returns:
-        The selected components in manifest order.
+        The selected components in manifest order. Without a host, GitHub
+        read permissions turn off.
+
+    Raises:
+        manifest.ProjectError: GitHub reads were requested without a host.
     """
     chosen = set(current)
     for name in _SWITCHES:
@@ -184,6 +200,13 @@ def _components(
             (chosen.add if choice else chosen.discard)(name)
     if args.host is not None:
         chosen = chosen.difference(roles.HOSTS).union(args.host)
+    if chosen.isdisjoint(roles.HOSTS):
+        if getattr(args, permissions.COMPONENT):
+            options = " or ".join(f"--host {host}" for host in roles.offered())
+            raise manifest.ProjectError(
+                f"--{permissions.COMPONENT} needs a host. Add {options}."
+            )
+        chosen.discard(permissions.COMPONENT)
     return tuple(name for name in manifest.COMPONENTS if name in chosen)
 
 
@@ -231,13 +254,63 @@ def _host_list(hosts: Sequence[str]) -> str:
     return ", ".join(hosts) or _NO_HOSTS
 
 
+def _print_commands(label: str, commands: Mapping[str, Sequence[str]]) -> None:
+    """List commands by host, combining hosts that have the same ones."""
+    groups: dict[tuple[str, ...], list[str]] = {}
+    for host, listed in commands.items():
+        if listed:
+            groups.setdefault(tuple(listed), []).append(roles.HOSTS[host].label)
+    for listed, hosts in groups.items():
+        print(f"{label} in {' and '.join(hosts)}:")
+        for command in listed:
+            print(f"  {command}")
+
+
+def _print_reads(
+    target: project.Project,
+    selection: manifest.Selection,
+    installed: manifest.Manifest | None,
+    contents: Mapping[str, bytes],
+) -> None:
+    """Show the GitHub reads choice, and every command it adds or removes.
+
+    Projects that never turn it on see nothing.
+    """
+    was_on = installed is not None and installed.selection.github_reads
+    if not selection.github_reads:
+        if was_on:
+            print("GitHub reads: no (was: yes)")
+        return
+    note = "" if installed is None or was_on else " (was: no)"
+    print(f"GitHub reads: yes{note}")
+    listed = permissions.commands(contents[permissions.SOURCE])
+    before: dict[str, tuple[str, ...]] = dict.fromkeys(selection.hosts, ())
+    if installed is not None:
+        current = target.installed_reads(installed)
+        before.update((host, current) for host in installed.selection.hosts)
+    _print_commands(
+        "Newly allowed without asking",
+        {
+            host: [name for name in listed if name not in before[host]]
+            for host in selection.hosts
+        },
+    )
+    _print_commands(
+        "No longer allowed without asking",
+        {
+            host: [name for name in before[host] if name not in listed]
+            for host in selection.hosts
+        },
+    )
+
+
 def _print_choices(
     target: project.Project,
     selection: manifest.Selection,
     installed: manifest.Manifest | None,
-    contents: Collection[str],
+    contents: Mapping[str, bytes],
 ) -> None:
-    """Show the resulting hosts and local roles, with any Claude Code note.
+    """Show the resulting choices, with any Claude Code note.
 
     Projects that commit their roles see nothing about local roles.
     """
@@ -267,6 +340,7 @@ def _print_choices(
             )
     elif was_local:
         print("Local roles: no (was: yes)")
+    _print_reads(target, selection, installed, contents)
     if "claude" in selection.hosts:
         name = target.claude_file_without_import()
         if name is not None:
@@ -347,8 +421,8 @@ def _switch(target: project.Project, args: argparse.Namespace) -> None:
             installed.selection.components
         ):
             raise manifest.ProjectError(
-                "No newer release. To change hosts, templates or local roles, "
-                "run workflow-kit use with the same options."
+                "No newer release. To change hosts, templates, local roles or "
+                "GitHub reads, run workflow-kit use with the same options."
             )
         print("No newer published release.")
     pin = _pin(release, args.approved_commit, installed)
@@ -380,10 +454,25 @@ def _exit(target: project.Project, *, eject: bool, apply: bool) -> None:
     """Preview or apply an offline exit from manager ownership."""
     installed = _installed(target)
     plan = target.plan_exit(installed, eject=eject)
+    grants = installed.selection.permission_files
+    kept = [
+        change.path
+        for change in plan.changes
+        if change.before is not None and change.before == change.after
+    ]
     if not eject:
-        for change in plan.changes:
-            if change.before is not None and change.before == change.after:
-                print(f"Preserve modified: {change.path}")
+        for path in kept:
+            print(f"Preserve modified: {path}")
+            if path in grants:
+                print(
+                    f"Note: {path} may still allow commands without asking. "
+                    "Review it, and delete it if you do not need it."
+                )
+    elif grants:
+        print(
+            "Note: GitHub read permissions stay active. To turn them off, "
+            f"delete {', '.join(grants)}."
+        )
     _present(plan, apply=apply)
 
 
@@ -404,14 +493,48 @@ def _role_contents(selection: manifest.Selection) -> dict[str, bytes]:
         ) from error
 
 
-def _roles(target: project.Project, *, apply: bool) -> None:
-    """Create or refresh the roles of an installation or a kit checkout."""
+def _roles(
+    target: project.Project, *, github_reads: bool | None, apply: bool
+) -> None:
+    """Create or refresh the roles of an installation or a kit checkout.
+
+    Raises:
+        manifest.ProjectError: An installation was asked to change its GitHub
+            read permissions.
+    """
     installed = target.installed_manifest()
     if installed is None:
-        plan = target.plan_checkout_roles()
-    else:
+        plan = target.plan_checkout_roles(github_reads=github_reads)
+        _print_checkout_reads(target, plan)
+    elif github_reads is None:
         plan = target.plan_roles(installed, _role_contents)
+    else:
+        option = "" if github_reads else "no-"
+        raise manifest.ProjectError(
+            "This project has a managed installation. Run workflow-kit use "
+            f"--{option}{permissions.COMPONENT} instead."
+        )
     _present(plan, apply=apply)
+
+
+def _print_checkout_reads(
+    target: project.Project, plan: transaction.Plan
+) -> None:
+    """List every command if a checkout's permission files are written."""
+    written = {
+        change.path
+        for change in plan.changes
+        if change.after is not None and change.before != change.after
+    }
+    hosts = [
+        host
+        for host in roles.offered()
+        if not written.isdisjoint(permissions.destinations((host,)))
+    ]
+    if hosts:
+        sources = target.checkout_sources((permissions.SOURCE,))
+        listed = permissions.commands(sources[permissions.SOURCE])
+        _print_commands("Allowed without asking", dict.fromkeys(hosts, listed))
 
 
 def _status(target: project.Project, *, check: bool) -> None:
@@ -430,10 +553,17 @@ def _status(target: project.Project, *, check: bool) -> None:
         print(f"Hosts: {_host_list(installed.selection.hosts)}")
         if installed.selection.local_roles:
             print("Local roles: yes")
+        if installed.selection.github_reads:
+            print("GitHub reads: yes")
         components = [
             name
             for name in installed.selection.components
-            if name not in (*roles.HOSTS, manifest.LOCAL_ROLES)
+            if name
+            not in (
+                *roles.HOSTS,
+                manifest.LOCAL_ROLES,
+                permissions.COMPONENT,
+            )
         ]
         print(f"Components: {', '.join(components) or 'default'}")
         drift = target.drift(installed)
@@ -504,7 +634,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             elif args.command in ("uninstall", "eject"):
                 _exit(target, eject=args.command == "eject", apply=args.apply)
             elif args.command == "roles":
-                _roles(target, apply=args.apply)
+                _roles(
+                    target,
+                    github_reads=getattr(args, permissions.COMPONENT),
+                    apply=args.apply,
+                )
             elif args.command == "status":
                 _status(target, check=args.check)
             elif args.command == "recover":

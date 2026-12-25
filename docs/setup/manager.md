@@ -26,8 +26,9 @@ checksums, marker ownership and the previous successful selection.
 [templates](../setup.md#add-templates) you do not mention stay as they are when
 you change release. The manager adapts paths in templates and roles to
 `.workflow-kit/`. It never replaces a file that it did not install, even an
-identical one, or edits project settings, `CLAUDE.md`, CI, permissions, skills
-or trust.
+identical one, or edits project settings, `CLAUDE.md`, CI or trust. It adds
+permissions only as the separate files of the [GitHub reads](#github-reads)
+setting.
 
 ## Local roles
 
@@ -61,6 +62,23 @@ Pull the change, then clean up in `.claude/agents/` and `.codex/agents/`:
 
 [cloud]: https://code.claude.com/docs/en/cloud-environments
 [worktrees]: https://code.claude.com/docs/en/worktrees
+
+## GitHub reads
+
+`--github-reads` installs the
+[GitHub read permissions](../../scripts/permissions/github-reads.md) from the
+selected release, as managed files. The manager accepts only the GitHub reads it
+knows. A release that lists anything else needs a newer command.
+
+The command stops without changes if:
+
+- the project already has its own file at one of the
+  [installed paths](../../scripts/permissions/github-reads.md#installed-files)
+- an installed permission file was edited or deleted
+- the selected release has no list of reads
+
+See [change releases, turn it off or leave](../../scripts/permissions/github-reads.md#change-releases-turn-it-off-or-leave)
+for rollback, uninstall, eject and older commands.
 
 ## Role conflicts
 

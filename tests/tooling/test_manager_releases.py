@@ -233,7 +233,6 @@ def test_files_match_standalone_installer() -> None:
     assert set(releases.BASE_FILES) == {source for source, _ in init.BASE_FILES}
     assert releases.WORKER_TEMPLATES == init.WORKER_TEMPLATES
     assert releases.GITHUB_TEMPLATES == init.GITHUB_TEMPLATES
-    assert init.CODEX_GITHUB_READ_RULES not in roles.sources(roles.HOSTS)
 
 
 def test_load_lightweight_and_annotated_tags(tmp_path: pathlib.Path) -> None:

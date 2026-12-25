@@ -8,6 +8,7 @@ import re
 import tomllib
 
 from workflow_kit.manager import manifest
+from workflow_kit.manager import permissions
 from workflow_kit.manager import releases
 from workflow_kit.manager import roles
 from workflow_kit.manager import transaction
@@ -372,7 +373,7 @@ class Project:
         if selection != installed.selection:
             raise manifest.ProjectError(
                 "Already installed. Run workflow-kit use to change the "
-                "version, hosts, templates or local roles."
+                "version, hosts, templates, local roles or GitHub reads."
             )
         new_manifest = manifest.build_manifest(
             selection, files, installed.marker, installed.previous
@@ -622,20 +623,84 @@ class Project:
                         _role_conflict(path, name, host)
                     )
 
-    def plan_checkout_roles(self) -> transaction.Plan:
-        """Preview each offered host's roles from this Workflow Kit checkout.
+    def installed_reads(self, installed: manifest.Manifest) -> tuple[str, ...]:
+        """Read the installed copy of the list of GitHub reads.
 
         Returns:
-            A plan that adds or replaces only the kit role files.
+            The commands, or none if the installation has no such permissions.
 
         Raises:
-            manifest.ProjectError: This is not a Workflow Kit checkout, or an
-                agents directory is a link.
+            manifest.ProjectError: The copy is missing.
+            permissions.PermissionSourceError: The copy is invalid.
+        """
+        if not installed.selection.github_reads:
+            return ()
+        state = self.read(manifest.GITHUB_READS)
+        if state is None:
+            raise manifest.ProjectError(f"Missing: {manifest.GITHUB_READS}")
+        return permissions.commands(state.data)
+
+    def plan_checkout_roles(
+        self, *, github_reads: bool | None = None
+    ) -> transaction.Plan:
+        """Preview each offered host's roles from this Workflow Kit checkout.
+
+        Args:
+            github_reads: Whether to have the GitHub read permission files.
+                None keeps to the ones that exist.
+
+        Returns:
+            A plan that changes only the kit's role and permission files.
+
+        Raises:
+            manifest.ProjectError: This is not a Workflow Kit checkout, or a
+                link or special file is in the way.
         """
         transaction.require_idle(self.root)
         hosts = roles.offered()
+        files = roles.render(hosts, self.checkout_sources(roles.sources(hosts)))
+        for host in hosts:
+            _require_unlinked_roles(self.root, host)
+        states = {path: self.read(path) for path in files}
+        wanted = []
+        for path in permissions.destinations(hosts):
+            try:
+                states[path] = self.read(path)
+            except manifest.ProjectError:
+                if github_reads is None:
+                    continue  # The kit writes no file behind a link.
+                raise
+            if github_reads or (github_reads is None and states[path]):
+                wanted.append(path)
+        if wanted:
+            sources = self.checkout_sources(permissions.sources(hosts))
+            rendered = permissions.render(hosts, sources)
+            files.update((path, rendered[path]) for path in wanted)
+        return transaction.Plan(
+            self.root,
+            tuple(
+                transaction.Change(
+                    path,
+                    state,
+                    with_contents(state, files[path])
+                    if path in files
+                    else None,
+                )
+                for path, state in states.items()
+            ),
+        )
+
+    def checkout_sources(self, paths: Collection[str]) -> dict[str, bytes]:
+        """Read sources from the working copy of a Workflow Kit checkout.
+
+        Returns:
+            Contents by path.
+
+        Raises:
+            manifest.ProjectError: A source is missing.
+        """
         contents = {}
-        for path in roles.sources(hosts):
+        for path in paths:
             source = transaction.read(self.root, path)
             if source is None:
                 raise manifest.ProjectError(
@@ -643,15 +708,7 @@ class Project:
                     "In your own project, use workflow-kit init --host."
                 )
             contents[path] = source.data
-        for host in hosts:
-            _require_unlinked_roles(self.root, host)
-        changes = []
-        for path, data in roles.render(hosts, contents).items():
-            current = self.read(path)
-            changes.append(
-                transaction.Change(path, current, with_contents(current, data))
-            )
-        return transaction.Plan(self.root, tuple(changes))
+        return contents
 
 
 def _role_files(root: pathlib.Path, host: str) -> Iterator[str]:
@@ -903,6 +960,8 @@ def destination_files(
     Raises:
         manifest.ProjectError: The release content does not match the selection.
         roles.RoleError: The release's role source or a template is invalid.
+        permissions.PermissionSourceError: The release's list of GitHub reads
+            or the hook script is invalid.
     """
     paths = manifest.selected_paths(selection)
     paths.update(
@@ -910,7 +969,12 @@ def destination_files(
         for source, target in roles.rules(selection.hosts).items()
         if source in content
     )
-    if set(content) != {*paths, *roles.sources(selection.hosts)}:
+    readers = selection.hosts if selection.github_reads else ()
+    if set(content) != {
+        *paths,
+        *roles.sources(selection.hosts),
+        *permissions.sources(readers),
+    }:
         raise manifest.ProjectError(
             "Release files do not match the selected components."
         )
@@ -924,6 +988,7 @@ def destination_files(
     }
     for target, data in roles.render(selection.hosts, content).items():
         files[target] = _adapt_references(data)
+    files.update(permissions.render(readers, content))
     return files
 
 

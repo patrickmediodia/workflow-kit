@@ -7,3 +7,6 @@ __pycache__/
 dist/
 /.codex/agents
 /.claude/agents
+/.codex/rules/workflow-kit-github-reads.rules
+/.claude/hooks/workflow-kit-github-reads.py
+/.claude/skills/workflow-kit-github-reads

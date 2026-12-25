@@ -33,6 +33,13 @@ missing, but checks only the files in the project root. Run `/memory` in a
 session to confirm that `AGENTS.md` is listed. If it is missing, also add the
 import.
 
+## Optional permissions
+
+Roles do not change permissions. The separate
+[GitHub read permissions](../../scripts/permissions/github-reads.md) setting adds
+a hook that allows listed reads, loaded by a plugin folder in `.claude/skills/`.
+It leaves your settings unchanged.
+
 ## Check the roles
 
 1. Check that the role files parse.

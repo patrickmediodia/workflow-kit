@@ -111,7 +111,9 @@ pull request and push to `main`. GitHub requires them on `main` and `feature/*`.
 | Python formatting, lint, docstrings, imports and strict types ([details](#development-checks)) | [Static script](../scripts/ci/check-static.sh), with [settings](../pyproject.toml) and the [import rule](../scripts/ci/pylint_imports.py) | Local, CI `static` |
 | No `noqa` directives | [`check_noqa.py`](../scripts/ci/check_noqa.py) | Local, CI `static` |
 | Tracked shell scripts, and Bash in the checks and release workflows, pass lint and formatting | [`check_shell.py`](../scripts/ci/check_shell.py) | Local, CI `static` |
-| [Codex rules](#codex-rules): format, lint, literal syntax and approved prefixes | [Static script](../scripts/ci/check-static.sh), [adapter test](../tests/release/test_codex_adapter.py) | Local, CI `static` and `release-tests` |
+| [GitHub read permissions](#github-read-permissions): the list, the guide and the approved commands agree, and list only known reads | [Permission tests](../tests/tooling/test_manager_permissions.py), manager validation | Local, CI `tooling-tests` |
+| Generated Codex rules: format, lint, literal syntax and approved prefixes | [Static script](../scripts/ci/check-static.sh), [permission tests](../tests/tooling/test_manager_permissions.py) | Local, CI `static` and `tooling-tests` |
+| The Claude Code hook only allows or stays silent, accepts only the recorded options, imports only the standard library, parses as Python 3.9 and starts only from system folders without site files | [Permission tests](../tests/tooling/test_manager_permissions.py), [static script](../scripts/ci/check-static.sh) | Local, CI `tooling-tests` and `static` |
 | Python test files belong to a CI test job | [Static script](../scripts/ci/check-static.sh) | Local, CI `static` |
 | The lockfile matches the project | `uv lock --check` in [CI](../.github/workflows/checks.yml) | Local, every CI job |
 | Package layers import only what they may | [Boundary test](../tests/tooling/test_package_boundaries.py) | Local, CI `tooling-tests` |
@@ -139,6 +141,9 @@ Nothing enforces these, and breaking one would be costly:
   [no local paths or private data](../workflow/publication.md#issue-body-and-comments).
 - GitHub settings stay on, and change only with the owner's approval
   ([recommended settings](setup/github-settings.md)).
+- A listed command only reads, and an option the hook accepts cannot write,
+  reach another host, read the environment or start a program. See
+  [GitHub read permissions](#github-read-permissions).
 
 ## Worker roles
 
@@ -158,36 +163,34 @@ command.
 uv run --locked python -m pytest tests/tooling/test_manager_roles.py tests/tooling/test_manager_hosts.py
 ```
 
-## Codex rules
+## GitHub read permissions
 
-For `.codex/rules/*.rules`:
+The [permissions guide](../scripts/permissions/github-reads.md) covers users.
+These are the sources:
 
-- Follow the
+| File | Content |
+| --- | --- |
+| [`adapters/github-reads.toml`](../adapters/github-reads.toml) | The commands |
+| [`adapters/claude/github_reads.py`](../adapters/claude/github_reads.py) | The Claude Code hook and its reviewed options |
+| [`adapters/claude/github_reads.json`](../adapters/claude/github_reads.json) | The plugin that registers the hook |
+| [`permissions.py`](../src/workflow_kit/manager/permissions.py) | Which commands a list may contain, project paths and Codex rules |
+
+The repository holds no generated permission files. Create them with
+`uv run workflow-kit roles --github-reads --apply`, and see
+[in a checkout](../scripts/permissions/github-reads.md#in-a-workflow-kit-checkout).
+
+- **Commands.** Add only commands that read.
+- **Options.** Read each command's `gh <command> --help` before allowing an
+  option. When you move to another `gh` version, update the
+  [recorded options](../tests/tooling/fixtures/gh-2.87.3-options.json) and the
+  version named in the hook.
+- **Hook.** It runs the first `python3` in the system folders, without site
+  files, so the permission tests need one there too, 3.9 or later. Claude Code
+  treats exit code 2 as a denial, which is why the plugin ends with `|| true`.
+- **Codex rules.** They follow the
   [Bazel Starlark style guide](https://bazel.build/rules/bzl-style).
-- Keep these files to literal `prefix_rule` calls with explicit keyword
-  arguments. The restricted syntax is compatible with Python's parser.
-- Use the locked Ruff formatter and targeted lint rules for that subset, with
-  Ruff's keyword spacing and the kit's 80-column target. Ruff recognizes the
-  Codex-provided `prefix_rule` builtin in this check.
 
-Run the same formatting and lint commands as the blocking static gate.
-
-```sh
-uv run --locked --extra ui ruff format --check --extension rules:python .codex/rules/*.rules
-uv run --locked --extra ui ruff check --extension rules:python \
-  --select E4,E7,E9,E501,F --config 'builtins = ["prefix_rule"]' .codex/rules/*.rules
-```
-
-To format the rules, omit `--check` from the first command. Ruff's version is
-locked in `uv.lock`.
-
-The rules are checked in two ways:
-
-- **Tests.** The [Codex adapter test](../tests/release/test_codex_adapter.py)
-  checks the literal syntax, approved prefixes and decisions in blocking release
-  tests.
-- **Manual review.** Reviewers must also manually assess rule semantics,
-  authority, inline examples and compatibility with the actual Codex policy
-  engine. Use `codex execpolicy check` with a compatible installed Codex CLI
-  (verified with 0.179.0), as described in
-  [permission setup](../scripts/permissions/github-reads.md#codex-policy-checks).
+Reviewers must assess what each command and option can do, and check the
+generated rules with `codex execpolicy check` (verified with Codex CLI
+0.179.0), as in
+[check that it works](../scripts/permissions/github-reads.md#check-that-it-works).

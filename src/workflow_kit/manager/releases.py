@@ -12,6 +12,7 @@ import tempfile
 from typing import cast
 import urllib.request
 
+from workflow_kit.manager import permissions
 from workflow_kit.manager import roles
 
 REPOSITORY = "patrickmediodia/workflow-kit"
@@ -421,6 +422,21 @@ def _require_role_sources(
     )
 
 
+def _require_permission_sources(
+    entries: Collection[str], pin: ReleasePin, sources: Sequence[str]
+) -> None:
+    """Require the shared list and what the selected hosts need to use it.
+
+    Raises:
+        ReleaseError: The release cannot supply GitHub read permissions.
+    """
+    if any(path not in entries for path in sources):
+        raise ReleaseError(
+            f"{pin.version} has no GitHub read permissions for these hosts. "
+            "Choose a newer release, or add --no-github-reads with init or use."
+        )
+
+
 def load_release(
     pin: ReleasePin,
     components: Collection[str] = (),
@@ -446,11 +462,16 @@ def load_release(
         optional.extend(GITHUB_TEMPLATES)
     hosts = [host for host in roles.HOSTS if host in components]
     optional.extend(roles.sources(hosts))
+    reads = permissions.sources(
+        hosts if permissions.COMPONENT in components else ()
+    )
+    optional.extend(reads)
     with tempfile.TemporaryDirectory(prefix="workflow-kit-fetch-") as temp:
         directory = pathlib.Path(temp)
         _resolve_tag(directory, pin, remote)
         entries = _tree_entries(directory, pin)
         _require_role_sources(entries, pin, hosts)
+        _require_permission_sources(entries, pin, reads)
         optional.extend(path for path in roles.rules(hosts) if path in entries)
         objects = _selected_objects(entries, optional)
         return {

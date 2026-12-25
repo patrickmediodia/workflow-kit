@@ -52,8 +52,9 @@ Adopt these files together at their original paths, except for the license.
 | [LICENSE](../../LICENSE) | `LICENSE.workflow-kit` |
 
 The [installer](../../scripts/init.py) defines the exact default and optional
-file selections. It does not install worker roles, which
-[come from the manager](../setup.md#choose-your-hosts). Keep the verified source
+file selections. It does not install worker roles or
+[GitHub read permissions](../../scripts/permissions/github-reads.md), which
+[come from the manager](../setup.md#manage-published-releases). Keep the verified source
 for the [required reporting tools](../setup.md#required-state-publication).
 Contributor guidance and CI belong to Workflow Kit itself.
 
@@ -89,8 +90,6 @@ the project directory and initialize Git if desired.
   (`--templates`) and GitHub [issue](../../.github/ISSUE_TEMPLATE/task.md) and
   [pull request](../../.github/pull_request_template.md) templates (`--github`)
   to their original paths. Add GitHub templates on the default branch.
-- Optionally copy reviewed [Codex GitHub read permissions](../../scripts/permissions/github-reads.md#codex-adoption)
-  (`--codex-github-reads`) at their original path.
 - Prepare [required state publication](../setup.md#required-state-publication)
   before dispatching any worker.
 

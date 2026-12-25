@@ -12,19 +12,26 @@ _PACKAGE_ROOT = pathlib.Path(__file__).resolve().parents[2] / "src/workflow_kit"
 _INTERNAL = {
     "manager.cli": (
         "manager.manifest",
+        "manager.permissions",
         "manager.project",
         "manager.releases",
         "manager.roles",
         "manager.transaction",
     ),
-    "manager.manifest": ("manager.releases", "manager.roles"),
+    "manager.manifest": (
+        "manager.permissions",
+        "manager.releases",
+        "manager.roles",
+    ),
+    "manager.permissions": (),
     "manager.project": (
         "manager.manifest",
+        "manager.permissions",
         "manager.releases",
         "manager.roles",
         "manager.transaction",
     ),
-    "manager.releases": ("manager.roles",),
+    "manager.releases": ("manager.permissions", "manager.roles"),
     "manager.transaction": ("manager.manifest",),
     "state.models": (),
     "state.records": ("state.models",),

@@ -5,21 +5,21 @@ host settings, approval requirements and trust decisions. Review each
 integration with the project maintainer.
 
 Install [worker roles](../../adapters/README.md) with the manager's
-[`--host` option](../setup.md#choose-your-hosts). Permissions and skills are
-separate and set up by hand.
+[`--host` option](../setup.md#choose-your-hosts). Permissions are a separate
+[option](../setup.md#allow-github-reads), and skills are set up by hand.
 
 ## Optional permissions
 
 Choose approved options on compatible hosts.
 
-- [GitHub read permissions](../../scripts/permissions/github-reads.md) describe
-  the host requirements and standalone installer's `--codex-github-reads`
-  selection.
+- [GitHub read permissions](../../scripts/permissions/github-reads.md) let
+  Codex and Claude Code run listed reads without asking. The manager installs
+  them with `--github-reads`.
 - [Scoped Git and GitHub operations](../../scripts/permissions/README.md)
   describe the separately protected helper.
 
 Follow each option's setup, verification and rollback guidance. The manager
-leaves permission configuration under project ownership.
+does not edit your permission settings.
 
 ## Install and invoke skills
 
