@@ -85,6 +85,8 @@ of proportion to the change, offer a lighter route and say what it gives up.
 - **Publisher.** Only when the orchestrator cannot publish, or a human asks.
   Give it one batch per dispatch, and send a merge separately, after final
   approval.
+- To answer a question that needs reading many files, prefer a worker. Ask for
+  the answer with file and line references.
 
 ## Worker settings
 
