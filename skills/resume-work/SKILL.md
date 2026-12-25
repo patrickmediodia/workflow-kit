@@ -43,8 +43,9 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/
   - Several: list the title, stage, next step and date of each, and ask.
   - None: look for unfinished work in this project's other records, open issues,
     pull requests, branches and worktrees. Give one line for each, with any sign
-    that someone is still working on it. Ask which to continue, then examine
-    only that one.
+    that someone is still working on it. One such sign is a worker recorded as
+    dispatched, on the issue or its parent, with no handoff. Ask which to
+    continue, then examine only that one.
 
 For paused work in other projects, say only how many there are.
 
@@ -68,8 +69,9 @@ Fetch without merging. Then check:
   match their SHA-256.
 - **Base and guides.** What changed on the base branch since the pause that
   affects this work.
-- **Workers.** The saved monitor state and any pending requests. Leave the
-  writer until section 5.
+- **Workers.** The saved monitor state and any pending requests. A worker
+  recorded as dispatched with no handoff may still be running, so say so. Leave
+  the writer until section 5.
 
 If you cannot check or find something, call it unknown, do not guess where it
 is, and hold what depends on it. If the record is missing or contradicts itself,
