@@ -208,5 +208,6 @@ its workflow.
 **Warning:** disabling the feature branch ruleset unprotects every `feature/*`
 branch until it is **Active** again.
 
-Follow steps 3 and 4 of [the section above](#if-a-rule-blocks-every-merge), but
-delete the branch instead of merging.
+Disable the rule as in steps 3 and 4 of
+[the section above](#if-a-rule-blocks-every-merge), but delete the branch
+instead of merging.
