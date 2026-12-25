@@ -140,15 +140,17 @@ of the others:
 2. If the pull request's head passed review or has final approval, or you cannot
    tell, commit and push nothing. List the changes and ask the user, because a
    new commit would cancel that approval or make the review stale.
-3. Commit the files by name, so that other staged changes stay out. Start the
+3. Check that the record is complete: `grep -c '^## ' <folder>/paused.md` must
+   print at least 7. If not, finish section 2 before you commit anything.
+4. Commit the files by name, so that other staged changes stay out. Start the
    message with `WIP:` and say what is unfinished. Use no closing keywords or
    instructions to skip CI. If a hook refuses, leave the files as they are.
-4. Check that every commit to be pushed holds only this work and no secrets. If
+5. Check that every commit to be pushed holds only this work and no secrets. If
    not, or you cannot tell, do not push. Record why and ask.
-5. Follow "Auto-merge safeguards" in `workflow/publication.md`, then push. If
+6. Follow "Auto-merge safeguards" in `workflow/publication.md`, then push. If
    the remote refuses or has commits you do not have, do not merge or rebase.
    Record both revisions and how to finish.
-6. Confirm with `git ls-remote` that the remote branch is at your revision.
+7. Confirm with `git ls-remote` that the remote branch is at your revision.
 
 ## 4. Update the issue
 

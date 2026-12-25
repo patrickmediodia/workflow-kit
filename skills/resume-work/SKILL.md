@@ -49,7 +49,8 @@ before reading further.
    issues, pull requests, branches and worktrees. Give one line for each, with
    any sign that someone is still working on it, such as a worker recorded as
    dispatched, on the issue or its parent, with no handoff. Ask which to
-   continue, then examine only that one. If there is nothing, say so and stop.
+   continue, then do sections 2 to 4 for only that one. If there is nothing, say
+   so and stop.
 
 Include `Status: Resumed` records in the list in step 2 or 3, and say that
 another session may still be using them. Skip a resumed record if its issue is
@@ -97,13 +98,16 @@ In one message, tell the user:
 - what is missing, or only on this computer
 - the next step
 
-Send this before section 5, even if the user has already picked the work or
-answered. Unless they have already said, ask whether another session is working
-on this, and wait for the answer. A ticket that another session holds is not
+Unless the user has already said, ask whether another session is working on
+this, and wait for the answer. A ticket that another session holds is not
 part of this resume. Leave its worker, worktree, branch and issue text alone,
 and have the user confirm that no other session is working on the rest.
 
 ## 5. Continue
+
+Before you change, push or post anything, send the section 4 report for this
+work as its own message. Do this even if the user has already said to go on. A
+list of possible work is not that report.
 
 1. Follow "Start or resume" in `workflow/README.md`. Use its steps for a parent
    issue for any kind of work, with this record and any issue in place of the
