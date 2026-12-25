@@ -67,8 +67,9 @@ project conventions:
 
 ## Enforce rules
 
-An agent can miss an instruction. When a mistake happens twice, or one failure
-would be costly, use the first of these that works:
+This applies to the project's code and to instructions for its agents. An agent
+can miss an instruction. When a mistake happens twice, or one failure would be
+costly, use the first of these that works:
 
 1. A design with one source of truth, or one supported way to do the task
 2. A type, schema or generated file
@@ -89,8 +90,9 @@ stop it, and say which hosts it does not cover.
   it has never gone wrong.
 - A check never replaces a required approval or independent review.
 
-Keep one table in the project's contributor guide that pairs each enforced rule
-with its check. List a rule that cannot be enforced only if breaking it would be
+Add checks to the project's own files, not to installed Workflow Kit files. Keep
+one table in the project's contributor guide that pairs each enforced rule with
+its check. List a rule that cannot be enforced only if breaking it would be
 costly.
 
 ## Coding conventions
