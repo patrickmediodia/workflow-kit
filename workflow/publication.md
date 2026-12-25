@@ -229,9 +229,11 @@ or immediately on an explicit "remember this" request.
    retries, friction and approaches worth repeating.
 2. Keep only lessons that are novel, actionable, reusable and supported by
    evidence, with a natural existing destination. Skip one-off details and
-   anything already covered or proposed. If none qualifies, say nothing.
+   anything already covered or proposed. A repeated mistake still qualifies. If
+   none qualifies, say nothing.
 3. Propose all lessons in one review, each with its reason, destination path and
-   exact diff.
+   exact diff. For a repeated mistake, propose a
+   [check](implementation.md#enforce-rules) before an instruction.
 4. Request explicit opt-in for each. Without it, make no persistent changes and
    do not hold up the ticket.
 5. Apply approved lessons under existing change controls, with follow-up work
