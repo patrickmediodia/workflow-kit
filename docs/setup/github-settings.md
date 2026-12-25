@@ -7,7 +7,7 @@ These settings make GitHub refuse common mistakes, even when nobody is watching.
 | Default branch | Pull requests only | Nothing lands without a visible diff and CI |
 | | Required CI checks | GitHub otherwise allows merging when they fail |
 | | No force push, no deletion | Protects shared history |
-| [Feature branches](../setup.md#review-adoption) | Also no force push, no deletion | They hold finished tickets that are not on the default branch yet |
+| [Feature branches](../setup.md#review-adoption) | Pull requests, required CI checks, no force push, no deletion | They hold finished tickets that are not on the default branch yet |
 | Repository | Secret scanning with push protection | Blocks known kinds of credentials before they are published |
 | | Vulnerable package alerts | Tells you when a dependency has a known vulnerability |
 
@@ -16,7 +16,7 @@ These settings make GitHub refuse common mistakes, even when nobody is watching.
 - Keep stricter settings you already have. Rulesets add to branch protection,
   and the strictest rule applies.
 - Agents may run the [check commands](#check) and report gaps. An agent changes
-  a setting only after the owner approves the exact change.
+  or disables a setting only after the owner approves that exact change.
 
 ## What these settings cannot do
 
@@ -56,7 +56,7 @@ gh api 'repos/{owner}/{repo}/rules/branches/feature/1-example' --jq '.[] | {type
 # Who can bypass a ruleset: use each ruleset_id from above
 gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '.bypass_actors'
 
-# Branch protection on the default branch
+# Branch protection: repeat with an existing feature branch in place of main
 gh api 'repos/{owner}/{repo}/branches/main/protection' --jq '{
   pull_request_required: (.required_pull_request_reviews != null),
   required_approvals: .required_pull_request_reviews.required_approving_review_count,
@@ -131,32 +131,69 @@ gh api 'repos/{owner}/{repo}/vulnerability-alerts' --silent && echo "Alerts are 
    - `include`: `refs/heads/feature/*`
    - `do_not_enforce_on_create`: `true`
 
-4. Turn on the repository settings that your plan includes.
+4. Turn on vulnerable package alerts.
 
    ```sh
-   gh api --method PATCH 'repos/{owner}/{repo}' --input - <<'JSON'
+   gh api --method PUT 'repos/{owner}/{repo}/vulnerability-alerts'
+   ```
+
+5. If your [plan includes](#availability) secret scanning, turn it on with push
+   protection.
+
+   ```sh
+   gh api --method PATCH 'repos/{owner}/{repo}' --silent --input - <<'JSON'
    {"security_and_analysis": {
      "secret_scanning": {"status": "enabled"},
      "secret_scanning_push_protection": {"status": "enabled"}
    }}
    JSON
-   gh api --method PUT 'repos/{owner}/{repo}/vulnerability-alerts'
    ```
 
-5. Run the [check commands](#check) again.
+6. Run the [check commands](#check) again.
+
+### Change or undo
+
+Step 2 fails with "Name must be unique" if a ruleset has that name. To change that
+ruleset, find its ID and save it:
+
+```sh
+gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | [.id, .name] | @tsv'
+gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '{name, target, enforcement, bypass_actors, conditions, rules}' > ruleset-before.json
+```
+
+Copy the file to `ruleset-new.json` and edit the copy. **Keep every rule you
+want: the new `rules` list replaces the old one.** Then send it:
+
+```sh
+gh api --method PUT 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --silent --input ruleset-new.json
+```
+
+Undo only what you changed:
+
+- Changed ruleset: send `ruleset-before.json` with the same command.
+- New ruleset:
+  `gh api --method DELETE 'repos/{owner}/{repo}/rulesets/<ruleset_id>'`
+- Alerts:
+  `gh api --method DELETE 'repos/{owner}/{repo}/vulnerability-alerts'`
+- Secret scanning or push protection: repeat step 5 with `disabled`.
 
 ## If a rule blocks every merge
 
 Usually a required job was renamed or removed, or a path or branch filter skipped
 its workflow.
 
-1. If you can, fix the cause in the pull request, or correct the check name in
-   the ruleset.
+1. If you can, fix the cause in the pull request.
 2. Otherwise, the owner opens **Settings > Rules > Rulesets**, sets the ruleset
    to **Disabled**, merges and sets it back to **Active**. For branch protection,
    the owner edits the rule and restores it afterwards.
-3. Run the [check commands](#check), and record what was changed and why.
+3. If a job was renamed or removed, update the required check names in every
+   ruleset and branch protection rule to match the jobs that now run.
+4. Run the [check commands](#check), and record what was changed and why.
 
-An agent does step 2 only with the owner's approval, each time. To delete a
-finished feature branch, follow steps 2 and 3, and delete the branch instead of
-merging.
+## Delete a finished feature branch
+
+**Warning:** disabling the feature branch ruleset unprotects every `feature/*`
+branch until it is **Active** again.
+
+Follow steps 2 and 4 of [the section above](#if-a-rule-blocks-every-merge), but
+delete the branch instead of merging.
