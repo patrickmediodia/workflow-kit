@@ -5,7 +5,12 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "skills"
-SKILL_NAMES = ("review-artifact", "review-overview", "verify-acceptance")
+SKILL_NAMES = (
+    "drive-to-completion",
+    "review-artifact",
+    "review-overview",
+    "verify-acceptance",
+)
 
 
 class SkillInvocationTest(unittest.TestCase):
