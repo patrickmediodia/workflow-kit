@@ -37,9 +37,11 @@ evidence at each gate. The workflow runs as follows:
 - The [workflow index](workflow/README.md) directs the orchestrator to the
   required procedures, including planning, risk, review and human approval.
 - Each worker's brief names what that worker reads.
-- Related tickets that ship together can use a
-  [feature branch](workflow/publication.md#feature-branches) and a
-  [parent issue](workflow/publication.md#parent-issues).
+- Large work can be split into
+  [milestones](workflow/planning.md#split-large-work-into-milestones). Tickets
+  that must ship together use a
+  [feature branch](workflow/publication.md#feature-branches). Both are tracked in
+  a [parent issue](workflow/publication.md#parent-issues).
 - After initial approval, in-scope work continues without routine approvals
   until the final approval gate.
 - Follow the same gates in the existing work record when GitHub is unavailable.
@@ -87,6 +89,8 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
 - [Optional acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)
 - [Optional review skills](docs/setup/integrations.md#optional-review-skills) for reviewer
   introductions and human decision briefs
+- [Optional drive-to-completion skill](docs/setup/integrations.md#optional-drive-to-completion-skill)
+  to work through a milestone's tickets
 - [Optional pause and resume skills](docs/setup/integrations.md#optional-pause-and-resume-skills)
   to stop work and continue it in a new session
 - [Contributor checks](docs/contributing.md) and

@@ -6,6 +6,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "skills"
 SKILL_NAMES = (
+    "drive-to-completion",
     "pause-work",
     "resume-work",
     "review-artifact",
