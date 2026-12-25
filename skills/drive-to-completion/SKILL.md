@@ -10,7 +10,8 @@ Carry the current milestone's tickets to the point where only the owner is
 needed. Follow the guides for every step. This skill only keeps the list moving.
 
 Guide paths start with `.workflow-kit/` in a managed installation. Files under
-`docs/` are in the separate Workflow Kit checkout.
+`docs/` are in the separate Workflow Kit checkout. If there is none, ask the
+owner for one, or read them in the kit's repository.
 
 ## Limits
 
