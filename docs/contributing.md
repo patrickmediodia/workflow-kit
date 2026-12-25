@@ -92,6 +92,8 @@ Dependencies differ by use:
 The [monitor development reference](monitor/development.md) describes package
 boundaries and includes checks for the headless installation.
 
+## Changing rules
+
 When a change alters rules that agents or people follow, have a fresh worker act
 out realistic scenarios using only the changed guides. Tests and CI cannot show
 whether the text is clear.
