@@ -101,7 +101,8 @@ until only your decisions are left.
 - **Turns that end early.** `/goal` in
   [Claude Code](https://code.claude.com/docs/en/goal) and
   [Codex](https://learn.chatgpt.com/docs/long-running-work) can keep a session
-  working. Include your limits in the goal. It grants no approval.
+  working. Include your limits in the goal, and say that it is also met when the
+  skill stops. It grants no approval.
 
 ## Optional pause and resume skills
 
