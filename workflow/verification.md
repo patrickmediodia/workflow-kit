@@ -6,17 +6,22 @@ For every change:
 
 - Check successful behavior and relevant failure cases for every AC and
   applicable INV against current evidence.
-- Run mandatory project checks and the checks in your brief, which include those
-  the risk level requires.
+- Mandatory project checks and the checks in your brief, which include those the
+  risk level requires, must run: by you, or by CI as set out below. If the
+  project or your brief says to run a check locally, do so.
 - If the change affects something people or programs use, say whether you ran
   the real app, command or API, and what you saw.
 
 By role:
 
-- **Implementers and fix workers.** Before handoff, run lint and unit tests,
-  record [proof that new tests can fail](testing.md#show-that-a-test-can-fail),
-  and run what CI cannot, such as the real app, or a migration in a throwaway
-  copy. Self-review with the lens files your role and brief name.
+- **Implementers and fix workers.** Before handoff, run lint and the tests that
+  cover what you changed. For shared code, add the tests of its users that are
+  most likely to break. Record
+  [proof that new tests can fail](testing.md#show-that-a-test-can-fail). Run
+  what CI cannot, such as the real app, or a migration in a throwaway copy.
+  Leave full suites to CI if it runs them. Run any other needed suite in full on
+  your final commit, and record the command and result. Self-review with the
+  lens files your role and brief name.
 - **Verifiers.** Run the exact checks at the stated revision. Treat the
   implementer's evidence as claims to test. Report failures and gaps. Never fix
   them.
