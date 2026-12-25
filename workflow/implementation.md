@@ -77,19 +77,20 @@ these that works:
 4. An instruction, for what needs judgment
 
 For an action that must never happen, use a setting or permission where it
-happens, such as the repository or cloud account. Use a host hook only if
-neither works, and name the hosts it misses.
+happens, such as the repository or cloud account. Changing one needs the owner's
+approval. Use a host hook only if neither works, and name the hosts it misses.
 
 - Show that the check fails on the mistake. Its error says how to fix it.
 - If a check cannot run, treat it as failed, never as passed.
 - A check never replaces a required approval or independent review.
-- Skip a check that would often be wrong, or cost more than the mistakes it
-  prevents.
+- Skip a check that would often be wrong, or cost more to maintain than the
+  mistakes it prevents.
 - Remove an instruction once a check fully covers it. Keep style guide links.
-- Script any step that should give the same result every time.
+- Script any step that should give the same result every time, even if it has
+  never gone wrong.
 
-Put checks in the project's own files, not in installed Workflow Kit files. In
-its contributor guide, keep one table of rules and their checks. List an
+Change the project's own files for this, never installed Workflow Kit files. In
+the contributor guide, keep one table of rules and their checks. List an
 unenforced rule only if breaking it would be costly.
 
 ## Coding conventions

@@ -131,8 +131,10 @@ Nothing enforces these, and breaking one would be costly:
 - A human [approves](../workflow/approvals.md#final-approval) before merge, tag
   or release. Agents use the owner's account, so
   [settings cannot tell them apart](setup/github-settings.md#what-these-settings-cannot-do).
-- Someone who did not write a change
+- Above Lightweight, someone who did not write a change
   [reviews it](../workflow/delegation.md#worker-separation) before merge.
+- CI checks are not weakened. GitHub matches required jobs by name only.
+- Published release tags do not move or disappear.
 - Public records hold
   [no local paths or private data](../workflow/publication.md#issue-body-and-comments).
 - GitHub settings stay on, and change only with the owner's approval
