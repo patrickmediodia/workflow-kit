@@ -34,12 +34,15 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/
 - **If the user names a run, issue or pull request,** use it, even if it has no
   `paused.md`.
 - **Otherwise,** look for `paused.md` files with `Status: Paused` whose
-  `Project` matches this repository's remote, as host/owner/repository.
+  `Project` matches this repository's remote, as host/owner/repository. With no
+  remote, match the folder name and first commit. Read only those two lines until
+  a record matches.
   - One: use it.
   - Several: list the title, stage, next step and date of each, and ask.
   - None: look for unfinished work in this project's other records, open issues,
-    pull requests, branches and worktrees. Show what you find and ask which to
-    continue.
+    pull requests, branches and worktrees. Give one line for each, with any sign
+    that someone is still working on it. Ask which to continue, then examine
+    only that one.
 
 For paused work in other projects, say only how many there are.
 
@@ -62,10 +65,11 @@ Fetch without merging. Then check:
   whether drafts still match their SHA-256.
 - **Base and guides.** What changed on the base branch since the pause that
   affects this work.
-- **Workers.** Whether the monitor writer is ready, its saved state, and pending
-  requests.
+- **Workers.** The saved monitor state and any pending requests. Leave the
+  writer until step 5.
 
-If you cannot check something, call it unknown and hold what depends on it. If
+If you cannot check or find something, call it unknown, do not guess where it
+is, and hold what depends on it. If
 the record is missing or contradicts itself, rebuild the state from these
 sources. If they do not settle it, ask.
 
@@ -92,8 +96,8 @@ said. Wait for the answer.
 3. Update this work's worktree only if it is clean and can fast-forward.
    Otherwise, report the difference. Ask before updating a checkout of the
    default branch, because other sessions may use it.
-4. Recover worker state under `docs/monitor.md`. Never start a second writer for
-   the same folder.
+4. Check that the monitor writer is ready and recover worker state under
+   `docs/monitor.md`. Never start a second writer for the same folder.
    - Unfinished task: use a new attempt and retire the old one.
    - Finished but not accepted: check the handoff and evidence before accepting.
 5. Tell the next implementer which `WIP:` commits are unfinished and unchecked.

@@ -102,6 +102,8 @@ the user. Do not save the record in the project instead.
 ```
 
 - Link to the issue, pull request and reports. Do not copy them.
+- Give every started task one of the three worker states. A worker that was lost
+  counts as stopped, even if an earlier session started it.
 - Keep absolute paths, session IDs and other data about this computer in the
   last section.
 - Take the project from the authoritative remote's address, without any user
@@ -129,7 +131,8 @@ one:
    files as they are.
 5. Check that the commits to push hold only this work and no secrets. Follow
    "Auto-merge safeguards" in `workflow/publication.md`, then push. If the
-   remote refuses, do not merge, rebase or force.
+   remote refuses or has commits you do not, do not merge, rebase or force.
+   Record both revisions and how to finish.
 6. Confirm with `git ls-remote` that the remote branch is at your local
    revision.
 
