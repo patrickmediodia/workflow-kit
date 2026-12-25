@@ -49,8 +49,9 @@ If you cannot confirm these protections, leave the setting off.
 | --- | --- | --- |
 | Mechanism | A [rules file](https://developers.openai.com/codex/rules/) | A [project plugin](https://code.claude.com/docs/en/plugins/loading) that runs a Python hook |
 | Arguments | Any | Only reviewed options |
-| Pipes and `&&` chains | Checks each part | Asks |
-| Sandbox | A listed command runs outside it | Unchanged |
+| Pipes and `&&` chains | Applies when every part is allowed | Asks |
+| Redirections and substitutions | Rules do not apply | Asks |
+| Sandbox | A command that rules allow runs outside it | Unchanged |
 | Loads in | Trusted projects | Trusted folders, in sessions started at the project or worktree root |
 
 Claude Code allows one plain command that starts with exactly `gh` and a listed
