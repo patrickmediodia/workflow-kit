@@ -41,7 +41,8 @@ Handle only workers this session started.
    because section 3 saves them under the limits above. If the user wants them
    to finish, wait instead. If a worker does not reply, stop it through the
    host. Push nothing here, even where a guide says to push after a handoff or
-   when a worker stops. Section 3 pushes.
+   when a worker stops. Section 3 pushes. If you cannot confirm that a worker
+   stopped, record that and leave its worktree out of section 3.
 2. Keep each reply unchanged in the work record. If a reply quotes a credential,
    remove the value and say so. Report what happened under "Host dispatch and
    reporting" in `docs/monitor.md`, and reconcile pending requests. If that
@@ -143,8 +144,8 @@ one:
    "Auto-merge safeguards" in `workflow/publication.md`, then push. If the
    remote refuses or has commits you do not, do not merge, rebase or force.
    Record both revisions and how to finish.
-6. Confirm with `git ls-remote` that the remote branch is at your local
-   revision.
+6. If you pushed, confirm with `git ls-remote` that the remote branch is at your
+   local revision.
 
 ## 4. Update the issue
 
@@ -154,7 +155,8 @@ body and comments" in `workflow/publication.md`.
 
 - Give the stage, branch, pushed revision, next step and what is waiting on
   people.
-- Post results or reasons that are not recorded yet as a comment.
+- Post results or reasons that are not recorded yet as a comment. Say which
+  results are not accepted.
 - Leave out local paths and private host or session data. Post an unapproved
   draft only where the guides allow it.
 

@@ -22,6 +22,8 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 - Until the user confirms that no other session is working on this, only read
   and run `git fetch`.
 - Never discard, overwrite, reset or stash changes, and never force push.
+- Never commit or push to the default branch or a feature branch to recover or
+  continue saved work. Only approved steps in the guides may change them.
 
 ## 1. Find the work
 
@@ -61,8 +63,9 @@ Fetch without merging. Then check:
   record lists, and any it does not.
 - **Issue and pull request.** Open or closed, head, base, auto-merge, reviews,
   and CI on the current head.
-- **Approvals.** Whether each one still covers the current text or revision, and
-  whether drafts still match their SHA-256.
+- **Approvals.** Whether each one still covers the current text or revision or,
+  for a standing approval, this ticket and its conditions. Whether drafts still
+  match their SHA-256.
 - **Base and guides.** What changed on the base branch since the pause that
   affects this work.
 - **Workers.** The saved monitor state and any pending requests. Leave the

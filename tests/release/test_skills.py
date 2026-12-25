@@ -1,4 +1,4 @@
-"""Check that skills run only on request and share one record folder."""
+"""Check skill invocation settings and the shared pause record folder."""
 
 import pathlib
 import unittest
