@@ -143,8 +143,9 @@ of the others:
    new commit would cancel that approval or make the review stale.
 3. Check that the record is complete and current: every line of the section 2
    template is filled in, and `grep -c '^## ' <folder>/paused.md` must print at
-   least 7. Run it on its own and read the number first. If the record is not
-   complete, finish section 2 before you commit anything.
+   least 7. Run it in a separate call after writing the record, and read the
+   number before the next call. If the record is not complete, finish section 2
+   before you commit anything.
 4. Commit the files by name, so that other staged changes stay out. Start the
    message with `WIP:` and say what is unfinished. Use no closing keywords or
    instructions to skip CI. If a hook refuses, leave the files as they are.
@@ -165,13 +166,14 @@ and comments" in `workflow/publication.md`.
 2. On a parent issue, give these under "Where to resume" for each active ticket
    in this pause, with its own stage and pull request. Update the lists of
    waiting and made decisions too, and the Status of each such ticket's own
-   issue.
+   issue, with that ticket's stage.
 3. Say which pushed commits are unfinished, which work is not pushed, and which
    workers are not confirmed as stopped. A later session may see only the issue.
 4. If a check held work back, say that nobody may push it or merge its ticket
    until the user decides. Do not say where a possible secret is.
 5. Post results and reasons that are not recorded yet as a comment. Say which
    results are not accepted, and credit a worker only with what its reply says.
+   Do not say that the user already has details that you have not given yet.
 
 Leave out local paths and private host or session data. Post an unapproved draft
 only where the guides allow it.
