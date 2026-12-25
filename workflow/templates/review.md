@@ -41,6 +41,8 @@ needed guidance would be lost or affected links would remain broken. -->
 | AC-001 | | |
 | INV-001 | | |
 
+- Job of each listed file, for code (workflow/lenses/architecture.md):
+
 ## Findings
 
 <!-- Use the definition of blocking in workflow/review.md. Resolve blocking

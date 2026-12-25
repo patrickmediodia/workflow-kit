@@ -101,9 +101,19 @@ documented and in place from its introduction:
 - A named, linked style guide
 - A linter and any available formatter, configured to match the guide and
   project conventions
-- How review covers any gap left by the formatter
+- Lint limits on function complexity and the number of arguments, where the
+  linter supports them
+- How review covers any gap left by these tools
 - Compatible tool versions or locked dependencies
 - Reproducible local check commands, also run as blocking CI jobs
+
+Each project chooses its own limits. Start from the linter's defaults, and check
+that the rules are on, because many linters leave them off. Never raise a limit
+or exempt a whole file to make code pass.
+
+When adding a limit to existing code, suppress it for each function already over
+it, or use the linter's own baseline, so that new functions are still held to
+it. Do not rewrite working code only to meet the limit.
 
 When changing code:
 

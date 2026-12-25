@@ -36,6 +36,8 @@ A finding is blocking if any of these is true:
 - It breaks a criterion or invariant.
 - Required evidence is missing.
 - The change introduces a defect, a false statement or a security or data risk.
+- The change gives a code file several jobs, as defined in
+  [one job per file](lenses/architecture.md#one-job-per-file).
 - Text hides a decision, cost, risk or irreversible step from the approver.
 
 Other findings are advisory.
@@ -46,6 +48,8 @@ Return:
   while required evidence or blocking findings are unresolved
 - Pass, fail or unverified, with current evidence, for each assigned AC and
   applicable INV
+- For code, if you have the architecture lens, the
+  [job of each listed file](lenses/architecture.md#one-job-per-file)
 - Blocking and advisory findings with evidence, remedies and dispositions.
   Having none is valid if evidence supports a pass
 - The risk rationale and any change to it
