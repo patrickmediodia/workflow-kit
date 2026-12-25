@@ -36,10 +36,10 @@ approve a pull request that your account opened, so nothing could merge.
 | Secret scanning and push protection | Yes | Organizations with GitHub Secret Protection. Personal repositories only with Enterprise Managed Users | No |
 | Vulnerable package alerts | Yes | Yes | Yes |
 
-Where a setting is missing, the
+Without branch rules, the
 [merge checks](../../workflow/publication.md#merge-and-closure) are your only
-protection, so do not leave merges unattended. Consider running a secret scanner
-in CI.
+protection, so do not leave merges unattended. Without secret scanning, consider
+running a secret scanner in CI.
 
 ## Check
 
@@ -143,7 +143,8 @@ refuse direct pushes from release jobs and bots, so move those to pull requests.
    - `do_not_enforce_on_create`: `true`
 
 4. Protect release tags from being moved or deleted. New tags still work.
-   Change `v*` to match your tag names.
+   Change `v*` to match your tag names. List any tag that you move on purpose,
+   such as `refs/tags/v1`, in `exclude`.
 
    ```sh
    gh api --method POST 'repos/{owner}/{repo}/rulesets' --input - <<'JSON'
@@ -244,6 +245,8 @@ instead of merging.
 **Warning:** disabling the tag ruleset unprotects every release tag until it is
 **Active** again.
 
-Disable the rule as in steps 3 and 4 of
+If you can, publish a new version instead. Otherwise, disable the rule as in
+steps 3 and 4 of
 [If a rule blocks every merge](#if-a-rule-blocks-every-merge), but move or delete
-the tag instead of merging.
+the tag instead of merging. Then correct its release and check the downloads
+again.
