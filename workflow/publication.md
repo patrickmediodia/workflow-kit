@@ -82,7 +82,8 @@ the default branch.
    [initial approval](approvals.md#initial-approval), the orchestrator creates
    `feature/<parent-id>-<slug>` from the latest remote default branch.
 2. Start each ticket worktree from the latest remote revision of the feature
-   branch, and target the ticket's pull request at that branch.
+   branch, and target the ticket's pull request at that branch. Follow the
+   [pull request rules](#pull-requests) for closing keywords.
 3. Before each merge, confirm the checks on the current head, whether or not the
    branch is protected.
 
@@ -95,7 +96,12 @@ to the default branch, so that CI tests the combined code.
 - It needs [review](review.md#review-scope).
 - Before it merges, the designated human chooses whether to merge, retarget or
   close each ticket pull request that is still open. Settle this first, because
-  deleting the feature branch retargets open pull requests.
+  deleting the feature branch retargets open pull requests. If one is
+  retargeted to the default branch, restore its `Closes`.
+- Closing keywords in its commits can close issues when it merges, and GitHub's
+  list of closing issues does not show them. Before the merge, the orchestrator
+  tells the approver which issues they would close. After it, the orchestrator
+  reopens any that should have stayed open.
 
 ### Update from `main`
 
@@ -112,7 +118,8 @@ A clean update needs CI. An update with conflict resolutions also needs review.
 
 1. Change its base to the feature branch.
 2. Replace `Closes` with `Refs`.
-3. Report any closing keywords in its commits.
+3. Report any closing keywords in its commits. Do not rewrite pushed history.
+   Handle them at the [final merge](#final-pull-request).
 4. Compare the diff with the approved change.
 5. Get new CI. Changing the base may not start it; closing and reopening the
    pull request does.
@@ -140,7 +147,9 @@ Link to ticket plans, approval status, evidence and reviews. Never copy them.
 - Post each finished ticket plan as a comment marked "Not approved" before
   requesting its approval.
 - The orchestrator closes the parent issue after the final pull request merges
-  and all sub-issues are confirmed closed.
+  and every included ticket is confirmed closed. A deferred or dropped ticket
+  is not included once it is unlinked from the parent or recorded there as
+  deferred or dropped.
 
 ## Auto-merge safeguards
 

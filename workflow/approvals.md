@@ -101,7 +101,9 @@ Critical, approve each irreversible action separately.
 
 ## Standing approval for a feature branch
 
-One recorded approval can cover the merges of several tickets. It names the
+A designated human may explicitly give one approval for the merges of several
+tickets into a feature branch. It never covers a merge into the default branch.
+The recorded approval names the
 [feature branch](publication.md#feature-branches), the tickets and these
 conditions, which each merge must meet:
 

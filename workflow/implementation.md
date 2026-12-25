@@ -2,15 +2,16 @@
 
 ## Worktrees and branches
 
-The first implementer on a ticket creates the worktree, or reuses the group's
-existing one, and reports its absolute path and branch. Later workers get that
-path from the orchestrator and skip this section.
+The first implementer on a ticket creates or reuses the worktree, and reports
+its absolute path and branch. Later workers get that path from the orchestrator
+and skip this section.
 
 Use one dedicated worktree per group of related changes. On a feature branch,
 each ticket pull request needs its own worktree and branch. To set one up:
 
-1. Inspect existing worktrees and their branches. If the group has one, reuse it
-   and skip the remaining steps.
+1. Inspect existing worktrees and their branches. If one already exists for the
+   group, or on a feature branch for this ticket pull request, reuse it and skip
+   the remaining steps.
 2. Name the branch `<issue-id>-<issue-slug>` for a numbered issue: unpadded
    number, lowercase kebab-case slug, no provider prefix (for example,
    `12-document-cli-help`).
