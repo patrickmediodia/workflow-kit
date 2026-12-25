@@ -9,15 +9,15 @@ and skip this section.
 Use one dedicated worktree per group of related changes. On a feature branch,
 each ticket pull request needs its own worktree and branch. To set one up:
 
-1. Inspect existing worktrees and their branches. If one already exists for the
-   group, or on a feature branch for this ticket pull request, reuse it and skip
-   the remaining steps.
+1. Inspect existing worktrees and their branches. Reuse an existing worktree
+   and skip the remaining steps: on a feature branch, only this ticket pull
+   request's own; otherwise, the group's.
 2. Name the branch `<issue-id>-<issue-slug>` for a numbered issue: unpadded
    number, lowercase kebab-case slug, no provider prefix (for example,
    `12-document-cli-help`).
 3. Confirm the branch name and worktree path are unused.
-4. Identify the authoritative remote and fetch the latest base branch: the one
-   your brief names, or `main` if it names none. If the repository is genuinely
+4. Identify the authoritative remote and fetch the latest base branch, which is
+   `main` unless your brief names another. If the repository is genuinely
    local-only, confirm and use the local base branch.
 5. Create the branch in a separate worktree from that revision (for example,
    `git worktree add -b <branch> <path> origin/<base>` after updating

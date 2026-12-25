@@ -81,64 +81,61 @@ the default branch.
 1. After the parent issue's
    [initial approval](approvals.md#initial-approval), the orchestrator creates
    `feature/<parent-id>-<slug>` from the latest remote default branch.
-2. Start each ticket worktree from the latest remote revision of the feature
-   branch, and target the ticket's pull request at that branch. Follow the
-   [pull request rules](#pull-requests) for closing keywords.
-3. Before each merge, confirm the checks on the current head, whether or not the
-   branch is protected.
+2. Start each ticket worktree from the latest remote feature branch, and target
+   its pull request there, following the
+   [closing keyword rules](#pull-requests).
+3. Before each merge, confirm the checks on the current head, even if the branch
+   is protected.
 
 ### Final pull request
 
 After the first ticket merges, open a draft pull request from the feature branch
 to the default branch, so that CI tests the combined code.
 
-- It lists `Closes` for each completed ticket and `Refs` for the parent issue.
-- It needs [review](review.md#review-scope).
-- Before it merges, the designated human chooses whether to merge, retarget or
-  close each ticket pull request that is still open. Settle this first, because
-  deleting the feature branch retargets open pull requests. If one is
-  retargeted to the default branch, restore its `Closes`.
-- Closing keywords in its commits can close issues when it merges, and GitHub's
-  list of closing issues does not show them. Before the merge, the orchestrator
-  tells the approver which issues they would close. After it, the orchestrator
-  reopens any that should have stayed open.
+- It lists `Closes` for each completed ticket and `Refs` for the parent issue,
+  and needs [review](review.md#review-scope).
+- Before it merges, the designated human chooses to merge, retarget or close
+  each still-open ticket pull request, because deleting the feature branch
+  retargets open ones. Restore `Closes` on any retargeted to the default branch.
+- Closing keywords in its commits can close issues on merge, unseen in GitHub's
+  list of closing issues. Before the merge, the orchestrator tells the approver
+  which issues they would close. After it, the orchestrator reopens any that
+  should have stayed open.
 
 ### Update from `main`
 
 Never rewrite the feature branch. To update it:
 
-1. Create a new branch from the feature branch.
-2. Merge `main` into the new branch.
-3. Open a pull request into the feature branch, and merge it with a merge
+1. Branch from it and merge `main` into the new branch.
+2. Open a pull request into the feature branch, and merge it with a merge
    commit.
 
-A clean update needs CI. An update with conflict resolutions also needs review.
+A clean update needs CI. One with conflict resolutions also needs review.
 
 ### Move a ticket pull request off `main`
 
-1. Change its base to the feature branch.
-2. Replace `Closes` with `Refs`.
-3. Report any closing keywords in its commits. Do not rewrite pushed history.
-   Handle them at the [final merge](#final-pull-request).
-4. Compare the diff with the approved change.
-5. Get new CI. Changing the base may not start it; closing and reopening the
+1. Change its base to the feature branch and replace `Closes` with `Refs`.
+2. Report any closing keywords in its commits, to handle at the
+   [final merge](#final-pull-request). Do not rewrite pushed history.
+3. Compare the diff with the approved change.
+4. Get new CI. Changing the base may not start it; closing and reopening the
    pull request does.
 
 ## Parent issues
 
 A feature branch needs a parent issue. A single ticket does not. Link each
-ticket to the parent as a sub-issue, using `gh` 2.94.0+, the website or the API,
-which takes the issue `id`. If sub-issues are not available, list the tickets in
-a tracker parent item, issue or work record.
+ticket to it as a sub-issue, using `gh` 2.94.0+, the website or the API (which
+takes the issue `id`). Without sub-issues, list the tickets in a tracker parent
+item, issue or work record.
 
 The parent issue's body states:
 
-- the goal and the decisions in effect
+- the goal and decisions in effect
 - the approvals and what they cover
 - the order of work, with dependencies and unplanned steps
-- the feature branch and the final pull request
-- "Where to resume": for each active ticket, its stage, branch, last pushed
-  revision, next step and what is waiting on people
+- the feature branch and final pull request
+- "Where to resume": each active ticket's stage, branch, last pushed revision,
+  next step and what is waiting on people
 
 Link to ticket plans, approval status, evidence and reviews. Never copy them.
 
@@ -148,8 +145,7 @@ Link to ticket plans, approval status, evidence and reviews. Never copy them.
   requesting its approval.
 - The orchestrator closes the parent issue after the final pull request merges
   and every included ticket is confirmed closed. A deferred or dropped ticket
-  is not included once it is unlinked from the parent or recorded there as
-  deferred or dropped.
+  is not included once unlinked from the parent or recorded there as such.
 
 ## Auto-merge safeguards
 
@@ -172,14 +168,14 @@ in the work record, confirm it and meet the
 [auto-merge safeguards](#auto-merge-safeguards). On GitHub, complete these
 checks before merging:
 
-1. Compare the base with the current default branch. For a ticket on a
-   [feature branch](#feature-branches), compare it with that branch.
+1. Compare the base with the current default branch or, for a ticket on a
+   [feature branch](#feature-branches), with that branch.
 2. List every completed issue the merge should close, including carried-forward
    tickets. Use the completed work and its record, not the pull request body.
    The list may be empty, and should be for a merge into a feature branch.
-   However, a pull request moved there from `main` may still list its old
-   closing link. That alone does not hold the merge. After merging, confirm that
-   the issue is still open.
+   A pull request moved there from `main` may still list its old closing link.
+   That alone does not hold the merge, but afterwards confirm that the issue is
+   still open.
 3. Compare the list in both directions with GitHub's recognized closing issues,
    not body keywords, for example with
    `gh pr view <pr> --json baseRefName,closingIssuesReferences`.

@@ -22,8 +22,8 @@ mandate, or obtain one and confirm its recording.
 
 Without GitHub, do the same in the existing work record.
 
-When one approval covers several tickets, record it once, with its conditions
-and limits, on the [parent issue](publication.md#parent-issues). Link it from
+Record an approval covering several tickets once, with its conditions and
+limits, on the [parent issue](publication.md#parent-issues), and link it from
 each ticket.
 
 A [Lightweight change](README.md#short-path-for-lightweight-changes) needs
@@ -101,23 +101,21 @@ Critical, approve each irreversible action separately.
 
 ## Standing approval for a feature branch
 
-A designated human may explicitly give one approval for the merges of several
-tickets into a feature branch. It never covers a merge into the default branch.
-The recorded approval names the
-[feature branch](publication.md#feature-branches), the tickets and these
-conditions, which each merge must meet:
+A designated human may explicitly give one approval for several tickets' merges
+into a [feature branch](publication.md#feature-branches). It never covers a
+merge into the default branch. The recorded approval names the branch, the
+tickets and these conditions for each merge:
 
-- The ticket has an approved plan, and its pull request targets that feature
-  branch.
+- The ticket has an approved plan, and its pull request targets that branch.
 - Required checks passed on the current head.
 - Required review approved that head, with no blocking findings.
-- The ticket is not Critical, and is not rated above its approved level.
+- The ticket is neither Critical nor rated above its approved level.
 - The merge involves no deployment, publication or irreversible effect.
 
-Only the approver can add tickets, and they may withdraw the approval at any
-time. Any other merge needs its own final approval, including a merge of updates
-from `main`.
+Only the approver can add tickets, and may withdraw the approval at any time.
+Any other merge needs its own final approval, including a merge of updates from
+`main`.
 
-Link the approval and the head revision on each pull request it covers. When you
-request final approval of the final pull request, list the advisory findings
-from those merges.
+Link the approval and the head revision on each pull request it covers. When
+requesting final approval of the final pull request, list those merges'
+advisory findings.

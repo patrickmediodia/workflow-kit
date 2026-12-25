@@ -31,10 +31,9 @@ To resume from a [parent issue](publication.md#parent-issues), even without
 saved state:
 
 1. Have the user confirm that no other session is working on it.
-2. Check the parent issue against current branches, pull requests, CI and
-   evidence.
-3. Find unpushed or interrupted work. If you cannot reach some of it, ask the
-   user for it before redoing it.
+2. Check it against current branches, pull requests, CI and evidence.
+3. Find unpushed or interrupted work. Ask the user for work you cannot reach
+   before redoing it.
 4. Check out existing remote branches in new worktrees.
 5. Correct the parent issue,
    [recover state](delegation.md#live-reporting) and continue. Do not repeat
