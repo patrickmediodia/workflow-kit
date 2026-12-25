@@ -7,10 +7,10 @@ draft and plan before creating the issue. Approval covers the exact text shown
 to the human:
 
 - Finish editing before asking.
-- Approval also covers the folded parts and the linked change comments in effect.
+- Approval also covers the folded parts and the linked current change comments.
   Give the human both, and say so in the request.
-- Whoever publishes may fill only marked links, IDs and results copied from the
-  named reports.
+- Whoever publishes may fill only marked links, IDs, results copied from the
+  named reports and the approval record.
 - After approval, changing the wording of a criterion, invariant or the scope
   needs the human's agreement.
 

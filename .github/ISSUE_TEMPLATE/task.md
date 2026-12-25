@@ -21,7 +21,7 @@ What the change gives.
 
 ## Status
 
-| Stage | <!-- One or two words, set by the orchestrator from workflow/README.md --> |
+| Stage | <!-- Stage name from workflow/README.md, set by the orchestrator --> |
 | --- | --- |
 | **Waiting for** | |
 | **Approvals** | <!-- Initial and final: link each comment recording an approver and approved mandate --> |
@@ -58,7 +58,7 @@ linked from the work record. Missing or stale evidence is unverified. -->
 
 ## Decisions
 
-<!-- One short sentence per decision in effect, linked to its comment. Remove
+<!-- One short sentence per current decision, linked to its comment. Remove
 replaced decisions; the comments keep them. -->
 
 - Decision (link to Change N)
@@ -76,7 +76,7 @@ approval gate for material changes beyond the approved mandate. -->
 
 ## Plan details
 
-Open a section for the detail. Approval covers these too.
+Approval covers these too.
 
 <details>
 <summary><b>Risk and review</b> · level and reviewers</summary>

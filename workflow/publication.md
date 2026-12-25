@@ -16,8 +16,9 @@ current approach.
 
 - **Visible body.** Start with a summary: what the change gives and depends on,
   its risk level and main risk, its cost, any irreversible step and each
-  decision the approver must make. Then give status, requirements and scope.
-  Give each decision in effect one short sentence, linked to its comment.
+  decision the approver must make. Then give status (stage, approvals, pull
+  request and latest change), requirements and scope. Give each current decision
+  one short sentence, linked to its comment.
 - **Folded body.** Put detailed risk and review, tasks, planned checks, and
   migration and rollback in `<details>`. Never nest folds in an issue or pull
   request body. Leave a blank line after `</summary>` and before `</details>`,
@@ -47,11 +48,11 @@ Get any required [approval](approvals.md), then:
    first. A publisher worker instead stops and reports, and the correction comes
    in a new batch.
 3. Update the body, keeping earlier approvals. Link the comment in Status and
-   from each decision whose design it replaces.
+   from every decision whose design it gives.
 4. Confirm both before proceeding.
 
-If Status lacks the newest valid change, or the body does not match the changes
-in effect, repair it before other work:
+If Status lacks the newest valid change, or the body does not match the current
+changes, repair it before other work:
 
 1. Check who made the change and that approval covers it.
 2. Leave out or undo unauthorized changes.
@@ -62,8 +63,9 @@ Before retrying any post, check what was already posted, to avoid duplicates.
 ### New issues
 
 1. Create the issue.
-2. Post Change 1, drafted and shown before approval. It holds the approved
-   design, exact wording, research and reasons, with the approval.
+2. Post Change 1, the first [change comment](#what-goes-where). Show it before
+   approval, with a marked place for the approval record, and fill that when
+   posting.
 3. Link it in Status and Decisions. Until then, the issue is incomplete and its
    approval unrecorded.
 
@@ -77,9 +79,10 @@ and invariants.
 - Link the plan. Record changes, deviations, story-to-criterion mapping and
   verification, using `.github/pull_request_template.md` when available. Without
   GitHub, use the work record.
-- Use the [same split](#what-goes-where). Keep the summary, main risk,
-  irreversible steps, linked issues, result for each criterion, and open
-  findings and decisions visible.
+- Fold detail [as in an issue](#what-goes-where). Keep visible the linked
+  issues, each criterion's result, open findings and decisions, and a summary:
+  what changed, final risk, main risk and irreversible steps, deviations and
+  what the approver decides.
 - Follow the
   [work record requirements](artifacts.md#documentation-and-work-records).
 - Use closing directives only in pull requests to the default branch. Elsewhere,
@@ -148,7 +151,7 @@ parent item, issue or work record.
 
 The parent issue's body states:
 
-- the goal and decisions in effect
+- the goal and current decisions
 - the approvals and what they cover
 - the order of work, with dependencies and unplanned steps
 - the feature branch and final pull request
