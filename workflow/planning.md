@@ -79,8 +79,8 @@ milestone. "Users can export one report" is.
 
 If they stop partway through a milestone, first ask whether to finish, merge or
 drop the work under way. Merge only if what is done works without the rest.
-Close the milestone's pull requests that will not be merged before any final
-merge, then handle its tickets that did not reach the default branch as in
+Before any final merge, close the milestone's pull requests that will not be
+merged. Then handle its tickets that did not reach the default branch as in
 step 4.
 
 Choosing to continue does not approve the next milestone's ticket plans or
