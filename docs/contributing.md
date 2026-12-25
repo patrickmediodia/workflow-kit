@@ -99,6 +99,45 @@ whether the text is clear.
 Before proposing new wording for a rule, search the other guides for text about
 the same step, and include any edits they need.
 
+## Rules and what enforces them
+
+[Enforce rules](../workflow/implementation.md#enforce-rules) says when a rule
+gets a check. In the table, **CI** means the
+[contributor workflow](../.github/workflows/checks.yml). Its jobs run on every
+pull request and push to `main`. GitHub requires them on `main` and `feature/*`.
+
+| Rule | What enforces it | Where it runs |
+| --- | --- | --- |
+| Python formatting, lint, docstrings, imports and strict types ([details](#development-checks)) | [Static script](../scripts/ci/check-static.sh), with [settings](../pyproject.toml) and the [import rule](../scripts/ci/pylint_imports.py) | Local, CI `static` |
+| No `noqa` directives | [`check_noqa.py`](../scripts/ci/check_noqa.py) | Local, CI `static` |
+| Tracked shell scripts, and Bash in the checks and release workflows, pass lint and formatting | [`check_shell.py`](../scripts/ci/check_shell.py) | Local, CI `static` |
+| [Codex rules](#codex-rules): format, lint, literal syntax and approved prefixes | [Static script](../scripts/ci/check-static.sh), [adapter test](../tests/release/test_codex_adapter.py) | Local, CI `static` and `release-tests` |
+| Python test files belong to a CI test job | [Static script](../scripts/ci/check-static.sh) | Local, CI `static` |
+| The lockfile matches the project | `uv lock --check` in [CI](../.github/workflows/checks.yml) | Local, every CI job |
+| Package layers import only what they may | [Boundary test](../tests/tooling/test_package_boundaries.py) | Local, CI `tooling-tests` |
+| The monitor works without the UI extra | Headless steps in [CI](../.github/workflows/checks.yml) | Local, CI `monitor-tests` |
+| [Worker roles](#worker-roles) match the reading and role tables | [Role tests](../tests/tooling/test_manager_roles.py) | Local, CI `tooling-tests` |
+| Every workflow file is installed, by both installers | [Installer test](../tests/release/test_init.py), [manager test](../tests/tooling/test_manager_releases.py) | Local, CI `release-tests` and `tooling-tests` |
+| Installed role and integration files name kit files that exist | [Lifecycle test](../tests/tooling/test_manager_lifecycle.py) | Local, CI `tooling-tests` |
+| Skills run only on explicit request | [Skill test](../tests/release/test_skills.py) | Local, CI `release-tests` |
+| A release tag is a version on `main`, and its downloads match it | [Release workflow](../.github/workflows/release.yml) | After a tag is pushed |
+| `main` and `feature/*` change by pull request with CI passing, without force push or deletion | `main` branch protection, `Protect feature branches` ruleset | GitHub |
+| No auto-merge | **Allow auto-merge** is off | GitHub |
+| No known kinds of credentials in pushes | Secret scanning push protection | GitHub |
+| Known vulnerable dependencies are reported | Dependabot alerts | GitHub |
+
+Nothing enforces these, and breaking one would be costly:
+
+- A human [approves](../workflow/approvals.md#final-approval) before merge, tag
+  or release. Agents use the owner's account, so
+  [settings cannot tell them apart](setup/github-settings.md#what-these-settings-cannot-do).
+- Someone who did not write a change
+  [reviews it](../workflow/delegation.md#worker-separation) before merge.
+- Public records hold
+  [no local paths or private data](../workflow/publication.md#issue-body-and-comments).
+- GitHub settings stay on, and change only with the owner's approval
+  ([recommended settings](setup/github-settings.md)).
+
 ## Worker roles
 
 To change a role:
