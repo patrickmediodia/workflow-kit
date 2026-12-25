@@ -129,8 +129,7 @@ dependencies, constraints and expected evidence. -->
 
 <br>
 
-<!-- Remove this section if not needed. workflow/risk.md says when it is
-required. -->
+<!-- Remove this section if not needed. -->
 
 - **Migration:** ...
 - **Rollback:** ...

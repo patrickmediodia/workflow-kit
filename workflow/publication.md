@@ -16,15 +16,15 @@ current approach.
 
 - **Visible body.** Start with a summary: what the change gives and depends on,
   its risk level and main risk, its cost, any irreversible step and each
-  decision the approver must make. Then give status, requirements, scope and
-  each decision in effect, as one short sentence linked to its comment.
+  decision the approver must make. Then give status, requirements and scope.
+  Give each decision in effect one short sentence, linked to its comment.
 - **Folded body.** Put detailed risk and review, tasks, planned checks, and
-  migration and rollback in `<details>`, never nested. Leave a blank line after
-  `</summary>` and before `</details>`, so that Markdown works.
+  migration and rollback in `<details>`. Never nest folds in an issue or pull
+  request body. Leave a blank line after `</summary>` and before `</details>`,
+  so that Markdown works.
 - **Change comment.** Detailed design, exact wording, research and reasons,
-  linked from the body. If the design changes, the new comment gives the full
-  current design.
-- **Other comments.** Approvals, verification results and review summaries.
+  linked from the body.
+- **Other comments.** Verification results, review summaries and other approvals.
   Correct a comment by posting another that links back.
 - **Never.** Credentials in any record, or local paths or private host or
   session data in anything public. If posted, revoke credentials and remove
@@ -38,14 +38,16 @@ and link the detail.
 
 Get any required [approval](approvals.md), then:
 
-1. Post a short comment titled "Change N: what changed" with the before, after,
-   reason, approval and anything superseded. Quote criteria and invariants
-   exactly. Put long details, and any fully replaced plan's previous body, in
-   `<details>`.
+1. Post one comment titled "Change N: what changed". Start with a short account
+   of the before, after, reason, approval and anything superseded, quoting
+   criteria and invariants exactly. If the design changed, follow with the full
+   current design. Put long details, and any fully replaced plan's previous
+   body, in `<details>`.
 2. Reread the live body. If the "before" text changed, post a corrected change
    first. A publisher worker instead stops and reports, and the correction comes
    in a new batch.
-3. Update the body and link the comment in Status, keeping earlier approvals.
+3. Update the body, keeping earlier approvals. Link the comment in Status and
+   from each decision whose design it replaces.
 4. Confirm both before proceeding.
 
 If Status lacks the newest valid change, or the body does not match the changes
@@ -60,7 +62,8 @@ Before retrying any post, check what was already posted, to avoid duplicates.
 ### New issues
 
 1. Create the issue.
-2. Post Change 1 with the approval, research and reasons.
+2. Post Change 1, drafted and shown before approval. It holds the approved
+   design, exact wording, research and reasons, with the approval.
 3. Link it in Status and Decisions. Until then, the issue is incomplete and its
    approval unrecorded.
 
@@ -74,8 +77,9 @@ and invariants.
 - Link the plan. Record changes, deviations, story-to-criterion mapping and
   verification, using `.github/pull_request_template.md` when available. Without
   GitHub, use the work record.
-- Use the [same split](#what-goes-where). Keep the summary, linked issues,
-  result for each criterion, and open findings and decisions visible.
+- Use the [same split](#what-goes-where). Keep the summary, main risk,
+  irreversible steps, linked issues, result for each criterion, and open
+  findings and decisions visible.
 - Follow the
   [work record requirements](artifacts.md#documentation-and-work-records).
 - Use closing directives only in pull requests to the default branch. Elsewhere,
@@ -109,7 +113,8 @@ to the default branch, so that CI tests the combined code.
   and needs [review](review.md#review-scope).
 - Before the final pull request merges, merge, retarget or close each
   still-open ticket pull request, as the designated human chooses, because
-  deleting the feature branch retargets open ones. Restore `Closes` on any retargeted to the default branch.
+  deleting the feature branch retargets open ones. Restore `Closes` on any
+  retargeted to the default branch.
 - Closing keywords in its commits can close issues on merge, unseen in GitHub's
   list of closing issues. Before the merge, the orchestrator tells the approver
   which issues they would close. After it, the orchestrator reopens any that

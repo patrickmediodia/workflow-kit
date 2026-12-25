@@ -3,6 +3,7 @@
 What changed.
 
 - **Final risk (rationale if changed):**
+- **Main risk and irreversible steps:**
 - **Deviations:**
 - **What the approver decides:**
 
