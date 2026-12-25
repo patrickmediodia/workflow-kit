@@ -9,6 +9,7 @@ import re
 import runpy
 import shutil
 import subprocess
+import sys
 import time
 from typing import cast
 
@@ -281,6 +282,24 @@ def test_claude_files(claude_files: dict[str, bytes]) -> None:
 def test_script_supports_python_3_9(claude_files: dict[str, bytes]) -> None:
     """The script parses as Python 3.9, the oldest supported version."""
     ast.parse(claude_files[_HOOK], feature_version=(3, 9))
+
+
+def test_script_uses_only_the_standard_library(
+    claude_files: dict[str, bytes],
+) -> None:
+    """The script runs where no package is installed."""
+    imported = set()
+    for node in ast.walk(ast.parse(claude_files[_HOOK])):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imported.add(str(node.module))
+    third_party = {
+        name
+        for name in imported
+        if name.partition(".")[0] not in sys.stdlib_module_names
+    }
+    assert not third_party, "Use only the standard library in the hook."
 
 
 @pytest.mark.parametrize("count", [0, 2])
