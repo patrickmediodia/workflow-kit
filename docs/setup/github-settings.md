@@ -5,7 +5,7 @@
 | Default branch | Pull requests only | Nothing lands without a visible diff and CI |
 | | Required CI checks | GitHub otherwise allows merging when they fail |
 | | No force push, no deletion | Protects shared history |
-| Feature branches | [Pull request and CI rules](../setup.md#review-adoption), plus no force push or deletion | They hold finished tickets that are not on the default branch yet |
+| Feature branches | [Pull request and CI rules](README.md#review-adoption), plus no force push or deletion | They hold finished tickets that are not on the default branch yet |
 | Release tags | No moving or deletion | A published version stays the same |
 | Repository | Secret scanning with push protection | Blocks known kinds of credentials before they are published |
 | | Vulnerable package alerts | Tells you when a dependency has a known vulnerability |
@@ -135,7 +135,7 @@ refuse direct pushes from release jobs and bots, so move those to pull requests.
    JSON
    ```
 
-3. If you use [feature branches](../setup.md#review-adoption), repeat step 2 with
+3. If you use [feature branches](README.md#review-adoption), repeat step 2 with
    these values:
 
    - `name`: `Protect feature branches`

@@ -78,7 +78,7 @@ copy.
 
 ## Turn it on
 
-The setting needs a [managed installation](../../docs/setup.md#manage-published-releases),
+The setting needs a [managed installation](../../docs/setup/README.md#manage-published-releases),
 a selected host and a release that includes it. The Claude Code hook does not
 support Windows. It also needs `python3` 3.9 or later: it runs the first one in
 `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` or `/bin`, in that order. It
@@ -86,7 +86,7 @@ ignores a Python anywhere else, such as from pyenv, Nix or a virtual
 environment, and without one in these folders you get your usual prompt.
 
 1. Ask everyone who runs `workflow-kit` in the project to
-   [update the command](../../docs/setup.md#update-the-command). An older
+   [update the command](../../docs/setup/README.md#update-the-command). An older
    command cannot read a project that turns the setting on.
 2. If the project has its own file at a path [below](#installed-files), such as
    a hand-copied rules file, move or remove it.
@@ -116,7 +116,7 @@ turns it off. `workflow-kit status` shows `GitHub reads: yes`.
 | `.claude/skills/workflow-kit-github-reads/.claude-plugin/plugin.json` | Claude Code |
 
 Commit them all, also with
-[local roles](../../docs/setup.md#keep-roles-out-of-git). The manager does not
+[local roles](../../docs/setup/README.md#keep-roles-out-of-git). The manager does not
 edit Claude Code settings, `.codex/config.toml` or trust settings.
 
 ## Check that it works

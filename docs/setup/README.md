@@ -14,7 +14,7 @@ dispatching workers.
 
 The guidance comes with the clone. Worker roles do too, unless the project
 [keeps them out of Git](#keep-roles-out-of-git). You can work
-[without the roles](../adapters/README.md#roles), or create your own copies:
+[without the roles](../../adapters/README.md#roles), or create your own copies:
 
 1. [Install the command](#manage-published-releases), or
    [update it](#update-the-command).
@@ -26,7 +26,7 @@ The guidance comes with the clone. Worker roles do too, unless the project
    ```
 
 After you pull, switch branches or add a worktree, `workflow-kit status` tells
-you if you need to run this again. See [local roles](setup/manager.md#local-roles)
+you if you need to run this again. See [local roles](manager.md#local-roles)
 for worktrees, CI and cloud sessions.
 
 This guide is not copied into projects, so maintainers should link to this
@@ -35,7 +35,7 @@ section from their README.
 ## Manage published releases
 
 Requires Git, uv, Python 3.14.x and GitHub access. Obtain a verified
-checkout or [source archive](setup/standalone.md#download-and-check-the-archive)
+checkout or [source archive](standalone.md#download-and-check-the-archive)
 containing the manager outside your project. Install the command once.
 
 ```sh
@@ -76,11 +76,11 @@ builds can report the same `--version`.
   version of the command that supports that one.
 - **The versions match.** The manifest or recovery journal may have been edited.
   Restore the manifest, for example from Git. For the journal, see
-  [recovery](setup/manager.md#recover-interrupted-changes).
+  [recovery](manager.md#recover-interrupted-changes).
 
 ### Install in your project
 
-Before installing, [migrate any copied guidance](setup/manager.md#migrate-an-existing-installation).
+Before installing, [migrate any copied guidance](manager.md#migrate-an-existing-installation).
 A new install requires `.workflow-kit/` to be absent. Reconcile any existing
 unmanaged directory, even if empty.
 
@@ -102,7 +102,7 @@ workflow-kit status
 To choose a release, or to apply exactly the one you previewed, name its tag and
 approved SHA. The SHA is required when the release notes have no
 `Approved-Commit:` field. See
-[release verification](setup/manager.md#release-selection-and-provenance).
+[release verification](manager.md#release-selection-and-provenance).
 
 ```sh
 workflow-kit init --version '<tag>' --approved-commit '<approved full commit SHA>' --host codex claude
@@ -125,18 +125,18 @@ Commit the installed files, including the manifest and any roles that Git does
 not ignore. Add local instructions outside the marked block.
 
 If you use Claude Code and the project has a `CLAUDE.md`,
-[import `AGENTS.md`](../adapters/claude/README.md#load-agentsmd) so that Claude
+[import `AGENTS.md`](../../adapters/claude/README.md#load-agentsmd) so that Claude
 Code reads your own instructions there.
 
 ### Choose your hosts
 
 `--host` works with `init`, `use` and `upgrade`. It installs the
-release's [worker roles](../adapters/README.md) for each host you name.
+release's [worker roles](../../adapters/README.md) for each host you name.
 
 | Host | Location |
 | --- | --- |
-| [`codex`](../adapters/codex/README.md) | `.codex/agents/` |
-| [`claude`](../adapters/claude/README.md) | `.claude/agents/`, `.claude/rules/workflow-kit.md` |
+| [`codex`](../../adapters/codex/README.md) | `.codex/agents/` |
+| [`claude`](../../adapters/claude/README.md) | `.claude/agents/`, `.claude/rules/workflow-kit.md` |
 
 **The list replaces your current hosts.** Name every host you want to keep.
 Without `--host`, your hosts stay as they are.
@@ -150,7 +150,7 @@ Without `--host`, your hosts stay as they are.
 
 `use` without a tag keeps the installed release. Put a tag before `--host`, not
 after it. If a role already exists, see
-[role conflicts](setup/manager.md#role-conflicts).
+[role conflicts](manager.md#role-conflicts).
 
 ### Keep roles out of Git
 
@@ -162,7 +162,7 @@ For a new installation, add `--local-roles` to `init`. To switch a project that
 already commits its roles:
 
 1. Ask everyone to [update the command](#update-the-command) and to move any
-   edits to [a role with a new name](../adapters/README.md#use-a-different-model-or-instructions).
+   edits to [a role with a new name](../../adapters/README.md#use-a-different-model-or-instructions).
 2. Preview with `workflow-kit use --local-roles`, then repeat with `--apply`.
 3. From the project root, list the ignored files that Git still tracks.
 
@@ -202,9 +202,9 @@ remove them with `--no-templates` or `--no-github`.
 ### Allow GitHub reads
 
 `--github-reads` lets the selected hosts run listed
-[GitHub CLI reads](../scripts/permissions/github-reads.md) without asking. It is
+[GitHub CLI reads](../../scripts/permissions/github-reads.md) without asking. It is
 off by default. Read the
-[risks](../scripts/permissions/github-reads.md#review-before-turning-it-on)
+[risks](../../scripts/permissions/github-reads.md#review-before-turning-it-on)
 first, and ask everyone to [update the command](#update-the-command), because an
 older one cannot read the project afterwards.
 
@@ -225,8 +225,8 @@ Turn it off with `--no-github-reads`.
 | `workflow-kit use '<tag>'` | Select a specific release in either direction |
 | `workflow-kit rollback` | Restore the previous release with its own hosts, templates, local roles and GitHub reads choices |
 
-Before switching, reconcile [local edits](setup/manager.md#edited-files) and see
-[version changes](setup/manager.md#version-changes). To apply exactly the
+Before switching, reconcile [local edits](manager.md#edited-files) and see
+[version changes](manager.md#version-changes). To apply exactly the
 release you previewed, use
 `workflow-kit use '<tag>' --approved-commit '<SHA>' --apply` with the same host,
 template, local roles and GitHub reads options.
@@ -241,18 +241,18 @@ Both commands work offline.
 | `workflow-kit eject` | Keep the guidance, license and integrations as editable project files. Remove the manifest and marker delimiters, leaving the link. |
 
 - Exit requires an intact root marker. Eject also requires all managed files.
-  See [manual exits](setup/manager.md#manual-uninstall-or-eject).
+  See [manual exits](manager.md#manual-uninstall-or-eject).
 - Uninstall preserves pre-existing and unknown content, deleting the root entry
   only if the manager created it and it becomes empty.
 - Review retained files and repair dangling links.
 
-If interrupted, follow [recovery](setup/manager.md#recover-interrupted-changes).
+If interrupted, follow [recovery](manager.md#recover-interrupted-changes).
 
 ## Quick start
 
-For standalone installation, [verify the source](setup/standalone.md#download-and-check-the-archive)
+For standalone installation, [verify the source](standalone.md#download-and-check-the-archive)
 and keep it outside the project. With Python 3.14.x, preview the
-[default files](setup/standalone.md#default-files) and any optional templates.
+[default files](standalone.md#default-files) and any optional templates.
 
 ```sh
 python3 "/path/to/kit/scripts/init.py" "/path/to/project" --templates --github
@@ -261,21 +261,21 @@ python3 "/path/to/kit/scripts/init.py" "/path/to/project" --templates --github
 Review the selection, then repeat with `--apply`. The installer runs offline
 without Git. Omit either flag to skip its templates. Worker roles
 [come from the manager](#choose-your-hosts). See
-[conflict handling](setup/standalone.md#adopt-selected-files),
-[manual adoption](setup/standalone.md#manual-adoption) or
-[standalone upgrades and rollback](setup/standalone.md#upgrade-or-roll-back).
+[conflict handling](standalone.md#adopt-selected-files),
+[manual adoption](standalone.md#manual-adoption) or
+[standalone upgrades and rollback](standalone.md#upgrade-or-roll-back).
 
 ## Required state publication
 
 Every run that dispatches a worker requires the Linux reporting writer. The
 terminal viewer is optional.
 
-- Before any dispatch, prepare the writer with the [monitor guide](monitor.md)
+- Before any dispatch, prepare the writer with the [monitor guide](../monitor/README.md)
   and confirm readiness. Run it from a verified checkout or extracted archive
   that is outside your project and matches the approved guidance revision.
 - Keep orchestration pending if publication cannot be verified.
 - When adopting publication or switching revisions, reconcile existing work and
-  follow the [recovery and rollback procedure](monitor.md#recovery-and-rollback).
+  follow the [recovery and rollback procedure](../monitor/README.md#recovery-and-rollback).
 
 ## Customize the project entry
 
@@ -289,9 +289,9 @@ In `AGENTS.md`:
 
 Contributor-only Workflow Kit checks apply to Workflow Kit itself.
 
-See the [example entry](setup/examples.md#example-project-entry).
+See the [example entry](examples.md#example-project-entry).
 For Python projects, run the
-[required checks](../workflow/implementation.md#python) locally and in blocking
+[required checks](../../workflow/implementation.md#python) locally and in blocking
 CI.
 
 ## Review adoption
@@ -306,14 +306,14 @@ Check that:
 - Approval of existing work is recorded before publication.
 - The host can publish and verify every assignment and handoff with the viewer
   closed. Try the
-  [offline delegation exercise](setup/examples.md#check-assignment-exchanges-offline).
+  [offline delegation exercise](examples.md#check-assignment-exchanges-offline).
 - The repository uses the
-  [recommended GitHub settings](setup/github-settings.md), or the owner has
+  [recommended GitHub settings](github-settings.md), or the owner has
   accepted the gaps. Without them, GitHub allows merging when CI fails. The
   manager does not change repository settings.
 - Required jobs run on every pull request, because GitHub accepts a skipped job
   as passing.
-- For [feature branches](../workflow/publication.md#feature-branches), a
+- For [feature branches](../../workflow/publication.md#feature-branches), a
   `feature/*` ruleset requires pull requests and the same CI checks, allows
   merge commits and turns on "Do not require status checks on creation", so that
   the branch can be created. CI runs on pull requests to them, so any `branches`
@@ -325,11 +325,11 @@ work record. Review and commit through your project's process.
 
 ## Optional integrations
 
-Install [worker roles](../adapters/README.md) and
+Install [worker roles](../../adapters/README.md) and
 [GitHub read permissions](#allow-github-reads) with the manager. Set up
-[other permissions](setup/integrations.md#optional-permissions), the
-[acceptance-verification skill](setup/integrations.md#optional-acceptance-verification-skill),
-[review skills](setup/integrations.md#optional-review-skills),
-[drive-to-completion skill](setup/integrations.md#optional-drive-to-completion-skill)
-and [pause and resume skills](setup/integrations.md#optional-pause-and-resume-skills)
+[other permissions](integrations.md#optional-permissions), the
+[acceptance-verification skill](integrations.md#optional-acceptance-verification-skill),
+[review skills](integrations.md#optional-review-skills),
+[drive-to-completion skill](integrations.md#optional-drive-to-completion-skill)
+and [pause and resume skills](integrations.md#optional-pause-and-resume-skills)
 by hand from the same verified kit revision.

@@ -10,16 +10,16 @@ templates work with your existing project rules and agent host.
 Set up the kit in one of these ways:
 
 - **Managed installation.** Use the
-  [manager](docs/setup.md#manage-published-releases) to install and switch
+  [manager](docs/setup/README.md#manage-published-releases) to install and switch
   verified releases under `.workflow-kit/`. Add `--host codex`, `--host claude`
   or both to install [worker roles](adapters/README.md) for your agent host.
 - **Offline file adoption.** Use the
-  [standalone installer or manual adoption](docs/setup.md#quick-start).
+  [standalone installer or manual adoption](docs/setup/README.md#quick-start).
 - **Existing copy-based installation.** See
   [migration](docs/setup/manager.md#migrate-an-existing-installation).
 
 Commit the installed guidance. Current guidance requires
-[state publication](docs/setup.md#required-state-publication) for every run
+[state publication](docs/setup/README.md#required-state-publication) for every run
 that dispatches a worker. The viewer is optional.
 
 Codex and Claude Code can opt into

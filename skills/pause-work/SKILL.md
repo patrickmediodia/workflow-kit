@@ -16,7 +16,7 @@ that another session is working on: name it in the record, and do not touch its
 worktree, branch or issue text.
 
 Guide paths start with `.workflow-kit/` in a managed installation.
-`docs/monitor.md` is in the separate Workflow Kit checkout.
+`docs/monitor/README.md` is in the separate Workflow Kit checkout.
 
 ## Limits
 
@@ -49,9 +49,9 @@ says to push after a handoff or when a worker stops. Section 3 pushes.
 2. If you cannot confirm that it stopped, record it as "stopped, not confirmed".
 3. Keep each reply unchanged in the record folder (section 2), except for
    credentials. Remove those and say so.
-4. Report the result under "Host dispatch and reporting" in `docs/monitor.md`,
-   and reconcile pending requests. If that fails, keep the pending request and
-   record it.
+4. Report the result under "Host dispatch and reporting" in
+   `docs/monitor/README.md`, and reconcile pending requests. If that fails, keep
+   the pending request and record it.
 
 ## 2. Write the record
 

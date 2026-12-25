@@ -117,7 +117,7 @@ Only the orchestrator defines and assigns tasks. The planner may propose them.
 ## Live reporting
 
 Before every dispatch, including planning, and before every acceptance, follow
-"Host dispatch and reporting" in `docs/monitor.md`:
+"Host dispatch and reporting" in `docs/monitor/README.md`:
 
 - Use the copy in the Workflow Kit checkout or verified archive that matches
   your guidance, outside the project. Publish only through its writer.

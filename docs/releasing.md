@@ -56,7 +56,7 @@ Exercise the candidate in disposable projects.
   paths. Check the [default files](setup/standalone.md#default-files), guide links,
   opt-in templates, [upgrade and rollback](setup/standalone.md#upgrade-or-roll-back),
   retained rules and restored paths.
-- Install the [manager](setup.md#manage-published-releases) as an isolated uv
+- Install the [manager](setup/README.md#manage-published-releases) as an isolated uv
   tool from the verified candidate. Check `workflow-kit --version` and
   `workflow-kit --help`, run the
   [locked tooling tests](contributing.md#development-checks) and rehearse
@@ -144,4 +144,4 @@ disposable project.
   and files, then apply.
 - Check offline `status`, the root entry and workflow links. Uninstall or eject.
 
-Record the results. See the [manager setup guide](setup.md#manage-published-releases).
+Record the results. See the [manager setup guide](setup/README.md#manage-published-releases).

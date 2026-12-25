@@ -4,7 +4,7 @@
 
 Keep the adopted standalone [AGENTS.md](../../AGENTS.md) instructions or the
 managed entry block, then add your project context. See
-[customize the project entry](../setup.md#customize-the-project-entry).
+[customize the project entry](README.md#customize-the-project-entry).
 
 For example, an order API could add these sections.
 
@@ -45,5 +45,5 @@ Keep affected work pending if publication or verification cannot be confirmed.
 For managed installations, point the orchestrator to the workflow index under
 `.workflow-kit/`.
 
-See [review adoption](../setup.md#review-adoption) and
+See [review adoption](README.md#review-adoption) and
 [choosing tests](../../workflow/testing.md#where-to-start).

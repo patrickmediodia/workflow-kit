@@ -225,7 +225,7 @@ class InitTest(unittest.TestCase):
                 )
             self.assertIn(f"Identical: {identical}", result.stdout)
             self.assertIn("manually", result.stderr)
-            self.assertIn("docs/setup.md", result.stderr)
+            self.assertIn("docs/setup/README.md", result.stderr)
             self.assertEqual(set(self.project.rglob("*")), before)
             for name, contents in custom.items():
                 self.assertEqual((self.project / name).read_bytes(), contents)
