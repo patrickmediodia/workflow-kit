@@ -62,8 +62,9 @@ Exercise the candidate in disposable projects.
   [locked tooling tests](contributing.md#development-checks) and rehearse
   install, version and host changes, rollback, migration, uninstall and eject.
   Repeat for Codex, Claude Code and both, with and without `--local-roles` and
-  `--github-reads`. Use local fixture releases for the unpublished candidate. Pass `--project` to
-  each rehearsal command that accepts it, so none acts on the kit checkout.
+  `--github-reads`. Use local fixture releases for the unpublished candidate.
+  Pass `--project` to each rehearsal command that accepts it, so none acts on
+  the kit checkout.
 
 Record the SHA and results and resolve failures before tagging.
 
