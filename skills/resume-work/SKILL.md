@@ -66,12 +66,11 @@ Fetch without merging. Then check:
 - **Base and guides.** What changed on the base branch since the pause that
   affects this work.
 - **Workers.** The saved monitor state and any pending requests. Leave the
-  writer until step 5.
+  writer until section 5.
 
 If you cannot check or find something, call it unknown, do not guess where it
-is, and hold what depends on it. If
-the record is missing or contradicts itself, rebuild the state from these
-sources. If they do not settle it, ask.
+is, and hold what depends on it. If the record is missing or contradicts itself,
+rebuild the state from these sources. If they do not settle it, ask.
 
 ## 4. Report and confirm
 

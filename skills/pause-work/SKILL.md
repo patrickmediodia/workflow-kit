@@ -36,9 +36,11 @@ that do not depend on it.
 
 Handle only workers this session started.
 
-1. Ask each running worker to commit any changes it made, hand off and stop. If
-   the user wants them to finish, wait instead. If a worker does not reply, stop
-   it through the host.
+1. Ask each running worker to hand off and stop. Tell it to leave unfinished
+   changes uncommitted, even where a guide says to commit before a handoff,
+   because section 3 saves them under the limits above. If the user wants them
+   to finish, wait instead. If a worker does not reply, stop it through the
+   host.
 2. Keep each reply unchanged in the work record. Report what happened under
    "Host dispatch and reporting" in `docs/monitor.md`, and reconcile pending
    requests. If that fails, keep the pending request and record it.
