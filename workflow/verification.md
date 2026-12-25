@@ -21,7 +21,9 @@ By role:
   what CI cannot, such as the real app, or a migration in a throwaway copy.
   Leave full suites to CI if it runs them. Run any other needed suite in full on
   your final commit, and record the command and result. Self-review with the
-  lens files your role and brief name.
+  lens files your role and brief name. For code, include the
+  [job of each listed file](lenses/architecture.md#one-job-per-file) in your
+  handoff.
 - **Verifiers.** Run the exact checks at the stated revision. Treat the
   implementer's evidence as claims to test. Report failures and gaps. Never fix
   them.
