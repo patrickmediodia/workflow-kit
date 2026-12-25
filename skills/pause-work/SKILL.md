@@ -143,9 +143,9 @@ of the others:
    new commit would cancel that approval or make the review stale.
 3. Check that the record is complete and current: every line of the section 2
    template is filled in, and `grep -c '^## ' <folder>/paused.md` must print at
-   least 7. Run it in a separate call after writing the record, and read the
-   number before the next call. If the record is not complete, finish section 2
-   before you commit anything.
+   least 7. Run it on its own, in a separate call after writing the record, and
+   read the number before the next call. If the record is not complete, finish
+   section 2 before you commit anything.
 4. Commit the files by name, so that other staged changes stay out. Start the
    message with `WIP:` and say what is unfinished. Use no closing keywords or
    instructions to skip CI. If a hook refuses, leave the files as they are.

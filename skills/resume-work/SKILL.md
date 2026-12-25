@@ -47,13 +47,14 @@ before reading further.
    stage, next step and date of each, and ask.
 3. If none is, look for unfinished work in this project's other records, open
    issues, pull requests, branches and worktrees. Give one line to each ticket,
-   and one to each branch, worktree or pull request that has no ticket. Add any
-   sign that someone is still working on it, such as a worker recorded as
-   dispatched, on the issue or its parent, with no handoff. Call a pull request
-   reviewed or approved only if the review names its current head. Otherwise,
-   name the revision that the review covers, or say that you have not checked.
-   Ask which to continue, then do sections 2 to 4 for only that one. If there is
-   nothing, say so and stop.
+   and one to each branch, worktree or pull request that has no ticket. Never
+   put two tickets on one line or table row. On each line, add any sign that
+   someone is still working on that item, such as a worker recorded on the issue
+   or its parent as dispatched, with no handoff. Call a pull request reviewed or
+   approved only if the review names its current head. Otherwise, name the
+   revision that the review covers, or say that there is no review, that it
+   names no revision or that you have not checked. Ask which to continue, then
+   do sections 2 to 4 for only that one. If there is nothing, say so and stop.
 
 Include `Status: Resumed` records in the list in step 2 or 3, and say that
 another session may still be using them. Skip a resumed record if its issue is
@@ -75,9 +76,10 @@ Fetch without merging. Then check:
 - **Local work.** Files, unpushed commits, stashes and worktrees, whether the
   record lists them or not.
 - **Issue and pull request.** Open or closed, head, base, auto-merge, reviews,
-  and CI on the current head.
-- **Merges.** For each ticket merged under a standing approval, whether CI
-  passed and review finished before the merge. Report any that merged too early.
+  and CI on the current head. Call it reviewed or approved only if the review
+  names that head.
+- **Merges.** For each merged ticket of this work, whether CI passed and review
+  finished on the merged head before the merge. Report any where either had not.
 - **Approvals.** Whether each one still covers the current text or revision or,
   for a standing approval, this ticket and its conditions. Whether drafts still
   match their SHA-256.
@@ -99,7 +101,7 @@ In one message, tell the user the following and ask whether to continue. Then
 stop and wait for the reply:
 
 - the current stage and state
-- what differs from the record
+- what differs from the record, and any ticket that merged too early
 - what is approved, what is not, and which decisions are open
 - what is missing, or only on this computer
 - the next step
