@@ -78,7 +78,9 @@ milestone. "Users can export one report" is.
    [parent issue](publication.md#parent-issues).
 
 If they stop partway through a milestone, first ask whether to finish, merge or
-drop the work under way.
+drop the work under way. Merge only if what is done works without the rest. Then
+close the milestone's open pull requests, and handle its tickets that did not
+reach the default branch as in step 4.
 
 Choosing to continue does not approve the next milestone's ticket plans or
 merges.
