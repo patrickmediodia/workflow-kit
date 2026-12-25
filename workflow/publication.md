@@ -159,7 +159,8 @@ The parent issue's body states:
 - the goal and current decisions
 - the approvals and what they cover
 - the order of work, with dependencies and unplanned steps
-- the milestones, if any: what each makes possible, and its status
+- the [milestones](planning.md#split-large-work-into-milestones), if any: what
+  each makes possible, and its status
 - each feature branch and its final pull request
 - "Where to resume": each active ticket's stage, branch, last pushed revision,
   next step and what is waiting on people
@@ -170,11 +171,11 @@ Link to ticket plans, approval status, evidence and reviews. Never copy them.
   a decision is requested or made. You may batch updates.
 - Post each finished ticket plan as a comment marked "Not approved" before
   requesting its approval.
-- The orchestrator closes the parent issue after the final pull request merges,
-  or, with milestones, after the last milestone merges or the designated human
-  stops. Every included ticket must be confirmed closed. A deferred or dropped
-  ticket is not included once unlinked from the parent or recorded there as
-  such.
+- The orchestrator closes the parent issue after the final pull request merges.
+  With milestones, it waits until the last milestone's work is merged or the
+  designated human stops. Every included ticket must first be confirmed closed.
+  A deferred or dropped ticket is not included once unlinked from the parent or
+  recorded there as such.
 
 ## Auto-merge safeguards
 
