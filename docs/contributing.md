@@ -184,8 +184,9 @@ The repository holds no generated permission files. Create them with
   option. When you move to another `gh` version, update the
   [recorded options](../tests/tooling/fixtures/gh-2.87.3-options.json) and the
   version named in the hook.
-- **Hook.** It runs on the user's `python3`, and Claude Code treats
-  exit code 2 as a denial, which is why the plugin ends with `|| true`.
+- **Hook.** It runs the first `python3` in the system folders, without site
+  files, so the permission tests need one there too, 3.9 or later. Claude Code
+  treats exit code 2 as a denial, which is why the plugin ends with `|| true`.
 - **Codex rules.** They follow the
   [Bazel Starlark style guide](https://bazel.build/rules/bzl-style).
 
