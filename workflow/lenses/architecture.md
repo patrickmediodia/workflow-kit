@@ -15,6 +15,8 @@ coupled, inconsistent with project conventions or difficult to evolve safely.
 - Compare plausible simpler designs against the approved requirements,
   existing callers and error handling. Look for future changes that would
   require coordinated edits in unrelated components.
+- For each new rule that is only written down, ask whether a check could
+  reasonably [enforce it](../implementation.md#enforce-rules).
 
 ## Evidence
 
