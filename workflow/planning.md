@@ -72,8 +72,9 @@ milestone. "Users can export one report" is.
 3. When the milestone's work is merged and its tickets are closed, show the
    designated human what now works. Ask whether to continue, change the later
    milestones or stop. Do not plan or start the next one until they choose.
-4. If they stop, record the remaining milestones as dropped or deferred, then
-   close the [parent issue](publication.md#parent-issues).
+4. If they stop, record the remaining milestones as dropped or deferred. Unlink
+   any tickets they have, leaving deferred ones open and closing dropped ones as
+   not planned. Then close the [parent issue](publication.md#parent-issues).
 
 Choosing to continue does not approve the next milestone's ticket plans or
 merges.

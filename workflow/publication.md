@@ -103,7 +103,9 @@ into the default branch before starting the next milestone.
 
 1. After the parent issue's
    [initial approval](approvals.md#initial-approval), the orchestrator creates
-   `feature/<parent-id>-<slug>` from the latest remote default branch.
+   `feature/<parent-id>-<slug>` from the latest remote default branch. With
+   milestones, create each branch when its milestone starts, and name the
+   milestone in the slug.
 2. Start each ticket worktree from the latest remote feature branch, and target
    its pull request there, following the
    [closing keyword rules](#pull-requests).
