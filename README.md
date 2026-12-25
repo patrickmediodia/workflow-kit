@@ -22,8 +22,9 @@ Commit the installed guidance. Current guidance requires
 [state publication](docs/setup.md#required-state-publication) for every run
 that dispatches a worker. The viewer is optional.
 
-Compatible hosts can opt into
-[GitHub read permissions](scripts/permissions/github-reads.md) or
+Codex and Claude Code can opt into
+[GitHub read permissions](scripts/permissions/github-reads.md) with the manager.
+Compatible hosts can set up
 [scoped Git and GitHub operations](scripts/permissions/README.md) for approved
 issue worktrees.
 

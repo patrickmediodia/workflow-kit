@@ -1,5 +1,5 @@
 # GitHub CLI commands that the optional GitHub read permissions allow.
-# See scripts/permissions/github-reads.md.
+# See https://github.com/patrickmediodia/workflow-kit/blob/main/scripts/permissions/github-reads.md
 commands = [
     "gh issue view",
     "gh issue list",

@@ -1,7 +1,7 @@
 # Optional GitHub read permissions
 
-Compatible agent hosts can allow routine GitHub CLI reads after maintainer
-approval. The following command prefixes define the optional read scope.
+One optional setting lets Codex and Claude Code run routine GitHub CLI reads
+without asking. It is off until you turn it on. It covers these commands.
 
 - `gh issue view`, `gh issue list`, `gh issue status`
 - `gh pr view`, `gh pr list`, `gh pr checks`, `gh pr diff`, `gh pr status`
@@ -13,93 +13,237 @@ approval. The following command prefixes define the optional read scope.
 - `gh search issues`, `gh search prs`, `gh search commits`, `gh search code`,
   `gh search repos`
 
-Review the scope of any additional arguments the host permits, including
-`--log` and `--web`. Reads have these effects:
+Git commands, arbitrary API calls and GitHub writes keep your usual approval
+rules. See the [GitHub CLI manual](https://cli.github.com/manual/).
 
-- Reads can target any repository accessible to the user's GitHub credentials,
-  including private repositories.
-- Searches and repository lists can span repositories.
-- Run watching polls until completion and uses time and API quota.
+- [Review the risks](#review-before-turning-it-on).
+- [Turn it on](#turn-it-on) in a managed project, or
+  [in a Workflow Kit checkout](#in-a-workflow-kit-checkout).
+- [Check that it works](#check-that-it-works).
+- [Turn it off](#turn-it-off).
 
-Git commands, arbitrary API calls and GitHub writes retain ordinary approval
-requirements. See the [GitHub CLI manual](https://cli.github.com/manual/).
+## Review before turning it on
 
-## Host requirements
+The maintainer reviews and approves the read scope first.
 
-Before activation:
+- Reads can reach any repository that your GitHub credentials can, including
+  private ones. Searches and repository lists can span repositories.
+- `gh run watch` and `gh pr checks --watch` poll until the run ends and use
+  time and API quota. `gh run view --log` writes to the GitHub CLI cache.
+- Protect the `gh` executable and how it is found, its configuration, your
+  credentials and the process environment from changes by agents. The same
+  applies to the pagers and browsers that `gh` can start. See the
+  [environment variables](https://cli.github.com/manual/gh_help_environment).
+- **Codex allows any arguments after a listed command.** `--web` starts the
+  program that `GH_BROWSER` or `BROWSER` names. `--jq` can print environment
+  variables, including secrets. `--repo` and links can name another host, and
+  `gh` sends `GH_ENTERPRISE_TOKEN` or `GITHUB_ENTERPRISE_TOKEN` to it. Do not
+  turn the setting on for Codex if the agent's environment holds such a token
+  or other secrets.
 
-- Confirm host protection of the execution grant, CLI executable and resolution,
-  configuration, credentials and process environment.
-- Read commands can launch browsers and pagers. Those programs and their
-  configuration must also be trusted and protected from agent modification.
-  See the [GitHub CLI environment documentation](https://cli.github.com/manual/gh_help_environment).
+If you cannot confirm these protections, leave the setting off.
 
-Existing host restrictions, project trust and formal workflow approvals apply.
-If protection is unverified, keep the rules inactive and confirm ordinary
-approvals remain required.
+### How the hosts differ
 
-## Adoption, verification and rollback
+| | Codex | Claude Code |
+| --- | --- | --- |
+| Mechanism | A [rules file](https://developers.openai.com/codex/rules/) | A [project plugin](https://code.claude.com/docs/en/plugins/loading) that runs a Python hook |
+| Arguments | Any | Only reviewed options |
+| Pipes and `&&` chains | Checks each part | Asks |
+| Sandbox | A listed command runs outside it | Unchanged |
+| Loads in | Trusted projects | Trusted folders, in sessions started at the project or worktree root |
 
-Have the maintainer review and approve the read scope. Use the host's supported
-permission configuration and grant only the reviewed prefixes. Hosts differ:
+Claude Code allows one plain command that starts with exactly `gh` and a listed
+command. Anything else gets your usual prompt, for example:
+
+- chains, pipes, redirections, substitutions, variables, wildcards, `~`,
+  backslashes, comments or more than one line
+- another spelling, such as `/usr/bin/gh`, `GH_HOST=x gh` or
+  `gh --repo o/r pr view`
+- unknown or combined options, including `--web` and `--template`
+- a `--repo` other than `owner/repo`, or a link outside `https://github.com/`
+- a `--jq` filter that contains `env`
+- a request to run outside the Claude Code sandbox
+
+The hook can only allow a command or stay silent. If it is missing, fails,
+times out or cannot find Python, you get the usual prompt. Deny and ask rules
+[still apply](https://code.claude.com/docs/en/permissions).
+
+The hook is a program in your project. An edit to it takes effect on the next
+`gh` command and can approve anything, so review changes to it like any code.
+`workflow-kit status` reports an edited copy.
+
+## Turn it on
+
+The setting needs a [managed installation](../../docs/setup.md#manage-published-releases),
+a selected host and a release that includes it. The Claude Code hook also needs
+`python3` 3.9 or later on `PATH`, and does not support Windows.
+
+1. Ask everyone who runs `workflow-kit` in the project to
+   [update the command](../../docs/setup.md#update-the-command). An older
+   command cannot read a project that turns the setting on.
+2. If the project has its own file at a path [below](#installed-files), such as
+   a hand-copied rules file, move or remove it.
+3. Preview. The output names every command that each host gains.
+
+   ```sh
+   workflow-kit use --github-reads
+   ```
+
+   For a new installation, add `--github-reads` to
+   `workflow-kit init --host codex claude`. To move to a newer release at the
+   same time, add it to `workflow-kit upgrade`.
+
+4. Repeat with `--apply`, commit the files and restart open sessions.
+
+The choice stays through later changes until you turn it off. It covers hosts
+you add later, and the preview names what each gains. Removing the last host
+turns it off. `workflow-kit status` shows `GitHub reads: yes`.
+
+### Installed files
+
+| File | Host |
+| --- | --- |
+| `.workflow-kit/adapters/github-reads.toml` | Any |
+| `.codex/rules/workflow-kit-github-reads.rules` | Codex |
+| `.claude/hooks/workflow-kit-github-reads.py` | Claude Code |
+| `.claude/skills/workflow-kit-github-reads/.claude-plugin/plugin.json` | Claude Code |
+
+Commit them all, also with
+[local roles](../../docs/setup.md#keep-roles-out-of-git). The manager does not
+edit Claude Code settings, `.codex/config.toml` or trust settings.
+
+## Check that it works
+
+Use a session in the trusted project, started at its root.
+
+**Claude Code**
+
+1. From the project root, confirm that the plugin is listed as loaded.
+
+   ```sh
+   claude plugin list
+   ```
+
+   Look for `workflow-kit-github-reads@skills-dir`.
+
+2. Ask Claude Code to run `gh pr view <number>`. It runs without a prompt.
+3. Ask it to run `gh pr view <number> | head`. It asks. Decline.
+
+If the plugin is missing, check that you trusted this folder and started the
+session at its root. Managed settings can
+[block project plugins](https://code.claude.com/docs/en/plugins/loading) without
+an error.
+
+**Codex**
+
+Restart Codex in the trusted project. From the project root, check the policy
+without running the GitHub commands.
+
+```sh
+codex execpolicy check --pretty --rules .codex/rules/workflow-kit-github-reads.rules -- gh pr view 119
+codex execpolicy check --pretty --rules .codex/rules/workflow-kit-github-reads.rules -- gh pr merge 119
+```
+
+The first command matches an `allow` rule and the second matches none. Other
+rules and managed policy also apply, so then try a listed read in a session.
+
+## Change releases, turn it off or leave
+
+- **Upgrade or roll back.** The preview names the commands that become allowed
+  and those that stop being allowed. A rollback restores the previous choice, so
+  it can turn the setting on again.
+- **A release without the setting.** The command stops without changes. Choose a
+  newer release, or add `--no-github-reads`.
+- **Edited files.** Changes stop until you restore an edited or deleted file.
+
+### Turn it off
+
+For the whole project, preview, repeat with `--apply`, commit and restart open
+sessions.
+
+```sh
+workflow-kit use --no-github-reads
+```
+
+For yourself only:
+
+- **Claude Code.** Add this to `.claude/settings.local.json`, which is for your
+  own settings, and restart.
+
+  ```json
+  {
+    "enabledPlugins": {
+      "workflow-kit-github-reads@skills-dir": false
+    }
+  }
+  ```
+
+- **Codex.** The strictest matching rule wins. Add `prefix_rule` entries with
+  `decision="prompt"` for the commands to your own rules in `~/.codex/rules/`,
+  and restart.
+
+### Uninstall or eject
+
+- `workflow-kit uninstall` removes unchanged permission files. It keeps an
+  edited one and warns that it may still allow commands.
+- `workflow-kit eject` keeps the files, so the permissions stay active. The
+  output names the files to delete to turn them off.
+
+### Return to an older command
+
+A command without this setting, such as v0.4.0, can read the project only when
+neither the current selection nor the previous one has the setting on. After
+turning it off, record one more selection change. For example, add the templates
+and remove them again, or the reverse if the project uses them.
+
+```sh
+workflow-kit use --templates --apply
+workflow-kit use --no-templates --apply
+```
+
+Uninstalling and installing again also works.
+
+## In a Workflow Kit checkout
+
+A checkout creates the files for both hosts from your working copy, and Git
+ignores them. Run these from the root of each clone and worktree that needs
+them. Each previews until you add `--apply`.
+
+| Command | Result |
+| --- | --- |
+| `uv run workflow-kit roles --github-reads` | Add the permission files |
+| `uv run workflow-kit roles` | Refresh the ones that exist, and add none |
+| `uv run workflow-kit roles --no-github-reads` | Remove them |
+
+The preview lists every allowed command when it writes a permission file. These
+commands replace or remove your edits to the three files, and touch no other
+permission files. Restart open sessions after a change. In a managed project,
+`roles` rejects both options; use `workflow-kit use` there.
+
+## Copies of the rules file
+
+A rules file that you copied into a project by hand, or with the standalone
+installer, keeps working and receives no updates. To get updates, move or remove
+the copy, then [turn the setting on](#turn-it-on) with the manager. The
+standalone installer does not install permissions.
+
+## Other hosts and policies
+
+Grant only the listed prefixes through the host's supported permission
+configuration.
 
 - Local computer access with Work Cloud uses managed command rules in Agent
   Security and may skip project rule files.
 - Work Cloud containers use existing policies.
 - Some hosts may still prompt.
 
-Inspect the effective policy against every listed read, representative
-excluded commands and other applicable rules. Record the maintainer's review
-and source revision. Recheck host protections and try a routine authorized
-read in a fresh trusted session. Preserve the project's trust decision.
+If your organization blocks project plugins, you can add allow rules to your
+own Claude Code settings instead, such as `Bash(gh pr view *)`. These rules
+allow any option, so the Codex warnings [above](#review-before-turning-it-on)
+apply to them too.
 
-For updates, compare the previous policy, current configuration and newly
-verified source. Review and merge selected changes through the project
-process. To roll back, remove the reviewed addition or restore the prior
-policy, preserving unrelated changes. Reload the policy and recheck it.
-
-## Codex adoption
-
-The [project rules file](../../.codex/rules/workflow-kit-github-reads.rules)
-allows these prefixes with additional arguments outside the sandbox on
-trusted, compatible Codex hosts. The rules are independent of the role
-adapter. See [Codex rules](https://developers.openai.com/codex/rules/).
-
-Trusted Workflow Kit checkouts may load the tracked rules on restart.
-For a consumer project, use the verified source to preview and apply the
-optional selection.
-
-```sh
-python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads
-python3 "/path/to/kit/scripts/init.py" "/path/to/project" --codex-github-reads --apply
-```
-
-The flag adds the rule alongside the default files. The default selection,
-`--github` and `--templates` leave permissions as they are.
-
-If customized files block selection, preserve existing rules, configuration and
-credentials throughout these steps:
-
-1. Check every path component for symlinks. If you find one, stop and ask the
-   maintainer.
-2. Reconcile differing files by hand.
-3. If the project has no file at `.codex/rules/workflow-kit-github-reads.rules`,
-   manually copy the reviewed rule file there. Otherwise, keep the reconciled
-   file.
-
-## Codex policy checks
-
-From the destination project, inspect the policy without performing the
-GitHub operations.
-
-```sh
-codex --version
-codex execpolicy check --pretty --rules .codex/rules/workflow-kit-github-reads.rules -- gh pr view 119
-codex execpolicy check --pretty --rules .codex/rules/workflow-kit-github-reads.rules -- gh pr merge 119
-```
-
-The first result should match an `allow` rule and the second should have no
-match from this file. Complete the shared adoption checks, including all
-listed reads and representative exclusions. After rechecking host protections
-and after a rollback, restart Codex in the already trusted project and recheck
-the policy.
+For any manual grant, record the maintainer's review and the source revision,
+check the effective policy against listed and excluded commands, and try a
+routine read in a fresh trusted session. To undo it, remove the addition and
+preserve unrelated rules.

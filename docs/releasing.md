@@ -61,8 +61,8 @@ Exercise the candidate in disposable projects.
   `workflow-kit --help`, run the
   [locked tooling tests](contributing.md#development-checks) and rehearse
   install, version and host changes, rollback, migration, uninstall and eject.
-  Repeat for Codex, Claude Code and both, with and without `--local-roles`. Use
-  local fixture releases for the unpublished candidate. Pass `--project` to
+  Repeat for Codex, Claude Code and both, with and without `--local-roles` and
+  `--github-reads`. Use local fixture releases for the unpublished candidate. Pass `--project` to
   each rehearsal command that accepts it, so none acts on the kit checkout.
 
 Record the SHA and results and resolve failures before tagging.
@@ -118,6 +118,11 @@ Resolve failures before announcing the release.
 
 If the release changes a skill, the notes must tell people who copied it to
 update it together with the guides.
+
+If the release changes the
+[GitHub read list](../adapters/github-reads.toml) or the
+[Claude Code hook](../adapters/claude/github_reads.py), the notes must say what
+becomes allowed or stops being allowed.
 
 With publication approval and passing checks, publish a stable
 `vMAJOR.MINOR.PATCH` release. Include exactly one line with its approved

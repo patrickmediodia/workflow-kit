@@ -61,8 +61,9 @@ such as the number of concurrent workers, merge what you need from
 
 ## Optional permissions
 
-Roles do not change permissions. See the separate guides for
-[GitHub read permissions](../../scripts/permissions/github-reads.md) and the
+Roles do not change permissions. The separate
+[GitHub read permissions](../../scripts/permissions/github-reads.md) setting adds
+a rules file under `.codex/rules/`. See also the
 [scoped Git and GitHub helper](../../scripts/permissions/README.md).
 
 [config]: https://learn.chatgpt.com/docs/config-file/config-basic
