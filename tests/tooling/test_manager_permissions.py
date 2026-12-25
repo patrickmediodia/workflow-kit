@@ -328,17 +328,14 @@ def test_options_match_gh_help(script: dict[str, object]) -> None:
     """Each command accepts exactly the options in its help, as documented."""
     help_options = json.loads(_GH_OPTIONS.read_text())
     assert help_options.keys() == set(_COMMANDS)
-    for name, key in (
-        ("SWITCHES", "without_value"),
-        ("SETTINGS", "with_value"),
-    ):
-        table = cast(dict[str, str], script[name])
-        assert table.keys() <= set(_COMMANDS)
+    table = cast(dict[str, tuple[str, str]], script["OPTIONS"])
+    assert table.keys() <= set(_COMMANDS)
+    for index, key in enumerate(("without_value", "with_value")):
         for command in _COMMANDS:
             expected = set(help_options[command][key].split()) - _UNLISTED
             if key == "without_value":
                 expected.discard("-w")
-            actual = table.get(command, "").split()
+            actual = table.get(command, ("", ""))[index].split()
             assert len(set(actual)) == len(actual)
             assert set(actual) == expected, command
 

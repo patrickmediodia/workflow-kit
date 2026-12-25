@@ -11,107 +11,132 @@ from __future__ import annotations
 import contextlib
 import json
 import re
+import shlex
 import sys
 
 # Installing fills this in from adapters/github-reads.toml.
 COMMANDS: tuple[str, ...] = ()
 
-# Reviewed options from gh 2.87.3 for each command, first those that take no
-# value. The same option can differ between commands. A value that gh does not
-# expect would count as an unchecked argument, so keep each command exact.
-_SEARCH_SWITCHES = (
+# Options that several commands share.
+_JSON = "--json --jq -q"
+_REPO = "--repo -R"
+_LIMIT = "--limit -L"
+_JSON_REPO = f"{_JSON} {_REPO}"
+_LIST_OPTIONS = (
+    f"{_JSON_REPO} {_LIMIT} --app --assignee -a --author -A --label -l "
+    "--search -S --state -s"
+)
+_SEARCH_FLAGS = (
     "--archived --locked --no-assignee --no-label --no-milestone --no-project"
 )
-SWITCHES = {
-    "gh issue view": "--comments -c",
-    "gh pr view": "--comments -c",
-    "gh pr list": "--draft -d",
-    "gh pr checks": "--fail-fast --required --watch",
-    "gh pr diff": "--name-only --patch",
-    "gh pr status": "--conflict-status -c",
-    "gh repo list": "--archived --fork --no-archived --source",
-    "gh run view": "--exit-status --log --log-failed --verbose -v",
-    "gh run list": "--all -a",
-    "gh run watch": "--compact --exit-status",
-    "gh release list": "--exclude-drafts --exclude-pre-releases",
-    "gh workflow list": "--all -a",
-    "gh workflow view": "--yaml -y",
-    "gh search issues": f"{_SEARCH_SWITCHES} --include-prs",
-    "gh search prs": f"{_SEARCH_SWITCHES} --draft --merged",
-    "gh search commits": "--merge",
-    "gh search repos": "--archived",
-}
-_SEARCH_SETTINGS = (
-    "--app --assignee --author --closed --commenter --comments --created "
-    "--interactions --involves --jq -q --json --label --language --limit -L "
+_SEARCH_OPTIONS = (
+    f"{_JSON_REPO} {_LIMIT} --app --assignee --author --closed --commenter "
+    "--comments --created --interactions --involves --label --language "
     "--match --mentions --milestone --order --owner --project --reactions "
-    "--repo -R --sort --state --team-mentions --updated --visibility"
+    "--sort --state --team-mentions --updated --visibility"
 )
-SETTINGS = {
-    "gh issue view": "--jq -q --json --repo -R",
-    "gh issue list": (
-        "--app --assignee -a --author -A --jq -q --json --label -l --limit "
-        "-L --mention --milestone -m --repo -R --search -S --state -s"
+# The reviewed options of gh 2.87.3. Each command has those that take no value,
+# then those that take one. The same option can differ between commands, and a
+# value that gh does not expect becomes an argument, so keep each entry exact.
+OPTIONS = {
+    "gh issue view": ("--comments -c", _JSON_REPO),
+    "gh issue list": ("", f"{_LIST_OPTIONS} --mention --milestone -m"),
+    "gh issue status": ("", _JSON_REPO),
+    "gh pr view": ("--comments -c", _JSON_REPO),
+    "gh pr list": ("--draft -d", f"{_LIST_OPTIONS} --base -B --head -H"),
+    "gh pr checks": (
+        "--fail-fast --required --watch",
+        f"{_JSON_REPO} --interval -i",
     ),
-    "gh issue status": "--jq -q --json --repo -R",
-    "gh pr view": "--jq -q --json --repo -R",
-    "gh pr list": (
-        "--app --assignee -a --author -A --base -B --head -H --jq -q --json "
-        "--label -l --limit -L --repo -R --search -S --state -s"
-    ),
-    "gh pr checks": "--interval -i --jq -q --json --repo -R",
-    "gh pr diff": "--color --repo -R",
-    "gh pr status": "--jq -q --json --repo -R",
-    "gh repo view": "--branch -b --jq -q --json",
+    "gh pr diff": ("--name-only --patch", f"{_REPO} --color"),
+    "gh pr status": ("--conflict-status -c", _JSON_REPO),
+    "gh repo view": ("", f"{_JSON} --branch -b"),
     "gh repo list": (
-        "--jq -q --json --language -l --limit -L --topic --visibility"
+        "--archived --fork --no-archived --source",
+        f"{_JSON} {_LIMIT} --language -l --topic --visibility",
     ),
-    "gh run view": "--attempt -a --job -j --jq -q --json --repo -R",
+    "gh run view": (
+        "--exit-status --log --log-failed --verbose -v",
+        f"{_JSON_REPO} --attempt -a --job -j",
+    ),
     "gh run list": (
-        "--branch -b --commit -c --created --event -e --jq -q --json --limit "
-        "-L --repo -R --status -s --user -u --workflow -w"
+        "--all -a",
+        (
+            f"{_JSON_REPO} {_LIMIT} --branch -b --commit -c --created "
+            "--event -e --status -s --user -u --workflow -w"
+        ),
     ),
-    "gh run watch": "--interval -i --repo -R",
-    "gh release list": "--jq -q --json --limit -L --order -O --repo -R",
-    "gh release view": "--jq -q --json --repo -R",
-    "gh label list": (
-        "--jq -q --json --limit -L --order --repo -R --search -S --sort"
+    "gh run watch": ("--compact --exit-status", f"{_REPO} --interval -i"),
+    "gh release list": (
+        "--exclude-drafts --exclude-pre-releases",
+        f"{_JSON_REPO} {_LIMIT} --order -O",
     ),
-    "gh workflow list": "--jq -q --json --limit -L --repo -R",
-    "gh workflow view": "--ref -r --repo -R",
-    "gh search issues": _SEARCH_SETTINGS,
+    "gh release view": ("", _JSON_REPO),
+    "gh label list": ("", f"{_JSON_REPO} {_LIMIT} --order --search -S --sort"),
+    "gh workflow list": ("--all -a", f"{_JSON_REPO} {_LIMIT}"),
+    "gh workflow view": ("--yaml -y", f"{_REPO} --ref -r"),
+    "gh search issues": (f"{_SEARCH_FLAGS} --include-prs", _SEARCH_OPTIONS),
     "gh search prs": (
-        f"{_SEARCH_SETTINGS} --base -B --checks --head -H --merged-at "
-        "--review --review-requested --reviewed-by"
+        f"{_SEARCH_FLAGS} --draft --merged",
+        (
+            f"{_SEARCH_OPTIONS} --base -B --checks --head -H --merged-at "
+            "--review --review-requested --reviewed-by"
+        ),
     ),
     "gh search commits": (
-        "--author --author-date --author-email --author-name --committer "
-        "--committer-date --committer-email --committer-name --hash --jq -q "
-        "--json --limit -L --order --owner --parent --repo -R --sort --tree "
-        "--visibility"
+        "--merge",
+        (
+            f"{_JSON_REPO} {_LIMIT} --author --author-date --author-email "
+            "--author-name --committer --committer-date --committer-email "
+            "--committer-name --hash --order --owner --parent --sort --tree "
+            "--visibility"
+        ),
     ),
     "gh search code": (
-        "--extension --filename --jq -q --json --language --limit -L --match "
-        "--owner --repo -R --size"
+        "",
+        (
+            f"{_JSON_REPO} {_LIMIT} --extension --filename --language --match "
+            "--owner --size"
+        ),
     ),
     "gh search repos": (
-        "--created --followers --forks --good-first-issues "
-        "--help-wanted-issues --include-forks --jq -q --json --language "
-        "--license --limit -L --match --number-topics --order --owner --size "
-        "--sort --stars --topic --updated --visibility"
+        "--archived",
+        (
+            f"{_JSON} {_LIMIT} --created --followers --forks "
+            "--good-first-issues --help-wanted-issues --include-forks "
+            "--language --license --match --number-topics --order --owner "
+            "--size --sort --stars --topic --updated --visibility"
+        ),
     ),
 }
 _MAX_LENGTH = 4000
-# Characters that no shell expands, and quotes without anything to expand.
-_WORD = r"""(?!(?:''|"")*=)(?:[A-Za-z0-9_./:@,+%=-]|'[^']*'|"[^"$`\\!]*")+"""
-_COMMAND = re.compile(f"{_WORD}(?: +{_WORD})*")
-_QUOTED = re.compile(r"'([^']*)'" r'|"([^"]*)"')
+# One word that sh, bash and zsh pass on as written, apart from the quotes.
+_WORD = r"""
+    (?! (?:''|"")* = )           # zsh expands a leading =, even behind ''
+    (?: [A-Za-z0-9_./:@,+%=-]    # characters that no shell expands
+      | '[^']*'                  # single quotes keep everything as written
+      | "[^"$`\\!]*"             # double quotes with nothing to expand
+    )+
+"""
+# Words with only spaces between them. Anything else that could expand, split,
+# redirect or chain a command does not match.
+_PLAIN_COMMAND = re.compile(f"{_WORD} (?: [ ]+ {_WORD} )*", re.VERBOSE)
 _REPOSITORY = re.compile(r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+")
 # A number, name, tag, branch or repository without a host, or a GitHub link.
 _TARGET = re.compile(
     r"https://github\.com/[A-Za-z0-9_./#-]+"
     r"|[A-Za-z0-9_.#-]+(?:/[A-Za-z0-9_.#-]+)?"
 )
+
+
+def _find_command(command: str) -> str | None:
+    """Find the listed command that starts the text.
+
+    Returns:
+        The command, or None unless it is written exactly as listed.
+    """
+    name = " ".join(command.split(" ", 3)[:3])
+    return name if name in COMMANDS else None
 
 
 def _words(command: str) -> list[str]:
@@ -124,25 +149,55 @@ def _words(command: str) -> list[str]:
     if (
         len(command) > _MAX_LENGTH
         or not command.isprintable()
-        or not _COMMAND.fullmatch(command)
+        or not _PLAIN_COMMAND.fullmatch(command)
     ):
         return []
-    return [
-        _QUOTED.sub(lambda quoted: quoted[1] or quoted[2] or "", word)
-        for word in re.findall(_WORD, command)
-    ]
+    # shlex reads a plain command as a shell does, but not every command.
+    return shlex.split(command)
+
+
+def _read_options(name: str, words: list[str]) -> list[tuple[str, str]] | None:
+    """Pair each value with its option.
+
+    Args:
+        name: The listed command.
+        words: The words after it.
+
+    Returns:
+        The pairs, where an argument has "" as its option. None if an option
+        is not reviewed for this command, or gives its value in another form.
+    """
+    without_value, with_value = (
+        options.split() for options in OPTIONS.get(name, ("", ""))
+    )
+    pairs = []
+    rest = iter(words)
+    for word in rest:
+        if not word.startswith("-"):
+            pairs.append(("", word))
+        elif word not in without_value:
+            option, equals, value = word.partition("=")
+            # Only a long option takes "=". A missing value fails its check.
+            if option not in with_value or (equals and option[:2] != "--"):
+                return None
+            pairs.append((option, value if equals else next(rest, "-")))
+    return pairs
 
 
 def _is_target(word: str) -> bool:
     return ".." not in word and _TARGET.fullmatch(word) is not None
 
 
-def _is_value(option: str, value: str) -> bool:
-    """Check an option's value.
+def _is_value(name: str, option: str, value: str) -> bool:
+    """Check one value or argument of a command.
 
     Returns:
         Whether it cannot name another host or read the environment.
     """
+    if not option:
+        # A search takes any text to look for. Other commands take what to
+        # read, which can be a link to any host.
+        return name.startswith("gh search ") or _is_target(value)
     if value.startswith("-"):
         return False
     if option in ("--repo", "-R"):
@@ -158,32 +213,12 @@ def is_allowed(command: str) -> bool:
     Returns:
         Whether it is one listed read with only reviewed arguments.
     """
-    name = " ".join(command.split(" ", 3)[:3])
-    if name not in COMMANDS:
-        return False
-    switches = SWITCHES.get(name, "").split()
-    settings = SETTINGS.get(name, "").split()
+    name = _find_command(command)
     words = _words(command)
-    if not words:
+    if name is None or not words:
         return False
-    arguments = iter(words[3:])
-    for word in arguments:
-        if not word.startswith("-"):
-            if not name.startswith("gh search ") and not _is_target(word):
-                return False
-            continue
-        if word in switches:
-            continue
-        option, equals, value = word.partition("=")
-        if option not in settings:
-            return False
-        if not equals:
-            value = next(arguments, "-")
-        elif not option.startswith("--"):
-            return False
-        if not _is_value(option, value):
-            return False
-    return True
+    pairs = _read_options(name, words[3:])
+    return pairs is not None and all(_is_value(name, *pair) for pair in pairs)
 
 
 def _is_read(event: object) -> bool:
