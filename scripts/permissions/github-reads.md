@@ -229,6 +229,11 @@ commands replace or remove your edits to the three files, and touch no other
 permission files. Restart open sessions after a change. In a managed project,
 `roles` rejects both options; use `workflow-kit use` there.
 
+Before you switch to a branch without this setting, or revert the setting, run
+`uv run workflow-kit roles --no-github-reads --apply` in that clone or worktree.
+Such a branch does not ignore these files, so the Claude Code hook would stay
+loaded and `git add -A` could commit it.
+
 ## Copies of the rules file
 
 A rules file that you copied into a project by hand, or with the standalone
