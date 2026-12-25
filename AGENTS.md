@@ -22,10 +22,10 @@ to design and code. Workers read them when their brief says so.
 
 ## Enforce rules
 
-Prefer a script, lint or other deterministic check to an instruction, for the
-project's code and for agent instructions. Follow
+Prefer a script, lint or other deterministic check to an instruction, in code
+and in agent instructions. Follow
 [enforce rules](workflow/implementation.md#enforce-rules) when you add a rule,
-repeat a step by hand or correct the same mistake again.
+repeat a manual step or correct a mistake again.
 
 ## Coding conventions
 

@@ -67,9 +67,9 @@ project conventions:
 
 ## Enforce rules
 
-This applies to the project's code and to instructions for its agents. An agent
-can miss an instruction. When a mistake happens twice, or one failure would be
-costly, use the first of these that works:
+Agents can miss instructions. In the project's code and its agent instructions,
+when a mistake happens twice or one failure would be costly, use the first of
+these that works:
 
 1. A design with one source of truth, or one supported way to do the task
 2. A type, schema or generated file
@@ -77,23 +77,20 @@ costly, use the first of these that works:
 4. An instruction, for what needs judgment
 
 For an action that must never happen, use a setting or permission where it
-happens, such as the repository or cloud account. Use a host hook if neither can
-stop it, and say which hosts it does not cover.
+happens, such as the repository or cloud account. Use a host hook only if
+neither works, and name the hosts it misses.
 
 - Show that the check fails on the mistake. Its error says how to fix it.
-- If a check cannot run, it fails. It never counts as a pass.
-- Once a check fully covers an instruction, remove the instruction. Keep links
-  to style guides.
-- Skip a check that would often be wrong, or cost more to maintain than the
-  mistakes it prevents.
-- Use a script for a step that should give the same result every time, even if
-  it has never gone wrong.
+- If a check cannot run, treat it as failed, never as passed.
 - A check never replaces a required approval or independent review.
+- Skip a check that would often be wrong, or cost more than the mistakes it
+  prevents.
+- Remove an instruction once a check fully covers it. Keep style guide links.
+- Script any step that should give the same result every time.
 
-Add checks to the project's own files, not to installed Workflow Kit files. Keep
-one table in the project's contributor guide that pairs each enforced rule with
-its check. List a rule that cannot be enforced only if breaking it would be
-costly.
+Put checks in the project's own files, not in installed Workflow Kit files. In
+its contributor guide, keep one table of rules and their checks. List an
+unenforced rule only if breaking it would be costly.
 
 ## Coding conventions
 
