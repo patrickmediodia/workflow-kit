@@ -65,7 +65,7 @@ Include the limits in the brief.
 | Reviewer | Criteria, linked current change comments, diff, pull request text without its self-review results, revision, dependencies, constraints, risk level and rationale, the CI run, recorded proof and other check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
 | Synthesizer | Every full report, revision, criteria, assigned lenses | Do not fix or approve |
 | Artifact writer | Source records, audience, purpose, template | Keep meaning, results, IDs, severity and uncertainty. Report conflicts. Link original evidence and leave it unchanged |
-| Publisher | Finished text, exact target, expected commit, approval record, batch | Post the text unchanged, filling only marked links, IDs, results copied from the named reports and the approval record. If the brief does not include the approval record, stop, even if one exists elsewhere. If the commit, target or its current text, or approval does not match, stop |
+| Publisher | Finished text, exact target, expected commit, approval record, batch | Post the text unchanged, filling only marked links, IDs and results copied from the named reports. If the brief does not include the approval record, stop, even if one exists elsewhere. If the commit, target or its current text, or approval does not match, stop |
 
 ## When to use each worker
 

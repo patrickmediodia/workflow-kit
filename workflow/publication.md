@@ -25,7 +25,7 @@ current approach.
   so that Markdown works.
 - **Change comment.** Detailed design, exact wording, research and reasons,
   linked from the body.
-- **Other comments.** Verification results, review summaries and other approvals.
+- **Other comments.** Verification results, review summaries and approvals.
   Correct a comment by posting another that links back.
 - **Never.** Credentials in any record, or local paths or private host or
   session data in anything public. If posted, revoke credentials and remove
@@ -63,11 +63,10 @@ Before retrying any post, check what was already posted, to avoid duplicates.
 ### New issues
 
 1. Create the issue.
-2. Post Change 1, the first [change comment](#what-goes-where). Show it before
-   approval, with a marked place for the approval record, and fill that when
-   posting.
-3. Link it in Status and Decisions. Until then, the issue is incomplete and its
-   approval unrecorded.
+2. Post Change 1, a [change comment](#what-goes-where), exactly as the approver
+   saw it. Then post the approval as a separate comment.
+3. Link both in Status, and Change 1 in Decisions. Until then, the issue is
+   incomplete and its approval unrecorded.
 
 ### No comment needed
 
