@@ -103,8 +103,9 @@ said. Wait for the answer.
 4. If the work used workers, check that the monitor writer is ready and recover
    worker state under `docs/monitor.md`. Never start a second writer for the
    same folder.
-   - Stop not confirmed, or dispatched with no handoff: before using its worktree
-     or starting a new attempt, stop it or have the user confirm that it ended.
+   - Stop not confirmed, or dispatched with no handoff: before using its
+     worktree or starting a new attempt, stop it or have the user confirm that it
+     ended.
    - Unfinished task: use a new attempt and retire the old one.
    - Finished but not accepted: check the handoff and evidence before accepting.
 5. Tell the next implementer which `WIP:` commits are unfinished and unchecked.
