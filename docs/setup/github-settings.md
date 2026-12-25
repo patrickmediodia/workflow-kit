@@ -1,0 +1,162 @@
+# Recommended GitHub settings
+
+These settings make GitHub refuse common mistakes, even when nobody is watching.
+
+| Where | Setting | Reason |
+| --- | --- | --- |
+| Default branch | Pull requests only | Nothing lands without a visible diff and CI |
+| | Required CI checks | GitHub otherwise allows merging when they fail |
+| | No force push, no deletion | Protects shared history |
+| [Feature branches](../setup.md#review-adoption) | Also no force push, no deletion | They hold finished tickets that are not on the default branch yet |
+| Repository | Secret scanning with push protection | Blocks known kinds of credentials before they are published |
+| | Vulnerable package alerts | Tells you when a dependency has a known vulnerability |
+
+- Leave every bypass list empty, because agents often work through the owner's
+  account.
+- Keep stricter settings you already have. Rulesets add to branch protection,
+  and the strictest rule applies.
+- Agents may run the [check commands](#check) and report gaps. An agent changes
+  a setting only after the owner approves the exact change.
+
+## What these settings cannot do
+
+GitHub cannot tell you from an agent that uses your account. The settings stop
+mistakes, but an agent with your admin rights can still merge or change them.
+
+To make GitHub enforce "ask me before merging", give the agent its own account
+or app with write access but not admin, and require your approving review.
+
+**Do not require an approving review while you share an account.** You cannot
+approve a pull request that your account opened, so nothing could merge.
+
+## Availability
+
+| Setting | Public | Private, paid plan | Private, free plan |
+| --- | --- | --- | --- |
+| Branch rules | Yes | Yes | No |
+| Secret scanning and push protection | Yes | Organizations with GitHub Secret Protection. Not personal repositories | No |
+| Vulnerable package alerts | Yes | Yes | Yes |
+
+Where a setting is missing, the
+[merge checks](../../workflow/publication.md#merge-and-closure) are your only
+protection, so do not leave merges unattended. Consider running a secret scanner
+in CI.
+
+## Check
+
+These commands only read. Run them from the project with the
+[GitHub CLI](https://cli.github.com/), signed in as an administrator. If your
+default branch is not `main`, replace `main`.
+
+```sh
+# Rulesets on the default branch and on feature branches
+gh api 'repos/{owner}/{repo}/rules/branches/main' --jq '.[] | {type, parameters, ruleset_id}'
+gh api 'repos/{owner}/{repo}/rules/branches/feature/1-example' --jq '.[] | {type, parameters, ruleset_id}'
+
+# Who can bypass a ruleset: use each ruleset_id from above
+gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '.bypass_actors'
+
+# Branch protection on the default branch
+gh api 'repos/{owner}/{repo}/branches/main/protection' --jq '{
+  pull_request_required: (.required_pull_request_reviews != null),
+  required_approvals: .required_pull_request_reviews.required_approving_review_count,
+  required_checks: [.required_status_checks.checks[]?.context],
+  enforce_admins: .enforce_admins.enabled,
+  force_push_allowed: .allow_force_pushes.enabled,
+  deletion_allowed: .allow_deletions.enabled
+}'
+
+# Secret scanning and push protection
+gh api 'repos/{owner}/{repo}' --jq '.security_and_analysis | {secret_scanning, secret_scanning_push_protection}'
+
+# Vulnerable package alerts
+gh api 'repos/{owner}/{repo}/vulnerability-alerts' --silent && echo "Alerts are on"
+```
+
+- A branch is covered if its rulesets and branch protection together include
+  every setting. No output from a ruleset command means no ruleset applies.
+- In branch protection, `enforce_admins` must be `true`. Otherwise
+  administrators bypass it.
+- "Branch not protected" and "Vulnerability alerts are disabled" mean the setting
+  is off. "Not Found" usually means you lack admin access. "Upgrade to GitHub
+  Pro" means your plan does not include the setting.
+
+## Apply
+
+1. List the checks on a recent pull request. Choose only jobs that run on every
+   pull request, and copy their names exactly, because GitHub waits forever for a
+   check that never reports.
+
+   ```sh
+   gh api 'repos/{owner}/{repo}/commits/refs/pull/<number>/head/check-runs' --jq '.check_runs[] | [.name, .app.id] | @tsv'
+   ```
+
+2. Protect the default branch. Add one entry for each check, with its name and
+   app ID.
+
+   ```sh
+   gh api --method POST 'repos/{owner}/{repo}/rulesets' --input - <<'JSON'
+   {
+     "name": "Protect default branch",
+     "target": "branch",
+     "enforcement": "active",
+     "bypass_actors": [],
+     "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+     "rules": [
+       {"type": "deletion"},
+       {"type": "non_fast_forward"},
+       {"type": "pull_request", "parameters": {
+         "required_approving_review_count": 0,
+         "dismiss_stale_reviews_on_push": false,
+         "require_code_owner_review": false,
+         "require_last_push_approval": false,
+         "required_review_thread_resolution": false
+       }},
+       {"type": "required_status_checks", "parameters": {
+         "strict_required_status_checks_policy": false,
+         "do_not_enforce_on_create": false,
+         "required_status_checks": [
+           {"context": "<check name>", "integration_id": <app ID>}
+         ]
+       }}
+     ]
+   }
+   JSON
+   ```
+
+3. If you use [feature branches](../setup.md#review-adoption), repeat step 2 with
+   these values:
+
+   - `name`: `Protect feature branches`
+   - `include`: `refs/heads/feature/*`
+   - `do_not_enforce_on_create`: `true`
+
+4. Turn on the repository settings that your plan includes.
+
+   ```sh
+   gh api --method PATCH 'repos/{owner}/{repo}' --input - <<'JSON'
+   {"security_and_analysis": {
+     "secret_scanning": {"status": "enabled"},
+     "secret_scanning_push_protection": {"status": "enabled"}
+   }}
+   JSON
+   gh api --method PUT 'repos/{owner}/{repo}/vulnerability-alerts'
+   ```
+
+5. Run the [check commands](#check) again.
+
+## If a rule blocks every merge
+
+Usually a required job was renamed or removed, or a path or branch filter skipped
+its workflow.
+
+1. If you can, fix the cause in the pull request, or correct the check name in
+   the ruleset.
+2. Otherwise, the owner opens **Settings > Rules > Rulesets**, sets the ruleset
+   to **Disabled**, merges and sets it back to **Active**. For branch protection,
+   the owner edits the rule and restores it afterwards.
+3. Run the [check commands](#check), and record what was changed and why.
+
+An agent does step 2 only with the owner's approval, each time. To delete a
+finished feature branch, follow steps 2 and 3, and delete the branch instead of
+merging.

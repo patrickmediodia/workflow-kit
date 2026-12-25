@@ -291,9 +291,10 @@ Check that:
 - The host can publish and verify every assignment and handoff with the viewer
   closed. Try the
   [offline delegation exercise](setup/examples.md#check-assignment-exchanges-offline).
-- Your CI jobs are required on the default branch, using branch protection or a
-  ruleset. Without that, GitHub allows merging when they fail. The manager does
-  not change repository settings.
+- The repository uses the
+  [recommended GitHub settings](setup/github-settings.md), or the owner has
+  accepted the gaps. Without them, GitHub allows merging when CI fails. The
+  manager does not change repository settings.
 - Required jobs run on every pull request, because GitHub accepts a skipped job
   as passing.
 - For [feature branches](../workflow/publication.md#feature-branches), a
