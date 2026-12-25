@@ -122,6 +122,7 @@ pull request and push to `main`. GitHub requires them on `main` and `feature/*`.
 | Skills run only on explicit request | [Skill test](../tests/release/test_skills.py) | Local, CI `release-tests` |
 | A release tag is a version on `main`, and its downloads match it | [Release workflow](../.github/workflows/release.yml) | After a tag is pushed |
 | `main` and `feature/*` change by pull request with CI passing, without force push or deletion | `main` branch protection, `Protect feature branches` ruleset | GitHub |
+| Published release tags do not move or disappear | `Protect release tags` ruleset | GitHub |
 | No auto-merge | **Allow auto-merge** is off | GitHub |
 | No known kinds of credentials in pushes | Secret scanning push protection | GitHub |
 | Known vulnerable dependencies are reported | Dependabot alerts | GitHub |
@@ -134,7 +135,6 @@ Nothing enforces these, and breaking one would be costly:
 - Above Lightweight, someone who did not write a change
   [reviews it](../workflow/delegation.md#worker-separation) before merge.
 - CI checks are not weakened. GitHub matches required jobs by name only.
-- Published release tags do not move or disappear.
 - Public records hold
   [no local paths or private data](../workflow/publication.md#issue-body-and-comments).
 - GitHub settings stay on, and change only with the owner's approval
