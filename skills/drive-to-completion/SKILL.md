@@ -25,18 +25,20 @@ Guide paths start with `.workflow-kit/` in a managed installation. Files under
 ## 1. Agree
 
 Read `workflow/README.md` and follow "Start or resume". If there is no approved
-parent issue with a current milestone, plan and get approval for that first. If
-a recorded agreement still applies, go to section 2.
+parent issue with a current milestone, plan and get approval for that first.
 
-Run the checks in `docs/setup/github-settings.md`. Then ask the owner, in one
-request, to agree on:
+Run the checks in `docs/setup/github-settings.md` every time. If a recorded
+agreement still applies and the checks find nothing new, go to section 2. An
+agreement ends when its milestone is merged or its stopping point is reached.
+Otherwise, ask the owner, in one request, to agree on what is still missing:
 
 - the milestone, its tickets, their order, and what "done" means
 - each ticket plan that is ready for approval
 - whether the tickets land together on a feature branch. If so, ask for a
   standing approval under `workflow/approvals.md`. Otherwise, say that every
   merge will wait for them
-- anything else to ask first, beyond what the guides already require
+- what you may do alone: the work that the approved plans and any standing
+  approval cover. Ask what else they want to be asked first
 - the limits: workers at once (suggest two), failed attempts at the same problem
   (suggest three), and when to stop, such as a time or number of tickets
 - any missing protection the checks found, and whether merges into the feature
@@ -44,6 +46,11 @@ request, to agree on:
 
 Record the request and the reply on the parent issue and confirm them. Treat
 anything unanswered as not agreed.
+
+Build nothing until the milestone, its tickets and order, what "done" means and
+every limit are agreed. After that, an unapproved plan holds up only its ticket.
+Without a standing approval, or with missing protection the owner has not
+accepted, only the merges wait.
 
 ## 2. Loop
 
@@ -54,36 +61,42 @@ Repeat until section 3 applies:
 2. Choose the ready tickets: plan approved, dependencies merged. Work on several
    at once only within the agreed limit, and only if they change different
    files.
-3. Take each one to its next gate.
+3. Take each one to its next gate. Do the same for the feature branch's final
+   pull request.
 4. If a ticket needs the owner, add it to the waiting list and continue with the
    others.
 5. Update the parent issue.
 
-Finishing a ticket is not a reason to stop or to ask whether to continue.
+Finishing a ticket, or waiting for CI or a worker, is not a reason to stop or to
+ask whether to continue.
 
 - **Unplanned ticket.** Have it planned shortly before it is needed, then put
   the plan on the waiting list for approval.
 - **New work.** Create no ticket without its approval. Propose it for a later
   milestone, unless this one cannot work without it. Keep the agreed order
-  unless there is a real risk.
+  unless there is a real risk, and log the reason.
 - **Same problem again.** Count each fix that leaves the same check or finding
-  failing. At the agreed number, stop that ticket and any that depend on it, and
-  put the cause on the waiting list.
+  failing, and keep the count on the parent issue. At the agreed number, stop
+  that ticket and any that depend on it, and put the cause on the waiting list.
 - **Message from the owner.** Answer it and record any change. Pause only the
-  work it affects. A new ticket or changed scope needs approval as usual.
+  work it affects: stop its worker, save the work, and resume once the change is
+  recorded. A new ticket or changed scope needs approval as usual.
 
 Keep two lists on the parent issue:
 
 - **Waiting for the owner:** the question, your recommendation, the alternative
   and what it holds up.
 - **Decided for the owner:** the choice, the reason and the alternative. Decide
-  only what the approved plans leave open.
+  only reversible choices that the approved plans leave open.
 
 ## 3. Stop
 
-Stop when the milestone is ready for its final merge, when everything left waits
-for the owner, when a limit is reached, or when the owner says so. Start no new
-work, let running workers hand off, and save their work as the guides require.
+Stop when the milestone is ready, when everything left waits for the owner, when
+the agreed stopping point is reached, or when the owner says so. Ready means that
+CI and review have passed and only merges into the default branch are left.
+
+Dispatch no more workers and merge nothing. Let running workers hand off, and
+save their work as the guides require.
 
 Update the parent issue, then tell the owner, in this order:
 
