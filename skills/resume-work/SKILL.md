@@ -111,8 +111,8 @@ said. Wait for the answer.
    - Unpushed commits from before the pause: before any push that includes them,
      even where a guide says to push when a worker stops, check that they hold
      only this work and no secrets. If they do not, or you cannot tell, do not
-     push, and ask. Ask first too if the pull request's head passed review or has
-     final approval.
+     push, and ask. Ask first too if the pull request's head passed review or
+     has final approval.
 4. Update this work's worktree only if it is clean and can fast-forward.
    Otherwise, report the difference. Ask before updating a checkout of the
    default branch, because other sessions may use it.
