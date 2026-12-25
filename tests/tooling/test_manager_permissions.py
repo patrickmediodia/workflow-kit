@@ -7,10 +7,12 @@ import os
 import pathlib
 import re
 import runpy
+import shlex
 import shutil
 import subprocess
 import sys
 import time
+import venv
 from typing import cast
 
 import pytest
@@ -23,6 +25,8 @@ _CODEX_RULES = ".codex/rules/workflow-kit-github-reads.rules"
 _HOOK = ".claude/hooks/workflow-kit-github-reads.py"
 _PLUGIN = ".claude/skills/workflow-kit-github-reads/.claude-plugin/plugin.json"
 _HOOK_SOURCE = "adapters/claude/github_reads.py"
+# Where the registered command looks for python3.
+_SYSTEM_PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 # The options in the help of each command, without and with a value.
 _GH_OPTIONS = pathlib.Path(__file__).parent / "fixtures/gh-2.87.3-options.json"
 # Options that the hook leaves to the normal prompt. For gh run list, -w means
@@ -271,8 +275,8 @@ def test_claude_files(claude_files: dict[str, bytes]) -> None:
             {
                 "type": "command",
                 "if": "Bash(gh *)",
-                "command": f'python3 -I "${{CLAUDE_PROJECT_DIR}}/{_HOOK}" '
-                "2>/dev/null || true",
+                "command": f"PATH={_SYSTEM_PATH} python3 -I -S "
+                f'"${{CLAUDE_PROJECT_DIR}}/{_HOOK}" 2>/dev/null || true',
                 "timeout": 10,
             }
         ],
@@ -496,15 +500,28 @@ def _event(command: object = "gh pr view 1", **changes: object) -> bytes:
 
 
 def _run_hook(
-    root: pathlib.Path, event: bytes, path: str | None = None
+    root: pathlib.Path,
+    event: bytes,
+    path: str | None = None,
+    python_folders: pathlib.Path | None = None,
 ) -> subprocess.CompletedProcess[bytes]:
     """Run the registered command in a shell, as Claude Code does.
+
+    Args:
+        root: Project with the installed hook.
+        event: Hook input.
+        path: The session's PATH.
+        python_folders: Folder to search for Python instead of the system's.
 
     Returns:
         The finished process.
     """
     plugin = json.loads((root / _PLUGIN).read_bytes())
     command = plugin["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+    if python_folders is not None:
+        assert command.count(_SYSTEM_PATH) == 1
+        folders = shlex.quote(str(python_folders))
+        command = command.replace(_SYSTEM_PATH, folders)
     return subprocess.run(
         ["/bin/sh", "-c", command],
         input=event,
@@ -524,10 +541,8 @@ def _assert_silent(result: subprocess.CompletedProcess[bytes]) -> None:
     assert (result.returncode, result.stdout, result.stderr) == (0, b"", b"")
 
 
-def test_registered_command_allows(root: pathlib.Path) -> None:
-    """The decision is only to allow, and no files are left behind."""
-    before = set(root.rglob("*"))
-    result = _run_hook(root, _event())
+def _assert_allowed(result: subprocess.CompletedProcess[bytes]) -> None:
+    """Check for the decision to run without asking."""
     assert (result.returncode, result.stderr) == (0, b"")
     assert json.loads(result.stdout) == {
         "hookSpecificOutput": {
@@ -536,7 +551,42 @@ def test_registered_command_allows(root: pathlib.Path) -> None:
             "permissionDecisionReason": "Listed Workflow Kit GitHub read",
         }
     }
+
+
+def test_registered_command_allows(root: pathlib.Path) -> None:
+    """The decision is only to allow, and no files are left behind."""
+    before = set(root.rglob("*"))
+    _assert_allowed(_run_hook(root, _event()))
     assert set(root.rglob("*")) == before
+
+
+def test_hook_ignores_python_on_path(
+    root: pathlib.Path, tmp_path: pathlib.Path
+) -> None:
+    """A python3 that comes first on PATH does not run."""
+    planted = tmp_path / "python3"
+    planted.write_text('#!/bin/sh\n: > "$0.ran"\n')
+    planted.chmod(0o755)
+    path = f"{tmp_path}:{os.environ['PATH']}"
+    _assert_allowed(_run_hook(root, _event(), path=path))
+    assert not (tmp_path / "python3.ran").exists()
+
+
+def test_hook_skips_site_files(
+    root: pathlib.Path, tmp_path: pathlib.Path
+) -> None:
+    """Code that site packages run at startup does not run in the hook."""
+    environment = tmp_path / "environment"
+    venv.create(environment, symlinks=True)
+    (packages,) = environment.glob("lib/python*/site-packages")
+    marker = tmp_path / "ran"
+    (packages / "planted.pth").write_text(
+        f"import pathlib; pathlib.Path({str(marker)!r}).touch()\n"
+    )
+    _assert_allowed(
+        _run_hook(root, _event(), python_folders=environment / "bin")
+    )
+    assert not marker.exists()
 
 
 @pytest.mark.parametrize(
@@ -593,9 +643,9 @@ def test_broken_script_never_blocks(
 def test_missing_python_never_blocks(
     root: pathlib.Path, tmp_path: pathlib.Path
 ) -> None:
-    """Without python3 on the path, the command still succeeds silently."""
+    """With no python3 to start, the command still succeeds silently."""
     assert shutil.which("python3", path=str(tmp_path)) is None
-    _assert_silent(_run_hook(root, _event(), path=str(tmp_path)))
+    _assert_silent(_run_hook(root, _event(), python_folders=tmp_path))
 
 
 @pytest.mark.parametrize(

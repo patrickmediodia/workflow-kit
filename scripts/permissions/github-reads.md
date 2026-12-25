@@ -51,7 +51,7 @@ If you cannot confirm these protections, leave the setting off.
 | Arguments | Any | Only reviewed options |
 | Pipes and `&&` chains | Applies when every part is allowed | Asks |
 | Redirections and substitutions | Rules do not apply | Asks |
-| Sandbox | A command that rules allow runs outside it | Unchanged |
+| Sandbox | A command that rules allow runs outside it | The command's sandboxing is unchanged; the hook itself runs outside it |
 | Loads in | Trusted projects | Trusted folders, in sessions started at the project or worktree root |
 
 Claude Code allows one plain command that starts with exactly `gh` and a listed
@@ -70,15 +70,20 @@ The hook can only allow a command or stay silent. If it is missing, fails,
 times out or cannot find Python, you get the usual prompt. Deny and ask rules
 [still apply](https://code.claude.com/docs/en/permissions).
 
-The hook is a program in your project. An edit to it takes effect on the next
-`gh` command and can approve anything, so review changes to it like any code.
-`workflow-kit status` reports an edited copy.
+The hook is a program in your project that runs outside the Claude Code
+sandbox. An edit to it takes effect on the next `gh` command, and an edited hook
+can run any code, not only approve commands. Review changes to it and to the
+plugin that registers it like any code. `workflow-kit status` reports an edited
+copy.
 
 ## Turn it on
 
 The setting needs a [managed installation](../../docs/setup.md#manage-published-releases),
-a selected host and a release that includes it. The Claude Code hook also needs
-`python3` 3.9 or later on `PATH`, and does not support Windows.
+a selected host and a release that includes it. The Claude Code hook does not
+support Windows. It also needs `python3` 3.9 or later: it runs the first one in
+`/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` or `/bin`, in that order. It
+ignores a Python anywhere else, such as from pyenv, Nix or a virtual
+environment, and without one in these folders you get your usual prompt.
 
 1. Ask everyone who runs `workflow-kit` in the project to
    [update the command](../../docs/setup.md#update-the-command). An older
