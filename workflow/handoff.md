@@ -17,5 +17,8 @@ language, with optional Markdown. Give:
   deviation.
 - **Outstanding work.** Explain each blocker, gap or decision needed.
 
+Keep it short. Point to commits, files and lines instead of pasting diffs, files
+or logs. Paste only what the reader must decide on or cannot open.
+
 This applies to every worker, including those with read-only access or a manual
 assignment.
