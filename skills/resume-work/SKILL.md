@@ -46,11 +46,11 @@ before reading further.
 2. If one is `Status: Paused`, use it. If several are, list the title, status,
    stage, next step and date of each, and ask.
 3. If none is, look for unfinished work in this project's other records, open
-   issues, pull requests, branches and worktrees. Give each ticket or parent
-   issue its own line, with any sign that someone is still working on it, such
-   as a worker recorded as dispatched, on the issue or its parent, with no
-   handoff. Ask which to continue, then do sections 2 to 4 for only that one. If
-   there is nothing, say so and stop.
+   issues, pull requests, branches and worktrees. Give each ticket, and any
+   branch, worktree or pull request without one, its own line, with any sign
+   that someone is still working on it, such as a worker recorded as dispatched,
+   on the issue or its parent, with no handoff. Ask which to continue, then do
+   sections 2 to 4 for only that one. If there is nothing, say so and stop.
 
 Include `Status: Resumed` records in the list in step 2 or 3, and say that
 another session may still be using them. Skip a resumed record if its issue is
@@ -114,7 +114,7 @@ Continue only when the reply to the section 4 report allows it.
 1. Follow "Start or resume" in `workflow/README.md`. Use its steps for a parent
    issue for any kind of work, with this record and any issue in place of the
    parent issue. Reuse a worktree that already has the branch. Advance no ticket
-   before step 7.
+   before step 8.
 2. Change the record to `Status: Resumed <UTC time>` and correct it. If there is
    none, write one as section 2 of [pause-work](../pause-work/SKILL.md) says,
    with `Status: Resumed`, so that other sessions can see that this work is in
@@ -136,12 +136,15 @@ Continue only when the reply to the section 4 report allows it.
    Otherwise, report the difference. Ask before updating a checkout of the
    default branch, because other sessions may use it.
 6. Tell the next implementer which `WIP:` commits are unfinished and unchecked.
-7. Continue according to the agreement from section 3:
-   - **It still applies:** say which tasks need a new attempt and which `WIP:`
-     commits are unchecked, on the parent issue too. Then stop. Tell the user to
-     invoke `drive-to-completion` with the parent issue, because you cannot
-     start it. Name any ticket that another session holds, because that skill
-     works on every ticket in the milestone.
+7. Reread the record and, after initial approval, the issue. Correct what is no
+   longer true, such as pushed revisions, what is only on this computer and the
+   next step. Add your unanswered questions to the open decisions.
+8. Continue according to the agreement from section 3:
+   - **It still applies:** tell the user, and record on the parent issue, which
+     tasks need a new attempt and which `WIP:` commits are unchecked. Then stop.
+     Tell the user to invoke `drive-to-completion` with the parent issue,
+     because you cannot start it. Name any ticket that another session holds,
+     because that skill works on every ticket in the milestone.
    - **It has ended:** say so. Ask whether to make a new one by invoking that
      skill, or to continue one named ticket without it, and wait. For a named
      ticket, continue as under "There is none".

@@ -164,7 +164,8 @@ and comments" in `workflow/publication.md`.
    step and what is waiting on people. Give the record's stage everywhere.
 2. On a parent issue, give these under "Where to resume" for each active ticket
    in this pause, with its own stage and pull request. Update the lists of
-   waiting and made decisions too.
+   waiting and made decisions too, and the Status of each such ticket's own
+   issue.
 3. Say which pushed commits are unfinished, which work is not pushed, and which
    workers are not confirmed as stopped. A later session may see only the issue.
 4. If a check held work back, say that nobody may push it or merge its ticket
@@ -178,8 +179,8 @@ only where the guides allow it.
 ## 5. Check and report
 
 Reread the record, the issue, any comment you posted and the remote revisions.
-Correct the record and the issue body. Correct a wrong comment by posting
-another that links back.
+Correct the record and what you wrote in the issue body. Correct a wrong comment
+by posting another that links back.
 Call something saved only if you checked it. Then tell the user, and stop:
 
 - the stage and next step
