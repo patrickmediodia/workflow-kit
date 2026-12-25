@@ -156,9 +156,11 @@ rules and managed policy also apply, so then try a listed read in a session.
 
 ## Change releases, turn it off or leave
 
-- **Upgrade or roll back.** The preview names the commands that become allowed
-  and those that stop being allowed. A rollback restores the previous choice, so
-  it can turn the setting on again.
+- **Upgrade or roll back.** The preview names the commands that become allowed.
+  It names those that stop being allowed only for a host that stays selected
+  while the setting stays on. Turning the setting off or removing a host lists
+  the files removed instead. A rollback restores the previous choice, so it can
+  turn the setting on again.
 - **A release without the setting.** The command stops without changes. Choose a
   newer release, or add `--no-github-reads`.
 - **Edited files.** Changes stop until you restore an edited or deleted file.
