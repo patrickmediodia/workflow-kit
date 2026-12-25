@@ -13,9 +13,10 @@ For a Lightweight change, take the
    before dispatching or accepting work.
 3. Follow [live reporting](delegation.md#live-reporting) before every
    dispatch, including the first planner and manual assignments.
-4. Start a new change at Planning. If tickets with separate pull requests must
-   reach the default branch together, read
-   [Feature branches](publication.md#feature-branches) and
+4. Start a new change at Planning. If the work needs several tickets, first
+   consider [milestones](planning.md#split-large-work-into-milestones). If
+   tickets with separate pull requests must reach the default branch together,
+   read [Feature branches](publication.md#feature-branches) and
    [Parent issues](publication.md#parent-issues). Publish the approved parent
    issue before asking for approval of any ticket plan.
 

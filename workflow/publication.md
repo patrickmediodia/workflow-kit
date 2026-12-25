@@ -95,6 +95,10 @@ must reach the default branch together. Project rules may name another target
 branch, but they cannot waive [final approval](approvals.md#final-approval) for
 the default branch.
 
+With [milestones](planning.md#split-large-work-into-milestones), use a separate
+feature branch for each milestone whose tickets must land together. Merge it
+into the default branch before starting the next milestone.
+
 ### Set up and merge tickets
 
 1. After the parent issue's
@@ -143,17 +147,18 @@ A clean update needs CI. One with conflict resolutions also needs review.
 
 ## Parent issues
 
-A feature branch needs a parent issue. A single ticket does not. Link each
-ticket to the parent as a sub-issue, using `gh` 2.94.0+, the website or the API
-(which takes the issue `id`). Without sub-issues, list the tickets in a tracker
-parent item, issue or work record.
+A feature branch or a set of milestones needs a parent issue. A single ticket
+does not. Link each ticket to the parent as a sub-issue, using `gh` 2.94.0+, the
+website or the API (which takes the issue `id`). Without sub-issues, list the
+tickets in a tracker parent item, issue or work record.
 
 The parent issue's body states:
 
 - the goal and current decisions
 - the approvals and what they cover
 - the order of work, with dependencies and unplanned steps
-- the feature branch and final pull request
+- the milestones, if any: what each makes possible, and its status
+- each feature branch and its final pull request
 - "Where to resume": each active ticket's stage, branch, last pushed revision,
   next step and what is waiting on people
 
@@ -163,9 +168,11 @@ Link to ticket plans, approval status, evidence and reviews. Never copy them.
   a decision is requested or made. You may batch updates.
 - Post each finished ticket plan as a comment marked "Not approved" before
   requesting its approval.
-- The orchestrator closes the parent issue after the final pull request merges
-  and every included ticket is confirmed closed. A deferred or dropped ticket
-  is not included once unlinked from the parent or recorded there as such.
+- The orchestrator closes the parent issue after the final pull request merges,
+  or, with milestones, after the last milestone merges or the designated human
+  stops. Every included ticket must be confirmed closed. A deferred or dropped
+  ticket is not included once unlinked from the parent or recorded there as
+  such.
 
 ## Auto-merge safeguards
 
