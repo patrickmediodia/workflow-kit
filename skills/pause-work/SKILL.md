@@ -12,7 +12,9 @@ Pause the work this session is running, or the work the user names. If that
 could mean several pieces of work, ask. If there is none, say so and stop.
 
 Tickets that share a parent issue are one piece of work. Name the parent issue
-in the record, and keep each ticket's state there under "Where to resume".
+in the record, and keep each ticket's state on that issue, under "Where to
+resume". A ticket that another session is working on is not part of this pause.
+Name it in the record, and leave its worktree, branch and issue text alone.
 
 Guide paths start with `.workflow-kit/` in a managed installation.
 `docs/monitor.md` is in the separate Workflow Kit checkout.
@@ -86,8 +88,8 @@ folder, ask the user. Do not save the record in the project instead.
 ## Approvals
 
 - Initial: <approver, what it covers and where it is recorded, or Not given>
-- Final: <the same, with the revision or, for a standing approval, the branch
-  and tickets, or Not given>
+- Final: <the same, with the revision or, for a standing approval, the branch,
+  tickets and when it ends, or Not given>
 
 ## Open decisions
 
@@ -168,6 +170,8 @@ body and comments" in `workflow/publication.md`.
   were not confirmed as stopped. A session that sees only the parent issue must
   not take that work for finished or missing. Bring its lists of waiting and
   made decisions up to date too.
+- If a check held work back, say that nobody may push that work or merge its
+  ticket until the user decides. Do not say where a possible secret is.
 - Post results or reasons that are not recorded yet as a comment. Say which
   results are not accepted.
 - Leave out local paths and private host or session data. Post an unapproved

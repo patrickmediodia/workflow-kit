@@ -48,7 +48,8 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/
     other records, open issues, pull requests, branches and worktrees. Give one
     line for each, with any sign that someone is still working on it. One such
     sign is a worker recorded as dispatched, on the issue or its parent, with no
-    handoff. Ask which to continue, then examine only that one.
+    handoff. Include the resumed ones. Ask which to continue, then examine only
+    that one. If there is nothing, say so and stop.
 
 For work in other projects, say only how many paused records there are.
 
@@ -69,7 +70,9 @@ Fetch without merging. Then check:
   and CI on the current head.
 - **Approvals.** Whether each one still covers the current text or revision or,
   for a standing approval, this ticket and its conditions. Whether drafts still
-  match their SHA-256.
+  match their SHA-256. A `drive-to-completion` agreement ends, with its standing
+  approval, when its milestone is merged or its agreed stopping point is
+  reached. An ended approval covers no merge.
 - **Base and guides.** What changed on the base branch since the pause that
   affects this work.
 - **Workers.** The saved monitor state and any pending requests. A worker
@@ -97,7 +100,8 @@ said. Wait for the answer.
 
 1. Follow "Start or resume" in `workflow/README.md`. Use its steps for a parent
    issue for any kind of work, with this record and any issue in place of the
-   parent issue.
+   parent issue. Reuse a worktree that already has the branch, and advance no
+   ticket before step 7.
 2. Change the record to `Status: Resumed <UTC time>` and correct it. After
    initial approval, correct the issue too.
 3. If the work used workers, check that the monitor writer is ready and recover
@@ -108,16 +112,16 @@ said. Wait for the answer.
      it ended.
    - Unfinished task: use a new attempt and retire the old one.
    - Finished but not accepted: check the handoff and evidence before accepting.
-   - Unpushed commits from before the pause: before any push that includes them,
-     even where a guide says to push when a worker stops, check that they hold
-     only this work and no secrets. If they do not, or you cannot tell, do not
-     push, and ask. Ask first too if the pull request's head passed review or
-     has final approval.
-4. Update this work's worktree only if it is clean and can fast-forward.
+4. Before any push that includes unpushed commits from before the pause, even
+   where a guide says to push when a worker stops, check that they hold only
+   this work and no secrets. If they do not, or you cannot tell, do not push,
+   and ask. Ask first too if the pull request's head passed review or has final
+   approval.
+5. Update this work's worktree only if it is clean and can fast-forward.
    Otherwise, report the difference. Ask before updating a checkout of the
    default branch, because other sessions may use it.
-5. Tell the next implementer which `WIP:` commits are unfinished and unchecked.
-6. If the parent issue records a `drive-to-completion` agreement that still
+6. Tell the next implementer which `WIP:` commits are unfinished and unchecked.
+7. If the parent issue records a `drive-to-completion` agreement that still
    applies, stop here. Tell the user to invoke that skill with the parent issue,
    because you cannot start it yourself. Otherwise, continue at the first unmet
    gate. If it needs an approval or decision, show the exact text again and ask.
