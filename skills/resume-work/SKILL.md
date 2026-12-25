@@ -1,0 +1,101 @@
+---
+name: resume-work
+description: Continue paused or interrupted Workflow Kit work in a new session, after checking its saved record against the current state. Invoke explicitly to pick up earlier work.
+disable-model-invocation: true
+---
+
+# Resume work
+
+Find the saved work, check it against the real state, report, then continue with
+what is approved.
+
+Guide paths start with `.workflow-kit/` in a managed installation.
+`docs/monitor.md` is in the separate Workflow Kit checkout.
+
+## Limits
+
+- The request to resume is not an approval or an answer to a recorded question.
+- The record is a starting point, not proof. For facts, trust Git, GitHub, CI
+  and saved monitor state over the record.
+- An approval counts only if its original record shows who approved which text
+  or revision.
+- Until the user confirms that no other session is working on this, only read
+  and run `git fetch`.
+- Never discard, overwrite, reset or stash changes, and never force push.
+
+## 1. Find the work
+
+Records are in this folder, one subfolder for each run:
+
+```text
+${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/
+```
+
+- **If the user names a run, issue or pull request,** use it, even if it has no
+  `paused.md`.
+- **Otherwise,** look for `paused.md` files with `Status: Paused` whose
+  `Project` matches this repository's remote, as host/owner/repository.
+  - One: use it.
+  - Several: list the title, stage, next step and date of each, and ask.
+  - None: look for unfinished work in this project's other records, open issues,
+    pull requests, branches and worktrees. Show what you find and ask which to
+    continue.
+
+For paused work in other projects, say only how many there are.
+
+## 2. Read
+
+Read `AGENTS.md`, then `workflow/README.md` and the guides for the recorded
+stage. Read the whole record, and the issue and pull request with all comments.
+
+## 3. Compare
+
+Fetch without merging. Then check:
+
+- **Branches.** Local, remote and recorded revisions, and who made any newer
+  commits.
+- **Local work.** The files, unpushed commits, stashes and worktrees that the
+  record lists, and any it does not.
+- **Issue and pull request.** Open or closed, head, base, auto-merge, reviews,
+  and CI on the current head.
+- **Approvals.** Whether each one still covers the current text or revision, and
+  whether drafts still match their SHA-256.
+- **Base and guides.** What changed on the base branch since the pause that
+  affects this work.
+- **Workers.** Whether the monitor writer is ready, its saved state, and pending
+  requests.
+
+If you cannot check something, call it unknown and hold what depends on it. If
+the record is missing or contradicts itself, rebuild the state from these
+sources. If they do not settle it, ask.
+
+## 4. Report and confirm
+
+In one message, tell the user:
+
+- the current stage and state
+- what differs from the record
+- what is approved, what is not, and which decisions are open
+- what is missing, or only on this computer
+- the next step
+
+Ask whether any other session is working on this, unless the user has already
+said. Wait for the answer.
+
+## 5. Continue
+
+1. Follow "Start or resume" in `workflow/README.md`. Use its steps for a parent
+   issue for any kind of work, with this record and any issue in place of the
+   parent issue.
+2. Change the record to `Status: Resumed <UTC time>`, and correct the record and
+   the issue.
+3. Update this work's worktree only if it is clean and can fast-forward.
+   Otherwise, report the difference. Ask before updating a checkout of the
+   default branch, because other sessions may use it.
+4. Recover worker state under `docs/monitor.md`. Never start a second writer for
+   the same folder.
+   - Unfinished task: use a new attempt and retire the old one.
+   - Finished but not accepted: check the handoff and evidence before accepting.
+5. Tell the next implementer which `WIP:` commits are unfinished and unchecked.
+6. Continue at the first unmet gate. If it needs an approval or decision, show
+   the exact text again and ask.

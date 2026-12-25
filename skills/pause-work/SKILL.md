@@ -1,0 +1,157 @@
+---
+name: pause-work
+description: Save the state of one piece of Workflow Kit work so that a later session can continue it. Invoke explicitly when stopping work for now.
+disable-model-invocation: true
+---
+
+# Pause work
+
+Save what a new session needs to continue, check that it arrived, then stop.
+
+Pause the work this session is running, or the work the user names. If that
+could mean several pieces of work, ask. If there is none, say so and stop.
+
+Guide paths start with `.workflow-kit/` in a managed installation.
+`docs/monitor.md` is in the separate Workflow Kit checkout.
+
+## Limits
+
+Invoking this skill lets you save work, not advance it.
+
+- It is not an approval or an answer to an open question. Neither is "stop
+  here". Record only approvals that were given.
+- Commit only this work's files, only on its own branch. Push only that branch,
+  and only after initial approval.
+- Never commit or push to the default branch or a feature branch, force push,
+  skip hooks, merge, or create an issue or pull request.
+- Never discard, overwrite, move or stash changes. Never apply or drop a stash.
+- Leave unrelated changes and other sessions' work where they are. If you are
+  unsure whose a change is, treat it as someone else's.
+- Start no new work.
+
+If a step fails or the host refuses it, record that and continue with the steps
+that do not depend on it.
+
+## 1. Stop the workers
+
+Handle only workers this session started.
+
+1. Ask each running worker to commit any changes it made, hand off and stop. If
+   the user wants them to finish, wait instead. If a worker does not reply, stop
+   it through the host.
+2. Keep each reply unchanged in the work record. Report what happened under
+   "Host dispatch and reporting" in `docs/monitor.md`, and reconcile pending
+   requests. If that fails, keep the pending request and record it.
+3. Do not accept work just to finish the pause.
+4. Leave the monitor writer running. Other work may use it.
+
+## 2. Write the record
+
+Write it before saving the code, so that a later failure leaves something to
+resume from. Use `paused.md` in this folder, with the run ID from the monitor or
+a short name if there is none:
+
+```text
+${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/<run>/
+```
+
+Give new folders mode 0700 and the file mode 0600. If `paused.md` exists, read
+it first and keep anything still unresolved. If the host blocks this folder, ask
+the user. Do not save the record in the project instead.
+
+```markdown
+# <Title of the work>
+
+- Status: Paused <UTC time>
+- Project: <host/owner/repository>
+- Run: <run>
+- Issue: <link or None>
+- Pull request: <link or None>
+- Stage: <stage from the workflow index>
+- Next step: <one action>
+
+## Approvals
+
+- Initial: <approver, what it covers and where it is recorded, or Not given>
+- Final: <the same, with the revision, or Not given>
+
+## Open decisions
+
+- <question, recommendation, and Not answered>
+
+## Branches
+
+- <branch, base, full pushed revision, what is unfinished, checks not run>
+
+## Workers
+
+- <task: accepted, finished but not accepted, or stopped, and what is left>
+
+## Notes
+
+- <facts and reasons that are not in the issue or pull request>
+
+## Files in this folder
+
+- <name and purpose, with the SHA-256 of any draft shown for approval>
+
+## On this computer only
+
+- <worktree paths, unpushed commits, uncommitted files, stashes, monitor
+  folder, pending requests, failed steps and how to finish them>
+```
+
+- Link to the issue, pull request and reports. Do not copy them.
+- Keep absolute paths, session IDs and other data about this computer in the
+  last section.
+- Take the project from the authoritative remote's address, without any user
+  name or token. With no remote, use the folder name and the first commit.
+- Name a file that may hold a secret, but never its contents.
+
+## 3. Save the code
+
+Before initial approval, skip this step and list any changes in the record.
+Otherwise, find this work's worktrees with `git worktree list`. For each one:
+
+1. List changed and untracked files. Read the diff and every new file.
+2. Leave out ignored files, credentials, private data, generated files and
+   anything that is not this work's.
+3. If the pull request's current head passed review or has final approval, do
+   not commit or push. List the changes and ask the user, because a new commit
+   would cancel that approval or make the review stale.
+4. Commit the remaining files by name, so that other staged changes stay out.
+   Start the message with `WIP:` and say what is unfinished. Use no closing
+   keywords or instructions to skip CI. If a hook refuses the commit, leave the
+   files as they are.
+5. Check that the commits to push hold only this work and no secrets. Follow
+   "Auto-merge safeguards" in `workflow/publication.md`, then push. If the
+   remote refuses, do not merge, rebase or force.
+6. Confirm with `git ls-remote` that the remote branch is at your local
+   revision.
+
+## 4. Update the issue
+
+If the work has a published issue, update its Status, or "Where to resume" on a
+parent issue. Follow "Issue body and comments" in `workflow/publication.md`.
+
+- Give the stage, branch, pushed revision, next step and what is waiting on
+  people.
+- Post results or reasons that are not recorded yet as a comment.
+- Leave out local paths and private host or session data. Post an unapproved
+  draft only where the guides allow it.
+
+If there is no issue, publish nothing.
+
+## 5. Check and report
+
+Reread the record, the issue and the remote revisions, and correct the record.
+Then tell the user:
+
+- the stage and next step
+- what is saved, and where
+- what is only on this computer, and why
+- what failed, and how to finish it
+- which approvals and decisions are still open
+- how to continue: invoke `resume-work`, with the run name if needed
+
+Call something saved only if you checked it. Then stop.

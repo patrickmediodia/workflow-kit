@@ -5,7 +5,14 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "skills"
-SKILL_NAMES = ("review-artifact", "review-overview", "verify-acceptance")
+SKILL_NAMES = (
+    "pause-work",
+    "resume-work",
+    "review-artifact",
+    "review-overview",
+    "verify-acceptance",
+)
+RECORDS = "${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/"
 
 
 class SkillInvocationTest(unittest.TestCase):
@@ -38,3 +45,15 @@ class SkillInvocationTest(unittest.TestCase):
                     metadata.read_text(encoding="utf-8").splitlines(),
                     ["policy:", "  allow_implicit_invocation: false"],
                 )
+
+
+class PausedWorkTest(unittest.TestCase):
+    """Check that resuming looks where pausing saves."""
+
+    def test_shared_record(self) -> None:
+        """Both skills name the same folder, file and status."""
+        for name in ("pause-work", "resume-work"):
+            text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+            for expected in (RECORDS, "`paused.md`", "Status: Paused"):
+                with self.subTest(skill=name, expected=expected):
+                    self.assertIn(expected, text)
