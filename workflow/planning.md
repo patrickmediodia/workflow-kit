@@ -64,3 +64,8 @@ Before seeking approval, the orchestrator checks the research evidence and
 decisions and returns incomplete plans to the planner. Keep work pending while
 required evidence or decisions are unresolved. Reporting a gap does not verify
 an unsupported claim.
+
+Then read the visible part of the issue as the approver. Can they understand and
+approve the change from it alone, and does everything there help them do that?
+Fix the text before asking, without dropping a
+[decision, cost, risk or irreversible step](publication.md#what-goes-where).

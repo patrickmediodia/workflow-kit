@@ -14,6 +14,9 @@ points:
 - For documentation changes, check for stale snapshots and broken references.
 - Flag any removed report whose evidence is not accessible from the work record
   or whose guidance is still needed.
+- Check changed documentation and the pull request text against
+  [Writing](artifacts.md#writing). Report style-only problems together, as one
+  advisory finding.
 
 The Critical holistic review is assigned all selected lens files. It focuses on
 their interactions and gaps between assessments.
@@ -33,6 +36,7 @@ A finding is blocking if any of these is true:
 - It breaks a criterion or invariant.
 - Required evidence is missing.
 - The change introduces a defect, a false statement or a security or data risk.
+- Text hides a decision, cost, risk or irreversible step from the approver.
 
 Other findings are advisory.
 
