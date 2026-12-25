@@ -1,13 +1,11 @@
 # Recommended GitHub settings
 
-These settings make GitHub refuse common mistakes, even when nobody is watching.
-
 | Where | Setting | Reason |
 | --- | --- | --- |
 | Default branch | Pull requests only | Nothing lands without a visible diff and CI |
 | | Required CI checks | GitHub otherwise allows merging when they fail |
 | | No force push, no deletion | Protects shared history |
-| [Feature branches](../setup.md#review-adoption) | Pull requests, required CI checks, no force push, no deletion | They hold finished tickets that are not on the default branch yet |
+| Feature branches | [Pull request and CI rules](../setup.md#review-adoption), plus no force push and no deletion | They hold finished tickets that are not on the default branch yet |
 | Repository | Secret scanning with push protection | Blocks known kinds of credentials before they are published |
 | | Vulnerable package alerts | Tells you when a dependency has a known vulnerability |
 
@@ -34,7 +32,7 @@ approve a pull request that your account opened, so nothing could merge.
 | Setting | Public | Private, paid plan | Private, free plan |
 | --- | --- | --- | --- |
 | Branch rules | Yes | Yes | No |
-| Secret scanning and push protection | Yes | Organizations with GitHub Secret Protection. Not personal repositories | No |
+| Secret scanning and push protection | Yes | Organizations with GitHub Secret Protection. Personal repositories only with Enterprise Managed Users | No |
 | Vulnerable package alerts | Yes | Yes | Yes |
 
 Where a setting is missing, the
@@ -60,6 +58,7 @@ gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '.bypass_actors'
 gh api 'repos/{owner}/{repo}/branches/main/protection' --jq '{
   pull_request_required: (.required_pull_request_reviews != null),
   required_approvals: .required_pull_request_reviews.required_approving_review_count,
+  bypass_allowances: .required_pull_request_reviews.bypass_pull_request_allowances,
   required_checks: [.required_status_checks.checks[]?.context],
   enforce_admins: .enforce_admins.enabled,
   force_push_allowed: .allow_force_pushes.enabled,
@@ -77,18 +76,23 @@ gh api 'repos/{owner}/{repo}/vulnerability-alerts' --silent && echo "Alerts are 
   every setting. No output from a ruleset command means no ruleset applies.
 - In branch protection, `enforce_admins` must be `true`. Otherwise
   administrators bypass it.
+- `bypass_allowances` must be `null` or have only empty lists. Anyone listed
+  there can skip the pull request rule.
 - "Branch not protected" and "Vulnerability alerts are disabled" mean the setting
   is off. "Not Found" usually means you lack admin access. "Upgrade to GitHub
   Pro" means your plan does not include the setting.
 
 ## Apply
 
+First run the [check commands](#check) and keep the output. Steps 2 and 3 also
+refuse direct pushes from release jobs and bots, so move those to pull requests.
+
 1. List the checks on a recent pull request. Choose only jobs that run on every
    pull request, and copy their names exactly, because GitHub waits forever for a
-   check that never reports.
+   check that never reports. The command lists check runs, not commit statuses.
 
    ```sh
-   gh api 'repos/{owner}/{repo}/commits/refs/pull/<number>/head/check-runs' --jq '.check_runs[] | [.name, .app.id] | @tsv'
+   gh api --paginate 'repos/{owner}/{repo}/commits/refs/pull/<number>/head/check-runs' --jq '.check_runs[] | [.name, .app.id] | @tsv'
    ```
 
 2. Protect the default branch. Add one entry for each check, with its name and
@@ -158,24 +162,33 @@ ruleset, find its ID and save it:
 
 ```sh
 gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | [.id, .name] | @tsv'
-gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '{name, target, enforcement, bypass_actors, conditions, rules}' > ruleset-before.json
+(set -C; gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '{name, target, enforcement, bypass_actors, conditions, rules}' > ~/ruleset-<ruleset_id>-before.json)
 ```
 
-Copy the file to `ruleset-new.json` and edit the copy. **Keep every rule you
+`set -C` makes the command refuse to overwrite a saved copy, so keep that one. If
+`gh` itself reports an error, delete the file it left and run the command again.
+
+Copy the file to `~/ruleset-new.json` and edit the copy. **Keep every rule you
 want: the new `rules` list replaces the old one.** Then send it:
 
 ```sh
-gh api --method PUT 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --silent --input ruleset-new.json
+gh api --method PUT 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --silent --input ~/ruleset-new.json
 ```
 
-Undo only what you changed:
+Undo only what you changed. The output you kept shows what was off before.
 
-- Changed ruleset: send `ruleset-before.json` with the same command.
+- Changed ruleset: send `~/ruleset-<ruleset_id>-before.json` with the same
+  command.
 - New ruleset:
   `gh api --method DELETE 'repos/{owner}/{repo}/rulesets/<ruleset_id>'`
-- Alerts:
+- Alerts, if they were off:
   `gh api --method DELETE 'repos/{owner}/{repo}/vulnerability-alerts'`
-- Secret scanning or push protection: repeat step 5 with `disabled`.
+- Push protection, then secret scanning, each only if it was off: run this with
+  `<setting>` as `secret_scanning_push_protection` or `secret_scanning`.
+
+  ```sh
+  gh api --method PATCH 'repos/{owner}/{repo}' --silent -f 'security_and_analysis[<setting>][status]=disabled'
+  ```
 
 ## If a rule blocks every merge
 
