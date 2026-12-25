@@ -4,11 +4,12 @@ Releases are commits in a local Git repository, so these tests cover the
 commands, release loading and rendering together.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 import dataclasses
 import functools
 import itertools
 import json
+import os
 import pathlib
 import subprocess
 
@@ -689,6 +690,15 @@ def test_previews_name_every_command(
     ]
 
 
+@pytest.fixture
+def shared_umask() -> Iterator[None]:
+    """Give the files that Git checks out the modes of installed files."""
+    previous = os.umask(0o022)
+    yield
+    os.umask(previous)
+
+
+@pytest.mark.usefixtures("shared_umask")
 def test_files_stay_committed_with_local_roles(
     root: pathlib.Path, tmp_path: pathlib.Path
 ) -> None:
