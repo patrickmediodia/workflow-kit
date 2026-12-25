@@ -7,6 +7,8 @@ draft and plan before creating the issue. Approval covers the exact text shown
 to the human:
 
 - Finish editing before asking.
+- Approval also covers the folded parts and the linked current change comments.
+  Give the human both, and say so in the request.
 - Whoever publishes may fill only marked links, IDs and results copied from the
   named reports.
 - After approval, changing the wording of a criterion, invariant or the scope
@@ -112,7 +114,7 @@ tickets and these conditions for each merge:
 - The ticket is neither Critical nor rated above its approved level.
 - The merge involves no deployment, publication or irreversible effect.
 
-Only the approver can add tickets, and may withdraw the approval at any time.
+Only the approver can add tickets. They may withdraw the approval at any time.
 Any other merge needs its own final approval, including a merge of updates from
 `main`.
 
