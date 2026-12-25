@@ -58,6 +58,31 @@ next level up does not apply. Identify the
 [review lenses and assignments](risk.md#select-review-lenses). At Critical, name
 who assesses migration and rollback.
 
+## Split large work into milestones
+
+Use milestones when the work needs several tickets and part of it would be
+useful on its own. Each milestone is a small group of tickets that leaves
+something usable, even if the rest is never built. "Backend done" is not a
+milestone. "Users can export one report" is.
+
+1. List the milestones in the [parent issue](publication.md#parent-issues), in
+   order. Put the most valuable or uncertain first.
+2. Plan tickets only for the current milestone. Give each later one a one-line
+   goal.
+3. When the milestone's work is merged and its tickets are closed, show the
+   designated human what now works. Ask whether to continue, change the later
+   milestones or stop. Do not plan or start the next one until they choose.
+4. If they stop, ask which remaining milestones to drop and which to defer, and
+   record it. Unlink any tickets those have, leaving deferred ones open and
+   closing dropped ones as not planned. Then close the
+   [parent issue](publication.md#parent-issues).
+
+If they stop partway through a milestone, first ask whether to finish, merge or
+drop the work under way.
+
+Choosing to continue does not approve the next milestone's ticket plans or
+merges.
+
 ## Check the plan
 
 Before seeking approval, the orchestrator checks the research evidence and

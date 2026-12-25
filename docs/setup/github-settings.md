@@ -197,8 +197,9 @@ its workflow.
 2. Otherwise, the owner opens **Settings > Rules > Rulesets**, sets the ruleset
    to **Disabled**, merges and sets it back to **Active**. For branch protection,
    the owner edits the rule and restores it afterwards.
-3. If a required check name matches no job that runs on every pull request,
-   correct or remove it in every ruleset and branch protection rule.
+3. In each ruleset and branch protection rule, correct or remove any required
+   check that does not report on every pull request into the branches that rule
+   covers.
 4. Run the [check commands](#check), and record what was changed and why.
 
 ## Delete a finished feature branch
