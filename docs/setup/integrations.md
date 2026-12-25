@@ -42,7 +42,7 @@ If the project already has that skill, compare the files and merge by hand
 instead. Restart the host if the skill does not appear. For other hosts, follow
 their skill locations and invocation methods.
 
-All three skills run only when you invoke them. The model cannot start them
+These skills run only when you invoke them. The model cannot start them
 on its own.
 
 - Codex reads `allow_implicit_invocation: false` in `agents/openai.yaml`.
@@ -80,6 +80,22 @@ invariant results, and outstanding checks.
   record, plan, revision, implementation handoff, check results and required
   reviews (including synthesis where required) for a human decision brief.
   Include the prior brief and human decisions when refreshing it.
+
+## Optional pause and resume skills
+
+[Install both skills](#install-and-invoke-skills) first.
+
+- Invoke [pause-work](../../skills/pause-work/) to stop for now. It stops this
+  session's workers, saves unfinished code on the ticket's branch and records
+  the stage, next step, decisions and approvals. After initial approval it
+  pushes that branch, so unfinished code in a public repository becomes public.
+- Invoke [resume-work](../../skills/resume-work/) in a new session, with a run,
+  issue or pull request if you have several. It checks the record against the
+  current state before continuing.
+
+Records stay on this computer, in
+`${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/`. The host may ask
+before it writes there, commits or pushes.
 
 [skill-control]: https://code.claude.com/docs/en/skills#frontmatter-reference
 [skill-fields]: https://code.claude.com/docs/en/skills#using-skill-frontmatter-outside-claude-code

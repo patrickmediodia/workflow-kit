@@ -87,6 +87,8 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
 - [Optional acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)
 - [Optional review skills](docs/setup/integrations.md#optional-review-skills) for reviewer
   introductions and human decision briefs
+- [Optional pause and resume skills](docs/setup/integrations.md#optional-pause-and-resume-skills)
+  to stop work and continue it in a new session
 - [Contributor checks](docs/contributing.md) and
   [maintainer release checks](docs/releasing.md)
 

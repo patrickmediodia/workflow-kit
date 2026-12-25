@@ -310,6 +310,7 @@ work record. Review and commit through your project's process.
 
 Install [worker roles](../adapters/README.md) with the manager. Set up
 [permissions](setup/integrations.md#optional-permissions), the
-[acceptance-verification skill](setup/integrations.md#optional-acceptance-verification-skill)
-and [review skills](setup/integrations.md#optional-review-skills) by hand from
-the same verified kit revision.
+[acceptance-verification skill](setup/integrations.md#optional-acceptance-verification-skill),
+[review skills](setup/integrations.md#optional-review-skills) and
+[pause and resume skills](setup/integrations.md#optional-pause-and-resume-skills)
+by hand from the same verified kit revision.
