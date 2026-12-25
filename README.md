@@ -89,6 +89,8 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
 - [Optional acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)
 - [Optional review skills](docs/setup/integrations.md#optional-review-skills) for reviewer
   introductions and human decision briefs
+- [Optional drive-to-completion skill](docs/setup/integrations.md#optional-drive-to-completion-skill)
+  to work through a milestone's tickets
 - [Contributor checks](docs/contributing.md) and
   [maintainer release checks](docs/releasing.md)
 
