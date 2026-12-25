@@ -288,7 +288,7 @@ def test_script_uses_only_the_standard_library(
     claude_files: dict[str, bytes],
 ) -> None:
     """The script runs where no package is installed."""
-    imported = set()
+    imported: set[str] = set()
     for node in ast.walk(ast.parse(claude_files[_HOOK])):
         if isinstance(node, ast.Import):
             imported.update(alias.name for alias in node.names)
