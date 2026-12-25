@@ -194,12 +194,13 @@ Usually a required job was renamed or removed, or a path or branch filter skippe
 its workflow.
 
 1. If you can, fix the cause in the pull request.
-2. Otherwise, the owner opens **Settings > Rules > Rulesets**, sets the ruleset
-   to **Disabled**, merges and sets it back to **Active**. For branch protection,
-   the owner edits the rule and restores it afterwards.
-3. In each ruleset and branch protection rule, correct or remove any required
-   check that does not report on every pull request into the branches that rule
-   covers.
+2. If a required check is wrong, the owner corrects or removes it, which keeps
+   the other protection on. Do this in each ruleset and branch protection rule
+   where the check does not report on every pull request into the branches that
+   rule covers.
+3. If merges are still blocked, the owner opens **Settings > Rules > Rulesets**,
+   sets the ruleset to **Disabled**, merges and sets it back to **Active**. For
+   branch protection, the owner edits the rule and restores it afterwards.
 4. Run the [check commands](#check), and record what was changed and why.
 
 ## Delete a finished feature branch
@@ -207,5 +208,6 @@ its workflow.
 **Warning:** disabling the feature branch ruleset unprotects every `feature/*`
 branch until it is **Active** again.
 
-Follow steps 2 and 4 of [the section above](#if-a-rule-blocks-every-merge), but
-delete the branch instead of merging.
+Disable the rule as in steps 3 and 4 of
+[the section above](#if-a-rule-blocks-every-merge), but delete the branch
+instead of merging.
