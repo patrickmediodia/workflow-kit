@@ -1,0 +1,321 @@
+"""Text of the monitor's table rows and details."""
+
+import dataclasses
+import datetime
+
+from rich import cells
+from rich import text
+
+from workflow_kit.monitoring import backend
+from workflow_kit.monitoring.tui import narrative
+from workflow_kit.tracking.state import models
+
+AGE_BUCKET_SECONDS = 5
+DETAIL_LABEL_WIDTH = 14  # Longest label: Human approval.
+MIN_FIELD_VALUE_WIDTH = 10
+# Use the text-presentation gear for terminals that count VS16 as zero width.
+RUNNING_LABEL = "⚙ running"
+DETAIL_HEADING_STYLE = "bold reverse"
+RUN_COLUMNS = ("Run", "Planned", "Running", "Blocked", "Done", "Total")
+TASK_COLUMNS = ("Task", "Progress", "Owner", "Handoff")
+PROGRESS_STYLES = {
+    models.Progress.PLANNED: "bold dim",
+    models.Progress.RUNNING: "bold cyan",
+    models.Progress.BLOCKED: "bold #ff667f",
+    models.Progress.DONE: "bold green",
+}
+HANDOFF_STYLES = {
+    models.Handoff.COMPLETED: "bold green",
+    models.Handoff.BLOCKED: "bold #ff667f",
+    models.Handoff.NEEDS_DECISION: "bold yellow",
+}
+
+
+def age(timestamp: str) -> str:
+    """Describe how long ago a timestamp was."""
+    age = (
+        datetime.datetime.now(datetime.UTC)
+        - datetime.datetime.fromisoformat(timestamp)
+    ).total_seconds()
+    if age < 0:
+        return "Unknown (future timestamp)"
+    if age < AGE_BUCKET_SECONDS:
+        return f"<{AGE_BUCKET_SECONDS}s ago"
+    if age < 60:
+        lower = int(age // AGE_BUCKET_SECONDS) * AGE_BUCKET_SECONDS
+        upper = lower + AGE_BUCKET_SECONDS - 1
+        return f"{lower}–{upper}s ago"
+    if age < 3600:
+        return f"{int(age // 60)}m ago"
+    return f"{int(age // 3600)}h ago"
+
+
+def field(label: str, value: str, *, width: int, style: str = "") -> text.Text:
+    """Align a label with its value, wrapping within the width."""
+    indent = DETAIL_LABEL_WIDTH + 2
+    value_width = width - indent
+    if value_width < MIN_FIELD_VALUE_WIDTH:
+        return text.Text.assemble((f"{label}:\n", "dim"), (value, style))
+    field = text.Text.assemble((f"{label:>{DETAIL_LABEL_WIDTH}}: ", "dim"))
+    lines = cells.chop_cells(value, width=value_width) or [value]
+    field.append(lines[0], style=style)
+    for line in lines[1:]:
+        field.append("\n" + " " * indent)
+        field.append(line, style=style)
+    return field
+
+
+def section(label: str, items: tuple[str, ...], color: str) -> text.Text:
+    """List items under a heading."""
+    section = text.Text.assemble((label, DETAIL_HEADING_STYLE))
+    if not items:
+        section.append("  None reported", style="dim")
+    for item in items:
+        section.append("\n  • ", style=color)
+        section.append(item)
+    return section
+
+
+def prose_section(label: str, value: str, *, width: int) -> text.Text:
+    """Render narrative under a heading."""
+    section = text.Text.assemble((label, DETAIL_HEADING_STYLE))
+    if not value:
+        section.append("  None reported", style="dim")
+        return section
+    section.append("\n")
+    section.append_text(narrative.render(value, width=width))
+    return section
+
+
+def empty_details() -> text.Text:
+    """Describe the details pane without a task."""
+    return text.Text.assemble(
+        ("No tasks available\n", "bold"),
+        ("Waiting for tasks in a run manifest.", "dim"),
+    )
+
+
+def title_label(title: str) -> str:
+    """Put a title on a single line."""
+    # Titles may contain Unicode whitespace, including line separators.
+    # Keep table rows and aligned detail fields on a single logical line.
+    return " ".join(title.split())
+
+
+def run_name(run: backend.RunSnapshot) -> str:
+    """Name a run after its parents."""
+    name = title_label(run.parents[0].title)
+    additional = len(run.parents) - 1
+    return f"{name} + {additional} more" if additional else name
+
+
+def handoff_label(task: backend.TaskSnapshot) -> str:
+    """Describe a task's handoff."""
+    if task.report is not None and task.report.handoff is not None:
+        return task.report.handoff.value
+    if task.progress == models.Progress.RUNNING:
+        return "In progress"
+    return "Unknown"
+
+
+def details(
+    run: backend.RunSnapshot,
+    task: backend.TaskSnapshot,
+    *,
+    parent_title: str,
+    age: str,
+    width: int,
+) -> text.Text:
+    """Describe a task for the details pane."""
+    report = task.report
+    updated = f"{age} ({report.updated_at})" if report else "Unknown"
+    event = report.event.value if report else "Unknown"
+    handoff = report.handoff if report else None
+    details = report.details if report else ""
+    evidence = report.evidence if report else ()
+    if handoff:
+        # The pane already supplies a Details heading. Avoid repeating an
+        # optional leading heading while retaining later subsections.
+        details = details.removeprefix("## Details\n\n")
+    progress = (
+        RUNNING_LABEL
+        if task.progress == models.Progress.RUNNING
+        else task.progress.value
+    )
+    fields = (
+        ("Task", title_label(task.title), "bold"),
+        ("Progress", progress, PROGRESS_STYLES[task.progress]),
+        (
+            "Handoff",
+            handoff_label(task),
+            HANDOFF_STYLES[handoff] if handoff else "dim",
+        ),
+        (
+            "Evidence",
+            f"{len(evidence)} reported" if evidence else "None reported",
+            "" if evidence else "dim",
+        ),
+        ("Run", run_name(run), ""),
+        ("Parent", title_label(parent_title), ""),
+        ("Owner", task.owner or "Unknown", ""),
+        ("Latest event", event, ""),
+        ("Last update", updated, ""),
+        ("Task ID", task.task_id, ""),
+        ("Run ID", run.run_id, ""),
+        ("Parent ID", task.parent_id, ""),
+        ("Attempt", task.assignment_id, ""),
+        ("Revision", str(task.revision), ""),
+        ("Sequence", str(report.sequence) if report else "Unknown", ""),
+        ("Acceptance", "unknown", "dim"),
+        ("Review", "unknown", "dim"),
+        ("Human approval", "unknown", "dim"),
+    )
+    return text.Text("\n").join(
+        (
+            *(
+                field(
+                    label,
+                    value,
+                    style=style,
+                    width=width,
+                )
+                for label, value, style in fields
+            ),
+            text.Text(),
+            text.Text("\n\n").join(
+                (
+                    prose_section(
+                        "Summary", report.summary if report else "", width=width
+                    ),
+                    section(
+                        "Blockers", report.blockers if report else (), "yellow"
+                    ),
+                    prose_section("Details", details, width=width),
+                    section("Evidence", evidence, "cyan"),
+                )
+            ),
+        )
+    )
+
+
+def run_cells(run: backend.RunSnapshot) -> tuple[text.Text, ...]:
+    """Make a run's table cells."""
+    return tuple(
+        text.Text(str(value), overflow="ellipsis")
+        for value in (
+            run_name(run),
+            run.counts.planned,
+            run.counts.running,
+            run.counts.blocked,
+            run.counts.done,
+            len(run.tasks),
+        )
+    )
+
+
+def task_cells(
+    task: backend.TaskSnapshot, *, grouped: bool
+) -> tuple[text.Text, ...]:
+    """Make a task's table cells."""
+    title = title_label(task.title)
+    return tuple(
+        text.Text(str(value), overflow="ellipsis")
+        for value in (
+            f"  {title}" if grouped else title,
+            RUNNING_LABEL
+            if task.progress == models.Progress.RUNNING
+            else task.progress.value,
+            task.owner or "Unknown",
+            handoff_label(task),
+        )
+    )
+
+
+def parent_key(parent_id: str) -> str:
+    """Make the row key of a parent's header."""
+    # Colons cannot occur in validated task IDs.
+    return f"parent:{parent_id}"
+
+
+@dataclasses.dataclass(frozen=True)
+class ParentRow:
+    """A parent's header row."""
+
+    summary: backend.ParentSnapshot
+    collapsed: bool
+
+    def cells(self) -> tuple[text.Text, ...]:
+        """Render title and progress count even when children are hidden.
+
+        Returns:
+            The title and completion count, the blocked count (blank when
+            zero) and two empty cells.
+        """
+        marker = "▸" if self.collapsed else "▾"
+        counts = self.summary.counts
+        return (
+            text.Text(
+                f"{marker} {counts.done}/{self.summary.total} "
+                f"{title_label(self.summary.title)}",
+                style="bold",
+                overflow="ellipsis",
+            ),
+            text.Text(
+                f"{counts.blocked} blocked" if counts.blocked else "",
+                style=PROGRESS_STYLES[models.Progress.BLOCKED],
+                overflow="ellipsis",
+            ),
+            text.Text(),
+            text.Text(),
+        )
+
+
+def parent_details(
+    run: backend.RunSnapshot,
+    row: ParentRow,
+    *,
+    blocked_tasks: tuple[str, ...],
+    width: int,
+) -> text.Text:
+    """Describe a parent for the details pane."""
+    summary = row.summary
+    fields = (
+        ("Parent", title_label(summary.title), "bold"),
+        ("Run", run_name(run), ""),
+        ("Parent ID", summary.parent_id, ""),
+        ("Run ID", run.run_id, ""),
+        ("Done/total", f"{summary.counts.done}/{summary.total}", ""),
+        (
+            "Planned",
+            str(summary.counts.planned),
+            PROGRESS_STYLES[models.Progress.PLANNED],
+        ),
+        (
+            "Running",
+            str(summary.counts.running),
+            PROGRESS_STYLES[models.Progress.RUNNING],
+        ),
+        (
+            "Blocked",
+            str(summary.counts.blocked),
+            PROGRESS_STYLES[models.Progress.BLOCKED],
+        ),
+        (
+            "Done",
+            str(summary.counts.done),
+            PROGRESS_STYLES[models.Progress.DONE],
+        ),
+    )
+    return text.Text("\n").join(
+        (
+            *(
+                field(label, value, style=style, width=width)
+                for label, value, style in fields
+            ),
+            text.Text(),
+            section("Blocked tasks", blocked_tasks, "yellow"),
+            text.Text(),
+            text.Text("Collapsed" if row.collapsed else "Expanded"),
+            text.Text("Enter on the parent header to toggle.", style="dim"),
+        )
+    )

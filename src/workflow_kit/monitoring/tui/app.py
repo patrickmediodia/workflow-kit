@@ -1,13 +1,11 @@
 """Replaceable, read-only Textual frontend for the monitor service."""
 
 import dataclasses
-import datetime
 import enum
 import pathlib
 import threading
 from typing import ClassVar, cast
 
-from rich import cells
 from rich import text
 from textual import app
 from textual import binding
@@ -18,11 +16,10 @@ from textual import message
 from textual import widgets
 
 from workflow_kit.monitoring import backend
-from workflow_kit.monitoring.tui import narrative
+from workflow_kit.monitoring.tui import content
 from workflow_kit.tracking.state import models
 
 AGE_REFRESH_SECONDS = 1.0
-AGE_BUCKET_SECONDS = 5
 WIDE_TERMINAL_WIDTH = 118
 TABLE_MIN_HEIGHT = 5  # Frame, header, data row and horizontal scrollbar.
 DETAIL_MIN_HEIGHT = 6
@@ -39,183 +36,7 @@ DETAIL_FRAME_WIDTH = 5  # Borders, padding and a scrollbar.
 CELL_PADDING_WIDTH = 2
 HANDOFF_COLUMN_WIDTH = 14
 PROGRESS_COLUMN_WIDTH = 10
-MIN_FIELD_VALUE_WIDTH = 10
-DETAIL_LABEL_WIDTH = 14  # Longest label: Human approval.
 BULK_REMOVAL_THRESHOLD = 32
-# Use the text-presentation gear for terminals that count VS16 as zero width.
-RUNNING_LABEL = "⚙ running"
-DETAIL_HEADING_STYLE = "bold reverse"
-RUN_COLUMNS = ("Run", "Planned", "Running", "Blocked", "Done", "Total")
-TASK_COLUMNS = ("Task", "Progress", "Owner", "Handoff")
-PROGRESS_STYLES = {
-    models.Progress.PLANNED: "bold dim",
-    models.Progress.RUNNING: "bold cyan",
-    models.Progress.BLOCKED: "bold #ff667f",
-    models.Progress.DONE: "bold green",
-}
-HANDOFF_STYLES = {
-    models.Handoff.COMPLETED: "bold green",
-    models.Handoff.BLOCKED: "bold #ff667f",
-    models.Handoff.NEEDS_DECISION: "bold yellow",
-}
-
-
-def _age(timestamp: str) -> str:
-    age = (
-        datetime.datetime.now(datetime.UTC)
-        - datetime.datetime.fromisoformat(timestamp)
-    ).total_seconds()
-    if age < 0:
-        return "Unknown (future timestamp)"
-    if age < AGE_BUCKET_SECONDS:
-        return f"<{AGE_BUCKET_SECONDS}s ago"
-    if age < 60:
-        lower = int(age // AGE_BUCKET_SECONDS) * AGE_BUCKET_SECONDS
-        upper = lower + AGE_BUCKET_SECONDS - 1
-        return f"{lower}–{upper}s ago"
-    if age < 3600:
-        return f"{int(age // 60)}m ago"
-    return f"{int(age // 3600)}h ago"
-
-
-def _field(label: str, value: str, *, width: int, style: str = "") -> text.Text:
-    indent = DETAIL_LABEL_WIDTH + 2
-    value_width = width - indent
-    if value_width < MIN_FIELD_VALUE_WIDTH:
-        return text.Text.assemble((f"{label}:\n", "dim"), (value, style))
-    field = text.Text.assemble((f"{label:>{DETAIL_LABEL_WIDTH}}: ", "dim"))
-    lines = cells.chop_cells(value, width=value_width) or [value]
-    field.append(lines[0], style=style)
-    for line in lines[1:]:
-        field.append("\n" + " " * indent)
-        field.append(line, style=style)
-    return field
-
-
-def _section(label: str, items: tuple[str, ...], color: str) -> text.Text:
-    section = text.Text.assemble((label, DETAIL_HEADING_STYLE))
-    if not items:
-        section.append("  None reported", style="dim")
-    for item in items:
-        section.append("\n  • ", style=color)
-        section.append(item)
-    return section
-
-
-def _prose_section(label: str, value: str, *, width: int) -> text.Text:
-    section = text.Text.assemble((label, DETAIL_HEADING_STYLE))
-    if not value:
-        section.append("  None reported", style="dim")
-        return section
-    section.append("\n")
-    section.append_text(narrative.render(value, width=width))
-    return section
-
-
-def _empty_details() -> text.Text:
-    return text.Text.assemble(
-        ("No tasks available\n", "bold"),
-        ("Waiting for tasks in a run manifest.", "dim"),
-    )
-
-
-def _title_label(title: str) -> str:
-    # Titles may contain Unicode whitespace, including line separators.
-    # Keep table rows and aligned detail fields on a single logical line.
-    return " ".join(title.split())
-
-
-def _run_name(run: backend.RunSnapshot) -> str:
-    name = _title_label(run.parents[0].title)
-    additional = len(run.parents) - 1
-    return f"{name} + {additional} more" if additional else name
-
-
-def _handoff_label(task: backend.TaskSnapshot) -> str:
-    if task.report is not None and task.report.handoff is not None:
-        return task.report.handoff.value
-    if task.progress == models.Progress.RUNNING:
-        return "In progress"
-    return "Unknown"
-
-
-def _details(
-    run: backend.RunSnapshot,
-    task: backend.TaskSnapshot,
-    *,
-    parent_title: str,
-    age: str,
-    width: int,
-) -> text.Text:
-    report = task.report
-    updated = f"{age} ({report.updated_at})" if report else "Unknown"
-    event = report.event.value if report else "Unknown"
-    handoff = report.handoff if report else None
-    details = report.details if report else ""
-    evidence = report.evidence if report else ()
-    if handoff:
-        # The pane already supplies a Details heading. Avoid repeating an
-        # optional leading heading while retaining later subsections.
-        details = details.removeprefix("## Details\n\n")
-    progress = (
-        RUNNING_LABEL
-        if task.progress == models.Progress.RUNNING
-        else task.progress.value
-    )
-    fields = (
-        ("Task", _title_label(task.title), "bold"),
-        ("Progress", progress, PROGRESS_STYLES[task.progress]),
-        (
-            "Handoff",
-            _handoff_label(task),
-            HANDOFF_STYLES[handoff] if handoff else "dim",
-        ),
-        (
-            "Evidence",
-            f"{len(evidence)} reported" if evidence else "None reported",
-            "" if evidence else "dim",
-        ),
-        ("Run", _run_name(run), ""),
-        ("Parent", _title_label(parent_title), ""),
-        ("Owner", task.owner or "Unknown", ""),
-        ("Latest event", event, ""),
-        ("Last update", updated, ""),
-        ("Task ID", task.task_id, ""),
-        ("Run ID", run.run_id, ""),
-        ("Parent ID", task.parent_id, ""),
-        ("Attempt", task.assignment_id, ""),
-        ("Revision", str(task.revision), ""),
-        ("Sequence", str(report.sequence) if report else "Unknown", ""),
-        ("Acceptance", "unknown", "dim"),
-        ("Review", "unknown", "dim"),
-        ("Human approval", "unknown", "dim"),
-    )
-    return text.Text("\n").join(
-        (
-            *(
-                _field(
-                    label,
-                    value,
-                    style=style,
-                    width=width,
-                )
-                for label, value, style in fields
-            ),
-            text.Text(),
-            text.Text("\n\n").join(
-                (
-                    _prose_section(
-                        "Summary", report.summary if report else "", width=width
-                    ),
-                    _section(
-                        "Blockers", report.blockers if report else (), "yellow"
-                    ),
-                    _prose_section("Details", details, width=width),
-                    _section("Evidence", evidence, "cyan"),
-                )
-            ),
-        )
-    )
 
 
 def _navigation_hint() -> text.Text:
@@ -243,37 +64,6 @@ def _navigation_hint() -> text.Text:
     )
 
 
-def _run_cells(run: backend.RunSnapshot) -> tuple[text.Text, ...]:
-    return tuple(
-        text.Text(str(value), overflow="ellipsis")
-        for value in (
-            _run_name(run),
-            run.counts.planned,
-            run.counts.running,
-            run.counts.blocked,
-            run.counts.done,
-            len(run.tasks),
-        )
-    )
-
-
-def _task_cells(
-    task: backend.TaskSnapshot, *, grouped: bool
-) -> tuple[text.Text, ...]:
-    title = _title_label(task.title)
-    return tuple(
-        text.Text(str(value), overflow="ellipsis")
-        for value in (
-            f"  {title}" if grouped else title,
-            RUNNING_LABEL
-            if task.progress == models.Progress.RUNNING
-            else task.progress.value,
-            task.owner or "Unknown",
-            _handoff_label(task),
-        )
-    )
-
-
 def _by_run(identities: tuple[tuple[str, str], ...]) -> dict[str, set[str]]:
     grouped: dict[str, set[str]] = {}
     for run_id, identity in identities:
@@ -284,92 +74,6 @@ def _by_run(identities: tuple[tuple[str, str], ...]) -> dict[str, set[str]]:
 class _Grouping(enum.StrEnum):
     WORK = "Work"
     WORKFLOW = "Workflow"
-
-
-def _parent_key(parent_id: str) -> str:
-    # Colons cannot occur in validated task IDs.
-    return f"parent:{parent_id}"
-
-
-@dataclasses.dataclass(frozen=True)
-class _ParentRow:
-    summary: backend.ParentSnapshot
-    collapsed: bool
-
-    def cells(self) -> tuple[text.Text, ...]:
-        """Render title and progress count even when children are hidden.
-
-        Returns:
-            The title and completion count, the blocked count (blank when
-            zero) and two empty cells.
-        """
-        marker = "▸" if self.collapsed else "▾"
-        counts = self.summary.counts
-        return (
-            text.Text(
-                f"{marker} {counts.done}/{self.summary.total} "
-                f"{_title_label(self.summary.title)}",
-                style="bold",
-                overflow="ellipsis",
-            ),
-            text.Text(
-                f"{counts.blocked} blocked" if counts.blocked else "",
-                style=PROGRESS_STYLES[models.Progress.BLOCKED],
-                overflow="ellipsis",
-            ),
-            text.Text(),
-            text.Text(),
-        )
-
-
-def _parent_details(
-    run: backend.RunSnapshot,
-    row: _ParentRow,
-    *,
-    blocked_tasks: tuple[str, ...],
-    width: int,
-) -> text.Text:
-    summary = row.summary
-    fields = (
-        ("Parent", _title_label(summary.title), "bold"),
-        ("Run", _run_name(run), ""),
-        ("Parent ID", summary.parent_id, ""),
-        ("Run ID", run.run_id, ""),
-        ("Done/total", f"{summary.counts.done}/{summary.total}", ""),
-        (
-            "Planned",
-            str(summary.counts.planned),
-            PROGRESS_STYLES[models.Progress.PLANNED],
-        ),
-        (
-            "Running",
-            str(summary.counts.running),
-            PROGRESS_STYLES[models.Progress.RUNNING],
-        ),
-        (
-            "Blocked",
-            str(summary.counts.blocked),
-            PROGRESS_STYLES[models.Progress.BLOCKED],
-        ),
-        (
-            "Done",
-            str(summary.counts.done),
-            PROGRESS_STYLES[models.Progress.DONE],
-        ),
-    )
-    return text.Text("\n").join(
-        (
-            *(
-                _field(label, value, style=style, width=width)
-                for label, value, style in fields
-            ),
-            text.Text(),
-            _section("Blocked tasks", blocked_tasks, "yellow"),
-            text.Text(),
-            text.Text("Collapsed" if row.collapsed else "Expanded"),
-            text.Text("Enter on the parent header to toggle.", style="dim"),
-        )
-    )
 
 
 class _SelectionTable(widgets.DataTable[text.Text]):
@@ -596,14 +300,14 @@ class MonitorApp(app.App[None]):
         self._grouping = _Grouping.WORK
         self._collapsed: dict[str | None, dict[str, bool]] = {}
         self._parents: dict[str, backend.ParentSnapshot] = {}
-        self._groups: dict[str, _ParentRow] = {}
+        self._groups: dict[str, content.ParentRow] = {}
         self._visible_rows: tuple[str, ...] = ()
         self._visible_row_keys: set[str] = set()
         self._detail_selection: (
             tuple[
                 str | None,
                 str | None,
-                backend.TaskSnapshot | _ParentRow | None,
+                backend.TaskSnapshot | content.ParentRow | None,
                 str,
                 int,
                 str,
@@ -631,7 +335,7 @@ class MonitorApp(app.App[None]):
             yield _Divider("↕", id="detail-divider", classes="divider")
             with containers.VerticalScroll(id="detail-pane"):
                 yield widgets.Static(
-                    _empty_details(), id="details", markup=False
+                    content.empty_details(), id="details", markup=False
                 )
         yield widgets.Static(_navigation_hint(), id="navigation", markup=False)
 
@@ -915,9 +619,9 @@ class MonitorApp(app.App[None]):
         # Keep enough width for the count/progress labels and handoff outcomes.
         # Split the remaining task width between the title and the owner.
         width = max(MIN_TABLE_WIDTH, self._table_width) - TABLE_FRAME_WIDTH
-        run_width = width - len(RUN_COLUMNS) * CELL_PADDING_WIDTH
-        count_widths = [len(column) for column in RUN_COLUMNS[1:]]
-        task_width = width - len(TASK_COLUMNS) * CELL_PADDING_WIDTH
+        run_width = width - len(content.RUN_COLUMNS) * CELL_PADDING_WIDTH
+        count_widths = [len(column) for column in content.RUN_COLUMNS[1:]]
+        task_width = width - len(content.TASK_COLUMNS) * CELL_PADDING_WIDTH
         flexible_width = (
             task_width - PROGRESS_COLUMN_WIDTH - HANDOFF_COLUMN_WIDTH
         )
@@ -925,7 +629,7 @@ class MonitorApp(app.App[None]):
         layouts = (
             (
                 self.run_table,
-                RUN_COLUMNS,
+                content.RUN_COLUMNS,
                 (
                     min(MAX_RUN_COLUMN_WIDTH, run_width - sum(count_widths)),
                     *count_widths,
@@ -933,7 +637,7 @@ class MonitorApp(app.App[None]):
             ),
             (
                 self.task_table,
-                TASK_COLUMNS,
+                content.TASK_COLUMNS,
                 (
                     task_id_width,
                     PROGRESS_COLUMN_WIDTH,
@@ -1014,7 +718,7 @@ class MonitorApp(app.App[None]):
                 if (
                     run.counts != old_run.counts
                     or len(run.tasks) != len(old_run.tasks)
-                    or _run_name(run) != _run_name(old_run)
+                    or content.run_name(run) != content.run_name(old_run)
                 ):
                     self._update_run_row(run)
         selected_run = self._selected_run
@@ -1031,7 +735,7 @@ class MonitorApp(app.App[None]):
         with table.prevent(widgets.DataTable.RowHighlighted):
             table.clear()
             for run in self._runs.values():
-                table.add_row(*_run_cells(run), key=run.run_id)
+                table.add_row(*content.run_cells(run), key=run.run_id)
             if self._selected_run in self._runs:
                 row = table.get_row_index(self._selected_run)
                 table.move_cursor(row=row)
@@ -1039,7 +743,9 @@ class MonitorApp(app.App[None]):
     def _update_run_row(self, run: backend.RunSnapshot) -> None:
         # The layout sets fixed widths, so incremental updates need no
         # content width measurement.
-        for column, value in zip(RUN_COLUMNS, _run_cells(run), strict=True):
+        for column, value in zip(
+            content.RUN_COLUMNS, content.run_cells(run), strict=True
+        ):
             self.run_table.update_cell(run.run_id, column, value)
 
     def _collapse_choices(self) -> dict[str, bool]:
@@ -1071,9 +777,9 @@ class MonitorApp(app.App[None]):
             if task is None:
                 continue
             # Detail-only changes leave table cells untouched.
-            if old is None or _task_cells(old, grouped=grouped) != _task_cells(
-                task, grouped=grouped
-            ):
+            if old is None or content.task_cells(
+                old, grouped=grouped
+            ) != content.task_cells(task, grouped=grouped):
                 changed.add(task_id)
             self._tasks[task_id] = task
         if structural:
@@ -1102,7 +808,7 @@ class MonitorApp(app.App[None]):
                     task.progress,
                 )
                 for task in index.run.tasks
-                if choices.get(_parent_key(task.parent_id))
+                if choices.get(content.parent_key(task.parent_id))
             }
         )
 
@@ -1123,7 +829,7 @@ class MonitorApp(app.App[None]):
             previous_task = old.task(task_id)
             if (
                 task is not None
-                and choices.get(_parent_key(task.parent_id))
+                and choices.get(content.parent_key(task.parent_id))
                 and task.progress != models.Progress.DONE
                 and (
                     previous_task is None
@@ -1139,25 +845,25 @@ class MonitorApp(app.App[None]):
             ):
                 renewed.add(task.parent_id)
         for parent_id in renewed:
-            choices.pop(_parent_key(parent_id))
+            choices.pop(content.parent_key(parent_id))
         return renewed
 
-    def _group_row(self, parent: backend.ParentSnapshot) -> _ParentRow:
+    def _group_row(self, parent: backend.ParentSnapshot) -> content.ParentRow:
         choices = self._collapse_choices()
-        key = _parent_key(parent.parent_id)
+        key = content.parent_key(parent.parent_id)
         collapsed = choices.get(key, parent.counts.done == parent.total)
         # Retain a selected leaf on completion or when leaving Workflow.
         # A selection-driven expansion does not become a user choice.
         if self._selected_row in parent.task_ids:
             collapsed = False
-        return _ParentRow(parent, collapsed)
+        return content.ParentRow(parent, collapsed)
 
     def _project_tasks(self, *, changed: set[str]) -> None:
         previous = self._groups
-        groups: dict[str, _ParentRow] = {}
+        groups: dict[str, content.ParentRow] = {}
         if self._grouping == _Grouping.WORK:
             for parent in self._parents.values():
-                key = _parent_key(parent.parent_id)
+                key = content.parent_key(parent.parent_id)
                 group = self._group_row(parent)
                 old = previous.get(key)
                 if old is not None and old == group:
@@ -1174,7 +880,7 @@ class MonitorApp(app.App[None]):
         structure_changed = False
         if self._grouping == _Grouping.WORK:
             for parent_id in parent_ids:
-                key = _parent_key(parent_id)
+                key = content.parent_key(parent_id)
                 old = self._groups[key]
                 group = self._group_row(self._parents[parent_id])
                 if old != group:
@@ -1189,14 +895,14 @@ class MonitorApp(app.App[None]):
     def _update_visible_cells(self, changed: set[str]) -> None:
         for key in changed & self._visible_row_keys:
             for column, cell in zip(
-                TASK_COLUMNS, self._row_cells(key), strict=True
+                content.TASK_COLUMNS, self._row_cells(key), strict=True
             ):
                 self.task_table.update_cell(key, column, cell)
 
     def _row_cells(self, key: str) -> tuple[text.Text, ...]:
         if key in self._groups:
             return self._groups[key].cells()
-        return _task_cells(
+        return content.task_cells(
             self._tasks[key], grouped=self._grouping == _Grouping.WORK
         )
 
@@ -1235,7 +941,7 @@ class MonitorApp(app.App[None]):
                     table.add_row(*row_cells, key=key)
                 elif key in changed:
                     for column, cell in zip(
-                        TASK_COLUMNS, self._row_cells(key), strict=True
+                        content.TASK_COLUMNS, self._row_cells(key), strict=True
                     ):
                         table.update_cell(key, column, cell)
             if rows != self._visible_rows and existing:
@@ -1243,11 +949,12 @@ class MonitorApp(app.App[None]):
                 # first cell object belongs to exactly one visible row.
                 # Reorder existing rows without destroying unchanged cells.
                 positions = {
-                    id(table.get_cell(key, TASK_COLUMNS[0])): index
+                    id(table.get_cell(key, content.TASK_COLUMNS[0])): index
                     for index, key in enumerate(rows)
                 }
                 table.sort(
-                    TASK_COLUMNS[0], key=lambda cell: positions[id(cell)]
+                    content.TASK_COLUMNS[0],
+                    key=lambda cell: positions[id(cell)],
                 )
             self._visible_rows = rows
             self._visible_row_keys = current
@@ -1327,7 +1034,9 @@ class MonitorApp(app.App[None]):
         task = self._tasks.get(key)
         group = self._groups.get(key)
         age = (
-            _age(task.report.updated_at) if task and task.report else "Unknown"
+            content.age(task.report.updated_at)
+            if task and task.report
+            else "Unknown"
         )
         run = (
             self._runs.get(self._selected_run)
@@ -1340,16 +1049,16 @@ class MonitorApp(app.App[None]):
             task or group,
             age,
             self._detail_width,
-            _run_name(run) if run is not None else "",
+            content.run_name(run) if run is not None else "",
         )
         previous = self._detail_selection
         if previous == selection:
             return
         self._detail_selection = selection
-        detail = _empty_details()
+        detail = content.empty_details()
         if run is not None:
             if task is not None:
-                detail = _details(
+                detail = content.details(
                     run,
                     task,
                     parent_title=self._parents[task.parent_id].title,
@@ -1357,11 +1066,11 @@ class MonitorApp(app.App[None]):
                     width=self._detail_width,
                 )
             elif group is not None:
-                detail = _parent_details(
+                detail = content.parent_details(
                     run,
                     group,
                     blocked_tasks=tuple(
-                        f"{_title_label(self._tasks[task_id].title)}"
+                        f"{content.title_label(self._tasks[task_id].title)}"
                         f" ({task_id})"
                         for task_id in group.summary.blocked_task_ids
                     ),

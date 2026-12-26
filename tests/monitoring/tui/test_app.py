@@ -21,6 +21,7 @@ from textual.widgets import data_table
 
 from workflow_kit.monitoring import backend
 from workflow_kit.monitoring.tui import app as ui
+from workflow_kit.monitoring.tui import content
 from workflow_kit.monitoring.tui import narrative
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import models
@@ -893,7 +894,7 @@ def test_age_clock_repaints_visible_details(
         )
     )
     age = "<5s ago"
-    monkeypatch.setattr(ui, "_age", lambda _timestamp: age)
+    monkeypatch.setattr(content, "age", lambda _timestamp: age)
 
     async def inspect() -> None:
         nonlocal age
@@ -933,7 +934,7 @@ def test_age_buckets() -> None:
         (3650, "1h ago"),
     ):
         timestamp = (now - datetime.timedelta(seconds=seconds)).isoformat()
-        assert ui._age(timestamp) == expected
+        assert content.age(timestamp) == expected
 
 
 def test_responsive_layout_and_resize(
@@ -1198,10 +1199,10 @@ def test_work_cycle_and_run_specific_collapse(
                 value_offset = detail.index(f"{label}: ") + len(label) + 2
                 assert parent.get_style_at_offset(
                     output, value_offset
-                ) == style.Style.parse(ui.PROGRESS_STYLES[progress])
+                ) == style.Style.parse(content.PROGRESS_STYLES[progress])
             assert parent.get_style_at_offset(
                 output, detail.index("Blocked tasks")
-            ) == style.Style.parse(ui.DETAIL_HEADING_STYLE)
+            ) == style.Style.parse(content.DETAIL_HEADING_STYLE)
             assert parent.get_style_at_offset(
                 output, detail.index("Enter on the parent")
             ).dim
@@ -1490,7 +1491,7 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
 
     def track_group(
         viewer: ui.MonitorApp, parent: backend.ParentSnapshot
-    ) -> ui._ParentRow:
+    ) -> content.ParentRow:
         projected.append(parent.parent_id)
         return group_row(viewer, parent)
 
