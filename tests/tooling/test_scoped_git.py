@@ -1,6 +1,7 @@
 """Exercise the scoped operations against disposable repositories."""
 
 import dataclasses
+import functools
 import importlib
 import json
 import os
@@ -660,3 +661,87 @@ def test_commit_rejects_untracked_recreation_after_staged_deletion(
         == "delete.txt"
     )
     assert path.read_text() == "recreated\n"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"issue": 0},
+        {"issue": -1},
+        {"branch": "main", "default_branch": "trunk"},
+        {"branch": "trunk", "default_branch": "trunk"},
+    ],
+)
+def test_unapproved_binding_is_refused_before_the_location(
+    binding: scoped_git.Binding, change: dict[str, object]
+) -> None:
+    """The issue and branch are checked before the worktree."""
+    with pytest.raises(ValueError) as error:
+        _run(functools.partial(dataclasses.replace, binding)(**change), "push")
+    assert str(error.value) == "An approved non-main issue branch is required"
+
+
+@pytest.mark.parametrize(
+    "action", ["refs", "fetch", "push", "sync", "worktree-create"]
+)
+def test_arguments_are_refused_before_the_remote_check(
+    binding: scoped_git.Binding, action: str
+) -> None:
+    """An operation without arguments refuses them without asking GitHub."""
+    if action != "worktree-create":
+        _run(binding, "worktree-create")
+    checked: list[str] = []
+    with pytest.raises(ValueError) as error:
+        scoped_git.run(
+            binding,
+            binding.checkout
+            if action == "worktree-create"
+            else binding.worktree,
+            action,
+            ["extra"],
+            check_github=lambda *_: checked.append("check"),
+            run_github=_github,
+        )
+    assert str(error.value) == "This operation accepts no arguments"
+    assert not checked
+
+
+def test_github_operations_receive_the_binding_and_arguments(
+    binding: scoped_git.Binding,
+) -> None:
+    """Pass other operations on unchanged, without the Git remote check."""
+    _run(binding, "worktree-create")
+    calls: list[tuple[str, str, int, str, list[str]]] = []
+    scoped_git.run(
+        binding,
+        binding.worktree,
+        "issue-view",
+        ["one", "two"],
+        check_github=lambda *_: pytest.fail("Unexpected remote check"),
+        run_github=lambda *call: calls.append(call),
+    )
+    assert calls == [
+        ("owner/repo", "12-example", 12, "issue-view", ["one", "two"])
+    ]
+
+
+def test_refs_prints_sorted_json_without_the_remote_check(
+    binding: scoped_git.Binding, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Reading refs needs no GitHub check, before or after publication."""
+    _run(binding, "worktree-create")
+    _run(binding, "fetch")
+    _run(binding, "push")
+    capsys.readouterr()
+    scoped_git.run(
+        binding,
+        binding.worktree,
+        "refs",
+        [],
+        check_github=lambda *_: pytest.fail("Unexpected remote check"),
+        run_github=_github,
+    )
+    head = _git(binding.worktree, "rev-parse", "HEAD")
+    assert capsys.readouterr().out == (
+        f'{{"refs/heads/12-example": "{head}", "refs/heads/main": "{head}"}}\n'
+    )

@@ -11,6 +11,7 @@ import itertools
 import json
 import pathlib
 import subprocess
+from unittest import mock
 
 import pytest
 
@@ -395,6 +396,69 @@ def test_local_roles_option_changes_or_keeps_choice(
         "Components: templates",
         "Managed files and marker match the manifest.",
     ]
+
+
+@pytest.mark.parametrize(
+    ("hosts", "noted"),
+    [
+        (("claude", "claude"), True),
+        (("none", "claude"), False),
+        (("claude", "none"), False),
+    ],
+)
+def test_tracked_roles_note_needs_roles_before_and_after(
+    root: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    hosts: tuple[str, str],
+    noted: bool,
+) -> None:
+    """Only committed roles that stay in use need to leave Git."""
+    current, chosen = hosts
+    _apply(root, "init", "--version", "v0.3.0", "--host", current)
+    capsys.readouterr()
+
+    assert _run(root, "use", "--host", chosen, "--local-roles") == 0
+    output = capsys.readouterr().out
+    assert ("Note: Git still tracks any roles" in output) is noted
+
+
+@pytest.mark.parametrize("command", ["init", "use"])
+def test_no_host_excludes_other_hosts(
+    root: pathlib.Path, capsys: pytest.CaptureFixture[str], command: str
+) -> None:
+    """Refuse the choice as a usage error before reading the project."""
+    with pytest.raises(SystemExit) as error:
+        _run(root, command, "--host", "none", "claude")
+    assert error.value.code == 2
+    assert capsys.readouterr().err.endswith(
+        "error: argument --host: none cannot be combined with a host\n"
+    )
+
+
+@pytest.mark.parametrize("failure", [ValueError, OSError, KeyboardInterrupt])
+def test_stopped_command_reports_the_error(
+    root: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    failure: type[BaseException],
+) -> None:
+    """A refusal, a system error or an interrupt is printed, not raised."""
+    with mock.patch.object(project, "Project", side_effect=failure("stop")):
+        try:
+            code = _run(root, "status")
+        except KeyboardInterrupt:
+            pytest.fail("The interrupt escaped")
+    assert code == 1
+    assert capsys.readouterr().err == "Error: stop\n"
+
+
+def test_versions_opens_no_project(root: pathlib.Path) -> None:
+    """Listing releases works whatever the current directory holds."""
+    with (
+        mock.patch.object(project, "Project", side_effect=OSError("opened")),
+        mock.patch.object(releases, "list_releases", return_value=[]),
+    ):
+        assert cli.main(["versions"]) == 0
 
 
 def test_new_install_can_choose_local_roles(
