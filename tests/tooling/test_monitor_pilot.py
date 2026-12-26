@@ -48,10 +48,21 @@ def _ok(root: pathlib.Path, *args: str) -> str:
     return result.stdout
 
 
+@dataclasses.dataclass(frozen=True)
+class _Worker:
+    """The task that a session reports on."""
+
+    task: str
+    session: str
+
+
+_WRITER = _Worker("write", "writer-session")
+_REVIEWER = _Worker("review", "reviewer-session")
+
+
 def _event(
     root: pathlib.Path,
-    task: str,
-    session: str,
+    worker: _Worker,
     identity: str,
     predecessor: str,
     reply: pathlib.Path,
@@ -62,8 +73,8 @@ def _event(
     return _call(
         root,
         "event",
-        task,
-        session,
+        worker.task,
+        worker.session,
         "handoff",
         identity,
         _TIME,
@@ -186,6 +197,68 @@ def test_invalid_retired_attempts_array_is_rejected(
             assert store.read_run("greeting-pilot") == before
 
 
+def _settle_with_retired_attempts(root: pathlib.Path) -> None:
+    """Settle the pilot after retiring an attempt of each kind.
+
+    One was never dispatched, one saved its review and one stayed silent.
+    """
+    _ok(root, "publish-manifest")
+    _ok(root, "retry", "write")  # Retire an undispatched assignment.
+    _start(root, "write", "writer-session")
+    (root / "project/greeting.txt").write_bytes(b"hello\n")
+    result = _event(
+        root,
+        _WRITER,
+        "write-result",
+        "write-start",
+        _FIXTURES / "write-completed.json",
+    )
+    assert result.returncode == 0, result.stderr
+    _ok(root, "inspect", "write")
+    _start(root, "review", "reviewer-first")
+    result = _event(
+        root,
+        _Worker("review", "reviewer-first"),
+        "review-result",
+        "review-start",
+        _FIXTURES / "review-approved.json",
+    )
+    assert result.returncode == 0, result.stderr
+    _ok(root, "inspect", "review")
+    _ok(root, "retry", "review")
+    _ok(root, "bind", "review", "reviewer-silent")
+    _ok(root, "retry", "review")
+    _start(root, "review", "reviewer-current")
+    result = _event(
+        root,
+        _Worker("review", "reviewer-current"),
+        "review-result",
+        "review-start",
+        _FIXTURES / "review-approved.json",
+    )
+    assert result.returncode == 0, result.stderr
+    _ok(root, "check", "--settled")
+
+
+def _assert_history_is_refused(
+    root: pathlib.Path, store: storage.StateStore, keys: tuple[str | int, ...]
+) -> None:
+    """Expect commands to refuse the altered record and change nothing."""
+    path = root / "work-record.json"
+    malformed = path.read_text()
+    before = store.read_run("greeting-pilot")
+    for command in (
+        ("check", "--settled"),
+        ("publish-manifest",),
+        ("inspect", "write"),
+    ):
+        result = _call(root, *command)
+        assert result.returncode == 1, (keys, result.stdout)
+        assert not result.stdout
+        assert path.read_text() == malformed
+        assert store.read_run("greeting-pilot") == before
+
+
 def test_reopened_settled_pilot_validates_retired_history(
     tmp_path: pathlib.Path,
 ) -> None:
@@ -195,45 +268,7 @@ def test_reopened_settled_pilot_validates_retired_history(
     _ok(root, "init")
     store = storage.StateStore(root / "state")
     with _server(store):
-        _ok(root, "publish-manifest")
-        _ok(root, "retry", "write")  # Retire an undispatched assignment.
-        _start(root, "write", "writer-session")
-        (root / "project/greeting.txt").write_bytes(b"hello\n")
-        result = _event(
-            root,
-            "write",
-            "writer-session",
-            "write-result",
-            "write-start",
-            _FIXTURES / "write-completed.json",
-        )
-        assert result.returncode == 0, result.stderr
-        _ok(root, "inspect", "write")
-        _start(root, "review", "reviewer-first")
-        result = _event(
-            root,
-            "review",
-            "reviewer-first",
-            "review-result",
-            "review-start",
-            _FIXTURES / "review-approved.json",
-        )
-        assert result.returncode == 0, result.stderr
-        _ok(root, "inspect", "review")
-        _ok(root, "retry", "review")
-        _ok(root, "bind", "review", "reviewer-silent")
-        _ok(root, "retry", "review")
-        _start(root, "review", "reviewer-current")
-        result = _event(
-            root,
-            "review",
-            "reviewer-current",
-            "review-result",
-            "review-start",
-            _FIXTURES / "review-approved.json",
-        )
-        assert result.returncode == 0, result.stderr
-        _ok(root, "check", "--settled")
+        _settle_with_retired_attempts(root)
 
         path = root / "work-record.json"
         original = path.read_bytes()
@@ -284,18 +319,8 @@ def test_reopened_settled_pilot_validates_retired_history(
             for key in keys[:-1]:
                 target = target[key]
             target[keys[-1]] = value
-            malformed = json.dumps(corrupted)
-            path.write_text(malformed)
-            for command in (
-                ("check", "--settled"),
-                ("publish-manifest",),
-                ("inspect", "write"),
-            ):
-                result = _call(root, *command)
-                assert result.returncode == 1, (keys, result.stdout)
-                assert not result.stdout
-                assert path.read_text() == malformed
-                assert store.read_run("greeting-pilot") == before
+            path.write_text(json.dumps(corrupted))
+            _assert_history_is_refused(root, store, keys)
         path.write_bytes(original)
     _ok(root, "check", "--settled")
 
@@ -350,8 +375,7 @@ def test_rejected_live_reply_diagnostics_escape_worker_control_characters(
         reply.write_text(r'{"\u001b\nfield":0,"\u001b\nfield":1}')
         result = _event(
             root,
-            "write",
-            "writer-session",
+            _WRITER,
             "write-result",
             "write-start",
             reply,
@@ -366,6 +390,19 @@ def test_rejected_live_reply_diagnostics_escape_worker_control_characters(
 
 
 def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
+    _publish_checked_plan(root)
+    reply = _reject_unusable_write_replies(root)
+    _reconcile_lost_write(root, reply)
+    _exercise_observation_failure(root, store, reply)
+    _start_review_of_unchanged_evidence(root, reply)
+    _reject_unusable_reviews(root)
+    review = _approve_review(root, store)
+    _reject_altered_settled_state(root, review)
+    _retry_review_after_lost_evidence(root, review)
+
+
+def _publish_checked_plan(root: pathlib.Path) -> None:
+    """Publish the manifest, refusing an altered record and snapshot."""
     path = root / "work-record.json"
     original = path.read_bytes()
     corrupted = json.loads(original)
@@ -381,6 +418,14 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     wrong = root / "wrong-counts.json"
     wrong.write_text(json.dumps(corrupted))
     assert _call(root, "check", "--snapshot", str(wrong)).returncode != 0
+
+
+def _reject_unusable_write_replies(root: pathlib.Path) -> pathlib.Path:
+    """Start the writing and refuse replies that cannot be saved.
+
+    Returns:
+        The usable reply, with the facts beside it.
+    """
     _start(root, "write", "writer-session")
     (root / "project/greeting.txt").write_bytes(b"hello\n")
     reply = root / "write-reply.md"
@@ -392,7 +437,11 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     before = _attempt(root, "write")
     assert (
         _event(
-            root, "write", "wrong-session", "write-result", "write-start", reply
+            root,
+            _Worker("write", "wrong-session"),
+            "write-result",
+            "write-start",
+            reply,
         ).returncode
         != 0
     )
@@ -407,8 +456,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
         assert (
             _event(
                 root,
-                "write",
-                "writer-session",
+                _WRITER,
                 "write-result",
                 "write-start",
                 _REJECTIONS / name,
@@ -417,10 +465,15 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
         )
         _ok(root, "check", "--snapshot", str(unchanged))
     assert _attempt(root, "write") == before
+    return reply
+
+
+def _reconcile_lost_write(root: pathlib.Path, reply: pathlib.Path) -> None:
+    """Lose the confirmation of a reply, then recover it by reconciling."""
+    raw = reply.read_text()
     interrupted = _event(
         root,
-        "write",
-        "writer-session",
+        _WRITER,
         "write-result",
         "write-start",
         reply,
@@ -438,14 +491,22 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     assert _attempt(root, "write").saved == pending
     assert _attempt(root, "write").pending is None
     _ok(root, "inspect", "write", "--reply", str(reply))
-    _exercise_observation_failure(root, store, reply)
+
+
+def _start_review_of_unchanged_evidence(
+    root: pathlib.Path, reply: pathlib.Path
+) -> None:
+    """Refuse to bind a reviewer while the written file differs."""
     greeting = root / "project/greeting.txt"
     greeting.write_bytes(b"different\n")
     assert _call(root, "bind", "review", "reviewer-session").returncode != 0
     greeting.write_bytes(b"hello\n")
     _ok(root, "inspect", "write", "--reply", str(reply))
     _start(root, "review", "reviewer-session")
-    review = root / "review-reply.md"
+
+
+def _reject_unusable_reviews(root: pathlib.Path) -> None:
+    """Refuse incomplete reviews, and verdicts that inspection rejects."""
     for name in (
         "review-missing-verdict.json",
         "review-missing-criterion.json",
@@ -454,8 +515,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
         assert (
             _event(
                 root,
-                "review",
-                "reviewer-session",
+                _REVIEWER,
                 "review-result",
                 "review-start",
                 _REJECTIONS / name,
@@ -464,8 +524,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
         )
     bad_result = _event(
         root,
-        "review",
-        "reviewer-session",
+        _REVIEWER,
         "review-wrong-evidence",
         "review-start",
         _REJECTIONS / "review-wrong-evidence.json",
@@ -474,14 +533,24 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     assert _call(root, "inspect", "review").returncode != 0
     rejected_verdict = _event(
         root,
-        "review",
-        "reviewer-session",
+        _REVIEWER,
         "review-changes-requested",
         "review-wrong-evidence",
         _FIXTURES / "review-changes-requested.json",
     )
     assert rejected_verdict.returncode == 0, rejected_verdict.stderr
     assert _call(root, "inspect", "review").returncode != 0
+
+
+def _approve_review(
+    root: pathlib.Path, store: storage.StateStore
+) -> pathlib.Path:
+    """Save an approving review with the host's facts.
+
+    Returns:
+        The reply, with the facts beside it.
+    """
+    review = root / "review-reply.md"
     raw = (_FIXTURES / "review-approved.md").read_text()
     review.write_text(raw)
     shutil.copyfile(
@@ -489,8 +558,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     )
     result = _event(
         root,
-        "review",
-        "reviewer-session",
+        _REVIEWER,
         "review-result",
         "review-changes-requested",
         review,
@@ -510,13 +578,19 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     run = store.read_run(saved.report.run_id)
     assert run is not None and saved.report in run.reports
     _ok(root, "inspect", "review", "--reply", str(review))
+    return review
+
+
+def _reject_altered_settled_state(
+    root: pathlib.Path, review: pathlib.Path
+) -> None:
+    """Fail checks of a settled run while a record or reply differs."""
     settled = _snapshot(root, "settled.json")
     _ok(root, "check", "--snapshot", str(settled), "--settled")
     assert (
         _event(
             root,
-            "review",
-            "reviewer-session",
+            _REVIEWER,
             "bad-new-review",
             "review-result",
             _REJECTIONS / "review-missing-verdict.json",
@@ -528,16 +602,12 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     _ok(root, "check", "--snapshot", str(settled))
     assert (
         _event(
-            root,
-            "review",
-            "reviewer-session",
-            "bad-new-review",
-            "review-result",
-            review,
+            root, _REVIEWER, "bad-new-review", "review-result", review
         ).returncode
         == 0
     )
     _ok(root, "check", "--settled")
+    path = root / "work-record.json"
     original = path.read_bytes()
     corrupted = json.loads(original)
     corrupted["tasks"]["review"]["reporting"]["saved"]["facts"]["summary"] = (
@@ -546,12 +616,19 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     path.write_text(json.dumps(corrupted))
     assert _call(root, "check").returncode != 0
     path.write_bytes(original)
+    raw = review.read_text()
     review.write_text(raw + "\n")
     assert (
         _call(root, "inspect", "review", "--reply", str(review)).returncode != 0
     )
     review.write_text(raw)
     _ok(root, "inspect", "review", "--reply", str(review))
+
+
+def _retry_review_after_lost_evidence(
+    root: pathlib.Path, review: pathlib.Path
+) -> None:
+    """Withdraw approval when the file goes, and retry with a new reviewer."""
     (root / "project/greeting.txt").unlink()
     assert _call(root, "check", "--settled").returncode != 0
     assert _call(root, "inspect", "review").returncode != 0
@@ -565,12 +642,7 @@ def _exercise_pilot(root: pathlib.Path, store: storage.StateStore) -> None:
     _start(root, "review", "reviewer-retry")
     assert (
         _event(
-            root,
-            "review",
-            "reviewer-session",
-            "review-result",
-            "review-start",
-            review,
+            root, _REVIEWER, "review-result", "review-start", review
         ).returncode
         != 0
     )
@@ -588,19 +660,12 @@ def _exercise_observation_failure(
         ("writer-session", "stale", "write-start"),
         ("writer-session", "write-result", "write-start"),
     ):
+        worker = _Worker("write", session)
         assert (
-            _event(
-                root, "write", session, identity, predecessor, invalid
-            ).returncode
-            != 0
+            _event(root, worker, identity, predecessor, invalid).returncode != 0
         )
         assert path.read_bytes() == inspected
-    assert (
-        _event(
-            root, "write", "writer-session", "new", "write-result", invalid
-        ).returncode
-        != 0
-    )
+    assert _event(root, _WRITER, "new", "write-result", invalid).returncode != 0
     assert _attempt(root, "write") == before
     assert _call(root, "inspect", "write").returncode != 0
     assert _call(root, "bind", "review", "reviewer-session").returncode != 0
@@ -608,8 +673,7 @@ def _exercise_observation_failure(
     assert (
         _event(
             root,
-            "write",
-            "writer-session",
+            _WRITER,
             "write-result",
             "write-start",
             reply,
@@ -617,12 +681,7 @@ def _exercise_observation_failure(
         == 0
     )
     assert _call(root, "inspect", "write").returncode != 0
-    assert (
-        _event(
-            root, "write", "writer-session", "new", "write-result", reply
-        ).returncode
-        == 0
-    )
+    assert _event(root, _WRITER, "new", "write-result", reply).returncode == 0
     _ok(root, "inspect", "write")
     before = _attempt(root, "write")
     large = root / "large-reply.json"
@@ -632,20 +691,68 @@ def _exercise_observation_failure(
     large.write_text(json.dumps(result))
     limit = (store.root / "greeting-pilot/state.json").stat().st_size + 128
     with mock.patch.object(storage, "MAX_STATE_BYTES", limit):
-        failure = _event(
-            root, "write", "writer-session", "oversize", "new", large
-        )
+        failure = _event(root, _WRITER, "oversize", "new", large)
     assert failure.returncode != 0 and "size limit" in failure.stderr
     assert _attempt(root, "write") == before
     assert _call(root, "inspect", "write").returncode != 0
     assert _call(root, "bind", "review", "reviewer-session").returncode != 0
-    assert (
-        _event(
-            root, "write", "writer-session", "oversize", "new", reply
-        ).returncode
-        == 0
-    )
+    assert _event(root, _WRITER, "oversize", "new", reply).returncode == 0
     _ok(root, "inspect", "write")
+
+
+@contextlib.contextmanager
+def _visible_sync_failure(
+    store: storage.StateStore, revision: int
+) -> Iterator[None]:
+    """Fail a directory sync once that manifest revision is visible."""
+    run_id = "greeting-pilot"
+    original_sync = os.fsync
+
+    def fail_visible_directory(fd: int) -> None:
+        # Only a replacement is written inside the run's own directory.
+        target = store.root / run_id if revision > 1 else store.root
+        if os.path.samestat(os.fstat(fd), target.stat()):
+            current = store.read_manifest(run_id)
+            if current is not None and current.revision == revision:
+                raise OSError("Directory sync interrupted after visibility")
+        original_sync(fd)
+
+    with mock.patch.object(os, "fsync", side_effect=fail_visible_directory):
+        yield
+
+
+def _assert_failed_republication_stays_pending(
+    root: pathlib.Path,
+    store: storage.StateStore,
+    revision: int,
+    pending_bytes: bytes,
+) -> None:
+    """Keep the record pending while the manifest still cannot be synced."""
+    record = root / "work-record.json"
+    assert _call(root, "check").returncode != 0
+    with _visible_sync_failure(store, revision):
+        assert _call(root, "publish-manifest").returncode != 0
+    assert record.read_bytes() == pending_bytes
+    assert _call(root, "bind", "write", "worker-session").returncode != 0
+    assert _call(root, "retry", "write").returncode != 0
+
+
+def _assert_only_publication_confirms(
+    root: pathlib.Path,
+    store: storage.StateStore,
+    current: models.Manifest,
+    pending_bytes: bytes,
+) -> None:
+    """Stay pending through a restart until publication gets a receipt."""
+    record = root / "work-record.json"
+    with _server(storage.StateStore(store.root)):
+        assert record.read_bytes() == pending_bytes
+        assert _call(root, "check").returncode != 0
+        assert _call(root, "bind", "write", "worker-session").returncode != 0
+        assert _call(root, "retry", "write").returncode != 0
+        _ok(root, "publish-manifest")
+        assert store.read_manifest("greeting-pilot") == current
+        _ok(root, "check")
 
 
 @pytest.mark.parametrize("replacement", (False, True))
@@ -660,15 +767,6 @@ def test_manifest_confirmation_after_visible_failure(
     store = storage.StateStore(root / "state")
     run_id = "greeting-pilot"
     revision = 2 if replacement else 1
-    original_sync = os.fsync
-
-    def fail_visible_directory(fd: int) -> None:
-        target = store.root / run_id if replacement else store.root
-        if os.path.samestat(os.fstat(fd), target.stat()):
-            current = store.read_manifest(run_id)
-            if current is not None and current.revision == revision:
-                raise OSError("Directory sync interrupted after visibility")
-        original_sync(fd)
 
     with _server(store):
         if replacement:
@@ -679,9 +777,7 @@ def test_manifest_confirmation_after_visible_failure(
                 writer, "_send", side_effect=OSError("Lost receipt")
             )
             if lost_receipt
-            else mock.patch.object(
-                os, "fsync", side_effect=fail_visible_directory
-            )
+            else _visible_sync_failure(store, revision)
         )
         with interruption:
             assert _call(root, *command).returncode != 0
@@ -689,23 +785,12 @@ def test_manifest_confirmation_after_visible_failure(
         assert current is not None and current.revision == revision
         assert _call(root, "check").returncode != 0
         assert _call(root, "bind", "write", "worker-session").returncode != 0
-    record = root / "work-record.json"
-    pending_bytes = record.read_bytes()
+    pending_bytes = (root / "work-record.json").read_bytes()
     with _server(storage.StateStore(store.root)):
-        assert _call(root, "check").returncode != 0
-        with mock.patch.object(os, "fsync", side_effect=fail_visible_directory):
-            assert _call(root, "publish-manifest").returncode != 0
-        assert record.read_bytes() == pending_bytes
-        assert _call(root, "bind", "write", "worker-session").returncode != 0
-        assert _call(root, "retry", "write").returncode != 0
-    with _server(storage.StateStore(store.root)):
-        assert record.read_bytes() == pending_bytes
-        assert _call(root, "check").returncode != 0
-        assert _call(root, "bind", "write", "worker-session").returncode != 0
-        assert _call(root, "retry", "write").returncode != 0
-        _ok(root, "publish-manifest")
-        assert store.read_manifest(run_id) == current
-        _ok(root, "check")
+        _assert_failed_republication_stays_pending(
+            root, store, revision, pending_bytes
+        )
+    _assert_only_publication_confirms(root, store, current, pending_bytes)
     shutil.rmtree(store.root / run_id)
     with _server(store):
         assert _call(root, "publish-manifest").returncode != 0
@@ -760,8 +845,7 @@ def test_commands_print_the_saved_attempt_and_check_result(
     (root / "project/greeting.txt").write_bytes(b"hello\n")
     result = _event(
         root,
-        "write",
-        "writer-session",
+        _WRITER,
         "write-result",
         "write-start",
         _FIXTURES / "write-completed.json",
@@ -882,8 +966,7 @@ def _settle(root: pathlib.Path) -> None:
         _start(root, task, session)
         result = _event(
             root,
-            task,
-            session,
+            _Worker(task, session),
             f"{task}-result",
             f"{task}-start",
             _FIXTURES / reply,
@@ -941,8 +1024,7 @@ def test_refused_inspection_names_its_reason(
     (root / "project/greeting.txt").write_bytes(b"hello\n")
     result = _event(
         root,
-        "write",
-        "writer-session",
+        _WRITER,
         "write-result",
         "write-start",
         _FIXTURES / "write-completed.json",
@@ -966,15 +1048,12 @@ def _invoke(root: pathlib.Path, *args: str) -> None:
         runpy.run_path(str(_SCRIPT))["main"]()
 
 
-def test_reconcile_requires_durable_host_pending_intent(
-    tmp_path: pathlib.Path,
+def _assert_unsynced_intent_is_not_sent(
+    root: pathlib.Path, store: storage.StateStore, send: mock.MagicMock
 ) -> None:
-    """A visible but unsynced pending record cannot authorize publication."""
-    root = tmp_path / "pilot"
-    root.mkdir(mode=0o700)
-    _ok(root, "init")
-    store = storage.StateStore(root / "state")
+    """Fail each sync of the host record that holds a pending report."""
     original_sync = os.fsync
+    before = store.read_run("greeting-pilot")
 
     def fail_pending_directory(fd: int) -> None:
         if os.path.samestat(os.fstat(fd), root.stat()):
@@ -983,38 +1062,46 @@ def test_reconcile_requires_durable_host_pending_intent(
                 raise OSError("Host directory sync interrupted")
         original_sync(fd)
 
+    with mock.patch.object(os, "fsync", side_effect=fail_pending_directory):
+        with pytest.raises(OSError, match="Host directory sync interrupted"):
+            _invoke(
+                root,
+                "event",
+                "write",
+                "worker",
+                "start",
+                "start-id",
+                _TIME,
+                str(_FIXTURES / "start.json"),
+            )
+        pending = _attempt(root, "write").pending
+        assert pending is not None
+        send.assert_not_called()
+        with pytest.raises(OSError, match="Host directory sync interrupted"):
+            _invoke(root, "reconcile", "write")
+        send.assert_not_called()
+        assert _attempt(root, "write").pending == pending
+        assert store.read_run("greeting-pilot") == before
+
+
+def test_reconcile_requires_durable_host_pending_intent(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A visible but unsynced pending record cannot authorize publication."""
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+
     with _server(store):
         _ok(root, "publish-manifest")
         _ok(root, "bind", "write", "worker")
         before = store.read_run("greeting-pilot")
         assert before is not None and not before.reports
         with mock.patch.object(writer, "publish", wraps=writer.publish) as send:
-            with mock.patch.object(
-                os, "fsync", side_effect=fail_pending_directory
-            ):
-                with pytest.raises(
-                    OSError, match="Host directory sync interrupted"
-                ):
-                    _invoke(
-                        root,
-                        "event",
-                        "write",
-                        "worker",
-                        "start",
-                        "start-id",
-                        _TIME,
-                        str(_FIXTURES / "start.json"),
-                    )
-                pending = _attempt(root, "write").pending
-                assert pending is not None
-                send.assert_not_called()
-                with pytest.raises(
-                    OSError, match="Host directory sync interrupted"
-                ):
-                    _invoke(root, "reconcile", "write")
-                send.assert_not_called()
-                assert _attempt(root, "write").pending == pending
-                assert store.read_run("greeting-pilot") == before
+            _assert_unsynced_intent_is_not_sent(root, store, send)
+            pending = _attempt(root, "write").pending
+            assert pending is not None
             _invoke(root, "reconcile", "write")
             send.assert_called_once_with(mock.ANY, pending.report)
         confirmed = _attempt(root, "write")
