@@ -7,17 +7,17 @@ Assess impact and reversibility, and take the highest level that applies.
 | Risk | Change | Minimum verification and review |
 | --- | --- | --- |
 | Lightweight | Small, reversible change within the [Lightweight limits](#lightweight-limits) | CI, and self-review covering the core and any triggered lenses. No workers |
-| Standard | Bounded, compatible behavior change or substantial refactor | CI, and one fresh independent reviewer covering the core lenses and every triggered lens |
+| Standard | Bounded, compatible behavior change or substantial refactor | CI, and one fresh independent reviewer covering the core and every triggered lens |
 | Elevated | Breaking change, operational impact or change in authority | As Standard. The reviewer also assesses migration and rollback, and runs the most important check that CI cannot, usually a rollback rehearsal, in a throwaway copy |
-| Critical | Irreversible change or severe impact | A separate classifier. A separate verifier who runs the full check suite, repeats the proof that new tests can fail, and rehearses migration and rollback. A separate fresh reviewer for each core lens and each triggered lens, one of them assigned the migration and rollback assessment. A fresh holistic reviewer for interactions across lenses. A synthesizer and a decision brief. Explicit human approval immediately before each irreversible action |
+| Critical | Irreversible change or severe impact | A separate classifier. A separate verifier who runs the full check suite, repeats the proof that new tests can fail, and rehearses migration and rollback. A separate fresh reviewer for each core and triggered lens, one of them assigned migration and rollback, and a fresh holistic reviewer for interactions across lenses. A synthesizer and a decision brief. Explicit human approval immediately before each irreversible action |
 
 Self-review, mandatory project checks and stronger project requirements apply at
 every level.
 
 At Standard and Elevated, add a reviewer or verifier only for a specific risk
 that one reviewer cannot assess well, or a check they cannot run. The
-orchestrator decides and records the reason, including why it declines a
-reviewer's request. Let one added reviewer cover related lenses.
+orchestrator decides and records why, including when it declines a reviewer's
+request. Let one added reviewer cover related lenses.
 
 ## Lightweight limits
 
@@ -35,14 +35,15 @@ release edit on its diff.
 
 ## Select review lenses
 
-Every change gets the three core lenses:
+Select from this list and table without opening the lens files. Every change
+gets the three core lenses:
 
 - [Requirements and correctness](lenses/correctness.md)
 - [Architecture and maintainability](lenses/architecture.md)
 - [Testing and verification](lenses/testing.md)
 
-Add every specialist lens whose trigger applies to the change or its affected
-dependencies. Select from this table without opening the lens files.
+Add each specialist lens whose trigger applies to the change or its affected
+dependencies.
 
 | Specialist lens | Trigger: changes affecting |
 | --- | --- |
@@ -53,9 +54,7 @@ dependencies. Select from this table without opening the lens files.
 | [User experience and usability](lenses/usability.md) | How people use interfaces, CLIs, APIs, documentation or developer workflows |
 
 Record the selected and excluded lenses with reasons in the plan. If a trigger
-shows higher impact, reassess the risk level. At Critical, the compatibility
-reviewer assesses migration and rollback, or the architecture reviewer if
-compatibility is not triggered.
+shows higher impact, reassess the risk level.
 
 ## Reassess the reviewed change
 
@@ -69,29 +68,25 @@ more than fix review findings.
 | Critical, or a disputed rating | A separate classifier |
 
 A rating gives the level, why the next level up does not apply, triggered lenses
-with reasons, and what could not be determined. Then use the higher of the
-approved and rated levels:
+with reasons, and what could not be determined. A reviewer or orchestrator who
+disagrees with a rating sends it to a classifier.
 
-- **Rated higher.** Apply the stricter checks and reviews without asking, and
-  [renew affected evidence](verification.md#renew-evidence). Return to
-  [initial approval](approvals.md#initial-approval) only if the change exceeds
-  the approved mandate or is now Critical.
-- **Rated lower.** Keep the approved level unless the designated human agrees to
-  lower it.
-- **Disputed.** If a reviewer or the orchestrator disagrees with a rating, send
-  it to a classifier. Only the designated human can go below the higher rating.
+Use the higher of the approved and rated levels. Only the designated human can
+go below it.
 
-Also:
-
+- If the change is rated higher, apply the stricter checks and reviews without
+  asking, and [renew affected evidence](verification.md#renew-evidence). Return
+  to [initial approval](approvals.md#initial-approval) only if the change
+  exceeds the approved mandate or is now Critical.
 - Cover each newly triggered lens, even if the level is unchanged.
 - Rate a [feature branch](publication.md#feature-branches)'s final pull request
   no lower than its highest-rated ticket.
 - Later changes to these rules do not reduce what a ticket already agreed,
   unless the designated human says so.
 
-In the [work record](artifacts.md#documentation-and-work-records), record
-against the reviewed revision the rating and why, lens changes, required and
-completed reviews, verdicts, findings, gaps, decisions and approvals.
+Record the rating and why, lens changes, and required and completed reviews
+against the reviewed revision in the
+[work record](artifacts.md#documentation-and-work-records).
 
 ## Workflow Kit upgrades
 
@@ -101,7 +96,7 @@ planner: the orchestrator writes the short plan. After
 reviewer are enough if:
 
 - the project already uses the manager, and `workflow-kit status` is clean
-  before and after. Agree with the human how to resolve edited files first
+  before and after (agree with the human how to resolve edited files first)
 - the only other edits update project text or copied skills to match the release
 - CI passes
 

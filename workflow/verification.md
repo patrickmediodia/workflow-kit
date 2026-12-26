@@ -6,14 +6,14 @@ For every change:
 
 - Check successful behavior and relevant failure cases for every AC and
   applicable INV against current evidence.
-- Run the mandatory project checks and the checks in your brief, which include
-  those the risk level requires, yourself or through CI as set out below. If the
-  project or your brief says to run a check locally, do so.
+- Run the mandatory project checks and the checks in your brief, including the
+  risk level's, yourself or through [CI that counts](#rely-on-recorded-evidence).
+  Run a check locally if the project or your brief says so.
 - Use the project's configured tools and locked dependencies.
 - If the change affects something that people or programs use, say whether you
   ran the real app, command or API, and what you saw.
 
-**Implementers and fix workers,** before handoff:
+Implementers and fix workers also do this before handoff:
 
 - Run lint and the tests that cover your change. For shared code, add the tests
   of the users most likely to break.
@@ -25,10 +25,6 @@ For every change:
 - Self-review with the lens files your role and brief name. For code, give the
   [job of each listed file](lenses/architecture.md#one-job-per-file).
 
-**Verifiers** run the exact checks at the stated revision, treat the
-implementer's evidence as claims to test, report failures and gaps, and never
-fix them.
-
 Leave remote rechecks and status updates to the orchestrator.
 
 ## Rely on recorded evidence
@@ -38,13 +34,12 @@ the evidence that new tests can fail.
 
 CI counts only if:
 
-- **It ran for the current head.** GitHub pull request runs normally test the
-  head merged with the base. If the base has moved since, decide whether the
-  result still applies under [renew evidence](#renew-evidence).
-- **Every job that runs a needed suite passed.** Skipped, neutral, cancelled,
-  pending or missing jobs are not evidence, even where GitHub accepts them.
-- **The checks were not weakened.** If the change edits CI or test selection,
-  confirm that the expected tests ran.
+- it ran for the current head, and if the base has moved since, its result still
+  applies under [renew evidence](#renew-evidence)
+- every job that runs a needed suite passed: skipped, neutral, cancelled,
+  pending or missing jobs are not evidence, even where GitHub accepts them
+- the checks were not weakened: if the change edits CI or test selection, the
+  expected tests ran
 
 If a needed job was skipped or cancelled, run it in CI if you can. Otherwise, or
 if CI is absent or does not cover a suite, whoever made the change runs that
@@ -65,20 +60,13 @@ proof in a throwaway copy.
 Missing or stale evidence is unverified. The orchestrator keeps accepted work
 and its evidence only if comparing the assessed and current revisions, including
 the base, dependencies and other relevant conditions, shows that it still
-applies:
+applies. Then record the source evidence, its revision and why it still applies.
+Otherwise, reopen the [task](delegation.md#coordinate-assignments) and anything
+that depends on it.
 
-- **If it does,** record the source evidence, its revision and why it still
-  applies.
-- **If it does not,** reopen the [task](delegation.md#coordinate-assignments)
-  and anything that depends on it.
-
-Also:
-
-- Renew the checks, reviews and approvals that an edit affects.
 - Below Critical, CI on the new commit and one fresh recheck renew the evidence
   after a fix. Mandatory checks and risk requirements still apply.
-- Confirm that the evidence together covers all criteria and applicable
-  invariants at the current revision.
-- Keep the work pending until required evidence, checks, reviews, human
-  decisions and blocking findings are resolved, and report each blocker and its
+- Keep the work pending until the evidence covers all criteria and applicable
+  invariants at the current revision, and required checks, reviews, human
+  decisions and blocking findings are resolved. Report each blocker and its
   resolution.

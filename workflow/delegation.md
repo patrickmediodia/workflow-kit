@@ -2,40 +2,29 @@
 
 ## Worker separation
 
-- **Workers.** Above Lightweight, give planning, implementation, review, fixes
-  and rechecks to separate fresh workers. Add others only when
-  [the change needs them](#when-to-use-each-worker).
-- **Orchestrator.** Do the remaining steps yourself, including publication,
-  merging and tagging, and check the gates.
-- **Designated humans** approve.
-
-Whoever wrote a change never counts as its independent reviewer.
+Above Lightweight, separate fresh workers do planning, implementation, review,
+fixes and rechecks. You, the orchestrator, do the other steps, such as
+publication, merging and tagging, and check the gates. Designated humans
+approve. Whoever wrote a change never counts as its independent reviewer.
 
 ## Dispatch and handoff
 
 Start each worker without your conversation history. Use
-`workflow/templates/dispatch.md` if adopted, or write a brief with:
-
-- Role, objective, scope and constraints
-- Revision and working location
-- Criteria and invariants
-- Risk level (not for the classifier)
-- Required reading, inputs and limits from the tables below
-- Expected evidence
-
-In every brief:
+`workflow/templates/dispatch.md` if adopted, or write a brief with its role,
+objective, scope, constraints, revision, working location, criteria, invariants,
+risk level (not for the classifier), expected evidence,
+[reading](#worker-reading) and [inputs and limits](#inputs-and-limits).
 
 - Give file paths from the project root, which start with `.workflow-kit/` in a
   managed installation.
-- Name sections in words, because file tools ignore `#section` links.
-- Tell the worker to open `AGENTS.md` only if its host does not load it.
+- Name sections in words, not `#section` links.
 - State the outcome and limits. Leave the approach to the worker unless the
   approved plan fixes it.
 
 ## Worker reading
 
-Give each worker the "Always" reading and every "When it applies" item that
-fits. Every worker also reads the [worker handoff](handoff.md) rules.
+Give each worker the "Always" reading, every "When it applies" item that fits
+and the [worker handoff](handoff.md) rules.
 
 | Role | Always | When it applies |
 | --- | --- | --- |
@@ -50,38 +39,39 @@ fits. Every worker also reads the [worker handoff](handoff.md) rules.
 
 ## Inputs and limits
 
-Include the limits in the brief.
+Put the limits in the brief. No worker approves or decides a gate, and only a
+publisher publishes.
 
 | Role | Give | Limits |
 | --- | --- | --- |
-| Planner | Request, constraints, known decisions, related work | Propose only. Do not edit, approve or publish |
+| Planner | Request, constraints, known decisions, related work | Propose only. Do not edit |
 | Classifier | Diff, revision, affected dependencies, approved scope in one or two lines | Do not give or link the planned level or rationale |
 | Implementer | Approved plan with its linked current change comments, criteria, invariants, risk level, checks to run, worktree path if it exists, base branch | Commit locally. Do not push. If the plan no longer works, stop and explain why |
-| Fix worker | Blocking findings and the advisory ones to fix, revision, affected criteria, linked current change comments, worktree path | Fix only those findings. Same limits as the implementer |
-| Verifier | Exact checks, including those the risk level requires, criteria, revision, diff, implementer's evidence as claims | Report failures. Never fix them |
-| Reviewer | Criteria, linked current change comments, diff, pull request text without its self-review results, revision, dependencies, constraints, risk level and rationale, the CI run, recorded proof and other check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
-| Synthesizer | Every full report, revision, criteria, assigned lenses | Do not fix or approve |
+| Fix worker | Blocking findings and the advisory ones to fix, revision, affected criteria, linked current change comments, worktree path | Fix only those findings. Otherwise as the implementer |
+| Verifier | Exact checks, including the risk level's, criteria, revision, diff, implementer's evidence as claims | Report failures. Never fix them |
+| Reviewer | Criteria, linked current change comments, diff, pull request text without its self-review results, revision, dependencies, constraints, risk level and rationale, the CI run, recorded proof and other check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Give no self-review conclusions or peer findings. Label focus notes as starting points, not limits |
+| Synthesizer | Every full report, revision, criteria, assigned lenses | Do not fix |
 | Artifact writer | Source records, audience, purpose, template | Keep meaning, results, IDs, severity and uncertainty. Report conflicts. Link original evidence and leave it unchanged |
-| Publisher | Finished text, exact target, expected commit, approval record, batch | Post the text unchanged, filling only marked links, IDs and results copied from the named reports. If the brief does not include the approval record, stop, even if one exists elsewhere. If the commit, target or its current text, or approval does not match, stop |
+| Publisher | Finished text, exact target, expected commit, approval record, batch | Post the text unchanged, filling only marked links, IDs and results copied from the named reports. Stop if the brief lacks the approval record, even if one exists elsewhere, or if the commit, target, its current text or the approval does not match |
 
 ## When to use each worker
 
 Before you ask for initial approval, list the planned workers. If they look out
 of proportion to the change, offer a lighter route and say what it gives up.
 
-- **Reviewer.** One at Standard and Elevated, and a fresh one to recheck a fix
-  and its effects. See [risk levels](risk.md#risk-levels) before adding another.
-- **Classifier.** At Critical, or when a rating is disputed.
-- **Verifier.** At Critical, or for a check that the reviewer cannot run.
-- **Synthesizer.** At Critical, or when reports conflict. Otherwise, the
-  orchestrator combines the reports, following
-  [synthesis](review.md#synthesis-and-review-disposition).
-- **Artifact writer.** For the decision brief at Critical, or when a human asks.
+[Risk levels](risk.md#risk-levels) says which reviewers and other workers each
+level needs, and when to add one. Also use:
+
+- a fresh reviewer to recheck a fix and its effects
+- a classifier when a rating is disputed
+- a verifier for a check that the reviewer cannot run
+- a synthesizer when reports conflict. Otherwise, below Critical, you
+  [combine them](review.md#synthesis-and-review-disposition)
+- an artifact writer for the Critical decision brief, or when a human asks.
   Otherwise, the planner writes the issue and plan, the implementer the pull
-  request text, and the orchestrator the rest.
-- **Publisher.** Only when the orchestrator cannot publish, or a human asks.
-  Give it one batch per dispatch, and send a merge separately, after final
-  approval.
+  request text, and you the rest
+- a publisher only when you cannot publish, or a human asks. Give it one batch
+  per dispatch, and send a merge separately, after final approval
 
 ## Worker settings
 
@@ -91,19 +81,15 @@ work.
 
 ## Coordinate assignments
 
-Only the orchestrator defines and assigns tasks. The planner may propose them.
-
 - Before dispatch, record the task's objective, role, inputs, dependencies,
-  constraints and expected evidence. Dispatch only after its dependencies are
+  constraints and expected evidence. Dispatch it only after its dependencies are
   accepted.
-- Keep one current attempt per task. A retry or new owner gets a new attempt.
-  Never accept late work from the old one.
-- Accept work only from the current attempt's recorded owner, after checking its
-  evidence yourself at the current revision.
-- Blocked and Needs decision leave the task open.
+- A task has one current attempt, and a retry or new owner starts another.
+- Accept only completed work from the current attempt's recorded owner, after
+  checking its evidence yourself at the current revision. Acceptance is not
+  human approval.
 - Push a worker's commits after every handoff, including a blocked one, and
   whenever a worker stops.
-- Finished work is not accepted work. Neither one is human approval.
 
 ## Live reporting
 

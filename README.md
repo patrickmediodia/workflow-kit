@@ -31,7 +31,7 @@ issue worktrees.
 ## Workflow
 
 The orchestrator does
-[small changes](workflow/README.md#short-path-for-lightweight-changes) and
+[Lightweight changes](workflow/README.md#short-path-for-lightweight-changes) and
 publication steps itself, gives other work to fresh workers and checks the
 evidence at each gate. The workflow runs as follows:
 
