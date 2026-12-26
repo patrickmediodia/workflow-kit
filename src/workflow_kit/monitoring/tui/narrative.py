@@ -51,6 +51,21 @@ def _is_complete_json(value: str) -> bool:
     return True
 
 
+def _spacing(previous: str, token: str, depth: int) -> str:
+    """Choose what goes between two JSON tokens.
+
+    Returns:
+        A new line indented to the depth, a space or nothing.
+    """
+    if (
+        previous == ","
+        or (previous in ("{", "[") and token not in ("}", "]"))
+        or (token in ("}", "]") and previous not in ("{", "["))
+    ):
+        return "\n" + "  " * depth
+    return " " if previous == ":" else ""
+
+
 def _pretty_json(value: str) -> str | None:
     stripped = value.lstrip()
     if not stripped or stripped[0] not in '{["-0123456789tfn':
@@ -70,16 +85,7 @@ def _pretty_json(value: str) -> str | None:
             depth -= 1
         if depth > MAX_JSON_DEPTH:
             return None
-        prefix = ""
-        if (
-            previous == ","
-            or (previous in ("{", "[") and token not in ("}", "]"))
-            or (token in ("}", "]") and previous not in ("{", "["))
-        ):
-            prefix = "\n" + "  " * depth
-        elif previous == ":":
-            prefix = " "
-        piece = prefix + token
+        piece = _spacing(previous, token, depth) + token
         pieces.append(piece)
         size += len(piece)
         if size > MAX_RENDERED_CHARS:
@@ -102,16 +108,18 @@ def _looks_like_yaml(value: str) -> bool:
     first_line = value.lstrip().split("\n", 1)[0].rstrip()
     document = first_line == "---"
     sequence = False
-    for line in lines:
-        if not line.strip():
-            continue
-        if line.lstrip().startswith("#"):
-            if not document and _MARKDOWN_HEADING.match(line):
-                return False
-            continue
-        if line.rstrip() in ("---", "..."):
-            continue
-        elif document and (
+    if not document and any(map(_MARKDOWN_HEADING.match, lines)):
+        return False
+    # Blank lines, comments and document markers say nothing about structure.
+    meaningful = (
+        line
+        for line in lines
+        if line.strip()
+        and not line.lstrip().startswith("#")
+        and line.rstrip() not in ("---", "...")
+    )
+    for line in meaningful:
+        if document and (
             line.lstrip().startswith(("[", "{"))
             or _YAML_BLOCK_HEADER.fullmatch(line.lstrip())
         ):
@@ -191,43 +199,40 @@ def _looks_like_json_fragment(value: str) -> bool:
     return _has_structured_suffix(value, first.end())
 
 
-def _renderable(value: str, *, width: int) -> console.RenderableType:
-    pretty = _pretty_json(value)
-    if pretty is not None:
-        return _syntax_block(pretty, "json")
-    stripped = value.lstrip()
-    if stripped.startswith("{"):
-        return _syntax_block(value, "json")
+def _is_explicit_yaml(stripped: str) -> bool:
     first_line = stripped.split("\n", 1)[0].split(maxsplit=1)
     # Inline YAML document markers and directives carry explicit format
     # intent. A bare document marker can also be a Markdown rule.
-    if first_line[:1] == ["%YAML"] or (
+    return first_line[:1] == ["%YAML"] or (
         first_line[:1] == ["---"]
         and (
             len(first_line) == 2
             or any(line.rstrip() == "..." for line in stripped.splitlines())
         )
-    ):
-        return _syntax_block(value, "yaml")
-    document = markdown.Markdown(value, hyperlinks=False)
-    # Array-like labels can start ordinary Markdown links, including after
-    # a horizontal rule. Keep those links in the Markdown document.
-    if not _starts_with_link(document):
-        if _looks_like_yaml(value):
-            return _syntax_block(value, "yaml")
-        if _looks_like_json_fragment(stripped):
-            return _syntax_block(value, "json")
+    )
 
+
+def _detected_language(value: str) -> str | None:
+    if _looks_like_yaml(value):
+        return "yaml"
+    if _looks_like_json_fragment(value.lstrip()):
+        return "json"
+    return None
+
+
+def _would_hide_content(document: markdown.Markdown, *, width: int) -> bool:
     # Rich tables can ellipsize cells and quotations can silently clip nested
     # content. Keep their source visible at every width. Deeply nested lists
     # can exhaust the available width or the Markdown parser's nesting budget.
-    if any(
+    return any(
         token.type in {"table_open", "blockquote_open"}
         or token.level >= min(width // 4, 10)
         for token in document.parsed
-    ):
-        return text.Text(value)
+    )
 
+
+def _make_inert(document: markdown.Markdown) -> None:
+    """Lay out JSON fences and turn HTML and images into plain text."""
     for token in document.parsed:
         if token.type == "fence" and token.info.lower().split()[:1] == ["json"]:
             pretty = _pretty_json(token.content)
@@ -247,7 +252,45 @@ def _renderable(value: str, *, width: int) -> console.RenderableType:
                 child.tag = ""
                 child.content += f" ({child.attrs.get('src', '')})"
                 child.children = None
+
+
+def _renderable(value: str, *, width: int) -> console.RenderableType:
+    pretty = _pretty_json(value)
+    if pretty is not None:
+        return _syntax_block(pretty, "json")
+    stripped = value.lstrip()
+    if stripped.startswith("{"):
+        return _syntax_block(value, "json")
+    if _is_explicit_yaml(stripped):
+        return _syntax_block(value, "yaml")
+    document = markdown.Markdown(value, hyperlinks=False)
+    # Array-like labels can start ordinary Markdown links, including after
+    # a horizontal rule. Keep those links in the Markdown document.
+    if not _starts_with_link(document):
+        language = _detected_language(value)
+        if language is not None:
+            return _syntax_block(value, language)
+    if _would_hide_content(document, width=width):
+        return text.Text(value)
+    _make_inert(document)
     return document
+
+
+def _styled_line(line: list[segment.Segment]) -> text.Text:
+    line_text = text.Text()
+    has_background = False
+    for part in line:
+        if part.control:
+            continue
+        style = part.style
+        if style is not None:
+            has_background |= style.bgcolor is not None
+            style = style.clear_meta_and_links()
+        # Markdown entities and highlighters can transform the source.
+        line_text.append(records.safe_text(part.text), style=style)
+    if not has_background:
+        line_text.rstrip()
+    return line_text
 
 
 def _styled_text(value: str, *, width: int) -> text.Text:
@@ -262,20 +305,7 @@ def _styled_text(value: str, *, width: int) -> text.Text:
     for index, line in enumerate(segment.Segment.split_lines(rendered)):
         if index:
             result.append("\n")
-        line_text = text.Text()
-        has_background = False
-        for part in line:
-            if part.control:
-                continue
-            style = part.style
-            if style is not None:
-                has_background |= style.bgcolor is not None
-                style = style.clear_meta_and_links()
-            # Markdown entities and highlighters can transform the source.
-            line_text.append(records.safe_text(part.text), style=style)
-        if not has_background:
-            line_text.rstrip()
-        result.append_text(line_text)
+        result.append_text(_styled_line(line))
         if len(result) > MAX_RENDERED_CHARS:
             return text.Text(value)
     return result
