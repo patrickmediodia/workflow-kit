@@ -6,9 +6,11 @@ import json
 import re
 from typing import cast
 
+from workflow_kit.manager import gitignore
 from workflow_kit.manager import permissions
 from workflow_kit.manager import releases
 from workflow_kit.manager import roles
+from workflow_kit.manager import skills
 
 KIT = ".workflow-kit"
 MANIFEST = f"{KIT}/manifest.json"
@@ -18,10 +20,14 @@ ENTRY = "AGENTS.md"
 # creates its own. It has no effect while no host is selected. Checksums never
 # include the ignore files it generates, because they are not shared.
 LOCAL_ROLES = "local-roles"
+# A setting that keeps the host folders out of Git, so that each clone fetches
+# its own worker roles and skills. It includes what local roles do.
+LOCAL = skills.COMPONENT
 COMPONENTS = (
     "templates",
     "github",
     LOCAL_ROLES,
+    LOCAL,
     permissions.COMPONENT,
     *roles.HOSTS,
 )
@@ -59,6 +65,10 @@ class Selection:
             raise ProjectError("Invalid component selection.")
         if self.github_reads and not self.hosts:
             raise ProjectError("GitHub read permissions need a host.")
+        if self.github_reads and self.local:
+            raise ProjectError(
+                "GitHub read permissions cannot be used with --local."
+            )
 
     @property
     def hosts(self) -> tuple[str, ...]:
@@ -68,7 +78,12 @@ class Selection:
     @property
     def local_roles(self) -> bool:
         """Whether worker roles are local to each clone."""
-        return LOCAL_ROLES in self.components
+        return LOCAL_ROLES in self.components or self.local
+
+    @property
+    def local(self) -> bool:
+        """Whether the host folders, with roles and skills, are local."""
+        return LOCAL in self.components
 
     @property
     def github_reads(self) -> bool:
@@ -106,14 +121,27 @@ def _owns(selection: Selection, paths: set[str]) -> bool:
 
     Returns:
         Whether they are exactly the copied and permission files, plus the
-        same roles for each selected host. The hosts' rules are optional.
+        same roles for each selected host and, under the local setting, the
+        same skill files. The hosts' rules are optional, and absent under the
+        local setting.
     """
     names = roles.names(selection.hosts, paths)
-    rules = set(roles.rules(selection.hosts).values())
+    rules = set()
+    skill_files: tuple[str, ...] = ()
+    if selection.local:
+        skill_files = tuple(
+            skills.destinations(
+                selection.hosts,
+                skills.installed_sources(selection.hosts, paths),
+            )
+        )
+    else:
+        rules = set(roles.rules(selection.hosts).values())
     return bool(names) == bool(selection.hosts) and paths - rules == {
         *selected_paths(selection).values(),
         *selection.permission_files,
         *roles.destinations(selection.hosts, names),
+        *skill_files,
     }
 
 
@@ -121,18 +149,32 @@ def is_destination(path: str) -> bool:
     """Check an untrusted path against everything the manager can write.
 
     Returns:
-        Whether it is a copied file, a role, ignore, rule or permission file,
-        the manifest or the entry.
+        Whether it is a copied file, a role, skill, ignore, rule or permission
+        file, the manifest, the entry or .gitignore.
     """
-    selection = Selection(releases.ReleasePin("v0.0.0", "0" * 40), COMPONENTS)
+    selection = Selection(
+        releases.ReleasePin("v0.0.0", "0" * 40),
+        tuple(name for name in COMPONENTS if name != LOCAL),
+    )
     return (
-        path in (MANIFEST, ENTRY)
+        path in (MANIFEST, ENTRY, gitignore.PATH)
         or path in map(roles.ignore_path, roles.HOSTS)
+        or path in (skills.folder(host).path for host in roles.HOSTS)
+        or is_skill_file(path)
         or path in roles.rules(roles.HOSTS).values()
         or path in selection.permission_files
         or path in selected_paths(selection).values()
         or bool(roles.names(roles.HOSTS, (path,)))
     )
+
+
+def is_skill_file(path: str) -> bool:
+    """Check an untrusted path against the skill layout of every host.
+
+    Returns:
+        Whether it is where a skill file can be installed.
+    """
+    return bool(skills.files(roles.HOSTS, (path,)))
 
 
 def digest(data: bytes) -> str:

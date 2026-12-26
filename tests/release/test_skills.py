@@ -37,6 +37,14 @@ class SkillInvocationTest(unittest.TestCase):
                 self.assertIn(f"name: {name}", lines)
                 self.assertIn("disable-model-invocation: true", lines)
 
+    def test_no_commands_on_load(self) -> None:
+        """Claude Code runs no shell command while loading a skill."""
+        for path in SKILLS.rglob("*.md"):
+            with self.subTest(file=path.relative_to(SKILLS).as_posix()):
+                text = path.read_text(encoding="utf-8")
+                self.assertNotIn("!`", text)
+                self.assertNotIn("```!", text)
+
     def test_codex_invocation(self) -> None:
         """Codex cannot select a skill implicitly."""
         for name in SKILL_NAMES:

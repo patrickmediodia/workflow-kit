@@ -1,0 +1,807 @@
+"""Exercise the local setting, which keeps the host folders out of Git."""
+
+from collections.abc import Callable, Mapping
+import dataclasses
+import functools
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+
+import pytest
+
+from workflow_kit.manager import cli
+from workflow_kit.manager import manifest
+from workflow_kit.manager import releases
+from workflow_kit.manager import roles
+from workflow_kit.manager import skills
+from workflow_kit.manager import transaction
+
+_SOURCE = pathlib.Path(__file__).resolve().parents[2]
+_BOTH = ("--host", "codex", "claude")
+_LOCAL = (*_BOTH, "--local")
+_BLOCK = (
+    b"# workflow-kit:start\n/.claude/\n/.codex/\n/.agents/\n"
+    b"# workflow-kit:end\n"
+)
+_SKILL_FILES = tuple(
+    sorted(
+        path.relative_to(_SOURCE).as_posix()
+        for path in (_SOURCE / "skills").rglob("*")
+        if path.is_file()
+    )
+)
+_ADDED = "skills/new-skill"
+_CHANGED = "skills/pause-work/SKILL.md"
+_DROPPED = "verify-acceptance"
+_ARTIFACT = "skills/review-artifact/SKILL.md"
+_METADATA = "skills/review-artifact/agents/openai.yaml"
+_TEAM = ".claude/skills/team/SKILL.md"
+_PAUSE = ".claude/skills/pause-work/SKILL.md"
+# Each later version is v0.5.0 with one file that must be refused.
+_REFUSED = {
+    "script": ("skills/pause-work/scripts/run.sh", b"echo\n"),
+    "plugin": ("skills/pause-work/.claude-plugin/plugin.json", b"{}\n"),
+    "stray": ("skills/README.md", b"Skills\n"),
+    "tools": (_ARTIFACT, b"allowed-tools: Bash\n"),
+    "quoted": (_ARTIFACT, b'description: "x\n'),
+    "invoked": (_ARTIFACT, b"disable-model-invocation: false\n"),
+    "break": (_ARTIFACT, "license: a\u2028b\n".encode()),
+    "dependency": (_METADATA, b"dependencies:\n  tools: []\n"),
+}
+
+
+def _git(directory: pathlib.Path, *args: str) -> str:
+    return subprocess.check_output(
+        [
+            "git",
+            *("-c", "user.name=Fixture", "-c", "user.email=f@example.invalid"),
+            *("-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"),
+            *("-c", "core.excludesFile=", "-c", "core.autocrlf=false"),
+            *args,
+        ],
+        cwd=directory,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    ).strip()
+
+
+def _write(root: pathlib.Path, path: str, data: bytes) -> None:
+    target = root / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+
+
+def _kit(path: str) -> bytes:
+    return (_SOURCE / path).read_bytes()
+
+
+@dataclasses.dataclass
+class Catalog:
+    """Local fixture releases.
+
+    v0.5.0 has the kit's skills. v0.6.0 adds new-skill, changes pause-work and
+    drops verify-acceptance. v0.7.0 has no skills, and each v1.0.x has one of
+    the refused files.
+    """
+
+    remote: pathlib.Path
+    pins: dict[str, releases.ReleasePin]
+    published: tuple[str, ...] = ("v0.5.0",)
+
+    def list_releases(self) -> tuple[releases.Release, ...]:
+        """List the published fixture releases.
+
+        Returns:
+            Records whose notes approve the tagged commits.
+        """
+        return tuple(
+            releases.Release(
+                version, f"Approved-Commit: {self.pins[version].commit}"
+            )
+            for version in self.published
+        )
+
+
+@pytest.fixture(scope="module")
+def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
+    """Commit and tag the fixture releases once.
+
+    Returns:
+        The catalog of all releases.
+    """
+    root = tmp_path_factory.mktemp("releases")
+    _git(root, "init")
+    pins = {}
+
+    def release(version: str) -> None:
+        _git(root, "add", "--all")
+        _git(root, "commit", "-m", version)
+        _git(root, "tag", version)
+        pins[version] = releases.ReleasePin(
+            version, _git(root, "rev-parse", "HEAD")
+        )
+
+    for path in (
+        *releases.BASE_FILES,
+        *roles.sources(roles.HOSTS),
+        *roles.rules(roles.HOSTS),
+        *_SKILL_FILES,
+        "adapters/github-reads.toml",
+        "adapters/claude/github_reads.py",
+        "adapters/claude/github_reads.json",
+    ):
+        _write(root, path, _kit(path))
+    release("v0.5.0")
+    for file in ("SKILL.md", "agents/openai.yaml"):
+        data = _kit(f"skills/pause-work/{file}")
+        _write(
+            root,
+            f"{_ADDED}/{file}",
+            data.replace(b"name: pause-work", b"name: new-skill"),
+        )
+    _write(root, _CHANGED, _kit(_CHANGED) + b"Changed.\n")
+    shutil.rmtree(root / "skills" / _DROPPED)
+    release("v0.6.0")
+    shutil.rmtree(root / "skills")
+    release("v0.7.0")
+    for index, (path, extra) in enumerate(_REFUSED.values()):
+        _git(root, "checkout", "v0.5.0", "--", "skills")
+        data = extra
+        if path == _METADATA:
+            data = _kit(path) + extra
+        elif path == _ARTIFACT:
+            data = _kit(path).replace(b"---\n", b"---\n" + extra, 1)
+        _write(root, path, data)
+        release(f"v1.0.{index}")
+        shutil.rmtree(root / "skills")
+    return Catalog(root, pins)
+
+
+@pytest.fixture
+def catalog(repository: Catalog, monkeypatch: pytest.MonkeyPatch) -> Catalog:
+    """Point the commands at the fixture releases.
+
+    Returns:
+        A catalog whose published versions the test can change.
+    """
+    current = dataclasses.replace(repository)
+    monkeypatch.setattr(releases, "list_releases", current.list_releases)
+    monkeypatch.setattr(
+        releases,
+        "load_release",
+        functools.partial(releases.load_release, remote=str(current.remote)),
+    )
+    return current
+
+
+def _run(root: pathlib.Path, command: str, *args: str) -> int:
+    return cli.main([command, "--project", str(root), *args, "--apply"])
+
+
+def _apply(root: pathlib.Path, command: str, *args: str) -> None:
+    assert _run(root, command, *args) == 0
+
+
+def _status(root: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> str:
+    capsys.readouterr()
+    assert cli.main(["status", "--project", str(root)]) == 0
+    return capsys.readouterr().out
+
+
+def _snapshot(root: pathlib.Path) -> dict[str, bytes]:
+    """Record every file, link and directory, outside Git's own folder.
+
+    Returns:
+        File contents or link targets by project path.
+    """
+    entries = {}
+    for path in root.rglob("*"):
+        name = path.relative_to(root).as_posix()
+        if ".git" in name.split("/"):
+            continue
+        data = b""
+        if path.is_symlink():
+            data = bytes(path.readlink())
+        elif path.is_file():
+            data = path.read_bytes()
+        entries[name] = data
+    return entries
+
+
+def _fetched(root: pathlib.Path) -> set[str]:
+    """List the roles and skill files on disk.
+
+    Returns:
+        Project paths.
+    """
+    paths = tuple(_snapshot(root))
+    found = (
+        *roles.files(roles.HOSTS, paths),
+        *skills.files(roles.HOSTS, paths),
+    )
+    return {path for path in found if (root / path).is_file()}
+
+
+def _changes(root: pathlib.Path) -> set[str]:
+    """List what Git shows as changed below the project.
+
+    Returns:
+        Paths relative to the project.
+    """
+    listed = _git(
+        root, "status", "--porcelain", "--untracked-files=all", "--", "."
+    )
+    prefix = _git(root, "rev-parse", "--show-prefix")
+    return {
+        line.split()[-1].removeprefix(prefix) for line in listed.split("\n")
+    }
+
+
+def _expected(
+    names: tuple[str, ...] = (), added: tuple[str, ...] = ()
+) -> set[str]:
+    """List the installed skill files of both hosts.
+
+    Returns:
+        Project paths of the kit's skills, without the dropped names.
+    """
+    sources = [
+        x for x in (*_SKILL_FILES, *added) if x.split("/")[1] not in names
+    ]
+    return set(skills.destinations(roles.HOSTS, sources))
+
+
+@pytest.fixture(params=["root", "subfolder"])
+def owner(
+    tmp_path: pathlib.Path, catalog: Catalog, request: pytest.FixtureRequest
+) -> pathlib.Path:
+    """Commit a project that installed v0.5.0 with --local.
+
+    Returns:
+        The project root, which has its roles and skills on disk.
+    """
+    repo = tmp_path / "owner"
+    root = repo / "sub" if request.param == "subfolder" else repo
+    _write(root, ".claude/settings.json", b"{}\n")
+    _write(root, _TEAM, b"team\n")
+    _write(root, ".gitignore", b"*.log")
+    _git(repo, "init")
+    _git(repo, "add", "--all")
+    _git(repo, "commit", "-m", "project")
+    _apply(root, "init", "--version", "v0.5.0", *_LOCAL)
+    assert all(
+        x in (".gitignore", "AGENTS.md") or x.startswith(".workflow-kit/")
+        for x in _changes(root)
+    )
+    _git(repo, "add", "--all")
+    _git(repo, "commit", "-m", "install")
+    return root
+
+
+def _clone(owner: pathlib.Path, target: pathlib.Path) -> pathlib.Path:
+    repo = pathlib.Path(_git(owner, "rev-parse", "--show-toplevel"))
+    _git(repo, "clone", str(repo), str(target))
+    return target / owner.relative_to(repo)
+
+
+@pytest.fixture
+def clone(owner: pathlib.Path, tmp_path: pathlib.Path) -> pathlib.Path:
+    """Clone the project as a teammate, without any role or kit skill.
+
+    Returns:
+        The clone's project root.
+    """
+    return _clone(owner, tmp_path / "clone")
+
+
+def _offline(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(
+        pin: releases.ReleasePin, components: tuple[str, ...]
+    ) -> dict[str, bytes]:
+        """Simulate a failed fetch.
+
+        Raises:
+            releases.ReleaseError: Always.
+        """
+        raise releases.ReleaseError("Git fetch failed (exit status 128).")
+
+    monkeypatch.setattr(releases, "load_release", fail)
+
+
+def test_install_ignores_roles_and_skills(owner: pathlib.Path) -> None:
+    """Git tracks none of them, and other lines and files stay."""
+    assert (owner / ".gitignore").read_bytes() == b"*.log\n" + _BLOCK
+    assert _expected() < _fetched(owner)
+    for path in _fetched(owner) - {_TEAM}:
+        assert _git(owner, "check-ignore", "--no-index", path) == path
+    tracked = _git(owner, "ls-files", "--", ".").split("\n")
+    assert _TEAM in tracked and ".claude/settings.json" in tracked
+    assert not [x for x in tracked if x.startswith((".codex/", ".agents/"))]
+    assert not (owner / ".claude/rules/workflow-kit.md").exists()
+    installed = manifest.parse((owner / manifest.MANIFEST).read_bytes())
+    assert installed.selection.components == ("local", "codex", "claude")
+    for path in _fetched(owner) - {_TEAM}:
+        digest = manifest.digest((owner / path).read_bytes())
+        assert installed.checksums[path] == digest
+
+
+def test_installed_skills_name_installed_guides(owner: pathlib.Path) -> None:
+    """Guide paths lead to the kit's folder, and other guides to the web."""
+    pin = json.loads((owner / manifest.MANIFEST).read_bytes())["commit"]
+    routes = set()
+    for path in _expected():
+        text = (owner / path).read_text()
+        routes.update(
+            re.findall(r"(?<![\w./-])[\w./-]*workflow/[\w/-]+\.md", text)
+        )
+        assert not re.search(r"(?<![\w./-])docs/setup/", text), path
+    assert routes
+    assert all((owner / route).is_file() for route in routes)
+    drive = (owner / ".claude/skills/drive-to-completion/SKILL.md").read_text()
+    assert f"/blob/{pin}/docs/setup/github-settings.md`" in drive
+
+
+@pytest.mark.parametrize("kind", ["clone", "worktree"])
+def test_roles_fetch_what_is_missing(
+    owner: pathlib.Path,
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    kind: str,
+) -> None:
+    """A copy gets the same files, and then needs no network."""
+    if kind == "clone":
+        root = _clone(owner, tmp_path / "copy")
+    else:
+        _git(owner, "worktree", "add", str(tmp_path / "copy"))
+        repo = pathlib.Path(_git(owner, "rev-parse", "--show-toplevel"))
+        root = tmp_path / "copy" / owner.relative_to(repo)
+    assert _fetched(root) == {_TEAM}
+    output = _status(root, capsys)
+    assert "Local: yes" in output
+    assert f"Not created: {_PAUSE}" in output
+    assert "refresh worker roles and skills, run:" in output
+
+    _apply(root, "roles")
+
+    assert _snapshot(root) == _snapshot(owner)
+    assert not _git(root, "status", "--porcelain")
+    _offline(monkeypatch)
+    before = {x: x.stat().st_mtime_ns for x in root.rglob("*") if x.is_file()}
+    capsys.readouterr()
+    _apply(root, "roles")
+    assert capsys.readouterr().out == "No changes.\nComplete.\n"
+    after = {x: x.stat().st_mtime_ns for x in root.rglob("*") if x.is_file()}
+    assert after == before
+
+
+@pytest.mark.parametrize("fault", ["fetch", "tag", "checksum"])
+def test_unverified_skills_are_not_written(
+    clone: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    fault: str,
+) -> None:
+    """Nothing is written unless everything matches the manifest."""
+    metadata = clone / manifest.MANIFEST
+    data = json.loads(metadata.read_bytes())
+    message = "Could not get the worker roles and skills from GitHub"
+    if fault == "fetch":
+        _offline(monkeypatch)
+    elif fault == "tag":
+        data["commit"] = "a" * 40
+    else:
+        data["checksums"][_PAUSE] = "0" * 64
+        message = "The worker roles and skills in v0.5.0 do not match"
+    metadata.write_text(json.dumps(data))
+    before = _snapshot(clone)
+    assert _run(clone, "roles") == 1
+    assert message in capsys.readouterr().err
+    assert _snapshot(clone) == before
+
+
+@pytest.mark.parametrize("command", ["roles", "use"])
+def test_clone_follows_changed_skills(
+    owner: pathlib.Path,
+    clone: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+) -> None:
+    """Added, changed and dropped skills follow the release."""
+    _apply(clone, "roles")
+    catalog.published = ("v0.5.0", "v0.6.0")
+    added = tuple(f"{_ADDED}/{x}" for x in ("SKILL.md", "agents/openai.yaml"))
+    _apply(owner, "upgrade")
+    _git(owner, "add", "--all")
+    _git(owner, "commit", "-m", "v0.6.0")
+    assert _fetched(owner) >= _expected((_DROPPED,), added)
+    assert not (owner / ".claude/skills" / _DROPPED).exists()
+    _git(clone, "pull", "--ff-only")
+    output = _status(clone, capsys)
+    assert f"Outdated: {_PAUSE}" in output
+    assert f"Outdated: .agents/skills/{_DROPPED}/SKILL.md" in output
+    assert "Not created: .claude/skills/new-skill/SKILL.md" in output
+
+    _apply(clone, command)
+
+    assert _snapshot(clone) == _snapshot(owner)
+    assert (clone / _PAUSE).read_text().endswith("Changed.\n")
+    assert (clone / _TEAM).read_bytes() == b"team\n"
+    assert not _git(clone, "status", "--porcelain")
+
+
+def test_release_without_skills_installs_none(
+    owner: pathlib.Path, catalog: Catalog
+) -> None:
+    """The kit's skills and their ignore files leave with the release."""
+    catalog.published = ("v0.5.0", "v0.7.0")
+    _apply(owner, "upgrade")
+    assert _fetched(owner) & _expected() == set()
+    assert not (owner / ".claude/skills/.gitignore").exists()
+    assert not (owner / ".agents/skills/.gitignore").exists()
+    assert (owner / _TEAM).exists()
+    _apply(owner, "rollback")
+    assert _fetched(owner) >= _expected()
+
+
+@pytest.mark.parametrize("index", range(len(_REFUSED)), ids=_REFUSED)
+def test_release_with_unknown_skill_content(
+    tmp_path: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    index: int,
+) -> None:
+    """A skill cannot bring other files or settings."""
+    version = f"v1.0.{index}"
+    catalog.published = (version,)
+    root = tmp_path / "project"
+    root.mkdir()
+    assert _run(root, "init", *_LOCAL) == 1
+    assert "Update workflow-kit" in capsys.readouterr().err
+    assert not _snapshot(root)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".claude/skills/pause-work/.claude-plugin/plugin.json",
+        ".claude/skills/pause-work/scripts/run.sh",
+        ".claude/skills/../settings.json",
+        ".claude/settings.json",
+    ],
+)
+def test_manifest_naming_other_files(
+    clone: pathlib.Path, capsys: pytest.CaptureFixture[str], path: str
+) -> None:
+    """The committed manifest cannot make a clone write other files."""
+    metadata = clone / manifest.MANIFEST
+    data = json.loads(metadata.read_bytes())
+    data["checksums"][path] = "0" * 64
+    metadata.write_text(json.dumps(data))
+    before = _snapshot(clone)
+    assert _run(clone, "roles") == 1
+    assert "Manifest ownership" in capsys.readouterr().err
+    assert _snapshot(clone) == before
+
+
+@pytest.mark.parametrize(
+    "path", ["team/SKILL.md/../../x", "pause-work/scripts/run.sh", "../x"]
+)
+def test_ignore_file_naming_other_files(
+    clone: pathlib.Path, capsys: pytest.CaptureFixture[str], path: str
+) -> None:
+    """A checksum file that names another path is refused."""
+    _write(clone, f".claude/skills/{path.split('/')[0]}.txt", b"")
+    folder = skills.folder("claude")
+    data = folder.render({}) + f"# sha256 {'0' * 64}\n/{path}\n".encode()
+    _write(clone, folder.path, data)
+    before = _snapshot(clone)
+    assert _run(clone, "roles") == 1
+    assert folder.path in capsys.readouterr().err
+    assert _snapshot(clone) == before
+
+
+def _edit(root: pathlib.Path) -> str:
+    _write(root, _PAUSE, b"mine\n")
+    return f"Edited: {_PAUSE}. To keep your changes, move them to a skill"
+
+
+def _foreign(root: pathlib.Path) -> str:
+    _write(root, ".agents/skills/.gitignore", b"*\n")
+    return ".agents/skills/.gitignore was not created by workflow-kit"
+
+
+def _link_folder(root: pathlib.Path) -> str:
+    target = root.parent / "elsewhere"
+    target.mkdir()
+    (root / ".agents").mkdir()
+    (root / ".agents/skills").symlink_to(target)
+    return ".agents/skills is a symbolic link, so the skills behind it"
+
+
+def _link_skill(root: pathlib.Path) -> str:
+    target = root.parent / "elsewhere"
+    target.mkdir()
+    (root / ".claude/skills/pause-work").symlink_to(target)
+    return ".claude/skills/pause-work"
+
+
+_CONFLICTS = (_edit, _foreign, _link_folder, _link_skill)
+
+
+@pytest.mark.parametrize("conflict", _CONFLICTS)
+def test_conflicting_skill_stops_fetch(
+    clone: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    conflict: Callable[[pathlib.Path], str],
+) -> None:
+    """The message names the file, and nothing is written."""
+    message = conflict(clone)
+    before = _snapshot(clone)
+    assert _run(clone, "roles") == 1
+    assert message in capsys.readouterr().err
+    assert _snapshot(clone) == before
+
+
+def test_clone_accepts_identical_copy(
+    owner: pathlib.Path, clone: pathlib.Path
+) -> None:
+    """A copy that matches the manifest is taken over."""
+    _write(clone, _PAUSE, (owner / _PAUSE).read_bytes())
+    _apply(clone, "roles")
+    assert _snapshot(clone) == _snapshot(owner)
+
+
+@pytest.mark.parametrize("command", ["init", "use"])
+def test_install_keeps_existing_copy(
+    tmp_path: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+) -> None:
+    """Even an identical copy must be moved first."""
+    root = tmp_path / "project"
+    _write(root, _PAUSE, _kit(_CHANGED).replace(b"`workflow/", b"`x/"))
+    if command == "use":
+        _apply(root, "init", *_BOTH)
+    before = _snapshot(root)
+    args: tuple[str, ...] = ("--local",) if command == "use" else _LOCAL
+    assert _run(root, command, *args) == 1
+    assert f"Existing unmanaged file: {_PAUSE}" in capsys.readouterr().err
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize(
+    "original",
+    [None, b"", b"*.log\n", b"*.log", b"a\r\nb\r\n", b"a\n\n!keep\n"],
+)
+def test_switching_keeps_other_ignore_lines(
+    tmp_path: pathlib.Path,
+    catalog: Catalog,
+    original: bytes | None,
+) -> None:
+    """Only the kit's block comes and goes."""
+    root = tmp_path / "project"
+    root.mkdir()
+    if original is not None:
+        (root / ".gitignore").write_bytes(original)
+    _apply(root, "init", *_BOTH)
+    assert not (root / ".claude/skills").exists()
+    _apply(root, "use", "--local")
+    newline = b"\r\n" if original and b"\r\n" in original else b"\n"
+    block = _BLOCK.replace(b"\n", newline)
+    kept = original or b""
+    if kept and not kept.endswith(b"\n"):
+        kept += newline
+    assert (root / ".gitignore").read_bytes() == kept + block
+    assert _fetched(root) >= _expected()
+    assert not (root / ".claude/rules/workflow-kit.md").exists()
+    after = b"later\n"
+    with (root / ".gitignore").open("ab") as stream:
+        stream.write(after)
+
+    _apply(root, "use", "--no-local")
+
+    assert (root / ".gitignore").read_bytes() == kept + after
+    assert not _fetched(root) & _expected()
+    assert (root / ".claude/rules/workflow-kit.md").is_file()
+
+
+def test_rollback_and_uninstall_leave_matching_ignore_lines(
+    tmp_path: pathlib.Path, catalog: Catalog
+) -> None:
+    """The block follows the selection, and a file of its own is removed."""
+    root = tmp_path / "project"
+    root.mkdir()
+    _apply(root, "init", *_BOTH)
+    _apply(root, "use", "--local")
+    _apply(root, "rollback")
+    assert not (root / ".gitignore").exists()
+    _apply(root, "rollback")
+    assert (root / ".gitignore").read_bytes() == _BLOCK
+    _apply(root, "uninstall")
+    assert not (root / ".gitignore").exists()
+    assert not _fetched(root)
+
+
+@pytest.mark.parametrize("command", ["rollback", "uninstall"])
+def test_exit_without_fetched_files(
+    owner: pathlib.Path, clone: pathlib.Path, catalog: Catalog, command: str
+) -> None:
+    """A clone needs no roles or skills to go back or leave."""
+    catalog.published = ("v0.5.0", "v0.6.0")
+    if command == "rollback":
+        _apply(owner, "upgrade")
+        _git(owner, "add", "--all")
+        _git(owner, "commit", "-m", "v0.6.0")
+        _git(clone, "pull", "--ff-only")
+    _apply(clone, command)
+    assert (_TEAM in _fetched(clone)) is True
+    assert bool(_fetched(clone) - {_TEAM}) == (command == "rollback")
+
+
+def test_eject_keeps_skills_visible(
+    clone: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Eject needs every file, and Git then shows them."""
+    assert _run(clone, "eject") == 1
+    assert "Run workflow-kit roles --apply" in capsys.readouterr().err
+    _apply(clone, "roles")
+    fetched = _fetched(clone)
+    _apply(clone, "eject")
+    assert _fetched(clone) == fetched
+    assert (clone / ".gitignore").read_bytes() == b"*.log\n"
+    assert fetched - {_TEAM} <= _changes(clone)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [("use", "--no-local"), ("uninstall",), ("use", "--host", "claude")],
+)
+def test_edited_ignore_lines_stop_changes(
+    owner: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    command: tuple[str, ...],
+) -> None:
+    """The kit does not guess which lines are its own."""
+    path = owner / ".gitignore"
+    path.write_bytes(path.read_bytes().replace(b"/.codex/\n", b""))
+    before = _snapshot(owner)
+    assert _run(owner, *command) == 1
+    assert "has edited workflow-kit lines" in capsys.readouterr().err
+    assert _snapshot(owner) == before
+    assert "has edited workflow-kit lines" in _status(owner, capsys)
+
+
+def test_missing_ignore_lines_are_added_again(
+    owner: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Status reports them, roles leaves them and use adds them."""
+    (owner / ".gitignore").write_bytes(b"*.log\n")
+    assert "Missing: the .gitignore lines" in _status(owner, capsys)
+    _apply(owner, "roles")
+    assert (owner / ".gitignore").read_bytes() == b"*.log\n"
+    _apply(owner, "use")
+    assert (owner / ".gitignore").read_bytes() == b"*.log\n" + _BLOCK
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_github_reads_are_refused(
+    tmp_path: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    existing: bool,
+) -> None:
+    """No clone fetches its own permissions."""
+    root = tmp_path / "project"
+    root.mkdir()
+    if existing:
+        _apply(root, "init", *_BOTH, "--github-reads")
+        command: tuple[str, ...] = ("use", "--local")
+    else:
+        command = ("init", *_LOCAL, "--github-reads")
+    before = _snapshot(root)
+    assert _run(root, *command) == 1
+    assert "--local cannot be used with GitHub reads" in capsys.readouterr().err
+    assert _snapshot(root) == before
+
+
+def test_manifest_with_local_reads_is_refused() -> None:
+    """A committed manifest cannot combine them either."""
+    pin = releases.ReleasePin("v0.5.0", "a" * 40)
+    with pytest.raises(manifest.ProjectError, match="cannot be used"):
+        manifest.Selection(pin, ("local", "github-reads", "claude"))
+
+
+@pytest.mark.parametrize("back", ["--local-roles", "--no-local"])
+def test_local_replaces_local_roles(
+    tmp_path: pathlib.Path,
+    catalog: Catalog,
+    back: str,
+) -> None:
+    """One setting is recorded, and leaving it commits the roles."""
+    root = tmp_path / "project"
+    root.mkdir()
+    _apply(root, "init", *_BOTH, "--local-roles", "--local")
+
+    def components() -> tuple[str, ...]:
+        data = (root / manifest.MANIFEST).read_bytes()
+        return manifest.parse(data).selection.components
+
+    assert components() == ("local", "codex", "claude")
+    extra = () if back == "--no-local" else (back,)
+    _apply(root, "use", "--no-local", *extra)
+    assert ("local-roles" in components()) == (back == "--local-roles")
+    assert (root / ".claude/agents/.gitignore").exists() == (
+        back == "--local-roles"
+    )
+    assert not (root / ".claude/skills").is_dir() or not list(
+        (root / ".claude/skills").iterdir()
+    )
+
+
+@pytest.mark.parametrize("command", [("use", "--local"), ("uninstall",)])
+def test_interrupted_switch_recovers(
+    tmp_path: pathlib.Path,
+    catalog: Catalog,
+    monkeypatch: pytest.MonkeyPatch,
+    command: tuple[str, ...],
+) -> None:
+    """Recovery restores .gitignore, roles and skills together."""
+    root = tmp_path / "project"
+    _write(root, ".gitignore", b"*.log\n")
+    _apply(root, "init", *(_LOCAL if command == ("uninstall",) else _BOTH))
+    before = _snapshot(root)
+    write = transaction._write
+    count = 0
+
+    def interrupt(target: pathlib.Path, change: transaction.Change) -> None:
+        nonlocal count
+        count += 1
+        if count == 8:
+            raise SystemExit(1)
+        write(target, change)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(transaction, "_write", interrupt)
+        with pytest.raises(SystemExit):
+            _run(root, *command)
+    assert _snapshot(root) != before
+    assert _run(root, "recover") == 0
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize(
+    "files, noted",
+    [
+        ({}, False),
+        ({"CLAUDE.md": b"Mine\n"}, True),
+        ({"CLAUDE.md": b"@AGENTS.md\n"}, False),
+    ],
+)
+def test_claude_import_note(
+    tmp_path: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    files: Mapping[str, bytes],
+    noted: bool,
+) -> None:
+    """The preview and status say which line Claude Code needs."""
+    root = tmp_path / "project"
+    root.mkdir()
+    for path, data in files.items():
+        _write(root, path, data)
+    assert cli.main(["init", "--project", str(root), *_LOCAL]) == 0
+    assert ("@AGENTS.md" in capsys.readouterr().out) == noted
+    _apply(root, "init", *_LOCAL)
+    assert ("@AGENTS.md" in _status(root, capsys)) == noted
+
+
+def test_kit_skills_are_accepted() -> None:
+    """The manager can install every skill the kit ships, for every host."""
+    assert skills.sources(_SKILL_FILES) == _SKILL_FILES
+    skills.check({path: _kit(path) for path in _SKILL_FILES})
+    assert skills.DIRECTORIES.keys() == roles.HOSTS.keys()

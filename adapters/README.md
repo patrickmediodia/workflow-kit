@@ -23,7 +23,9 @@ that already has a managed installation, replace `init` with `use`. See
 remove hosts later.
 
 To have each person create their own copies instead of committing the roles,
-[keep them out of Git](../docs/setup/README.md#keep-roles-out-of-git).
+[keep them out of Git](../docs/setup/README.md#keep-roles-out-of-git). To keep
+every host folder out of Git, with the kit's skills, use
+[`--local`](../docs/setup/README.md#keep-host-files-out-of-git).
 
 Then follow the check for [Codex](codex/README.md#check-the-roles) or
 [Claude Code](claude/README.md#check-the-roles).

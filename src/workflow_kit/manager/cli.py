@@ -6,6 +6,7 @@ import importlib.metadata
 import pathlib
 import sys
 
+from workflow_kit.manager import gitignore
 from workflow_kit.manager import manifest
 from workflow_kit.manager import permissions
 from workflow_kit.manager import project
@@ -16,7 +17,6 @@ from workflow_kit.manager import transaction
 _NO_HOSTS = "none"
 _SETUP_GUIDE = (
     f"https://github.com/{releases.REPOSITORY}/blob/main/docs/setup/README.md"
-    "#keep-roles-out-of-git"
 )
 _SWITCHES = tuple(
     name for name in manifest.COMPONENTS if name not in roles.HOSTS
@@ -24,6 +24,9 @@ _SWITCHES = tuple(
 _SWITCH_HELP = {
     manifest.LOCAL_ROLES: "Keep worker roles out of Git, so each clone creates "
     "its own with workflow-kit roles",
+    manifest.LOCAL: "Keep the .claude, .codex and .agents folders out of Git, "
+    "and install the kit's skills, so each clone fetches its own with "
+    "workflow-kit roles",
     permissions.COMPONENT: "Let the hosts run listed GitHub reads without "
     "asking",
 }
@@ -100,7 +103,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     use = commands.add_parser(
         "use",
-        help="Change the release, hosts, templates, local roles or GitHub "
+        help="Change the release, hosts, templates, local files or GitHub "
         "reads.",
         # The generated usage puts the release last, where --host takes it.
         usage="%(prog)s [release_version] [options]",
@@ -126,7 +129,7 @@ def _parser() -> argparse.ArgumentParser:
     role_files = commands.add_parser(
         "roles",
         help="Create or refresh the worker roles of an installed project or "
-        "a Workflow Kit checkout.",
+        "a Workflow Kit checkout, and the skills of a --local project.",
     )
     _project_argument(role_files)
     _apply_argument(role_files)
@@ -207,6 +210,15 @@ def _components(
                 f"--{permissions.COMPONENT} needs a host. Add {options}."
             )
         chosen.discard(permissions.COMPONENT)
+    if manifest.LOCAL in chosen:
+        chosen.discard(manifest.LOCAL_ROLES)
+        if permissions.COMPONENT in chosen:
+            raise manifest.ProjectError(
+                f"--{manifest.LOCAL} cannot be used with GitHub reads, because "
+                "each clone would fetch its own permissions without asking. "
+                f"Add --no-{permissions.COMPONENT}, or leave out "
+                f"--{manifest.LOCAL}."
+            )
     return tuple(name for name in manifest.COMPONENTS if name in chosen)
 
 
@@ -322,35 +334,71 @@ def _print_choices(
     elif selection.hosts != installed.selection.hosts:
         note = f" (was: {_host_list(installed.selection.hosts)})"
     print(f"Hosts: {_host_list(selection.hosts)}{note}")
-    was_local = installed is not None and installed.selection.local_roles
-    if selection.local_roles:
-        if installed is None or was_local:
-            print("Local roles: yes")
-        else:
-            print("Local roles: yes (was: no)")
-        if (
-            installed is not None
-            and not was_local
-            and installed.selection.hosts
-            and selection.hosts
-        ):
-            print(
-                "Note: Git still tracks any roles that were committed. For "
-                f"the commands to stop tracking them, see {_SETUP_GUIDE}"
-            )
-    elif was_local:
-        print("Local roles: no (was: yes)")
+    _print_local(selection, installed)
     _print_reads(target, selection, installed, contents)
-    if "claude" in selection.hosts:
-        name = target.claude_file_without_import()
-        if name is not None:
-            has_rule = not roles.rules(("claude",)).keys().isdisjoint(contents)
-            subject = "your own instructions in " if has_rule else ""
+    has_rule = not roles.rules(("claude",)).keys().isdisjoint(contents)
+    _print_import_note(target, selection, has_rule)
+
+
+def _print_local(
+    selection: manifest.Selection, installed: manifest.Manifest | None
+) -> None:
+    """Show what Git stops or starts tracking.
+
+    Projects that commit their roles see nothing.
+    """
+    was = None if installed is None else installed.selection
+    was_local = was is not None and was.local
+    if selection.local:
+        note = "" if was is None or was_local else " (was: no)"
+        print(f"Local: yes{note}")
+        if not was_local:
             print(
-                f"Note: Claude Code may not load {subject}AGENTS.md because "
-                f"this project has {name}. Add this line to CLAUDE.md in the "
-                "project root (create it if needed): @AGENTS.md"
+                f"Note: {gitignore.PATH} will ignore "
+                f"{', '.join(gitignore.FOLDERS)}. To add your own new file "
+                "there, use git add -f."
             )
+    else:
+        if was_local:
+            print("Local: no (was: yes)")
+        if selection.local_roles:
+            added = was is not None and not was.local_roles
+            print(f"Local roles: yes{' (was: no)' if added else ''}")
+        elif was is not None and was.local_roles and not was_local:
+            print("Local roles: no (was: yes)")
+    if (
+        selection.local_roles
+        and was is not None
+        and not was.local_roles
+        and was.hosts
+        and selection.hosts
+    ):
+        section = (
+            "keep-host-files-out-of-git"
+            if selection.local
+            else "keep-roles-out-of-git"
+        )
+        print(
+            "Note: Git still tracks any roles that were committed. For the "
+            f"commands to stop tracking them, see {_SETUP_GUIDE}#{section}"
+        )
+
+
+def _print_import_note(
+    target: project.Project, selection: manifest.Selection, has_rule: bool
+) -> None:
+    """Say how to make Claude Code load AGENTS.md, if it may not."""
+    if "claude" not in selection.hosts:
+        return
+    name = target.claude_file_without_import()
+    if name is None:
+        return
+    subject = "your own instructions in " if has_rule else ""
+    print(
+        f"Note: Claude Code may not load {subject}AGENTS.md because "
+        f"this project has {name}. Add this line to CLAUDE.md in the "
+        "project root (create it if needed): @AGENTS.md"
+    )
 
 
 def _init(target: project.Project, args: argparse.Namespace) -> None:
@@ -489,7 +537,8 @@ def _role_contents(selection: manifest.Selection) -> dict[str, bytes]:
         return _contents(selection)
     except releases.ReleaseError as error:
         raise manifest.ProjectError(
-            f"Could not get the worker roles from GitHub: {error}"
+            f"Could not get the {project.fetched_kinds(selection)} from "
+            f"GitHub: {error}"
         ) from error
 
 
@@ -551,7 +600,9 @@ def _status(target: project.Project, *, check: bool) -> None:
             f"({installed.selection.pin.commit})"
         )
         print(f"Hosts: {_host_list(installed.selection.hosts)}")
-        if installed.selection.local_roles:
+        if installed.selection.local:
+            print("Local: yes")
+        elif installed.selection.local_roles:
             print("Local roles: yes")
         if installed.selection.github_reads:
             print("GitHub reads: yes")
@@ -562,6 +613,7 @@ def _status(target: project.Project, *, check: bool) -> None:
             not in (
                 *roles.HOSTS,
                 manifest.LOCAL_ROLES,
+                manifest.LOCAL,
                 permissions.COMPONENT,
             )
         ]
@@ -573,12 +625,14 @@ def _status(target: project.Project, *, check: bool) -> None:
         for line in outdated:
             print(line)
         if outdated:
+            kinds = project.fetched_kinds(installed.selection)
             print(
-                "To create or refresh worker roles, run: "
-                "workflow-kit roles --apply"
+                f"To create or refresh {kinds}, run: workflow-kit roles --apply"
             )
         if not drift and not outdated:
             print("Managed files and marker match the manifest.")
+        if installed.selection.local:
+            _print_import_note(target, installed.selection, False)
     if check:
         catalog = releases.list_releases()
         if catalog:

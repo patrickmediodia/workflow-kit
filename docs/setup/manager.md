@@ -26,7 +26,9 @@ checksums, marker ownership and the previous successful selection.
 [templates](README.md#add-templates) you do not mention stay as they are when
 you change release. The manager adapts paths in templates and roles to
 `.workflow-kit/`. It never replaces a file that it did not install, even an
-identical one, or edits project settings, `CLAUDE.md`, CI or trust. It adds
+identical one, or edits project settings, `CLAUDE.md`, CI or trust. Outside its
+own files, it changes only its marked blocks in `AGENTS.md` and, under
+[`--local`](#local-host-files), `.gitignore`. It adds
 permissions only as the separate files of the [GitHub reads](#github-reads)
 setting.
 
@@ -54,14 +56,88 @@ refresh roles. `init`, `use`, `upgrade` and `rollback` also refresh them.
   [cached setup][cloud] can leave roles outdated.
 
 **After someone uninstalls or ejects,** Git leaves ignored files in other clones.
-Pull the change, then clean up in `.claude/agents/` and `.codex/agents/`:
+Pull the change, then clean up in `.claude/agents/` and `.codex/agents/`, and
+under [`--local`](#local-host-files) also in `.claude/skills/` and
+`.agents/skills/`:
 
 1. Find the `.gitignore` that starts with `# Created by workflow-kit`.
-2. After an uninstall, save any edits, then delete the roles it lists.
+2. After an uninstall, save any edits, then delete the files it lists.
 3. Delete that `.gitignore`.
 
 [cloud]: https://code.claude.com/docs/en/cloud-environments
 [worktrees]: https://code.claude.com/docs/en/worktrees
+
+## Local host files
+
+[Keep host files out of Git](README.md#keep-host-files-out-of-git) covers setup
+and switching. The rules for [local roles](#local-roles) apply to the kit's
+skills too: do not edit them, create them in each worktree and fetch them in CI
+only if a job uses them.
+
+| Host | Roles | Skills |
+| --- | --- | --- |
+| Codex | `.codex/agents/` | `.agents/skills/` |
+| Claude Code | `.claude/agents/` | `.claude/skills/` |
+
+`.claude/rules/workflow-kit.md` is not installed, because a fresh clone would
+lack it. The link in `AGENTS.md` loads the workflow instead. Skills run only
+when you invoke them, and name guides under `.workflow-kit/`.
+
+**Session start.** `.workflow-kit/AGENTS.md` tells the main agent to run
+`workflow-kit roles --apply` from the project root. Workers skip it. Nothing is
+written, and no network is needed, when all files are current. It is an
+instruction, so an agent could skip it. Run `workflow-kit status` to check.
+
+| When | What happens |
+| --- | --- |
+| No command or Python 3.14 | Work continues without the missing files. See [set up a cloned project](README.md#set-up-a-cloned-project). |
+| The command is too old | It reports `Invalid component selection.` [Update it](README.md#update-the-command). |
+| No network | Nothing changes |
+| A fetched file was edited, or a skill of your own has a kit skill's name | The command names the file and changes nothing |
+| Another session is fetching, or a change was interrupted | The command stops. See [recovery](#recover-interrupted-changes). |
+
+**Prompts and restarts.**
+
+- Claude Code asks before it runs the command by default. You can choose not to
+  be asked again in this repository.
+- Codex may ask when there is something to fetch, because its default sandbox
+  has no network access and keeps existing `.codex/` and `.agents/` folders
+  read-only.
+- A running session may not see new roles or skills. Restart it if one is
+  missing.
+- The manager does not change permission settings. If you decline a prompt, the
+  agent continues without the files.
+
+**What you trust.** Whoever can change `.workflow-kit/manifest.json` on a branch
+you open chooses the release and hosts that your agent fetches. They cannot
+supply their own text:
+
+- Files come only from the Workflow Kit repository, and the version tag, commit
+  and checksums must all match.
+- Only roles, skills and their checksum files are written. No permission files
+  are fetched.
+- A skill may hold only `SKILL.md`, `agents/openai.yaml` and Markdown files in
+  `assets/`. It may set only its name, its description and that you invoke it. A
+  release with anything else needs a newer command.
+
+They can choose an older release. `roles` does not compare the commit with the
+approval in the release notes, so whoever can publish version tags in the
+Workflow Kit repository is trusted too.
+
+**Limits.**
+
+- Git keeps tracking files that it already tracks. Add your own new files in the
+  three folders with `git add -f`.
+- A skill that you copied by hand, or one of your own with a kit skill's folder
+  name, stops the command until you move or remove it. In a clone, an identical
+  copy is accepted.
+- Only the project's folders are compared. In Claude Code, a personal skill with
+  the same name [wins][skills], so remove old copies from `~/.claude/skills/`.
+- In a worktree, once it has the kit's skills, Claude Code lists only that
+  worktree's skills, not other ignored skills from the main checkout.
+- `eject` keeps the files, and Git then shows them.
+
+[skills]: https://code.claude.com/docs/en/skills
 
 ## GitHub reads
 
@@ -76,6 +152,7 @@ The command stops without changes if:
   [installed paths](../../scripts/permissions/github-reads.md#installed-files)
 - an installed permission file was edited or deleted
 - the selected release has no list of reads
+- the project uses [`--local`](#local-host-files)
 
 See [change releases, turn it off or leave](../../scripts/permissions/github-reads.md#change-releases-turn-it-off-or-leave)
 for rollback, uninstall, eject and older commands.
@@ -88,6 +165,7 @@ already has one of these. Kit roles are the ones in the release you select.
 | Found | What to do |
 | --- | --- |
 | A file where a kit role or `.claude/rules/workflow-kit.md` goes | Move or remove it |
+| Under [`--local`](#local-host-files), a file where a kit skill goes, or a `.gitignore` in a skills folder that the kit did not create | Move or remove it |
 | A role with a kit role's `name`, in any file or subfolder of the host's agents folder | Rename the role or remove the file |
 | A kit role name under `[agents]` in `.codex/config.toml` | Rename or remove the entry |
 | A Codex role or `.codex/config.toml` that is not valid TOML | Fix it |

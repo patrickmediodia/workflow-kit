@@ -14,6 +14,7 @@ import urllib.request
 
 from workflow_kit.manager import permissions
 from workflow_kit.manager import roles
+from workflow_kit.manager import skills
 
 REPOSITORY = "patrickmediodia/workflow-kit"
 GITHUB_REMOTE = f"https://github.com/{REPOSITORY}.git"
@@ -445,6 +446,9 @@ def load_release(
 ) -> dict[str, bytes]:
     """Acquire selected regular file bytes from the approved Git commit.
 
+    Under the local setting, the release's skills are selected too, and the
+    hosts' rules are left out.
+
     The remote is injected by callers for local fixture tests. The CLI uses
     the canonical GitHub repository.
 
@@ -453,6 +457,7 @@ def load_release(
 
     Raises:
         ReleaseError: Release retrieval, provenance or content checks failed.
+        skills.SkillError: The release has an unknown skill file.
         OSError: Temporary repository creation or cleanup failed.
     """
     optional: list[str] = []
@@ -472,7 +477,12 @@ def load_release(
         entries = _tree_entries(directory, pin)
         _require_role_sources(entries, pin, hosts)
         _require_permission_sources(entries, pin, reads)
-        optional.extend(path for path in roles.rules(hosts) if path in entries)
+        if skills.COMPONENT not in components:
+            optional.extend(
+                path for path in roles.rules(hosts) if path in entries
+            )
+        elif hosts:
+            optional.extend(skills.sources(entries))
         objects = _selected_objects(entries, optional)
         return {
             path: _git(directory, "cat-file", "blob", object_id)

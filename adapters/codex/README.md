@@ -59,6 +59,15 @@ Roles need no entry in `.codex/config.toml`. For optional subagent settings,
 such as the number of concurrent workers, merge what you need from
 [config.example.toml](config.example.toml) by hand.
 
+## Skills and local files
+
+The kit's skills go in `.agents/skills/`.
+[Install a skill](../../docs/setup/integrations.md#install-and-invoke-skills)
+to use it. With
+[`--local`](../../docs/setup/README.md#keep-host-files-out-of-git), the manager
+installs the skills, and a session fetches them and the roles. Codex may ask
+first. See [local host files](../../docs/setup/manager.md#local-host-files).
+
 ## Optional permissions
 
 Roles do not change permissions. The separate

@@ -7,10 +7,13 @@ import pathlib
 import re
 import tomllib
 
+from workflow_kit.manager import gitignore
+from workflow_kit.manager import ignores
 from workflow_kit.manager import manifest
 from workflow_kit.manager import permissions
 from workflow_kit.manager import releases
 from workflow_kit.manager import roles
+from workflow_kit.manager import skills
 from workflow_kit.manager import transaction
 
 # Claude Code resolves an import relative to the file that contains it.
@@ -42,19 +45,24 @@ class _State(enum.Enum):
 
 @dataclasses.dataclass(frozen=True)
 class _IgnoreFile:
-    """A host's ignore file, which may be absent, generated or unusable.
+    """A folder's ignore file, which may be absent, generated or unusable.
 
     Attributes:
-        path: The project-relative path.
+        folder: The host folder it is in.
         state: The file, or None if it is absent or irrelevant.
-        checksums: The roles it says were generated, by path.
+        checksums: The files it says were fetched, by path.
         problem: Why no command may change it, or None.
     """
 
-    path: str
+    folder: ignores.Folder
     state: transaction.FileState | None = None
     checksums: Mapping[str, str] = dataclasses.field(default_factory=dict)
     problem: str | None = None
+
+    @property
+    def path(self) -> str:
+        """The project-relative path."""
+        return self.folder.path
 
 
 class Project:
@@ -136,7 +144,7 @@ class Project:
         return found
 
     def drift(self, installed: manifest.Manifest) -> tuple[str, ...]:
-        """Inspect the installed checksums and root integration block.
+        """Inspect the installed checksums and the kit's two marked blocks.
 
         Files that the roles command can create or refresh are left to
         outdated_roles.
@@ -146,7 +154,7 @@ class Project:
         """
         ignores = self._ignore_files(installed.selection)
         generated = _generated(ignores)
-        local = _local_roles(installed)
+        local = _local_files(installed)
         drifted = [item.problem for item in ignores.values() if item.problem]
         for path in {**installed.checksums, **generated}:
             state = _state(
@@ -168,20 +176,41 @@ class Project:
                 installed.marker.remove(root.data)
             except manifest.ProjectError as error:
                 drifted.append(str(error))
+        if installed.selection.local:
+            drifted.extend(self._ignore_block_problems())
         return tuple(drifted)
+
+    def _ignore_block_problems(self) -> tuple[str, ...]:
+        """Check the block that keeps the host folders out of Git.
+
+        Returns:
+            A description of a missing or edited block, or none.
+        """
+        state = self.read(gitignore.PATH)
+        try:
+            if gitignore.present(None if state is None else state.data):
+                return ()
+        except gitignore.BlockError as error:
+            return (str(error),)
+        folders = ", ".join(gitignore.FOLDERS)
+        missing = (
+            f"Missing: the {gitignore.PATH} lines that keep {folders} out of "
+            "Git. workflow-kit use --apply adds them."
+        )
+        return (missing,)
 
     def outdated_roles(self, installed: manifest.Manifest) -> tuple[str, ...]:
         """Find what the roles command would create, replace or remove.
 
-        Projects that never used local roles have none. Their missing roles
+        Projects that never used local files have none. Their missing files
         are reported as drift.
 
         Returns:
-            Descriptions of role files and generated ignore files.
+            Descriptions of role, skill and generated ignore files.
         """
         ignores = self._ignore_files(installed.selection)
         generated = _generated(ignores)
-        local = _local_roles(installed)
+        local = _local_files(installed)
         outdated = []
         for path in {**dict.fromkeys(local), **generated}:
             recorded = installed.checksums.get(path)
@@ -190,9 +219,9 @@ class Project:
                 outdated.append(f"Not created: {path}")
             elif state is _State.OUTDATED:
                 outdated.append(f"Outdated: {path}")
-        for host, ignore in ignores.items():
+        for ignore in ignores.values():
             desired = _ignore_data(
-                installed.selection, host, installed.checksums
+                installed.selection, ignore.folder, installed.checksums
             )
             current = None if ignore.state is None else ignore.state.data
             if ignore.problem or current == desired:
@@ -204,40 +233,77 @@ class Project:
     def _ignore_files(
         self, *selections: manifest.Selection
     ) -> dict[str, _IgnoreFile]:
-        """Read every host's ignore file as untrusted input.
+        """Read every host folder's ignore file as untrusted input.
 
         A host may no longer be selected, so all of them are inspected. Where
-        no selection has local roles, only a generated file matters.
+        no selection has local files, only a generated file matters.
 
         Returns:
-            One entry for each known host.
+            One entry for each known folder, by the ignore file's path.
         """
         local = {
-            host
+            folder.path
             for selection in selections
-            if selection.local_roles
-            for host in selection.hosts
+            for folder in _local_folders(selection)
         }
         found = {}
         for host in roles.HOSTS:
-            path = roles.ignore_path(host)
-            state = checksums = problem = None
-            try:
-                _require_unlinked_roles(self.root, host)
-                state = self.read(path)
-                if state is not None:
-                    checksums = roles.parse_ignore(host, state.data)
-                if state is not None and checksums is None:
-                    if host in local:
-                        problem = _foreign_ignore(path)
-                    else:
-                        state = None
-            except roles.RoleError:
-                problem = _foreign_ignore(path)
-            except (manifest.ProjectError, OSError) as error:
-                problem = str(error) if host in local else None
-            found[host] = _IgnoreFile(path, state, checksums or {}, problem)
+            for folder in (roles.folder(host), skills.folder(host)):
+                found[folder.path] = self._ignore_file(
+                    folder, folder.path in local
+                )
         return found
+
+    def _ignore_file(self, folder: ignores.Folder, local: bool) -> _IgnoreFile:
+        """Read one folder's ignore file.
+
+        Returns:
+            The file, with the reason no command may change it, if any.
+        """
+        path = folder.path
+        state = checksums = problem = None
+        try:
+            _require_unlinked(self.root, folder)
+            state = self.read(path)
+            if state is not None:
+                checksums = folder.parse(state.data)
+            if state is not None and checksums is None:
+                if local:
+                    problem = _foreign_ignore(path)
+                else:
+                    state = None
+        except ignores.EditedError:
+            problem = _foreign_ignore(path)
+        except (manifest.ProjectError, OSError) as error:
+            problem = str(error) if local else None
+        return _IgnoreFile(folder, state, checksums or {}, problem)
+
+    def _plan_ignore_block(
+        self, selection: manifest.Selection, was_local: bool
+    ) -> list[transaction.Change]:
+        """Plan the .gitignore lines that keep the host folders out of Git.
+
+        Projects that never use the local setting keep their file unread.
+
+        Returns:
+            The change to .gitignore, if one is needed.
+
+        Raises:
+            gitignore.BlockError: The kit's lines were edited.
+        """
+        if not selection.local and not was_local:
+            return []
+        state = self.read(gitignore.PATH)
+        data = None if state is None else state.data
+        updated = data
+        if selection.local:
+            updated = gitignore.add(data)
+        elif data is not None:
+            updated = gitignore.remove(data)
+        if updated == data:
+            return []
+        desired = None if updated is None else with_contents(state, updated)
+        return [transaction.Change(gitignore.PATH, state, desired)]
 
     def plan_init(
         self, selection: manifest.Selection, content: dict[str, bytes]
@@ -270,7 +336,8 @@ class Project:
         states = {path: self.read(path) for path in generated}
         _require_unedited({}, states, ignores, files)
         self._check_role_conflicts(selection, files, states)
-        changes = self._plan_files(selection, files, states, ignores)
+        changes = self._plan_ignore_block(selection, False)
+        changes.extend(self._plan_files(selection, files, states, ignores))
         entry = self.read(manifest.ENTRY)
         marker, updated = manifest.add_marker(
             None if entry is None else entry.data
@@ -297,7 +364,7 @@ class Project:
         states: Mapping[str, transaction.FileState | None],
         ignores: Mapping[str, _IgnoreFile],
     ) -> list[transaction.Change]:
-        """Plan the kit's files and the ignore files for local roles.
+        """Plan the kit's files and the ignore files for local ones.
 
         Args:
             selection: The selection being installed.
@@ -317,11 +384,10 @@ class Project:
             )
             changes.append(transaction.Change(path, state, desired))
         checksums = {
-            path: manifest.digest(files[path])
-            for path in roles.files(selection.hosts, files)
+            path: manifest.digest(data) for path, data in files.items()
         }
-        for host, ignore in ignores.items():
-            data = _ignore_data(selection, host, checksums)
+        for ignore in ignores.values():
+            data = _ignore_data(selection, ignore.folder, checksums)
             desired = (
                 None if data is None else with_contents(ignore.state, data)
             )
@@ -360,12 +426,12 @@ class Project:
     ) -> transaction.Plan:
         """Verify that reapplying an installation is byte-for-byte a no-op.
 
-        Local roles are the exception, because a clone may lack them or have
-        those of another release.
+        Local files are the exception, because a clone may lack them or have
+        those of another release, and so is a missing .gitignore block.
 
         Returns:
             A plan guarding all current managed files. It changes only local
-            roles and their ignore files.
+            files, their ignore files and the .gitignore block.
 
         Raises:
             manifest.ProjectError: The request differs from the installation.
@@ -389,11 +455,12 @@ class Project:
             states,
             ignores,
             files,
-            _local_roles(installed),
+            _local_files(installed),
         )
         return transaction.Plan(
             self.root,
             (
+                *self._plan_ignore_block(selection, selection.local),
                 *self._plan_files(selection, files, states, ignores),
                 transaction.Change(manifest.ENTRY, entry, entry),
                 transaction.Change(manifest.MANIFEST, metadata, metadata),
@@ -468,10 +535,11 @@ class Project:
             states,
             ignores,
             files,
-            _local_roles(installed),
+            _local_files(installed),
         )
         self._check_role_conflicts(selection, files, states)
-        changes = self._plan_files(selection, files, states, ignores)
+        changes = self._plan_ignore_block(selection, installed.selection.local)
+        changes.extend(self._plan_files(selection, files, states, ignores))
         changes.append(transaction.Change(manifest.ENTRY, entry, entry))
         updated = manifest.build_manifest(
             selection, files, installed.marker, installed.selection
@@ -490,27 +558,28 @@ class Project:
         installed: manifest.Manifest,
         load: Callable[[manifest.Selection], dict[str, bytes]],
     ) -> transaction.Plan:
-        """Preview creating or refreshing only an installation's roles.
+        """Preview creating or refreshing only roles and local skills.
 
         Args:
             installed: The current installation.
-            load: Acquires the recorded release. It is called only if a role
+            load: Acquires the recorded release. It is called only if a file
                 needs content.
 
         Returns:
-            A plan for the roles and their ignore files.
+            A plan for the roles, skills and their ignore files.
 
         Raises:
-            manifest.ProjectError: A role was edited, an ignore file is not
+            manifest.ProjectError: A file was edited, an ignore file is not
                 the kit's, or the content does not match the manifest.
         """
         metadata = self._metadata(installed)
         selection = installed.selection
         recorded = {
             path: installed.checksums[path]
-            for path in roles.files(selection.hosts, installed.checksums)
+            for path in _fetched_files(selection, installed.checksums)
         }
         ignores = self._ignore_files(selection)
+        _require_usable(ignores)
         states = {
             path: self.read(path)
             for path in {**recorded, **_generated(ignores)}
@@ -526,14 +595,15 @@ class Project:
             content = destination_files(selection, load(selection))
             files = {
                 path: content[path]
-                for path in roles.files(selection.hosts, content)
+                for path in _fetched_files(selection, content)
             }
             if recorded != {
                 path: manifest.digest(data) for path, data in files.items()
             }:
                 raise manifest.ProjectError(
-                    f"The worker roles in {selection.pin.version} do not match "
-                    "the manifest checksums. Update workflow-kit, then retry."
+                    f"The {fetched_kinds(selection)} in "
+                    f"{selection.pin.version} do not match the manifest "
+                    "checksums. Update workflow-kit, then retry."
                 )
             self._check_role_conflicts(selection, files, states)
         changes = self._plan_files(selection, files, states, ignores)
@@ -549,7 +619,8 @@ class Project:
 
         Modified managed files are retained during uninstall. Eject retains
         every file, and requires the managed content to still be present and
-        no role to be outdated. Both remove generated ignore files.
+        no file to be outdated. Both remove generated ignore files and the
+        .gitignore block.
 
         Returns:
             A plan removing ownership metadata and adjusting the root entry.
@@ -562,13 +633,16 @@ class Project:
         states, entry, metadata = self._installed_states(installed, ignores)
         if eject:
             _require_usable(ignores)
-        changes = []
+        changes = self._plan_ignore_block(
+            dataclasses.replace(installed.selection, components=()),
+            installed.selection.local,
+        )
         for path, current in states.items():
             state = _state(
                 current, installed.checksums.get(path), generated.get(path)
             )
             if eject:
-                _require_ejectable(path, state, _local_roles(installed))
+                _require_ejectable(path, state, _local_files(installed))
             desired = current if eject or state is _State.EDITED else None
             changes.append(transaction.Change(path, current, desired))
         for ignore in ignores.values():
@@ -660,7 +734,7 @@ class Project:
         hosts = roles.offered()
         files = roles.render(hosts, self.checkout_sources(roles.sources(hosts)))
         for host in hosts:
-            _require_unlinked_roles(self.root, host)
+            _require_unlinked(self.root, roles.folder(host))
         states = {path: self.read(path) for path in files}
         wanted = []
         for path in permissions.destinations(hosts):
@@ -720,7 +794,7 @@ def _role_files(root: pathlib.Path, host: str) -> Iterator[str]:
     Raises:
         manifest.ProjectError: A link could hide roles from this check.
     """
-    _require_unlinked_roles(root, host)
+    _require_unlinked(root, roles.folder(host))
     settings = roles.HOSTS[host]
     if not transaction.directory_exists(root, settings.directory):
         return
@@ -728,30 +802,29 @@ def _role_files(root: pathlib.Path, host: str) -> Iterator[str]:
         relative = path.relative_to(root).as_posix()
         is_role = path.suffix == settings.suffix
         if path.is_symlink() and (is_role or path.is_dir()):
-            raise manifest.ProjectError(_role_link(relative))
+            raise manifest.ProjectError(_link(relative, "roles"))
         if is_role and not path.is_dir():
             yield relative
 
 
-def _require_unlinked_roles(root: pathlib.Path, host: str) -> None:
-    """Explain a linked agents directory, which no command writes through.
+def _require_unlinked(root: pathlib.Path, folder: ignores.Folder) -> None:
+    """Explain a linked host folder, which no command writes through.
 
     Raises:
-        manifest.ProjectError: The host's agents directory is a link.
+        manifest.ProjectError: The folder is a link.
     """
-    directory = roles.HOSTS[host].directory
-    if (root / directory).is_symlink():
-        raise manifest.ProjectError(_role_link(directory))
+    if (root / folder.directory).is_symlink():
+        raise manifest.ProjectError(_link(folder.directory, folder.kind))
 
 
-def _role_link(path: str) -> str:
-    """Describe a link that keeps roles from being checked or managed.
+def _link(path: str, kind: str) -> str:
+    """Describe a link that keeps files from being checked or managed.
 
     Returns:
         The error message.
     """
     return (
-        f"{path} is a symbolic link, so the roles behind it cannot be "
+        f"{path} is a symbolic link, so the {kind} behind it cannot be "
         "checked or managed. Remove the link, not its target, then retry."
     )
 
@@ -788,7 +861,7 @@ def _state(
 
 
 def _generated(ignores: Mapping[str, _IgnoreFile]) -> dict[str, str]:
-    """Combine the roles that all ignore files say were generated.
+    """Combine the files that all ignore files say were fetched.
 
     Returns:
         Checksums by path.
@@ -800,28 +873,80 @@ def _generated(ignores: Mapping[str, _IgnoreFile]) -> dict[str, str]:
     }
 
 
-def _local_roles(installed: manifest.Manifest) -> tuple[str, ...]:
-    """List the roles that a clone may lack.
+def fetched_kinds(selection: manifest.Selection) -> str:
+    """Name what the roles command fetches for a selection.
 
     Returns:
-        The installed role paths, or none if the project commits them.
+        The plural nouns, for messages.
+    """
+    return "worker roles and skills" if selection.local else "worker roles"
+
+
+def _kind(path: str) -> str:
+    """Name a fetched file.
+
+    Returns:
+        The noun, for messages.
+    """
+    return "skill" if manifest.is_skill_file(path) else "role"
+
+
+def _fetched_files(
+    selection: manifest.Selection, paths: Collection[str]
+) -> tuple[str, ...]:
+    """Select the files that the roles command creates and refreshes.
+
+    Returns:
+        The role files and, under the local setting, the skill files.
+    """
+    skill_files: tuple[str, ...] = ()
+    if selection.local:
+        skill_files = skills.files(selection.hosts, paths)
+    return (*roles.files(selection.hosts, paths), *skill_files)
+
+
+def _local_files(installed: manifest.Manifest) -> tuple[str, ...]:
+    """List the files that a clone may lack.
+
+    Returns:
+        The installed role and skill paths that Git does not share.
     """
     if not installed.selection.local_roles:
         return ()
-    return roles.files(installed.selection.hosts, installed.checksums)
+    return _fetched_files(installed.selection, installed.checksums)
+
+
+def _local_folders(
+    selection: manifest.Selection,
+) -> tuple[ignores.Folder, ...]:
+    """List the folders whose kit files each clone fetches for itself.
+
+    Returns:
+        The folders that a selection keeps out of Git.
+    """
+    folders: list[ignores.Folder] = []
+    if selection.local_roles:
+        folders.extend(roles.folder(host) for host in selection.hosts)
+    if selection.local:
+        folders.extend(skills.folder(host) for host in selection.hosts)
+    return tuple(folders)
 
 
 def _ignore_data(
-    selection: manifest.Selection, host: str, checksums: Mapping[str, str]
+    selection: manifest.Selection,
+    folder: ignores.Folder,
+    checksums: Mapping[str, str],
 ) -> bytes | None:
-    """Determine a host's ignore file for a selection.
+    """Determine a folder's ignore file for a selection.
 
     Returns:
         Its contents, or None if the selection needs no such file.
     """
-    if not selection.local_roles or host not in selection.hosts:
+    if folder.path not in (x.path for x in _local_folders(selection)):
         return None
-    return roles.render_ignore(host, checksums)
+    if not folder.files(checksums):
+        return None
+    return folder.render(checksums)
 
 
 def _foreign_ignore(path: str) -> str:
@@ -861,7 +986,7 @@ def _require_unedited(
         states: Current files, including roles left from another release.
         ignores: The current ignore files.
         wanted: Files that the operation installs or keeps.
-        creatable: Role files that may be missing.
+        creatable: Fetched files that may be missing.
 
     Raises:
         manifest.ProjectError: Managed content is missing or modified, or an
@@ -878,15 +1003,16 @@ def _require_unedited(
             )
         if state is not _State.EDITED:
             continue
+        kind = _kind(path)
         if path not in recorded and path not in wanted:
             raise manifest.ProjectError(
-                f"Edited: {path}. It is no longer a kit role. To keep it, move "
-                "it out of the folder, retry, then move it back."
+                f"Edited: {path}. It is no longer a kit {kind}. To keep it, "
+                "move it out of the folder, retry, then move it back."
             )
         if path in creatable or path not in recorded:
             raise manifest.ProjectError(
-                f"Edited: {path}. To keep your changes, move them to a role "
-                "with a new name. Then delete this file and retry."
+                f"Edited: {path}. To keep your changes, move them to a "
+                f"{kind} with a new name. Then delete this file and retry."
             )
         raise manifest.ProjectError(
             f"Modified: {path}. Restore it or move your changes, then "
@@ -908,7 +1034,9 @@ def _require_ejectable(
             f"Cannot eject missing file: {path}{hint if path in local else ''}"
         )
     if state is _State.OUTDATED:
-        raise manifest.ProjectError(f"Cannot eject outdated role: {path}{hint}")
+        raise manifest.ProjectError(
+            f"Cannot eject outdated {_kind(path)}: {path}{hint}"
+        )
 
 
 def _check_registered_roles(root: pathlib.Path, names: Collection[str]) -> None:
@@ -960,20 +1088,26 @@ def destination_files(
     Raises:
         manifest.ProjectError: The release content does not match the selection.
         roles.RoleError: The release's role source or a template is invalid.
+        skills.SkillError: The release has a skill that is not allowed.
         permissions.PermissionSourceError: The release's list of GitHub reads
             or the hook script is invalid.
     """
     paths = manifest.selected_paths(selection)
-    paths.update(
-        (source, target)
-        for source, target in roles.rules(selection.hosts).items()
-        if source in content
-    )
+    skill_sources: tuple[str, ...] = ()
+    if not selection.local:
+        paths.update(
+            (source, target)
+            for source, target in roles.rules(selection.hosts).items()
+            if source in content
+        )
+    elif selection.hosts:
+        skill_sources = skills.sources(content)
     readers = selection.hosts if selection.github_reads else ()
     if set(content) != {
         *paths,
         *roles.sources(selection.hosts),
         *permissions.sources(readers),
+        *skill_sources,
     }:
         raise manifest.ProjectError(
             "Release files do not match the selected components."
@@ -988,6 +1122,16 @@ def destination_files(
     }
     for target, data in roles.render(selection.hosts, content).items():
         files[target] = _adapt_references(data)
+    skills.check({source: content[source] for source in skill_sources})
+    web = (
+        f"https://github.com/{releases.REPOSITORY}/blob/{selection.pin.commit}"
+    )
+    for target, source in skills.destinations(
+        selection.hosts, skill_sources
+    ).items():
+        files[target] = skills.link_uninstalled_guides(
+            _adapt_references(content[source]), web
+        )
     files.update(permissions.render(readers, content))
     return files
 

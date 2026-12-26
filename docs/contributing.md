@@ -128,6 +128,7 @@ pull request and push to `main`. GitHub requires them on `main` and `feature/*`.
 | Every workflow file is installed, by both installers | [Installer test](../tests/release/test_init.py), [manager test](../tests/tooling/test_manager_releases.py) | Local, CI `release-tests` and `tooling-tests` |
 | Installed role and integration files name kit files that exist | [Lifecycle test](../tests/tooling/test_manager_lifecycle.py) | Local, CI `tooling-tests` |
 | Skills run only on explicit request | [Skill test](../tests/release/test_skills.py) | Local, CI `release-tests` |
+| Skills hold only files and settings that the manager installs, and run no command while loading | [Local setting test](../tests/tooling/test_manager_local.py), [skill test](../tests/release/test_skills.py), manager validation | Local, CI `tooling-tests` and `release-tests` |
 | A release tag is a version on `main`, and its downloads match it | [Release workflow](../.github/workflows/release.yml) | After a tag is pushed |
 | `main` and `feature/*` change by pull request with CI passing, without force push or deletion | `main` branch protection, `Protect feature branches` ruleset | GitHub |
 | Published release tags do not move or disappear | `Protect release tags` ruleset | GitHub |
