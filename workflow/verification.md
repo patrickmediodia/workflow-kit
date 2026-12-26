@@ -31,6 +31,32 @@ that new tests can fail, using a throwaway copy for the proof.
 
 Leave remote rechecks and status updates to the orchestrator.
 
+## Judge each result
+
+Follow these rules whenever you say whether a criterion or invariant is met:
+
+- Judge each one as it is worded, and give its ID.
+- **Pass:** current evidence shows the result.
+- **Fail:** current evidence shows that it is not met.
+- **Unverified:** evidence is missing, stale or inconclusive, or a pass is only
+  claimed. Evidence for another revision is unverified unless
+  [renew evidence](#renew-evidence) shows that it still applies.
+- Give the evidence for each result, and the revision that it covers.
+- If a result is not settled, run a check that would settle it. Do not run it if
+  your assignment does not allow it, or if
+  [rely on recorded evidence](#rely-on-recorded-evidence) says otherwise.
+- A review verdict, an approval or a remark is not evidence for a result, unless
+  the criterion asks for that person's judgment.
+- Do not call a change done or ready while any result that this change must meet
+  is fail or unverified. A criterion that the agreed plan or issue assigns to a
+  later pull request, or to a check after deployment, stays unverified and named,
+  and does not stop this change from being ready.
+- Name the revision that you assessed, and any uncommitted changes that you
+  assessed with it.
+- For each gap, name the next check.
+- If you leave out an invariant as not applicable, say why.
+- Flag a user story that has no criterion.
+
 ## Rely on recorded evidence
 
 Passing CI is the evidence for the suites that it runs. The implementer's record
@@ -66,8 +92,6 @@ review.
 
 ## Renew evidence
 
-Missing or stale evidence is unverified.
-
 The orchestrator compares the assessed and current revisions, including the
 base, dependencies and other relevant conditions:
 
@@ -81,7 +105,7 @@ Also:
 
 - Below Critical, CI on the new commit and one fresh recheck renew the evidence
   after a fix. Mandatory checks and risk requirements still apply.
-- Keep the work pending until the evidence covers all criteria and applicable
-  invariants at the current revision.
+- Keep the work pending until the evidence covers every criterion and applicable
+  invariant that this change must meet, at the current revision.
 - Keep the work pending until required checks, reviews, human decisions and
   blocking findings are resolved. Report each blocker and its resolution.

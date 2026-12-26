@@ -39,6 +39,8 @@ Apply each when its case fits.
 - Adding a rule, repeating a manual step or correcting a mistake again:
   [enforce rules](workflow/implementation.md#enforce-rules). Prefer a check to
   an instruction.
+- Saying whether acceptance criteria are met, even with no change to make:
+  [judge each result](workflow/verification.md#judge-each-result).
 - Writing, editing or shortening documentation, guides, agent instructions,
   issues, pull requests, comments on them, briefs or handoffs: start the
   `write-docs-and-issues` skill before you change the text. Without the skill,
