@@ -87,6 +87,6 @@ stages.
 | Verification | CI, plus a [verifier](delegation.md#when-to-use-each-worker) when needed | [Verification](verification.md), [risk levels](risk.md#risk-levels) | Required checks and evidence current. Separate verifier at Critical |
 | Risk rating, before other review work and when needed again | Reviewer, or classifier at Critical | [Reassessment](risk.md#reassess-the-reviewed-change) | Higher of approved and rated levels applied |
 | Review | Reviewer. At Critical, several reviewers and a synthesizer | [Review](review.md), [risk levels](risk.md#risk-levels) | Required verdicts in, findings fixed and rechecked |
-| Final approval | Designated human, with an artifact writer at Critical | [Final](approvals.md#final-approval), [standing](approvals.md#standing-approval-for-a-feature-branch) | Explicit or standing approval of the reviewed revision |
-| Merge and closure | Orchestrator | [Merge and closure](publication.md#merge-and-closure), [feature branches](publication.md#feature-branches), [auto-merge safeguards](publication.md#auto-merge-safeguards) | Merged, intended issues confirmed closed |
+| Final approval | Designated human, with an artifact writer at Critical | [Final](approvals.md#final-approval). For a feature branch, [standing](approvals.md#standing-approval-for-a-feature-branch) | Explicit or standing approval of the reviewed revision |
+| Merge and closure | Orchestrator | [Merge and closure](publication.md#merge-and-closure), [auto-merge safeguards](publication.md#auto-merge-safeguards). For a feature branch, [feature branches](publication.md#feature-branches) | Merged, intended issues confirmed closed |
 | Reflection | Host | [Reflection](publication.md#reflection) | Lessons proposed for opt-in |

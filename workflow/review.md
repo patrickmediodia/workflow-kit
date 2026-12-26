@@ -34,9 +34,9 @@ Return:
     open. This applies even if evidence, lens files or assignments are missing
     too. List what is missing.
   - **Pending:** there is no such finding, but current required evidence, lens
-    files, assignments or, for a synthesis, required reviews are missing.
-  - **Approved:** never while required evidence, a required review or a blocking
-    finding is unresolved.
+    files or assignments are missing.
+  - **Approved:** never while required evidence or a blocking finding is
+    unresolved.
 - Pass, fail or unverified, with current evidence, for each assigned AC and
   applicable INV
 - For code, with the architecture lens, the

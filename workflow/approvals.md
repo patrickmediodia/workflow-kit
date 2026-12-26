@@ -36,9 +36,9 @@ Other cases:
 ## Changes after approval
 
 After initial approval, carry out or dispatch the remaining authorized, in-scope
-steps without asking again. These include updates to the issue, work record and
-pull request, implementation, verification, reviews, fixes, rechecks, pushes to
-the issue branch and minor plan edits.
+steps without asking again. These include creating and updating the issue, work
+record and pull request, implementation, verification, reviews, fixes, rechecks,
+pushes to the issue branch and minor plan edits.
 
 - Record plan changes as
   [issue body and comments](publication.md#issue-body-and-comments) says, and
@@ -116,8 +116,8 @@ stop still applies.
 If a step or check fails after the merge, ask whether to revert or fix forward.
 An early approval does not cover that fix or the steps after it.
 
-Filling the commit that the approved merge creates into approved text does not
-count as changing that text. At Critical, the designated human approves each
+The approved merge creates a commit. Filling that commit into approved text does
+not count as changing the text. At Critical, the designated human approves each
 irreversible action separately.
 
 ## Standing approval for a feature branch

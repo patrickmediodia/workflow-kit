@@ -80,8 +80,8 @@ misses.
 - Script a step that should give the same result every time, even if it has
   never gone wrong.
 - Change the project's own files, never installed Workflow Kit files.
-- Keep a table of rules and their checks in the contributor guide. List a rule
-  that nothing enforces only if breaking it would be costly.
+- Keep a table of rules and their checks in the contributor guide. Include an
+  unenforced rule in that table only if breaking it would be costly.
 
 ## Coding conventions
 

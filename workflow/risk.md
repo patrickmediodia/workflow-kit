@@ -21,7 +21,7 @@ A Critical change needs:
   compatibility reviewer, or the architecture reviewer if compatibility is not
   triggered
 - a fresh holistic reviewer, who gets all selected lens files and looks for
-  interactions and gaps between the lens reviews
+  interactions and gaps between the lenses
 - a synthesizer and a decision brief
 - explicit human approval immediately before each irreversible action
 

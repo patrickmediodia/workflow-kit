@@ -87,12 +87,12 @@ before other work:
 
 ## Feature branches
 
-Use a feature branch when several tickets, each with its own pull request, must
-reach the default branch together. Project rules may name another target branch,
-but cannot waive [final approval](approvals.md#final-approval) for the default
-branch. With [milestones](planning.md#split-large-work-into-milestones), give
-each milestone that needs a feature branch its own branch. Merge that branch into
-the default branch before you start the next milestone.
+Use a feature branch when two or more tickets, each with its own pull request,
+must reach the default branch together. Project rules may name another target
+branch, but cannot waive [final approval](approvals.md#final-approval) for the
+default branch. With [milestones](planning.md#split-large-work-into-milestones),
+give each milestone that needs a feature branch its own branch. Merge that
+branch into the default branch before you start the next milestone.
 
 ### Ticket merges
 
@@ -177,9 +177,9 @@ Keep it current:
 Never enable or initiate auto-merge. Preserve repository merge requirements.
 
 - Confirm that auto-merge is disabled when you resume a pull request, and before
-  anything that could satisfy merge requirements: pull request updates, branch
-  pushes, remote rechecks, status updates and merges. If you cannot, keep the
-  work pending.
+  anything that could satisfy merge requirements, such as pull request updates,
+  branch pushes, remote rechecks, status updates and merges. If you cannot, keep
+  the work pending.
 - If it is enabled, disable it within the approved authority and confirm first.
 - Do not merge with a command that can enable it implicitly, such as
   `gh pr merge` on a merge-queue branch while checks are or may become pending.
@@ -191,21 +191,22 @@ If a step fails or you cannot confirm it, hold the merge and report why.
 
 1. Record and confirm the [final approval](approvals.md#final-approval).
 2. Meet the [auto-merge safeguards](#auto-merge-safeguards).
-3. On GitHub, confirm the base (the default branch, or for a ticket its feature
-   branch) and that GitHub will close exactly the right issues:
+3. On GitHub, confirm the base (the default branch or, for a ticket on a feature
+   branch, that branch) and that GitHub will close exactly the right issues:
    `gh pr view <pr> --json baseRefName,closingIssuesReferences`. The right
    issues are every issue that this merge completes, including carried-forward
    tickets, or none for a merge into a feature branch. Take them from the work
    record, not the pull request body.
-4. Right before you merge, confirm that the head is the approved revision, or a
-   later one that an [early approval](approvals.md#final-approval) covers. Guard
-   the merge where you can: `gh pr merge <pr> --match-head-commit <sha>`. If
-   the base has moved since the checks and reviews, first decide whether they
-   still apply under [renew evidence](verification.md#renew-evidence).
+4. If the base has moved since the checks and reviews, first decide whether they
+   still apply under [renew evidence](verification.md#renew-evidence). Right
+   before you merge, confirm that the head is the approved revision, or a later
+   one that an [early approval](approvals.md#final-approval) covers. Guard the
+   merge where you can: `gh pr merge <pr> --match-head-commit <sha>`.
 5. Confirm that each issue the merge should close is closed. Report any that
    you cannot confirm, and keep completion pending. For a ticket under a
-   [parent issue](#parent-issues), follow that section and, with milestones,
-   [milestones](planning.md#split-large-work-into-milestones).
+   [parent issue](#parent-issues), also follow that section. If the parent has
+   milestones, also follow
+   [Split large work into milestones](planning.md#split-large-work-into-milestones).
 
 A pull request moved from `main` to a feature branch may still list its old
 closing link. That alone does not hold the merge, but confirm afterwards that
