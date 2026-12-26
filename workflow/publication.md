@@ -80,7 +80,7 @@ before other work:
 - Keep visible the linked issues, each criterion's result, open findings and
   decisions, and a summary: what changed, final risk, main risk, irreversible
   steps, deviations and what the approver decides. Fold the rest
-  [as in an issue](#what-goes-where).
+  [as in an issue](#issue-body-and-comments).
 - Use closing keywords only in pull requests to the default branch. Elsewhere,
   use `Refs`, and keep closing keywords out of commit and merge messages.
 - Never close partial, deferred or unrelated work. An issue is partial while one
