@@ -113,8 +113,10 @@ def test_definitive_manifest_refusal_can_be_corrected_after_restart(
             record,
             rejected,
             attempts=attempts,
-            save_record=attempt_saves.append,
-            save_manifest=save,
+            callbacks=host.SaveCallbacks(
+                save_record=attempt_saves.append,
+                save_manifest=save,
+            ),
         )
     pending = host.parse_manifest_record(json.loads(work.read_text()))
     assert pending.pending == rejected
@@ -129,8 +131,10 @@ def test_definitive_manifest_refusal_can_be_corrected_after_restart(
                 pending,
                 rejected,
                 attempts=attempts,
-                save_record=attempt_saves.append,
-                save_manifest=save,
+                callbacks=host.SaveCallbacks(
+                    save_record=attempt_saves.append,
+                    save_manifest=save,
+                ),
             )
         restored = host.parse_manifest_record(json.loads(work.read_text()))
         assert restored == record
@@ -140,8 +144,10 @@ def test_definitive_manifest_refusal_can_be_corrected_after_restart(
             restored,
             corrected,
             attempts=attempts,
-            save_record=attempt_saves.append,
-            save_manifest=save,
+            callbacks=host.SaveCallbacks(
+                save_record=attempt_saves.append,
+                save_manifest=save,
+            ),
         )
         assert confirmed.saved == corrected
         assert confirmed.pending is None
@@ -185,8 +191,10 @@ def test_manifest_refusal_with_ambiguous_absence_retains_intent(
             host.ManifestRecord(rejected.run_id),
             rejected,
             attempts={},
-            save_record=mock.Mock(),
-            save_manifest=saves.append,
+            callbacks=host.SaveCallbacks(
+                save_record=mock.Mock(),
+                save_manifest=saves.append,
+            ),
         )
     assert saves == [host.ManifestRecord(rejected.run_id, pending=rejected)]
 

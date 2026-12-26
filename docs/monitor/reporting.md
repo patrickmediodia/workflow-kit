@@ -85,7 +85,8 @@ durable storage.
   mapped to durable `AttemptRecord` values (`None` only for undispatched
   assignments without reports). It reconciles pending attempts before manifest
   intent. Serialize with `manifest_record_data()`, reload with
-  `parse_manifest_record()`.
+  `parse_manifest_record()`. Pass both persistence callbacks as `callbacks`, a
+  `SaveCallbacks(save_record=..., save_manifest=...)`.
 - **`AttemptRecord`** — Bind trusted run, parent, task, attempt, revision,
   owner, session, role, settings and review criteria before dispatch.
   Session and owner must be nonblank and owner must match the manifest
