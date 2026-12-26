@@ -673,24 +673,29 @@ def test_detail_scroll_survives_a_resize(
     asyncio.run(inspect())
 
 
-def test_detail_scroll_is_not_restored_to_another_task(
+def test_detail_scroll_is_restored_only_to_the_same_task(
     tmp_path: pathlib.Path, state_writer: storage.StateWriter
 ) -> None:
-    """A selection made before a reflow finishes starts at the top."""
+    """A position saved for one task is not applied to the next one."""
     _write_two_long_tasks(state_writer)
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
             pane = await _scroll_the_first_task_details(app, pilot)
-            # Resetting the pane sizes reflows the details and restores the
-            # scroll position after the next refresh. No key press can come
-            # between the two, so change the selection directly.
-            app.action_resize_reset()
-            app._select_row("second")
+            saved = app._detail_scroll_identity()
+            app._restore_detail_scroll(saved, 20)
+            await pilot.pause()
+            assert pane.scroll_offset.y == 20
+            await pilot.press("shift+tab", "down")
             await pilot.pause()
             assert "Task: second" in support.detail_text(app)
-            assert pane.max_scroll_y >= 10
+            assert pane.max_scroll_y >= 20
+            # A reflow restores after the next refresh. A new selection
+            # queues its own jump to the top behind that, which would hide
+            # a wrong restore, so call the restore once the jump is done.
+            app._restore_detail_scroll(saved, 20)
+            await pilot.pause()
             assert pane.scroll_offset.y == 0
 
     asyncio.run(inspect())
