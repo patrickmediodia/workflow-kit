@@ -199,6 +199,24 @@ def _timestamp(value: object) -> str:
     return timestamp.isoformat()
 
 
+def _check_handoff(
+    handoff: models.Handoff,
+    summary: str,
+    evidence: tuple[str, ...],
+    blockers: tuple[str, ...],
+) -> None:
+    if not summary.strip():
+        raise models.InvalidRecordError("Handoff requires a meaningful summary")
+    if handoff is models.Handoff.COMPLETED and not any(
+        item.strip() for item in evidence
+    ):
+        raise models.InvalidRecordError("Completed handoff requires evidence")
+    if handoff is models.Handoff.BLOCKED and not any(
+        item.strip() for item in blockers
+    ):
+        raise models.InvalidRecordError("Blocked handoff requires blockers")
+
+
 def parse_report(value: object) -> models.Report:
     """Validate and bound normalized JSON data as an immutable report.
 
@@ -258,20 +276,7 @@ def parse_report(value: object) -> models.Report:
     blockers = _strings(record.get("blockers", ()))
     details = safe_narrative(_string(record.get("details", "")), multiline=True)
     if handoff is not None:
-        if not summary.strip():
-            raise models.InvalidRecordError(
-                "Handoff requires a meaningful summary"
-            )
-        if handoff is models.Handoff.COMPLETED and not any(
-            item.strip() for item in evidence
-        ):
-            raise models.InvalidRecordError(
-                "Completed handoff requires evidence"
-            )
-        if handoff is models.Handoff.BLOCKED and not any(
-            item.strip() for item in blockers
-        ):
-            raise models.InvalidRecordError("Blocked handoff requires blockers")
+        _check_handoff(handoff, summary, evidence, blockers)
     report = models.Report(
         run_id=_identifier(record["run_id"]),
         parent_id=_identifier(record["parent_id"]),

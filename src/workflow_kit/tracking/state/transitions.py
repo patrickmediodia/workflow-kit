@@ -40,6 +40,11 @@ def check_manifest_update(
         raise models.InvalidRecordError("Manifest run ID cannot change")
     if current.revision <= previous.revision:
         raise models.InvalidRecordError("Manifest revision must increase")
+    _check_parents(previous, current)
+    _check_tasks(previous, current)
+
+
+def _check_parents(previous: models.Manifest, current: models.Manifest) -> None:
     previous_parents = {
         parent.parent_id: parent.title for parent in previous.parents
     }
@@ -59,6 +64,9 @@ def check_manifest_update(
         if parent_id in previous_parents
     ) != tuple(previous_parents):
         raise models.InvalidRecordError("Existing parent order cannot change")
+
+
+def _check_tasks(previous: models.Manifest, current: models.Manifest) -> None:
     previous_tasks = {
         task.task_id: (parent.parent_id, task)
         for parent, task in previous.iter_tasks()
@@ -76,22 +84,30 @@ def check_manifest_update(
     previous_ids = {task.assignment_id for _, task in previous_tasks.values()}
     for task_id, (parent_id, task) in current_tasks.items():
         old = previous_tasks.get(task_id)
+        if old == (parent_id, task):
+            continue
         if old is not None:
-            old_parent_id, old_task = old
-            if parent_id != old_parent_id:
-                raise models.InvalidRecordError("Task parent cannot change")
-            if task.title != old_task.title:
-                raise models.InvalidRecordError("Task title cannot change")
-            if task == old_task:
-                continue
-            if task.revision <= old_task.revision:
-                raise models.InvalidRecordError(
-                    "Changed task requires a higher revision"
-                )
+            _check_changed_task(old, parent_id, task)
         if task.assignment_id in previous_ids:
             raise models.InvalidRecordError(
                 "Changed task requires a new assignment ID"
             )
+
+
+def _check_changed_task(
+    old: tuple[str, models.Assignment],
+    parent_id: str,
+    task: models.Assignment,
+) -> None:
+    old_parent_id, old_task = old
+    if parent_id != old_parent_id:
+        raise models.InvalidRecordError("Task parent cannot change")
+    if task.title != old_task.title:
+        raise models.InvalidRecordError("Task title cannot change")
+    if task.revision <= old_task.revision:
+        raise models.InvalidRecordError(
+            "Changed task requires a higher revision"
+        )
 
 
 def assignments(
