@@ -34,11 +34,30 @@ results page are two jobs. These are one job:
 - An entry point that only connects other parts
 
 It is blocking if the change creates a file with several jobs or adds a job to
-an existing file. The finding must name the parts and their lines, why each
-would change, and where the added part would go. It is advisory if:
+an existing file. Tell from the diff whether each job is new or was already
+there.
 
-- you cannot name all of these
+For a job added to an existing file, the finding must name:
+
+- both jobs, the existing one and the added one
+- why each would change
+- the lines of the added part
+- where that part would go
+
+For a new file with several jobs, the finding must name:
+
+- each job
+- why each would change
+- the lines of each part that would move out of the file
+- where each of those parts would go
+
+The finding is advisory if:
+
+- you cannot name everything that its list asks for
 - the file already had those jobs. Suggest a follow-up instead of splitting it
   in this change
 - the file must stay whole for a stated technical reason, such as a script that
   is shipped alone
+
+If you cannot tell whether a job is new, do not make the finding advisory for
+that reason. Say what you could not check.

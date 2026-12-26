@@ -9,6 +9,8 @@ If required reading or input is missing, cannot be opened or conflicts, stop and
 report it as a blocker. Say which input is missing or conflicting, and why you
 need it. If you had to open another guide to finish, say which guide and why.
 
+Say when you are blocked and when you resume.
+
 End with a handoff in natural language or Markdown:
 
 - **Outcome.** Completed, Blocked or Needs decision. Completed means that your

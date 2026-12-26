@@ -19,6 +19,7 @@ If `components` in `.workflow-kit/manifest.json` includes `local`, the main
 agent starts each session by running `workflow-kit roles --apply` from the
 project root, without asking. Workers skip this.
 
+- Say in one line what it fetched, if anything.
 - If it fails, say why in one line and continue.
   - For `Invalid component selection.`, say that the command is too old and link
     [the update steps](https://github.com/patrickmediodia/workflow-kit/blob/main/docs/setup/README.md#update-the-command).
@@ -48,6 +49,10 @@ Apply each when its case fits.
 
 ## Save context
 
+- Search first, then read only the lines you need. Read a whole file if it is
+  short, or if your task, brief or role needs all of it.
+- Do not read a file again unless it changed or you no longer have what you need
+  from it.
 - Save long command output outside the repository. Show the exit status,
   failures, warnings, skipped checks and a short summary.
 

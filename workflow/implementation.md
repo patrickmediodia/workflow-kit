@@ -34,6 +34,8 @@ files and changes. Without Git, follow the project's process and work record.
   you use or change. Reuse the research from planning.
 - To add or adapt tests, see [choosing tests](testing.md#where-to-start), and
   [show that they can fail](testing.md#show-that-a-test-can-fail).
+- For a change to how people use an interface, check
+  [interface changes](testing.md#interface-changes).
 - Check changed documentation for stale text and broken references.
 - Self-review under [check the change](verification.md#check-the-change).
 - Commit locally after each finished part and before every handoff. Do not push.
@@ -49,6 +51,8 @@ conventions:
 
 - Single source of truth and separation of concerns.
 - KISS, YAGNI and fail fast.
+- Dependency injection: pass in clients, configuration and clocks, and assemble
+  them at entry points.
 - DRY, only for uses with the same meaning.
 - The Boy Scout rule, only for small cleanups within the approved scope that
   keep behavior. Propose wider ones.
@@ -76,6 +80,8 @@ misses.
 - Script a step that should give the same result every time, even if it has
   never gone wrong.
 - Change the project's own files, never installed Workflow Kit files.
+- Keep a table of rules and their checks in the contributor guide. List a rule
+  that nothing enforces only if breaking it would be costly.
 
 ## Coding conventions
 
@@ -109,7 +115,8 @@ When you change code:
 ### Python
 
 Follow the [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html),
-with strict typing. Validate JSON shapes and values before use.
+with strict typing. Keep lines within 80 columns, unless the project's own
+standard sets another limit. Validate JSON shapes and values before use.
 
 Even when lint passes, check these by hand:
 
