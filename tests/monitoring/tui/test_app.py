@@ -618,3 +618,79 @@ def test_owner_retry_and_removal_recover_selection(
             ).replace("\n" + " " * 16, "")
 
     asyncio.run(inspect())
+
+
+def _write_two_long_tasks(state_writer: storage.StateWriter) -> None:
+    """Write two tasks whose details are taller than any window used here."""
+    state_writer.write_manifest(support.deliverable_manifest("run", _TWO_TASKS))
+    for task in _TWO_TASKS:
+        state_writer.write_report(
+            models.Report(
+                run_id="run",
+                parent_id="deliverable",
+                task_id=task.task_id,
+                assignment_id=task.assignment_id,
+                revision=1,
+                sequence=1,
+                progress=models.Progress.RUNNING,
+                event=models.Event.START,
+                updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+                evidence=tuple(f"Artifact {i:02d}" for i in range(40)),
+            )
+        )
+
+
+async def _scroll_the_first_task_details(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+) -> containers.VerticalScroll:
+    """Open the first task and scroll its details down ten lines."""
+    await support.wait_until(pilot, lambda: app.task_table.row_count == 3)
+    pane = app.query_one("#detail-pane", containers.VerticalScroll)
+    await pilot.press("enter")
+    assert "Task: first" in support.detail_text(app)
+    pane.scroll_to(y=10, animate=False)
+    await pilot.pause()
+    assert pane.scroll_offset.y == 10
+    return pane
+
+
+def test_detail_scroll_survives_a_resize(
+    tmp_path: pathlib.Path, state_writer: storage.StateWriter
+) -> None:
+    """Keep the reader's place while the details are laid out again."""
+    _write_two_long_tasks(state_writer)
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            pane = await _scroll_the_first_task_details(app, pilot)
+            for width, height in ((80, 24), (120, 40)):
+                await pilot.resize_terminal(width, height)
+                await pilot.pause()
+                assert "Task: first" in support.detail_text(app)
+                assert pane.scroll_offset.y == 10
+
+    asyncio.run(inspect())
+
+
+def test_detail_scroll_is_not_restored_to_another_task(
+    tmp_path: pathlib.Path, state_writer: storage.StateWriter
+) -> None:
+    """A selection made before a reflow finishes starts at the top."""
+    _write_two_long_tasks(state_writer)
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            pane = await _scroll_the_first_task_details(app, pilot)
+            # Resetting the pane sizes reflows the details and restores the
+            # scroll position after the next refresh. No key press can come
+            # between the two, so change the selection directly.
+            app.action_resize_reset()
+            app._select_row("second")
+            await pilot.pause()
+            assert "Task: second" in support.detail_text(app)
+            assert pane.max_scroll_y >= 10
+            assert pane.scroll_offset.y == 0
+
+    asyncio.run(inspect())

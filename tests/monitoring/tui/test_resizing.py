@@ -7,7 +7,9 @@ import pathlib
 
 from rich import text
 from textual import containers
+from textual import events
 from textual import pilot as pilot_module
+from textual import widget
 from textual import widgets
 
 from tests.monitoring.tui import support
@@ -343,5 +345,95 @@ def test_keyboard_resize_and_reset(
                 app, pilot
             )
             await _assert_keys_move_the_stacked_dividers(app, pilot, cursor)
+
+    asyncio.run(inspect())
+
+
+async def _hold_the_detail_divider(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+) -> widget.Widget:
+    """Drag the detail divider to column 50 and keep the button down."""
+    divider = app.query_one("#detail-divider")
+    await pilot.mouse_down(divider, offset=(0, 5))
+    await pilot.hover(offset=(50, 5))
+    assert app.mouse_captured is divider
+    assert app.task_table.region.width == 50
+    return divider
+
+
+def test_drag_stops_when_the_terminal_loses_focus(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A divider is let go, so later pointer movement resizes nothing."""
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            divider = await _hold_the_detail_divider(app, pilot)
+            app.post_message(events.AppBlur())
+            await pilot.pause()
+            assert app.mouse_captured is None
+            assert not divider.has_class("resizing")
+            await pilot.hover(offset=(70, 5))
+            assert app.task_table.region.width == 50
+
+    asyncio.run(inspect())
+
+
+def test_close_handler_lets_go_of_a_held_divider(
+    tmp_path: pathlib.Path,
+) -> None:
+    """The handler that runs on close releases a divider being dragged."""
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            divider = await _hold_the_detail_divider(app, pilot)
+            # Closing the app with the button down raises ScreenStackError,
+            # so call the handler while the screen is still there.
+            app.on_unmount()
+            assert app.mouse_captured is None
+            assert not divider.has_class("resizing")
+            await pilot.hover(offset=(70, 5))
+            assert app.task_table.region.width == 50
+
+    asyncio.run(inspect())
+
+
+def test_resize_key_ends_a_drag(tmp_path: pathlib.Path) -> None:
+    """R during a drag cancels it instead of starting keyboard resizing."""
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            width = app.task_table.region.width
+            assert width != 50
+            await _hold_the_detail_divider(app, pilot)
+            await pilot.press("r")
+            assert app.mouse_captured is None
+            assert app.task_table.region.width == width
+            navigation = app.query_one("#navigation", widgets.Static)
+            assert "Resize Runs" not in str(navigation.content)
+            await pilot.hover(offset=(70, 5))
+            assert app.task_table.region.width == width
+
+    asyncio.run(inspect())
+
+
+def test_resize_hint_follows_a_reflow(tmp_path: pathlib.Path) -> None:
+    """The keys in the hint match the divider's direction in each layout."""
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            navigation = app.query_one("#navigation", widgets.Static)
+            await pilot.press("r", "tab")
+            assert "Resize Details ←→" in str(navigation.content)
+            await pilot.resize_terminal(117, 40)
+            await pilot.pause()
+            assert "Resize Details ↑↓" in str(navigation.content)
+            await pilot.resize_terminal(120, 40)
+            await pilot.pause()
+            assert "Resize Details ←→" in str(navigation.content)
 
     asyncio.run(inspect())
