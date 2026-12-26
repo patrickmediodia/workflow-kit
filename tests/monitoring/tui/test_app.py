@@ -21,7 +21,10 @@ from textual.widgets import data_table
 
 from workflow_kit.monitoring import backend
 from workflow_kit.monitoring.tui import app as ui
+from workflow_kit.monitoring.tui import content
 from workflow_kit.monitoring.tui import narrative
+from workflow_kit.monitoring.tui import panes
+from workflow_kit.monitoring.tui import tree
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import models
 
@@ -150,8 +153,8 @@ def test_navigation_recovers_after_runs_removed(
                 await pilot.pause(0.1)
             assert app.run_table.row_count == 0
             assert app.task_table.row_count == 0
-            assert "initial" not in app._run_indexes
-            assert "initial" not in app._collapse_recovery
+            assert "initial" not in app._tree.run_indexes
+            assert "initial" not in app._tree.collapse_recovery
             assert _detail_text(app).startswith("No tasks available\n")
             await pilot.press("up", "down", "enter")
             assert app.focused is app.task_table
@@ -893,7 +896,7 @@ def test_age_clock_repaints_visible_details(
         )
     )
     age = "<5s ago"
-    monkeypatch.setattr(ui, "_age", lambda _timestamp: age)
+    monkeypatch.setattr(content, "age", lambda _timestamp: age)
 
     async def inspect() -> None:
         nonlocal age
@@ -933,7 +936,7 @@ def test_age_buckets() -> None:
         (3650, "1h ago"),
     ):
         timestamp = (now - datetime.timedelta(seconds=seconds)).isoformat()
-        assert ui._age(timestamp) == expected
+        assert content.age(timestamp) == expected
 
 
 def test_responsive_layout_and_resize(
@@ -1046,7 +1049,7 @@ def test_responsive_layout_and_resize(
                 assert f"Task: {report.task_id}" in _detail_text(app).replace(
                     "\n" + " " * 16, ""
                 )
-                if width < ui.WIDE_TERMINAL_WIDTH:
+                if width < panes.WIDE_TERMINAL_WIDTH:
                     assert table.region.y - app.run_table.region.bottom in (
                         0,
                         1,
@@ -1198,10 +1201,10 @@ def test_work_cycle_and_run_specific_collapse(
                 value_offset = detail.index(f"{label}: ") + len(label) + 2
                 assert parent.get_style_at_offset(
                     output, value_offset
-                ) == style.Style.parse(ui.PROGRESS_STYLES[progress])
+                ) == style.Style.parse(content.PROGRESS_STYLES[progress])
             assert parent.get_style_at_offset(
                 output, detail.index("Blocked tasks")
-            ) == style.Style.parse(ui.DETAIL_HEADING_STYLE)
+            ) == style.Style.parse(content.DETAIL_HEADING_STYLE)
             assert parent.get_style_at_offset(
                 output, detail.index("Enter on the parent")
             ).dim
@@ -1485,26 +1488,26 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
 
     projected: list[str] = []
     checked_runs: list[str] = []
-    group_row = ui.MonitorApp._group_row
-    reveal = ui.MonitorApp._reveal_renewed_work
+    group_row = tree.Tree.group_row
+    reveal = tree.Tree.reveal_renewed_work
 
     def track_group(
-        viewer: ui.MonitorApp, parent: backend.ParentSnapshot
-    ) -> ui._ParentRow:
+        viewer: tree.Tree, parent: backend.ParentSnapshot
+    ) -> content.ParentRow:
         projected.append(parent.parent_id)
         return group_row(viewer, parent)
 
     def track_reveal(
-        viewer: ui.MonitorApp,
-        old: ui._RunIndex | ui._CollapseRecovery,
-        current: ui._RunIndex,
+        viewer: tree.Tree,
+        old: tree.RunIndex | tree.CollapseRecovery,
+        current: tree.RunIndex,
         task_ids: set[str],
     ) -> set[str]:
         checked_runs.append(current.run.run_id)
         return reveal(viewer, old, current, task_ids)
 
-    monkeypatch.setattr(ui.MonitorApp, "_group_row", track_group)
-    monkeypatch.setattr(ui.MonitorApp, "_reveal_renewed_work", track_reveal)
+    monkeypatch.setattr(tree.Tree, "group_row", track_group)
+    monkeypatch.setattr(tree.Tree, "reveal_renewed_work", track_reveal)
     monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
     reader = backend.Monitor(tmp_path)
 
@@ -1523,7 +1526,7 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
             assert _task_labels(app)[0] == "▸ 0/2 Primary"
             await pilot.press("shift+tab", "up", "enter", "ctrl+end")
             assert "Task: third" in _detail_text(app)
-            groups = app._groups.copy()
+            groups = app._tree.groups.copy()
             task_index = app._tasks
             parent_index = app._parents
             rows = app._visible_rows
@@ -1541,8 +1544,13 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
             assert app._tasks is task_index
             assert app._parents is parent_index
             assert app._visible_rows is rows
-            assert app._groups["parent:primary"] is groups["parent:primary"]
-            assert app._groups["parent:secondary"] is groups["parent:secondary"]
+            assert (
+                app._tree.groups["parent:primary"] is groups["parent:primary"]
+            )
+            assert (
+                app._tree.groups["parent:secondary"]
+                is groups["parent:secondary"]
+            )
             assert app.task_table.get_cell("third", "Task") is third_cell
 
             # An inactive, previously visited run changes while the selected
@@ -1603,7 +1611,10 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
             assert _task_labels(app)[0] == "▾ 0/2 Primary"
             assert projected == ["primary"]
             assert checked_runs == ["one"]
-            assert app._groups["parent:secondary"] is groups["parent:secondary"]
+            assert (
+                app._tree.groups["parent:secondary"]
+                is groups["parent:secondary"]
+            )
             assert app.task_table.get_cell("third", "Task") is third_cell
             assert (
                 app.task_table.get_cell("parent:secondary", "Task")
@@ -1793,9 +1804,9 @@ def test_unfinished_retry_reopens_collapsed_parent(
                 valid = path.read_bytes()
                 path.write_bytes(b"invalid")
                 await refresh()
-                assert "one" not in app._run_indexes
-                assert app._collapse_recovery["one"].tasks == {
-                    task.task_id: ui._AttemptState(
+                assert "one" not in app._tree.run_indexes
+                assert app._tree.collapse_recovery["one"].tasks == {
+                    task.task_id: tree.AttemptState(
                         parent.parent_id,
                         task.assignment_id,
                         task.revision,
@@ -1808,7 +1819,7 @@ def test_unfinished_retry_reopens_collapsed_parent(
                 assert delta.changed_parents == ()
             app.post_message(ui.MonitorUpdate(delta))
             await pilot.pause()
-            assert "one" not in app._collapse_recovery
+            assert "one" not in app._tree.collapse_recovery
             if inactive:
                 await pilot.press("up")
             assert _task_labels(app) == [
@@ -2472,7 +2483,7 @@ def test_drag_panes_across_layouts(
             assert app.mouse_captured is detail_divider
             await pilot.mouse_up(offset=(0, 5))
             assert app.mouse_captured is None
-            assert table.region.width == ui.MIN_RESIZABLE_TABLE_WIDTH
+            assert table.region.width == panes.MIN_RESIZABLE_TABLE_WIDTH
             assert app.focused is pane
             assert table.cursor_row == len(tasks) - 1
             assert pane.scroll_offset.y > 0
@@ -2482,7 +2493,7 @@ def test_drag_panes_across_layouts(
             # Releasing outside the other extreme leaves usable details.
             await pilot.mouse_down(detail_divider, offset=(0, 5))
             await pilot.mouse_up(offset=(119, 5))
-            assert pane.region.width == ui.MIN_DETAIL_WIDTH
+            assert pane.region.width == panes.MIN_DETAIL_WIDTH
             assert app.mouse_captured is None
             wide_width = table.region.width
             # Escape restores the pre-drag width and stops stale motion.
@@ -2505,15 +2516,15 @@ def test_drag_panes_across_layouts(
             await pilot.mouse_down(detail_divider, offset=(5, 0))
             await pilot.mouse_up(offset=(5, 0))
             assert app.mouse_captured is None
-            assert app.run_table.region.height >= ui.TABLE_MIN_HEIGHT
-            assert table.region.height >= ui.TABLE_MIN_HEIGHT
+            assert app.run_table.region.height >= panes.TABLE_MIN_HEIGHT
+            assert table.region.height >= panes.TABLE_MIN_HEIGHT
             await pilot.mouse_down(detail_divider, offset=(5, 0))
             await pilot.mouse_up(offset=(5, 39))
-            assert pane.region.height == ui.DETAIL_MIN_HEIGHT
+            assert pane.region.height == panes.DETAIL_MIN_HEIGHT
             stacked_extent = detail_divider.region.y
             await pilot.mouse_down(run_divider, offset=(5, 0))
             await pilot.mouse_up(offset=(5, 39))
-            assert table.region.height >= ui.TABLE_MIN_HEIGHT
+            assert table.region.height >= panes.TABLE_MIN_HEIGHT
             stacked_run = app.run_table.region.height
             assert app.focused is pane
             assert table.cursor_row == len(tasks) - 1
