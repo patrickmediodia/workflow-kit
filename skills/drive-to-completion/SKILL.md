@@ -50,7 +50,8 @@ Otherwise, ask the owner, in one request, to agree on what is still missing:
   standing approval, as `workflow/approvals.md` describes, that ends with this
   agreement. Otherwise, say that every merge will wait for them
 - what you may do alone, which is the work that the approved plans and any
-  standing approval cover. Ask what else they want to be asked first
+  standing approval cover. Ask which other steps they want you to check with
+  them before you take them
 - the limits: workers at once (suggest two), failed attempts at the same problem
   (suggest three), and when to stop, such as a time with its time zone or a
   number of merged tickets
@@ -96,9 +97,9 @@ ask whether to continue.
   stop that ticket and those that depend on it, and put the cause on the waiting
   list.
 - **Message from the owner.** Answer it and record any change. Pause only the
-  work that it affects: stop its worker and save the work. Resume that work
-  after you record the change. A new ticket or changed scope needs approval as
-  usual.
+  work that it affects: stop its worker and save the work. A new ticket or
+  changed scope needs approval as usual. Get that approval first, record the
+  change, and only then resume that work.
 
 Keep two lists on the parent issue:
 

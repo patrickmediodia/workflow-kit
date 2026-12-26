@@ -88,5 +88,7 @@ class PausedWorkTest(unittest.TestCase):
         template = text.split("```markdown\n", 1)[1].split("```", 1)[0]
         sections = template.count("\n## ")
         self.assertRegex(
-            text, rf"It\s+must\s+print\s+at\s+least\s+{sections}\."
+            text,
+            r"paused\.md`\s+in\s+its\s+own\s+call\.\s+"
+            rf"It\s+must\s+print\s+at\s+least\s+{sections}\.",
         )

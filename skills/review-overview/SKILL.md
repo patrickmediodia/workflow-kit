@@ -69,8 +69,8 @@ At every depth:
   permitted requirements, diff and verification evidence. Include no link or
   reference that exposes a peer's conclusion.
 - If a controlling amendment or another source would expose one, do not just
-  leave it out. Ask the orchestrator for a safe reference or excerpt, and flag
-  the citation gap privately.
+  leave it out. Ask the orchestrator, or the user if there is none, for a safe
+  reference or excerpt, and flag the citation gap privately.
 
 Leave required reports and approval decisions to their assigned roles. This
 skill gives no permission to change work records, publish, approve or merge.

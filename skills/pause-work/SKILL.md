@@ -99,7 +99,8 @@ Fill in every line, and write None where there is nothing:
 ## Notes
 
 - <facts and reasons that are not in the issue, pull request or a review report.
-  For findings, give only the link to the report>
+  For a finding in a report, give only the report's link, or its file name if it
+  has no link. Write down a finding that is in no report>
 
 ## Files in this folder
 
@@ -146,10 +147,10 @@ of merged tickets:
    `grep -c '^## ' <folder>/paused.md` in its own call. It must print at least 7.
    Read the number before your next call. If a line is missing or out of date, or
    the number is lower, finish section 2 before you commit anything.
-4. Commit and push only on this work's own branch. Commit the files by name, so
-   that other staged changes stay out. Start the message with `WIP:` and say
-   what is unfinished. Use no closing keywords and no instruction to skip CI. If
-   a hook refuses, leave the files as they are.
+4. Commit only on this work's own branch, and push only in step 6. Commit the
+   files by name, so that other staged changes stay out. Start the message with
+   `WIP:` and say what is unfinished. Use no closing keywords and no instruction
+   to skip CI. If a hook refuses, leave the files as they are.
 5. Check that every commit to be pushed holds only this work and no secrets. If
    not, or you cannot tell, do not push. Record why and ask.
 6. Follow "GitHub commands" and "Auto-merge safeguards" in
@@ -165,7 +166,8 @@ initial approval yet. Otherwise, follow "GitHub commands" and "Issue body and
 comments" in `workflow/publication.md`.
 
 1. For a single ticket, update Status with the branch, pushed revision, next
-   step and what is waiting on people. Use the record's stage everywhere.
+   step and what is waiting on people. Use the record's stage wherever this issue
+   gives one.
 2. For a parent issue, give these under "Where to resume" for each active ticket
    in this pause: branch, pushed revision, next step, what is waiting on people,
    and its own stage and pull request. Update the lists of waiting and
@@ -177,8 +179,7 @@ comments" in `workflow/publication.md`.
    until the user decides. Do not say where a possible secret is.
 5. Post results and reasons that are not recorded yet as a comment. Say which
    results are not accepted, and credit a worker only with what its reply says.
-   Do not say there that the user already has details that you have not given
-   them.
+   Do not claim in the comment that the user has details, unless you gave them.
 
 Leave out local paths and private host or session data. Post an unapproved draft
 only where the guides allow it.

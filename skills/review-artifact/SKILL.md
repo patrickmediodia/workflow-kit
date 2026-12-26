@@ -18,8 +18,8 @@ disable-model-invocation: true
 
 If a user started this skill and there is no orchestrator, act as the
 orchestrator wherever this file names one, and give the brief in this
-conversation. Do not write to the pull request or work record unless the user
-asks you to.
+conversation. Do not write to the pull request or work record, even where a step
+says to record something there, unless the user asks you to.
 
 To settle what was agreed:
 
@@ -77,8 +77,10 @@ for each item, or name what is missing.
 
 Put breaking changes, migrations, irreversible effects, material trade-offs and
 reviewer disagreements in these categories. Say how each disagreement was
-settled, or what dissent remains and what was done about it. Do not repeat these
-items elsewhere in the brief.
+settled, or what dissent remains and what was done about it. Do not discuss these
+items again elsewhere in the brief. The results table still gives each ID and
+result, and the review outcome and decision readiness may name a blocker by its
+ID, without explaining it again.
 
 Write "Only the merge decision remains." instead of the bullets only if all of
 these are true:
@@ -146,5 +148,6 @@ decision is lost.
 
 Return the brief, or the path of an authorized file, and any unresolved
 conditions to the orchestrator. This skill gives no permission to change work
-records, publish, approve or merge. A worker does none of these, even if its
-brief says to. Say in your reply what you left undone.
+records, publish, approve or merge. A worker other than a publisher does not
+change work records, publish or merge, and no worker approves, even if its brief
+says to. Say in your reply what you left undone.

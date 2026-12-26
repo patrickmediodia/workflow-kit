@@ -42,13 +42,15 @@ Follow these rules whenever you say whether a criterion or invariant is met:
   claimed. Evidence for another revision is unverified unless
   [renew evidence](#renew-evidence) shows that it still applies.
 - Give the evidence for each result, and the revision that it covers.
-- If a result is not settled, run a check that would settle it, if your
-  assignment allows it and
-  [rely on recorded evidence](#rely-on-recorded-evidence) does not say
-  otherwise.
+- If a result is not settled, run a check that would settle it. Do not run it if
+  your assignment does not allow it, or if
+  [rely on recorded evidence](#rely-on-recorded-evidence) says otherwise.
 - A review verdict, an approval or a remark is not evidence for a result, unless
   the criterion asks for that person's judgment.
-- Do not call a change done or ready while any result is fail or unverified.
+- Do not call a change done or ready while any result that this change must meet
+  is fail or unverified. A criterion that the agreed plan or issue assigns to
+  another pull request, or to a check after deployment, stays unverified and
+  named, and does not stop this change from being ready.
 - Name the revision that you assessed, and any uncommitted changes that you
   assessed with it.
 - For each gap, name the next check.

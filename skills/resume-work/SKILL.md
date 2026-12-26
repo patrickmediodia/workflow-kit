@@ -12,10 +12,11 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 ## Limits
 
 - Until the user confirms that no other session is working on this work, only
-  read and run `git fetch`. The one exception: when you see that auto-merge is
-  on for a pull request of this work, disable it then, without waiting for that
-  confirmation. Follow "GitHub commands" and "Auto-merge safeguards" in
-  `workflow/publication.md`, and say that you did.
+  read and run `git fetch`. The one exception is auto-merge. When you see it on
+  for a pull request of the work that you are resuming, disable it then, even if
+  another session may be on that work. Follow "GitHub commands" and "Auto-merge
+  safeguards" in `workflow/publication.md`, and tell the user. Leave it on for
+  any other work's pull request, and tell the user.
 - Leave alone the tickets, workers, worktrees, branches and issue text that
   another session holds.
 - Only an explicit answer approves something. A request to resume approves
@@ -39,10 +40,11 @@ If the user names a record folder, run, issue or pull request, use it, even if
 it has no `paused.md`. If its record is for another project, say so and ask
 before you read further.
 
-Otherwise, look for this project's `paused.md` files. Read only the lines of a
-file that start with `- Status:` and `- Project:`, unless they show that it is
-this project's. The project is the authoritative remote as host/owner/repository
-or, with no remote, the main checkout's folder name and first commit.
+Otherwise, look for this project's `paused.md` files. First read only the lines
+of each file that start with `- Status:` and `- Project:`. Read the rest of a
+file only if they show that it is this project's. The project is the
+authoritative remote as host/owner/repository or, with no remote, the main
+checkout's folder name and first commit.
 
 Skip a `Status: Resumed` record whose issue is closed or pull request is merged.
 Then:
@@ -119,8 +121,8 @@ Ask each open decision as its own question. Take a bare "yes" or "go on" only as
 an answer to whether to continue.
 
 Unless the user has already said, also ask whether another session is working on
-this. Leave out any ticket that one holds, and have the user confirm that the
-rest is free.
+this. Leave out any ticket that another session holds, and have the user confirm
+that the rest is free.
 
 Then stop and wait for the reply. Do this even if the user picked this work from
 a list or already said to go on, because they have not seen this report.
@@ -130,10 +132,11 @@ a list or already said to go on, because they have not seen this report.
 Continue only when, and as far as, the reply to the section 4 report allows it.
 
 1. Follow "Start or resume" in `workflow/README.md`, and read the guides that
-   its first step names before you write anything. Use its steps for a parent
-   issue for any kind of work. Without a parent issue, use this record, and the
-   work's issue if it has one, where those steps name the parent issue. Reuse a
-   worktree that already has the branch. Advance no ticket before step 8.
+   its first step names before you write anything. Whatever kind of work this
+   is, use the steps that it gives for a parent issue. Without a parent issue,
+   use this record, and the work's issue if it has one, where those steps name
+   the parent issue. Reuse a worktree that already has the branch. Advance no
+   ticket before step 8.
 2. Change the record to `Status: Resumed <UTC time>` and correct it. If there is
    no record, write one as section 2 of [pause-work](../pause-work/SKILL.md)
    says, with that status. After initial approval, correct the issue too. For a

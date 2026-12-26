@@ -51,10 +51,8 @@ approve; otherwise ready}
 
 | ID | Expected outcome | Result | Evidence or gap |
 | --- | --- | --- | --- |
-| {AC ID} | {agreed criterion} | {pass, fail or unverified} | {link or gap} |
-| {INV ID} | {agreed invariant} | {pass, fail or unverified} | {link or gap} |
-
-{A waiver alone is not a pass.}
+| {AC ID} | {agreed criterion} | {pass, fail or unverified; a waiver alone is not a pass} | {link or gap} |
+| {INV ID} | {agreed invariant} | {pass, fail or unverified; a waiver alone is not a pass} | {link or gap} |
 
 {Invariants left out, and why.}
 
