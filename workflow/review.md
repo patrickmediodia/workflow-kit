@@ -73,6 +73,9 @@ assignments, they cover, in context:
 - Affected dependencies, criteria and invariants
 - Potential regressions
 
+Say whether any change does more than fix findings, because that cancels an
+[early approval](approvals.md#final-approval).
+
 Keep unaffected accepted work under the
 [evidence renewal rules](verification.md#renew-evidence).
 
@@ -107,15 +110,16 @@ This section applies to whoever combines the reports, under
 Resolve blocking findings through assigned fixes and
 [rechecks](verification.md#renew-evidence).
 
-If blocking findings already need a new commit, ask the human about the advisory
-findings then, so that one recheck covers every fix.
+Before the final approval request or merge, fix every advisory finding that is
+worth fixing and within the approved scope, without asking. Fix them together
+with any blocking ones, so that one recheck covers them all. Drop those not
+worth fixing. After that recheck, fix only blocking findings and drop new
+advisory ones.
 
-Once a review approves, leave the revision unchanged. If an
-[early approval](approvals.md#final-approval) still stands, follow that section.
-Otherwise, for each advisory finding:
+In the final approval request, or in the report after a merge that was
+[approved early](approvals.md#final-approval), list what was fixed and dropped,
+with reasons.
 
-1. In the final approval request, list it with its consequence and a
-   recommendation: fix now, follow up or drop, with the reason.
-2. Record what the human decides.
-3. Fix it before merge only if the human asks, after saying that it needs a new
-   commit, recheck and CI run.
+If a finding is worth fixing but its fix changes the scope, a criterion or an
+invariant, ask the human before fixing or dropping it, and do not merge until
+they answer. Report unrelated defects to the human instead of fixing them.

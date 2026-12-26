@@ -66,13 +66,17 @@ Before merging or accepting the change:
 2. Confirm the record in the pull request or existing work record.
 
 If the revision changes, renew affected checks and reviews and obtain fresh
-final approval.
+final approval, unless an early approval covers the change.
 
 A human may approve a revision earlier, on condition that its checks and reviews
-pass. A new commit or a blocking finding cancels that approval.
-If the review finds only advisory issues, the approval still stands. Merge, then
-list each one with its consequence and a recommendation to follow up or drop, and
-record what the human decides.
+pass. An early approval also covers later commits that only fix what checks or
+reviews find, once checks and reviews pass on the new head. Any other new commit
+cancels it, and so does:
+
+- a fix that changes the scope, a criterion or an invariant, or raises the risk
+  level
+- a fix that removes, skips or weakens a test or check
+- a finding that the request hid a decision, cost, risk or irreversible step
 
 Apart from such an early approval, a message sent before the human saw the
 request is not an answer to it.
@@ -93,10 +97,17 @@ Stop and ask again before the next step if:
 
 - the approved head changed, or the merge added more than the approved diff
 - a named check failed, was skipped or cannot be confirmed
-- a target, version or text to be published changed
+- a target, version or text to be published changed, or a later commit made that
+  text wrong
 - an earlier step failed or its result cannot be confirmed
 
-If a step fails after the merge, ask whether to revert or fix forward.
+Commits that an [early approval](#final-approval) covers do not count as a
+changed head or as more than the approved diff. A check that failed before them
+does not count once it passes on the new head. Every other reason to stop still
+applies.
+
+If a step or check fails after the merge, ask whether to revert or fix forward.
+An early approval does not cover that fix or the steps after it.
 
 A commit created by the approved merge may be filled in as a result. At
 Critical, approve each irreversible action separately.
