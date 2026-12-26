@@ -1,0 +1,269 @@
+"""Grouping, collapsing and finding renewed work in the selected run."""
+
+from collections.abc import Callable
+import dataclasses
+import enum
+
+from workflow_kit.monitoring import backend
+from workflow_kit.monitoring.tui import content
+from workflow_kit.tracking.state import models
+
+
+class Grouping(enum.StrEnum):
+    """How the task table is arranged."""
+
+    WORK = "Work"
+    WORKFLOW = "Workflow"
+
+
+@dataclasses.dataclass(frozen=True)
+class RunIndex:
+    """Locate changed identities without scanning an unchanged manifest."""
+
+    run: backend.RunSnapshot
+    tasks: dict[str, int]
+    parents: dict[str, int]
+
+    @classmethod
+    def build(cls, run: backend.RunSnapshot) -> RunIndex:
+        """Index a run's tasks and parents."""
+        return cls(
+            run,
+            {task.task_id: i for i, task in enumerate(run.tasks)},
+            {parent.parent_id: i for i, parent in enumerate(run.parents)},
+        )
+
+    def task(self, task_id: str) -> backend.TaskSnapshot | None:
+        """Find a task by ID."""
+        position = self.tasks.get(task_id)
+        return self.run.tasks[position] if position is not None else None
+
+    def parent(self, parent_id: str) -> backend.ParentSnapshot | None:
+        """Find a parent by ID."""
+        position = self.parents.get(parent_id)
+        return self.run.parents[position] if position is not None else None
+
+
+@dataclasses.dataclass(frozen=True)
+class AttemptState:
+    """Only the fields needed to recognize renewed work after recovery."""
+
+    parent_id: str
+    assignment_id: str
+    revision: int
+    progress: models.Progress
+
+
+@dataclasses.dataclass(frozen=True)
+class CollapseRecovery:
+    """Remember attempts in explicitly collapsed parents of unavailable runs."""
+
+    tasks: dict[str, AttemptState]
+
+    def task(self, task_id: str) -> AttemptState | None:
+        """Find a task by ID."""
+        return self.tasks.get(task_id)
+
+
+class Tree:
+    """Group the selected run's tasks under parents, as the reader chose."""
+
+    def __init__(
+        self, selection: Callable[[], tuple[str | None, str | None]]
+    ) -> None:
+        """Start grouped by work, reading the selected run and row on demand."""
+        self._selection = selection
+        self.grouping = Grouping.WORK
+        self._collapsed: dict[str | None, dict[str, bool]] = {}
+        self.groups: dict[str, content.ParentRow] = {}
+        self.run_indexes: dict[str, RunIndex] = {}
+        self.collapse_recovery: dict[str, CollapseRecovery] = {}
+
+    @property
+    def grouped(self) -> bool:
+        """Whether tasks are shown under their parents."""
+        return self.grouping == Grouping.WORK
+
+    def cycle_grouping(self) -> None:
+        """Switch to the next way of grouping."""
+        modes = tuple(Grouping)
+        self.grouping = modes[(modes.index(self.grouping) + 1) % len(modes)]
+
+    def _collapse_choices(self) -> dict[str, bool]:
+        selected_run, _ = self._selection()
+        return self._collapsed.setdefault(selected_run, {})
+
+    def toggle(self, key: str) -> str:
+        """Open or close a parent, remembering the choice.
+
+        Args:
+            key: Row key of the parent's header.
+
+        Returns:
+            The parent's ID.
+        """
+        choices = self._collapse_choices()
+        group = self.groups[key]
+        choices[key] = not group.collapsed
+        return group.summary.parent_id
+
+    def visible_rows(
+        self, tasks: dict[str, backend.TaskSnapshot]
+    ) -> tuple[str, ...]:
+        """List the task table's rows.
+
+        Args:
+            tasks: The selected run's tasks in workflow order.
+
+        Returns:
+            Row keys of parent headers and tasks, top to bottom.
+        """
+        if not self.grouped:
+            return tuple(tasks)
+        rows: list[str] = []
+        for key, group in self.groups.items():
+            rows.append(key)
+            if not group.collapsed:
+                rows.extend(group.summary.task_ids)
+        return tuple(rows)
+
+    def remember_collapsed_attempts(self, run_id: str) -> None:
+        """Forget an unavailable run, keeping what recovery needs."""
+        # Release the run's full report payloads, even if it never returns.
+        # Only explicitly collapsed parents need a recovery comparison.
+        index = self.run_indexes.pop(run_id, None)
+        choices = self._collapsed.get(run_id, {})
+        if index is None or not any(choices.values()):
+            return
+        self.collapse_recovery[run_id] = CollapseRecovery(
+            {
+                task.task_id: AttemptState(
+                    task.parent_id,
+                    task.assignment_id,
+                    task.revision,
+                    task.progress,
+                )
+                for task in index.run.tasks
+                if choices.get(content.parent_key(task.parent_id))
+            }
+        )
+
+    def reveal_renewed_work(
+        self,
+        old: RunIndex | CollapseRecovery,
+        current: RunIndex,
+        task_ids: set[str],
+    ) -> set[str]:
+        """Forget the choice to close parents whose work started again.
+
+        Args:
+            old: The run's attempts as last seen.
+            current: The run now.
+            task_ids: Tasks that changed.
+
+        Returns:
+            IDs of the parents to open again.
+        """
+        choices = self._collapsed.get(current.run.run_id, {})
+        renewed: set[str] = set()
+        if not choices:
+            return renewed
+        # Net counts can stay the same when a retry and another report are
+        # coalesced. Inspect changed leaves, including their attempt identity.
+        for task_id in task_ids:
+            task = current.task(task_id)
+            previous_task = old.task(task_id)
+            if (
+                task is not None
+                and choices.get(content.parent_key(task.parent_id))
+                and task.progress != models.Progress.DONE
+                and (
+                    previous_task is None
+                    or previous_task.progress == models.Progress.DONE
+                    or previous_task.parent_id != task.parent_id
+                    or previous_task.assignment_id != task.assignment_id
+                    or previous_task.revision != task.revision
+                    or (
+                        task.progress == models.Progress.BLOCKED
+                        and previous_task.progress != models.Progress.BLOCKED
+                    )
+                )
+            ):
+                renewed.add(task.parent_id)
+        for parent_id in renewed:
+            choices.pop(content.parent_key(parent_id))
+        return renewed
+
+    def group_row(self, parent: backend.ParentSnapshot) -> content.ParentRow:
+        """Make a parent's header row, open or closed.
+
+        Args:
+            parent: Current summary of the parent.
+
+        Returns:
+            The header row.
+        """
+        choices = self._collapse_choices()
+        key = content.parent_key(parent.parent_id)
+        collapsed = choices.get(key, parent.counts.done == parent.total)
+        # Retain a selected leaf on completion or when leaving Workflow.
+        # A selection-driven expansion does not become a user choice.
+        _, selected_row = self._selection()
+        if selected_row in parent.task_ids:
+            collapsed = False
+        return content.ParentRow(parent, collapsed)
+
+    def project(
+        self,
+        parents: dict[str, backend.ParentSnapshot],
+        *,
+        changed: set[str],
+    ) -> None:
+        """Rebuild every header of the selected run.
+
+        Args:
+            parents: The selected run's parents in workflow order.
+            changed: Row keys to redraw. New and changed headers are added.
+        """
+        previous = self.groups
+        groups: dict[str, content.ParentRow] = {}
+        if self.grouped:
+            for parent in parents.values():
+                key = content.parent_key(parent.parent_id)
+                group = self.group_row(parent)
+                old = previous.get(key)
+                if old is not None and old == group:
+                    group = old
+                else:
+                    changed.add(key)
+                groups[key] = group
+        self.groups = groups
+
+    def refresh(
+        self,
+        parent_ids: set[str],
+        parents: dict[str, backend.ParentSnapshot],
+        *,
+        changed: set[str],
+    ) -> bool:
+        """Rebuild the headers of some parents.
+
+        Args:
+            parent_ids: Parents to rebuild.
+            parents: The selected run's parents.
+            changed: Row keys to redraw. Changed headers are added.
+
+        Returns:
+            True if a parent opened or closed.
+        """
+        structure_changed = False
+        if self.grouped:
+            for parent_id in parent_ids:
+                key = content.parent_key(parent_id)
+                old = self.groups[key]
+                group = self.group_row(parents[parent_id])
+                if old != group:
+                    self.groups[key] = group
+                    changed.add(key)
+                    structure_changed |= old.collapsed != group.collapsed
+        return structure_changed

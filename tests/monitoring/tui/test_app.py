@@ -23,6 +23,7 @@ from workflow_kit.monitoring import backend
 from workflow_kit.monitoring.tui import app as ui
 from workflow_kit.monitoring.tui import content
 from workflow_kit.monitoring.tui import narrative
+from workflow_kit.monitoring.tui import tree
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import models
 
@@ -1486,26 +1487,26 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
 
     projected: list[str] = []
     checked_runs: list[str] = []
-    group_row = ui.Tree.group_row
-    reveal = ui.Tree.reveal_renewed_work
+    group_row = tree.Tree.group_row
+    reveal = tree.Tree.reveal_renewed_work
 
     def track_group(
-        viewer: ui.Tree, parent: backend.ParentSnapshot
+        viewer: tree.Tree, parent: backend.ParentSnapshot
     ) -> content.ParentRow:
         projected.append(parent.parent_id)
         return group_row(viewer, parent)
 
     def track_reveal(
-        viewer: ui.Tree,
-        old: ui._RunIndex | ui._CollapseRecovery,
-        current: ui._RunIndex,
+        viewer: tree.Tree,
+        old: tree.RunIndex | tree.CollapseRecovery,
+        current: tree.RunIndex,
         task_ids: set[str],
     ) -> set[str]:
         checked_runs.append(current.run.run_id)
         return reveal(viewer, old, current, task_ids)
 
-    monkeypatch.setattr(ui.Tree, "group_row", track_group)
-    monkeypatch.setattr(ui.Tree, "reveal_renewed_work", track_reveal)
+    monkeypatch.setattr(tree.Tree, "group_row", track_group)
+    monkeypatch.setattr(tree.Tree, "reveal_renewed_work", track_reveal)
     monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
     reader = backend.Monitor(tmp_path)
 
@@ -1804,7 +1805,7 @@ def test_unfinished_retry_reopens_collapsed_parent(
                 await refresh()
                 assert "one" not in app._tree.run_indexes
                 assert app._tree.collapse_recovery["one"].tasks == {
-                    task.task_id: ui._AttemptState(
+                    task.task_id: tree.AttemptState(
                         parent.parent_id,
                         task.assignment_id,
                         task.revision,
