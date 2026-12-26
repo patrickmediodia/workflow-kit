@@ -60,10 +60,9 @@ def test_navigation_recovers_after_runs_removed(
     async def navigate() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
-            for _ in range(30):
-                if app.task_table.row_count == 3:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == 3
+            )
             assert app.task_table.row_count == 3
             await pilot.press("enter", "down")
             assert "Task: second" in support.detail_text(app)
@@ -86,10 +85,9 @@ def test_navigation_recovers_after_runs_removed(
 
             (tmp_path / "initial" / models.STATE_NAME).unlink()
             (tmp_path / "initial").rmdir()
-            for _ in range(30):
-                if app.run_table.row_count == 0:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.run_table.row_count == 0
+            )
             assert app.run_table.row_count == 0
             assert app.task_table.row_count == 0
             assert "initial" not in app._tree.run_indexes
@@ -114,10 +112,9 @@ def test_navigation_recovers_after_runs_removed(
                         ),
                     )
                 )
-            for _ in range(30):
-                if app.task_table.row_count == 3:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == 3
+            )
             assert app.task_table.row_count == 3
             assert "Task: first" in support.detail_text(app)
             await pilot.press("enter", "down", "enter")
@@ -181,10 +178,9 @@ def test_navigation_help_and_scroll(
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(80, 24)) as pilot:
-            for _ in range(30):
-                if app.task_table.row_count == 3:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == 3
+            )
             navigation = app.query_one("#navigation", widgets.Static)
             assert navigation.region.bottom == app.size.height
             assert navigation.region.height <= 2
@@ -279,10 +275,9 @@ def test_evidence_shortcut_jumps_to_list_and_returns_to_report(
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(160, 40)) as pilot:
-            for _ in range(30):
-                if app.task_table.row_count == 3:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == 3
+            )
             pane = app.query_one("#detail-pane", containers.VerticalScroll)
             await pilot.press("enter")
             assert app.focused is app.task_table
@@ -359,10 +354,9 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
     async def navigate() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
-            for _ in range(30):
-                if app.run_table.row_count == 2:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.run_table.row_count == 2
+            )
             assert app.run_table.row_count == 2
             await pilot.pause(0.1)
             # These unselected names can appear only in table cells.
@@ -389,10 +383,9 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
                         ),
                     )
                 )
-            for _ in range(30):
-                if app.run_table.row_count == 3:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.run_table.row_count == 3
+            )
             assert app.run_table.row_count == 3
             await pilot.pause(0.1)
             assert app.run_table.cursor_row == 2
@@ -401,10 +394,9 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
 
             (tmp_path / "run-three" / models.STATE_NAME).unlink()
             (tmp_path / "run-three").rmdir()
-            for _ in range(30):
-                if app.run_table.row_count == 2:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.run_table.row_count == 2
+            )
             assert app.run_table.row_count == 2
             await pilot.pause(0.1)
             assert app.run_table.cursor_row == 1
@@ -433,10 +425,9 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
                         ),
                     )
                 )
-            for _ in range(30):
-                if app.task_table.row_count == 4:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == 4
+            )
             assert app.task_table.row_count == 4
             await pilot.pause(0.1)
             assert app.task_table.cursor_row == app.task_table.get_row_index(
@@ -468,10 +459,9 @@ def test_owner_retry_and_removal_recover_selection(
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(80, 24)) as pilot:
-            for _ in range(30):
-                if app.task_table.row_count == 3:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == 3
+            )
             await pilot.press("enter")
             assert "Task: first" in support.detail_text(app)
             retry = dataclasses.replace(
@@ -491,13 +481,13 @@ def test_owner_retry_and_removal_recover_selection(
                     ),
                 )
             )
-            for _ in range(30):
-                if (
+            await support.wait_until(
+                pilot,
+                lambda: (
                     f"Attempt: {support.attempt('retry')}"
                     in support.detail_text(app).replace("\n" + " " * 16, "")
-                ):
-                    break
-                await pilot.pause(0.1)
+                ),
+            )
             assert support.task_labels(app) == [
                 "▾ 0/2 Deliverable",
                 "  first",

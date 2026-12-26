@@ -170,10 +170,9 @@ def test_responsive_layout_and_resize(
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
-            for _ in range(30):
-                if app.task_table.row_count == len(tasks) + 1:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == len(tasks) + 1
+            )
             assert app.task_table.row_count == len(tasks) + 1
             pane = app.query_one("#detail-pane", containers.VerticalScroll)
             navigation = app.query_one("#navigation", widgets.Static)

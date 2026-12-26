@@ -102,10 +102,9 @@ def test_vertical_fields_and_run_total(
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(160, 40)) as pilot:
-            for _ in range(30):
-                if app.run_table.row_count == 2:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.run_table.row_count == 2
+            )
             assert app.run_table.row_count == 2
             assert [cell.plain for cell in app.run_table.get_row("other")] == [
                 "Deliverable",
@@ -227,10 +226,9 @@ def test_vertical_fields_and_run_total(
                     ),
                 )
             )
-            for _ in range(30):
-                if "another-marker" in support.detail_text(app):
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: "another-marker" in support.detail_text(app)
+            )
             assert "another-marker" in support.detail_text(app)
             assert pane.scroll_offset.y == previous_offset
 
@@ -253,10 +251,9 @@ def test_vertical_fields_and_run_total(
                     ),
                 )
             )
-            for _ in range(30):
-                if app.run_table.get_row("run")[2].plain == "0":
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.run_table.get_row("run")[2].plain == "0"
+            )
             assert [cell.plain for cell in app.run_table.get_row("run")] == [
                 "Deliverable",
                 "2",
@@ -330,10 +327,9 @@ def test_formatted_handoff_details_and_observer_restart(
             writer.write_report(first)
             app = ui.MonitorApp(tmp_path)
             async with app.run_test(size=(160, 40)) as pilot:
-                for _ in range(30):
-                    if app.task_table.row_count == 2:
-                        break
-                    await pilot.pause(0.1)
+                await support.wait_until(
+                    pilot, lambda: app.task_table.row_count == 2
+                )
                 assert "Starting work" in support.detail_text(app)
                 task_cell = app.task_table.get_cell("task", "Task")
                 parent_cell = app.task_table.get_cell(
@@ -341,10 +337,10 @@ def test_formatted_handoff_details_and_observer_restart(
                 )
                 run_cell = app.run_table.get_cell("run", "Running")
                 writer.write_report(progress)
-                for _ in range(30):
-                    if "Discovery [bold]" in support.detail_text(app):
-                        break
-                    await pilot.pause(0.1)
+                await support.wait_until(
+                    pilot,
+                    lambda: "Discovery [bold]" in support.detail_text(app),
+                )
                 detail = support.detail_text(app)
                 assert "Summary\nDiscovery [bold]" in detail
                 assert "Discovery [bold]\n\nBlockers" in detail
@@ -408,10 +404,9 @@ def test_formatted_handoff_details_and_observer_restart(
             writer.write_report(completed)
         reopened = ui.MonitorApp(tmp_path)
         async with reopened.run_test(size=(160, 40)) as pilot:
-            for _ in range(30):
-                if reopened.task_table.row_count == 1:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: reopened.task_table.row_count == 1
+            )
             await pilot.press("g")
             assert "Implemented and verified" in support.detail_text(reopened)
             assert "\nDetails\nCompleted\n\nFindings" in support.detail_text(

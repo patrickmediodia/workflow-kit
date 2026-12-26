@@ -152,6 +152,30 @@ def test_update_after_closing_is_ignored(tmp_path: pathlib.Path) -> None:
     asyncio.run(inspect())
 
 
+async def _assert_handoff_shown(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None], label: str
+) -> None:
+    """Check that the third task's cell and details show one handoff."""
+    await support.wait_until(
+        pilot,
+        lambda: app.task_table.get_cell("third", "Handoff").plain == label,
+    )
+    assert app.task_table.get_cell("third", "Handoff").plain == label
+    assert f"Handoff: {label}" in support.detail_text(app)
+
+
+async def _assert_age_shown(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None], age: str
+) -> None:
+    """Check that the details are repainted with an age."""
+    await support.wait_until(
+        pilot, lambda: age in support.detail_text(app), pause=0.05
+    )
+    await pilot.pause(0.1)
+    assert f"Last update: {age}" in support.detail_text(app)
+    assert age.split()[0].replace("<", "&lt;") in app.export_screenshot()
+
+
 def test_navigation_and_live_updates(
     tmp_path: pathlib.Path, state_writer: storage.StateWriter
 ) -> None:
@@ -218,10 +242,9 @@ def test_navigation_and_live_updates(
     async def navigate() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
-            for _ in range(30):
-                if app.run_table.row_count == 2:
-                    break
-                await pilot.pause(0.05)
+            await support.wait_until(
+                pilot, lambda: app.run_table.row_count == 2, pause=0.05
+            )
             assert app.run_table.row_count == 2
             assert app.run_table.get_row("one")[1].plain == "1"
             assert app.run_table.get_row("two")[1].plain == "2"
@@ -269,22 +292,11 @@ def test_navigation_and_live_updates(
             )
             for current, label in reports_and_labels:
                 state_writer.write_report(current)
-                for _ in range(30):
-                    if (
-                        app.task_table.get_cell("third", "Handoff").plain
-                        == label
-                    ):
-                        break
-                    await pilot.pause(0.1)
-                assert (
-                    app.task_table.get_cell("third", "Handoff").plain == label
-                )
-                assert f"Handoff: {label}" in support.detail_text(app)
+                await _assert_handoff_shown(app, pilot, label)
             state_writer.write_report(report)
-            for _ in range(30):
-                if app.run_table.get_row("two")[4].plain == "1":
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.run_table.get_row("two")[4].plain == "1"
+            )
             assert app.run_table.get_row("two")[1].plain == "1"
             assert app.run_table.get_row("two")[4].plain == "1"
             assert app.task_table.get_row("third")[1].plain == "done"
@@ -337,10 +349,9 @@ def test_live_cell_updates_keep_layout_and_selection(
     async def navigate() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
-            for _ in range(30):
-                if app.task_table.row_count == 3:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == 3
+            )
             assert app.task_table.row_count == 3
             await pilot.press("enter", "down", "enter")
             assert app.task_table.cursor_row == app.task_table.get_row_index(
@@ -376,10 +387,10 @@ def test_live_cell_updates_keep_layout_and_selection(
                     handoff=models.Handoff.COMPLETED,
                 )
             )
-            for _ in range(30):
-                if app.task_table.get_row("second")[1].plain == "done":
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot,
+                lambda: app.task_table.get_row("second")[1].plain == "done",
+            )
             assert app.task_table.get_row("second")[1].plain == "done"
             assert app.task_table.get_row("second")[3].plain == "Completed"
             assert app.run_table.get_row("run")[4].plain == "1"
@@ -400,10 +411,10 @@ def test_live_cell_updates_keep_layout_and_selection(
                     ),
                 )
             )
-            for _ in range(30):
-                if app.task_table.get_row("second")[2].plain == "Bob":
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot,
+                lambda: app.task_table.get_row("second")[2].plain == "Bob",
+            )
             assert app.task_table.get_row("second")[1].plain == "planned"
             assert app.task_table.get_row("second")[3].plain == "Unknown"
             assert app.run_table.get_row("run")[1].plain == "2"
@@ -559,22 +570,12 @@ def test_age_clock_repaints_visible_details(
         nonlocal age
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(42, 40)) as pilot:
-            for _ in range(30):
-                if app.run_table.row_count == 1:
-                    break
-                await pilot.pause(0.05)
+            await support.wait_until(
+                pilot, lambda: app.run_table.row_count == 1, pause=0.05
+            )
             assert "<5s ago" in support.detail_text(app)
             for next_age in ("5–9s ago", "10–14s ago", "1m ago"):
                 age = next_age
-                for _ in range(30):
-                    if age in support.detail_text(app):
-                        break
-                    await pilot.pause(0.05)
-                await pilot.pause(0.1)
-                assert f"Last update: {age}" in support.detail_text(app)
-                assert (
-                    age.split()[0].replace("<", "&lt;")
-                    in app.export_screenshot()
-                )
+                await _assert_age_shown(app, pilot, age)
 
     asyncio.run(inspect())

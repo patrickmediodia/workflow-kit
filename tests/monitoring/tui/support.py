@@ -1,5 +1,6 @@
 """Build monitor fixtures and read what the running monitor shows."""
 
+from collections.abc import Callable
 import dataclasses
 import hashlib
 import uuid
@@ -7,11 +8,30 @@ import uuid
 from rich import cells
 from rich import text
 from textual import geometry
+from textual import pilot as pilot_module
 from textual import widget
 from textual import widgets
 
 from workflow_kit.monitoring.tui import app as ui
 from workflow_kit.tracking.state import models
+
+WAIT_TRIES = 30
+
+
+async def wait_until(
+    pilot: pilot_module.Pilot[None],
+    ready: Callable[[], bool],
+    *,
+    pause: float = 0.1,
+) -> None:
+    """Pause until the monitor is ready or the tries run out.
+
+    Running out is not a failure here. The caller asserts what it needs.
+    """
+    for _ in range(WAIT_TRIES):
+        if ready():
+            return
+        await pilot.pause(pause)
 
 
 def attempt(label: str) -> str:

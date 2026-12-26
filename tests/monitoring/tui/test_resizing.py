@@ -56,10 +56,9 @@ def test_drag_panes_across_layouts(
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
-            for _ in range(30):
-                if app.task_table.row_count == len(tasks) + 1:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == len(tasks) + 1
+            )
             assert app.task_table.row_count == len(tasks) + 1
             await pilot.press("g", "enter", "ctrl+end", "enter", "pagedown")
             await pilot.pause(0.3)
@@ -95,10 +94,9 @@ def test_drag_panes_across_layouts(
                         evidence=(*report.evidence, f"Latest evidence {seq}"),
                     )
                 )
-            for _ in range(30):
-                if "Latest evidence 7" in support.detail_text(app):
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: "Latest evidence 7" in support.detail_text(app)
+            )
             assert "Latest evidence 7" in support.detail_text(app)
             assert app.mouse_captured is detail_divider
             await pilot.mouse_up(offset=(0, 5))
@@ -181,10 +179,9 @@ def test_keyboard_resize_and_reset(
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
-            for _ in range(30):
-                if app.task_table.row_count == len(tasks) + 1:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == len(tasks) + 1
+            )
             assert app.task_table.row_count == len(tasks) + 1
             await pilot.press("enter", "down")
             table = app.task_table

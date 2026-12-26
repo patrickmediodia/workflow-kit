@@ -11,6 +11,7 @@ from rich import text
 from textual import geometry
 from textual import widgets
 
+from tests.monitoring.tui import support
 from tests.tracking.state import fixtures
 from workflow_kit.monitoring.tui import app as ui
 from workflow_kit.monitoring.tui import narrative
@@ -69,10 +70,9 @@ def test_persisted_narrative_survives_resize(tmp_path: pathlib.Path) -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
             details = app.query_one("#details", widgets.Static)
-            for _ in range(30):
-                if app.task_table.row_count:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count > 0
+            )
             for width in (120, 160, 42, 24, 120):
                 await pilot.resize_terminal(width, 40)
                 await pilot.pause(0.1)
@@ -144,10 +144,9 @@ def test_persisted_narrative_whitespace(
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(160, 40)) as pilot:
             details = app.query_one("#details", widgets.Static)
-            for _ in range(30):
-                if app.task_table.row_count:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count > 0
+            )
             content = details.content
             assert isinstance(content, text.Text)
             prose = content.plain.split(f"\n{section}\n", 1)[1]

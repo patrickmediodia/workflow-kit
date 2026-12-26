@@ -74,10 +74,9 @@ def test_work_cycle_and_run_specific_collapse(
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(180, 40)) as pilot:
-            for _ in range(30):
-                if app.task_table.row_count == 6:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == 6
+            )
             labels = [
                 "▸ 1/1 Completed work",
                 "▾ 0/2 Prepare [bold] delivery",
@@ -221,10 +220,9 @@ def test_work_cycle_and_run_specific_collapse(
                     updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
                 )
             )
-            for _ in range(30):
-                if app.run_table.get_row("one")[3].plain == "2":
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.run_table.get_row("one")[3].plain == "2"
+            )
             assert app.run_table.get_row("one")[3].plain == "2"
             await pilot.press("up", "g")
             assert (
@@ -275,10 +273,9 @@ def test_work_live_updates_reveal_blockers_and_renewed_work(
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(100, 40)) as pilot:
-            for _ in range(30):
-                if app.task_table.row_count == 5:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == 5
+            )
             untouched = app.task_table.get_cell("third", "Task")
             await pilot.press("enter", "up", "enter")
             assert support.task_labels(app) == [
@@ -294,10 +291,9 @@ def test_work_live_updates_reveal_blockers_and_renewed_work(
                 blockers=("Review pending",),
             )
             state_writer.write_report(blocked)
-            for _ in range(30):
-                if app.task_table.row_count == 5:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == 5
+            )
             assert (
                 "Blocked tasks\n  • First task (first)"
                 in support.detail_text(app)
@@ -326,10 +322,9 @@ def test_work_live_updates_reveal_blockers_and_renewed_work(
                     sequence=1,
                 )
             )
-            for _ in range(30):
-                if support.task_labels(app)[0] == "▸ 2/2 Primary":
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: support.task_labels(app)[0] == "▸ 2/2 Primary"
+            )
             assert support.task_labels(app)[0] == "▸ 2/2 Primary"
             assert "Task: Third task" in support.detail_text(app)
             assert app.task_table.cursor_row == 2
@@ -351,10 +346,9 @@ def test_work_live_updates_reveal_blockers_and_renewed_work(
                     ),
                 )
             )
-            for _ in range(30):
-                if support.task_labels(app)[0] == "▾ 1/2 Primary":
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: support.task_labels(app)[0] == "▾ 1/2 Primary"
+            )
             assert support.task_labels(app)[0] == "▾ 1/2 Primary"
             assert app.task_table.get_row("first")[2].plain == "New owner"
             assert app.task_table.get_cell("third", "Task") is untouched
@@ -373,10 +367,9 @@ def test_work_live_updates_reveal_blockers_and_renewed_work(
                     sequence=1,
                 )
             )
-            for _ in range(30):
-                if app.run_table.get_row("run")[4].plain == "2":
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.run_table.get_row("run")[4].plain == "2"
+            )
             assert support.task_labels(app)[0] == "▾ 2/2 Primary"
             assert (
                 f"Attempt: {support.attempt('retry')}"
@@ -931,10 +924,9 @@ def test_all_done_run_and_literal_owners(
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(118, 40)) as pilot:
-            for _ in range(30):
-                if app.task_table.row_count == 1:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == 1
+            )
             # Static's auto height is assigned during the screen refresh,
             # which can follow completion of the table row update.
             await pilot.pause()
@@ -1012,10 +1004,9 @@ def test_large_collapse_preserves_surviving_cells(
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(42, 40)) as pilot:
-            for _ in range(30):
-                if app.task_table.row_count == len(tasks) + 2:
-                    break
-                await pilot.pause(0.1)
+            await support.wait_until(
+                pilot, lambda: app.task_table.row_count == len(tasks) + 2
+            )
             untouched = app.task_table.get_cell("other", "Task")
             await pilot.press("enter", "down", "right")
             await pilot.pause(0.3)
