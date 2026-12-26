@@ -25,10 +25,10 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 - Never discard, overwrite, reset or stash changes, or force push.
 - Never commit or push to the default branch or a feature branch to recover or
   continue saved work. Only approved steps in the guides may change them.
-- Name the project's repository in every `gh` command:
-  `-R <owner>/<repository>`, with the host first unless it is github.com, or in
-  the path for `gh api`. Otherwise, `gh` uses the current folder's repository,
-  which may be Workflow Kit's.
+- In every `gh` command for the project, name its repository:
+  `-R <owner>/<repository>`, or the path in `gh api`. If the host is not
+  github.com, name it too: first in `-R`, or with `--hostname` in `gh api`.
+  Otherwise, `gh` may use another repository, such as Workflow Kit's.
 
 ## 1. Find the work
 
@@ -113,8 +113,8 @@ stop and wait for the reply:
 - what is missing, or only on this computer
 - the next step
 
-Ask each open decision as its own question. Do not let one yes answer both it
-and whether to continue.
+Ask each open decision as its own question. Take a bare "yes" or "go on" only as
+an answer to whether to continue.
 
 Unless the user has already said, also ask whether another session is working on
 this. A ticket that another session holds is not part of this resume. Leave its
