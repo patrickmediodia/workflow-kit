@@ -48,7 +48,7 @@ and the [worker handoff](handoff.md) rules.
 
 ## Inputs and limits
 
-Put the limits in the brief. No worker gives a human approval or decides a gate,
+Put the limits in the brief. No worker approves for a human or decides a gate,
 and no worker but a publisher publishes.
 
 | Role | Give | Limits |
