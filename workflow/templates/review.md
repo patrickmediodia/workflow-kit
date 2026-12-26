@@ -8,7 +8,7 @@ workflow/review.md.
 - Assigned review lenses (file paths):
 - Follow-up only:
   - Prior reviewed revision and report links:
-  - Scope, and why it grew:
+  - Scope, and the reason for any expansion:
 - Risk and rationale (with changes):
 - Verdict: approved / changes requested / blocked / pending
 

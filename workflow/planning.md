@@ -25,8 +25,8 @@ measured, not guessed:
 
 ## Draft the plan
 
-Draft the issue, using `.github/ISSUE_TEMPLATE/task.md` if available, and
-[Change 1](publication.md#new-issues). Include:
+Draft the issue and [Change 1](publication.md#new-issues). For the issue, use
+`.github/ISSUE_TEMPLATE/task.md` if available. Include:
 
 - Scope, user stories (US), testable criteria (AC) with failure cases, and
   invariants (INV), with stable IDs

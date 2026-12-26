@@ -8,7 +8,7 @@ Status: Completed / Blocked / Needs decision
 
 ## Summary
 
-<!-- Work done, changes and deviations. -->
+<!-- Work done, changes, and any material decision or deviation. -->
 
 ## Evidence
 

@@ -29,9 +29,12 @@ Every other finding is advisory.
 
 Return:
 
-- A verdict: approved, changes requested, blocked or pending. It is pending
-  while required lens files, assignments or current evidence are missing. Never
-  approve while required evidence or a blocking finding is unresolved
+- A verdict: approved, changes requested, blocked or pending. An open blocking
+  finding, other than missing evidence, means changes requested, even while
+  other required evidence, lens files or assignments are missing. List what is
+  missing. Without such a finding, the verdict is pending while required lens
+  files, assignments or current evidence are missing. Never approve while
+  required evidence or a blocking finding is unresolved
 - Pass, fail or unverified, with current evidence, for each assigned AC and
   applicable INV
 - For code, with the architecture lens, the
@@ -84,9 +87,13 @@ Whoever combines the reports follows this section.
 - Settle disagreements against the evidence, and report those that you cannot
   settle.
 - Pass on every risk flag.
-- Give the verdict and risk. The verdict is pending while a required review or
+- Give the verdict and risk. An open blocking finding, other than missing
+  evidence, means changes requested, even while a required review or other
+  required evidence is missing. List what is missing.
+- Without such a finding, the verdict is pending while a required review or
   required evidence is missing.
-- Never approve with a blocking finding open.
+- Never approve while a required review, required evidence or a blocking finding
+  is unresolved.
 - Record dispositions with the results, and link each earlier finding to its
   report.
 - Close a finding when its fix is verified. Reopen it only with new evidence.

@@ -3,14 +3,16 @@ name: Task
 about: Define the outcome, acceptance criteria and plan for a change.
 ---
 
-<!-- See "Issue body and comments" in workflow/publication.md. -->
+<!-- For how to write and update this body, see "Issue body and comments" in
+workflow/publication.md. -->
 
 ## Summary
 
-<!-- What the approver needs to decide. Where detail goes: "What goes where"
-in workflow/publication.md. -->
+<!-- Give the approver what they need to decide on this change. For what belongs
+in the body and what in comments, see "What goes where" in
+workflow/publication.md. -->
 
-What the change gives.
+What users or maintainers gain from the change.
 
 - **Risk (level and main risk):**
 - **Cost:**
@@ -20,13 +22,13 @@ What the change gives.
 
 ## Status
 
-| Stage | <!-- Stage from workflow/README.md --> |
+| Stage | <!-- The orchestrator sets this to a stage name from workflow/README.md. --> |
 | --- | --- |
 | **Waiting for** | |
-| **Approvals** | <!-- Links to the initial and final approval comments --> |
+| **Approvals** | <!-- Link each comment that records an initial or final approval. --> |
 | **Pull request** | |
 | **Parent issue (if any)** | |
-| **Latest change** | <!-- Link to the newest change comment --> |
+| **Latest change** | <!-- Link the newest change comment. --> |
 
 ## User stories
 
@@ -34,14 +36,18 @@ What the change gives.
 
 ## Acceptance criteria
 
-<!-- Include failure cases. IDs: "Ticket files" in workflow/artifacts.md. When
-to tick a box: "Change the body" in workflow/publication.md. -->
+<!-- Write one testable outcome in each box, and include failure cases. For how
+to number every ID in this issue, see "Ticket files" in workflow/artifacts.md.
+For when to tick a box, see "Change the body" in workflow/publication.md. -->
 
 - [ ] **AC-001** ...
 
 ## Invariants
 
-- [ ] **INV-001** ... <!-- Remove this section if none -->
+<!-- List conditions that must stay true. Remove this section if there are
+none. -->
+
+- [ ] **INV-001** ...
 
 ## Scope
 
@@ -51,28 +57,33 @@ to tick a box: "Change the body" in workflow/publication.md. -->
 
 ## Decisions
 
-<!-- Current decisions only, one sentence each. See "What goes where" in
-workflow/publication.md. -->
+<!-- Give each current decision one sentence and link its comment. For what
+stays in comments, see "What goes where" in workflow/publication.md. -->
 
 - Decision (link to Change N)
 
 ## Human decisions
 
-<!-- When to ask: workflow/approvals.md. -->
+<!-- List each approval or choice that a human must make. For when to ask, see
+"Initial approval", "Changes after approval", "Final approval" and "Standing
+approval for a feature branch" in workflow/approvals.md. -->
 
 - Initial approval of the issue and plan
 - Final approval before merge
-- Standing approval for merges into a feature branch, if wanted
+- Standing approval for merges into a feature branch, if the approver wants one
 - Other decisions needed (who and when):
 
 ## Plan details
 
-Approval covers these too.
+Your approval also covers the folded sections below.
 
 <details>
 <summary><b>Risk and review</b> · level and reviewers</summary>
 
 <br>
+
+<!-- Give the level, why it applies and who reviews. For how to choose them, see
+"Risk levels" and "Select review lenses" in workflow/risk.md. -->
 
 - Risk and rationale:
 - Required review:
@@ -88,7 +99,9 @@ Approval covers these too.
 
 <br>
 
-<!-- What each task needs: "Draft the plan" in workflow/planning.md. -->
+<!-- For each parent task, give its ID, title, outcome and completion criteria
+above its child tasks. For what to plan for each child task, see "Draft the
+plan" in workflow/planning.md. -->
 
 **P-1 Outcome.** Done when ...
 
@@ -105,7 +118,7 @@ Approval covers these too.
 
 <br>
 
-<!-- Success, failures and regressions -->
+<!-- Describe the checks for success, failure cases and regressions. -->
 
 **CHECK-001: Title** (AC-001)
 
@@ -118,7 +131,8 @@ Approval covers these too.
 
 <br>
 
-<!-- Remove this section if not needed. -->
+<!-- Say how existing users or data move over, and how to undo the change.
+Remove this section if neither applies. -->
 
 - **Migration:** ...
 - **Rollback:** ...

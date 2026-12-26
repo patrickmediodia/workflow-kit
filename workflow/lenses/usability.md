@@ -11,5 +11,5 @@ finish their tasks?
 - Check that interfaces are consistent with established ones.
 - Check that documentation matches behavior.
 
-For each finding, give the user, task, observed behavior and consequence. Keep
-what needs real users apart from what you verified.
+For each finding, give the user, task, observed behavior and consequence.
+Separate questions that only real users can answer from what you verified.

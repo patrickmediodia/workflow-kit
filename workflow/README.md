@@ -54,8 +54,8 @@ here.
    [initial approval](approvals.md#initial-approval).
 2. **Edit** in a separate worktree, following
    [implementation](implementation.md). Run lint and relevant tests, and
-   self-review with the files for the core and any triggered
-   [lenses](risk.md#select-review-lenses).
+   self-review with the files for the three core
+   [lenses](risk.md#select-review-lenses) and any triggered one.
 3. **Open the pull request** with the plan and approval, under the
    [publication rules](publication.md#pull-requests) and
    [auto-merge safeguards](publication.md#auto-merge-safeguards). Wait for

@@ -111,8 +111,9 @@ stop still applies.
 If a step or check fails after the merge, ask whether to revert or fix forward.
 An early approval does not cover that fix or the steps after it.
 
-A commit that the approved merge creates may be filled in as a result. At
-Critical, approve each irreversible action separately.
+Filling the commit that the approved merge creates into approved text does not
+count as changing that text. At Critical, the designated human approves each
+irreversible action separately.
 
 ## Standing approval for a feature branch
 

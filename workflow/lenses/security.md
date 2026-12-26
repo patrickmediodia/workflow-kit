@@ -7,8 +7,8 @@ confidentiality?
   the intended actor, resource and operation, and that restrictions hold on
   failure.
 - Check that untrusted input is validated, that unexpected values are handled
-  safely and that unauthorized requests are rejected. Test this only in an
-  approved test environment.
+  safely and that unauthorized requests are rejected. Run any test of input
+  handling or rejected requests only in an approved test environment.
 - Check how credentials and sensitive data are stored and handled.
 - Check that logs, responses and records do not show information to anyone it is
   not meant for.

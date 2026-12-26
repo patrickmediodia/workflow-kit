@@ -25,14 +25,14 @@ Revision (commit SHA):
 | INV-001 | | |
 
 <!-- One row for each AC and INV. Add project check results, and link the
-results on the issue. Stale evidence: "Renew evidence" in
+results on the issue. For stale evidence, follow "Renew evidence" in
 workflow/verification.md. -->
 
 ## Findings, gaps and decisions
 
 <!-- List open findings with links, unverified items, outstanding checks or
-reviews, pending decisions and the final approval. A new revision: "Final
-approval" in workflow/approvals.md. -->
+reviews, pending decisions and the final approval. For a new revision, follow
+"Final approval" in workflow/approvals.md. -->
 
 <details>
 <summary><b>Changes and traceability</b> · scope and story mapping</summary>

@@ -91,8 +91,8 @@ Use a feature branch when several tickets, each with its own pull request, must
 reach the default branch together. Project rules may name another target branch,
 but cannot waive [final approval](approvals.md#final-approval) for the default
 branch. With [milestones](planning.md#split-large-work-into-milestones), give
-each one that needs this its own branch, and merge it into the default branch
-before you start the next.
+each milestone that needs a feature branch its own branch. Merge that branch into
+the default branch before you start the next milestone.
 
 ### Ticket merges
 
@@ -134,8 +134,8 @@ Before it merges:
 - Deleting the feature branch retargets open ticket pull requests. So first
   merge, retarget or close each of them, as the designated human chooses.
   Restore `Closes` on any retargeted to the default branch.
-- The orchestrator tells the approver which issues the closing keywords in its
-  commits would close.
+- The orchestrator tells the approver which issues the closing keywords in the
+  final pull request's commits would close.
 
 After it merges, reopen any issue that should have stayed open,
 [confirm the closures](#merge-and-closure) and remove the label from closed
@@ -219,8 +219,8 @@ says "remember this":
 2. Propose them together, each with its reason, destination and exact diff. For
    a repeated mistake, propose a [check](implementation.md#enforce-rules) before
    an instruction.
-3. Change nothing without an explicit yes for each, which is not a formal
-   approval. Do not hold up the ticket for it.
+3. Change nothing without an explicit yes for each lesson. That yes is not a
+   formal approval. Do not hold up the ticket for it.
 4. Apply approved lessons under the usual change controls, as follow-up work if
    the ticket is closed.
 

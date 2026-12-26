@@ -6,12 +6,20 @@
 2. Reuse a test that already catches the failure. Otherwise, write the simplest
    check that reliably exposes it, at the boundary where it happens.
 
-For some outcomes, a test is not enough:
+For a reported slowdown or a speed target, a test is not enough. Measure before
+and after under the same conditions.
 
-- For a reported slowdown or a speed target, measure before and after under the
-  same conditions.
-- Automated checks alone do not show that an interface is usable or accessible.
-  Say what still needs a person to try it.
+## Interface changes
+
+For a change that affects how people use an interface, check that:
+
+- people can finish the task and recover from errors without help
+- keyboard users can reach each control and see where focus is
+- screen reader users can identify controls and hear errors
+- nothing is clipped or broken, including on a narrow screen
+
+Automated checks alone do not show that an interface is usable or accessible.
+Say what still needs a person to try it.
 
 ## Show that a test can fail
 

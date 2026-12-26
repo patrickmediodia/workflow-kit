@@ -48,10 +48,10 @@ CI counts only if all of these are true:
 If CI does not give the evidence:
 
 - **A needed job was skipped or cancelled.** Run it in CI if you can.
-- **It cannot run in CI, CI is absent, or CI does not cover a suite.** Whoever
-  made the change runs that suite on the final commit, and records the command
-  and result. Any reviewer then runs the checks most likely to expose a serious
-  failure.
+- **CI cannot run a needed job, CI is absent, or CI does not cover a suite.**
+  Whoever made the change runs that suite on the final commit, and records the
+  command and result. Any reviewer then runs the checks most likely to expose a
+  serious failure.
 
 In all other cases, repeat a suite or proof only if its evidence is:
 

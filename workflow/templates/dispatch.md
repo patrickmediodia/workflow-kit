@@ -1,8 +1,9 @@
 # Dispatch
 
-<!-- For the orchestrator. Take reading, inputs and limits from "Dispatch and
-handoff" and the sections after it in workflow/delegation.md. Remove comments
-and unused fields before you send the brief. -->
+<!-- For the orchestrator. Before you start the worker, follow "Dispatch and
+handoff" in workflow/delegation.md. In that file, take the reading from the
+"Worker reading" table, and the inputs and limits from the "Inputs and limits"
+table. Remove comments and unused fields before you send the brief. -->
 
 ## Task
 
@@ -17,7 +18,8 @@ and unused fields before you send the brief. -->
 - Working location:
 - Base branch:
 - Criteria and invariants:
-- Risk level, and rationale for reviews (leave both out for the classifier):
+- Risk level (leave out for the classifier):
+- Why that risk level applies (for reviews only):
 - Inputs and links:
 - Follow-up only:
   - Prior revision and reports:
@@ -32,11 +34,12 @@ Open `AGENTS.md` only if your host has not loaded it.
 - workflow/handoff.md
 - Read only the "..." section of ...
 
-If anything listed here or in your role is missing, stop and report it.
+If any reading listed here or in your role definition is missing, stop and report it.
 
 ## Expected result
 
 - Evidence:
-- Output:
+- Output (optional formats: workflow/templates/handoff.md, or
+  workflow/templates/review.md for a review or synthesis):
 - Manual or detached worker only: attempt ID, preferred settings and how to
   return the reply:

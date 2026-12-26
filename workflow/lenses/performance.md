@@ -6,8 +6,8 @@ Can expected workloads exceed acceptable latency, throughput or resource limits?
   critical paths.
 - Check how cost grows with data, requests and concurrency: repeated work,
   unbounded growth, contention and work moved onto a latency-sensitive path.
-- Measure against the prior revision and any budget with the same data,
-  concurrency and environment.
+- Measure the change and the prior revision with the same data, concurrency and
+  environment, and compare the results with any budget.
 
 For each finding, give the operation, workload, budget or baseline and cost.
 Report measurement conditions and limits, and flag claims without measurements.
