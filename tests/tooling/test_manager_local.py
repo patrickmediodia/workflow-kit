@@ -624,11 +624,11 @@ def test_rollback_and_uninstall_leave_matching_ignore_lines(
     assert not _fetched(root)
 
 
-@pytest.mark.parametrize("command", ["rollback", "uninstall"])
-def test_exit_without_fetched_files(
+@pytest.mark.parametrize("command", ["upgrade", "rollback", "uninstall"])
+def test_change_without_fetched_files(
     owner: pathlib.Path, clone: pathlib.Path, catalog: Catalog, command: str
 ) -> None:
-    """A clone needs no roles or skills to go back or leave."""
+    """A clone needs no roles or skills to move on, go back or leave."""
     catalog.published = ("v0.5.0", "v0.6.0")
     if command == "rollback":
         _apply(owner, "upgrade")
@@ -637,7 +637,7 @@ def test_exit_without_fetched_files(
         _git(clone, "pull", "--ff-only")
     _apply(clone, command)
     assert (_TEAM in _fetched(clone)) is True
-    assert bool(_fetched(clone) - {_TEAM}) == (command == "rollback")
+    assert bool(_fetched(clone) - {_TEAM}) == (command != "uninstall")
 
 
 def test_eject_keeps_skills_visible(
