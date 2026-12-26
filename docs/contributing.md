@@ -98,9 +98,9 @@ When a change alters rules that agents or people follow, have a fresh worker act
 out realistic scenarios using only the changed guides. Tests and CI cannot show
 whether the text is clear.
 
-When shortening or rewording rules, follow the last paragraph of
-[Writing](../workflow/artifacts.md#writing) before handoff. Have the reviewer
-make the same comparison.
+Before you hand off shortened or reworded rules, compare old and new as
+[Writing](../workflow/artifacts.md#writing) says. Have the reviewer compare them
+too.
 
 Before proposing new wording for a rule, search the other guides for text about
 the same step, and include any edits they need.

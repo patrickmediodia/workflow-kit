@@ -11,16 +11,18 @@ code comments or chat replies.
   judge a risk help them decide.
 - **Start with what the reader must do or decide.** Put a condition or goal
   before its action: "If CI fails, stop."
-- **Keep kinds apart.** Give steps, reference facts and explanation their own
-  sections, and link between them.
+- **Keep kinds of text apart.** Give steps, reference facts and explanation their
+  own sections, and link between them.
 - **Number steps whose order matters.** Start each with a verb and give it one
-  action, or one routine pair such as "preview, then apply". Bullet separate
-  rules. Keep reasoning as prose.
+  action, or one routine pair such as "preview, then apply".
+- **Bullet separate rules.**
+- **Keep reasoning as prose.**
 - **Use short, active sentences and everyday words.** Give each thing one name.
 - **Say each thing once.** Link to it from elsewhere.
 
-When you edit rules, compare the old and new text rule by rule. Keep every
-condition, limit and exception, and list each rule you dropped or changed.
+When you edit rules, compare the old and new text rule by rule. Keep each
+condition, limit and exception that you do not mean to change. List each rule you
+dropped or changed.
 
 ## Documentation and work records
 

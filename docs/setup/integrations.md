@@ -46,10 +46,11 @@ their skill locations and invocation methods.
 
 Agents start `write-docs-and-issues` themselves, before they write project text.
 To stop that in Claude Code, set it to `"user-invocable-only"` in
-[`skillOverrides`][skill-overrides]. In Codex, automatic use is untested.
+[`skillOverrides`][skill-overrides]. In Codex, automatic use is untested. To stop
+it there, set `allow_implicit_invocation: false` in the `agents/openai.yaml` of a
+copy that you installed by hand. With `--local`, do not edit the installed file.
 
-The other skills run only when you invoke them. The model cannot start them on
-its own.
+Only you can start the other skills.
 
 - Codex reads `allow_implicit_invocation: false` in `agents/openai.yaml`.
 - Claude Code reads `disable-model-invocation: true` in `SKILL.md`. This also
@@ -69,12 +70,10 @@ decisions. Custom roles are optional, and the
 
 ## Optional writing skill
 
-[Install the skill](#install-and-invoke-skills) first. Agents then start
-[write-docs-and-issues](../../skills/write-docs-and-issues/) before they draft
-or edit documentation, guides, agent instructions, issues, pull requests,
-comments on them, worker briefs or handoffs. It has them read
-[Writing](../../workflow/artifacts.md#writing) first. It does not cover code,
-code comments or chat replies, and grants no approval or permission.
+[Install the skill](#install-and-invoke-skills) first. Agents then read
+[Writing](../../workflow/artifacts.md#writing) before they write the text it
+covers. The [skill](../../skills/write-docs-and-issues/) grants no approval or
+permission.
 
 ## Optional acceptance-verification skill
 
