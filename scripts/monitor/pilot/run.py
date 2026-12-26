@@ -8,6 +8,7 @@ work on their behalf.
 import argparse
 from collections.abc import Callable, Iterator
 import contextlib
+import dataclasses
 import datetime
 import fcntl
 import json
@@ -36,6 +37,19 @@ CRITERION = f"{CRITERION_ID}: greeting.txt contains hello followed by LF"
 EVIDENCE_PATH = "project/greeting.txt"
 EXPECTED_BYTES = b"hello\n"
 MAX_REPLY_BYTES = models.MAX_REPORT_BYTES
+
+
+@dataclasses.dataclass(frozen=True)
+class _Pilot:
+    """One pilot folder, its work record as read, and its state store."""
+
+    root: pathlib.Path
+    record: dict[str, object]
+    store: storage.StateStore
+
+    @property
+    def record_path(self) -> pathlib.Path:
+        return self.root / WORK_RECORD
 
 
 def _object(value: object) -> dict[str, object]:
@@ -652,34 +666,107 @@ def _inspect(
 
 
 def _verify_evidence(
-    root: pathlib.Path,
-    record: dict[str, object],
-    record_path: pathlib.Path,
-    store: storage.StateStore,
-    task_id: str,
-    *,
-    reply: pathlib.Path | None = None,
+    pilot: _Pilot, task_id: str, *, reply: pathlib.Path | None = None
 ) -> None:
-    fields = _attempt_data(record, task_id)
+    fields = _attempt_data(pilot.record, task_id)
     # A failed reinspection must invalidate a previous success.
     fields["evidence_verified"] = False
-    _durable_save(record_path, record)
+    _durable_save(pilot.record_path, pilot.record)
     if fields["unresolved_observation"] is not None:
         raise ValueError(
             "Resolve the newer observation before inspecting evidence"
         )
-    attempt = _attempt(record, task_id)
+    attempt = _attempt(pilot.record, task_id)
     if reply is not None:
         raw = _read_reply(reply)
         if attempt.saved is None or raw != attempt.saved.raw_handoff:
             raise ValueError("Original reply differs from the saved handoff")
     host.verify_saved_handoff(
-        store,
+        pilot.store,
         attempt,
-        inspect_evidence=lambda report: _inspect(root, report, attempt),
+        inspect_evidence=lambda report: _inspect(pilot.root, report, attempt),
     )
     fields["evidence_verified"] = True
-    _durable_save(record_path, record)
+    _durable_save(pilot.record_path, pilot.record)
+
+
+def _run_check(pilot: _Pilot, args: argparse.Namespace) -> None:
+    run = _require_current_reports(pilot.record, pilot.store)
+    if args.snapshot is not None:
+        _check_snapshot(run, _read(args.snapshot))
+    if args.settled:
+        for task_id in TASKS:
+            _verify_evidence(pilot, task_id)
+        _require_current_reports(pilot.record, pilot.store)
+    print(
+        json.dumps({"checked": True, "run_id": RUN_ID, "settled": args.settled})
+    )
+
+
+def _run_bind(pilot: _Pilot, args: argparse.Namespace) -> None:
+    _require_current_reports(pilot.record, pilot.store)
+    if (
+        args.task == "review"
+        and _attempt_data(pilot.record, "write")["evidence_verified"]
+    ):
+        _verify_evidence(pilot, "write")
+    _bind(pilot.record, args)
+    _durable_save(pilot.record_path, pilot.record)
+
+
+def _run_retry(pilot: _Pilot, args: argparse.Namespace) -> None:
+    _require_current_reports(pilot.record, pilot.store)
+    _retry(pilot.record, args.task)
+    _durable_save(pilot.record_path, pilot.record)
+    _publish_manifest(pilot.record, pilot.record_path, pilot.store)
+
+
+def _print_attempt(attempt: host.AttemptRecord) -> None:
+    print(json.dumps(host.record_data(attempt), indent=2))
+
+
+def _run_event(pilot: _Pilot, args: argparse.Namespace) -> None:
+    attempt = _attempt(pilot.record, args.task)
+    save = _save_attempt(
+        pilot.record,
+        pilot.record_path,
+        args.task,
+        lose_confirmation=args.lose_confirmation,
+    )
+    _record_observation_intent(pilot.record, pilot.record_path, args, attempt)
+    attempt = host.report_event(
+        pilot.store,
+        attempt,
+        _observation(args, attempt),
+        save_record=save,
+    )
+    _print_attempt(attempt)
+
+
+def _run_reconcile(pilot: _Pilot, args: argparse.Namespace) -> None:
+    attempt = _attempt(pilot.record, args.task)
+    save = _save_attempt(pilot.record, pilot.record_path, args.task)
+    if attempt.pending is not None:
+        # A failed directory sync can leave visible pending intent.
+        _durable_save(pilot.record_path, pilot.record)
+    _print_attempt(host.reconcile(pilot.store, attempt, save_record=save))
+
+
+def _run_inspect(pilot: _Pilot, args: argparse.Namespace) -> None:
+    attempt = _attempt(pilot.record, args.task)
+    _verify_evidence(pilot, args.task, reply=args.reply)
+    _print_attempt(attempt)
+
+
+# The commands that need a published manifest.
+_COMMANDS: dict[str, Callable[[_Pilot, argparse.Namespace], None]] = {
+    "check": _run_check,
+    "bind": _run_bind,
+    "retry": _run_retry,
+    "event": _run_event,
+    "reconcile": _run_reconcile,
+    "inspect": _run_inspect,
+}
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -728,64 +815,7 @@ def main() -> None:
         _require_manifest(record, store)
         if args.command != "reconcile":
             _require_no_pending(record)
-        if args.command == "check":
-            run = _require_current_reports(record, store)
-            if args.snapshot is not None:
-                _check_snapshot(run, _read(args.snapshot))
-            if args.settled:
-                for task_id in TASKS:
-                    _verify_evidence(root, record, record_path, store, task_id)
-                _require_current_reports(record, store)
-            print(
-                json.dumps(
-                    {"checked": True, "run_id": RUN_ID, "settled": args.settled}
-                )
-            )
-        elif args.command == "bind":
-            _require_current_reports(record, store)
-            if (
-                args.task == "review"
-                and _attempt_data(record, "write")["evidence_verified"]
-            ):
-                _verify_evidence(root, record, record_path, store, "write")
-            _bind(record, args)
-            _durable_save(record_path, record)
-        elif args.command == "retry":
-            _require_current_reports(record, store)
-            _retry(record, args.task)
-            _durable_save(record_path, record)
-            _publish_manifest(record, record_path, store)
-        else:
-            attempt = _attempt(record, args.task)
-            save = _save_attempt(
-                record,
-                record_path,
-                args.task,
-                lose_confirmation=getattr(args, "lose_confirmation", False),
-            )
-            if args.command == "event":
-                _record_observation_intent(record, record_path, args, attempt)
-                attempt = host.report_event(
-                    store,
-                    attempt,
-                    _observation(args, attempt),
-                    save_record=save,
-                )
-            elif args.command == "reconcile":
-                if attempt.pending is not None:
-                    # A failed directory sync can leave visible pending intent.
-                    _durable_save(record_path, record)
-                attempt = host.reconcile(store, attempt, save_record=save)
-            else:
-                _verify_evidence(
-                    root,
-                    record,
-                    record_path,
-                    store,
-                    args.task,
-                    reply=args.reply,
-                )
-            print(json.dumps(host.record_data(attempt), indent=2))
+        _COMMANDS[args.command](_Pilot(root, record, store), args)
 
 
 def _report_failure(
