@@ -32,7 +32,11 @@ HANDOFF_STYLES = {
 
 
 def age(timestamp: str) -> str:
-    """Describe how long ago a timestamp was."""
+    """Describe how long ago a timestamp was.
+
+    Returns:
+        A rounded age, or a note that the time is in the future.
+    """
     age = (
         datetime.datetime.now(datetime.UTC)
         - datetime.datetime.fromisoformat(timestamp)
@@ -51,7 +55,11 @@ def age(timestamp: str) -> str:
 
 
 def field(label: str, value: str, *, width: int, style: str = "") -> text.Text:
-    """Align a label with its value, wrapping within the width."""
+    """Align a label with its value, wrapping within the width.
+
+    Returns:
+        The labeled value, over several lines when it is long.
+    """
     indent = DETAIL_LABEL_WIDTH + 2
     value_width = width - indent
     if value_width < MIN_FIELD_VALUE_WIDTH:
@@ -66,7 +74,11 @@ def field(label: str, value: str, *, width: int, style: str = "") -> text.Text:
 
 
 def section(label: str, items: tuple[str, ...], color: str) -> text.Text:
-    """List items under a heading."""
+    """List items under a heading.
+
+    Returns:
+        The heading with its items, or that none were reported.
+    """
     section = text.Text.assemble((label, DETAIL_HEADING_STYLE))
     if not items:
         section.append("  None reported", style="dim")
@@ -77,7 +89,11 @@ def section(label: str, items: tuple[str, ...], color: str) -> text.Text:
 
 
 def prose_section(label: str, value: str, *, width: int) -> text.Text:
-    """Render narrative under a heading."""
+    """Render narrative under a heading.
+
+    Returns:
+        The heading with its text, or that none was reported.
+    """
     section = text.Text.assemble((label, DETAIL_HEADING_STYLE))
     if not value:
         section.append("  None reported", style="dim")
@@ -88,7 +104,11 @@ def prose_section(label: str, value: str, *, width: int) -> text.Text:
 
 
 def empty_details() -> text.Text:
-    """Describe the details pane without a task."""
+    """Describe the details pane without a task.
+
+    Returns:
+        A notice that no tasks are available.
+    """
     return text.Text.assemble(
         ("No tasks available\n", "bold"),
         ("Waiting for tasks in a run manifest.", "dim"),
@@ -96,21 +116,33 @@ def empty_details() -> text.Text:
 
 
 def title_label(title: str) -> str:
-    """Put a title on a single line."""
+    """Put a title on a single line.
+
+    Returns:
+        The title with each run of whitespace as one space.
+    """
     # Titles may contain Unicode whitespace, including line separators.
     # Keep table rows and aligned detail fields on a single logical line.
     return " ".join(title.split())
 
 
 def run_name(run: backend.RunSnapshot) -> str:
-    """Name a run after its parents."""
+    """Name a run after its parents.
+
+    Returns:
+        The first parent's title and how many more there are.
+    """
     name = title_label(run.parents[0].title)
     additional = len(run.parents) - 1
     return f"{name} + {additional} more" if additional else name
 
 
 def handoff_label(task: backend.TaskSnapshot) -> str:
-    """Describe a task's handoff."""
+    """Describe a task's handoff.
+
+    Returns:
+        The reported handoff, "In progress" or "Unknown".
+    """
     if task.report is not None and task.report.handoff is not None:
         return task.report.handoff.value
     if task.progress == models.Progress.RUNNING:
@@ -126,7 +158,12 @@ def details(
     age: str,
     width: int,
 ) -> text.Text:
-    """Describe a task for the details pane."""
+    """Describe a task for the details pane.
+
+    Returns:
+        The task's fields, then its summary, blockers, details and
+        evidence.
+    """
     report = task.report
     updated = f"{age} ({report.updated_at})" if report else "Unknown"
     event = report.event.value if report else "Unknown"
@@ -199,7 +236,11 @@ def details(
 
 
 def run_cells(run: backend.RunSnapshot) -> tuple[text.Text, ...]:
-    """Make a run's table cells."""
+    """Make a run's table cells.
+
+    Returns:
+        The name and the task counts, one cell for each column.
+    """
     return tuple(
         text.Text(str(value), overflow="ellipsis")
         for value in (
@@ -216,7 +257,11 @@ def run_cells(run: backend.RunSnapshot) -> tuple[text.Text, ...]:
 def task_cells(
     task: backend.TaskSnapshot, *, grouped: bool
 ) -> tuple[text.Text, ...]:
-    """Make a task's table cells."""
+    """Make a task's table cells.
+
+    Returns:
+        Title, progress, owner and handoff, one cell for each column.
+    """
     title = title_label(task.title)
     return tuple(
         text.Text(str(value), overflow="ellipsis")
@@ -232,7 +277,11 @@ def task_cells(
 
 
 def parent_key(parent_id: str) -> str:
-    """Make the row key of a parent's header."""
+    """Make the row key of a parent's header.
+
+    Returns:
+        A key no task ID can equal.
+    """
     # Colons cannot occur in validated task IDs.
     return f"parent:{parent_id}"
 
@@ -277,7 +326,11 @@ def parent_details(
     blocked_tasks: tuple[str, ...],
     width: int,
 ) -> text.Text:
-    """Describe a parent for the details pane."""
+    """Describe a parent for the details pane.
+
+    Returns:
+        The parent's counts, blocked tasks and whether it is open.
+    """
     summary = row.summary
     fields = (
         ("Parent", title_label(summary.title), "bold"),

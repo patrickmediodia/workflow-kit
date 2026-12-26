@@ -26,7 +26,11 @@ class RunIndex:
 
     @classmethod
     def build(cls, run: backend.RunSnapshot) -> RunIndex:
-        """Index a run's tasks and parents."""
+        """Index a run's tasks and parents.
+
+        Returns:
+            The run with each task's and parent's position.
+        """
         return cls(
             run,
             {task.task_id: i for i, task in enumerate(run.tasks)},
@@ -34,12 +38,20 @@ class RunIndex:
         )
 
     def task(self, task_id: str) -> backend.TaskSnapshot | None:
-        """Find a task by ID."""
+        """Find a task by ID.
+
+        Returns:
+            The task, or None if the run has no such task.
+        """
         position = self.tasks.get(task_id)
         return self.run.tasks[position] if position is not None else None
 
     def parent(self, parent_id: str) -> backend.ParentSnapshot | None:
-        """Find a parent by ID."""
+        """Find a parent by ID.
+
+        Returns:
+            The parent, or None if the run has no such parent.
+        """
         position = self.parents.get(parent_id)
         return self.run.parents[position] if position is not None else None
 
@@ -61,7 +73,11 @@ class CollapseRecovery:
     tasks: dict[str, AttemptState]
 
     def task(self, task_id: str) -> AttemptState | None:
-        """Find a task by ID."""
+        """Find a task by ID.
+
+        Returns:
+            The task's remembered attempt, or None.
+        """
         return self.tasks.get(task_id)
 
 
