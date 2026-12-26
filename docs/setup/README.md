@@ -406,7 +406,6 @@ Install [worker roles](../../adapters/README.md) and
 [GitHub read permissions](#allow-github-reads) with the manager. Set up
 [other permissions](integrations.md#optional-permissions), the
 [writing skill](integrations.md#optional-writing-skill),
-[acceptance-verification skill](integrations.md#optional-acceptance-verification-skill),
 [review skills](integrations.md#optional-review-skills),
 [drive-to-completion skill](integrations.md#optional-drive-to-completion-skill)
 and [pause and resume skills](integrations.md#optional-pause-and-resume-skills)

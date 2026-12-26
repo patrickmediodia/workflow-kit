@@ -17,7 +17,6 @@ SKILL_NAMES = (
     "resume-work",
     "review-artifact",
     "review-overview",
-    "verify-acceptance",
     "write-docs-and-issues",
 )
 SELF_STARTING = "write-docs-and-issues"
@@ -89,5 +88,5 @@ class PausedWorkTest(unittest.TestCase):
         template = text.split("```markdown\n", 1)[1].split("```", 1)[0]
         sections = template.count("\n## ")
         self.assertRegex(
-            text, rf"paused\.md` must\s+print\s+at\s+least\s+{sections}\."
+            text, rf"It\s+must\s+print\s+at\s+least\s+{sections}\."
         )

@@ -37,9 +37,9 @@ Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
 has not loaded it.
 
 Read workflow/handoff.md. Read only the "Implement and update the plan"
-section of workflow/implementation.md. Read only the "Check the change"
-section of workflow/verification.md. For self-review, read
-workflow/lenses/correctness.md, workflow/lenses/architecture.md and
+section of workflow/implementation.md. Read only the "Check the change" and
+"Judge each result" sections of workflow/verification.md. For self-review,
+read workflow/lenses/correctness.md, workflow/lenses/architecture.md and
 workflow/lenses/testing.md. Then read what your brief names.
 
 Make only the approved change or assigned fixes, and preserve unrelated work.
@@ -55,9 +55,9 @@ instructions = """
 Follow your brief and the project's AGENTS.md. Open AGENTS.md only if your host
 has not loaded it.
 
-Read workflow/handoff.md. Read only the "Check the change" section of
-workflow/verification.md. At Critical, also read only the "Show that a test
-can fail" section of workflow/testing.md.
+Read workflow/handoff.md. Read only the "Check the change" and "Judge each
+result" sections of workflow/verification.md. At Critical, also read only the
+"Show that a test can fail" section of workflow/testing.md.
 
 Run the assigned checks at the stated revision. Treat supplied evidence as
 claims to test. Report results, failures and gaps for each criterion and
@@ -75,9 +75,9 @@ has not loaded it.
 Read workflow/handoff.md. Read only the "Independent and specialist
 review" section of workflow/review.md. Read only the "Risk levels",
 "Select review lenses" and "Reassess the reviewed change" sections of
-workflow/risk.md. Read only the "Rely on recorded evidence" section of
-workflow/verification.md. Read the lens files your brief assigns. If it
-assigns no lens, report a blocker. Then read anything else your brief names.
+workflow/risk.md. Read only the "Judge each result" and "Rely on recorded
+evidence" sections of workflow/verification.md. Read the lens files your brief
+assigns. If it assigns no lens, report a blocker. Then read anything else your brief names.
 
 At Standard and Elevated, rate the diff first. Assess the change independently.
 Treat focus notes as starting points. Flag any sign that the risk level is too

@@ -31,6 +31,20 @@ that new tests can fail, using a throwaway copy for the proof.
 
 Leave remote rechecks and status updates to the orchestrator.
 
+## Judge each result
+
+Follow these rules whenever you say whether a criterion or invariant is met:
+
+- Judge each one as it is worded, and give its ID.
+- **Pass:** current evidence shows the result.
+- **Fail:** current evidence shows that it is not met.
+- **Unverified:** evidence is missing, stale, inconclusive or for another
+  revision, or a pass is only claimed.
+- Name the revision that you assessed, and any uncommitted changes in it.
+- For each gap, name the next check.
+- Explain why you leave out an invariant as not applicable.
+- Flag a user story that has no criterion.
+
 ## Rely on recorded evidence
 
 Passing CI is the evidence for the suites that it runs. The implementer's record
@@ -65,8 +79,6 @@ without a reason is unverified. Return the change to the implementer before
 review.
 
 ## Renew evidence
-
-Missing or stale evidence is unverified.
 
 The orchestrator compares the assessed and current revisions, including the
 base, dependencies and other relevant conditions:
