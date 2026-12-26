@@ -98,9 +98,9 @@ When a change alters rules that agents or people follow, have a fresh worker act
 out realistic scenarios using only the changed guides. Tests and CI cannot show
 whether the text is clear.
 
-When shortening or rewording rules, compare the old and new text rule by rule
-before handoff, and have the reviewer do the same. List every rule that was
-dropped or changed.
+When shortening or rewording rules, follow the last paragraph of
+[Writing](../workflow/artifacts.md#writing) before handoff. Have the reviewer
+make the same comparison.
 
 Before proposing new wording for a rule, search the other guides for text about
 the same step, and include any edits they need.
@@ -127,7 +127,7 @@ pull request and push to `main`. GitHub requires them on `main` and `feature/*`.
 | [Worker roles](#worker-roles) match the reading and role tables | [Role tests](../tests/tooling/test_manager_roles.py) | Local, CI `tooling-tests` |
 | Every workflow file is installed, by both installers | [Installer test](../tests/release/test_init.py), [manager test](../tests/tooling/test_manager_releases.py) | Local, CI `release-tests` and `tooling-tests` |
 | Installed role and integration files name kit files that exist | [Lifecycle test](../tests/tooling/test_manager_lifecycle.py) | Local, CI `tooling-tests` |
-| Skills run only on explicit request | [Skill test](../tests/release/test_skills.py) | Local, CI `release-tests` |
+| Only `write-docs-and-issues` starts without an explicit request | [Skill test](../tests/release/test_skills.py), [manager check](../src/workflow_kit/manager/skills.py) | Local, CI `release-tests` and `tooling-tests` |
 | Skills hold only files and settings that the manager installs, and run no command while loading | [Local setting test](../tests/tooling/test_manager_local.py), [skill test](../tests/release/test_skills.py), manager validation | Local, CI `tooling-tests` and `release-tests` |
 | A release tag is a version on `main`, and its downloads match it | [Release workflow](../.github/workflows/release.yml) | After a tag is pushed |
 | `main` and `feature/*` change by pull request with CI passing, without force push or deletion | `main` branch protection, `Protect feature branches` ruleset | GitHub |

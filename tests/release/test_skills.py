@@ -18,12 +18,14 @@ SKILL_NAMES = (
     "review-artifact",
     "review-overview",
     "verify-acceptance",
+    "write-docs-and-issues",
 )
+SELF_STARTING = "write-docs-and-issues"
 RECORDS = "${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/"
 
 
 class SkillInvocationTest(unittest.TestCase):
-    """Check the settings that block implicit invocation in each host."""
+    """Check which skills each host may start implicitly."""
 
     def test_skill_directories(self) -> None:
         """Exactly the named skills are shipped."""
@@ -32,7 +34,7 @@ class SkillInvocationTest(unittest.TestCase):
         )
 
     def test_claude_invocation(self) -> None:
-        """Claude Code cannot start a skill on its own."""
+        """Claude Code can start only the writing skill on its own."""
         for name in SKILL_NAMES:
             with self.subTest(skill=name):
                 text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
@@ -41,7 +43,10 @@ class SkillInvocationTest(unittest.TestCase):
                 # Match whole lines so this check needs no YAML parser.
                 lines = frontmatter.splitlines()
                 self.assertIn(f"name: {name}", lines)
-                self.assertIn("disable-model-invocation: true", lines)
+                if name == SELF_STARTING:
+                    self.assertNotIn("disable-model-invocation", frontmatter)
+                else:
+                    self.assertIn("disable-model-invocation: true", lines)
 
     def test_no_commands_on_load(self) -> None:
         """Claude Code runs no shell command while loading a skill."""
@@ -50,13 +55,14 @@ class SkillInvocationTest(unittest.TestCase):
                 self.assertFalse(skills.runs_on_load(path.read_bytes()))
 
     def test_codex_invocation(self) -> None:
-        """Codex cannot select a skill implicitly."""
+        """Codex can select only the writing skill implicitly."""
         for name in SKILL_NAMES:
             with self.subTest(skill=name):
                 metadata = SKILLS / name / "agents/openai.yaml"
+                implicit = "true" if name == SELF_STARTING else "false"
                 self.assertEqual(
                     metadata.read_text(encoding="utf-8").splitlines(),
-                    ["policy:", "  allow_implicit_invocation: false"],
+                    ["policy:", f"  allow_implicit_invocation: {implicit}"],
                 )
 
 

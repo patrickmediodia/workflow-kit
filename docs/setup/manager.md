@@ -105,9 +105,10 @@ their own text:
 - Only roles, skills and their checksum files are written, never permission
   files.
 - A skill may hold only `SKILL.md`, `agents/openai.yaml` and Markdown in
-  `assets/`. It may set only its name, description and that you invoke it, and
-  may not run a command while it loads. A release with anything else needs a
-  newer command.
+  `assets/`. It may set only its name, description and whether agents may start
+  it, and may not run a command while it loads. Only `write-docs-and-issues` may
+  let [agents start it](integrations.md#install-and-invoke-skills). A release
+  with anything else needs a newer command.
 
 `roles` does not check the commit against the release notes' approval, so you
 also trust whoever can publish version tags there.

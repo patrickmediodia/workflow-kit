@@ -87,6 +87,8 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
   [review](workflow/templates/review.md) templates
 - Optional [worker roles](adapters/README.md), with notes for
   [Codex](adapters/codex/README.md) and [Claude Code](adapters/claude/README.md)
+- [Optional writing skill](docs/setup/integrations.md#optional-writing-skill),
+  which agents start before they write project text
 - [Optional acceptance-verification skill](docs/setup/integrations.md#optional-acceptance-verification-skill)
 - [Optional review skills](docs/setup/integrations.md#optional-review-skills) for reviewer
   introductions and human decision briefs

@@ -44,8 +44,12 @@ If the project already has that skill, compare the files and merge by hand
 instead. Restart the host if the skill does not appear. For other hosts, follow
 their skill locations and invocation methods.
 
-The skills run only when you invoke them. The model cannot start them
-on its own.
+Agents start `write-docs-and-issues` themselves, before they write project text.
+To stop that in Claude Code, set it to `"user-invocable-only"` in
+[`skillOverrides`][skill-overrides]. In Codex, automatic use is untested.
+
+The other skills run only when you invoke them. The model cannot start them on
+its own.
 
 - Codex reads `allow_implicit_invocation: false` in `agents/openai.yaml`.
 - Claude Code reads `disable-model-invocation: true` in `SKILL.md`. This also
@@ -62,6 +66,15 @@ To remove a skill, remove only its reviewed additions and restore prior
 settings or files. Preserve local guidance, other skills and recorded
 decisions. Custom roles are optional, and the
 [workflow rules](../../workflow/README.md) apply independently.
+
+## Optional writing skill
+
+[Install the skill](#install-and-invoke-skills) first. Agents then start
+[write-docs-and-issues](../../skills/write-docs-and-issues/) before they draft
+or edit documentation, guides, agent instructions, issues, pull requests,
+comments on them, worker briefs or handoffs. It has them read
+[Writing](../../workflow/artifacts.md#writing) first. It does not cover code,
+code comments or chat replies, and grants no approval or permission.
 
 ## Optional acceptance-verification skill
 
@@ -123,5 +136,6 @@ Records stay on this computer, in
 `${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/`. The host may ask
 before it writes there, commits or pushes.
 
+[skill-overrides]: https://code.claude.com/docs/en/skills#override-skill-visibility-from-settings
 [skill-control]: https://code.claude.com/docs/en/skills#frontmatter-reference
 [skill-fields]: https://code.claude.com/docs/en/skills#using-skill-frontmatter-outside-claude-code

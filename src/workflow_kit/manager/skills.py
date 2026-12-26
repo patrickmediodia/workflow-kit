@@ -10,6 +10,8 @@ import re
 
 from workflow_kit.manager import ignores
 
+# The one skill that agents may start by themselves.
+_SELF_STARTING = "write-docs-and-issues"
 # The setting under which the manager installs skills.
 COMPONENT = "local"
 # The folder that each host reads project skills from.
@@ -30,6 +32,7 @@ _FIELD = re.compile(
     r"([^\s\"'|>&*!{}\[\]%@`#?,-].*)"
 )
 _EXPLICIT_ONLY = (b"policy:", b"  allow_implicit_invocation: false")
+_IMPLICIT = (b"policy:", b"  allow_implicit_invocation: true")
 _UNINSTALLED_GUIDE = "docs/setup/github-settings.md"
 # Claude Code runs the command in an inline !`command` or a fenced ```! block
 # while it loads a skill.
@@ -134,15 +137,17 @@ def runs_on_load(data: bytes) -> bool:
 
 
 def check(contents: Mapping[str, bytes]) -> None:
-    """Require that no skill can run commands, grant permissions or self-start.
+    """Require that no skill can run commands or grant permissions.
+
+    Only the writing skill may let agents start it.
 
     Args:
         contents: Skill file contents by release path.
 
     Raises:
         SkillError: A skill runs a command while it loads, has a setting that
-            is not allowed, or lacks one that keeps it from running
-            uninvoked.
+            is not allowed, or may start uninvoked without being the writing
+            skill.
     """
     for path, data in contents.items():
         name, _, file = path.removeprefix(_PREFIX).partition("/")
@@ -152,12 +157,8 @@ def check(contents: Mapping[str, bytes]) -> None:
             )
         if file == _SKILL:
             _check_settings(path, name, data)
-        elif file == _CODEX_SETTINGS and (
-            tuple(data.removesuffix(b"\n").split(b"\n")) != _EXPLICIT_ONLY
-        ):
-            raise SkillError(
-                _unsupported(path, "may only turn off implicit invocation")
-            )
+        elif file == _CODEX_SETTINGS:
+            _check_codex_settings(path, name, data)
 
 
 def link_uninstalled_guides(data: bytes, base_url: str) -> bytes:
@@ -194,14 +195,37 @@ def _check_settings(path: str, name: str, data: bytes) -> None:
         ):
             raise SkillError(_unsupported(path, f"unknown setting {line!r}"))
         settings[match[1]] = match[2]
+    allowed: tuple[str | None, ...] = ("true",)
+    if name == _SELF_STARTING:
+        allowed = ("true", None)
     if (
         settings.get("name") != name
-        or settings.get("disable-model-invocation") != "true"
+        or settings.get("disable-model-invocation") not in allowed
     ):
         raise SkillError(
             _unsupported(
                 path,
-                f"needs name: {name} and disable-model-invocation: true",
+                f"needs name: {name} and, unless it is {_SELF_STARTING}, "
+                "disable-model-invocation: true",
+            )
+        )
+
+
+def _check_codex_settings(path: str, name: str, data: bytes) -> None:
+    """Validate a skill's Codex settings.
+
+    Raises:
+        SkillError: The file has other than the settings allowed for the skill.
+    """
+    allowed = [_EXPLICIT_ONLY]
+    if name == _SELF_STARTING:
+        allowed.append(_IMPLICIT)
+    if tuple(data.removesuffix(b"\n").split(b"\n")) not in allowed:
+        raise SkillError(
+            _unsupported(
+                path,
+                f"may only turn off implicit invocation, unless it is "
+                f"{_SELF_STARTING}",
             )
         )
 
