@@ -82,8 +82,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             print(json.dumps(writer.publish(store, report)), flush=True)
         else:
-            report = verify.verify_handoff(
-                store,
+            identity = verify.HandoffIdentity(
                 run_id=args.run_id,
                 parent_id=args.parent_id,
                 task_id=args.task_id,
@@ -91,6 +90,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 revision=args.revision,
                 sequence=args.sequence,
             )
+            report = verify.verify_handoff(store, identity)
             print(json.dumps(records.report_data(report)), flush=True)
             print(
                 "Acceptance remains pending host evidence verification.",

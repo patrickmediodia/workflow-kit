@@ -28,6 +28,7 @@ __all__ = [
     "ManifestRecord",
     "Observation",
     "Prepared",
+    "SaveCallbacks",
     "Verdict",
     "manifest_record_data",
     "parse_manifest_record",
@@ -53,6 +54,19 @@ manifest_record_data = attempt_records.manifest_record_data
 parse_manifest_record = attempt_records.parse_manifest_record
 record_data = attempt_records.record_data
 parse_record = attempt_records.parse_record
+
+
+@dataclasses.dataclass(frozen=True, kw_only=True)
+class SaveCallbacks:
+    """The host's atomic durable saves for manifest publication.
+
+    Attributes:
+        save_record: Persists one assignment's attempt record.
+        save_manifest: Persists the run's manifest record.
+    """
+
+    save_record: Callable[[AttemptRecord], None]
+    save_manifest: Callable[[ManifestRecord], None]
 
 
 def _current(
@@ -223,8 +237,7 @@ def publish_manifest(
     manifest: models.Manifest,
     *,
     attempts: Mapping[str, AttemptRecord | None],
-    save_record: Callable[[AttemptRecord], None],
-    save_manifest: Callable[[ManifestRecord], None],
+    callbacks: SaveCallbacks,
 ) -> ManifestRecord:
     """Publish or reconcile a manifest under the host's serialized run gate.
 
@@ -261,11 +274,13 @@ def publish_manifest(
         if record.saved is not None:
             transitions.check_manifest_update(record.saved, manifest)
         _reconcile_run_attempts(
-            store, record.saved, attempts, save_record=save_record
+            store, record.saved, attempts, save_record=callbacks.save_record
         )
         record = dataclasses.replace(record, pending=manifest)
-        save_manifest(record)
-    return _deliver_manifest(store, record, manifest, current, save_manifest)
+        callbacks.save_manifest(record)
+    return _deliver_manifest(
+        store, record, manifest, current, callbacks.save_manifest
+    )
 
 
 def report_event(

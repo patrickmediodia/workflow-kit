@@ -55,8 +55,10 @@ class _Host:
                 record,
                 manifest,
                 attempts=_ATTEMPTS if attempts is None else attempts,
-                save_record=self.events.append,
-                save_manifest=self.events.append,
+                callbacks=host.SaveCallbacks(
+                    save_record=self.events.append,
+                    save_manifest=self.events.append,
+                ),
             )
 
 

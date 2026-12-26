@@ -1744,8 +1744,10 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
             host.ManifestRecord("run1"),
             _MANIFEST,
             attempts={},
-            save_record=attempt_saves.append,
-            save_manifest=save,
+            callbacks=host.SaveCallbacks(
+                save_record=attempt_saves.append,
+                save_manifest=save,
+            ),
         )
     pending = host.parse_manifest_record(json.loads(work.read_text()))
     retry = dataclasses.replace(
@@ -1777,8 +1779,10 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
                 pending,
                 _MANIFEST,
                 attempts={},
-                save_record=attempt_saves.append,
-                save_manifest=save,
+                callbacks=host.SaveCallbacks(
+                    save_record=attempt_saves.append,
+                    save_manifest=save,
+                ),
             )
         restored = host.parse_manifest_record(json.loads(work.read_text()))
         assert restored == pending
@@ -1788,8 +1792,10 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
                 restored,
                 replacement,
                 attempts={},
-                save_record=attempt_saves.append,
-                save_manifest=save,
+                callbacks=host.SaveCallbacks(
+                    save_record=attempt_saves.append,
+                    save_manifest=save,
+                ),
             )
         assert store.read_manifest("run1") == _MANIFEST
         confirmed = host.publish_manifest(
@@ -1797,8 +1803,10 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
             restored,
             _MANIFEST,
             attempts={},
-            save_record=attempt_saves.append,
-            save_manifest=save,
+            callbacks=host.SaveCallbacks(
+                save_record=attempt_saves.append,
+                save_manifest=save,
+            ),
         )
         assert confirmed.pending is None
         with pytest.raises(models.InvalidRecordError, match="every current"):
@@ -1807,16 +1815,20 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
                 confirmed,
                 replacement,
                 attempts={},
-                save_record=attempt_saves.append,
-                save_manifest=save,
+                callbacks=host.SaveCallbacks(
+                    save_record=attempt_saves.append,
+                    save_manifest=save,
+                ),
             )
         updated = host.publish_manifest(
             store,
             confirmed,
             replacement,
             attempts={_ATTEMPT1: None},
-            save_record=attempt_saves.append,
-            save_manifest=save,
+            callbacks=host.SaveCallbacks(
+                save_record=attempt_saves.append,
+                save_manifest=save,
+            ),
         )
         assert updated.saved == replacement
         assert updated.pending is None
@@ -1862,8 +1874,10 @@ def test_manifest_transition_reconciles_pending_attempt_first(
             host.ManifestRecord("run1"),
             _MANIFEST,
             attempts={},
-            save_record=records.append,
-            save_manifest=manifest_saves.append,
+            callbacks=host.SaveCallbacks(
+                save_record=records.append,
+                save_manifest=manifest_saves.append,
+            ),
         )
         with (
             mock.patch.object(writer, "publish", lose_ack),
@@ -1888,8 +1902,10 @@ def test_manifest_transition_reconciles_pending_attempt_first(
                 manifest_record,
                 replacement,
                 attempts={_ATTEMPT1: None},
-                save_record=records.append,
-                save_manifest=manifest_saves.append,
+                callbacks=host.SaveCallbacks(
+                    save_record=records.append,
+                    save_manifest=manifest_saves.append,
+                ),
             )
         with (
             mock.patch.object(
@@ -1902,8 +1918,10 @@ def test_manifest_transition_reconciles_pending_attempt_first(
                 manifest_record,
                 replacement,
                 attempts={_ATTEMPT1: pending},
-                save_record=records.append,
-                save_manifest=manifest_saves.append,
+                callbacks=host.SaveCallbacks(
+                    save_record=records.append,
+                    save_manifest=manifest_saves.append,
+                ),
             )
         assert store.read_manifest("run1") == _MANIFEST
         assert manifest_saves[-1] == manifest_record
@@ -1912,8 +1930,10 @@ def test_manifest_transition_reconciles_pending_attempt_first(
             manifest_record,
             replacement,
             attempts={_ATTEMPT1: pending},
-            save_record=records.append,
-            save_manifest=manifest_saves.append,
+            callbacks=host.SaveCallbacks(
+                save_record=records.append,
+                save_manifest=manifest_saves.append,
+            ),
         )
         assert result.saved == replacement
         assert records[-1].saved == pending.pending
