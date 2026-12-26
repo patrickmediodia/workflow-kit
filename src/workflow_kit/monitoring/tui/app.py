@@ -480,7 +480,10 @@ class MonitorApp(app.App[None]):
             self._update_visible_cells(changed)
 
     def _update_visible_cells(self, changed: set[str]) -> None:
-        for key in changed & self._visible_row_keys:
+        self._update_cells(changed & self._visible_row_keys)
+
+    def _update_cells(self, keys: set[str]) -> None:
+        for key in keys:
             for column, cell in zip(
                 content.TASK_COLUMNS, self._row_cells(key), strict=True
             ):
@@ -495,41 +498,12 @@ class MonitorApp(app.App[None]):
         self, rows: tuple[str, ...], *, changed: set[str]
     ) -> None:
         table = self.task_table
-        existing = set(self._visible_rows)
         current = set(rows)
         pan_x = table.scroll_offset.x
         with table.prevent(widgets.DataTable.RowHighlighted):
-            departing = existing - current
-            retained: dict[str, list[text.Text]] = {}
-            # Removing a row rebuilds Textual's index. Clear once for a
-            # large collapse and keep unchanged cells for the surviving rows.
-            bulk_removal = bool(existing & current) and len(departing) > max(
-                BULK_REMOVAL_THRESHOLD, len(current)
-            )
-            if existing and (existing.isdisjoint(current) or bulk_removal):
-                retained = {
-                    key: table.get_row(key)
-                    for key in (existing & current) - changed
-                }
-                table.clear()
-                existing.clear()
-                departing.clear()
-            for key in departing:
-                table.remove_row(key)
-            for key in rows:
-                if key not in existing:
-                    row_cells = (
-                        retained[key]
-                        if key in retained
-                        else self._row_cells(key)
-                    )
-                    table.add_row(*row_cells, key=key)
-                elif key in changed:
-                    for column, cell in zip(
-                        content.TASK_COLUMNS, self._row_cells(key), strict=True
-                    ):
-                        table.update_cell(key, column, cell)
-            if rows != self._visible_rows and existing:
+            kept, bulk_removal = self._replace_rows(rows, changed=changed)
+            self._update_cells(kept & changed)
+            if rows != self._visible_rows and kept:
                 # Textual's sort receives cell objects, not row keys. The
                 # first cell object belongs to exactly one visible row.
                 # Reorder existing rows without destroying unchanged cells.
@@ -543,20 +517,62 @@ class MonitorApp(app.App[None]):
                 )
             self._visible_rows = rows
             self._visible_row_keys = current
-            if self._selected_row not in current:
-                self._selected_row = next(
-                    (key for key in rows if key in self._tasks),
-                    next(iter(rows), None),
-                )
-            if self._selected_row is not None:
-                row = table.get_row_index(self._selected_row)
-                if table.cursor_row != row:
-                    table.move_cursor(row=row)
+            self._restore_cursor(rows)
             if bulk_removal:
                 table.call_after_refresh(
                     table.scroll_to, x=pan_x, animate=False
                 )
         self._refresh_details()
+
+    def _replace_rows(
+        self, rows: tuple[str, ...], *, changed: set[str]
+    ) -> tuple[set[str], bool]:
+        """Remove the rows that leave the task table and add the new ones.
+
+        Args:
+            rows: Row keys the table is to hold.
+            changed: Row keys whose cells are out of date.
+
+        Returns:
+            Keys of the rows left in place, and whether a large removal
+            rebuilt the table.
+        """
+        table = self.task_table
+        existing = set(self._visible_rows)
+        current = set(rows)
+        kept = existing & current
+        departing = existing - current
+        retained: dict[str, list[text.Text]] = {}
+        # Removing a row rebuilds Textual's index. Clear once for a large
+        # collapse and keep unchanged cells for the surviving rows.
+        bulk_removal = bool(kept) and len(departing) > max(
+            BULK_REMOVAL_THRESHOLD, len(current)
+        )
+        if existing and (not kept or bulk_removal):
+            retained = {key: table.get_row(key) for key in kept - changed}
+            table.clear()
+            kept = set()
+        else:
+            for key in departing:
+                table.remove_row(key)
+        for key in rows:
+            if key not in kept:
+                row_cells = (
+                    retained[key] if key in retained else self._row_cells(key)
+                )
+                table.add_row(*row_cells, key=key)
+        return kept, bulk_removal
+
+    def _restore_cursor(self, rows: tuple[str, ...]) -> None:
+        if self._selected_row not in self._visible_row_keys:
+            self._selected_row = next(
+                (key for key in rows if key in self._tasks),
+                next(iter(rows), None),
+            )
+        if self._selected_row is not None:
+            row = self.task_table.get_row_index(self._selected_row)
+            if self.task_table.cursor_row != row:
+                self.task_table.move_cursor(row=row)
 
     def _select_run(self, run_id: str | None) -> None:
         if self._selected_run == run_id:
