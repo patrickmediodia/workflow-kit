@@ -83,7 +83,10 @@ before other work:
   [as in an issue](#what-goes-where).
 - Use closing keywords only in pull requests to the default branch. Elsewhere,
   use `Refs`, and keep closing keywords out of commit and merge messages.
-- Never close partial, deferred or unrelated work.
+- Never close partial, deferred or unrelated work. An issue is partial while one
+  of its criteria still needs a later pull request or a check after deployment.
+  Use `Refs` for it and keep it open. The orchestrator gets a check after
+  deployment run, records the result and, if it passes, closes the issue.
 
 ## Feature branches
 

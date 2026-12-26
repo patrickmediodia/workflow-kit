@@ -12,7 +12,7 @@ What changed.
 Closes #...
 
 <!-- One Closes per completed issue. Use Refs for partial or related work, and
-when the base is a feature branch. See "Merge and closure" in
+when the base is a feature branch. See "Pull requests" in
 workflow/publication.md. -->
 
 ## Verification
