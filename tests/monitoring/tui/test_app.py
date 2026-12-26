@@ -151,8 +151,8 @@ def test_navigation_recovers_after_runs_removed(
                 await pilot.pause(0.1)
             assert app.run_table.row_count == 0
             assert app.task_table.row_count == 0
-            assert "initial" not in app._run_indexes
-            assert "initial" not in app._collapse_recovery
+            assert "initial" not in app._tree.run_indexes
+            assert "initial" not in app._tree.collapse_recovery
             assert _detail_text(app).startswith("No tasks available\n")
             await pilot.press("up", "down", "enter")
             assert app.focused is app.task_table
@@ -1486,17 +1486,17 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
 
     projected: list[str] = []
     checked_runs: list[str] = []
-    group_row = ui.MonitorApp._group_row
-    reveal = ui.MonitorApp._reveal_renewed_work
+    group_row = ui.Tree.group_row
+    reveal = ui.Tree.reveal_renewed_work
 
     def track_group(
-        viewer: ui.MonitorApp, parent: backend.ParentSnapshot
+        viewer: ui.Tree, parent: backend.ParentSnapshot
     ) -> content.ParentRow:
         projected.append(parent.parent_id)
         return group_row(viewer, parent)
 
     def track_reveal(
-        viewer: ui.MonitorApp,
+        viewer: ui.Tree,
         old: ui._RunIndex | ui._CollapseRecovery,
         current: ui._RunIndex,
         task_ids: set[str],
@@ -1504,8 +1504,8 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
         checked_runs.append(current.run.run_id)
         return reveal(viewer, old, current, task_ids)
 
-    monkeypatch.setattr(ui.MonitorApp, "_group_row", track_group)
-    monkeypatch.setattr(ui.MonitorApp, "_reveal_renewed_work", track_reveal)
+    monkeypatch.setattr(ui.Tree, "group_row", track_group)
+    monkeypatch.setattr(ui.Tree, "reveal_renewed_work", track_reveal)
     monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
     reader = backend.Monitor(tmp_path)
 
@@ -1524,7 +1524,7 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
             assert _task_labels(app)[0] == "▸ 0/2 Primary"
             await pilot.press("shift+tab", "up", "enter", "ctrl+end")
             assert "Task: third" in _detail_text(app)
-            groups = app._groups.copy()
+            groups = app._tree.groups.copy()
             task_index = app._tasks
             parent_index = app._parents
             rows = app._visible_rows
@@ -1542,8 +1542,13 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
             assert app._tasks is task_index
             assert app._parents is parent_index
             assert app._visible_rows is rows
-            assert app._groups["parent:primary"] is groups["parent:primary"]
-            assert app._groups["parent:secondary"] is groups["parent:secondary"]
+            assert (
+                app._tree.groups["parent:primary"] is groups["parent:primary"]
+            )
+            assert (
+                app._tree.groups["parent:secondary"]
+                is groups["parent:secondary"]
+            )
             assert app.task_table.get_cell("third", "Task") is third_cell
 
             # An inactive, previously visited run changes while the selected
@@ -1604,7 +1609,10 @@ def test_parent_deltas_isolate_busy_runs_and_reveal_partial_retries(
             assert _task_labels(app)[0] == "▾ 0/2 Primary"
             assert projected == ["primary"]
             assert checked_runs == ["one"]
-            assert app._groups["parent:secondary"] is groups["parent:secondary"]
+            assert (
+                app._tree.groups["parent:secondary"]
+                is groups["parent:secondary"]
+            )
             assert app.task_table.get_cell("third", "Task") is third_cell
             assert (
                 app.task_table.get_cell("parent:secondary", "Task")
@@ -1794,8 +1802,8 @@ def test_unfinished_retry_reopens_collapsed_parent(
                 valid = path.read_bytes()
                 path.write_bytes(b"invalid")
                 await refresh()
-                assert "one" not in app._run_indexes
-                assert app._collapse_recovery["one"].tasks == {
+                assert "one" not in app._tree.run_indexes
+                assert app._tree.collapse_recovery["one"].tasks == {
                     task.task_id: ui._AttemptState(
                         parent.parent_id,
                         task.assignment_id,
@@ -1809,7 +1817,7 @@ def test_unfinished_retry_reopens_collapsed_parent(
                 assert delta.changed_parents == ()
             app.post_message(ui.MonitorUpdate(delta))
             await pilot.pause()
-            assert "one" not in app._collapse_recovery
+            assert "one" not in app._tree.collapse_recovery
             if inactive:
                 await pilot.press("up")
             assert _task_labels(app) == [
