@@ -1,5 +1,17 @@
-def _check_role_conflicts(
-    self,
+"""Find roles that conflict with kit roles."""
+
+from collections.abc import Collection, Iterator
+import pathlib
+import tomllib
+
+from workflow_kit.manager import folders
+from workflow_kit.manager import manifest
+from workflow_kit.manager import roles
+from workflow_kit.manager import transaction
+
+
+def check_role_conflicts(
+    root: pathlib.Path,
     selection: manifest.Selection,
     files: Collection[str],
     owned: Collection[str],
@@ -11,12 +23,12 @@ def _check_role_conflicts(
     """
     names = roles.names(selection.hosts, files)
     if "codex" in selection.hosts:
-        _check_registered_roles(self.root, names)
+        _check_registered_roles(root, names)
     for host in selection.hosts:
-        for path in _role_files(self.root, host):
+        for path in _role_files(root, host):
             if path in owned:
                 continue
-            state = transaction.read(self.root, path)
+            state = transaction.read(root, path)
             if state is None:
                 continue
             try:
@@ -27,9 +39,7 @@ def _check_role_conflicts(
                     f"Fix or remove it, or choose hosts without {host}."
                 ) from error
             if name in names:
-                raise manifest.ProjectError(
-                    _role_conflict(path, name, host)
-                )
+                raise manifest.ProjectError(_role_conflict(path, name, host))
 
 
 def _role_files(root: pathlib.Path, host: str) -> Iterator[str]:

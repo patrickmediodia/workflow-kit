@@ -1,12 +1,12 @@
 """Inspect managed projects and construct installation previews."""
 
-from collections.abc import Callable, Collection, Iterator, Mapping
+from collections.abc import Callable, Collection, Mapping
 import dataclasses
 import enum
 import pathlib
 import re
-import tomllib
 
+from workflow_kit.manager import conflicts
 from workflow_kit.manager import contents
 from workflow_kit.manager import folders
 from workflow_kit.manager import gitignore
@@ -327,7 +327,7 @@ class Project:
         generated = _generated(ignores)
         states = {path: self.read(path) for path in generated}
         _require_unedited({}, states, ignores, files)
-        self._check_role_conflicts(selection, files, states)
+        conflicts.check_role_conflicts(self.root, selection, files, states)
         changes = self._plan_ignore_block(keep=selection.local, was_local=False)
         changes.extend(self._plan_files(selection, files, states, ignores))
         entry = self.read(manifest.ENTRY)
@@ -531,7 +531,7 @@ class Project:
             files,
             _local_files(installed),
         )
-        self._check_role_conflicts(selection, files, states)
+        conflicts.check_role_conflicts(self.root, selection, files, states)
         changes = self._plan_ignore_block(
             keep=selection.local, was_local=installed.selection.local
         )
@@ -601,7 +601,7 @@ class Project:
                     f"{selection.pin.version} do not match the manifest "
                     "checksums. Update workflow-kit, then retry."
                 )
-            self._check_role_conflicts(selection, files, states)
+            conflicts.check_role_conflicts(self.root, selection, files, states)
         changes = self._plan_files(selection, files, states, ignores)
         changes.append(
             transaction.Change(manifest.MANIFEST, metadata, metadata)

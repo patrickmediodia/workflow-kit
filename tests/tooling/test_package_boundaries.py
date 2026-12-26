@@ -30,6 +30,12 @@ _INTERNAL = {
         "manager.roles",
         "manager.transaction",
     ),
+    "manager.conflicts": (
+        "manager.folders",
+        "manager.manifest",
+        "manager.roles",
+        "manager.transaction",
+    ),
     "manager.contents": (
         "manager.manifest",
         "manager.permissions",
@@ -52,6 +58,7 @@ _INTERNAL = {
     ),
     "manager.permissions": (),
     "manager.project": (
+        "manager.conflicts",
         "manager.contents",
         "manager.folders",
         "manager.gitignore",
