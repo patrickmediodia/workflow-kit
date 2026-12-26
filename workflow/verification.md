@@ -24,7 +24,8 @@ Implementers and fix workers also do these before handoff:
 - Leave full suites to CI if it runs them. Run any other needed suite in full on
   your final commit, and record the command and result.
 - Self-review with the lens files that your role and brief name. For code, give
-  the [job of each listed file](lenses/architecture.md#one-job-per-file).
+  the [job of each listed file](lenses/architecture.md#one-job-per-file) in your
+  handoff.
 
 At Critical, the separate verifier repeats both the full suite and the proof
 that new tests can fail, using a throwaway copy for the proof.

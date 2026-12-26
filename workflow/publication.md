@@ -17,9 +17,9 @@ issue as [below](#issue-body-and-comments) before implementation.
 The body states what is true now. Comments log how it got there. Without GitHub,
 split the work record the same way. Older tickets can keep their current layout.
 
-- Never post credentials. In anything public, never post local paths or private
-  host or session data. If any of these is posted, revoke the credentials and
-  remove every copy, including edit history.
+- Never put credentials in any record, posted or not. In anything public, never
+  post local paths or private host or session data. If any of this happens,
+  revoke the credentials and remove every copy, including edit history.
 - Never fold away, or leave only in a comment, a decision, cost, risk or
   irreversible step that the approver is approving. State it in the visible body
   and link the detail.
