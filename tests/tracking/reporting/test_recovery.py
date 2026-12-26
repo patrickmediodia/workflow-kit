@@ -10,10 +10,10 @@ import uuid
 import pytest
 
 from tests import monitor_support
-from workflow_kit.persistence import storage
-from workflow_kit.reporting import host
-from workflow_kit.reporting import writer
-from workflow_kit.state import models
+from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.reporting import host
+from workflow_kit.tracking.reporting import writer
+from workflow_kit.tracking.state import models
 
 
 def _assignment(task_id: str, revision: int = 1) -> models.Assignment:

@@ -7,9 +7,9 @@ The contributor tests enforce package boundaries.
 
 | Package | Responsibility |
 | --- | --- |
-| `workflow_kit.state` | Standard-library models, records and transitions. Models independent, records may import models, transitions may import both. No I/O, clock or UI. |
-| `workflow_kit.persistence` | Validation, durable commits, locking, batching and recovery. Depends on state. |
-| `workflow_kit.reporting` | Host intent, reconciliation, writer protocol, CLI and evidence verification. Depends on state and persistence without watchfiles or Textual. |
+| `workflow_kit.tracking.state` | Standard-library models, records and transitions. Models independent, records may import models, transitions may import both. No I/O, clock or UI. |
+| `workflow_kit.tracking.persistence` | Validation, durable commits, locking, batching and recovery. Depends on state. |
+| `workflow_kit.tracking.reporting` | Host intent, reconciliation, writer protocol, CLI and evidence verification. Depends on state and persistence without watchfiles or Textual. |
 | `workflow_kit.monitoring.backend` | Read-only snapshots, deltas, watching and reconciliation. Reads state and persistence. |
 | `workflow_kit.monitoring.tui` | Read-only terminal presentation and interaction. |
 
@@ -35,8 +35,8 @@ build and tests. [CI](../../.github/workflows/checks.yml) covers both environmen
 ```sh
 uv build --python 3.14
 uv sync --locked --python 3.14
-uv run --locked python -m pytest tests/state tests/persistence \
-  tests/reporting tests/monitoring --ignore=tests/monitoring/tui
+uv run --locked python -m pytest tests/tracking \
+  tests/monitoring --ignore=tests/monitoring/tui
 ```
 
 Run benchmarks from the repository root on Linux with local SSD storage and

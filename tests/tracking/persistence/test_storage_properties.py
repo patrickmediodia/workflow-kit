@@ -15,8 +15,8 @@ from hypothesis import stateful
 from hypothesis import strategies
 import pytest
 
-from workflow_kit.persistence import storage
-from workflow_kit.state import models
+from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.state import models
 
 
 class _Operation(enum.Enum):
@@ -285,7 +285,7 @@ class _DurableHistory(stateful.RuleBasedStateMachine):
         if sync_failure:
             with (
                 mock.patch(
-                    "workflow_kit.persistence.storage.os.fsync",
+                    "workflow_kit.tracking.persistence.storage.os.fsync",
                     side_effect=fsync,
                 ),
                 pytest.raises(OSError, match="directory sync interrupted"),

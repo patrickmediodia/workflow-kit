@@ -70,7 +70,7 @@ uv run --locked python -m pytest tests/release
 uv run --locked python -m pytest tests/tooling
 uv run --locked python -m pytest tests/tooling/test_manager_*.py
 uv run --locked --extra ui python -m pytest \
-  tests/state tests/persistence tests/reporting tests/monitoring
+  tests/tracking tests/monitoring
 uv run --locked python -m pytest tests/release/test_init.py
 ```
 

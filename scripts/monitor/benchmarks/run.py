@@ -32,9 +32,9 @@ import uuid
 import pyte
 
 from scripts.monitor.benchmarks import observe
-from workflow_kit.persistence import storage
-from workflow_kit.state import models
-from workflow_kit.state import records
+from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.state import models
+from workflow_kit.tracking.state import records
 
 RUN_ID = "benchmark"
 MANIFEST_REVISION = 1

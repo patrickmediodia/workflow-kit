@@ -5,8 +5,8 @@ import concurrent.futures
 import contextlib
 import threading
 
-from workflow_kit.persistence import storage
-from workflow_kit.reporting import writer
+from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.reporting import writer
 
 
 @contextlib.contextmanager

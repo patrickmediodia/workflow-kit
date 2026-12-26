@@ -79,12 +79,12 @@ jobs:
       - name: Run monitor tests with the optional UI
         run: >-
           uv run --locked --extra ui python -m pytest
-          tests/state tests/persistence tests/reporting tests/monitoring
+          tests/tracking tests/monitoring
       - name: Run headless monitor tests without the optional UI
         run: |
           uv sync --locked --python 3.14
-          uv run --locked python -m pytest tests/state tests/persistence \
-            tests/reporting tests/monitoring --ignore=tests/monitoring/tui
+          uv run --locked python -m pytest tests/tracking \
+            tests/monitoring --ignore=tests/monitoring/tui
       - name: Verify headless imports do not require Textual
         run: >-
           uv run --locked python -c 'import importlib.util;

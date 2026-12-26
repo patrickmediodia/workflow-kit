@@ -22,8 +22,8 @@ from textual.widgets import data_table
 from workflow_kit.monitoring import backend
 from workflow_kit.monitoring.tui import app as ui
 from workflow_kit.monitoring.tui import narrative
-from workflow_kit.persistence import storage
-from workflow_kit.state import models
+from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.state import models
 
 
 def _attempt(label: str) -> str:

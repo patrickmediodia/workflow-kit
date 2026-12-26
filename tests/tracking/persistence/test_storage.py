@@ -12,11 +12,11 @@ from unittest import mock
 
 import pytest
 
-from tests.state import fixtures
-from workflow_kit.persistence import storage
-from workflow_kit.reporting import verify
-from workflow_kit.state import models
-from workflow_kit.state import records
+from tests.tracking.state import fixtures
+from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.reporting import verify
+from workflow_kit.tracking.state import models
+from workflow_kit.tracking.state import records
 
 
 @pytest.fixture
@@ -99,7 +99,7 @@ def test_failed_replacement_preserves_previous(
     owner.write_report(fixtures.START)
     with (
         mock.patch(
-            "workflow_kit.persistence.storage.os.replace",
+            "workflow_kit.tracking.persistence.storage.os.replace",
             side_effect=OSError("injected replacement failure"),
         ),
         pytest.raises(OSError, match="injected"),
@@ -223,7 +223,7 @@ def test_failed_manifest_replacement_allows_current_attempt(
     current = fixtures.manifest_with_tasks(2, (retry,))
     with (
         mock.patch(
-            "workflow_kit.persistence.storage.os.replace",
+            "workflow_kit.tracking.persistence.storage.os.replace",
             side_effect=OSError("injected replacement failure"),
         ),
         pytest.raises(OSError, match="injected"),
@@ -474,7 +474,7 @@ def test_exact_replay_and_first_sequence(store: storage.StateStore) -> None:
             writer.write_report(dataclasses.replace(fixtures.START, sequence=2))
         assert writer.write_report(fixtures.START) == fixtures.START
         with mock.patch(
-            "workflow_kit.persistence.storage.os.replace"
+            "workflow_kit.tracking.persistence.storage.os.replace"
         ) as replace:
             assert writer.write_report(fixtures.START) == fixtures.START
             replace.assert_not_called()
@@ -507,7 +507,7 @@ def test_one_owner_and_independent_reads(store: storage.StateStore) -> None:
 def test_owner_process_exit_releases_root(store: storage.StateStore) -> None:
     """A crashed process releases flock and durable state remains available."""
     command = (
-        "from workflow_kit.persistence import storage; "
+        "from workflow_kit.tracking.persistence import storage; "
         "import pathlib, sys, time; "
         "store = storage.StateStore(pathlib.Path(sys.argv[1])); "
         "owner = store.writer(); owner.__enter__(); "
@@ -562,7 +562,8 @@ def test_batch_one_replacement_and_isolation(store: storage.StateStore) -> None:
             fixtures.START, sequence=2, assignment_id=fixtures.ATTEMPT3
         )
         with mock.patch(
-            "workflow_kit.persistence.storage.os.replace", wraps=os.replace
+            "workflow_kit.tracking.persistence.storage.os.replace",
+            wraps=os.replace,
         ) as replace:
             results = writer.commit_batch(
                 (fixtures.START, invalid, other_report, second_report)
@@ -608,7 +609,8 @@ def test_batch_replacement_failure_isolated_by_run(
             real_replace(src, dst, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
 
         with mock.patch(
-            "workflow_kit.persistence.storage.os.replace", side_effect=replace
+            "workflow_kit.tracking.persistence.storage.os.replace",
+            side_effect=replace,
         ):
             results = writer.commit_batch((fixtures.START, other_report))
         assert isinstance(results[0], OSError)
@@ -631,7 +633,8 @@ def test_sync_failure_requires_resync_on_replay(
     with store.writer() as writer:
         with (
             mock.patch(
-                "workflow_kit.persistence.storage.os.fsync", side_effect=fsync
+                "workflow_kit.tracking.persistence.storage.os.fsync",
+                side_effect=fsync,
             ),
             pytest.raises(OSError, match="sync failed"),
         ):
@@ -641,7 +644,7 @@ def test_sync_failure_requires_resync_on_replay(
             == fixtures.START
         )
         with mock.patch(
-            "workflow_kit.persistence.storage.os.fsync", wraps=os.fsync
+            "workflow_kit.tracking.persistence.storage.os.fsync", wraps=os.fsync
         ) as sync:
             assert writer.write_report(fixtures.START) == fixtures.START
             assert sync.call_count == 1
@@ -783,7 +786,8 @@ def test_uncertain_batch_blocks_supersession(store: storage.StateStore) -> None:
             real_fsync(fd)
 
         with mock.patch(
-            "workflow_kit.persistence.storage.os.fsync", side_effect=fsync
+            "workflow_kit.tracking.persistence.storage.os.fsync",
+            side_effect=fsync,
         ):
             results = writer.commit_batch((fixtures.START, second_report))
             assert all(isinstance(result, OSError) for result in results)
@@ -813,7 +817,7 @@ def test_interrupted_initial_publication_can_retry(
     with store.writer() as writer:
         with (
             mock.patch(
-                f"workflow_kit.persistence.storage.os.{operation}",
+                f"workflow_kit.tracking.persistence.storage.os.{operation}",
                 side_effect=OSError("interrupted"),
             ),
             pytest.raises(OSError, match="interrupted"),
@@ -883,7 +887,8 @@ def test_private_staging_failure_does_not_block_other_updates(
             writer.write_manifest(fixtures.MANIFEST)
         with (
             mock.patch(
-                "workflow_kit.persistence.storage.os.fsync", side_effect=fsync
+                "workflow_kit.tracking.persistence.storage.os.fsync",
+                side_effect=fsync,
             ),
             pytest.raises(OSError, match="file sync interrupted"),
         ):
@@ -920,7 +925,8 @@ def test_failed_replay_after_restart_blocks_supersession(
     with (
         store.writer() as writer,
         mock.patch(
-            "workflow_kit.persistence.storage.os.fsync", side_effect=fsync
+            "workflow_kit.tracking.persistence.storage.os.fsync",
+            side_effect=fsync,
         ),
         pytest.raises(OSError, match="directory sync interrupted"),
     ):
@@ -931,7 +937,8 @@ def test_failed_replay_after_restart_blocks_supersession(
     with store.writer() as writer:
         with (
             mock.patch(
-                "workflow_kit.persistence.storage.os.fsync", side_effect=fsync
+                "workflow_kit.tracking.persistence.storage.os.fsync",
+                side_effect=fsync,
             ),
             pytest.raises(OSError, match="directory sync interrupted"),
         ):
@@ -963,7 +970,8 @@ def test_manifest_uncertainty_survives_preflight_failure_on_replay(
 
         with (
             mock.patch(
-                "workflow_kit.persistence.storage.os.fsync", side_effect=fsync
+                "workflow_kit.tracking.persistence.storage.os.fsync",
+                side_effect=fsync,
             ),
             pytest.raises(OSError, match="directory sync interrupted"),
         ):
@@ -971,7 +979,7 @@ def test_manifest_uncertainty_survives_preflight_failure_on_replay(
         assert store.read_manifest("run1") == current
         with (
             mock.patch(
-                "workflow_kit.persistence.storage.os.fsync",
+                "workflow_kit.tracking.persistence.storage.os.fsync",
                 side_effect=OSError("root sync interrupted"),
             ),
             pytest.raises(OSError, match="root sync interrupted"),
@@ -992,7 +1000,7 @@ def test_failed_manifest_preflight_does_not_block_valid_updates(
         writer.write_manifest(current)
         with (
             mock.patch(
-                "workflow_kit.persistence.storage.os.fsync",
+                "workflow_kit.tracking.persistence.storage.os.fsync",
                 side_effect=OSError("root sync interrupted"),
             ),
             pytest.raises(OSError, match="root sync interrupted"),
@@ -1068,7 +1076,8 @@ def test_root_creation_retry_syncs_existing_parent(
 
     with (
         mock.patch(
-            "workflow_kit.persistence.storage.os.fsync", side_effect=fsync
+            "workflow_kit.tracking.persistence.storage.os.fsync",
+            side_effect=fsync,
         ),
         pytest.raises(OSError, match="parent sync interrupted"),
         store.writer(),
@@ -1077,7 +1086,8 @@ def test_root_creation_retry_syncs_existing_parent(
     assert store.root.is_dir()
     with (
         mock.patch(
-            "workflow_kit.persistence.storage.os.fsync", side_effect=fsync
+            "workflow_kit.tracking.persistence.storage.os.fsync",
+            side_effect=fsync,
         ),
         pytest.raises(OSError, match="parent sync interrupted"),
         store.writer(),
@@ -1105,7 +1115,8 @@ def test_run_publication_retry_syncs_root_after_restart(
     with store.writer() as writer:
         with (
             mock.patch(
-                "workflow_kit.persistence.storage.os.fsync", side_effect=fsync
+                "workflow_kit.tracking.persistence.storage.os.fsync",
+                side_effect=fsync,
             ),
             pytest.raises(OSError, match="root sync interrupted"),
         ):
@@ -1115,7 +1126,8 @@ def test_run_publication_retry_syncs_root_after_restart(
             writer.write_report(fixtures.START)
     with (
         mock.patch(
-            "workflow_kit.persistence.storage.os.fsync", side_effect=fsync
+            "workflow_kit.tracking.persistence.storage.os.fsync",
+            side_effect=fsync,
         ),
         pytest.raises(OSError, match="root sync interrupted"),
         store.writer(),

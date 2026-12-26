@@ -33,14 +33,29 @@ _INTERNAL = {
     ),
     "manager.releases": ("manager.permissions", "manager.roles"),
     "manager.transaction": ("manager.manifest",),
-    "state.models": (),
-    "state.records": ("state.models",),
-    "state.transitions": ("state.models", "state.records"),
-    "persistence": ("state", "persistence"),
-    "reporting": ("state", "persistence", "reporting"),
-    "monitoring.backend": ("state", "persistence"),
-    "monitoring.cli": ("state", "persistence", "monitoring.backend"),
-    "monitoring.tui": ("state", "monitoring.backend", "monitoring.tui"),
+    "tracking.state.models": (),
+    "tracking.state.records": ("tracking.state.models",),
+    "tracking.state.transitions": (
+        "tracking.state.models",
+        "tracking.state.records",
+    ),
+    "tracking.persistence": ("tracking.state", "tracking.persistence"),
+    "tracking.reporting": (
+        "tracking.state",
+        "tracking.persistence",
+        "tracking.reporting",
+    ),
+    "monitoring.backend": ("tracking.state", "tracking.persistence"),
+    "monitoring.cli": (
+        "tracking.state",
+        "tracking.persistence",
+        "monitoring.backend",
+    ),
+    "monitoring.tui": (
+        "tracking.state",
+        "monitoring.backend",
+        "monitoring.tui",
+    ),
 }
 _EXTERNAL = {
     "monitoring.backend": {"watchfiles"},
@@ -119,14 +134,14 @@ def test_dependency_direction(source: pathlib.Path) -> None:
             assert root in sys.stdlib_module_names or root in external, (
                 f"{name} must not import {imported}"
             )
-            if _within(name, "state"):
+            if _within(name, "tracking.state"):
                 assert root not in _STATE_INFRASTRUCTURE, (
                     f"State must avoid infrastructure import {imported}"
                 )
 
 
 @pytest.mark.parametrize(
-    "source", sorted((_PACKAGE_ROOT / "state").glob("*.py"))
+    "source", sorted((_PACKAGE_ROOT / "tracking/state").glob("*.py"))
 )
 def test_state_has_no_disk_or_clock_access(source: pathlib.Path) -> None:
     """State parses supplied values without consulting a clock or disk."""
