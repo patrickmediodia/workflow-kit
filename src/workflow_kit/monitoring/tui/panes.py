@@ -42,6 +42,112 @@ class _Drag:
     original: _PaneSizes
 
 
+@dataclasses.dataclass(frozen=True)
+class _Layout:
+    """Every pane and column size for one workspace size."""
+
+    wide: bool
+    compact: bool
+    show_run: bool
+    show_detail: bool
+    table_width: int
+    table_height: int
+    pane_width: int
+    pane_height: int
+    run_height: int
+    task_height: int
+    run_columns: tuple[int, ...]
+    task_columns: tuple[int, ...]
+
+
+def _run_column_widths(table_width: int) -> tuple[int, ...]:
+    # Keep enough width for the count labels.
+    width = max(MIN_TABLE_WIDTH, table_width) - TABLE_FRAME_WIDTH
+    run_width = width - len(content.RUN_COLUMNS) * CELL_PADDING_WIDTH
+    count_widths = [len(column) for column in content.RUN_COLUMNS[1:]]
+    return (
+        min(MAX_RUN_COLUMN_WIDTH, run_width - sum(count_widths)),
+        *count_widths,
+    )
+
+
+def _task_column_widths(table_width: int) -> tuple[int, ...]:
+    # Keep enough width for the progress labels and handoff outcomes. Split
+    # the remaining task width between the title and the owner.
+    width = max(MIN_TABLE_WIDTH, table_width) - TABLE_FRAME_WIDTH
+    task_width = width - len(content.TASK_COLUMNS) * CELL_PADDING_WIDTH
+    flexible_width = task_width - PROGRESS_COLUMN_WIDTH - HANDOFF_COLUMN_WIDTH
+    task_id_width = flexible_width // 2
+    return (
+        task_id_width,
+        PROGRESS_COLUMN_WIDTH,
+        flexible_width - task_id_width,
+        HANDOFF_COLUMN_WIDTH,
+    )
+
+
+def _measure(width: int, height: int, chosen: _PaneSizes) -> _Layout:
+    """Work out the sizes of a workspace.
+
+    Args:
+        width: Columns available to the panes.
+        height: Rows available to the panes.
+        chosen: Sizes the reader chose for this layout.
+
+    Returns:
+        The sizes, with each choice held within what fits.
+    """
+    wide = width >= WIDE_TERMINAL_WIDTH
+    standard_height = 2 * TABLE_MIN_HEIGHT + DIVIDER_SIZE
+    if not wide:
+        standard_height += DETAIL_MIN_HEIGHT + DIVIDER_SIZE
+    compact = height < standard_height
+    minimum = COMPACT_PANE_HEIGHT if compact else TABLE_MIN_HEIGHT
+    detail_min = COMPACT_PANE_HEIGHT if compact else DETAIL_MIN_HEIGHT
+    # Hide dividers in the smallest terminals to preserve data rows.
+    required = 2 * minimum + (0 if wide else detail_min + DIVIDER_SIZE)
+    show_run = height >= required + DIVIDER_SIZE
+    show_detail = wide or show_run
+    run_gap = DIVIDER_SIZE if show_run else 0
+    detail_gap = DIVIDER_SIZE if show_detail else 0
+    extent = chosen.tables_extent if show_detail else None
+    if wide:
+        default = min(MAX_TABLE_WIDTH, max(MIN_TABLE_WIDTH, width * 3 // 5))
+        table_width = min(
+            width - detail_gap - MIN_DETAIL_WIDTH,
+            max(MIN_RESIZABLE_TABLE_WIDTH, extent or default),
+        )
+        pane_width = width - detail_gap - table_width
+        table_height = pane_height = height
+    else:
+        table_width = pane_width = width
+        usable = height - detail_gap
+        table_height = min(
+            max(2 * minimum + run_gap, extent or usable * 3 // 5),
+            max(0, usable - detail_min),
+        )
+        pane_height = usable - table_height
+    default_run = COMPACT_PANE_HEIGHT if compact else DEFAULT_RUN_HEIGHT
+    run_height = min(
+        max(minimum, chosen.run_height or default_run),
+        max(0, table_height - run_gap - minimum),
+    )
+    return _Layout(
+        wide=wide,
+        compact=compact,
+        show_run=show_run,
+        show_detail=show_detail,
+        table_width=table_width,
+        table_height=table_height,
+        pane_width=pane_width,
+        pane_height=pane_height,
+        run_height=run_height,
+        task_height=max(0, table_height - run_gap - run_height),
+        run_columns=_run_column_widths(table_width),
+        task_columns=_task_column_widths(table_width),
+    )
+
+
 class Divider(widgets.Static):
     """A mouse-capturing resize handle that never takes keyboard focus."""
 
@@ -151,80 +257,45 @@ class Panes:
             self._resize_hint()
 
     def _layout(self) -> tuple[int, int]:
-        width, height = self._workspace_size
-        wide = self.wide
-        sizes = self._pane_sizes[wide]
-        standard_height = 2 * TABLE_MIN_HEIGHT + DIVIDER_SIZE
-        if not wide:
-            standard_height += DETAIL_MIN_HEIGHT + DIVIDER_SIZE
-        compact = height < standard_height
-        minimum = COMPACT_PANE_HEIGHT if compact else TABLE_MIN_HEIGHT
-        detail_min = COMPACT_PANE_HEIGHT if compact else DETAIL_MIN_HEIGHT
-        # Hide dividers in the smallest terminals to preserve data rows.
-        required = 2 * minimum + (0 if wide else detail_min + DIVIDER_SIZE)
-        show_run = height >= required + DIVIDER_SIZE
-        show_detail = wide or show_run
-        if not show_run:
-            sizes = dataclasses.replace(sizes, run_height=None)
-        if not show_detail:
-            sizes = dataclasses.replace(sizes, tables_extent=None)
-        run_gap = DIVIDER_SIZE if show_run else 0
-        detail_gap = DIVIDER_SIZE if show_detail else 0
-        run_divider = self._screen.query_one("#run-divider", Divider)
-        detail_divider = self._screen.query_one("#detail-divider", Divider)
-        run_divider.display = show_run
-        detail_divider.display = show_detail
-        detail_divider.update("↔" if wide else "↕")
-        workspace = self._screen.query_one("#workspace")
-        workspace.set_class(wide, "wide")
-        workspace.set_class(compact, "compact")
-        tables = self._screen.query_one("#tables")
-        pane = self._screen.query_one("#detail-pane", containers.VerticalScroll)
-        if wide:
-            default = min(MAX_TABLE_WIDTH, max(MIN_TABLE_WIDTH, width * 3 // 5))
-            table_width = min(
-                width - detail_gap - MIN_DETAIL_WIDTH,
-                max(MIN_RESIZABLE_TABLE_WIDTH, sizes.tables_extent or default),
-            )
-            tables.styles.width = table_width
-            tables.styles.height = height
-            pane.styles.width = width - detail_gap - table_width
-            pane.styles.height = height
-            table_height = height
-            detail_width = width - detail_gap - table_width
-        else:
-            table_width = width
-            detail_width = width
-            usable = height - detail_gap
-            table_height = min(
-                max(
-                    2 * minimum + run_gap,
-                    sizes.tables_extent or usable * 3 // 5,
-                ),
-                max(0, usable - detail_min),
-            )
-            tables.styles.width = pane.styles.width = width
-            tables.styles.height = table_height
-            pane.styles.height = usable - table_height
-        default_run = COMPACT_PANE_HEIGHT if compact else DEFAULT_RUN_HEIGHT
-        run_height = min(
-            max(minimum, sizes.run_height or default_run),
-            max(0, table_height - run_gap - minimum),
+        layout = _measure(
+            self._workspace_size.width,
+            self._workspace_size.height,
+            self._pane_sizes[self.wide],
         )
-        run_table = self._screen.query_one("#run-table")
-        run_table.styles.height = run_height
-        task_table = self._screen.query_one("#task-table")
-        task_table.styles.height = max(0, table_height - run_gap - run_height)
-        self.detail_width = max(1, detail_width - DETAIL_FRAME_WIDTH)
-        if table_width != self._table_width:
-            self._table_width = table_width
-            self._resize_tables()
+        self._show_dividers(layout)
+        self._size_widgets(layout)
+        self.detail_width = max(1, layout.pane_width - DETAIL_FRAME_WIDTH)
+        if layout.table_width != self._table_width:
+            self._table_width = layout.table_width
+            self._size_columns(layout.run_columns, layout.task_columns)
         self._reflow_details()
         self._divider_positions = (
-            run_height,
-            table_width if wide else table_height,
+            layout.run_height,
+            layout.table_width if layout.wide else layout.table_height,
         )
         return self._divider_positions
+
+    def _show_dividers(self, layout: _Layout) -> None:
+        run_divider = self._screen.query_one("#run-divider", Divider)
+        detail_divider = self._screen.query_one("#detail-divider", Divider)
+        run_divider.display = layout.show_run
+        detail_divider.display = layout.show_detail
+        detail_divider.update("↔" if layout.wide else "↕")
+
+    def _size_widgets(self, layout: _Layout) -> None:
+        workspace = self._screen.query_one("#workspace")
+        workspace.set_class(layout.wide, "wide")
+        workspace.set_class(layout.compact, "compact")
+        tables = self._screen.query_one("#tables")
+        tables.styles.width = layout.table_width
+        tables.styles.height = layout.table_height
+        pane = self._screen.query_one("#detail-pane")
+        pane.styles.width = layout.pane_width
+        pane.styles.height = layout.pane_height
+        run_table = self._screen.query_one("#run-table")
+        run_table.styles.height = layout.run_height
+        task_table = self._screen.query_one("#task-table")
+        task_table.styles.height = layout.task_height
 
     def _apply_resize(self, divider_id: str, position: int) -> None:
         # Clamp the stored preference to the actual divider position. A drag
@@ -337,28 +408,4 @@ class Panes:
             divider.remove_class("resizing")
         self._screen.query_one("#navigation", widgets.Static).update(
             self._navigation_hint()
-        )
-
-    def _resize_tables(self) -> None:
-        # Keep enough width for the count/progress labels and handoff outcomes.
-        # Split the remaining task width between the title and the owner.
-        width = max(MIN_TABLE_WIDTH, self._table_width) - TABLE_FRAME_WIDTH
-        run_width = width - len(content.RUN_COLUMNS) * CELL_PADDING_WIDTH
-        count_widths = [len(column) for column in content.RUN_COLUMNS[1:]]
-        task_width = width - len(content.TASK_COLUMNS) * CELL_PADDING_WIDTH
-        flexible_width = (
-            task_width - PROGRESS_COLUMN_WIDTH - HANDOFF_COLUMN_WIDTH
-        )
-        task_id_width = flexible_width // 2
-        self._size_columns(
-            (
-                min(MAX_RUN_COLUMN_WIDTH, run_width - sum(count_widths)),
-                *count_widths,
-            ),
-            (
-                task_id_width,
-                PROGRESS_COLUMN_WIDTH,
-                flexible_width - task_id_width,
-                HANDOFF_COLUMN_WIDTH,
-            ),
         )
