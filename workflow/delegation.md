@@ -68,7 +68,7 @@ worker but a publisher publishes.
 Before you ask for initial approval, list the planned workers.
 
 [Risk levels](risk.md#risk-levels) says which reviewers and other workers each
-level needs, and when to add one. Whatever the level, also use:
+level needs, and when to add one. Above Lightweight, also use:
 
 - **Reviewer.** A fresh one, to recheck a fix and its effects.
 - **Classifier.** When a rating is disputed.

@@ -18,7 +18,8 @@ pull request needs its own worktree and branch.
 3. Fetch the latest base branch from the authoritative remote. It is `main`
    unless your brief names another. In a repository that is genuinely
    local-only, use the local base.
-4. Create the branch in a separate worktree from that revision, for example
+4. Confirm that the branch name is unused, both locally and on the remote.
+5. Create the branch in a separate worktree from that revision, for example
    with `git worktree add -b <branch> <path> origin/<base>`. In a local-only
    repository, use `<base>` alone.
 

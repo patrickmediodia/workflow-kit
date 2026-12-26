@@ -91,7 +91,8 @@ Use a feature branch when several tickets, each with its own pull request, must
 reach the default branch together. Project rules may name another target branch,
 but cannot waive [final approval](approvals.md#final-approval) for the default
 branch. With [milestones](planning.md#split-large-work-into-milestones), give
-each one that needs this its own branch, and merge it before you start the next.
+each one that needs this its own branch, and merge it into the default branch
+before you start the next.
 
 ### Ticket merges
 
@@ -211,9 +212,10 @@ the issue is still open.
 Once per ticket, after merge and any deployment check, or at once when the user
 says "remember this":
 
-1. From corrections and friction, keep only new, reusable lessons that evidence
-   supports and that have a natural home. A repeated mistake counts even if
-   already covered. If none qualifies, say nothing.
+1. From corrections, friction and approaches worth repeating, keep only new,
+   reusable lessons that evidence supports and that have a natural home. Skip
+   what was already proposed. A repeated mistake counts even if already covered
+   or proposed. If none qualifies, say nothing.
 2. Propose them together, each with its reason, destination and exact diff. For
    a repeated mistake, propose a [check](implementation.md#enforce-rules) before
    an instruction.
