@@ -241,12 +241,14 @@ def _settle_with_retired_attempts(root: pathlib.Path) -> None:
 
 
 def _assert_history_is_refused(
-    root: pathlib.Path, store: storage.StateStore, keys: tuple[str | int, ...]
+    root: pathlib.Path,
+    store: storage.StateStore,
+    keys: tuple[str | int, ...],
+    before: models.RunState,
 ) -> None:
     """Expect commands to refuse the altered record and change nothing."""
     path = root / "work-record.json"
     malformed = path.read_text()
-    before = store.read_run("greeting-pilot")
     for command in (
         ("check", "--settled"),
         ("publish-manifest",),
@@ -320,7 +322,7 @@ def test_reopened_settled_pilot_validates_retired_history(
                 target = target[key]
             target[keys[-1]] = value
             path.write_text(json.dumps(corrupted))
-            _assert_history_is_refused(root, store, keys)
+            _assert_history_is_refused(root, store, keys, before)
         path.write_bytes(original)
     _ok(root, "check", "--settled")
 
@@ -700,17 +702,21 @@ def _exercise_observation_failure(
     _ok(root, "inspect", "write")
 
 
+def _manifest_revision(replacement: bool) -> int:
+    return 2 if replacement else 1
+
+
 @contextlib.contextmanager
 def _visible_sync_failure(
-    store: storage.StateStore, revision: int
+    store: storage.StateStore, replacement: bool
 ) -> Iterator[None]:
     """Fail a directory sync once that manifest revision is visible."""
     run_id = "greeting-pilot"
     original_sync = os.fsync
+    revision = _manifest_revision(replacement)
 
     def fail_visible_directory(fd: int) -> None:
-        # Only a replacement is written inside the run's own directory.
-        target = store.root / run_id if revision > 1 else store.root
+        target = store.root / run_id if replacement else store.root
         if os.path.samestat(os.fstat(fd), target.stat()):
             current = store.read_manifest(run_id)
             if current is not None and current.revision == revision:
@@ -724,13 +730,13 @@ def _visible_sync_failure(
 def _assert_failed_republication_stays_pending(
     root: pathlib.Path,
     store: storage.StateStore,
-    revision: int,
+    replacement: bool,
     pending_bytes: bytes,
 ) -> None:
     """Keep the record pending while the manifest still cannot be synced."""
     record = root / "work-record.json"
     assert _call(root, "check").returncode != 0
-    with _visible_sync_failure(store, revision):
+    with _visible_sync_failure(store, replacement):
         assert _call(root, "publish-manifest").returncode != 0
     assert record.read_bytes() == pending_bytes
     assert _call(root, "bind", "write", "worker-session").returncode != 0
@@ -766,7 +772,7 @@ def test_manifest_confirmation_after_visible_failure(
     _ok(root, "init")
     store = storage.StateStore(root / "state")
     run_id = "greeting-pilot"
-    revision = 2 if replacement else 1
+    revision = _manifest_revision(replacement)
 
     with _server(store):
         if replacement:
@@ -777,7 +783,7 @@ def test_manifest_confirmation_after_visible_failure(
                 writer, "_send", side_effect=OSError("Lost receipt")
             )
             if lost_receipt
-            else _visible_sync_failure(store, revision)
+            else _visible_sync_failure(store, replacement)
         )
         with interruption:
             assert _call(root, *command).returncode != 0
@@ -788,7 +794,7 @@ def test_manifest_confirmation_after_visible_failure(
     pending_bytes = (root / "work-record.json").read_bytes()
     with _server(storage.StateStore(store.root)):
         _assert_failed_republication_stays_pending(
-            root, store, revision, pending_bytes
+            root, store, replacement, pending_bytes
         )
     _assert_only_publication_confirms(root, store, current, pending_bytes)
     shutil.rmtree(store.root / run_id)

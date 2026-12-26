@@ -145,12 +145,12 @@ def test_approved_pin(notes: str, explicit: str | None, expected: str) -> None:
         ("", "short", "full lowercase 40-character SHA"),
     ],
     ids=[
-        "-None",
-        "Approved-Commit: main-None",
-        f"Approved-Commit: invalid-{_SHA}",
-        f"Approved-Commit: {_SHA}-{_OTHER_SHA}",
-        "notes4-None",
-        "-short",
+        "no-pin",
+        "branch-name-field",
+        "invalid-field-despite-explicit",
+        "conflicting-explicit",
+        "repeated-field",
+        "short-explicit",
     ],
 )
 def test_reject_unapproved_pin(

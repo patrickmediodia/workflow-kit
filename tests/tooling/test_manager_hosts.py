@@ -80,12 +80,6 @@ def _copy_sources(root: pathlib.Path, paths: Sequence[str]) -> None:
         _write(root, path, (_SOURCE / path).read_bytes())
 
 
-def _use_unknown_variable(root: pathlib.Path) -> None:
-    """Make both role templates refer to a variable that does not exist."""
-    for path in (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
-        _write(root, path, (root / path).read_bytes() + b"$tools\n")
-
-
 def _drop_codex(root: pathlib.Path) -> None:
     """Define roles for Claude Code only, without the Codex template."""
     _write(root, _ROLES_TOML, _role_source(_ROLES, ("claude",)))
@@ -186,7 +180,8 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
     _write(root, _ROLES_TOML, source.replace(b'tier = "', b'tier = "un', 1))
     release("v0.5.0")
     _write(root, _ROLES_TOML, source)
-    _use_unknown_variable(root)
+    for path in (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
+        _write(root, path, (root / path).read_bytes() + b"$tools\n")
     release("v0.6.0")
     _copy_sources(root, (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE))
     _write(root, _ROLES_TOML, _role_source(_CHANGED_ROLES))
@@ -766,43 +761,51 @@ class _RoleFault:
 
 
 @pytest.fixture
-def role_fault(catalog: Catalog, version: str, message: str) -> _RoleFault:
-    """Publish a release with faulty role sources beside v0.3.0.
+def faulty_project(
+    root: pathlib.Path,
+    catalog: Catalog,
+    command: str,
+    host: str,
+    fault: _RoleFault,
+) -> pathlib.Path:
+    """Install v0.3.0 unless the command does, then publish a faulty release.
 
     Returns:
-        The faulty release and its message.
+        The project that the command changes.
     """
-    catalog.published = ("v0.3.0", version)
-    return _RoleFault(version, message)
+    if command != "init":
+        _apply(root, "init", "--version", "v0.3.0", "--host", host)
+    catalog.published = ("v0.3.0", fault.version)
+    return root
 
 
 @pytest.mark.parametrize(
-    "version, message",
+    "fault",
     [
-        ("v0.5.0", "[roles.artifact-writer]: unknown tier"),
-        ("v0.6.0", "role.tmpl: undefined variable 'tools'"),
+        _RoleFault("v0.5.0", "[roles.artifact-writer]: unknown tier"),
+        _RoleFault("v0.6.0", "role.tmpl: undefined variable 'tools'"),
     ],
+    ids=lambda fault: f"{fault.version}-{fault.message}",
 )
 @pytest.mark.parametrize("host", ["codex", "claude"])
 @pytest.mark.parametrize("command", ["init", "use", "upgrade"])
 def test_invalid_role_source_changes_nothing(
-    root: pathlib.Path,
+    faulty_project: pathlib.Path,
     capsys: pytest.CaptureFixture[str],
-    role_fault: _RoleFault,
+    fault: _RoleFault,
     host: str,
     command: str,
 ) -> None:
     """A role fault in a release is reported before any write."""
-    if command != "init":
-        _apply(root, "init", "--version", "v0.3.0", "--host", host)
-    before = _snapshot(root)
-    args = (role_fault.version,) if command == "use" else ()
+    before = _snapshot(faulty_project)
+    args = (fault.version,) if command == "use" else ()
     capsys.readouterr()
-    assert _run(root, command, *args, "--host", host, "--apply") == 1
+    command_line = (command, *args, "--host", host, "--apply")
+    assert _run(faulty_project, *command_line) == 1
     error = capsys.readouterr().err
     assert error.startswith("Error: ")
-    assert role_fault.message in error
-    assert _snapshot(root) == before
+    assert fault.message in error
+    assert _snapshot(faulty_project) == before
 
 
 @dataclasses.dataclass
@@ -2467,7 +2470,7 @@ def test_switch_in_both_directions(
     clean, edited = tmp_path / "clean", tmp_path / "edited"
     (edited / _CLAUDE_PLANNER).write_bytes(b"mine")
 
-    _assert_switch_to_local_roles_keeps_files(root, capsys)
+    _switch_to_local_roles_keeping_files(root, capsys)
     _untrack_roles(root)
     _commit(root, "local roles")
     assert not _role_paths() & set(_git(root, "ls-files").splitlines())
@@ -2508,7 +2511,7 @@ def _assert_pull_spares_edited_roles(
     assert (edited / _CLAUDE_PLANNER).read_bytes() == b"mine"
 
 
-def _assert_switch_to_local_roles_keeps_files(
+def _switch_to_local_roles_keeping_files(
     root: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Switch to local roles, keeping the files and the index.

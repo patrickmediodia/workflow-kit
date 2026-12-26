@@ -141,18 +141,23 @@ def test_trial_workload_and_measurements(
     delays = iter([1.25, *(n / 100 for n in range(20, 0, -1)), 0.75, 2.25])
     monitor = _Monitor(clock, log, delays)
     monkeypatch.setattr(reader, "Observation", lambda *_, **__: monitor)
-    # The process is busy for a second at each observation, and otherwise
-    # uses a twentieth of a core, so only the idle period measures that.
-    monkeypatch.setattr(
-        run,
-        "_cpu_seconds",
-        lambda _: log.count("seen") + clock.now * 0.05,
-    )
+    samples: list[tuple[float, int]] = []
+    cpu = iter((4.0, 4.5))
+
+    def cpu_seconds(_: int) -> float:
+        samples.append((clock.now, log.count("seen")))
+        return next(cpu)
+
+    monkeypatch.setattr(run, "_cpu_seconds", cpu_seconds)
     monkeypatch.setattr(run, "_disk_matches", lambda *_: "disk result")
     writer = _Writer(state_writer, log, clock)
 
     result = _trial(tmp_path, writer, 10)
 
+    # Both CPU samples follow the updates, one idle period apart.
+    (start, seen_first), (end, seen_last) = samples
+    assert seen_first == seen_last == 21
+    assert end - start == pytest.approx(10)
     # Isolated updates wait for the watcher to register after the first scan.
     assert writer.saves_from[0] - monitor.seen_at[0] == pytest.approx(0.2)
 

@@ -315,7 +315,7 @@ class _Installation:
 
     root: pathlib.Path
     hosts: tuple[str, ...]
-    reads: bool
+    current: bool
 
 
 @pytest.fixture
@@ -361,7 +361,7 @@ def test_option_changes_or_keeps_choice(
 ) -> None:
     """The option sets the choice, omission keeps it and status shows it."""
     root, hosts = installation.root, installation.hosts
-    current = installation.reads
+    current = installation.current
     assert ("github-reads" in _components(root)) == current
     assert _grants(root) == _expected_grants(hosts if current else ())
     if command == "upgrade":
