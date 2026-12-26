@@ -142,8 +142,7 @@ async def _assert_the_release_limits_the_details(
     await pilot.mouse_up(offset=(119, 5))
     assert pane.region.width == panes.MIN_DETAIL_WIDTH
     assert app.mouse_captured is None
-    wide_width = table.region.width
-    return wide_width
+    return table.region.width
 
 
 async def _assert_escape_cancels_a_drag(
