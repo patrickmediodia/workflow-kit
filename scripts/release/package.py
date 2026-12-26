@@ -111,6 +111,46 @@ def archive_path(info: zipfile.ZipInfo) -> tuple[str, ...]:
     return parts
 
 
+def _check_directory_entry(
+    archive: zipfile.ZipFile,
+    info: zipfile.ZipInfo,
+    relative: str,
+    directories: set[str],
+) -> None:
+    """Require a folder entry to be in the tree and to hold no data.
+
+    Raises:
+        ValueError: The tree has no such folder, or the entry has content.
+        OSError: The entry cannot be read.
+        zipfile.BadZipFile: The entry is malformed.
+    """
+    if relative and relative not in directories:
+        raise ValueError(f"Unexpected archive directory: {relative}")
+    if archive.read(info):
+        raise ValueError(f"Nonempty directory entry: {relative}")
+
+
+def _check_file_entry(
+    archive: zipfile.ZipFile,
+    info: zipfile.ZipInfo,
+    relative: str,
+    expected: dict[str, str],
+) -> None:
+    """Require a file entry to be in the tree with the same bytes.
+
+    Raises:
+        ValueError: The tree has no such file, its content differs or Git
+            fails.
+        OSError: The entry or the Git object cannot be read.
+        zipfile.BadZipFile: The entry is malformed.
+    """
+    if relative not in expected:
+        raise ValueError(f"Unexpected archive file: {info.filename}")
+    blob = git("cat-file", "blob", expected[relative])
+    if archive.read(info) != blob:
+        raise ValueError(f"Archive content differs: {relative}")
+
+
 def verify_archive(
     path: pathlib.Path, commit: str, *, require_comment: bool = False
 ) -> None:
@@ -151,20 +191,9 @@ def verify_archive(
             roots.add(parts[0])
             relative = "/".join(parts[1:])
             if info.is_dir():
-                if relative and relative not in directories:
-                    raise ValueError(
-                        f"Unexpected archive directory: {relative}"
-                    )
-                if archive.read(info):
-                    raise ValueError(f"Nonempty directory entry: {relative}")
+                _check_directory_entry(archive, info, relative, directories)
             else:
-                if relative not in expected:
-                    raise ValueError(
-                        f"Unexpected archive file: {info.filename}"
-                    )
-                blob = git("cat-file", "blob", expected[relative])
-                if archive.read(info) != blob:
-                    raise ValueError(f"Archive content differs: {relative}")
+                _check_file_entry(archive, info, relative, expected)
                 files.add(relative)
 
     if len(roots) != 1:

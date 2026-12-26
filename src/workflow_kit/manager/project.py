@@ -184,9 +184,9 @@ class Project:
                 return ()
         except gitignore.BlockError as error:
             return (str(error),)
-        folders = ", ".join(gitignore.FOLDERS)
+        ignored = ", ".join(gitignore.FOLDERS)
         missing = (
-            f"Missing: the {gitignore.PATH} lines that keep {folders} out of "
+            f"Missing: the {gitignore.PATH} lines that keep {ignored} out of "
             "Git. workflow-kit use --apply adds them."
         )
         return (missing,)
@@ -760,12 +760,12 @@ def _local_folders(
     Returns:
         The folders that a selection keeps out of Git.
     """
-    folders: list[ignores.Folder] = []
+    fetched: list[ignores.Folder] = []
     if selection.local_roles:
-        folders.extend(roles.folder(host) for host in selection.hosts)
+        fetched.extend(roles.folder(host) for host in selection.hosts)
     if selection.local:
-        folders.extend(skills.folder(host) for host in selection.hosts)
-    return tuple(folders)
+        fetched.extend(skills.folder(host) for host in selection.hosts)
+    return tuple(fetched)
 
 
 def _ignore_data(
