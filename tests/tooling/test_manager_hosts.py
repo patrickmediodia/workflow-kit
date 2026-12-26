@@ -74,6 +74,24 @@ def _write(root: pathlib.Path, relative: str, data: bytes) -> None:
     path.write_bytes(data)
 
 
+def _copy_sources(root: pathlib.Path, paths: Sequence[str]) -> None:
+    """Copy files from this checkout."""
+    for path in paths:
+        _write(root, path, (_SOURCE / path).read_bytes())
+
+
+def _use_unknown_variable(root: pathlib.Path) -> None:
+    """Make both role templates refer to a variable that does not exist."""
+    for path in (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
+        _write(root, path, (root / path).read_bytes() + b"$tools\n")
+
+
+def _drop_codex(root: pathlib.Path) -> None:
+    """Define roles for Claude Code only, without the Codex template."""
+    _write(root, _ROLES_TOML, _role_source(_ROLES, ("claude",)))
+    (root / _CODEX_TEMPLATE).unlink()
+
+
 def _role_source(
     names: Sequence[str], hosts: Sequence[str] = ("codex", "claude")
 ) -> bytes:
@@ -145,15 +163,16 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
             version, _git(root, "rev-parse", "HEAD")
         )
 
-    for path in (
-        *releases.BASE_FILES,
-        *releases.WORKER_TEMPLATES,
-        *releases.GITHUB_TEMPLATES,
-    ):
-        _write(root, path, (_SOURCE / path).read_bytes())
+    _copy_sources(
+        root,
+        (
+            *releases.BASE_FILES,
+            *releases.WORKER_TEMPLATES,
+            *releases.GITHUB_TEMPLATES,
+        ),
+    )
     release("v0.2.0")
-    for path in (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
-        _write(root, path, (_SOURCE / path).read_bytes())
+    _copy_sources(root, (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE))
     source = _role_source(_ROLES)
     _write(root, _ROLES_TOML, source)
     release("v0.3.0")
@@ -162,25 +181,20 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
         _ROLES_TOML,
         source.replace(b'instructions = """\n', b'instructions = """\nNew.\n'),
     )
-    _write(
-        root, _CLAUDE_RULE_SOURCE, (_SOURCE / _CLAUDE_RULE_SOURCE).read_bytes()
-    )
+    _copy_sources(root, (_CLAUDE_RULE_SOURCE,))
     release("v0.4.0")
     _write(root, _ROLES_TOML, source.replace(b'tier = "', b'tier = "un', 1))
     release("v0.5.0")
     _write(root, _ROLES_TOML, source)
-    for path in (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
-        _write(root, path, (root / path).read_bytes() + b"$tools\n")
+    _use_unknown_variable(root)
     release("v0.6.0")
-    for path in (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE):
-        _write(root, path, (_SOURCE / path).read_bytes())
+    _copy_sources(root, (_CODEX_TEMPLATE, _CLAUDE_TEMPLATE))
     _write(root, _ROLES_TOML, _role_source(_CHANGED_ROLES))
     release("v0.7.0")
     for index, name in enumerate(_UNSAFE_NAMES):
         _write(root, _ROLES_TOML, _role_source((*_ROLES, name)))
         release(f"v1.0.{index}")
-    _write(root, _ROLES_TOML, _role_source(_ROLES, ("claude",)))
-    (root / _CODEX_TEMPLATE).unlink()
+    _drop_codex(root)
     release("v0.8.0")
     return Catalog(root, pins)
 
@@ -268,20 +282,40 @@ def _hosts_on_disk(
     return tuple(found)
 
 
+@dataclasses.dataclass
+class _HostChange:
+    """The installed hosts, the options given and the hosts that result."""
+
+    current: tuple[str, ...]
+    options: tuple[str, ...]
+    expected: tuple[str, ...]
+
+
 @pytest.mark.parametrize(
-    "current, options, expected",
+    "change",
     [
-        (("codex",), (), ("codex",)),
-        (("codex",), ("--host", "claude"), ("claude",)),
-        (("codex",), ("--host", "claude", "codex"), ("codex", "claude")),
-        (
+        _HostChange(("codex",), (), ("codex",)),
+        _HostChange(("codex",), ("--host", "claude"), ("claude",)),
+        _HostChange(
+            ("codex",), ("--host", "claude", "codex"), ("codex", "claude")
+        ),
+        _HostChange(
             ("claude",),
             ("--host", "codex", "--host", "claude"),
             ("codex", "claude"),
         ),
-        (("codex", "claude"), ("--host", "codex"), ("codex",)),
-        (("codex", "claude"), ("--host", "none"), ()),
-        ((), ("--host", "claude"), ("claude",)),
+        _HostChange(("codex", "claude"), ("--host", "codex"), ("codex",)),
+        _HostChange(("codex", "claude"), ("--host", "none"), ()),
+        _HostChange((), ("--host", "claude"), ("claude",)),
+    ],
+    ids=[
+        "codex-kept",
+        "codex-to-claude",
+        "codex-to-both",
+        "claude-to-both",
+        "both-to-codex",
+        "both-to-none",
+        "none-to-claude",
     ],
 )
 @pytest.mark.parametrize("command", ["use", "upgrade"])
@@ -290,11 +324,10 @@ def test_host_option_replaces_or_keeps_hosts(
     catalog: Catalog,
     capsys: pytest.CaptureFixture[str],
     command: str,
-    current: tuple[str, ...],
-    options: tuple[str, ...],
-    expected: tuple[str, ...],
+    change: _HostChange,
 ) -> None:
     """The listed hosts replace the current ones, and omission keeps them."""
+    current, expected = change.current, change.expected
     catalog.published = ("v0.3.0",)
     _apply(root, "init", "--templates", "--host", *(current or ("none",)))
     assert _hosts_on_disk(root) == current
@@ -302,7 +335,7 @@ def test_host_option_replaces_or_keeps_hosts(
     before = _snapshot(root)
     capsys.readouterr()
 
-    assert _run(root, command, *options) == 0
+    assert _run(root, command, *change.options) == 0
     assert _snapshot(root) == before
     output = capsys.readouterr().out
     line = f"Hosts: {', '.join(expected) or 'none'}"
@@ -310,7 +343,7 @@ def test_host_option_replaces_or_keeps_hosts(
         line += f" (was: {', '.join(current) or 'none'})"
     assert line in output.splitlines()
 
-    _apply(root, command, *options)
+    _apply(root, command, *change.options)
     version = "v0.3.0" if command == "use" else "v0.4.0"
     assert _selection(root) == manifest.Selection(
         catalog.pins[version], ("templates", *expected)
@@ -348,16 +381,41 @@ def _local_role_lines(capsys: pytest.CaptureFixture[str]) -> list[str]:
     return [line for line in lines if line.startswith("Local roles:")]
 
 
+@dataclasses.dataclass
+class _LocalRolesChoice:
+    """The installed choice, the option given and what results."""
+
+    current: bool
+    option: tuple[str, ...]
+    expected: bool
+    shown: list[str]
+
+
 @pytest.mark.parametrize("command", ["use", "upgrade"])
 @pytest.mark.parametrize(
-    "current, option, expected, shown",
+    "choice",
     [
-        (False, (), False, []),
-        (False, ("--no-local-roles",), False, []),
-        (False, ("--local-roles",), True, ["Local roles: yes (was: no)"]),
-        (True, (), True, ["Local roles: yes"]),
-        (True, ("--local-roles",), True, ["Local roles: yes"]),
-        (True, ("--no-local-roles",), False, ["Local roles: no (was: yes)"]),
+        _LocalRolesChoice(False, (), False, []),
+        _LocalRolesChoice(False, ("--no-local-roles",), False, []),
+        _LocalRolesChoice(
+            False, ("--local-roles",), True, ["Local roles: yes (was: no)"]
+        ),
+        _LocalRolesChoice(True, (), True, ["Local roles: yes"]),
+        _LocalRolesChoice(True, ("--local-roles",), True, ["Local roles: yes"]),
+        _LocalRolesChoice(
+            True,
+            ("--no-local-roles",),
+            False,
+            ["Local roles: no (was: yes)"],
+        ),
+    ],
+    ids=[
+        "off-kept",
+        "off-stays-off",
+        "turned-on",
+        "on-kept",
+        "on-stays-on",
+        "turned-off",
     ],
 )
 def test_local_roles_option_changes_or_keeps_choice(
@@ -365,25 +423,22 @@ def test_local_roles_option_changes_or_keeps_choice(
     catalog: Catalog,
     capsys: pytest.CaptureFixture[str],
     command: str,
-    current: bool,
-    option: tuple[str, ...],
-    expected: bool,
-    shown: list[str],
+    choice: _LocalRolesChoice,
 ) -> None:
     """The option sets the choice, and omission keeps it."""
-    first = ("--local-roles",) if current else ()
+    first = ("--local-roles",) if choice.current else ()
     _apply(root, "init", "--version", "v0.3.0", "--host", "claude", *first)
-    assert _selection(root).local_roles == current
+    assert _selection(root).local_roles == choice.current
     before = _snapshot(root)
     capsys.readouterr()
 
     # The second option shows that other choices do not affect this one.
-    assert _run(root, command, "--templates", *option) == 0
-    assert _local_role_lines(capsys) == shown
+    assert _run(root, command, "--templates", *choice.option) == 0
+    assert _local_role_lines(capsys) == choice.shown
     assert _snapshot(root) == before
 
-    _apply(root, command, "--templates", *option)
-    components = ("templates", *(("local-roles",) if expected else ()))
+    _apply(root, command, "--templates", *choice.option)
+    components = ("templates", *(("local-roles",) if choice.expected else ()))
     version = "v0.3.0" if command == "use" else "v0.4.0"
     assert _selection(root) == manifest.Selection(
         catalog.pins[version], (*components, "claude")
@@ -392,7 +447,7 @@ def test_local_roles_option_changes_or_keeps_choice(
     assert _run(root, "status") == 0
     assert capsys.readouterr().out.splitlines()[1:] == [
         "Hosts: claude",
-        *(["Local roles: yes"] if expected else []),
+        *(["Local roles: yes"] if choice.expected else []),
         "Components: templates",
         "Managed files and marker match the manifest.",
     ]
@@ -627,9 +682,7 @@ def test_edited_role_blocks_changes(
     assert (root / path).read_bytes() == edited
 
 
-def _interrupt_after(
-    monkeypatch: pytest.MonkeyPatch, writes: int, action: Callable[[], None]
-) -> None:
+def _interrupt_after(writes: int, action: Callable[[], None]) -> None:
     """Run an action, simulating a process exit after some file writes."""
     original = transaction._write
     count = itertools.count(1)
@@ -644,7 +697,7 @@ def _interrupt_after(
         if next(count) == writes:
             raise SystemExit(99)
 
-    with monkeypatch.context() as scoped:
+    with pytest.MonkeyPatch.context() as scoped:
         scoped.setattr(transaction, "_write", write)
         with pytest.raises(SystemExit):
             action()
@@ -656,7 +709,6 @@ def _interrupt_after(
 def test_interrupted_change_recovers(
     root: pathlib.Path,
     catalog: Catalog,
-    monkeypatch: pytest.MonkeyPatch,
     hosts: tuple[str, ...],
     change: str,
     writes: int,
@@ -669,7 +721,7 @@ def test_interrupted_change_recovers(
     if change == "hosts":
         target = "claude" if hosts == ("codex",) else "codex"
         command = ("use", "--host", target)
-    _interrupt_after(monkeypatch, writes, lambda: _apply(root, *command))
+    _interrupt_after(writes, lambda: _apply(root, *command))
     assert transaction.pending(root)
     assert _run(root, *command) == 1
     _apply(root, "recover")
@@ -705,6 +757,25 @@ def test_old_release_with_roles(
     assert _hosts_on_disk(root) == ()
 
 
+@dataclasses.dataclass
+class _RoleFault:
+    """A release with a fault and the message that names it."""
+
+    version: str
+    message: str
+
+
+@pytest.fixture
+def role_fault(catalog: Catalog, version: str, message: str) -> _RoleFault:
+    """Publish a release with faulty role sources beside v0.3.0.
+
+    Returns:
+        The faulty release and its message.
+    """
+    catalog.published = ("v0.3.0", version)
+    return _RoleFault(version, message)
+
+
 @pytest.mark.parametrize(
     "version, message",
     [
@@ -716,10 +787,8 @@ def test_old_release_with_roles(
 @pytest.mark.parametrize("command", ["init", "use", "upgrade"])
 def test_invalid_role_source_changes_nothing(
     root: pathlib.Path,
-    catalog: Catalog,
     capsys: pytest.CaptureFixture[str],
-    version: str,
-    message: str,
+    role_fault: _RoleFault,
     host: str,
     command: str,
 ) -> None:
@@ -727,50 +796,73 @@ def test_invalid_role_source_changes_nothing(
     if command != "init":
         _apply(root, "init", "--version", "v0.3.0", "--host", host)
     before = _snapshot(root)
-    catalog.published = ("v0.3.0", version)
-    args = (version,) if command == "use" else ()
+    args = (role_fault.version,) if command == "use" else ()
     capsys.readouterr()
     assert _run(root, command, *args, "--host", host, "--apply") == 1
     error = capsys.readouterr().err
     assert error.startswith("Error: ")
-    assert message in error
+    assert role_fault.message in error
     assert _snapshot(root) == before
 
 
+@dataclasses.dataclass
+class _File:
+    """A file that the project already has."""
+
+    path: str
+    content: bytes
+
+
+def _file_id(file: _File) -> str:
+    return f"{file.path}-{file.content.decode('latin-1')}"
+
+
+@pytest.mark.usefixtures("catalog")
 @pytest.mark.parametrize(
-    "host, path, content",
+    "host, rival",
     [
-        ("codex", ".codex/agents/local.toml", 'name = "planner"'),
-        ("codex", ".codex/agents/a/b/local.toml", "name = 'planner'"),
-        ("codex", _CODEX_PLANNER, 'name = "planner"'),
-        ("codex", ".codex/config.toml", "[agents.planner]"),
-        ("claude", ".claude/agents/local.md", "---\nname: planner\n---\n"),
-        ("claude", ".claude/agents/a/b/x.md", "---\nname: 'planner'\n---\n"),
-        ("claude", ".claude/agents/x.md", '---\nname: "planner" # x\n---\n'),
-        ("claude", ".claude/agents/x.md", "---\r\nname: planner\r\n---\r\n"),
-        ("claude", _CLAUDE_PLANNER, "---\nname: planner\n---\n"),
+        ("codex", _File(".codex/agents/local.toml", b'name = "planner"')),
+        ("codex", _File(".codex/agents/a/b/local.toml", b"name = 'planner'")),
+        ("codex", _File(_CODEX_PLANNER, b'name = "planner"')),
+        ("codex", _File(".codex/config.toml", b"[agents.planner]")),
+        (
+            "claude",
+            _File(".claude/agents/local.md", b"---\nname: planner\n---\n"),
+        ),
+        (
+            "claude",
+            _File(".claude/agents/a/b/x.md", b"---\nname: 'planner'\n---\n"),
+        ),
+        (
+            "claude",
+            _File(".claude/agents/x.md", b'---\nname: "planner" # x\n---\n'),
+        ),
+        (
+            "claude",
+            _File(".claude/agents/x.md", b"---\r\nname: planner\r\n---\r\n"),
+        ),
+        ("claude", _File(_CLAUDE_PLANNER, b"---\nname: planner\n---\n")),
     ],
+    ids=lambda value: _file_id(value) if isinstance(value, _File) else None,
 )
 @pytest.mark.parametrize("command", ["init", "use"])
 def test_competing_role_blocks(
     root: pathlib.Path,
-    catalog: Catalog,
     capsys: pytest.CaptureFixture[str],
     command: str,
     host: str,
-    path: str,
-    content: str,
+    rival: _File,
 ) -> None:
     """Another definition of a kit role blocks only its own host."""
     other = "claude" if host == "codex" else "codex"
     if command == "use":
         _apply(root, "init", "--host", other)
-    _write(root, path, content.encode())
+    _write(root, rival.path, rival.content)
     before = _snapshot(root)
     capsys.readouterr()
     assert _run(root, command, "--host", "codex", "claude", "--apply") == 1
     assert capsys.readouterr().err == (
-        f'Error: {path} already defines the role "planner". '
+        f'Error: {rival.path} already defines the role "planner". '
         f"Rename or remove it, or choose hosts without {host}.\n"
     )
     assert _snapshot(root) == before
@@ -816,50 +908,60 @@ def test_directory_named_like_a_role_does_not_block(
     assert _snapshot(root) == before
 
 
+@pytest.mark.usefixtures("catalog")
 @pytest.mark.parametrize(
-    "host, path, content, message",
+    "host, file, message",
     [
         (
             "codex",
-            ".codex/agents/x.toml",
-            b"name =",
+            _File(".codex/agents/x.toml", b"name ="),
             "or choose hosts without codex.",
         ),
-        ("codex", ".codex/agents/x.toml", b"\xff", "Could not read the role"),
-        ("codex", ".codex/config.toml", b"[", "or choose hosts without codex."),
         (
             "codex",
-            _CODEX_PLANNER,
-            b'name = "x"',
+            _File(".codex/agents/x.toml", b"\xff"),
+            "Could not read the role",
+        ),
+        (
+            "codex",
+            _File(".codex/config.toml", b"["),
+            "or choose hosts without codex.",
+        ),
+        (
+            "codex",
+            _File(_CODEX_PLANNER, b'name = "x"'),
             "Move or remove it, then retry.",
         ),
-        ("claude", _CLAUDE_PLANNER, b"Notes", "Move or remove it, then retry."),
+        (
+            "claude",
+            _File(_CLAUDE_PLANNER, b"Notes"),
+            "Move or remove it, then retry.",
+        ),
     ],
+    ids=lambda value: _file_id(value) if isinstance(value, _File) else None,
 )
 def test_unusable_file_blocks(
     root: pathlib.Path,
-    catalog: Catalog,
     capsys: pytest.CaptureFixture[str],
     host: str,
-    path: str,
-    content: bytes,
+    file: _File,
     message: str,
 ) -> None:
     """Unreadable TOML and occupied destinations block with the file named."""
-    _write(root, path, content)
+    _write(root, file.path, file.content)
     before = _snapshot(root)
     assert _run(root, "init", "--host", host, "--apply") == 1
     error = capsys.readouterr().err
     assert message in error
-    assert path in error
+    assert file.path in error
     assert _snapshot(root) == before
 
 
+@pytest.mark.usefixtures("catalog")
 @pytest.mark.parametrize("host", ["codex", "claude"])
 @pytest.mark.parametrize("linked", ["agents", "agents/team", "agents/role"])
 def test_links_block(
     root: pathlib.Path,
-    catalog: Catalog,
     capsys: pytest.CaptureFixture[str],
     tmp_path: pathlib.Path,
     host: str,
@@ -1296,40 +1398,47 @@ def test_unsafe_path_in_manifest_or_journal(
     assert _snapshot(root.parent) == before
 
 
+@dataclasses.dataclass
+class _Recovery:
+    """A journaled change, the file's present content and the preview."""
+
+    before: bytes | None
+    after: bytes | None
+    current: bytes | None
+    expected: str
+
+
 @pytest.mark.parametrize(
-    "before, after, current, expected",
+    "case",
     [
-        (None, b"new", b"new", "Remove: .claude/agents/local.md"),
-        (b"old", b"new", b"new", "Update: .claude/agents/local.md"),
-        (b"old", None, None, "Add: .claude/agents/local.md"),
-        (b"old", b"new", b"old", "Finish transaction cleanup."),
-        (None, b"new", None, "Finish transaction cleanup."),
+        _Recovery(None, b"new", b"new", "Remove: .claude/agents/local.md"),
+        _Recovery(b"old", b"new", b"new", "Update: .claude/agents/local.md"),
+        _Recovery(b"old", None, None, "Add: .claude/agents/local.md"),
+        _Recovery(b"old", b"new", b"old", "Finish transaction cleanup."),
+        _Recovery(None, b"new", None, "Finish transaction cleanup."),
     ],
     ids=["remove", "update", "add", "already-restored", "not-yet-added"],
 )
 def test_recovery_preview_shows_actions(
     root: pathlib.Path,
     capsys: pytest.CaptureFixture[str],
-    before: bytes | None,
-    after: bytes | None,
-    current: bytes | None,
-    expected: str,
+    case: _Recovery,
 ) -> None:
     """The preview names what recovery does to a file, then recovery does it."""
     path = ".claude/agents/local.md"
     states = [
         None if data is None else transaction.FileState(data)
-        for data in (before, after)
+        for data in (case.before, case.after)
     ]
-    if current is not None:
-        _write(root, path, current)
-        (root / path).chmod(transaction.FileState(current).mode)
+    if case.current is not None:
+        _write(root, path, case.current)
+        (root / path).chmod(transaction.FileState(case.current).mode)
     change = transaction.Change(path, *states)
     _write(root, transaction._RECORD, transaction._encode_journal([change], []))
     pending = _snapshot(root)
 
     assert _run(root, "recover") == 0
-    assert capsys.readouterr().out.splitlines()[:-1] == [expected]
+    assert capsys.readouterr().out.splitlines()[:-1] == [case.expected]
     assert _snapshot(root) == pending
 
     _apply(root, "recover")
@@ -1504,7 +1613,7 @@ def test_retired_host_can_exit(
 
 @pytest.mark.parametrize("existing", [False, True])
 def test_interrupted_checkout_roles_recover(
-    checkout: pathlib.Path, monkeypatch: pytest.MonkeyPatch, existing: bool
+    checkout: pathlib.Path, existing: bool
 ) -> None:
     """Recovery restores a checkout and creates no kit directory."""
     if existing:
@@ -1512,7 +1621,7 @@ def test_interrupted_checkout_roles_recover(
         source = checkout / _ROLES_TOML
         source.write_text(source.read_text().replace("Follow ", "Read "))
     before = _snapshot(checkout)
-    _interrupt_after(monkeypatch, 4, lambda: _apply(checkout, "roles"))
+    _interrupt_after(4, lambda: _apply(checkout, "roles"))
     assert transaction.pending(checkout)
     assert _run(checkout, "roles") == 1
     _apply(checkout, "recover")
@@ -1844,10 +1953,19 @@ def _outdate(owner: pathlib.Path, clone: pathlib.Path) -> None:
     _pull(clone)
 
 
+@pytest.fixture
+def dropped_host(owner: pathlib.Path, clone: pathlib.Path, host: str) -> None:
+    """Drop hosts for which a teammate's clone already has roles."""
+    _apply(clone, "roles")
+    _apply(owner, "use", "--host", host)
+    _commit(owner, "drop hosts")
+    _pull(clone)
+
+
+@pytest.mark.usefixtures("dropped_host")
 @pytest.mark.parametrize("host", ["claude", "none"])
 @pytest.mark.parametrize("edited", [False, True])
 def test_dropped_host_is_cleaned_up(
-    owner: pathlib.Path,
     clone: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -1855,10 +1973,6 @@ def test_dropped_host_is_cleaned_up(
     edited: bool,
 ) -> None:
     """A clone removes the roles of hosts that a teammate dropped."""
-    _apply(clone, "roles")
-    _apply(owner, "use", "--host", host)
-    _commit(owner, "drop hosts")
-    _pull(clone)
     _go_offline(monkeypatch)
     if edited:
         (clone / _CODEX_PLANNER).write_bytes(b"mine")
@@ -1953,7 +2067,6 @@ def test_missing_or_outdated_roles_do_not_block(
     owner: pathlib.Path,
     clone: pathlib.Path,
     catalog: Catalog,
-    capsys: pytest.CaptureFixture[str],
     state: str,
     command: tuple[str, ...],
 ) -> None:
@@ -2059,6 +2172,39 @@ def test_eject_stops_at_leftover_role(
     assert "Cannot eject outdated role: .codex/" in capsys.readouterr().err
 
 
+def _put_foreign_ignore(path: pathlib.Path, kind: str, edited: bytes) -> None:
+    """Replace a path with an ignore file that the kit did not generate."""
+    path.unlink(missing_ok=True)
+    if kind == "link":
+        path.symlink_to("../../CLAUDE.md")
+    elif kind == "directory":
+        path.mkdir()
+    else:
+        path.write_bytes(b"/mine\n" if kind == "own" else edited)
+
+
+def _assert_ignore_file_stops(
+    root: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    kind: str,
+    command: str,
+    *args: str,
+) -> None:
+    """Expect a command to name the ignore file and change nothing."""
+    before = _snapshot(root)
+    capsys.readouterr()
+    assert _run(root, command, *args, "--apply") == 1
+    error = capsys.readouterr().err
+    assert _IGNORES[1] in error
+    if kind in ("own", "edited"):
+        assert error == (
+            f"Error: {_IGNORES[1]} was not created by workflow-kit, or was "
+            "edited. Move its rules to another .gitignore, delete this "
+            "file, then retry.\n"
+        )
+    assert _snapshot(root) == before
+
+
 @pytest.mark.parametrize("kind", ["own", "edited", "link", "directory"])
 def test_foreign_ignore_file_blocks(
     root: pathlib.Path,
@@ -2068,32 +2214,12 @@ def test_foreign_ignore_file_blocks(
 ) -> None:
     """Commands with local roles stop, change nothing and name the file."""
     path = root / _IGNORES[1]
-
-    def replace() -> None:
-        path.unlink(missing_ok=True)
-        if kind == "link":
-            path.symlink_to("../../CLAUDE.md")
-        elif kind == "directory":
-            path.mkdir()
-        else:
-            path.write_bytes(b"/mine\n" if kind == "own" else edited)
-
-    def expect_stop(command: str, *args: str) -> None:
-        before = _snapshot(root)
-        capsys.readouterr()
-        assert _run(root, command, *args, "--apply") == 1
-        error = capsys.readouterr().err
-        assert _IGNORES[1] in error
-        if kind in ("own", "edited"):
-            assert error == (
-                f"Error: {_IGNORES[1]} was not created by workflow-kit, or was "
-                "edited. Move its rules to another .gitignore, delete this "
-                "file, then retry.\n"
-            )
-        assert _snapshot(root) == before
+    expect_stop = functools.partial(
+        _assert_ignore_file_stops, root, capsys, kind
+    )
 
     edited = roles.render_ignore("claude", {}) + b"/mine\n"
-    replace()
+    _put_foreign_ignore(path, kind, edited)
     expect_stop("init", *_BOTH, "--local-roles")
     if kind != "edited":  # Commands never take over their own header.
         _apply(root, "init", *_BOTH)
@@ -2106,8 +2232,7 @@ def test_foreign_ignore_file_blocks(
 
     _apply(root, "init", "--version", "v0.3.0", *_BOTH, "--local-roles")
     _apply(root, "use", "--templates")
-    edited = path.read_bytes() + b"/mine\n"
-    replace()
+    _put_foreign_ignore(path, kind, path.read_bytes() + b"/mine\n")
     for command, *args in (
         ("roles",),
         ("init",),
@@ -2297,7 +2422,6 @@ def test_interrupted_local_role_changes_recover(
     owner: pathlib.Path,
     clone: pathlib.Path,
     catalog: Catalog,
-    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     command: tuple[str, ...],
 ) -> None:
@@ -2313,19 +2437,17 @@ def test_interrupted_local_role_changes_recover(
     writes = sum(line.startswith(actions) for line in lines)
     assert writes > 6
     for count in range(1, writes + 1):
-        _interrupt_after(monkeypatch, count, lambda: _apply(clone, *command))
+        _interrupt_after(count, lambda: _apply(clone, *command))
         assert _run(clone, "roles") == 1
         _apply(clone, "recover")
         assert _snapshot(clone) == before
 
 
-def test_interrupted_first_roles_recover(
-    clone: pathlib.Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_interrupted_first_roles_recover(clone: pathlib.Path) -> None:
     """Recovery also removes the ignore files of a first setup."""
     before = _snapshot(clone)
     for count in range(1, 9):
-        _interrupt_after(monkeypatch, count, lambda: _apply(clone, "roles"))
+        _interrupt_after(count, lambda: _apply(clone, "roles"))
         _apply(clone, "recover")
         assert _snapshot(clone) == before
 
@@ -2345,24 +2467,7 @@ def test_switch_in_both_directions(
     clean, edited = tmp_path / "clean", tmp_path / "edited"
     (edited / _CLAUDE_PLANNER).write_bytes(b"mine")
 
-    # The switch keeps the files, leaves the index alone and names the guide.
-    index = _git(root, "ls-files", "--stage")
-    files = {path: (root / path).read_bytes() for path in _role_paths()}
-    note = (
-        "Note: Git still tracks any roles that were committed. For the "
-        "commands to stop tracking them, see https://github.com/"
-        "patrickmediodia/workflow-kit/blob/main/docs/setup/README.md"
-        "#keep-roles-out-of-git"
-    )
-    guide = (_SOURCE / "docs/setup/README.md").read_text(encoding="utf-8")
-    assert "### Keep roles out of Git" in guide.splitlines()
-    capsys.readouterr()
-    assert _run(root, "use", "--local-roles") == 0
-    assert note in capsys.readouterr().out.splitlines()
-    _apply(root, "use", "--local-roles")
-    assert note in capsys.readouterr().out.splitlines()
-    assert _git(root, "ls-files", "--stage") == index
-    assert files == {path: (root / path).read_bytes() for path in files}
+    _assert_switch_to_local_roles_keeps_files(root, capsys)
     _untrack_roles(root)
     _commit(root, "local roles")
     assert not _role_paths() & set(_git(root, "ls-files").splitlines())
@@ -2370,14 +2475,7 @@ def test_switch_in_both_directions(
     assert "Note: Git" not in capsys.readouterr().out
     _commit(root, "templates")
 
-    # Git deletes unedited roles and refuses to touch an edited one.
-    _pull(clean)
-    assert not (clean / _CLAUDE_PLANNER).exists()
-    _apply(clean, "roles")
-    assert _hosts_on_disk_local(clean) == ("codex", "claude")
-    with pytest.raises(subprocess.CalledProcessError):
-        _pull(edited)
-    assert (edited / _CLAUDE_PLANNER).read_bytes() == b"mine"
+    _assert_pull_spares_edited_roles(clean, edited)
 
     # Back again, with another release at the same time.
     catalog.published = ("v0.3.0", "v0.7.0")
@@ -2395,6 +2493,46 @@ def test_switch_in_both_directions(
     _apply(clean, "roles")
     assert _hosts_on_disk(clean, _CHANGED_ROLES) == ("codex", "claude")
     assert not _git(clean, "status", "--porcelain")
+
+
+def _assert_pull_spares_edited_roles(
+    clean: pathlib.Path, edited: pathlib.Path
+) -> None:
+    """Expect Git to delete unedited roles and refuse to touch an edited one."""
+    _pull(clean)
+    assert not (clean / _CLAUDE_PLANNER).exists()
+    _apply(clean, "roles")
+    assert _hosts_on_disk_local(clean) == ("codex", "claude")
+    with pytest.raises(subprocess.CalledProcessError):
+        _pull(edited)
+    assert (edited / _CLAUDE_PLANNER).read_bytes() == b"mine"
+
+
+def _assert_switch_to_local_roles_keeps_files(
+    root: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Switch to local roles, keeping the files and the index.
+
+    Both the preview and the change must name the guide section that says how
+    to stop tracking the roles.
+    """
+    index = _git(root, "ls-files", "--stage")
+    files = {path: (root / path).read_bytes() for path in _role_paths()}
+    note = (
+        "Note: Git still tracks any roles that were committed. For the "
+        "commands to stop tracking them, see https://github.com/"
+        "patrickmediodia/workflow-kit/blob/main/docs/setup/README.md"
+        "#keep-roles-out-of-git"
+    )
+    guide = (_SOURCE / "docs/setup/README.md").read_text(encoding="utf-8")
+    assert "### Keep roles out of Git" in guide.splitlines()
+    capsys.readouterr()
+    assert _run(root, "use", "--local-roles") == 0
+    assert note in capsys.readouterr().out.splitlines()
+    _apply(root, "use", "--local-roles")
+    assert note in capsys.readouterr().out.splitlines()
+    assert _git(root, "ls-files", "--stage") == index
+    assert files == {path: (root / path).read_bytes() for path in files}
 
 
 def test_claude_rule_stays_committed_with_local_roles(
@@ -2434,6 +2572,25 @@ def test_claude_rule_stays_committed_with_local_roles(
     assert _git(clone, "status", "--porcelain") == f"M {_CLAUDE_RULE}"
 
 
+def _assert_reported_and_blocks_changes(
+    root: pathlib.Path, capsys: pytest.CaptureFixture[str], problem: str
+) -> None:
+    """Expect status, and each command that replaces files, to name a file."""
+    before = _snapshot(root)
+    assert _status_lines(root, capsys) == [problem]
+    for command in (
+        ("init",),
+        ("use", "--templates"),
+        ("use", "--host", "codex"),
+        ("upgrade",),
+        ("rollback",),
+    ):
+        capsys.readouterr()
+        assert _run(root, *command, "--apply") == 1
+        assert capsys.readouterr().err.startswith(f"Error: {problem}. ")
+        assert _snapshot(root) == before
+
+
 @pytest.mark.parametrize("local", [False, True])
 @pytest.mark.parametrize("state", ["missing", "edited"])
 def test_changed_claude_rule_is_not_a_role(
@@ -2456,19 +2613,7 @@ def test_changed_claude_rule_is_not_a_role(
         rule.write_bytes(b"mine")
         problem = f"Modified: {_CLAUDE_RULE}"
     changed = _snapshot(root)
-    assert _status_lines(root, capsys) == [problem]
-
-    for command in (
-        ("init",),
-        ("use", "--templates"),
-        ("use", "--host", "codex"),
-        ("upgrade",),
-        ("rollback",),
-    ):
-        capsys.readouterr()
-        assert _run(root, *command, "--apply") == 1
-        assert capsys.readouterr().err.startswith(f"Error: {problem}. ")
-        assert _snapshot(root) == changed
+    _assert_reported_and_blocks_changes(root, capsys, problem)
 
     (root / _CLAUDE_PLANNER).unlink()
     capsys.readouterr()
