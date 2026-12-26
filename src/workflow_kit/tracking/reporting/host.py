@@ -150,6 +150,52 @@ def _reconcile_run_attempts(
             reconcile(store, record, save_record=save_record)
 
 
+def _check_current_manifest(
+    record: ManifestRecord,
+    manifest: models.Manifest,
+    current: models.Manifest | None,
+) -> None:
+    if record.pending is not None:
+        if manifest != record.pending:
+            raise models.InvalidRecordError(
+                "Reconcile the pending manifest first"
+            )
+        if current not in (record.saved, record.pending):
+            raise models.InvalidRecordError(
+                "Pending manifest has been superseded"
+            )
+    elif current != record.saved:
+        raise models.InvalidRecordError(
+            "Saved manifest no longer matches state"
+        )
+
+
+def _deliver_manifest(
+    store: storage.StateStore,
+    record: ManifestRecord,
+    manifest: models.Manifest,
+    current: models.Manifest | None,
+    save_manifest: Callable[[ManifestRecord], None],
+) -> ManifestRecord:
+    try:
+        confirmation = records.parse_manifest(writer.publish(store, manifest))
+    except models.ManifestRejectedError:
+        if (
+            current == record.saved
+            and store.read_manifest_checked(record.run_id) == record.saved
+        ):
+            save_manifest(dataclasses.replace(record, pending=None))
+        raise
+    if (
+        confirmation != manifest
+        or store.read_manifest(record.run_id) != manifest
+    ):
+        raise models.InvalidRecordError("Pending manifest is not current")
+    confirmed = dataclasses.replace(record, saved=manifest, pending=None)
+    save_manifest(confirmed)
+    return confirmed
+
+
 def publish_manifest(
     store: storage.StateStore,
     record: ManifestRecord,
@@ -187,20 +233,8 @@ def publish_manifest(
     if manifest.run_id != record.run_id:
         raise models.InvalidRecordError("Manifest record run mismatch")
     current = store.read_manifest(record.run_id)
-    if record.pending is not None:
-        if manifest != record.pending:
-            raise models.InvalidRecordError(
-                "Reconcile the pending manifest first"
-            )
-        if current not in (record.saved, record.pending):
-            raise models.InvalidRecordError(
-                "Pending manifest has been superseded"
-            )
-    else:
-        if current != record.saved:
-            raise models.InvalidRecordError(
-                "Saved manifest no longer matches state"
-            )
+    _check_current_manifest(record, manifest, current)
+    if record.pending is None:
         if manifest == record.saved:
             return record
         if record.saved is not None:
@@ -210,23 +244,7 @@ def publish_manifest(
         )
         record = dataclasses.replace(record, pending=manifest)
         save_manifest(record)
-    try:
-        confirmation = records.parse_manifest(writer.publish(store, manifest))
-    except models.ManifestRejectedError:
-        if (
-            current == record.saved
-            and store.read_manifest_checked(record.run_id) == record.saved
-        ):
-            save_manifest(dataclasses.replace(record, pending=None))
-        raise
-    if (
-        confirmation != manifest
-        or store.read_manifest(record.run_id) != manifest
-    ):
-        raise models.InvalidRecordError("Pending manifest is not current")
-    confirmed = dataclasses.replace(record, saved=manifest, pending=None)
-    save_manifest(confirmed)
-    return confirmed
+    return _deliver_manifest(store, record, manifest, current, save_manifest)
 
 
 def report_event(

@@ -352,56 +352,59 @@ def check_record(record: AttemptRecord) -> None:
     _record_text(binding.owner)
     _record_text(binding.session_id)
     for prepared in (record.saved, record.pending):
-        if prepared is None:
-            continue
-        report = prepared.report
-        if (
-            report.run_id,
-            report.parent_id,
-            report.task_id,
-            report.assignment_id,
-            report.revision,
-        ) != (
-            binding.run_id,
-            binding.parent_id,
-            binding.task_id,
-            binding.assignment_id,
-            binding.revision,
-        ):
-            raise models.InvalidRecordError(
-                "Work record report binding mismatch"
-            )
-        if prepared.raw_handoff is None:
-            if report.handoff is not None or prepared.facts is not None:
-                raise models.InvalidRecordError("Unvalidated saved handoff")
-            continue
-        if prepared.facts is None:
-            raise models.InvalidRecordError("Unvalidated saved handoff")
-        observation = HandoffObservation(
-            binding.session_id,
-            prepared.event_id,
-            prepared.predecessor,
-            datetime.datetime.fromisoformat(report.updated_at),
-            prepared.raw_handoff,
-            prepared.facts,
-            report.progress,
-        )
-        if prepared != prepare(binding, observation, report.sequence):
-            raise models.InvalidRecordError("Saved handoff facts mismatch")
+        if prepared is not None:
+            _check_prepared(binding, prepared)
     if record.pending is not None:
-        predecessor = record.saved.event_id if record.saved else None
-        next_sequence = record.saved.report.sequence + 1 if record.saved else 1
-        if (
-            record.pending.predecessor != predecessor
-            or record.pending.event_id == predecessor
-            or record.pending.report.sequence != next_sequence
-        ):
-            raise models.InvalidRecordError(
-                "Work record pending order mismatch"
-            )
-        models.check_report_progress(
-            record.saved.report if record.saved else None, record.pending.report
-        )
+        _check_pending_order(record.saved, record.pending)
+
+
+def _check_prepared(binding: Binding, prepared: Prepared) -> None:
+    report = prepared.report
+    if (
+        report.run_id,
+        report.parent_id,
+        report.task_id,
+        report.assignment_id,
+        report.revision,
+    ) != (
+        binding.run_id,
+        binding.parent_id,
+        binding.task_id,
+        binding.assignment_id,
+        binding.revision,
+    ):
+        raise models.InvalidRecordError("Work record report binding mismatch")
+    if prepared.raw_handoff is None:
+        if report.handoff is not None or prepared.facts is not None:
+            raise models.InvalidRecordError("Unvalidated saved handoff")
+        return
+    if prepared.facts is None:
+        raise models.InvalidRecordError("Unvalidated saved handoff")
+    observation = HandoffObservation(
+        binding.session_id,
+        prepared.event_id,
+        prepared.predecessor,
+        datetime.datetime.fromisoformat(report.updated_at),
+        prepared.raw_handoff,
+        prepared.facts,
+        report.progress,
+    )
+    if prepared != prepare(binding, observation, report.sequence):
+        raise models.InvalidRecordError("Saved handoff facts mismatch")
+
+
+def _check_pending_order(saved: Prepared | None, pending: Prepared) -> None:
+    predecessor = saved.event_id if saved else None
+    next_sequence = saved.report.sequence + 1 if saved else 1
+    if (
+        pending.predecessor != predecessor
+        or pending.event_id == predecessor
+        or pending.report.sequence != next_sequence
+    ):
+        raise models.InvalidRecordError("Work record pending order mismatch")
+    models.check_report_progress(
+        saved.report if saved else None, pending.report
+    )
 
 
 def prepare(
