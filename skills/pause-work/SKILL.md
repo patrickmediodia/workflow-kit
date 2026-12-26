@@ -6,8 +6,6 @@ disable-model-invocation: true
 
 # Pause work
 
-Save what a new session needs, check that it arrived, then stop.
-
 Pause the work that this session is running, or the work that the user names. If
 that could mean several, ask. If there is none, say so and stop. Tickets that
 share a parent issue are one piece of work.
@@ -53,9 +51,8 @@ a guide says to push.
 
 ## 2. Write the record
 
-Write the record before you save code, so that a later failure leaves something
-to resume from. Save it as `paused.md` in this folder. For `<run>`, use the
-monitor's run ID, or a short name if there is none:
+Write the record before you save code. Save it as `paused.md` in this folder.
+For `<run>`, use the monitor's run ID, or a short name if there is none:
 
 ```text
 ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/<run>/
@@ -113,6 +110,7 @@ Fill in every line, and write None where there is nothing:
   folder, pending requests, failed steps and how to finish them>
 ```
 
+- **Links.** Link to the issue, pull request and reports. Do not copy them.
 - **Parent issue.** Give it as the issue, with `Pull request: None`. Name the
   ticket to continue first under Stage and Next step.
 - **Lost workers.** A lost worker counts as stopped, even if an earlier session
@@ -143,11 +141,10 @@ of merged tickets:
 2. If the pull request's head passed review or has final approval, or you cannot
    tell, commit and push nothing. A new commit would cancel that approval or
    make the review stale. List the changes and ask the user.
-3. Check that every line of the record is filled in and current. After you write
-   the record, run `grep -c '^## ' <folder>/paused.md` in its own call. It must
-   print at least 7. Read the number before your next call. If a line is missing
-   or out of date, or the number is lower, finish section 2 before you commit
-   anything.
+3. Check that every line of the record is filled in and current. Then run
+   `grep -c '^## ' <folder>/paused.md` in its own call. It must print at least 7.
+   Read the number before your next call. If a line is missing or out of date, or
+   the number is lower, finish section 2 before you commit anything.
 4. Commit and push only on this work's own branch. Commit the files by name, so
    that other staged changes stay out. Start the message with `WIP:` and say
    what is unfinished. Use no closing keywords and no instruction to skip CI. If
@@ -174,7 +171,7 @@ comments" in `workflow/publication.md`.
    made decisions, and the Status of each of those tickets' own issues, with
    that ticket's stage.
 3. Say which pushed commits are unfinished, which work is not pushed and which
-   workers are not confirmed as stopped. A later session may see only the issue.
+   workers are not confirmed as stopped.
 4. If a check held work back, say that nobody may push it or merge its ticket
    until the user decides. Do not say where a possible secret is.
 5. Post results and reasons that are not recorded yet as a comment. Say which

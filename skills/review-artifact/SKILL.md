@@ -6,8 +6,6 @@ disable-model-invocation: true
 
 # Prepare the human review
 
-Write a brief that lets the designated human decide.
-
 ## Prepare
 
 1. Gather the agreed issue or work record, the plan, the reviewed revision, the
@@ -35,8 +33,6 @@ To settle what was agreed:
   blocker. Report it to the orchestrator.
 - Keep evidence about the current diff apart from results for earlier revisions
   and from requests for more scope.
-- Check that the evidence addresses the agreed requirements and matches the
-  reviewed change.
 
 To use the reviews:
 
@@ -81,7 +77,8 @@ for each item, or name what is missing.
 
 Put breaking changes, migrations, irreversible effects, material trade-offs and
 reviewer disagreements in these categories. Say how each disagreement was
-settled, or what dissent remains.
+settled, or what dissent remains and what was done about it. Do not repeat these
+items elsewhere in the brief.
 
 Write "Only the merge decision remains." instead of the bullets only if all of
 these are true:
@@ -95,9 +92,9 @@ these are true:
 ### Outcome, readiness and recommendation
 
 - Give readiness for the requested decision separately from the reviewers'
-  verdicts. If a blocker remains,
-  mark readiness pending and recommend waiting, even if all reviewers approve.
-- Keep these short. Refer to the attention items without listing them again.
+  verdicts. If a blocker remains, mark readiness pending and recommend waiting,
+  even if all reviewers approve.
+- Keep these short.
 
 ### Explanation
 
@@ -113,11 +110,10 @@ Then explain the change in layers, so that the reader can stop early:
 - **End-to-end walkthrough:** one concrete action from trigger to a result that
   can be seen, including a meaningful failure and the recovery where applicable.
 
-Make each layer add something without repeating the attention items, and scale
-it to the change. Where diagrams help, draw this change's data flow and
-interactions, and label each connection with the data or operation. Describe
-only what exists or is explicitly proposed. Keep intended behavior apart from
-verified results, and name evidence gaps.
+Make each layer add something, and scale it to the change. Where diagrams help,
+draw this change's data flow and interactions, and label each connection with
+the data or operation. Describe only what exists or is explicitly proposed. Keep
+intended behavior apart from verified results, and name evidence gaps.
 
 If the human asks for more component or walkthrough detail, give it within the
 review scope, and keep the brief's decision information and evidence intact. At
@@ -136,9 +132,7 @@ too.
   unverified results visible, even if the reviewers approve.
 - Link the issue or record, amendments, plan, implementation handoff, required
   checks (including publication checks), review reports and combined result.
-  Record
-  check results and gaps. Keep detailed evidence and dispositions, without
-  repeating the attention items.
+  Record check results and gaps. Keep detailed evidence and dispositions.
 - When you refresh a brief, keep all earlier human decisions with their
   revisions and evidence. Record a new decision only when the designated human
   makes it, separately from your recommendation.

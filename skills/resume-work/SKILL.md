@@ -6,9 +6,6 @@ disable-model-invocation: true
 
 # Resume work
 
-Find the saved work, check it against the real state, report, then continue with
-what is approved.
-
 Guide paths start with `.workflow-kit/` in a managed installation.
 `docs/monitor/README.md` is in the separate Workflow Kit checkout.
 
@@ -19,14 +16,13 @@ Guide paths start with `.workflow-kit/` in a managed installation.
   on for a pull request of this work, disable it then, without waiting for that
   confirmation. Follow "GitHub commands" and "Auto-merge safeguards" in
   `workflow/publication.md`, and say that you did.
-- Leave other sessions' tickets, workers, worktrees, branches and issue text
-  alone.
-- Only an explicit answer approves something. A request to resume, or a reply
-  that only says to continue, approves nothing and answers no other question.
+- Leave alone the tickets, workers, worktrees, branches and issue text that
+  another session holds.
+- Only an explicit answer approves something. A request to resume approves
+  nothing.
 - An approval counts only if its original record shows who approved which text
   or revision or, for a standing approval, which branch and tickets.
-- The record is a starting point, not proof. Trust Git, GitHub, CI and saved
-  monitor state over it.
+- Trust Git, GitHub, CI and saved monitor state over the record.
 - Never discard, overwrite, reset or stash changes, or force push.
 - Never commit or push to the default branch or a feature branch to recover or
   continue saved work. Only approved steps in the guides may change them.
@@ -48,8 +44,8 @@ file that start with `- Status:` and `- Project:`, unless they show that it is
 this project's. The project is the authoritative remote as host/owner/repository
 or, with no remote, the main checkout's folder name and first commit.
 
-A `Status: Resumed` record may be in use by another session. Skip it if its
-issue is closed or its pull request is merged. Then:
+Skip a `Status: Resumed` record whose issue is closed or pull request is merged.
+Then:
 
 - **One record, and it is `Status: Paused`:** use it.
 - **Several records, at least one Paused:** list each with its title, status,
@@ -70,9 +66,8 @@ In that list of unfinished work:
   head. Otherwise, give the revision that the review covers, or say that there
   is no review, that it names no revision or that you have not checked.
 
-Do sections 2 to 4 for one piece of work only: the one record that you use, or
-the work that the user picks. For other projects, say
-only how many paused records there are.
+Do sections 2 to 4 for the chosen work only. For other projects, say only how
+many paused records there are.
 
 ## 2. Read
 
@@ -92,15 +87,15 @@ Fetch without merging. Then check:
   names that head.
 - **Merges:** for each merged ticket of this work, whether CI passed and every
   independent review that it needed finished on the merged head before the
-  merge. Report each ticket that merged before either had finished. A
-  Lightweight ticket needs a review only if project rules require one or
-  `drive-to-completion` drove it.
+  merge. Report each ticket whose CI had not passed, or whose needed review had
+  not finished, when it merged. A Lightweight ticket needs a review only if
+  project rules require one or `drive-to-completion` drove it.
 - **Approvals:** whether each one still covers the current text or revision or,
   for a standing approval, this ticket and its conditions. Check that drafts
   still match their SHA-256.
 - **Agreement:** whether a `drive-to-completion` agreement still applies. It
   ends, with its standing approval, when its milestone is merged or its agreed
-  stopping point is reached. An ended approval covers no merge.
+  stopping point is reached.
 - **Base and guides:** changes on the base branch since the pause that affect
   this work.
 - **Workers:** saved monitor state and pending requests. A worker recorded as
@@ -124,8 +119,8 @@ Ask each open decision as its own question. Take a bare "yes" or "go on" only as
 an answer to whether to continue.
 
 Unless the user has already said, also ask whether another session is working on
-this. A ticket that another session holds is not part of this resume. Have the
-user confirm that no other session is working on the rest.
+this. Leave out any ticket that one holds, and have the user confirm that the
+rest is free.
 
 Then stop and wait for the reply. Do this even if the user picked this work from
 a list or already said to go on, because they have not seen this report.
@@ -139,11 +134,10 @@ Continue only when, and as far as, the reply to the section 4 report allows it.
    issue for any kind of work. Without a parent issue, use this record, and the
    work's issue if it has one, where those steps name the parent issue. Reuse a
    worktree that already has the branch. Advance no ticket before step 8.
-2. Change the record to `Status: Resumed <UTC time>` and correct it, so that
-   other sessions can see that this work is in use. If there is no record, write
-   one as section 2 of [pause-work](../pause-work/SKILL.md) says, with that
-   status. After initial approval, correct the issue too. For a parent issue,
-   also correct the issue of each active ticket in this resume.
+2. Change the record to `Status: Resumed <UTC time>` and correct it. If there is
+   no record, write one as section 2 of [pause-work](../pause-work/SKILL.md)
+   says, with that status. After initial approval, correct the issue too. For a
+   parent issue, also correct the issue of each active ticket in this resume.
 3. If the work used workers, check that the monitor writer is ready, then
    recover their state under `docs/monitor/README.md`. Never start a second
    writer for the same folder. If a worker may still be running (stop not
@@ -164,8 +158,8 @@ Continue only when, and as far as, the reply to the section 4 report allows it.
    - **It still applies:** record on the parent issue which tasks need a new
      attempt and which `WIP:` commits are unchecked, and tell the user. Then
      stop, and tell the user to invoke `drive-to-completion` with the parent
-     issue, because you cannot start it. Name any ticket that another session
-     holds, because that skill works on every ticket in the milestone.
+     issue. Name any ticket that another session holds, because that skill works
+     on every ticket in the milestone.
    - **It has ended:** say so. Ask whether to make a new one by invoking that
      skill, or to continue one named ticket without it, and wait. Continue a
      named ticket as under "There is none".

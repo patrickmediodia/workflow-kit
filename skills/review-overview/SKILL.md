@@ -32,16 +32,18 @@ To settle what was agreed:
 
 ## Write
 
-By default, write just a few sentences for these two parts. Then summarize the
-relevant checks, and name material risks, advisories and evidence gaps within
-the scope.
+By default, give a high-level overview. The whole introduction is just a few
+sentences, with no headings, tables or lists. It covers these two parts.
 
 - **Why this matters.** Start with one sentence in everyday words: who benefits
   and what gets easier. Give the problem and its cost in the reader's terms.
 - **Overview.** Say how the change helps, what it must keep working for the
-  people who depend on it, and where this reviewer should focus.
+  people who depend on it, and where this reviewer should focus. Fold in the
+  relevant checks, and any material risks, advisories and evidence gaps within
+  the scope.
 
-On request, give either of these, within the scope:
+When the person asks for more depth, give either of these, within the scope. Use
+headings, tables and lists only then, with descriptive headings.
 
 - **How the components interact:** responsibilities, changed interfaces, data
   exchanged, side effects, failure behavior and recovery.
@@ -57,8 +59,7 @@ At every depth:
 - Keep expected results apart from verified ones. Missing, stale or inconclusive
   evidence, or evidence for another revision, is unverified. Name the gap.
 - Describe only what exists or is explicitly proposed.
-- Make each part add something new. Skip what a simple change does not need,
-  including headings. Give longer text descriptive headings.
+- Make each part add something new. Skip what a simple change does not need.
 
 ## For an independent review
 
@@ -67,8 +68,9 @@ At every depth:
 - Give neutral facts about the agreed change and its revision, from the
   permitted requirements, diff and verification evidence. Include no link or
   reference that exposes a peer's conclusion.
-- If citing a source would expose one, ask the orchestrator for a safe reference
-  or excerpt, and flag the citation gap privately.
+- If a controlling amendment or another source would expose one, do not just
+  leave it out. Ask the orchestrator for a safe reference or excerpt, and flag
+  the citation gap privately.
 
 Leave required reports and approval decisions to their assigned roles. This
 skill gives no permission to change work records, publish, approve or merge.

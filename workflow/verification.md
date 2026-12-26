@@ -42,10 +42,13 @@ Follow these rules whenever you say whether a criterion or invariant is met:
   claimed. Evidence for another revision is unverified unless
   [renew evidence](#renew-evidence) shows that it still applies.
 - Give the evidence for each result, and the revision that it covers.
-- If the evidence does not settle a result, run an available check that would,
-  if your permissions allow it.
-- A review verdict, an approval or a remark is not evidence for a result.
-- Do not call the work done or ready while any result is fail or unverified.
+- If a result is not settled, run a check that would settle it, if your
+  assignment allows it and
+  [rely on recorded evidence](#rely-on-recorded-evidence) does not say
+  otherwise.
+- A review verdict, an approval or a remark is not evidence for a result, unless
+  the criterion asks for that person's judgment.
+- Do not call a change done or ready while any result is fail or unverified.
 - Name the revision that you assessed, and any uncommitted changes that you
   assessed with it.
 - For each gap, name the next check.

@@ -6,9 +6,8 @@ disable-model-invocation: true
 
 # Drive to completion
 
-Take the current milestone's tickets as far as they can go without the owner,
-who is the designated human in `workflow/approvals.md`. Follow the guides for
-every step. This skill only keeps the list moving.
+The owner is the designated human in `workflow/approvals.md`. Follow the guides
+for every step.
 
 Guide paths start with `.workflow-kit/` in a managed installation. Files under
 `docs/` are in the separate Workflow Kit checkout. If there is none, read them
