@@ -108,8 +108,8 @@ instruction, so an agent could skip it. Run `workflow-kit status` to check.
   and `.agents/` even when they do not exist. In trials the fetch failed
   without asking for approval. When there is something to fetch, run
   `workflow-kit roles --apply` in your own terminal, then restart Codex.
-- A running session may not see new roles or skills. Restart it if one is
-  missing.
+- A running session may not see new roles or skills. Restart it after the first
+  fetch in a clone or worktree, and whenever one is missing.
 - The manager does not change permission settings. If you decline a prompt, the
   agent continues without the files.
 
@@ -122,8 +122,9 @@ supply their own text:
 - Only roles, skills and their checksum files are written. No permission files
   are fetched.
 - A skill may hold only `SKILL.md`, `agents/openai.yaml` and Markdown files in
-  `assets/`. It may set only its name, its description and that you invoke it. A
-  release with anything else needs a newer command.
+  `assets/`. It may set only its name, its description and that you invoke it,
+  and may not run a command while it loads. A release with anything else needs a
+  newer command.
 
 They can choose an older release. `roles` does not compare the commit with the
 approval in the release notes, so whoever can publish version tags in the
@@ -174,7 +175,7 @@ already has one of these. Kit roles are the ones in the release you select.
 | A role with a kit role's `name`, in any file or subfolder of the host's agents folder | Rename the role or remove the file |
 | A kit role name under `[agents]` in `.codex/config.toml` | Rename or remove the entry |
 | A Codex role or `.codex/config.toml` that is not valid TOML | Fix it |
-| A link at `.codex` or `.claude` (reported as `Unsafe path`), the agents folder, or a folder or role file inside it | Remove the link, not its target |
+| A link at `.agents`, `.codex` or `.claude` (reported as `Unsafe path`), the agents folder, or a folder or role file inside it | Remove the link, not its target |
 
 Each run reports the first problem it finds, so preview again after each fix.
 You can also choose hosts without that one.
@@ -189,7 +190,9 @@ for personal, organization and parent-folder roles, yourself. See the
 
 Release and host changes stop if you edit or delete an installed file or the
 marked block in `AGENTS.md`. Run `workflow-kit status` to list every edit, then
-restore the files, for example from Git. To keep a changed role,
+restore the files, for example from Git. Under [`--local`](#local-host-files),
+they also stop if the kit's lines in `.gitignore` were edited. Restore the block
+or delete all of it. To keep a changed role,
 [make it your own](../../adapters/README.md#use-a-different-model-or-instructions).
 Missing or outdated [local roles](#local-roles) do not stop these changes.
 
@@ -235,6 +238,9 @@ Then uninstall or eject:
   Keep modified and unknown files.
 - **Eject.** Keep the installed guidance, license and integrations. Remove
   the marker delimiters and retain the ordinary link.
+
+Under [`--local`](#local-host-files), both also remove the lines in `.gitignore`
+from `# workflow-kit:start` to `# workflow-kit:end`.
 
 Remove the manifest after reconciling paths. Remove only empty kit directories.
 Verify that remaining guidance and integrations resolve, review the changes

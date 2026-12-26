@@ -12,6 +12,8 @@ _START = b"# workflow-kit:start"
 _END = b"# workflow-kit:end"
 _BLOCK = (_START, *(f"/{folder}".encode() for folder in FOLDERS), _END)
 _LINE = re.compile(rb"[^\n]*\n|[^\n]+\Z")
+# A damaged marker line counts too, such as one with added text.
+_MARKER = re.compile(rb"[\s#]*workflow-kit:(?:start|end)")
 
 
 class BlockError(ValueError):
@@ -28,7 +30,7 @@ def _find(lines: list[bytes]) -> int | None:
         BlockError: The kit's lines are not exactly one complete block.
     """
     stripped = [line.rstrip(b"\r\n") for line in lines]
-    starts = [i for i, line in enumerate(stripped) if b"workflow-kit:" in line]
+    starts = [i for i, line in enumerate(stripped) if _MARKER.match(line)]
     if not starts:
         return None
     first = starts[0]

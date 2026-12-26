@@ -213,6 +213,8 @@ The manager installs the worker roles and all of the release's
 a session starts, the agent runs `workflow-kit roles --apply` without asking, to
 fetch what a clone or worktree lacks. Codex's default sandbox blocks this, so
 Codex users run that command in their own terminal, then restart Codex.
+After the first fetch in a new clone or worktree, restart your agent, because it
+may not offer the new roles and skills until then.
 `--local` includes `--local-roles`, and cannot be used with `--github-reads`.
 
 v0.4.0 and earlier do not support `--local`. Choose a newer release.
@@ -256,11 +258,16 @@ To switch back:
 2. Preview with `workflow-kit use --no-local`, then repeat with `--apply`. It
    removes the kit's skills. Add `--local-roles` to keep only the roles out of
    Git.
-3. Commit the manifest, `.gitignore` and any files that Git now shows. After
-   pulling, others run `workflow-kit roles --apply` to clean up.
+3. Commit the manifest, `.gitignore` and the kit files that Git now shows: its
+   roles in `.claude/agents/` and `.codex/agents/`, and
+   `.claude/rules/workflow-kit.md`. Leave out your own files, such as
+   `.claude/settings.local.json`. After pulling, others run
+   `workflow-kit roles --apply` to clean up.
 
-To go back to a command that does not know `--local`, uninstall with this one,
-then install again with the older one.
+To go back to a command that does not know `--local`, uninstall with this one
+and commit. Others pull that and
+[clean up their ignored files](manager.md#local-roles) as after any uninstall.
+Then install again with the older command.
 
 ### Add templates
 

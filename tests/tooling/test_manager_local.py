@@ -687,6 +687,61 @@ def test_edited_ignore_lines_stop_changes(
     assert "has edited workflow-kit lines" in _status(owner, capsys)
 
 
+@pytest.mark.parametrize(
+    "old, new",
+    [
+        (b"# workflow-kit:end\n", b""),
+        (b"# workflow-kit:start\n", b""),
+        (b"# workflow-kit:", b"#workflow-kit:"),
+        (b"# workflow-kit:", b"workflow-kit:"),
+        (b":start\n", b":start (kept)\n"),
+    ],
+)
+def test_damaged_marker_lines_stop_changes(
+    owner: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    old: bytes,
+    new: bytes,
+) -> None:
+    """A changed or partial block is never removed or added to."""
+    path = owner / ".gitignore"
+    path.write_bytes(path.read_bytes().replace(old, new))
+    before = _snapshot(owner)
+    assert _run(owner, "use", "--no-local") == 1
+    assert "has edited workflow-kit lines" in capsys.readouterr().err
+    assert _snapshot(owner) == before
+
+
+def test_comment_naming_the_kit_is_not_a_marker(owner: pathlib.Path) -> None:
+    """Only the marker lines belong to the kit."""
+    path = owner / ".gitignore"
+    comment = b"# workflow-kit: our notes, see workflow-kit:start\n"
+    path.write_bytes(comment + path.read_bytes())
+    _apply(owner, "use", "--no-local")
+    assert path.read_bytes() == comment + b"*.log\n"
+
+
+@pytest.mark.parametrize(
+    "option, hint",
+    [
+        ("--local-roles", "use --no-local --local-roles."),
+        ("--no-local-roles", "To commit the roles, use --no-local."),
+    ],
+)
+def test_local_roles_option_is_explained(
+    owner: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    option: str,
+    hint: str,
+) -> None:
+    """An option that the local setting overrides says so."""
+    capsys.readouterr()
+    _apply(owner, "use", option)
+    out = capsys.readouterr().out
+    assert f"Note: {option} has no effect" in out
+    assert hint in out
+
+
 def test_missing_ignore_lines_are_added_again(
     owner: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -809,7 +864,9 @@ def test_github_reads_are_refused(
         command = ("init", *_LOCAL, "--github-reads")
     before = _snapshot(root)
     assert _run(root, *command) == 1
-    assert "--local cannot be used with GitHub reads" in capsys.readouterr().err
+    error = capsys.readouterr().err
+    assert "--local cannot be used with GitHub reads" in error
+    assert "--no-local to use GitHub reads" in error
     assert _snapshot(root) == before
 
 
@@ -928,3 +985,17 @@ def test_refused_skill_settings(old: bytes, new: bytes) -> None:
     data = _kit(_ARTIFACT).replace(old, new, 1)
     with pytest.raises(skills.SkillError):
         skills.check({_ARTIFACT: data})
+
+
+@pytest.mark.parametrize(
+    "path",
+    [_ARTIFACT, "skills/review-artifact/assets/notes.md"],
+)
+@pytest.mark.parametrize(
+    "command", [b"Diff: !`git diff`\n", b"```!\ngit status\n```\n"]
+)
+def test_refused_load_commands(path: str, command: bytes) -> None:
+    """No installed skill file runs a command while it loads."""
+    data = _kit(_ARTIFACT) + command
+    with pytest.raises(skills.SkillError, match="while it loads"):
+        skills.check({path: data})

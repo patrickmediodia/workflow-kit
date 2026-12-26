@@ -31,6 +31,9 @@ _FIELD = re.compile(
 )
 _EXPLICIT_ONLY = (b"policy:", b"  allow_implicit_invocation: false")
 _UNINSTALLED_GUIDE = "docs/setup/github-settings.md"
+# Claude Code runs the command in an inline !`command` or a fenced ```! block
+# while it loads a skill.
+_LOAD_COMMANDS = (b"!`", b"```!")
 
 
 class SkillError(ValueError):
@@ -121,18 +124,32 @@ def folder(host: str) -> ignores.Folder:
     )
 
 
+def runs_on_load(data: bytes) -> bool:
+    """Look for a shell command that runs while a skill loads.
+
+    Returns:
+        Whether the text has one.
+    """
+    return any(marker in data for marker in _LOAD_COMMANDS)
+
+
 def check(contents: Mapping[str, bytes]) -> None:
-    """Require that no skill can grant permissions or start by itself.
+    """Require that no skill can run commands, grant permissions or self-start.
 
     Args:
         contents: Skill file contents by release path.
 
     Raises:
-        SkillError: A skill has a setting that is not allowed, or lacks one
-            that keeps it from running uninvoked.
+        SkillError: A skill runs a command while it loads, has a setting that
+            is not allowed, or lacks one that keeps it from running
+            uninvoked.
     """
     for path, data in contents.items():
         name, _, file = path.removeprefix(_PREFIX).partition("/")
+        if runs_on_load(data):
+            raise SkillError(
+                _unsupported(path, "may not run a command while it loads")
+            )
         if file == _SKILL:
             _check_settings(path, name, data)
         elif file == _CODEX_SETTINGS and (

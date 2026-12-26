@@ -216,10 +216,36 @@ def _components(
             raise manifest.ProjectError(
                 f"--{manifest.LOCAL} cannot be used with GitHub reads, because "
                 "each clone would fetch its own permissions without asking. "
-                f"Add --no-{permissions.COMPONENT}, or leave out "
-                f"--{manifest.LOCAL}."
+                f"Add --no-{permissions.COMPONENT} to keep --{manifest.LOCAL},"
+                f" or --no-{manifest.LOCAL} to use GitHub reads."
             )
     return tuple(name for name in manifest.COMPONENTS if name in chosen)
+
+
+def _note_local_roles(
+    args: argparse.Namespace, selection: manifest.Selection
+) -> None:
+    """Say why a local roles option changes nothing under the local setting."""
+    choice = getattr(args, manifest.LOCAL_ROLES)
+    if choice is None or not selection.local:
+        return
+    option, goal, instead = (
+        (
+            manifest.LOCAL_ROLES,
+            "keep only the roles out of Git",
+            f"--no-{manifest.LOCAL} --{manifest.LOCAL_ROLES}",
+        )
+        if choice
+        else (
+            f"no-{manifest.LOCAL_ROLES}",
+            "commit the roles",
+            f"--no-{manifest.LOCAL}",
+        )
+    )
+    print(
+        f"Note: --{option} has no effect, because --{manifest.LOCAL} keeps "
+        f"the roles out of Git. To {goal}, use {instead}."
+    )
 
 
 def _pin(
@@ -427,6 +453,7 @@ def _init(target: project.Project, args: argparse.Namespace) -> None:
     release = releases.select_release(releases.list_releases(), requested)
     pin = _pin(release, args.approved_commit, installed)
     selection = manifest.Selection(pin, _components(args, current))
+    _note_local_roles(args, selection)
     contents = _selection_contents(selection)
     plan = target.plan_init(selection, contents)
     _print_choices(target, selection, installed, contents)
@@ -492,6 +519,7 @@ def _switch(target: project.Project, args: argparse.Namespace) -> None:
     selection = manifest.Selection(
         pin, _components(args, installed.selection.components)
     )
+    _note_local_roles(args, selection)
     _change(target, installed, selection, apply=args.apply)
 
 
