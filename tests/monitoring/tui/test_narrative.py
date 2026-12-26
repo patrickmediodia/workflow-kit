@@ -5,6 +5,7 @@ import dataclasses
 import pathlib
 
 import pytest
+from rich import cells
 from rich import style
 from rich import text
 from textual import geometry
@@ -382,3 +383,45 @@ def test_available_tab_indentation_and_controls() -> None:
         assert control not in rendered.plain
     fallback = narrative.render("\titem\x1b", width=7)
     assert fallback.plain == "    item�"
+
+
+def test_narrative_untrusted_and_large_input() -> None:
+    """Keep rendered links inert, controls absent and fallbacks readable."""
+    value = (
+        "**Title** and &#x1b;[2J and &#x202e;abc\n\n"
+        "- [site](https://example.test)\n"
+        "- ![image](https://example.test/image.png)\n\n"
+        "<kbd>key</kbd> </kbd>\n\n"
+        "```unknown-language\n  " + "a" * 200 + "\n```"
+    )
+    rendered = narrative.render(value, width=25)
+    assert "Title" in rendered.plain
+    assert "• site" in rendered.plain
+    assert "• image" in rendered.plain
+    assert "\x1b" not in rendered.plain
+    assert "\u202e" not in rendered.plain
+    assert "</kbd>" in rendered.plain
+    assert rendered.plain.count("a") >= 200
+    assert all(
+        cells.cell_len(line) <= 25 for line in rendered.plain.splitlines()
+    )
+    assert all(
+        not isinstance(span.style, style.Style)
+        or (span.style.link is None and not span.style.meta)
+        for span in rendered.spans
+    )
+    malformed = narrative.render("```json\n{broken\n```", width=25)
+    assert "{broken" in malformed.plain
+    fragment = narrative.render('{\n  "key": "**verbatim**"', width=25)
+    assert '   "key": "**verbatim**"' in fragment.plain
+    array_fragment = narrative.render('[1,"**verbatim**"', width=25)
+    assert '[1,"**verbatim**"' in array_fragment.plain
+    heading = narrative.render(
+        "## Findings\n\nTests: passed\nBuild: success", width=32
+    )
+    assert heading.plain.startswith("Findings\n")
+    assert "##" not in heading.plain
+    large = "# Title\n" + "x" * narrative.MAX_FORMAT_INPUT + "\x1bEND"
+    fallback = narrative.render(large, width=25)
+    assert fallback.plain == large.replace("\x1b", "�")
+    assert not fallback.spans
