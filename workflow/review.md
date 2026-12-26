@@ -29,12 +29,14 @@ Every other finding is advisory.
 
 Return:
 
-- A verdict: approved, changes requested, blocked or pending. An open blocking
-  finding, other than missing evidence, means changes requested, even while
-  other required evidence, lens files or assignments are missing. List what is
-  missing. Without such a finding, the verdict is pending while required lens
-  files, assignments or current evidence are missing. Never approve while
-  required evidence or a blocking finding is unresolved
+- A verdict: approved, changes requested, blocked or pending.
+  - **Changes requested:** a blocking finding other than missing evidence is
+    open. This applies even if evidence, lens files or assignments are missing
+    too. List what is missing.
+  - **Pending:** there is no such finding, but required evidence, lens files,
+    assignments or, for a synthesis, required reviews are missing.
+  - **Approved:** never while required evidence, a required review or a blocking
+    finding is unresolved.
 - Pass, fail or unverified, with current evidence, for each assigned AC and
   applicable INV
 - For code, with the architecture lens, the
@@ -87,13 +89,14 @@ Whoever combines the reports follows this section.
 - Settle disagreements against the evidence, and report those that you cannot
   settle.
 - Pass on every risk flag.
-- Give the verdict and risk. An open blocking finding, other than missing
-  evidence, means changes requested, even while a required review or other
-  required evidence is missing. List what is missing.
-- Without such a finding, the verdict is pending while a required review or
-  required evidence is missing.
-- Never approve while a required review, required evidence or a blocking finding
-  is unresolved.
+- Give the risk and a verdict: approved, changes requested, blocked or pending.
+  - **Changes requested:** a blocking finding other than missing evidence is
+    open. This applies even if evidence, lens files or assignments are missing
+    too. List what is missing.
+  - **Pending:** there is no such finding, but required evidence, lens files,
+    assignments or, for a synthesis, required reviews are missing.
+  - **Approved:** never while required evidence, a required review or a blocking
+    finding is unresolved.
 - Record dispositions with the results, and link each earlier finding to its
   report.
 - Close a finding when its fix is verified. Reopen it only with new evidence.

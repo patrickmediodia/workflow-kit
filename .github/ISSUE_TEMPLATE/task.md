@@ -75,7 +75,7 @@ approval for a feature branch" in workflow/approvals.md. -->
 
 ## Plan details
 
-Your approval also covers the folded sections below.
+The approval also covers the folded sections below.
 
 <details>
 <summary><b>Risk and review</b> · level and reviewers</summary>
