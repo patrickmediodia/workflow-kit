@@ -131,19 +131,33 @@ def test_approved_pin(notes: str, explicit: str | None, expected: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("notes", "explicit"),
+    ("notes", "explicit", "message"),
     [
-        ("", None),
-        ("Approved-Commit: main", None),
-        ("Approved-Commit: invalid", _SHA),
-        (f"Approved-Commit: {_SHA}", _OTHER_SHA),
-        (f"Approved-Commit: {_SHA}\nApproved-Commit: {_SHA}", None),
-        ("", "short"),
+        ("", None, "Supply the full maintainer-approved"),
+        ("Approved-Commit: main", None, "Invalid Approved-Commit"),
+        ("Approved-Commit: invalid", _SHA, "Invalid Approved-Commit"),
+        (f"Approved-Commit: {_SHA}", _OTHER_SHA, "Supplied SHA conflicts"),
+        (
+            f"Approved-Commit: {_SHA}\nApproved-Commit: {_SHA}",
+            None,
+            "multiple Approved-Commit fields",
+        ),
+        ("", "short", "full lowercase 40-character SHA"),
+    ],
+    ids=[
+        "no-pin",
+        "branch-name-field",
+        "invalid-field-despite-explicit",
+        "conflicting-explicit",
+        "repeated-field",
+        "short-explicit",
     ],
 )
-def test_reject_unapproved_pin(notes: str, explicit: str | None) -> None:
+def test_reject_unapproved_pin(
+    notes: str, explicit: str | None, message: str
+) -> None:
     """Approval must establish one full commit identifier."""
-    with pytest.raises(releases.ReleaseError):
+    with pytest.raises(releases.ReleaseError, match=message):
         release_catalog.approved_pin(
             release_catalog.Release("v0.1.0", notes), explicit
         )
@@ -320,6 +334,38 @@ def test_reject_moved_and_missing_tags(tmp_path: pathlib.Path) -> None:
         )
 
 
+@pytest.fixture
+def project_for_damaged_release(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    change: str,
+) -> pathlib.Path:
+    """Publish a release with one path that is damaged as named.
+
+    Returns:
+        An empty project to install it in.
+    """
+    remote = tmp_path / "remote"
+    remote.mkdir()
+    _fixture_repository(remote)
+    target = remote / path
+    if change == "extra":
+        target.write_bytes(b"Unknown guide")
+    elif change == "moved":
+        (remote / "guides").mkdir()
+        target.rename(remote / "guides/workflow")
+    else:
+        original = remote / "original"
+        target.rename(original)
+        if change == "linked":
+            target.symlink_to(original)
+    _serve(monkeypatch, remote, _commit(remote, change))
+    root = tmp_path / "project"
+    root.mkdir()
+    return root
+
+
 @pytest.mark.parametrize(
     "path, change, message",
     [
@@ -342,32 +388,12 @@ def test_reject_moved_and_missing_tags(tmp_path: pathlib.Path) -> None:
     ],
 )
 def test_unsupported_release_files(
-    tmp_path: pathlib.Path,
-    monkeypatch: pytest.MonkeyPatch,
+    project_for_damaged_release: pathlib.Path,
     capsys: pytest.CaptureFixture[str],
-    path: str,
-    change: str,
     message: str,
 ) -> None:
     """Refuse missing, extra, linked and moved files, and install nothing."""
-    remote = tmp_path / "remote"
-    remote.mkdir()
-    _fixture_repository(remote)
-    target = remote / path
-    if change == "extra":
-        target.write_bytes(b"Unknown guide")
-    elif change == "moved":
-        (remote / "guides").mkdir()
-        target.rename(remote / "guides/workflow")
-    else:
-        original = remote / "original"
-        target.rename(original)
-        if change == "linked":
-            target.symlink_to(original)
-    _serve(monkeypatch, remote, _commit(remote, change))
-    root = tmp_path / "project"
-    root.mkdir()
-
+    root = project_for_damaged_release
     command = ["init", "--project", str(root), "--templates", "--apply"]
     assert cli.main(command) == 1
 

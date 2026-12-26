@@ -49,6 +49,29 @@ def _tree(root: pathlib.Path) -> dict[str, bytes]:
     }
 
 
+def _assert_release_files(
+    root: pathlib.Path, content: dict[str, bytes]
+) -> None:
+    """Expect each selected file to hold the release's bytes."""
+    for source, destination in manifest.selected_paths(_SELECTION).items():
+        data = (root / destination).read_bytes()
+        if source != "workflow/delegation.md":
+            assert data == content[source]
+
+
+def _assert_guide_routes_resolve(
+    root: pathlib.Path, installed: manifest.Manifest
+) -> None:
+    """Expect each relative Markdown file route in the guide to exist."""
+    for relative in installed.checksums:
+        if not relative.endswith(".md"):
+            continue
+        path = root / relative
+        for route in re.findall(r"\]\(([^)]+)\)", path.read_text()):
+            if "://" not in route and not route.startswith("#"):
+                assert (path.parent / route.split("#", 1)[0]).is_file()
+
+
 @pytest.mark.parametrize(
     "entry",
     [
@@ -86,10 +109,7 @@ def test_install_and_repeat(
         installed.marker.remove((tmp_path / manifest.ENTRY).read_bytes())
         == entry
     )
-    for source, destination in manifest.selected_paths(_SELECTION).items():
-        data = (tmp_path / destination).read_bytes()
-        if source != "workflow/delegation.md":
-            assert data == content[source]
+    _assert_release_files(tmp_path, content)
     assert set(_tree(tmp_path)) == {
         *baseline,
         *installed.checksums,
@@ -97,15 +117,7 @@ def test_install_and_repeat(
         manifest.MANIFEST,
     }
     assert permissions.read_bytes() == baseline[".codex/rules/existing.rules"]
-
-    # Check relative Markdown file routes in the complete installed guide.
-    for relative in installed.checksums:
-        if not relative.endswith(".md"):
-            continue
-        path = tmp_path / relative
-        for route in re.findall(r"\]\(([^)]+)\)", path.read_text()):
-            if "://" not in route and not route.startswith("#"):
-                assert (path.parent / route.split("#", 1)[0]).is_file()
+    _assert_guide_routes_resolve(tmp_path, installed)
 
     contents = _tree(tmp_path)
     repeated = target.plan_init(_SELECTION, content)
@@ -886,6 +898,42 @@ def test_failed_commit_restores_tree(
     assert _directories(tmp_path) == baseline
 
 
+def _fail_cleanup(
+    patch: pytest.MonkeyPatch,
+    root: pathlib.Path,
+    destination: str,
+    error_type: type[BaseException],
+) -> None:
+    """Raise when cleanup removes the record, the journal or the kit folder."""
+    unlink = pathlib.Path.unlink
+    rmdir = pathlib.Path.rmdir
+
+    def fail_unlink(path: pathlib.Path, missing_ok: bool = False) -> None:
+        """Simulate a failure removing the committed recovery record.
+
+        Raises:
+            BaseException: Injected error of the selected type.
+        """
+        if destination == "record" and path == root / transaction._COMMITTED:
+            raise error_type("injected record cleanup failure")
+        unlink(path, missing_ok=missing_ok)
+
+    def fail_rmdir(path: pathlib.Path) -> None:
+        """Simulate a failure removing a journal or empty kit directory.
+
+        Raises:
+            BaseException: Injected error of the selected type.
+        """
+        if (
+            destination == "journal" and path == root / transaction.JOURNAL
+        ) or (destination == "prune" and path == root / manifest.KIT):
+            raise error_type("injected directory cleanup failure")
+        rmdir(path)
+
+    patch.setattr(pathlib.Path, "unlink", fail_unlink)
+    patch.setattr(pathlib.Path, "rmdir", fail_rmdir)
+
+
 @pytest.mark.parametrize("destination", ["record", "journal", "prune"])
 @pytest.mark.parametrize("error_type", [OSError, SystemExit])
 def test_cleanup_failure_retains_committed_changes(
@@ -903,37 +951,9 @@ def test_cleanup_failure_retains_committed_changes(
     installed = target.installed_manifest()
     assert installed is not None
     plan = target.plan_exit(installed, eject=False)
-    unlink = pathlib.Path.unlink
-    rmdir = pathlib.Path.rmdir
-
-    def fail_unlink(path: pathlib.Path, missing_ok: bool = False) -> None:
-        """Simulate a failure removing the committed recovery record.
-
-        Raises:
-            BaseException: Injected error of the selected type.
-        """
-        if (
-            destination == "record"
-            and path == tmp_path / transaction._COMMITTED
-        ):
-            raise error_type("injected record cleanup failure")
-        unlink(path, missing_ok=missing_ok)
-
-    def fail_rmdir(path: pathlib.Path) -> None:
-        """Simulate a failure removing a journal or empty kit directory.
-
-        Raises:
-            BaseException: Injected error of the selected type.
-        """
-        if (
-            destination == "journal" and path == tmp_path / transaction.JOURNAL
-        ) or (destination == "prune" and path == tmp_path / manifest.KIT):
-            raise error_type("injected directory cleanup failure")
-        rmdir(path)
 
     with monkeypatch.context() as scoped:
-        scoped.setattr(pathlib.Path, "unlink", fail_unlink)
-        scoped.setattr(pathlib.Path, "rmdir", fail_rmdir)
+        _fail_cleanup(scoped, tmp_path, destination, error_type)
         if error_type is SystemExit:
             with pytest.raises(SystemExit):
                 plan.execute()

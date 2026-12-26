@@ -1,5 +1,6 @@
 """Exercise the shell gate with tracked files and inline workflow Bash."""
 
+import dataclasses
 import os
 import pathlib
 import shutil
@@ -109,6 +110,15 @@ def test_clean_scripts_and_workflow_snippets(repository: pathlib.Path) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+@dataclasses.dataclass
+class _Violation:
+    """A faulty line, and what the gate does and does not report for it."""
+
+    line: str
+    reported: str
+    absent: str
+
+
 @pytest.mark.parametrize(
     ("source", "clean"),
     [
@@ -121,32 +131,31 @@ def test_clean_scripts_and_workflow_snippets(repository: pathlib.Path) -> None:
     ],
 )
 @pytest.mark.parametrize(
-    ("violation", "expected", "unexpected"),
+    "violation",
     [
-        ("echo $value", "SC2086", "+++ "),
-        ("echo    unformatted", "+echo unformatted", "SC2086"),
+        _Violation("echo $value", "SC2086", "+++ "),
+        _Violation("echo    unformatted", "+echo unformatted", "SC2086"),
     ],
+    ids=lambda case: f"{case.line}-{case.reported}-{case.absent}",
 )
 def test_rejects_shell_violations(
     repository: pathlib.Path,
     source: pathlib.Path,
     clean: str,
-    violation: str,
-    expected: str,
-    unexpected: str,
+    violation: _Violation,
 ) -> None:
     """Both tools report errors in tracked scripts and inline Bash."""
     target = repository / source
     target.write_text(
-        target.read_text(encoding="utf-8").replace(clean, violation),
+        target.read_text(encoding="utf-8").replace(clean, violation.line),
         encoding="utf-8",
     )
     result = _gate(repository)
     output = result.stdout + result.stderr
     assert result.returncode != 0, output
     assert str(source) in output
-    assert expected in output
-    assert unexpected not in output
+    assert violation.reported in output
+    assert violation.absent not in output
 
 
 @pytest.mark.parametrize("tool", ["shellcheck", "shfmt"])
