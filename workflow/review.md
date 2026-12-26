@@ -5,8 +5,6 @@
 Challenge the actual change in context, starting from your lenses:
 
 - Look for concrete counterexamples and their consequences.
-- Before you treat behavior as already there, quote a line of it that is in the
-  base version or unchanged in the change's diff. Without one, treat it as new.
 - Follow material findings outside your lenses too.
 - Leave the working files unchanged.
 - In documentation changes, look for stale snapshots and broken references.

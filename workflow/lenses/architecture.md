@@ -34,8 +34,8 @@ results page are two jobs. These are one job:
 - An entry point that only connects other parts
 
 It is blocking if the change creates a file with several jobs or adds a job to
-an existing file. A job was already there only if you can
-[show it](../review.md#independent-and-specialist-review) in that file.
+an existing file. Tell from the diff whether each job is new or was already
+there.
 
 For a job added to an existing file, the finding must name:
 
@@ -59,4 +59,5 @@ The finding is advisory if:
 - the file must stay whole for a stated technical reason, such as a script that
   is shipped alone
 
-If you cannot tell whether a job is new, say what you could not check.
+If you cannot tell whether a job is new, do not make the finding advisory for
+that reason. Say what you could not check.
