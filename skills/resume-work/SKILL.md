@@ -124,10 +124,11 @@ because they have not seen this report.
 
 Continue only when the reply to the section 4 report allows it.
 
-1. Follow "Start or resume" in `workflow/README.md`. Use its steps for a parent
-   issue for any kind of work, with this record and any issue in place of the
-   parent issue. Reuse a worktree that already has the branch. Advance no ticket
-   before step 8.
+1. Follow "Start or resume" in `workflow/README.md`. Read the guides that its
+   first step names before you write anything. Use its steps for a parent issue
+   for any kind of work, with this record and any issue in place of the parent
+   issue. Reuse a worktree that already has the branch. Advance no ticket before
+   step 8.
 2. Change the record to `Status: Resumed <UTC time>` and correct it. If there is
    none, write one as section 2 of [pause-work](../pause-work/SKILL.md) says,
    with `Status: Resumed`, so that other sessions can see that this work is in

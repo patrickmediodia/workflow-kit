@@ -156,9 +156,10 @@ of merged tickets:
    instructions to skip CI. If a hook refuses, leave the files as they are.
 5. Check that every commit to be pushed holds only this work and no secrets. If
    not, or you cannot tell, do not push. Record why and ask.
-6. Follow "Auto-merge safeguards" in `workflow/publication.md`, then push. If
-   the remote refuses or has commits you do not have, do not merge or rebase.
-   Record both revisions and how to finish.
+6. Follow "GitHub commands" and "Auto-merge safeguards" in
+   `workflow/publication.md`, then push. If the remote refuses or has commits
+   you do not have, do not merge or rebase. Record both revisions and how to
+   finish.
 7. Confirm with `git ls-remote` that the remote branch is at your revision.
 
 ## 4. Update the issue
