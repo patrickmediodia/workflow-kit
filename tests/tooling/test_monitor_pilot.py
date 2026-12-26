@@ -472,7 +472,7 @@ def _reject_unusable_write_replies(root: pathlib.Path) -> pathlib.Path:
 
 def _reconcile_lost_write(root: pathlib.Path, reply: pathlib.Path) -> None:
     """Lose the confirmation of a reply, then recover it by reconciling."""
-    raw = reply.read_text()
+    raw = (_FIXTURES / "write-completed.md").read_text()
     interrupted = _event(
         root,
         _WRITER,
@@ -618,7 +618,7 @@ def _reject_altered_settled_state(
     path.write_text(json.dumps(corrupted))
     assert _call(root, "check").returncode != 0
     path.write_bytes(original)
-    raw = review.read_text()
+    raw = (_FIXTURES / "review-approved.md").read_text()
     review.write_text(raw + "\n")
     assert (
         _call(root, "inspect", "review", "--reply", str(review)).returncode != 0
