@@ -1,22 +1,19 @@
 # Architecture and maintainability
 
-Challenge design choices that make the change unnecessarily complex, tightly
-coupled, inconsistent with project conventions or difficult to evolve safely.
+Is the change needlessly complex, tightly coupled, against project conventions
+or hard to evolve safely?
 
-## Investigate
-
-- Trace boundaries between domain rules, persistence, infrastructure and
-  presentation. Check ownership of shared rules and state, dependencies,
-  interfaces and failure responsibilities.
-- Apply the project's
-  [engineering principles](../implementation.md#engineering-principles).
-  Examine repeated knowledge, indirect control flow, unused abstractions,
-  duplicated behavior, implicit dependencies and unclear responsibilities.
-- Compare plausible simpler designs against the approved requirements,
-  existing callers and error handling. Look for future changes that would
-  require coordinated edits in unrelated components.
+- Trace the boundaries between domain rules, persistence, infrastructure and
+  presentation. Check who owns shared rules, state, dependencies and failures.
+- Apply the [engineering principles](../implementation.md#engineering-principles).
+  Look for repeated knowledge, unused abstractions and hidden dependencies.
+- Compare simpler designs with the requirements, callers and error handling.
 - For each new rule that is only written down, ask whether a check could
-  reasonably [enforce it](../implementation.md#enforce-rules).
+  [enforce it](../implementation.md#enforce-rules).
+
+For each finding, give the boundary, dependency or duplicated rule and what it
+costs this change. For a simpler design, show how it keeps the required
+behavior, and its trade-offs.
 
 ## One job per file
 
@@ -37,17 +34,30 @@ results page are two jobs. These are one job:
 - An entry point that only connects other parts
 
 It is blocking if the change creates a file with several jobs or adds a job to
-an existing file. The finding must name the parts and their lines, why each
-would change, and where the added part would go. It is advisory if:
+an existing file. Tell from the diff whether each job is new or was already
+there.
 
-- you cannot name all of these
+For a job added to an existing file, the finding must name:
+
+- both jobs, the existing one and the added one
+- why each would change
+- the lines of the added part
+- where that part would go
+
+For a new file with several jobs, the finding must name:
+
+- each job
+- why each would change
+- the lines of each part that would move out of the file
+- where each of those parts would go
+
+The finding is advisory if:
+
+- you cannot name everything that its list asks for
 - the file already had those jobs. Suggest a follow-up instead of splitting it
   in this change
 - the file must stay whole for a stated technical reason, such as a script that
   is shipped alone
 
-## Evidence
-
-Identify the affected design boundary, actual dependency or duplicated rule
-and the consequence for the present change. When proposing a simpler design,
-explain how it would preserve required behavior and assess its trade-offs.
+If you cannot tell whether a job is new, do not make the finding advisory for
+that reason. Say what you could not check.
