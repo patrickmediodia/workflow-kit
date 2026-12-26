@@ -132,8 +132,7 @@ Continue only when the reply to the section 4 report allows it.
    none, write one as section 2 of [pause-work](../pause-work/SKILL.md) says,
    with `Status: Resumed`, so that other sessions can see that this work is in
    use. After initial approval, correct the issue too. For a parent issue, also
-   correct the issue of each active ticket in this resume. Follow "GitHub
-   commands" in `workflow/publication.md`.
+   correct the issue of each active ticket in this resume.
 3. If the work used workers, check that the monitor writer is ready and recover
    their state under `docs/monitor/README.md`. Never start a second writer for
    the same folder.

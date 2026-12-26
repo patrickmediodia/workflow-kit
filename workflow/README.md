@@ -7,8 +7,8 @@ For the orchestrator only. Read [AGENTS.md](../AGENTS.md) first.
 For a Lightweight change, take the
 [short path](#short-path-for-lightweight-changes). For other changes:
 
-1. Read [delegation](delegation.md) and
-   [artifacts](artifacts.md).
+1. Read [delegation](delegation.md), [artifacts](artifacts.md) and
+   [GitHub commands](publication.md#github-commands).
 2. If resuming, reconcile pending state publication and confirm the saved state
    before dispatching or accepting work.
 3. Follow [live reporting](delegation.md#live-reporting) before every
