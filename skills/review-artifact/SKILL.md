@@ -66,6 +66,10 @@ for each item, or name what is missing.
   - failed or missing required checks
   - stale, inconclusive or mismatched required evidence
 
+  An unverified criterion that the agreed plan or issue assigns to a later pull
+  request, or to a check after deployment, is not mandatory for this decision.
+  List it under Risk, with its ID and where it will be checked.
+
   Ask the orchestrator to verify the publication requirements for this decision,
   and to record the result in the pull request or work record.
 - **Decision.** Ask the designated human a specific question, with the options,

@@ -98,8 +98,8 @@ ask whether to continue.
   list.
 - **Message from the owner.** Answer it and record any change. Pause only the
   work that it affects: stop its worker and save the work. A new ticket or
-  changed scope needs approval as usual. Get that approval first, record the
-  change, and only then resume that work.
+  changed scope needs approval as usual. Get any approval that the change needs,
+  record the change, and only then resume that work.
 
 Keep two lists on the parent issue:
 
