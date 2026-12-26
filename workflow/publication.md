@@ -199,9 +199,13 @@ If a step fails or you cannot confirm it, hold the merge and report why.
    record, not the pull request body.
 4. Right before you merge, confirm that the head is the approved revision, or a
    later one that an [early approval](approvals.md#final-approval) covers. Guard
-   the merge where you can: `gh pr merge <pr> --match-head-commit <sha>`.
+   the merge where you can: `gh pr merge <pr> --match-head-commit <sha>`. If
+   the base has moved since the checks and reviews, first decide whether they
+   still apply under [renew evidence](verification.md#renew-evidence).
 5. Confirm that each issue the merge should close is closed. Report any that
-   you cannot confirm, and keep completion pending.
+   you cannot confirm, and keep completion pending. For a ticket under a
+   [parent issue](#parent-issues), follow that section and, with milestones,
+   [milestones](planning.md#split-large-work-into-milestones).
 
 A pull request moved from `main` to a feature branch may still list its old
 closing link. That alone does not hold the merge, but confirm afterwards that

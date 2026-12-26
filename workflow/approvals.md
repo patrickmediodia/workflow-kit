@@ -64,10 +64,15 @@ review verdicts do not substitute for it. Only a
 
 - Before you merge or accept the change, record the approver and the covered
   revision in the pull request or work record, and confirm the record.
-- If the revision changes, renew the affected checks and reviews and get fresh
-  final approval, unless an early approval covers the change.
+- If the revision changes,
+  [renew the affected checks and reviews](verification.md#renew-evidence) and
+  get fresh final approval, unless an early approval covers the change.
+- If new commits do more than fix review findings,
+  [have the change rated again](risk.md#reassess-the-reviewed-change).
 - A message sent before the human saw the request is not an answer to it, except
   as an early approval.
+- To get the merge and later steps approved in one reply, follow
+  [approve several steps at once](#approve-several-steps-at-once).
 
 ### Early approval
 
