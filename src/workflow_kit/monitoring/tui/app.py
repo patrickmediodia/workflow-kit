@@ -351,40 +351,11 @@ class MonitorApp(app.App[None]):
         task_changes = _by_run(delta.changed_tasks)
         parent_changes = _by_run(delta.changed_parents)
         for run_id in delta.changed_runs:
-            old_index = self._tree.run_indexes.get(run_id)
-            run = self._runs[run_id]
-            changed_tasks = task_changes.get(run_id, set())
-            if old_index is None:
-                recovered = self._tree.collapse_recovery.pop(run_id, None)
-                if recovered is not None:
-                    index = tree.RunIndex.build(run)
-                    self._tree.reveal_renewed_work(
-                        recovered, index, changed_tasks
-                    )
-                    self._tree.run_indexes[run_id] = index
-                continue
-            reindex = run.revision != old_index.run.revision
-            index = (
-                tree.RunIndex.build(run)
-                if reindex
-                else dataclasses.replace(old_index, run=run)
+            self._update_run(
+                self._runs[run_id],
+                task_changes.get(run_id, set()),
+                parent_changes.get(run_id, set()),
             )
-            structural = reindex and (
-                index.tasks != old_index.tasks
-                or index.parents != old_index.parents
-            )
-            changed_parents = parent_changes.get(run_id, set())
-            revealed = self._tree.reveal_renewed_work(
-                old_index, index, changed_tasks
-            )
-            self._tree.run_indexes[run_id] = index
-            if run_id == self._selected_run:
-                self._update_tasks(
-                    index,
-                    changed_tasks,
-                    changed_parents | revealed,
-                    structural=structural,
-                )
         for run_id in delta.removed_runs:
             self._tree.remember_collapsed_attempts(run_id)
         if previous.keys() != self._runs.keys():
@@ -405,6 +376,41 @@ class MonitorApp(app.App[None]):
             self._select_run(selected_run)
         self.visible_snapshot = delta.snapshot
         self._refresh_details()
+
+    def _update_run(
+        self,
+        run: backend.RunSnapshot,
+        changed_tasks: set[str],
+        changed_parents: set[str],
+    ) -> None:
+        old_index = self._tree.run_indexes.get(run.run_id)
+        if old_index is None:
+            recovered = self._tree.collapse_recovery.pop(run.run_id, None)
+            if recovered is not None:
+                index = tree.RunIndex.build(run)
+                self._tree.reveal_renewed_work(recovered, index, changed_tasks)
+                self._tree.run_indexes[run.run_id] = index
+            return
+        reindex = run.revision != old_index.run.revision
+        index = (
+            tree.RunIndex.build(run)
+            if reindex
+            else dataclasses.replace(old_index, run=run)
+        )
+        structural = reindex and (
+            index.tasks != old_index.tasks or index.parents != old_index.parents
+        )
+        revealed = self._tree.reveal_renewed_work(
+            old_index, index, changed_tasks
+        )
+        self._tree.run_indexes[run.run_id] = index
+        if run.run_id == self._selected_run:
+            self._update_tasks(
+                index,
+                changed_tasks,
+                changed_parents | revealed,
+                structural=structural,
+            )
 
     def _replace_run_rows(self) -> None:
         table = self.run_table
