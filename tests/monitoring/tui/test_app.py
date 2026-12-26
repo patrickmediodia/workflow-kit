@@ -489,6 +489,7 @@ def test_selection_survives_live_row_rebuilds(tmp_path: pathlib.Path) -> None:
                 pilot, lambda: app.run_table.row_count == 2
             )
             assert app.run_table.row_count == 2
+            await pilot.pause(0.1)
             await _select_second_run_and_task(app, pilot)
             await _assert_selection_after_a_run_is_added(app, pilot, store)
             await _assert_selection_after_a_run_is_removed(app, pilot, tmp_path)
