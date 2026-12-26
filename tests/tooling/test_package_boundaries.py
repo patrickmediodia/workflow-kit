@@ -12,6 +12,7 @@ _PACKAGE_ROOT = pathlib.Path(__file__).resolve().parents[2] / "src/workflow_kit"
 _INTERNAL = {
     "manager.catalog": ("manager.releases",),
     "manager.checkout": (
+        "manager.folders",
         "manager.manifest",
         "manager.permissions",
         "manager.project",
@@ -36,6 +37,10 @@ _INTERNAL = {
         "manager.roles",
         "manager.skills",
     ),
+    "manager.folders": (
+        "manager.ignores",
+        "manager.manifest",
+    ),
     "manager.gitignore": (),
     "manager.ignores": (),
     "manager.manifest": (
@@ -48,6 +53,7 @@ _INTERNAL = {
     "manager.permissions": (),
     "manager.project": (
         "manager.contents",
+        "manager.folders",
         "manager.gitignore",
         "manager.ignores",
         "manager.skills",

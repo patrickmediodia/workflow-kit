@@ -8,6 +8,7 @@ import re
 import tomllib
 
 from workflow_kit.manager import contents
+from workflow_kit.manager import folders
 from workflow_kit.manager import gitignore
 from workflow_kit.manager import ignores
 from workflow_kit.manager import manifest
@@ -254,7 +255,7 @@ class Project:
         path = folder.path
         state = checksums = problem = None
         try:
-            require_unlinked(self.root, folder)
+            folders.require_unlinked(self.root, folder)
             state = self.read(path)
             if state is not None:
                 checksums = folder.parse(state.data)
@@ -718,7 +719,7 @@ def _role_files(root: pathlib.Path, host: str) -> Iterator[str]:
     Raises:
         manifest.ProjectError: A link could hide roles from this check.
     """
-    require_unlinked(root, roles.folder(host))
+    folders.require_unlinked(root, roles.folder(host))
     settings = roles.HOSTS[host]
     if not transaction.directory_exists(root, settings.directory):
         return
@@ -726,7 +727,9 @@ def _role_files(root: pathlib.Path, host: str) -> Iterator[str]:
         relative = path.relative_to(root).as_posix()
         is_role = path.suffix == settings.suffix
         if path.is_symlink() and (is_role or path.is_dir()):
-            raise manifest.ProjectError(_link(relative, "roles"))
+            raise manifest.ProjectError(
+                folders.describe_link(relative, "roles")
+            )
         if is_role and not path.is_dir():
             yield relative
 

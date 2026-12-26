@@ -1,3 +1,11 @@
+"""Refuse linked host folders."""
+
+import pathlib
+
+from workflow_kit.manager import ignores
+from workflow_kit.manager import manifest
+
+
 def require_unlinked(root: pathlib.Path, folder: ignores.Folder) -> None:
     """Explain a linked host folder, which no command writes through.
 
@@ -5,10 +13,12 @@ def require_unlinked(root: pathlib.Path, folder: ignores.Folder) -> None:
         manifest.ProjectError: The folder is a link.
     """
     if (root / folder.directory).is_symlink():
-        raise manifest.ProjectError(_link(folder.directory, folder.kind))
+        raise manifest.ProjectError(
+            describe_link(folder.directory, folder.kind)
+        )
 
 
-def _link(path: str, kind: str) -> str:
+def describe_link(path: str, kind: str) -> str:
     """Describe a link that keeps files from being checked or managed.
 
     Returns:

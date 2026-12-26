@@ -2,6 +2,7 @@
 
 from collections.abc import Collection
 
+from workflow_kit.manager import folders
 from workflow_kit.manager import manifest
 from workflow_kit.manager import permissions
 from workflow_kit.manager import project
@@ -30,7 +31,7 @@ def plan_checkout_roles(
     hosts = roles.offered()
     files = roles.render(hosts, checkout_sources(target, roles.sources(hosts)))
     for host in hosts:
-        project.require_unlinked(target.root, roles.folder(host))
+        folders.require_unlinked(target.root, roles.folder(host))
     states = {path: target.read(path) for path in files}
     wanted = []
     for path in permissions.destinations(hosts):
