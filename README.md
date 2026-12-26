@@ -31,7 +31,7 @@ issue worktrees.
 ## Workflow
 
 The orchestrator does
-[small changes](workflow/README.md#short-path-for-lightweight-changes) and
+[Lightweight changes](workflow/README.md#short-path-for-lightweight-changes) and
 publication steps itself, gives other work to fresh workers and checks the
 evidence at each gate. The workflow runs as follows:
 
@@ -81,7 +81,7 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
 ## Resources
 
 - [Project entry](AGENTS.md), [workflow index](workflow/README.md) and
-  [ticket artifact IDs](workflow/README.md#ticket-files)
+  [ticket artifact IDs](workflow/artifacts.md#ticket-files)
 - [Worker dispatch](workflow/templates/dispatch.md),
   [handoff](workflow/templates/handoff.md) and
   [review](workflow/templates/review.md) templates

@@ -3,15 +3,16 @@ name: Task
 about: Define the outcome, acceptance criteria and plan for a change.
 ---
 
-<!-- Keep this body current, following "Issue body and comments" in
+<!-- For how to write and update this body, see "Issue body and comments" in
 workflow/publication.md. -->
 
 ## Summary
 
-<!-- Enough to decide on. Put detailed design, exact wording and research in the
-change comment. -->
+<!-- Give the approver what they need to decide on this change. For what belongs
+in the body and what in comments, see "What goes where" in
+workflow/publication.md. -->
 
-What the change gives.
+What users or maintainers gain from the change.
 
 - **Risk (level and main risk):**
 - **Cost:**
@@ -21,13 +22,13 @@ What the change gives.
 
 ## Status
 
-| Stage | <!-- Stage name from workflow/README.md, set by the orchestrator --> |
+| Stage | <!-- The orchestrator sets this to a stage name from workflow/README.md. --> |
 | --- | --- |
 | **Waiting for** | |
-| **Approvals** | <!-- Initial and final: link each comment recording an approver and approved mandate --> |
+| **Approvals** | <!-- Link each comment that records an initial or final approval. --> |
 | **Pull request** | |
 | **Parent issue (if any)** | |
-| **Latest change** | <!-- Link to the newest change comment --> |
+| **Latest change** | <!-- Link the newest change comment. --> |
 
 ## User stories
 
@@ -35,56 +36,57 @@ What the change gives.
 
 ## Acceptance criteria
 
-<!-- Give each criterion a stable ID and include relevant failure cases.
-Use the ticket-local ID rules in workflow/artifacts.md for all artifacts. -->
+<!-- Write one testable outcome in each box, and include failure cases. For how
+to number every ID in this issue, see "Ticket files" in workflow/artifacts.md.
+For when to tick a box, see "Change the body" in workflow/publication.md. -->
 
 - [ ] **AC-001** ...
 
 ## Invariants
 
-<!-- Optional: record conditions that must continue to hold. Remove if
-inapplicable. -->
+<!-- List conditions that must stay true. Remove this section if there are
+none. -->
 
 - [ ] **INV-001** ...
-
-<!-- Check off criteria and invariants only with current passing evidence,
-linked from the work record. Missing or stale evidence is unverified. -->
 
 ## Scope
 
 - In scope:
 - Out of scope:
-- Impact (affected consumers, compatibility and reversibility):
+- Impact (consumers, compatibility and reversibility):
 
 ## Decisions
 
-<!-- One short sentence per current decision, linked to its comment. Remove
-replaced decisions; the comments keep them. -->
+<!-- Give each current decision one sentence and link its comment. For what
+stays in comments, see "What goes where" in workflow/publication.md. -->
 
 - Decision (link to Change N)
 
 ## Human decisions
 
+<!-- List each approval or choice that a human must make. For when to ask, see
+"Initial approval", "Changes after approval", "Final approval" and "Standing
+approval for a feature branch" in workflow/approvals.md. -->
+
 - Initial approval of the issue and plan
 - Final approval before merge
-- Standing approval for merges into a feature branch, if wanted
+- Standing approval for merges into a feature branch, if the approver wants one
 - Other decisions needed (who and when):
-
-<!-- Obtain approval before issue creation and confirm the published issue,
-including its approval comment, before implementation. Revisit the initial
-approval gate for material changes beyond the approved mandate. -->
 
 ## Plan details
 
-Approval covers these too.
+The approval also covers the folded sections below.
 
 <details>
 <summary><b>Risk and review</b> · level and reviewers</summary>
 
 <br>
 
-- Risk and rationale (highest applicable level in workflow/risk.md):
-- Required review (based on workflow/risk.md):
+<!-- Give the level, why it applies and who reviews. For how to choose them, see
+"Risk levels" and "Select review lenses" in workflow/risk.md. -->
+
+- Risk and rationale:
+- Required review:
 
 | Lens | Selected | Reason |
 | --- | --- | --- |
@@ -97,9 +99,9 @@ Approval covers these too.
 
 <br>
 
-<!-- Define each parent ID, title, outcome and completion criteria before its
-child tasks. Give each child an ID, title, objective, role, inputs,
-dependencies, constraints and expected evidence. -->
+<!-- For each parent task, give its ID, title, outcome and completion criteria
+above its child tasks. For what to plan for each child task, see "Draft the
+plan" in workflow/planning.md. -->
 
 **P-1 Outcome.** Done when ...
 
@@ -116,7 +118,7 @@ dependencies, constraints and expected evidence. -->
 
 <br>
 
-<!-- Cover successful behavior, relevant failures and regressions. -->
+<!-- Describe the checks for success, failure cases and regressions. -->
 
 **CHECK-001: Title** (AC-001)
 
@@ -129,7 +131,8 @@ dependencies, constraints and expected evidence. -->
 
 <br>
 
-<!-- Remove this section if not needed. -->
+<!-- Say how existing users or data move over, and how to undo the change.
+Remove this section if neither applies. -->
 
 - **Migration:** ...
 - **Rollback:** ...
