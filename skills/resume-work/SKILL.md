@@ -16,7 +16,8 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 
 - Until the user confirms that no other session is working on this, only read
   and run `git fetch`.
-- The request to resume approves nothing and answers no recorded question.
+- The request to resume, or a reply that only says to continue, approves nothing
+  and answers no other question.
 - The record is a starting point, not proof. Trust Git, GitHub, CI and saved
   monitor state over it.
 - An approval counts only if its original record shows who approved which text
@@ -108,6 +109,9 @@ stop and wait for the reply:
 - what is missing, or only on this computer
 - the next step
 
+Ask each open decision as its own question. Take a bare "yes" or "go on" only as
+an answer to whether to continue.
+
 Unless the user has already said, also ask whether another session is working on
 this. A ticket that another session holds is not part of this resume. Leave its
 worker, worktree, branch and issue text alone, and have the user confirm that no
@@ -120,10 +124,11 @@ because they have not seen this report.
 
 Continue only when the reply to the section 4 report allows it.
 
-1. Follow "Start or resume" in `workflow/README.md`. Use its steps for a parent
-   issue for any kind of work, with this record and any issue in place of the
-   parent issue. Reuse a worktree that already has the branch. Advance no ticket
-   before step 8.
+1. Follow "Start or resume" in `workflow/README.md`. Read the guides that its
+   first step names before you write anything. Use its steps for a parent issue
+   for any kind of work, with this record and any issue in place of the parent
+   issue. Reuse a worktree that already has the branch. Advance no ticket before
+   step 8.
 2. Change the record to `Status: Resumed <UTC time>` and correct it. If there is
    none, write one as section 2 of [pause-work](../pause-work/SKILL.md) says,
    with `Status: Resumed`, so that other sessions can see that this work is in
