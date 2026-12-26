@@ -146,4 +146,5 @@ decision is lost.
 
 Return the brief, or the path of an authorized file, and any unresolved
 conditions to the orchestrator. This skill gives no permission to change work
-records, publish, approve or merge.
+records, publish, approve or merge. A worker does none of these, even if its
+brief says to. Say in your reply what you left undone.

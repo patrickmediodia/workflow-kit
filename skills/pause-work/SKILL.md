@@ -98,7 +98,8 @@ Fill in every line, and write None where there is nothing:
 
 ## Notes
 
-- <facts and reasons that are not in the issue or pull request>
+- <facts and reasons that are not in the issue, pull request or a review report.
+  For findings, give only the link to the report>
 
 ## Files in this folder
 
