@@ -61,7 +61,6 @@ GITHUB_TEMPLATES = (
 )
 _VERSION = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 _SHA = re.compile(r"[0-9a-f]{40}")
-_APPROVAL_FIELD = "Approved-Commit:"
 # The AGENTS.md heading of the step that fetches a --local project's files.
 _SESSION_START = b"## Start of a session"
 
@@ -89,14 +88,6 @@ def version_key(version: str) -> tuple[int, int, int]:
 
 
 @dataclasses.dataclass(frozen=True)
-class Release:
-    """A published stable release and its maintainer's release notes."""
-
-    version: str
-    notes: str
-
-
-@dataclasses.dataclass(frozen=True)
 class ReleasePin:
     """A stable release and its approved immutable commit identifier."""
 
@@ -112,165 +103,6 @@ class ReleasePin:
         version_key(self.version)
         if not _SHA.fullmatch(self.commit):
             raise ReleaseError("Expected a full lowercase 40-character SHA.")
-
-
-def github_release_page(page: int) -> tuple[object, bool]:
-    """Read a page of the public release API.
-
-    Returns:
-        Decoded JSON and whether GitHub advertises a subsequent page.
-
-    Raises:
-        ReleaseError: The request failed or the response was invalid.
-    """
-    url = (
-        f"https://api.github.com/repos/{REPOSITORY}/releases"
-        f"?per_page=100&page={page}"
-    )
-    request = urllib.request.Request(
-        url,
-        headers={
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2026-03-10",
-            "User-Agent": "workflow-kit",
-        },
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=60) as response:
-            result: object = json.load(response)
-            link = response.headers.get("Link", "")
-            return result, re.search(r';\s*rel="next"', link) is not None
-    except (OSError, http.client.HTTPException, ValueError) as error:
-        raise ReleaseError(
-            f"Could not read GitHub releases (page {page})."
-        ) from error
-
-
-def _parse_release(value: object) -> Release | None:
-    """Read a stable published record from untrusted release metadata.
-
-    Returns:
-        The release, or None for a draft, prerelease or nonstable tag.
-
-    Raises:
-        ReleaseError: The GitHub record has an unexpected shape.
-    """
-    if not isinstance(value, dict):
-        raise ReleaseError("Expected a GitHub release object.")
-    record = cast(dict[str, object], value)
-    version = record.get("tag_name")
-    draft = record.get("draft")
-    prerelease = record.get("prerelease")
-    published = record.get("published_at")
-    notes = record.get("body")
-    if (
-        not isinstance(version, str)
-        or not isinstance(draft, bool)
-        or not isinstance(prerelease, bool)
-        or "published_at" not in record
-        or (published is not None and not isinstance(published, str))
-        or (notes is not None and not isinstance(notes, str))
-    ):
-        raise ReleaseError("Invalid GitHub release metadata.")
-    if draft or prerelease or not published or not _VERSION.fullmatch(version):
-        return None
-    version_key(version)
-    return Release(version, notes or "")
-
-
-def list_releases(
-    fetch_page: Callable[[int], tuple[object, bool]] = github_release_page,
-) -> tuple[Release, ...]:
-    """Collect every published stable release.
-
-    Returns:
-        Releases ordered from highest to lowest numeric version.
-
-    Raises:
-        ReleaseError: The API response failed validation or was unavailable.
-    """
-    releases: dict[str, Release] = {}
-    page = 1
-    while True:
-        contents, has_next = fetch_page(page)
-        if not isinstance(contents, list):
-            raise ReleaseError("Expected a list of GitHub releases.")
-        for entry in cast(list[object], contents):
-            release = _parse_release(entry)
-            if release is None:
-                continue
-            if release.version in releases:
-                raise ReleaseError("Duplicate published release metadata.")
-            releases[release.version] = release
-        if not has_next:
-            break
-        if not contents:
-            raise ReleaseError("Unexpected empty page of GitHub releases.")
-        page += 1
-    return tuple(
-        sorted(
-            releases.values(),
-            key=lambda item: version_key(item.version),
-            reverse=True,
-        )
-    )
-
-
-def select_release(
-    releases: Sequence[Release], version: str | None = None
-) -> Release:
-    """Resolve a version request using the published release catalog.
-
-    Returns:
-        The matching release, or the highest stable release by default.
-
-    Raises:
-        ReleaseError: No matching published release is available.
-    """
-    if version is not None:
-        version_key(version)
-        for release in releases:
-            if release.version == version:
-                return release
-        raise ReleaseError(f"Published release {version} is unavailable.")
-    if not releases:
-        raise ReleaseError("No published stable releases are available.")
-    return max(releases, key=lambda release: version_key(release.version))
-
-
-def approved_pin(
-    release: Release, approved_commit: str | None = None
-) -> ReleasePin:
-    """Require the approved SHA in release notes or from the caller.
-
-    An explicit SHA must match the record when both are present.
-
-    Returns:
-        A validated release pin.
-
-    Raises:
-        ReleaseError: Approval is absent, malformed, ambiguous or conflicting.
-    """
-    fields = [
-        line.removeprefix(_APPROVAL_FIELD).strip()
-        for line in release.notes.splitlines()
-        if line.startswith(_APPROVAL_FIELD)
-    ]
-    if len(fields) > 1:
-        raise ReleaseError(
-            "Release notes contain multiple Approved-Commit fields."
-        )
-    recorded = fields[0] if fields else None
-    if recorded is not None and not _SHA.fullmatch(recorded):
-        raise ReleaseError("Invalid Approved-Commit in release notes.")
-    if approved_commit is not None and recorded not in (None, approved_commit):
-        raise ReleaseError(
-            "Supplied SHA conflicts with the approved release SHA."
-        )
-    commit = approved_commit if approved_commit is not None else recorded
-    if commit is None:
-        raise ReleaseError("Supply the full maintainer-approved commit SHA.")
-    return ReleasePin(release.version, commit)
 
 
 def _git(directory: pathlib.Path, *args: str) -> bytes:
