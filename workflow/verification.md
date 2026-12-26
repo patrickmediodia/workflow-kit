@@ -53,7 +53,7 @@ If CI does not give the evidence:
   and result. Any reviewer then runs the checks most likely to expose a serious
   failure.
 
-When the evidence exists, repeat a suite or proof only if that evidence is:
+In all other cases, repeat a suite or proof only if its evidence is:
 
 - missing
 - from another revision

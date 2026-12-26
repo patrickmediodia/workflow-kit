@@ -33,6 +33,7 @@ files and changes. Without Git, follow the project's process and work record.
   you use or change. Reuse the research from planning.
 - To add or adapt tests, see [choosing tests](testing.md#where-to-start), and
   [show that they can fail](testing.md#show-that-a-test-can-fail).
+- Check changed documentation for stale text and broken references.
 - Self-review under [check the change](verification.md#check-the-change).
 - Commit locally after each finished part and before every handoff. Do not push.
 - If the approved plan or its [reuse decision](planning.md#research) no longer

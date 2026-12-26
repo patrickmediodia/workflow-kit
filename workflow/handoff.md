@@ -14,7 +14,8 @@ End with a handoff in natural language or Markdown:
 - **Outcome.** Completed, Blocked or Needs decision. Completed means that your
   step meets its criteria. A finished review is Completed even when its verdict
   requests changes.
-- **Results and evidence.** The revision, links and any material deviation.
+- **Results and evidence.** The revision, links and any material decision or
+  deviation.
 - **Outstanding work.** Each blocker, gap or decision needed.
 
 Keep it short. Point to commits, files and lines. Paste only what the reader

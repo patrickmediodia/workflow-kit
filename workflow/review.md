@@ -84,8 +84,9 @@ Whoever combines the reports follows this section.
 - Settle disagreements against the evidence, and report those that you cannot
   settle.
 - Pass on every risk flag.
-- Give the verdict and risk. The verdict stays pending while a required review,
-  required evidence or a blocking finding is open.
+- Give the verdict and risk. The verdict is pending while a required review or
+  required evidence is missing.
+- Never approve with a blocking finding open.
 - Record dispositions with the results, and link each earlier finding to its
   report.
 - Close a finding when its fix is verified. Reopen it only with new evidence.
