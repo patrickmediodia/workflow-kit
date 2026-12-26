@@ -37,6 +37,8 @@ _CHANGED = "skills/pause-work/SKILL.md"
 _DROPPED = "verify-acceptance"
 _ARTIFACT = "skills/review-artifact/SKILL.md"
 _METADATA = "skills/review-artifact/agents/openai.yaml"
+_WRITING = "skills/write-docs-and-issues"
+_WRITING_FILES = (f"{_WRITING}/SKILL.md", f"{_WRITING}/agents/openai.yaml")
 _TEAM = ".claude/skills/team/SKILL.md"
 _PAUSE = ".claude/skills/pause-work/SKILL.md"
 # Each later version is v0.5.0 with one file that must be refused.
@@ -986,6 +988,60 @@ def test_refused_skill_settings(old: bytes, new: bytes) -> None:
     data = _kit(_ARTIFACT).replace(old, new, 1)
     with pytest.raises(skills.SkillError):
         skills.check({_ARTIFACT: data})
+
+
+@pytest.mark.parametrize("path", _WRITING_FILES)
+def test_only_the_writing_skill_may_self_start(path: str) -> None:
+    """The same settings are refused under another name."""
+    skills.check({path: _kit(path)})
+    renamed = path.replace(_WRITING, "skills/other")
+    data = _kit(path).replace(b"write-docs-and-issues", b"other")
+
+    with pytest.raises(skills.SkillError):
+        skills.check({renamed: data})
+
+
+@pytest.mark.parametrize(
+    "path, old, new",
+    [
+        (_WRITING_FILES[1], b"true", b"false"),
+        (
+            _WRITING_FILES[0],
+            b"\n---\n\n",
+            b"\ndisable-model-invocation: true\n---\n\n",
+        ),
+    ],
+)
+def test_writing_skill_may_be_explicit_only(
+    path: str, old: bytes, new: bytes
+) -> None:
+    """The writing skill may also use the settings of the other skills."""
+    data = _kit(path).replace(old, new, 1)
+    assert data != _kit(path)
+    skills.check({path: data})
+
+
+@pytest.mark.parametrize(
+    "path, old, new",
+    [
+        (
+            _WRITING_FILES[0],
+            b"\n---\n\n",
+            b"\ndisable-model-invocation: false\n---\n\n",
+        ),
+        (_WRITING_FILES[0], b"\n---\n\n", b"\nallowed-tools: Bash\n---\n\n"),
+        (_WRITING_FILES[0], b"name: write-docs-and-issues", b"name: other"),
+        (_WRITING_FILES[1], b"true", b"true\ndependencies:"),
+    ],
+)
+def test_refused_writing_skill_settings(
+    path: str, old: bytes, new: bytes
+) -> None:
+    """Self-starting is the writing skill's only extra allowance."""
+    data = _kit(path).replace(old, new, 1)
+    assert data != _kit(path)
+    with pytest.raises(skills.SkillError):
+        skills.check({path: data})
 
 
 @pytest.mark.parametrize(

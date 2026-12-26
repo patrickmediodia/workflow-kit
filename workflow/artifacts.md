@@ -2,11 +2,27 @@
 
 ## Writing
 
-Keep documentation, issues, pull requests and comments clear, concise and easy
-to scan. Use plain language, avoid repetition, and include only the context and
-examples readers need.
-Number steps whose order matters, and bullet separate rules. Keep reasoning as
-prose.
+Follow these rules from the first draft of any documentation, guide, agent
+instruction, issue, pull request, comment, brief or handoff. They do not cover
+code comments or chat replies.
+
+- **Make every sentence earn its place.** It must tell the reader something to
+  do, or help them decide or fix something. Otherwise, cut it. Facts needed to
+  judge a risk help them decide.
+- **Start with what the reader must do or decide.** Put a condition or goal
+  before its action: "If CI fails, stop."
+- **Keep kinds of text apart.** Give steps, reference facts and explanation their
+  own sections, and link between them.
+- **Number steps whose order matters.** Start each with a verb and give it one
+  action, or one routine pair such as "preview, then apply".
+- **Bullet separate rules.**
+- **Keep reasoning as prose.**
+- **Use short, active sentences and everyday words.** Give each thing one name.
+- **Say each thing once.** Link to it from elsewhere.
+
+When you edit rules, compare the old and new text rule by rule. Keep each
+condition, limit and exception that you do not mean to change. List each rule you
+dropped or changed.
 
 ## Documentation and work records
 

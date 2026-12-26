@@ -55,6 +55,13 @@ and the rules for changing rules in `docs/contributing.md`.
 Never write comments about history or backwards compatibility. Describe what the
 code does now.
 
+## Writing
+
+Before you draft, edit or shorten documentation, guides, agent instructions,
+issues, pull requests, comments on them, briefs or handoffs, start the
+`write-docs-and-issues` skill. If you do not have it, read
+[Writing](workflow/artifacts.md#writing).
+
 ## Save context
 
 - Search first, then read only the lines you need. Read a whole file if it is
