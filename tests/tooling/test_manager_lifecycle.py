@@ -7,6 +7,7 @@ import tomllib
 
 import pytest
 
+from workflow_kit.manager import catalog as release_catalog
 from workflow_kit.manager import cli
 from workflow_kit.manager import manifest
 from workflow_kit.manager import project
@@ -57,13 +58,15 @@ def _paths(root: pathlib.Path) -> dict[str, bytes | None]:
     }
 
 
-def _release(pin: releases.ReleasePin) -> releases.Release:
+def _release(pin: releases.ReleasePin) -> release_catalog.Release:
     """Represent a published release with its approved SHA.
 
     Returns:
         Release catalog record for the supplied pin.
     """
-    return releases.Release(pin.version, f"Approved-Commit: {pin.commit}")
+    return release_catalog.Release(
+        pin.version, f"Approved-Commit: {pin.commit}"
+    )
 
 
 class Catalog:
@@ -73,10 +76,10 @@ class Catalog:
         """Bind discovery and acquisition to deterministic local fixtures."""
         self.available = [_release(pin) for pin in (_OLD, _NEW)]
         self.acquired: list[releases.ReleasePin] = []
-        monkeypatch.setattr(releases, "list_releases", self.discover)
+        monkeypatch.setattr(release_catalog, "list_releases", self.discover)
         monkeypatch.setattr(releases, "load_release", self.acquire)
 
-    def discover(self) -> tuple[releases.Release, ...]:
+    def discover(self) -> tuple[release_catalog.Release, ...]:
         """List the currently published fixture releases.
 
         Returns:
@@ -482,7 +485,7 @@ def test_uninstall_clean_round_trip(
     before = _tree(tmp_path)
     assert _command(tmp_path, "init", *_EVERYTHING) == 0
     installed = _tree(tmp_path)
-    monkeypatch.setattr(releases, "list_releases", _offline)
+    monkeypatch.setattr(release_catalog, "list_releases", _offline)
     assert _command(tmp_path, "uninstall", apply=False) == 0
     assert _tree(tmp_path) == installed
     assert _command(tmp_path, "uninstall") == 0
@@ -498,7 +501,7 @@ def test_offline_exit(
     Catalog(monkeypatch)
     assert _command(tmp_path, "init", "--version", _OLD.version) == 0
     before = _tree(tmp_path)
-    monkeypatch.setattr(releases, "list_releases", _offline)
+    monkeypatch.setattr(release_catalog, "list_releases", _offline)
     assert cli.main(["status", "--project", str(tmp_path)]) == 0
     assert _command(tmp_path, command, apply=False) == 0
     assert _tree(tmp_path) == before
@@ -511,7 +514,7 @@ def test_offline_exit(
         assert _tree(tmp_path) == before
 
 
-def _offline() -> tuple[releases.Release, ...]:
+def _offline() -> tuple[release_catalog.Release, ...]:
     """Simulate unavailable release discovery.
 
     Raises:
@@ -534,7 +537,7 @@ def test_uninstall_retains_edits_and_unknown_paths(
     changed.write_bytes(changed.read_bytes() + b"# Local edit\n")
     unknown = tmp_path / ".workflow-kit/local.md"
     unknown.write_bytes(b"Unknown file")
-    monkeypatch.setattr(releases, "list_releases", _offline)
+    monkeypatch.setattr(release_catalog, "list_releases", _offline)
     assert _command(tmp_path, "uninstall") == 0
     assert f"Preserve modified: .codex/agents/{_ROLE}.toml" in (
         capsys.readouterr().out
@@ -557,7 +560,7 @@ def test_eject_preserves_contents_offline(
     changed = tmp_path / ".workflow-kit/workflow/README.md"
     changed.write_bytes(changed.read_bytes() + b"Local guidance.\n")
     before = _tree(tmp_path)
-    monkeypatch.setattr(releases, "list_releases", _offline)
+    monkeypatch.setattr(release_catalog, "list_releases", _offline)
     assert _command(tmp_path, "eject", apply=False) == 0
     assert _tree(tmp_path) == before
     assert _command(tmp_path, "eject") == 0

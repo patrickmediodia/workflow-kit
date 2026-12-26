@@ -15,6 +15,7 @@ import subprocess
 
 import pytest
 
+from workflow_kit.manager import catalog as release_catalog
 from workflow_kit.manager import cli
 from workflow_kit.manager import manifest
 from workflow_kit.manager import permissions
@@ -96,14 +97,14 @@ class Catalog:
     pins: dict[str, releases.ReleasePin]
     published: Sequence[str] = ("v0.3.0", "v0.4.0")
 
-    def list_releases(self) -> tuple[releases.Release, ...]:
+    def list_releases(self) -> tuple[release_catalog.Release, ...]:
         """List the published fixture releases.
 
         Returns:
             Records whose notes approve the tagged commits.
         """
         return tuple(
-            releases.Release(
+            release_catalog.Release(
                 version, f"Approved-Commit: {self.pins[version].commit}"
             )
             for version in self.published
@@ -160,7 +161,7 @@ def catalog(repository: Catalog, monkeypatch: pytest.MonkeyPatch) -> Catalog:
         A catalog whose published versions the test can change.
     """
     current = dataclasses.replace(repository)
-    monkeypatch.setattr(releases, "list_releases", current.list_releases)
+    monkeypatch.setattr(release_catalog, "list_releases", current.list_releases)
     monkeypatch.setattr(
         releases,
         "load_release",

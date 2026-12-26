@@ -1,17 +1,18 @@
 """Inspect managed projects and construct installation previews."""
 
-from collections.abc import Callable, Collection, Iterator, Mapping
+from collections.abc import Callable, Collection, Mapping
 import dataclasses
 import enum
 import pathlib
 import re
-import tomllib
 
+from workflow_kit.manager import conflicts
+from workflow_kit.manager import contents
+from workflow_kit.manager import folders
 from workflow_kit.manager import gitignore
 from workflow_kit.manager import ignores
 from workflow_kit.manager import manifest
 from workflow_kit.manager import permissions
-from workflow_kit.manager import releases
 from workflow_kit.manager import roles
 from workflow_kit.manager import skills
 from workflow_kit.manager import transaction
@@ -23,15 +24,6 @@ _CLAUDE_IMPORTS = {
     ".claude/CLAUDE.md": re.compile(rb"(?<!\S)@\.\./AGENTS\.md(?!\S)"),
     "CLAUDE.local.md": _ROOT_IMPORT,
 }
-# A guide or template named from the project root. URLs, paths below other
-# folders and paths already in the kit's folder do not match.
-_KIT_REFERENCE = re.compile(rb"(?<![\w./-])workflow/(?=[\w/-]+\.md\b)")
-# These name guides from the project root. Other files use relative links.
-_ROOT_REFERENCES = (
-    *releases.WORKER_TEMPLATES,
-    *releases.GITHUB_TEMPLATES,
-    "workflow/delegation.md",
-)
 
 
 class _State(enum.Enum):
@@ -263,7 +255,7 @@ class Project:
         path = folder.path
         state = checksums = problem = None
         try:
-            _require_unlinked(self.root, folder)
+            folders.require_unlinked(self.root, folder)
             state = self.read(path)
             if state is not None:
                 checksums = folder.parse(state.data)
@@ -317,7 +309,7 @@ class Project:
             manifest.ProjectError: Existing files or guidance conflict.
         """
         installed = self.installed_manifest()
-        files = destination_files(selection, content)
+        files = contents.destination_files(selection, content)
         if installed is not None:
             return self._plan_repeat(installed, selection, files)
         legacy = self.legacy_paths()
@@ -335,7 +327,7 @@ class Project:
         generated = _generated(ignores)
         states = {path: self.read(path) for path in generated}
         _require_unedited({}, states, ignores, files)
-        self._check_role_conflicts(selection, files, states)
+        conflicts.check_role_conflicts(self.root, selection, files, states)
         changes = self._plan_ignore_block(keep=selection.local, was_local=False)
         changes.extend(self._plan_files(selection, files, states, ignores))
         entry = self.read(manifest.ENTRY)
@@ -527,7 +519,7 @@ class Project:
         Raises:
             manifest.ProjectError: Existing state or new destinations conflict.
         """
-        files = destination_files(selection, content)
+        files = contents.destination_files(selection, content)
         if selection == installed.selection:
             return self._plan_repeat(installed, selection, files)
         ignores = self._ignore_files(installed.selection, selection)
@@ -539,7 +531,7 @@ class Project:
             files,
             _local_files(installed),
         )
-        self._check_role_conflicts(selection, files, states)
+        conflicts.check_role_conflicts(self.root, selection, files, states)
         changes = self._plan_ignore_block(
             keep=selection.local, was_local=installed.selection.local
         )
@@ -596,7 +588,7 @@ class Project:
             and manifest.digest(state.data) == checksum
         }
         if files.keys() != recorded.keys():
-            content = destination_files(selection, load(selection))
+            content = contents.destination_files(selection, load(selection))
             files = {
                 path: content[path]
                 for path in _fetched_files(selection, content)
@@ -609,7 +601,7 @@ class Project:
                     f"{selection.pin.version} do not match the manifest "
                     "checksums. Update workflow-kit, then retry."
                 )
-            self._check_role_conflicts(selection, files, states)
+            conflicts.check_role_conflicts(self.root, selection, files, states)
         changes = self._plan_files(selection, files, states, ignores)
         changes.append(
             transaction.Change(manifest.MANIFEST, metadata, metadata)
@@ -667,39 +659,6 @@ class Project:
         )
         return transaction.Plan(self.root, tuple(changes))
 
-    def _check_role_conflicts(
-        self,
-        selection: manifest.Selection,
-        files: Collection[str],
-        owned: Collection[str],
-    ) -> None:
-        """Reject unmanaged declarations of the roles among the new files.
-
-        Raises:
-            manifest.ProjectError: A role conflicts or cannot be inspected.
-        """
-        names = roles.names(selection.hosts, files)
-        if "codex" in selection.hosts:
-            _check_registered_roles(self.root, names)
-        for host in selection.hosts:
-            for path in _role_files(self.root, host):
-                if path in owned:
-                    continue
-                state = transaction.read(self.root, path)
-                if state is None:
-                    continue
-                try:
-                    name = roles.HOSTS[host].declared_name(state.data)
-                except ValueError as error:
-                    raise manifest.ProjectError(
-                        f"Could not read the role name in {path}: {error}. "
-                        f"Fix or remove it, or choose hosts without {host}."
-                    ) from error
-                if name in names:
-                    raise manifest.ProjectError(
-                        _role_conflict(path, name, host)
-                    )
-
     def installed_reads(self, installed: manifest.Manifest) -> tuple[str, ...]:
         """Read the installed copy of the list of GitHub reads.
 
@@ -716,132 +675,6 @@ class Project:
         if state is None:
             raise manifest.ProjectError(f"Missing: {manifest.GITHUB_READS}")
         return permissions.commands(state.data)
-
-    def plan_checkout_roles(
-        self, *, github_reads: bool | None = None
-    ) -> transaction.Plan:
-        """Preview each offered host's roles from this Workflow Kit checkout.
-
-        Args:
-            github_reads: Whether to have the GitHub read permission files.
-                None keeps to the ones that exist.
-
-        Returns:
-            A plan that changes only the kit's role and permission files.
-
-        Raises:
-            manifest.ProjectError: This is not a Workflow Kit checkout, or a
-                link or special file is in the way.
-        """
-        transaction.require_idle(self.root)
-        hosts = roles.offered()
-        files = roles.render(hosts, self.checkout_sources(roles.sources(hosts)))
-        for host in hosts:
-            _require_unlinked(self.root, roles.folder(host))
-        states = {path: self.read(path) for path in files}
-        wanted = []
-        for path in permissions.destinations(hosts):
-            try:
-                states[path] = self.read(path)
-            except manifest.ProjectError:
-                if github_reads is None:
-                    continue  # The kit writes no file behind a link.
-                raise
-            if github_reads or (github_reads is None and states[path]):
-                wanted.append(path)
-        if wanted:
-            sources = self.checkout_sources(permissions.sources(hosts))
-            rendered = permissions.render(hosts, sources)
-            files.update((path, rendered[path]) for path in wanted)
-        return transaction.Plan(
-            self.root,
-            tuple(
-                transaction.Change(
-                    path,
-                    state,
-                    with_contents(state, files[path])
-                    if path in files
-                    else None,
-                )
-                for path, state in states.items()
-            ),
-        )
-
-    def checkout_sources(self, paths: Collection[str]) -> dict[str, bytes]:
-        """Read sources from the working copy of a Workflow Kit checkout.
-
-        Returns:
-            Contents by path.
-
-        Raises:
-            manifest.ProjectError: A source is missing.
-        """
-        contents = {}
-        for path in paths:
-            source = transaction.read(self.root, path)
-            if source is None:
-                raise manifest.ProjectError(
-                    f"No {path} here. Run this from a Workflow Kit checkout. "
-                    "In your own project, use workflow-kit init --host."
-                )
-            contents[path] = source.data
-        return contents
-
-
-def _role_files(root: pathlib.Path, host: str) -> Iterator[str]:
-    """Find a host's role files, including those in subfolders.
-
-    Yields:
-        Project-relative paths.
-
-    Raises:
-        manifest.ProjectError: A link could hide roles from this check.
-    """
-    _require_unlinked(root, roles.folder(host))
-    settings = roles.HOSTS[host]
-    if not transaction.directory_exists(root, settings.directory):
-        return
-    for path in sorted((root / settings.directory).rglob("*")):
-        relative = path.relative_to(root).as_posix()
-        is_role = path.suffix == settings.suffix
-        if path.is_symlink() and (is_role or path.is_dir()):
-            raise manifest.ProjectError(_link(relative, "roles"))
-        if is_role and not path.is_dir():
-            yield relative
-
-
-def _require_unlinked(root: pathlib.Path, folder: ignores.Folder) -> None:
-    """Explain a linked host folder, which no command writes through.
-
-    Raises:
-        manifest.ProjectError: The folder is a link.
-    """
-    if (root / folder.directory).is_symlink():
-        raise manifest.ProjectError(_link(folder.directory, folder.kind))
-
-
-def _link(path: str, kind: str) -> str:
-    """Describe a link that keeps files from being checked or managed.
-
-    Returns:
-        The error message.
-    """
-    return (
-        f"{path} is a symbolic link, so the {kind} behind it cannot be "
-        "checked or managed. Remove the link, not its target, then retry."
-    )
-
-
-def _role_conflict(path: str, name: str, host: str) -> str:
-    """Describe an unmanaged role that would compete with a kit role.
-
-    Returns:
-        The error message.
-    """
-    return (
-        f'{path} already defines the role "{name}". '
-        f"Rename or remove it, or choose hosts without {host}."
-    )
 
 
 def _state(
@@ -1042,29 +875,6 @@ def _require_ejectable(
         )
 
 
-def _check_registered_roles(root: pathlib.Path, names: Collection[str]) -> None:
-    """Check role declarations in the project's Codex configuration.
-
-    Raises:
-        manifest.ProjectError: A kit role is registered or the file is invalid.
-    """
-    path = ".codex/config.toml"
-    state = transaction.read(root, path)
-    if state is None:
-        return
-    try:
-        agents = tomllib.loads(state.data.decode("utf-8")).get("agents")
-    except ValueError as error:
-        raise manifest.ProjectError(
-            f"Could not read {path}: {error}. "
-            "Fix it, or choose hosts without codex."
-        ) from error
-    if isinstance(agents, dict):
-        for name in agents:
-            if name in names:
-                raise manifest.ProjectError(_role_conflict(path, name, "codex"))
-
-
 def with_contents(
     state: transaction.FileState | None, data: bytes
 ) -> transaction.FileState:
@@ -1078,71 +888,3 @@ def with_contents(
         if state is None
         else transaction.FileState(data, state.mode)
     )
-
-
-def destination_files(
-    selection: manifest.Selection, content: dict[str, bytes]
-) -> dict[str, bytes]:
-    """Map exactly the selected release files to their installed locations.
-
-    Returns:
-        All desired file contents, at their selected destinations.
-
-    Raises:
-        manifest.ProjectError: The release content does not match the selection.
-        roles.RoleError: The release's role source or a template is invalid.
-        skills.SkillError: The release has a skill that is not allowed.
-        permissions.PermissionSourceError: The release's list of GitHub reads
-            or the hook script is invalid.
-    """
-    paths = manifest.selected_paths(selection)
-    skill_sources: tuple[str, ...] = ()
-    if not selection.local:
-        paths.update(
-            (source, target)
-            for source, target in roles.rules(selection.hosts).items()
-            if source in content
-        )
-    elif selection.hosts:
-        skill_sources = skills.sources(content)
-    readers = selection.hosts if selection.github_reads else ()
-    if set(content) != {
-        *paths,
-        *roles.sources(selection.hosts),
-        *permissions.sources(readers),
-        *skill_sources,
-    }:
-        raise manifest.ProjectError(
-            "Release files do not match the selected components."
-        )
-    files = {
-        target: (
-            _adapt_references(content[source])
-            if source in _ROOT_REFERENCES
-            else content[source]
-        )
-        for source, target in paths.items()
-    }
-    for target, data in roles.render(selection.hosts, content).items():
-        files[target] = _adapt_references(data)
-    skills.check({source: content[source] for source in skill_sources})
-    web = (
-        f"https://github.com/{releases.REPOSITORY}/blob/{selection.pin.commit}"
-    )
-    for target, source in skills.destinations(
-        selection.hosts, skill_sources
-    ).items():
-        files[target] = skills.link_uninstalled_guides(
-            _adapt_references(content[source]), web
-        )
-    files.update(permissions.render(readers, content))
-    return files
-
-
-def _adapt_references(data: bytes) -> bytes:
-    """Route project-root references to guides and templates to the kit.
-
-    Returns:
-        The adapted bytes.
-    """
-    return _KIT_REFERENCE.sub(f"{manifest.KIT}/workflow/".encode(), data)
