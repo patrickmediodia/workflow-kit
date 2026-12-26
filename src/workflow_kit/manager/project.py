@@ -254,7 +254,7 @@ class Project:
         path = folder.path
         state = checksums = problem = None
         try:
-            _require_unlinked(self.root, folder)
+            require_unlinked(self.root, folder)
             state = self.read(path)
             if state is not None:
                 checksums = folder.parse(state.data)
@@ -708,6 +708,7 @@ class Project:
             raise manifest.ProjectError(f"Missing: {manifest.GITHUB_READS}")
         return permissions.commands(state.data)
 
+
 def _role_files(root: pathlib.Path, host: str) -> Iterator[str]:
     """Find a host's role files, including those in subfolders.
 
@@ -717,7 +718,7 @@ def _role_files(root: pathlib.Path, host: str) -> Iterator[str]:
     Raises:
         manifest.ProjectError: A link could hide roles from this check.
     """
-    _require_unlinked(root, roles.folder(host))
+    require_unlinked(root, roles.folder(host))
     settings = roles.HOSTS[host]
     if not transaction.directory_exists(root, settings.directory):
         return
@@ -730,7 +731,7 @@ def _role_files(root: pathlib.Path, host: str) -> Iterator[str]:
             yield relative
 
 
-def _require_unlinked(root: pathlib.Path, folder: ignores.Folder) -> None:
+def require_unlinked(root: pathlib.Path, folder: ignores.Folder) -> None:
     """Explain a linked host folder, which no command writes through.
 
     Raises:

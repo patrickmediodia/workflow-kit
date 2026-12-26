@@ -6,6 +6,7 @@ import importlib.metadata
 import pathlib
 import sys
 
+from workflow_kit.manager import checkout
 from workflow_kit.manager import gitignore
 from workflow_kit.manager import manifest
 from workflow_kit.manager import permissions
@@ -596,7 +597,7 @@ def _roles(
     """
     installed = target.installed_manifest()
     if installed is None:
-        plan = target.plan_checkout_roles(github_reads=github_reads)
+        plan = checkout.plan_checkout_roles(target, github_reads=github_reads)
         _print_checkout_reads(target, plan)
     elif github_reads is None:
         plan = target.plan_roles(installed, _role_contents)
@@ -624,7 +625,7 @@ def _print_checkout_reads(
         if not written.isdisjoint(permissions.destinations((host,)))
     ]
     if hosts:
-        sources = target.checkout_sources((permissions.SOURCE,))
+        sources = checkout.checkout_sources(target, (permissions.SOURCE,))
         listed = permissions.commands(sources[permissions.SOURCE])
         _print_commands("Allowed without asking", dict.fromkeys(hosts, listed))
 
