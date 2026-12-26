@@ -100,7 +100,8 @@ whether the text is clear.
 
 Before you hand off shortened or reworded rules, compare old and new as
 [Writing](../workflow/artifacts.md#writing) says. Have the reviewer compare them
-too.
+too. Give the reviewer only the old text first, and the new text after they have
+listed its rules.
 
 Before proposing new wording for a rule, search the other guides for text about
 the same step, and include any edits they need.
