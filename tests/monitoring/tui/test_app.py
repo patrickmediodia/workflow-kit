@@ -643,7 +643,7 @@ def _write_two_long_tasks(state_writer: storage.StateWriter) -> None:
 async def _scroll_the_first_task_details(
     app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
 ) -> containers.VerticalScroll:
-    """Open the first task and scroll its details down ten lines."""
+    """Focus the tasks and scroll the first one's details down ten lines."""
     await support.wait_until(pilot, lambda: app.task_table.row_count == 3)
     pane = app.query_one("#detail-pane", containers.VerticalScroll)
     await pilot.press("enter")
@@ -687,7 +687,7 @@ def test_detail_scroll_is_restored_only_to_the_same_task(
             app._restore_detail_scroll(saved, 20)
             await pilot.pause()
             assert pane.scroll_offset.y == 20
-            await pilot.press("shift+tab", "down")
+            await pilot.press("down")
             await pilot.pause()
             assert "Task: second" in support.detail_text(app)
             assert pane.max_scroll_y >= 20
