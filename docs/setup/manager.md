@@ -70,88 +70,56 @@ under [`--local`](#local-host-files) also in `.claude/skills/` and
 
 ## Local host files
 
-[Keep host files out of Git](README.md#keep-host-files-out-of-git) covers setup
-and switching. The rules for [local roles](#local-roles) apply to the kit's
-skills too:
-
-- Do not edit them.
-- Fetch them in each worktree.
-- In CI, fetch them only if a job uses them.
-
-| Host | Roles | Skills |
-| --- | --- | --- |
-| Codex | `.codex/agents/` | `.agents/skills/` |
-| Claude Code | `.claude/agents/` | `.claude/skills/` |
-
-`.claude/rules/workflow-kit.md` is not installed, because a fresh clone would
-lack it. The link in `AGENTS.md` loads the workflow instead. Skills run only
-when you invoke them.
+Under [`--local`](README.md#keep-host-files-out-of-git), the rules for
+[local roles](#local-roles) apply to the kit's skills too.
 
 ### Supported releases
 
-- `--local` needs a release newer than v0.4.0. Earlier releases have no session
-  start step, so `init`, `use`, `upgrade` and `rollback` refuse it for them.
-- To go back to such a release, run `workflow-kit use '<tag>' --no-local`.
+`--local` needs a release newer than v0.4.0. `init`, `use`, `upgrade` and
+`rollback` refuse it for earlier ones. To go back to one, run
+`workflow-kit use '<tag>' --no-local`.
 
 ### Session start
 
-The [start step](../../AGENTS.md#start-of-a-session) in
-`.workflow-kit/AGENTS.md` fetches roles and skills.
-
-- When all of them are current, it writes nothing and needs no network.
-- An agent could skip the step. To check, run `workflow-kit status`.
-
-| When | What happens |
-| --- | --- |
-| No command or Python 3.14 | Work continues without the missing roles and skills. See [set up a cloned project](README.md#set-up-a-cloned-project). |
-| The command is too old | It reports `Invalid component selection.` [Update it](README.md#update-the-command). |
-| No network | Nothing changes |
-| A kit role or skill was edited, or a skill of your own has a kit skill's name | The command names the file and changes nothing |
-| Another session is fetching, or a change was interrupted | The command stops. See [recovery](#recover-interrupted-changes). |
+An agent could skip the [start step](../../AGENTS.md#start-of-a-session). To
+check, run `workflow-kit status`.
 
 ### Prompts and restarts
 
-- By default, Claude Code asks before it runs the command. You can choose not to
-  be asked again in this repository.
-- If you decline a prompt, the agent continues without the roles and skills.
-- The manager does not change permission settings.
-- Codex's default sandbox has no network access, and blocks writes to `.codex/`
-  and `.agents/` even when they do not exist. The fetch fails without asking for
-  approval. When there is something to fetch, run `workflow-kit roles --apply`
-  in your own terminal, then restart Codex.
-- A running session may not see new roles or skills. After the first fetch in a
-  clone or worktree, and whenever a role or skill is missing, restart it.
+- Claude Code asks before it runs the command, unless you choose not to be asked
+  again in this repository.
+- Codex's default sandbox blocks the fetch without asking for approval. If there
+  is something to fetch, run `workflow-kit roles --apply` in your own terminal,
+  then restart Codex.
+- After the first fetch in a clone or worktree, or if a role or skill is missing,
+  restart your agent.
 
 ### What you trust
 
-Whoever can change `.workflow-kit/manifest.json` on a branch you open chooses
-the release and hosts that your agent fetches. They cannot supply their own
-text:
+Whoever can change `.workflow-kit/manifest.json` on a branch you open chooses the
+hosts and release, even an older one, that your agent fetches. They cannot supply
+their own text:
 
-- Roles and skills come only from the Workflow Kit repository, and the version tag, commit
-  and checksums must all match.
-- Only roles, skills and their checksum files are written. No permission files
-  are fetched.
-- A skill may hold only `SKILL.md`, `agents/openai.yaml` and Markdown files in
-  `assets/`. It may set only its name, its description and that you invoke it,
-  and may not run a command while it loads. A release with anything else needs a
+- Files come only from the Workflow Kit repository, and the tag, commit and
+  checksums must match.
+- Only roles, skills and their checksum files are written, never permission
+  files.
+- A skill may hold only `SKILL.md`, `agents/openai.yaml` and Markdown in
+  `assets/`. It may set only its name, description and that you invoke it, and
+  may not run a command while it loads. A release with anything else needs a
   newer command.
 
-Such a person can choose an older release. `roles` does not compare the commit
-with the approval in the release notes, so you also trust whoever can publish
-version tags in the Workflow Kit repository.
+`roles` does not check the commit against the release notes' approval, so you
+also trust whoever can publish version tags there.
 
 ### Limits
 
 - Git keeps tracking files that it already tracks. Add your own new files in the
   host folders with `git add -f`.
-- A skill that you copied by hand, or one of your own with a kit skill's folder
-  name, stops the command until you move or remove it. In a clone, an identical
-  copy is accepted.
-- Only the project's folders are compared. In Claude Code, a personal skill with
-  the same name [wins][skills], so remove old copies from `~/.claude/skills/`.
-- In a worktree, once it has the kit's skills, Claude Code lists only that
-  worktree's skills, not other ignored skills from the main checkout.
+- Only project folders are compared. A personal Claude Code skill with the same
+  name [wins][skills], so remove old copies from `~/.claude/skills/`.
+- In a worktree with the kit's skills, Claude Code lists no other ignored skills
+  from the main checkout.
 - `eject` keeps the files, and Git then shows them.
 
 [skills]: https://code.claude.com/docs/en/skills

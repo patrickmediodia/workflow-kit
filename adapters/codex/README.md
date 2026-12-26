@@ -61,14 +61,11 @@ such as the number of concurrent workers, merge what you need from
 
 ## Skills
 
-The kit's skills go in `.agents/skills/`.
 [Install a skill](../../docs/setup/integrations.md#install-and-invoke-skills)
 to use it.
 
-With [`--local`](../../docs/setup/README.md#keep-host-files-out-of-git), the
-manager installs them. Codex's
-[sandbox blocks the fetch](../../docs/setup/manager.md#prompts-and-restarts), so
-run `workflow-kit roles --apply` in your own terminal, then restart Codex.
+With `--local`, run `workflow-kit roles --apply` in your own terminal, then
+restart Codex ([why](../../docs/setup/manager.md#prompts-and-restarts)).
 
 ## Optional permissions
 
