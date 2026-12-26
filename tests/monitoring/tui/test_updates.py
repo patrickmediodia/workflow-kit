@@ -176,11 +176,8 @@ async def _assert_age_shown(
     assert age.split()[0].replace("<", "&lt;") in app.export_screenshot()
 
 
-def test_navigation_and_live_updates(
-    tmp_path: pathlib.Path, state_writer: storage.StateWriter
-) -> None:
-    """Use the keyboard to inspect assignments, unknowns and worker handoff."""
-    store = storage.StateStore(tmp_path)
+def _write_two_unreported_runs(state_writer: storage.StateWriter) -> None:
+    """Write one run with one task and one with two."""
     state_writer.write_manifest(
         models.Manifest(
             "one",
@@ -222,6 +219,102 @@ def test_navigation_and_live_updates(
             ),
         )
     )
+
+
+async def _assert_unreported_tasks_are_unknown(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+) -> None:
+    """Select the third task, which has no report."""
+    assert app.run_table.get_row("one")[1].plain == "1"
+    assert app.run_table.get_row("two")[1].plain == "2"
+    assert "Owner: Alice" in support.detail_text(app)
+    assert "Last update: Unknown" in support.detail_text(app)
+    await pilot.press("down", "enter", "down", "enter")
+    assert "Task: third" in support.detail_text(app)
+    assert "Owner: [red]Carol�]0;" in support.detail_text(app)
+    assert "Evidence  None reported" in support.detail_text(app)
+    assert "Handoff: Unknown" in support.detail_text(app)
+    assert "Evidence: None reported" in support.detail_text(app)
+    assert app.task_table.get_cell("third", "Handoff").plain == "Unknown"
+
+
+async def _assert_each_open_handoff(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    state_writer: storage.StateWriter,
+    report: models.Report,
+) -> None:
+    """Report the states before completion, one at a time."""
+    start = dataclasses.replace(
+        report,
+        sequence=1,
+        progress=models.Progress.RUNNING,
+        event=models.Event.START,
+        handoff=None,
+        evidence=(),
+        blockers=(),
+    )
+    reports_and_labels = (
+        (start, "In progress"),
+        (
+            dataclasses.replace(
+                start,
+                sequence=2,
+                progress=models.Progress.BLOCKED,
+                event=models.Event.BLOCK,
+                blockers=("Waiting for approval",),
+            ),
+            "Unknown",
+        ),
+        (
+            dataclasses.replace(
+                start,
+                sequence=3,
+                event=models.Event.HANDOFF,
+                handoff=models.Handoff.NEEDS_DECISION,
+            ),
+            "Needs decision",
+        ),
+    )
+    for current, label in reports_and_labels:
+        state_writer.write_report(current)
+        await _assert_handoff_shown(app, pilot, label)
+
+
+async def _assert_completed_handoff(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    state_writer: storage.StateWriter,
+    report: models.Report,
+) -> None:
+    """Report completion and check everything it shows."""
+    state_writer.write_report(report)
+    await support.wait_until(
+        pilot, lambda: app.run_table.get_row("two")[4].plain == "1"
+    )
+    assert app.run_table.get_row("two")[1].plain == "1"
+    assert app.run_table.get_row("two")[4].plain == "1"
+    assert app.task_table.get_row("third")[1].plain == "done"
+    assert app.task_table.get_row("third")[3].plain == "Completed"
+    detail = support.detail_text(app)
+    assert "ago" in detail
+    assert report.updated_at in detail.replace("\n" + " " * 16, "")
+    assert "Evidence: 1 reported" in detail
+    assert "Evidence\n  • checks passed [bold]" in detail
+    assert "Details\nReview independently" in detail
+    assert "Blockers\n  • Waiting for approval" in detail
+    assert "Acceptance: unknown" in detail
+    assert "Review: unknown" in detail
+    assert "Human approval: unknown" in detail
+    assert "\x1b" not in detail
+
+
+def test_navigation_and_live_updates(
+    tmp_path: pathlib.Path, state_writer: storage.StateWriter
+) -> None:
+    """Use the keyboard to inspect assignments, unknowns and worker handoff."""
+    store = storage.StateStore(tmp_path)
+    _write_two_unreported_runs(state_writer)
     report = models.Report(
         run_id="two",
         parent_id="deliverable",
@@ -246,75 +339,92 @@ def test_navigation_and_live_updates(
                 pilot, lambda: app.run_table.row_count == 2, pause=0.05
             )
             assert app.run_table.row_count == 2
-            assert app.run_table.get_row("one")[1].plain == "1"
-            assert app.run_table.get_row("two")[1].plain == "2"
-            assert "Owner: Alice" in support.detail_text(app)
-            assert "Last update: Unknown" in support.detail_text(app)
-            await pilot.press("down", "enter", "down", "enter")
-            assert "Task: third" in support.detail_text(app)
-            assert "Owner: [red]Carol�]0;" in support.detail_text(app)
-            assert "Evidence  None reported" in support.detail_text(app)
-            assert "Handoff: Unknown" in support.detail_text(app)
-            assert "Evidence: None reported" in support.detail_text(app)
-            assert (
-                app.task_table.get_cell("third", "Handoff").plain == "Unknown"
-            )
-            start = dataclasses.replace(
-                report,
-                sequence=1,
-                progress=models.Progress.RUNNING,
-                event=models.Event.START,
-                handoff=None,
-                evidence=(),
-                blockers=(),
-            )
-            reports_and_labels = (
-                (start, "In progress"),
-                (
-                    dataclasses.replace(
-                        start,
-                        sequence=2,
-                        progress=models.Progress.BLOCKED,
-                        event=models.Event.BLOCK,
-                        blockers=("Waiting for approval",),
-                    ),
-                    "Unknown",
-                ),
-                (
-                    dataclasses.replace(
-                        start,
-                        sequence=3,
-                        event=models.Event.HANDOFF,
-                        handoff=models.Handoff.NEEDS_DECISION,
-                    ),
-                    "Needs decision",
-                ),
-            )
-            for current, label in reports_and_labels:
-                state_writer.write_report(current)
-                await _assert_handoff_shown(app, pilot, label)
-            state_writer.write_report(report)
-            await support.wait_until(
-                pilot, lambda: app.run_table.get_row("two")[4].plain == "1"
-            )
-            assert app.run_table.get_row("two")[1].plain == "1"
-            assert app.run_table.get_row("two")[4].plain == "1"
-            assert app.task_table.get_row("third")[1].plain == "done"
-            assert app.task_table.get_row("third")[3].plain == "Completed"
-            detail = support.detail_text(app)
-            assert "ago" in detail
-            assert report.updated_at in detail.replace("\n" + " " * 16, "")
-            assert "Evidence: 1 reported" in detail
-            assert "Evidence\n  • checks passed [bold]" in detail
-            assert "Details\nReview independently" in detail
-            assert "Blockers\n  • Waiting for approval" in detail
-            assert "Acceptance: unknown" in detail
-            assert "Review: unknown" in detail
-            assert "Human approval: unknown" in detail
-            assert "\x1b" not in detail
+            await _assert_unreported_tasks_are_unknown(app, pilot)
+            await _assert_each_open_handoff(app, pilot, state_writer, report)
+            await _assert_completed_handoff(app, pilot, state_writer, report)
 
     asyncio.run(navigate())
     assert store.read_current_report("two", support.attempt("c1")) == report
+
+
+def _require_fixed_width_updates(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail on a cell update that asks to remeasure its column."""
+    update_cell = widgets.DataTable.update_cell
+
+    def fixed_width_update(
+        table: widgets.DataTable[text.Text],
+        row_key: data_table.RowKey | str,
+        column_key: data_table.ColumnKey | str,
+        value: text.Text,
+        *,
+        update_width: bool = False,
+    ) -> None:
+        assert not update_width
+        update_cell(table, row_key, column_key, value)
+
+    monkeypatch.setattr(widgets.DataTable, "update_cell", fixed_width_update)
+
+
+async def _assert_completion_updates_cells(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    state_writer: storage.StateWriter,
+    report: models.Report,
+) -> None:
+    """Complete the selected task."""
+    state_writer.write_report(
+        dataclasses.replace(
+            report,
+            sequence=2,
+            progress=models.Progress.DONE,
+            event=models.Event.HANDOFF,
+            summary="Work reported",
+            evidence=("Checks recorded",),
+            handoff=models.Handoff.COMPLETED,
+        )
+    )
+    await support.wait_until(
+        pilot,
+        lambda: app.task_table.get_row("second")[1].plain == "done",
+    )
+    assert app.task_table.get_row("second")[1].plain == "done"
+    assert app.task_table.get_row("second")[3].plain == "Completed"
+    assert app.run_table.get_row("run")[4].plain == "1"
+    assert "Handoff: Completed" in support.detail_text(app)
+
+
+async def _assert_retry_keeps_the_row_selected(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    state_writer: storage.StateWriter,
+    manifest: models.Manifest,
+) -> None:
+    """Retry the selected task with a shorter owner."""
+    tasks = manifest.parents[0].tasks
+    retry = models.Assignment(
+        "second", "second", support.attempt("a3"), 2, "Bob"
+    )
+    state_writer.write_manifest(
+        dataclasses.replace(
+            manifest,
+            revision=2,
+            parents=(
+                dataclasses.replace(
+                    manifest.parents[0], tasks=(tasks[0], retry)
+                ),
+            ),
+        )
+    )
+    await support.wait_until(
+        pilot,
+        lambda: app.task_table.get_row("second")[2].plain == "Bob",
+    )
+    assert app.task_table.get_row("second")[1].plain == "planned"
+    assert app.task_table.get_row("second")[3].plain == "Unknown"
+    assert app.run_table.get_row("run")[1].plain == "2"
+    assert app.task_table.cursor_row == app.task_table.get_row_index("second")
+    assert "Task: second" in support.detail_text(app)
+    assert "Owner: Bob" in support.detail_text(app)
 
 
 def test_live_cell_updates_keep_layout_and_selection(
@@ -360,79 +470,23 @@ def test_live_cell_updates_keep_layout_and_selection(
             assert app.task_table.get_row("second")[1].plain == "⚙ running"
             # The columns belong to the layout. A content update must not
             # request Textual's potentially whole-column remeasurement.
-            update_cell = widgets.DataTable.update_cell
-
-            def fixed_width_update(
-                table: widgets.DataTable[text.Text],
-                row_key: data_table.RowKey | str,
-                column_key: data_table.ColumnKey | str,
-                value: text.Text,
-                *,
-                update_width: bool = False,
-            ) -> None:
-                assert not update_width
-                update_cell(table, row_key, column_key, value)
-
-            monkeypatch.setattr(
-                widgets.DataTable, "update_cell", fixed_width_update
+            _require_fixed_width_updates(monkeypatch)
+            await _assert_completion_updates_cells(
+                app, pilot, state_writer, report
             )
-            state_writer.write_report(
-                dataclasses.replace(
-                    report,
-                    sequence=2,
-                    progress=models.Progress.DONE,
-                    event=models.Event.HANDOFF,
-                    summary="Work reported",
-                    evidence=("Checks recorded",),
-                    handoff=models.Handoff.COMPLETED,
-                )
-            )
-            await support.wait_until(
-                pilot,
-                lambda: app.task_table.get_row("second")[1].plain == "done",
-            )
-            assert app.task_table.get_row("second")[1].plain == "done"
-            assert app.task_table.get_row("second")[3].plain == "Completed"
-            assert app.run_table.get_row("run")[4].plain == "1"
-            assert "Handoff: Completed" in support.detail_text(app)
 
             await pilot.resize_terminal(80, 24)
-            retry = models.Assignment(
-                "second", "second", support.attempt("a3"), 2, "Bob"
+            await _assert_retry_keeps_the_row_selected(
+                app, pilot, state_writer, manifest
             )
-            state_writer.write_manifest(
-                dataclasses.replace(
-                    manifest,
-                    revision=2,
-                    parents=(
-                        dataclasses.replace(
-                            manifest.parents[0], tasks=(tasks[0], retry)
-                        ),
-                    ),
-                )
-            )
-            await support.wait_until(
-                pilot,
-                lambda: app.task_table.get_row("second")[2].plain == "Bob",
-            )
-            assert app.task_table.get_row("second")[1].plain == "planned"
-            assert app.task_table.get_row("second")[3].plain == "Unknown"
-            assert app.run_table.get_row("run")[1].plain == "2"
-            assert app.task_table.cursor_row == app.task_table.get_row_index(
-                "second"
-            )
-            assert "Task: second" in support.detail_text(app)
-            assert "Owner: Bob" in support.detail_text(app)
 
     asyncio.run(navigate())
 
 
-def test_duplicate_and_long_titles_keep_identity_on_manifest_update(
-    tmp_path: pathlib.Path,
+def _write_duplicate_titles(
     state_writer: storage.StateWriter,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Navigate identical title cells and refresh names after parents expand."""
+) -> models.Manifest:
+    """Write two runs whose two tasks look alike."""
     title = "Duplicate [bold] title" + " with longer description" * 6
     tasks = (
         models.Assignment("first", title, support.attempt("a1"), 1, "Alice"),
@@ -454,75 +508,111 @@ def test_duplicate_and_long_titles_keep_identity_on_manifest_update(
             (dataclasses.replace(parent, tasks=support.fresh_tasks(tasks)),),
         )
     )
+    return manifest
+
+
+async def _assert_duplicates_stay_apart(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None], parent: models.Parent
+) -> None:
+    """Select between equal titles in both runs and both views."""
+    title = parent.tasks[0].title
+    assert [
+        app.run_table.get_row(run_id)[0].plain
+        for run_id in ("run-one", "run-two")
+    ] == [parent.title, parent.title]
+    assert support.task_labels(app) == [
+        "▾ 0/2 Prepare [green] work",
+        f"  {title}",
+        f"  {title}",
+    ]
+    assert "Task ID: first" in support.detail_text(app)
+    await pilot.press("down", "enter", "down")
+    assert "Run ID: run-two" in support.detail_text(app)
+    assert "Task ID: second" in support.detail_text(app)
+    assert "Owner: Bob" in support.detail_text(app)
+    await pilot.press("g")
+    assert support.task_labels(app) == [title, title]
+    assert "Task ID: second" in support.detail_text(app)
+    await pilot.press("shift+tab", "up", "enter", "down")
+    assert "Run ID: run-one" in support.detail_text(app)
+    assert "Task ID: second" in support.detail_text(app)
+
+
+async def _assert_a_new_parent_renames_the_run(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    state_writer: storage.StateWriter,
+    reader: backend.Monitor,
+    manifest: models.Manifest,
+) -> None:
+    """Add a parent to the run of the selected task."""
+    parent = manifest.parents[0]
+    state_writer.write_manifest(
+        dataclasses.replace(
+            manifest,
+            revision=2,
+            parents=(
+                parent,
+                models.Parent(
+                    "verify",
+                    "Verify work",
+                    (
+                        models.Assignment(
+                            "third",
+                            "Verify",
+                            support.attempt("a3"),
+                            1,
+                            "Cara",
+                        ),
+                    ),
+                ),
+            ),
+        )
+    )
+    await support.deliver_scan(app, pilot, reader)
+    name = "Prepare [green] work + 1 more"
+    assert app.run_table.get_row("run-one")[0].plain == name
+    assert f"Run: {name}" in support.detail_text(app)
+    assert "Task ID: second" in support.detail_text(app)
+    assert app.task_table.cursor_row == app.task_table.get_row_index("second")
+
+
+async def _assert_long_title_survives_resizing(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None], title: str
+) -> None:
+    """Read the whole title at a narrower and a wider size."""
+    for width in (118, 42):
+        await pilot.resize_terminal(width, 40)
+        await pilot.pause()
+        support.assert_screen_cell_width(app)
+        detail = support.detail_text(app).replace("\n" + " " * 16, "")
+        assert f"Task: {title}" in detail
+        assert "Task ID: second" in detail
+        assert "Run ID: run-one" in detail
+
+
+def test_duplicate_and_long_titles_keep_identity_on_manifest_update(
+    tmp_path: pathlib.Path,
+    state_writer: storage.StateWriter,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Navigate identical title cells and refresh names after parents expand."""
+    manifest = _write_duplicate_titles(state_writer)
+    parent = manifest.parents[0]
     monkeypatch.setattr(ui.MonitorApp, "_monitor_loop", lambda _: None)
     reader = backend.Monitor(tmp_path)
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(160, 40)) as pilot:
-            app.post_message(ui.MonitorUpdate(reader.scan(force=True)))
-            await pilot.pause()
-            assert [
-                app.run_table.get_row(run_id)[0].plain
-                for run_id in ("run-one", "run-two")
-            ] == [parent.title, parent.title]
-            assert support.task_labels(app) == [
-                "▾ 0/2 Prepare [green] work",
-                f"  {title}",
-                f"  {title}",
-            ]
-            assert "Task ID: first" in support.detail_text(app)
-            await pilot.press("down", "enter", "down")
-            assert "Run ID: run-two" in support.detail_text(app)
-            assert "Task ID: second" in support.detail_text(app)
-            assert "Owner: Bob" in support.detail_text(app)
-            await pilot.press("g")
-            assert support.task_labels(app) == [title, title]
-            assert "Task ID: second" in support.detail_text(app)
-            await pilot.press("shift+tab", "up", "enter", "down")
-            assert "Run ID: run-one" in support.detail_text(app)
-            assert "Task ID: second" in support.detail_text(app)
-
-            state_writer.write_manifest(
-                dataclasses.replace(
-                    manifest,
-                    revision=2,
-                    parents=(
-                        parent,
-                        models.Parent(
-                            "verify",
-                            "Verify work",
-                            (
-                                models.Assignment(
-                                    "third",
-                                    "Verify",
-                                    support.attempt("a3"),
-                                    1,
-                                    "Cara",
-                                ),
-                            ),
-                        ),
-                    ),
-                )
+            await support.deliver_scan(app, pilot, reader)
+            await _assert_duplicates_stay_apart(app, pilot, parent)
+            await _assert_a_new_parent_renames_the_run(
+                app, pilot, state_writer, reader, manifest
             )
-            app.post_message(ui.MonitorUpdate(reader.scan(force=True)))
-            await pilot.pause()
-            name = "Prepare [green] work + 1 more"
-            assert app.run_table.get_row("run-one")[0].plain == name
-            assert f"Run: {name}" in support.detail_text(app)
-            assert "Task ID: second" in support.detail_text(app)
-            assert app.task_table.cursor_row == app.task_table.get_row_index(
-                "second"
+            await _assert_long_title_survives_resizing(
+                app, pilot, parent.tasks[0].title
             )
-
-            for width in (118, 42):
-                await pilot.resize_terminal(width, 40)
-                await pilot.pause()
-                support.assert_screen_cell_width(app)
-                detail = support.detail_text(app).replace("\n" + " " * 16, "")
-                assert f"Task: {title}" in detail
-                assert "Task ID: second" in detail
-                assert "Run ID: run-one" in detail
 
     asyncio.run(inspect())
 

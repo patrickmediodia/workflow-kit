@@ -12,6 +12,7 @@ from textual import pilot as pilot_module
 from textual import widget
 from textual import widgets
 
+from workflow_kit.monitoring import backend
 from workflow_kit.monitoring.tui import app as ui
 from workflow_kit.tracking.state import models
 
@@ -32,6 +33,16 @@ async def wait_until(
         if ready():
             return
         await pilot.pause(pause)
+
+
+async def deliver_scan(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    reader: backend.Monitor,
+) -> None:
+    """Post a forced rescan to the app and let it apply the update."""
+    app.post_message(ui.MonitorUpdate(reader.scan(force=True)))
+    await pilot.pause()
 
 
 def attempt(label: str) -> str:
@@ -57,6 +68,14 @@ def fresh_tasks(
         dataclasses.replace(task, assignment_id=str(uuid.uuid4()))
         for task in tasks
     )
+
+
+def deliverable_manifest(
+    run_id: str, tasks: tuple[models.Assignment, ...], *, revision: int = 1
+) -> models.Manifest:
+    """Return a manifest with every task under one parent, Deliverable."""
+    parent = models.Parent("deliverable", "Deliverable", tasks)
+    return models.Manifest(run_id, revision, (parent,))
 
 
 def detail_text(app: ui.MonitorApp) -> str:
