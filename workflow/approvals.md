@@ -97,13 +97,17 @@ Stop and ask again before the next step if:
 
 - the approved head changed, or the merge added more than the approved diff
 - a named check failed, was skipped or cannot be confirmed
-- a target, version or text to be published changed
+- a target, version or text to be published changed, or a later commit made that
+  text wrong
 - an earlier step failed or its result cannot be confirmed
 
-Commits that an [early approval](#final-approval) covers are not a reason to
-stop. Nor is a check that failed before them, once it passes on the new head.
+Commits that an [early approval](#final-approval) covers do not count as a
+changed head or as more than the approved diff. A check that failed before them
+does not count once it passes on the new head. Every other reason to stop still
+applies.
 
-If a step fails after the merge, ask whether to revert or fix forward.
+If a step or check fails after the merge, ask whether to revert or fix forward.
+An early approval does not cover that fix or the steps after it.
 
 A commit created by the approved merge may be filled in as a result. At
 Critical, approve each irreversible action separately.
