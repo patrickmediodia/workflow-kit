@@ -9,6 +9,7 @@ import threading
 import pyte
 import pytest
 
+from scripts.monitor.benchmarks import reader
 from scripts.monitor.benchmarks import run
 from workflow_kit.monitoring import backend
 from workflow_kit.tracking.persistence import storage
@@ -54,7 +55,7 @@ def _reports() -> list[models.Report]:
 
 def _screen(
     report: models.Report, *, original: str = "", replacement: str = ""
-) -> run.Observation:
+) -> reader.Observation:
     progress = (
         "⚙ running"
         if report.progress == models.Progress.RUNNING
@@ -64,7 +65,7 @@ def _screen(
         ("Task:", report.task_id),
         ("Progress:", progress),
         ("Run:", RUN_NAME),
-        ("Parent:", run.PARENT_TITLES[report.parent_id]),
+        ("Parent:", reader.PARENT_TITLES[report.parent_id]),
         ("Task ID:", report.task_id),
         ("Run ID:", report.run_id),
         ("Parent ID:", report.parent_id),
@@ -96,9 +97,9 @@ def _screen(
     if original:
         assert original in data
         data = data.replace(original, replacement)
-    observation = run.Observation.__new__(run.Observation)
+    observation = reader.Observation.__new__(reader.Observation)
     observation.headless = False
-    observation.screen = pyte.Screen(run.WIDTH, run.HEIGHT)
+    observation.screen = pyte.Screen(reader.WIDTH, reader.HEIGHT)
     stream = pyte.ByteStream(observation.screen)
     # Feed split UTF-8 sequences, including the running gear.
     for byte in data.encode():
@@ -182,7 +183,7 @@ def test_wrapped_attempt_requires_exact_value(suffix: str) -> None:
     if suffix:
         lines.append(f"│                  {suffix} │")
     lines.append("│            Owner: worker │")
-    assert run._detail_matches(lines, "Attempt", assignment) is (not suffix)
+    assert reader._detail_matches(lines, "Attempt", assignment) is (not suffix)
 
 
 @pytest.mark.parametrize("all_done", [False, True])
@@ -194,10 +195,10 @@ def test_headless_reader_agrees_with_hierarchical_seed(
     store = storage.StateStore(root)
     with store.writer() as owner:
         reports = run._seed(root, 8, owner=owner)
-        manifest = store.read_manifest(run.RUN_ID)
+        manifest = store.read_manifest(reader.RUN_ID)
         assert manifest is not None
         assert [parent.parent_id for parent in manifest.parents] == list(
-            run.PARENT_TITLES
+            reader.PARENT_TITLES
         )
         assert all(len(parent.tasks) == 2 for parent in manifest.parents)
         if all_done:
@@ -208,7 +209,7 @@ def test_headless_reader_agrees_with_hierarchical_seed(
             run._finish(reports, 1, owner=owner)
             run._update(reports, 2, owner=owner)
 
-    observation = run.Observation(root, headless=True)
+    observation = reader.Observation(root, headless=True)
     try:
         observation.await_state(lambda: observation.matches(reports))
         assert run._disk_matches(root, reports)
@@ -262,7 +263,7 @@ def test_headless_reader_rejects_wrong_or_malformed_fields(
     with storage.StateStore(root).writer() as owner:
         reports = run._seed(root, 8, owner=owner)
     snapshot = backend.Monitor(root).scan().snapshot
-    observation = run.Observation.__new__(run.Observation)
+    observation = reader.Observation.__new__(reader.Observation)
     observation.headless = True
     observation.snapshot = records._object(
         json.loads(json.dumps(dataclasses.asdict(snapshot)))
@@ -270,8 +271,8 @@ def test_headless_reader_rejects_wrong_or_malformed_fields(
     assert observation.matches(reports)
     assert observation.verify_final_rows(reports)
     run_record = observation._runs()[0]
-    task_record = run._objects(run_record["tasks"])[0]
-    parent_record = run._objects(run_record["parents"])[0]
+    task_record = reader._objects(run_record["tasks"])[0]
+    parent_record = reader._objects(run_record["parents"])[0]
     record = {
         "snapshot": observation.snapshot,
         "run": run_record,
@@ -293,7 +294,7 @@ def test_disk_reader_rejects_manifest_revision_change(
     with store.writer() as owner:
         reports = run._seed(root, 8, owner=owner)
         assert run._disk_matches(root, reports)
-        manifest = store.read_manifest(run.RUN_ID)
+        manifest = store.read_manifest(reader.RUN_ID)
         assert manifest is not None
         owner.write_manifest(dataclasses.replace(manifest, revision=2))
         assert not run._disk_matches(root, reports)
@@ -308,7 +309,7 @@ def test_disk_reader_rejects_different_ordered_assignments(
     store = storage.StateStore(root)
     with store.writer() as owner:
         reports = run._seed(root, 8, owner=owner)
-    manifest = store.read_manifest(run.RUN_ID)
+    manifest = store.read_manifest(reader.RUN_ID)
     assert manifest is not None
     first, *rest = manifest.parents
     task, *other_tasks = first.tasks
@@ -334,7 +335,7 @@ def test_disk_reader_rejects_different_ordered_assignments(
 @pytest.mark.parametrize("payload", [b"null\n", b"[]\n", b"123\n", b"\n"])
 def test_headless_reader_records_invalid_json_root(payload: bytes) -> None:
     """Treat non-object snapshots as reader failures."""
-    observation = run.Observation.__new__(run.Observation)
+    observation = reader.Observation.__new__(reader.Observation)
     observation.headless = True
     observation.pending = b""
     observation.stopped = threading.Event()

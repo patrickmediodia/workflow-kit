@@ -7,6 +7,7 @@ from typing import cast
 
 import pytest
 
+from scripts.monitor.benchmarks import reader
 from scripts.monitor.benchmarks import run
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import models
@@ -126,7 +127,7 @@ def test_trial_workload_and_measurements(
     delays = iter([1.5, *(n / 100 for n in range(20, 0, -1)), 0.75, 2.5])
     monitor = _Monitor(clock, log, delays)
     cpu = iter((4.0, 4.5))
-    monkeypatch.setattr(run, "Observation", lambda *_, **__: monitor)
+    monkeypatch.setattr(reader, "Observation", lambda *_, **__: monitor)
     monkeypatch.setattr(run, "_cpu_seconds", lambda _: next(cpu))
     monkeypatch.setattr(run, "_disk_matches", lambda *_: "disk result")
 
@@ -182,7 +183,7 @@ def test_short_trial_closes_after_a_failed_observation(
     """Stop the application even when it never shows the seeded state."""
     log: list[object] = []
     monitor = _Monitor(clock, log, iter(()))
-    monkeypatch.setattr(run, "Observation", lambda *_, **__: monitor)
+    monkeypatch.setattr(reader, "Observation", lambda *_, **__: monitor)
     with pytest.raises(StopIteration):
         _trial(tmp_path, _Writer(state_writer, log, clock), 1)
     assert log == ["seen", "close"]
@@ -196,7 +197,7 @@ def test_short_idle_sample_is_marked(
 ) -> None:
     """A shortened idle period cannot count as a full sample."""
     monitor = _Monitor(clock, [], iter([0.1] * 23))
-    monkeypatch.setattr(run, "Observation", lambda *_, **__: monitor)
+    monkeypatch.setattr(reader, "Observation", lambda *_, **__: monitor)
     monkeypatch.setattr(run, "_cpu_seconds", lambda _: 1.0)
     result = _trial(tmp_path, _Writer(state_writer, [], clock), 9)
     assert result["full_idle_sample"] is False
