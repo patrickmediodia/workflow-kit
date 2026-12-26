@@ -112,13 +112,14 @@ Resolve blocking findings through assigned fixes and
 
 Before the final approval request or merge, fix every advisory finding that is
 worth fixing and within the approved scope, without asking. Fix them together
-with any blocking ones, so that one recheck covers them all. After that recheck,
-fix only blocking findings. Drop the other advisory findings.
+with any blocking ones, so that one recheck covers them all. Drop those not
+worth fixing. After that recheck, fix only blocking findings and drop new
+advisory ones.
 
 In the final approval request, or in the report after a merge that was
 [approved early](approvals.md#final-approval), list what was fixed and dropped,
 with reasons.
 
 If a finding is worth fixing but its fix changes the scope, a criterion or an
-invariant, ask the human before fixing or dropping it. Report unrelated defects
-to the human instead of fixing them.
+invariant, ask the human before fixing or dropping it, and do not merge until
+they answer. Report unrelated defects to the human instead of fixing them.

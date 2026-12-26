@@ -100,6 +100,9 @@ Stop and ask again before the next step if:
 - a target, version or text to be published changed
 - an earlier step failed or its result cannot be confirmed
 
+Commits that an [early approval](#final-approval) covers are not a reason to
+stop. Nor is a check that failed before them, once it passes on the new head.
+
 If a step fails after the merge, ask whether to revert or fix forward.
 
 A commit created by the approved merge may be filled in as a result. At
