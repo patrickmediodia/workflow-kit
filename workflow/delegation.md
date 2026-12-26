@@ -49,7 +49,7 @@ every "When it applies" item that fits.
 | `reviewer`, including rechecks | "Independent and specialist review" in [review](review.md). "Risk levels", "Select review lenses" and "Reassess the reviewed change" in [risk](risk.md). "Rely on recorded evidence" in [verification](verification.md) | Every review: the assigned [lens](risk.md#select-review-lenses) files, and "Writing" in [artifacts](artifacts.md). Follow-up: "Review scope", and "Renew evidence" in [verification](verification.md). Architecture lens: "Engineering principles", "Enforce rules" and, for code, "Coding conventions" in [implementation](implementation.md). Final pull request: "Review scope". Feature branch: "Feature branches" in [publication](publication.md) |
 | `synthesizer` | "Synthesis and review disposition" in [review](review.md) | – |
 | `artifact-writer` | "Writing" in [artifacts](artifacts.md) | The template for the text, if adopted. Issue or issue comment: "Issue body and comments" in [publication](publication.md). Pull request: "Pull requests" in the same file. Results and review summaries: "Documentation and work records" in artifacts. Decision brief: the `SKILL.md` file of `review-artifact`, by path, because agents cannot start that skill themselves |
-| `publisher` | The section of [publication](publication.md) for its action | Anything touching an issue: "Issue body and comments". Anything touching a pull request: "Auto-merge safeguards" |
+| `publisher` | "GitHub commands" and the section for its action in [publication](publication.md) | Anything touching an issue: "Issue body and comments". Anything touching a pull request: "Auto-merge safeguards" |
 
 ## Inputs and limits
 

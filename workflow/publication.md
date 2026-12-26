@@ -1,5 +1,12 @@
 # Publication
 
+## GitHub commands
+
+In every `gh` command for the project, name its repository:
+`-R <owner>/<repository>`, or the path in `gh api`, instead of `{owner}/{repo}`.
+If the host is not github.com, name it too: first in `-R`, or with `--hostname`
+in `gh api`. Otherwise, `gh` may use another repository, such as Workflow Kit's.
+
 ## Issue publication
 
 After [initial approval](approvals.md#initial-approval), publish or update the
