@@ -5,6 +5,7 @@ import datetime
 import pathlib
 
 import pytest
+from rich import text
 from textual import containers
 from textual import pilot as pilot_module
 from textual import widgets
@@ -125,10 +126,10 @@ def test_chosen_size_after_reflow(
     asyncio.run(inspect())
 
 
-def test_responsive_layout_and_resize(
-    tmp_path: pathlib.Path, state_writer: storage.StateWriter
-) -> None:
-    """Reflow the workspace at runtime with the same selection and focus."""
+def _write_sixty_tasks(
+    state_writer: storage.StateWriter,
+) -> tuple[tuple[models.Assignment, ...], models.Report]:
+    """Write more tasks and evidence than any window shows."""
     tasks = tuple(
         models.Assignment(
             f"verify-results-{index:02}",
@@ -166,6 +167,129 @@ def test_responsive_layout_and_resize(
         handoff=models.Handoff.NEEDS_DECISION,
     )
     state_writer.write_report(report)
+    return tasks, report
+
+
+async def _assert_wide_windows_tile_the_panes(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+) -> None:
+    """Check the pane edges at each wide size."""
+    pane = app.query_one("#detail-pane", containers.VerticalScroll)
+    navigation = app.query_one("#navigation", widgets.Static)
+    for width, height in ((120, 40), (150, 36), (200, 42), (240, 42)):
+        await pilot.resize_terminal(width, height)
+        await pilot.pause(0.1)
+        assert app.run_table.region.y == pane.region.y
+        assert app.run_table.region.bottom + 1 == app.task_table.region.y
+        assert app.run_table.region.right + 1 == pane.region.x
+        assert app.task_table.region.right + 1 == pane.region.x
+        assert app.task_table.region.bottom == pane.region.bottom
+        assert pane.region.bottom == navigation.region.y
+        assert navigation.region.bottom == height
+        assert app.run_table.max_scroll_x == 0
+        assert app.task_table.max_scroll_x == 0
+
+
+async def _open_the_last_task_details(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    tasks: tuple[models.Assignment, ...],
+    report: models.Report,
+) -> None:
+    """Select the last task and scroll its details."""
+    pane = app.query_one("#detail-pane", containers.VerticalScroll)
+    await pilot.press("g", "enter", "ctrl+end", "enter")
+    assert app.focused is pane
+    assert app.task_table.cursor_row == len(tasks) - 1
+    assert f"Task: {report.task_id}" in support.detail_text(app)
+    await pilot.press("pagedown")
+    await pilot.pause(0.3)
+    assert pane.scroll_offset.y > 0
+
+
+def _assert_the_cursor_row_is_in_view(
+    table: widgets.DataTable[text.Text], tasks: tuple[models.Assignment, ...]
+) -> None:
+    """Check that the last task stays selected and visible."""
+    assert table.cursor_row == len(tasks) - 1
+    first_visible = table.scroll_offset.y
+    visible_rows = table.scrollable_content_region.height - table.header_height
+    assert first_visible <= table.cursor_row < (first_visible + visible_rows)
+
+
+def _assert_panes_are_stacked(app: ui.MonitorApp, width: int) -> None:
+    """Check that the details sit under the tables."""
+    table = app.task_table
+    pane = app.query_one("#detail-pane", containers.VerticalScroll)
+    navigation = app.query_one("#navigation", widgets.Static)
+    assert table.region.y - app.run_table.region.bottom in (0, 1)
+    assert pane.region.y - table.region.bottom in (0, 1)
+    assert pane.region.width == width
+    assert pane.region.bottom == navigation.region.y
+
+
+async def _assert_the_short_table_still_pans(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+) -> None:
+    """Pan the shortest table, then return to the details."""
+    table = app.task_table
+    pane = app.query_one("#detail-pane", containers.VerticalScroll)
+    await pilot.press("shift+tab", "right")
+    await pilot.pause(0.3)
+    assert table.scroll_offset.x > 0
+    await pilot.press("left", "tab")
+    await pilot.pause(0.3)
+    assert app.focused is pane
+
+
+async def _assert_each_size_keeps_the_selection(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    tasks: tuple[models.Assignment, ...],
+    report: models.Report,
+) -> None:
+    """Resize through both layouts with the details focused."""
+    pane = app.query_one("#detail-pane", containers.VerticalScroll)
+    navigation = app.query_one("#navigation", widgets.Static)
+    for width, height in (
+        (200, 42),
+        (200, 24),
+        (200, 42),
+        (117, 24),
+        (118, 40),
+        (80, 40),
+        (80, 24),
+        (80, 18),
+        (80, 15),
+        (42, 15),
+        (42, 24),
+        (200, 42),
+    ):
+        await pilot.resize_terminal(width, height)
+        await pilot.pause(0.1)
+        assert navigation.region.bottom == height
+        table = app.task_table
+        _assert_the_cursor_row_is_in_view(table, tasks)
+        assert report.task_id in app.export_screenshot()
+        assert app.focused is pane
+        assert pane.scroll_offset.y > 0
+        assert f"Task: {report.task_id}" in support.detail_text(app).replace(
+            "\n" + " " * 16, ""
+        )
+        if width < panes.WIDE_TERMINAL_WIDTH:
+            _assert_panes_are_stacked(app, width)
+            if (width, height) == (42, 15):
+                await _assert_the_short_table_still_pans(app, pilot)
+        else:
+            assert pane.region.x == app.task_table.region.right + 1
+            assert pane.region.y == app.run_table.region.y
+
+
+def test_responsive_layout_and_resize(
+    tmp_path: pathlib.Path, state_writer: storage.StateWriter
+) -> None:
+    """Reflow the workspace at runtime with the same selection and focus."""
+    tasks, report = _write_sixty_tasks(state_writer)
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
@@ -175,84 +299,12 @@ def test_responsive_layout_and_resize(
             )
             assert app.task_table.row_count == len(tasks) + 1
             pane = app.query_one("#detail-pane", containers.VerticalScroll)
-            navigation = app.query_one("#navigation", widgets.Static)
 
-            for width, height in ((120, 40), (150, 36), (200, 42), (240, 42)):
-                await pilot.resize_terminal(width, height)
-                await pilot.pause(0.1)
-                assert app.run_table.region.y == pane.region.y
-                assert (
-                    app.run_table.region.bottom + 1 == app.task_table.region.y
-                )
-                assert app.run_table.region.right + 1 == pane.region.x
-                assert app.task_table.region.right + 1 == pane.region.x
-                assert app.task_table.region.bottom == pane.region.bottom
-                assert pane.region.bottom == navigation.region.y
-                assert navigation.region.bottom == height
-                assert app.run_table.max_scroll_x == 0
-                assert app.task_table.max_scroll_x == 0
-
-            await pilot.press("g", "enter", "ctrl+end", "enter")
-            assert app.focused is pane
-            assert app.task_table.cursor_row == len(tasks) - 1
-            assert f"Task: {report.task_id}" in support.detail_text(app)
-            await pilot.press("pagedown")
-            await pilot.pause(0.3)
-            assert pane.scroll_offset.y > 0
-
-            for width, height in (
-                (200, 42),
-                (200, 24),
-                (200, 42),
-                (117, 24),
-                (118, 40),
-                (80, 40),
-                (80, 24),
-                (80, 18),
-                (80, 15),
-                (42, 15),
-                (42, 24),
-                (200, 42),
-            ):
-                await pilot.resize_terminal(width, height)
-                await pilot.pause(0.1)
-                assert navigation.region.bottom == height
-                table = app.task_table
-                assert table.cursor_row == len(tasks) - 1
-                first_visible = table.scroll_offset.y
-                visible_rows = (
-                    table.scrollable_content_region.height - table.header_height
-                )
-                assert (
-                    first_visible
-                    <= table.cursor_row
-                    < (first_visible + visible_rows)
-                )
-                assert report.task_id in app.export_screenshot()
-                assert app.focused is pane
-                assert pane.scroll_offset.y > 0
-                assert f"Task: {report.task_id}" in support.detail_text(
-                    app
-                ).replace("\n" + " " * 16, "")
-                if width < panes.WIDE_TERMINAL_WIDTH:
-                    assert table.region.y - app.run_table.region.bottom in (
-                        0,
-                        1,
-                    )
-                    assert pane.region.y - table.region.bottom in (0, 1)
-                    assert pane.region.width == width
-                    assert pane.region.bottom == navigation.region.y
-                    if (width, height) == (42, 15):
-                        await pilot.press("shift+tab", "right")
-                        await pilot.pause(0.3)
-                        assert table.scroll_offset.x > 0
-                        await pilot.press("left", "tab")
-                        await pilot.pause(0.3)
-                        assert app.focused is pane
-                else:
-                    assert pane.region.x == app.task_table.region.right + 1
-                    assert pane.region.y == app.run_table.region.y
-
+            await _assert_wide_windows_tile_the_panes(app, pilot)
+            await _open_the_last_task_details(app, pilot, tasks, report)
+            await _assert_each_size_keeps_the_selection(
+                app, pilot, tasks, report
+            )
             await pilot.press("end")
             await pilot.pause(0.3)
             assert "Evidence&#160;49" in app.export_screenshot()

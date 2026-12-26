@@ -5,7 +5,9 @@ import dataclasses
 import datetime
 import pathlib
 
+from rich import text
 from textual import containers
+from textual import pilot as pilot_module
 from textual import widgets
 
 from tests.monitoring.tui import support
@@ -14,26 +16,22 @@ from workflow_kit.monitoring.tui import panes
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import models
 
+_DRAG_TASKS = tuple(
+    models.Assignment(
+        f"task-{i}",
+        f"task-{i}",
+        support.attempt(f"attempt-{i}"),
+        1,
+        "worker",
+    )
+    for i in range(30)
+)
 
-def test_drag_panes_across_layouts(
-    tmp_path: pathlib.Path, state_writer: storage.StateWriter
-) -> None:
-    """Drag outside handles, clamp pane sizes and retain data during updates."""
-    tasks = tuple(
-        models.Assignment(
-            f"task-{i}",
-            f"task-{i}",
-            support.attempt(f"attempt-{i}"),
-            1,
-            "worker",
-        )
-        for i in range(30)
-    )
-    state_writer.write_manifest(
-        models.Manifest(
-            "run", 1, (models.Parent("deliverable", "Deliverable", tasks),)
-        )
-    )
+
+def _write_a_long_report(state_writer: storage.StateWriter) -> models.Report:
+    """Write thirty tasks, the last with code and much evidence."""
+    tasks = _DRAG_TASKS
+    state_writer.write_manifest(support.deliverable_manifest("run", tasks))
     report = models.Report(
         run_id="run",
         parent_id="deliverable",
@@ -52,6 +50,187 @@ def test_drag_panes_across_layouts(
         evidence=tuple(f"Evidence line {i}" for i in range(60)),
     )
     state_writer.write_report(report)
+    return report
+
+
+async def _assert_the_run_divider_follows_the_mouse(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+) -> None:
+    """Drag the run divider and release it outside."""
+    run_divider = app.query_one("#run-divider")
+    assert run_divider.region.y == 7
+    await pilot.mouse_down(run_divider, offset=(3, 0))
+    assert app.mouse_captured is run_divider
+    await pilot.hover(offset=(3, 12))
+    assert app.run_table.region.height == 12
+    await pilot.mouse_up(offset=(119, 12))
+    assert app.mouse_captured is None
+    assert app.run_table.region.height == 12
+
+
+async def _start_a_width_drag_keeping_rows(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None], first: text.Text
+) -> None:
+    """Hold the detail divider, narrowing the tables."""
+    tasks = _DRAG_TASKS
+    table = app.task_table
+    detail_divider = app.query_one("#detail-divider")
+    # Width changes must update columns without replacing rows.
+    await pilot.mouse_down(detail_divider, offset=(0, 5))
+    assert app.mouse_captured is detail_divider
+    await pilot.hover(offset=(42, 5))
+    assert table.region.width == 42
+    support.assert_screen_cell_width(app)
+    assert table.get_row(tasks[0].task_id)[0] is first
+
+
+async def _assert_updates_arrive_during_the_drag(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    state_writer: storage.StateWriter,
+    report: models.Report,
+) -> None:
+    """Report more evidence while the divider is held."""
+    detail_divider = app.query_one("#detail-divider")
+    for seq in range(2, 8):
+        state_writer.write_report(
+            dataclasses.replace(
+                report,
+                sequence=seq,
+                event=models.Event.PROGRESS,
+                evidence=(*report.evidence, f"Latest evidence {seq}"),
+            )
+        )
+    await support.wait_until(
+        pilot, lambda: "Latest evidence 7" in support.detail_text(app)
+    )
+    assert "Latest evidence 7" in support.detail_text(app)
+    assert app.mouse_captured is detail_divider
+
+
+async def _assert_the_release_limits_the_table(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+) -> None:
+    """Release past the narrowest table."""
+    tasks = _DRAG_TASKS
+    table = app.task_table
+    pane = app.query_one("#detail-pane", containers.VerticalScroll)
+    await pilot.mouse_up(offset=(0, 5))
+    assert app.mouse_captured is None
+    assert table.region.width == panes.MIN_RESIZABLE_TABLE_WIDTH
+    assert app.focused is pane
+    assert table.cursor_row == len(tasks) - 1
+    assert pane.scroll_offset.y > 0
+    await pilot.press("end")
+    await pilot.pause(0.3)
+    assert "Latest&#160;evidence&#160;7" in app.export_screenshot()
+
+
+async def _assert_the_release_limits_the_details(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+) -> int:
+    """Release past the narrowest details, and return the width."""
+    table = app.task_table
+    pane = app.query_one("#detail-pane", containers.VerticalScroll)
+    detail_divider = app.query_one("#detail-divider")
+    # Releasing outside the other extreme leaves usable details.
+    await pilot.mouse_down(detail_divider, offset=(0, 5))
+    await pilot.mouse_up(offset=(119, 5))
+    assert pane.region.width == panes.MIN_DETAIL_WIDTH
+    assert app.mouse_captured is None
+    wide_width = table.region.width
+    return wide_width
+
+
+async def _assert_escape_cancels_a_drag(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None], wide_width: int
+) -> None:
+    """Press Escape while a divider is held."""
+    table = app.task_table
+    detail_divider = app.query_one("#detail-divider")
+    # Escape restores the pre-drag width and stops stale motion.
+    await pilot.mouse_down(detail_divider, offset=(0, 5))
+    await pilot.hover(offset=(50, 5))
+    assert table.region.width == 50
+    await pilot.press("escape")
+    assert app.mouse_captured is None
+    await pilot.hover(offset=(70, 5))
+    assert table.region.width == wide_width
+
+
+async def _assert_a_reflow_ends_a_drag(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+) -> None:
+    """Change from wide to stacked while a divider is held."""
+    table = app.task_table
+    detail_divider = app.query_one("#detail-divider")
+    # Changing from wide to stacked mid-drag releases capture.
+    await pilot.mouse_down(detail_divider, offset=(0, 5))
+    await pilot.resize_terminal(117, 40)
+    assert app.mouse_captured is None
+    assert table.region.width == 117
+    support.assert_screen_cell_width(app)
+
+
+async def _assert_stacked_drags_keep_minimum_heights(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+) -> tuple[int, int]:
+    """Drag both stacked dividers, and return the chosen heights."""
+    tasks = _DRAG_TASKS
+    table = app.task_table
+    pane = app.query_one("#detail-pane", containers.VerticalScroll)
+    run_divider = app.query_one("#run-divider")
+    detail_divider = app.query_one("#detail-divider")
+    default_extent = detail_divider.region.y
+    await pilot.hover(offset=(50, default_extent + 3))
+    assert detail_divider.region.y == default_extent
+    await pilot.mouse_down(detail_divider, offset=(5, 0))
+    await pilot.mouse_up(offset=(5, 0))
+    assert app.mouse_captured is None
+    assert app.run_table.region.height >= panes.TABLE_MIN_HEIGHT
+    assert table.region.height >= panes.TABLE_MIN_HEIGHT
+    await pilot.mouse_down(detail_divider, offset=(5, 0))
+    await pilot.mouse_up(offset=(5, 39))
+    assert pane.region.height == panes.DETAIL_MIN_HEIGHT
+    stacked_extent = detail_divider.region.y
+    await pilot.mouse_down(run_divider, offset=(5, 0))
+    await pilot.mouse_up(offset=(5, 39))
+    assert table.region.height >= panes.TABLE_MIN_HEIGHT
+    stacked_run = app.run_table.region.height
+    assert app.focused is pane
+    assert table.cursor_row == len(tasks) - 1
+    return stacked_extent, stacked_run
+
+
+async def _assert_each_layout_keeps_its_sizes(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    wide_width: int,
+    stacked_extent: int,
+    stacked_run: int,
+) -> None:
+    """Return to both layouts and find the sizes chosen there."""
+    table = app.task_table
+    pane = app.query_one("#detail-pane", containers.VerticalScroll)
+    detail_divider = app.query_one("#detail-divider")
+    await pilot.resize_terminal(118, 40)
+    assert table.region.width == wide_width - 2
+    assert app.run_table.region.height == 12
+    await pilot.resize_terminal(120, 40)
+    assert table.region.width == wide_width
+    await pilot.resize_terminal(117, 40)
+    assert detail_divider.region.y == stacked_extent
+    support.assert_screen_cell_width(app)
+    assert app.run_table.region.height == stacked_run
+    assert app.focused is pane
+
+
+def test_drag_panes_across_layouts(
+    tmp_path: pathlib.Path, state_writer: storage.StateWriter
+) -> None:
+    """Drag outside handles, clamp pane sizes and retain data during updates."""
+    report = _write_a_long_report(state_writer)
+    tasks = _DRAG_TASKS
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
@@ -64,100 +243,77 @@ def test_drag_panes_across_layouts(
             await pilot.pause(0.3)
             table = app.task_table
             pane = app.query_one("#detail-pane", containers.VerticalScroll)
-            run_divider = app.query_one("#run-divider")
-            detail_divider = app.query_one("#detail-divider")
             assert app.focused is pane
             assert pane.scroll_offset.y > 0
             support.assert_screen_cell_width(app)
             first = table.get_row(tasks[0].task_id)[0]
-            assert run_divider.region.y == 7
-            await pilot.mouse_down(run_divider, offset=(3, 0))
-            assert app.mouse_captured is run_divider
-            await pilot.hover(offset=(3, 12))
-            assert app.run_table.region.height == 12
-            await pilot.mouse_up(offset=(119, 12))
-            assert app.mouse_captured is None
-            assert app.run_table.region.height == 12
-            # Width changes must update columns without replacing rows.
-            await pilot.mouse_down(detail_divider, offset=(0, 5))
-            assert app.mouse_captured is detail_divider
-            await pilot.hover(offset=(42, 5))
-            assert table.region.width == 42
-            support.assert_screen_cell_width(app)
-            assert table.get_row(tasks[0].task_id)[0] is first
-            for seq in range(2, 8):
-                state_writer.write_report(
-                    dataclasses.replace(
-                        report,
-                        sequence=seq,
-                        event=models.Event.PROGRESS,
-                        evidence=(*report.evidence, f"Latest evidence {seq}"),
-                    )
-                )
-            await support.wait_until(
-                pilot, lambda: "Latest evidence 7" in support.detail_text(app)
+            await _assert_the_run_divider_follows_the_mouse(app, pilot)
+            await _start_a_width_drag_keeping_rows(app, pilot, first)
+            await _assert_updates_arrive_during_the_drag(
+                app, pilot, state_writer, report
             )
-            assert "Latest evidence 7" in support.detail_text(app)
-            assert app.mouse_captured is detail_divider
-            await pilot.mouse_up(offset=(0, 5))
-            assert app.mouse_captured is None
-            assert table.region.width == panes.MIN_RESIZABLE_TABLE_WIDTH
-            assert app.focused is pane
-            assert table.cursor_row == len(tasks) - 1
-            assert pane.scroll_offset.y > 0
-            await pilot.press("end")
-            await pilot.pause(0.3)
-            assert "Latest&#160;evidence&#160;7" in app.export_screenshot()
-            # Releasing outside the other extreme leaves usable details.
-            await pilot.mouse_down(detail_divider, offset=(0, 5))
-            await pilot.mouse_up(offset=(119, 5))
-            assert pane.region.width == panes.MIN_DETAIL_WIDTH
-            assert app.mouse_captured is None
-            wide_width = table.region.width
-            # Escape restores the pre-drag width and stops stale motion.
-            await pilot.mouse_down(detail_divider, offset=(0, 5))
-            await pilot.hover(offset=(50, 5))
-            assert table.region.width == 50
-            await pilot.press("escape")
-            assert app.mouse_captured is None
-            await pilot.hover(offset=(70, 5))
-            assert table.region.width == wide_width
-            # Changing from wide to stacked mid-drag releases capture.
-            await pilot.mouse_down(detail_divider, offset=(0, 5))
-            await pilot.resize_terminal(117, 40)
-            assert app.mouse_captured is None
-            assert table.region.width == 117
-            support.assert_screen_cell_width(app)
-            default_extent = detail_divider.region.y
-            await pilot.hover(offset=(50, default_extent + 3))
-            assert detail_divider.region.y == default_extent
-            await pilot.mouse_down(detail_divider, offset=(5, 0))
-            await pilot.mouse_up(offset=(5, 0))
-            assert app.mouse_captured is None
-            assert app.run_table.region.height >= panes.TABLE_MIN_HEIGHT
-            assert table.region.height >= panes.TABLE_MIN_HEIGHT
-            await pilot.mouse_down(detail_divider, offset=(5, 0))
-            await pilot.mouse_up(offset=(5, 39))
-            assert pane.region.height == panes.DETAIL_MIN_HEIGHT
-            stacked_extent = detail_divider.region.y
-            await pilot.mouse_down(run_divider, offset=(5, 0))
-            await pilot.mouse_up(offset=(5, 39))
-            assert table.region.height >= panes.TABLE_MIN_HEIGHT
-            stacked_run = app.run_table.region.height
-            assert app.focused is pane
-            assert table.cursor_row == len(tasks) - 1
-            await pilot.resize_terminal(118, 40)
-            assert table.region.width == wide_width - 2
-            assert app.run_table.region.height == 12
-            await pilot.resize_terminal(120, 40)
-            assert table.region.width == wide_width
-            await pilot.resize_terminal(117, 40)
-            assert detail_divider.region.y == stacked_extent
-            support.assert_screen_cell_width(app)
-            assert app.run_table.region.height == stacked_run
-            assert app.focused is pane
+            await _assert_the_release_limits_the_table(app, pilot)
+            wide_width = await _assert_the_release_limits_the_details(
+                app, pilot
+            )
+            await _assert_escape_cancels_a_drag(app, pilot, wide_width)
+            await _assert_a_reflow_ends_a_drag(app, pilot)
+            extent, run = await _assert_stacked_drags_keep_minimum_heights(
+                app, pilot
+            )
+            await _assert_each_layout_keeps_its_sizes(
+                app, pilot, wide_width, extent, run
+            )
 
     asyncio.run(inspect())
+
+
+async def _assert_keys_move_the_side_by_side_dividers(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+) -> int:
+    """Resize, pan and reset, and return the selected row."""
+    table = app.task_table
+    navigation = app.query_one("#navigation", widgets.Static)
+    await pilot.press("enter", "down")
+    cursor = table.cursor_row
+    default_width = table.region.width
+    default_run = app.run_table.region.height
+    await pilot.press("r", "down", "down", "tab", "left", "left")
+    assert app.run_table.region.height == default_run + 2
+    assert table.region.width == default_width - 2
+    assert "Resize Details ←→" in str(navigation.content)
+    assert table.cursor_row == cursor
+    assert app.focused is table
+    await pilot.press("escape", "right")
+    await pilot.pause(0.3)
+    assert table.scroll_offset.x > 0
+    await pilot.press("r", "down", "escape")
+    assert table.scroll_offset.x > 0
+    await pilot.press("r", "0", "escape")
+    assert app.run_table.region.height == default_run
+    assert table.region.width == default_width
+    await pilot.press("down")
+    assert table.cursor_row == cursor + 1
+    return cursor
+
+
+async def _assert_keys_move_the_stacked_dividers(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None], cursor: int
+) -> None:
+    """Resize and reset under a narrower window."""
+    table = app.task_table
+    pane = app.query_one("#detail-pane")
+    await pilot.resize_terminal(80, 40)
+    default_run = app.run_table.region.height
+    default_detail = pane.region.height
+    await pilot.press("r", "down", "tab", "up", "up", "escape")
+    assert app.run_table.region.height == default_run + 1
+    assert pane.region.height == default_detail + 2
+    await pilot.press("r", "0", "escape")
+    assert app.run_table.region.height == default_run
+    assert pane.region.height == default_detail
+    assert app.focused is table
+    assert table.cursor_row == cursor + 1
 
 
 def test_keyboard_resize_and_reset(
@@ -183,39 +339,9 @@ def test_keyboard_resize_and_reset(
                 pilot, lambda: app.task_table.row_count == len(tasks) + 1
             )
             assert app.task_table.row_count == len(tasks) + 1
-            await pilot.press("enter", "down")
-            table = app.task_table
-            navigation = app.query_one("#navigation", widgets.Static)
-            pane = app.query_one("#detail-pane")
-            cursor = table.cursor_row
-            default_width = table.region.width
-            default_run = app.run_table.region.height
-            await pilot.press("r", "down", "down", "tab", "left", "left")
-            assert app.run_table.region.height == default_run + 2
-            assert table.region.width == default_width - 2
-            assert "Resize Details ←→" in str(navigation.content)
-            assert table.cursor_row == cursor
-            assert app.focused is table
-            await pilot.press("escape", "right")
-            await pilot.pause(0.3)
-            assert table.scroll_offset.x > 0
-            await pilot.press("r", "down", "escape")
-            assert table.scroll_offset.x > 0
-            await pilot.press("r", "0", "escape")
-            assert app.run_table.region.height == default_run
-            assert table.region.width == default_width
-            await pilot.press("down")
-            assert table.cursor_row == cursor + 1
-            await pilot.resize_terminal(80, 40)
-            default_run = app.run_table.region.height
-            default_detail = pane.region.height
-            await pilot.press("r", "down", "tab", "up", "up", "escape")
-            assert app.run_table.region.height == default_run + 1
-            assert pane.region.height == default_detail + 2
-            await pilot.press("r", "0", "escape")
-            assert app.run_table.region.height == default_run
-            assert pane.region.height == default_detail
-            assert app.focused is table
-            assert table.cursor_row == cursor + 1
+            cursor = await _assert_keys_move_the_side_by_side_dividers(
+                app, pilot
+            )
+            await _assert_keys_move_the_stacked_dividers(app, pilot, cursor)
 
     asyncio.run(inspect())
