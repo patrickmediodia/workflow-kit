@@ -66,12 +66,17 @@ Before merging or accepting the change:
 2. Confirm the record in the pull request or existing work record.
 
 If the revision changes, renew affected checks and reviews and obtain fresh
-final approval.
+final approval, unless an early approval covers the change.
 
 A human may approve a revision earlier, on condition that its checks and reviews
 pass. An early approval also covers later commits that only fix what checks or
 reviews find, once checks and reviews pass on the new head. Any other new commit
-cancels it.
+cancels it, and so does:
+
+- a fix that changes the scope, a criterion or an invariant, or raises the risk
+  level
+- a fix that removes, skips or weakens a test or check
+- a finding that the request hid a decision, cost, risk or irreversible step
 
 Apart from such an early approval, a message sent before the human saw the
 request is not an answer to it.

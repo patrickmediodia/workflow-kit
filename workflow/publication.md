@@ -228,9 +228,10 @@ checks before merging:
    intended closures on a non-default base. Keep merge pending until resolved
    and rechecked.
 5. Confirm immediately before merge that the head matches the approved revision,
-   using a guard when supported, such as
-   `gh pr merge --match-head-commit <approved-sha>`. If the match cannot be
-   confirmed, keep merge pending.
+   or a later one that an [early approval](approvals.md#final-approval) covers.
+   Use a guard when supported, such as
+   `gh pr merge --match-head-commit <approved-sha>`, with the SHA of that head.
+   If the match cannot be confirmed, keep merge pending.
 
 After merge, confirm each intended issue is closed. Report any open or
 unverifiable issue and keep completion pending until resolved.

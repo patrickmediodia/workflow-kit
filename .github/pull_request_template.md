@@ -41,7 +41,8 @@ unresolved blocking findings, unverified items, outstanding checks or reviews
 and pending human decisions. Keep work pending while required items remain open.
 Record explicit designated human final approval, with approver and covered
 reviewed revision, before merge. A changed revision requires fresh final
-approval. Never enable or initiate auto-merge. -->
+approval, unless an early approval covers it. Never enable or initiate
+auto-merge. -->
 
 <details>
 <summary><b>Changes and traceability</b> · scope and story mapping</summary>
