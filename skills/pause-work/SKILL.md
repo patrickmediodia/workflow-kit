@@ -136,7 +136,7 @@ Otherwise, find this work's worktrees with `git worktree list`, including those
 of merged tickets. Leave out any whose worker is not confirmed as stopped, and
 list it in the record. In a merged ticket's worktree, commit and push nothing:
 list in the record any uncommitted files, and any commits that are not in the
-merged pull request. For each of the others:
+merged pull request. For each other worktree that you did not leave out:
 
 1. Read the diff and every new file. Leave out ignored and generated files,
    credentials, private data and anything that is not this work's.

@@ -78,9 +78,10 @@ Fetch without merging. Then check:
 - **Issue and pull request.** Open or closed, head, base, auto-merge, reviews,
   and CI on the current head. Call it reviewed or approved only if the review
   names that head.
-- **Merges.** For each merged ticket of this work, whether CI passed, and any
-  independent review that its risk level needs finished, on the merged head
-  before the merge. Report any where either had not.
+- **Merges.** For each merged ticket of this work, whether CI passed, and every
+  independent review it needed finished, on the merged head before the merge.
+  Report any where either had not. A Lightweight ticket needs none, unless
+  project rules require one or `drive-to-completion` drove it.
 - **Approvals.** Whether each one still covers the current text or revision or,
   for a standing approval, this ticket and its conditions. Whether drafts still
   match their SHA-256.
@@ -145,9 +146,10 @@ Continue only when the reply to the section 4 report allows it.
    Otherwise, report the difference. Ask before updating a checkout of the
    default branch, because other sessions may use it.
 6. Tell the next implementer which `WIP:` commits are unfinished and unchecked.
-7. Reread the record and, after initial approval, the same issues. Correct what
-   is no longer true, such as pushed revisions, what is only on this computer
-   and the next step. Add your unanswered questions to the open decisions.
+7. Reread the record and, after initial approval, the issues that step 2 names.
+   Correct what is no longer true, such as pushed revisions, what is only on
+   this computer and the next step. Add your unanswered questions to the open
+   decisions.
 8. Continue according to the agreement from section 3:
    - **It still applies:** tell the user, and record on the parent issue, which
      tasks need a new attempt and which `WIP:` commits are unchecked. Then stop.
