@@ -80,7 +80,8 @@ class Catalog:
 
     v0.5.0 has the kit's skills. v0.6.0 adds new-skill, changes pause-work and
     drops verify-acceptance. v0.7.0 has no skills, and each v1.0.x has one of
-    the refused files.
+    the refused files. v0.4.0 and v0.8.0 are v0.5.0 without the session start
+    step.
     """
 
     remote: pathlib.Path
@@ -130,6 +131,14 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
         "adapters/claude/github_reads.json",
     ):
         _write(root, path, _kit(path))
+    entry = _kit("AGENTS.md")
+    without_step = re.sub(
+        rb"## Start of a session\n.*?(?=\n## )", b"", entry, flags=re.DOTALL
+    )
+    assert without_step != entry
+    _write(root, "AGENTS.md", without_step)
+    release("v0.4.0")
+    _write(root, "AGENTS.md", entry)
     release("v0.5.0")
     for file in ("SKILL.md", "agents/openai.yaml"):
         data = _kit(f"skills/pause-work/{file}")
@@ -143,6 +152,11 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
     release("v0.6.0")
     shutil.rmtree(root / "skills")
     release("v0.7.0")
+    _git(root, "checkout", "v0.5.0", "--", "skills")
+    _write(root, "AGENTS.md", without_step)
+    release("v0.8.0")
+    _write(root, "AGENTS.md", entry)
+    shutil.rmtree(root / "skills")
     for index, (path, extra) in enumerate(_REFUSED.values()):
         _git(root, "checkout", "v0.5.0", "--", "skills")
         data = extra
@@ -683,6 +697,99 @@ def test_missing_ignore_lines_are_added_again(
     assert (owner / ".gitignore").read_bytes() == b"*.log\n"
     _apply(owner, "use")
     assert (owner / ".gitignore").read_bytes() == b"*.log\n" + _BLOCK
+
+
+def _refused_without_step(
+    root: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    version: str,
+    command: tuple[str, ...],
+) -> None:
+    """Expect a command to stop at a stepless release, changing nothing."""
+    before = _snapshot(root)
+    capsys.readouterr()
+    assert _run(root, *command) == 1
+    error = capsys.readouterr().err
+    assert f"{version} has no session start step" in error
+    assert "--no-local" in error
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize(
+    "version, installed, command",
+    [
+        ("v0.4.0", None, ("init", "--version", "v0.4.0", *_LOCAL)),
+        ("v0.4.0", ("v0.5.0", *_LOCAL), ("use", "v0.4.0")),
+        ("v0.4.0", ("v0.4.0", *_BOTH), ("use", "--local")),
+        ("v0.8.0", ("v0.5.0", *_LOCAL), ("upgrade",)),
+        ("v0.8.0", ("v0.5.0", *_BOTH), ("upgrade", "--local")),
+    ],
+    ids=["init", "use-release", "use-local", "upgrade", "upgrade-local"],
+)
+def test_release_without_start_step_is_refused(
+    tmp_path: pathlib.Path,
+    catalog: Catalog,
+    capsys: pytest.CaptureFixture[str],
+    version: str,
+    installed: tuple[str, ...] | None,
+    command: tuple[str, ...],
+) -> None:
+    """Nothing would fetch the files of such a --local project."""
+    catalog.published = ("v0.4.0", "v0.5.0", "v0.8.0")
+    root = tmp_path / "project"
+    root.mkdir()
+    if installed is not None:
+        _apply(root, "init", "--version", *installed)
+
+    _refused_without_step(root, capsys, version, command)
+
+
+def _install_without_step(
+    root: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Install a --local project that the commands would now refuse."""
+    with monkeypatch.context() as patch:
+        patch.setattr(releases, "require_session_start", lambda *_: None)
+        _apply(root, "init", "--version", "v0.4.0", *_LOCAL)
+
+
+@pytest.mark.parametrize("command", [("use", "v0.5.0"), ("uninstall",)])
+def test_project_without_start_step_can_leave(
+    tmp_path: pathlib.Path,
+    catalog: Catalog,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: tuple[str, ...],
+) -> None:
+    """Status, roles, a good release and uninstall still work."""
+    catalog.published = ("v0.4.0", "v0.5.0")
+    root = tmp_path / "project"
+    root.mkdir()
+    _install_without_step(root, monkeypatch)
+    assert "Installed: v0.4.0" in _status(root, capsys)
+    _apply(root, "roles")
+
+    _apply(root, *command)
+
+    assert bool(_fetched(root)) == (command != ("uninstall",))
+
+
+def test_rollback_to_release_without_start_step_is_refused(
+    tmp_path: pathlib.Path,
+    catalog: Catalog,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Going back stops too, and use can go there without --local."""
+    catalog.published = ("v0.4.0", "v0.5.0")
+    root = tmp_path / "project"
+    root.mkdir()
+    _install_without_step(root, monkeypatch)
+    _apply(root, "use", "v0.5.0")
+
+    _refused_without_step(root, capsys, "v0.4.0", ("rollback",))
+
+    _apply(root, "use", "v0.4.0", "--no-local")
 
 
 @pytest.mark.parametrize("existing", [False, True])

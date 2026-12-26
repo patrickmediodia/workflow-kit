@@ -83,6 +83,10 @@ only if a job uses them.
 lack it. The link in `AGENTS.md` loads the workflow instead. Skills run only
 when you invoke them, and name guides under `.workflow-kit/`.
 
+**Releases.** v0.4.0 and earlier have no session start step, so they do not
+support `--local`. `init`, `use`, `upgrade` and `rollback` refuse it for such a
+release. To go back to one, run `workflow-kit use '<tag>' --no-local`.
+
 **Session start.** `.workflow-kit/AGENTS.md` tells the main agent to run
 `workflow-kit roles --apply` from the project root. Workers skip it. Nothing is
 written, and no network is needed, when all files are current. It is an
@@ -100,9 +104,10 @@ instruction, so an agent could skip it. Run `workflow-kit status` to check.
 
 - Claude Code asks before it runs the command by default. You can choose not to
   be asked again in this repository.
-- Codex may ask when there is something to fetch, because its default sandbox
-  has no network access and keeps existing `.codex/` and `.agents/` folders
-  read-only.
+- Codex's default sandbox has no network access, and blocks writes to `.codex/`
+  and `.agents/` even when they do not exist. In trials the fetch failed
+  without asking for approval. When there is something to fetch, run
+  `workflow-kit roles --apply` in your own terminal, then restart Codex.
 - A running session may not see new roles or skills. Restart it if one is
   missing.
 - The manager does not change permission settings. If you decline a prompt, the

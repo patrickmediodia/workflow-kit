@@ -17,7 +17,9 @@ The guidance comes with the clone. Worker roles do too, unless the project
 [keeps them out of Git](#keep-roles-out-of-git). You can work
 [without the roles](../../adapters/README.md#roles), or create your own copies.
 If the project uses [`--local`](#keep-host-files-out-of-git), your agent fetches
-its roles and skills when a session starts, and these steps do the same by hand:
+its roles and skills when a session starts, and these steps do the same by hand.
+Codex's default sandbox blocks that fetch, so Codex users follow them, then
+restart Codex:
 
 1. [Install the command](#manage-published-releases), or
    [update it](#update-the-command).
@@ -209,8 +211,11 @@ and these lines in `.gitignore`:
 The manager installs the worker roles and all of the release's
 [skills](integrations.md#install-and-invoke-skills) for the hosts you name. When
 a session starts, the agent runs `workflow-kit roles --apply` without asking, to
-fetch what a clone or worktree lacks. `--local` includes `--local-roles`, and
-cannot be used with `--github-reads`.
+fetch what a clone or worktree lacks. Codex's default sandbox blocks this, so
+Codex users run that command in their own terminal, then restart Codex.
+`--local` includes `--local-roles`, and cannot be used with `--github-reads`.
+
+v0.4.0 and earlier do not support `--local`. Choose a newer release.
 
 Before you turn it on:
 
@@ -235,12 +240,14 @@ To switch a project that already uses the kit:
    [a role with a new name](../../adapters/README.md#use-a-different-model-or-instructions),
    and to move or remove kit skills that they copied by hand. If Git tracks such
    a skill, commit its removal.
-2. Preview with `workflow-kit use --local`, then repeat with `--apply`. If the
-   project allows [GitHub reads](#allow-github-reads), add `--no-github-reads`.
+2. Preview with `workflow-kit use '<tag>' --local`, naming a release newer than
+   v0.4.0, then repeat with `--apply`. If the project allows
+   [GitHub reads](#allow-github-reads), add `--no-github-reads`.
 3. If Git tracks roles, stop tracking them with steps 3 and 4 under
    [keep roles out of Git](#keep-roles-out-of-git).
 4. Commit the result. When others pull it, Git deletes their copies of the
-   roles, and their next session fetches them.
+   roles, and their next session fetches them. Codex users
+   [fetch them by hand](#set-up-a-cloned-project).
 
 To switch back:
 

@@ -65,8 +65,9 @@ The kit's skills go in `.agents/skills/`.
 [Install a skill](../../docs/setup/integrations.md#install-and-invoke-skills)
 to use it. With
 [`--local`](../../docs/setup/README.md#keep-host-files-out-of-git), the manager
-installs the skills, and a session fetches them and the roles. Codex may ask
-first. See [local host files](../../docs/setup/manager.md#local-host-files).
+installs the skills. Codex's default sandbox blocks the fetch at session start,
+so run `workflow-kit roles --apply` in your own terminal, then restart Codex.
+See [local host files](../../docs/setup/manager.md#local-host-files).
 
 ## Optional permissions
 

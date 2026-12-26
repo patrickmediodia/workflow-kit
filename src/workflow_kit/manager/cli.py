@@ -257,6 +257,21 @@ def _contents(selection: manifest.Selection) -> dict[str, bytes]:
     return releases.load_release(selection.pin, selection.components)
 
 
+def _selection_contents(selection: manifest.Selection) -> dict[str, bytes]:
+    """Acquire a release that init or a change is about to select.
+
+    Returns:
+        Selected files at their original release paths.
+
+    Raises:
+        releases.ReleaseError: The release does not support the selection.
+    """
+    contents = _contents(selection)
+    if selection.local:
+        releases.require_session_start(selection.pin, contents)
+    return contents
+
+
 def _host_list(hosts: Sequence[str]) -> str:
     """Format hosts for display.
 
@@ -412,7 +427,7 @@ def _init(target: project.Project, args: argparse.Namespace) -> None:
     release = releases.select_release(releases.list_releases(), requested)
     pin = _pin(release, args.approved_commit, installed)
     selection = manifest.Selection(pin, _components(args, current))
-    contents = _contents(selection)
+    contents = _selection_contents(selection)
     plan = target.plan_init(selection, contents)
     _print_choices(target, selection, installed, contents)
     _present(plan, apply=args.apply)
@@ -441,7 +456,7 @@ def _change(
     apply: bool,
 ) -> None:
     """Preview or apply a different selection for an installation."""
-    contents = _contents(selection)
+    contents = _selection_contents(selection)
     plan = target.plan_switch(installed, selection, contents)
     _print_choices(target, selection, installed, contents)
     _present(plan, apply=apply)

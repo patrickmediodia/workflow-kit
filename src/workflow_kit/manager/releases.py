@@ -1,6 +1,12 @@
 """Discover published releases and read their approved Git content."""
 
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import (
+    Callable,
+    Collection,
+    Iterable,
+    Mapping,
+    Sequence,
+)
 import dataclasses
 import http.client
 import json
@@ -56,6 +62,8 @@ GITHUB_TEMPLATES = (
 _VERSION = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 _SHA = re.compile(r"[0-9a-f]{40}")
 _APPROVAL_FIELD = "Approved-Commit:"
+# The AGENTS.md heading of the step that fetches a --local project's files.
+_SESSION_START = b"## Start of a session"
 
 
 class ReleaseError(ValueError):
@@ -435,6 +443,22 @@ def _require_permission_sources(
         raise ReleaseError(
             f"{pin.version} has no GitHub read permissions for these hosts. "
             "Choose a newer release, or add --no-github-reads with init or use."
+        )
+
+
+def require_session_start(
+    pin: ReleasePin, content: Mapping[str, bytes]
+) -> None:
+    """Require the step that makes a --local project fetch its files.
+
+    Raises:
+        ReleaseError: The release's AGENTS.md has no session start step.
+    """
+    if _SESSION_START not in content["AGENTS.md"].splitlines():
+        raise ReleaseError(
+            f"{pin.version} has no session start step, so a --local project "
+            "would not fetch its roles and skills. Choose a newer release, or "
+            "add --no-local with init, use or upgrade."
         )
 
 
