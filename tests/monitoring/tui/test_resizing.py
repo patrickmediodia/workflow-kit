@@ -1,6 +1,8 @@
 """Dividers that the reader moves with the mouse and keyboard."""
 
 import asyncio
+from collections.abc import Iterator
+import contextlib
 import dataclasses
 import datetime
 import pathlib
@@ -349,6 +351,19 @@ def test_keyboard_resize_and_reset(
     asyncio.run(inspect())
 
 
+@contextlib.contextmanager
+def _let_go_afterwards(app: ui.MonitorApp) -> Iterator[None]:
+    """Stop any drag before the app closes, even after a failed assertion.
+
+    Closing with a divider held raises ScreenStackError, which would hide the
+    assertion that failed.
+    """
+    try:
+        yield
+    finally:
+        app._panes.stop_drag()
+
+
 async def _hold_the_detail_divider(
     app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
 ) -> widget.Widget:
@@ -369,13 +384,14 @@ def test_drag_stops_when_the_terminal_loses_focus(
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
-            divider = await _hold_the_detail_divider(app, pilot)
-            app.post_message(events.AppBlur())
-            await pilot.pause()
-            assert app.mouse_captured is None
-            assert not divider.has_class("resizing")
-            await pilot.hover(offset=(70, 5))
-            assert app.task_table.region.width == 50
+            with _let_go_afterwards(app):
+                divider = await _hold_the_detail_divider(app, pilot)
+                app.post_message(events.AppBlur())
+                await pilot.pause()
+                assert app.mouse_captured is None
+                assert not divider.has_class("resizing")
+                await pilot.hover(offset=(70, 5))
+                assert app.task_table.region.width == 50
 
     asyncio.run(inspect())
 
@@ -406,16 +422,17 @@ def test_resize_key_ends_a_drag(tmp_path: pathlib.Path) -> None:
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
-            width = app.task_table.region.width
-            assert width != 50
-            await _hold_the_detail_divider(app, pilot)
-            await pilot.press("r")
-            assert app.mouse_captured is None
-            assert app.task_table.region.width == width
-            navigation = app.query_one("#navigation", widgets.Static)
-            assert "Resize Runs" not in str(navigation.content)
-            await pilot.hover(offset=(70, 5))
-            assert app.task_table.region.width == width
+            with _let_go_afterwards(app):
+                width = app.task_table.region.width
+                assert width != 50
+                await _hold_the_detail_divider(app, pilot)
+                await pilot.press("r")
+                assert app.mouse_captured is None
+                assert app.task_table.region.width == width
+                navigation = app.query_one("#navigation", widgets.Static)
+                assert "Resize Runs" not in str(navigation.content)
+                await pilot.hover(offset=(70, 5))
+                assert app.task_table.region.width == width
 
     asyncio.run(inspect())
 
