@@ -9,9 +9,9 @@ section.
 Use one worktree per group of related changes. On a feature branch, each ticket
 pull request needs its own worktree and branch.
 
-1. Inspect existing worktrees and branches. If one already belongs to this work
-   or its group, reuse it and skip the other steps. On a feature branch, reuse
-   only the worktree of this ticket pull request.
+1. Inspect existing worktrees and branches. If a worktree already belongs to
+   this work or its group, reuse it and skip the other steps. On a feature
+   branch, reuse only the worktree of this ticket pull request.
 2. For a numbered issue, name the branch `<issue-id>-<issue-slug>`, with the
    unpadded number, a kebab-case slug and no provider prefix:
    `12-document-cli-help`.

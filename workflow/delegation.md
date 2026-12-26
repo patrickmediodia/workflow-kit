@@ -67,7 +67,7 @@ and no worker but a publisher publishes.
 
 Before you ask for initial approval, list the planned workers. If they are too
 many for the change, offer a cheaper route and say what it gives up. Never offer
-to skip a check that the risk level requires.
+to skip a check, review or approval that the risk level requires.
 
 [Risk levels](risk.md#risk-levels) says which reviewers and other workers each
 level needs, and when to add one. Above Lightweight, also use:
