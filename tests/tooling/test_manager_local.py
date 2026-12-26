@@ -34,7 +34,7 @@ _SKILL_FILES = tuple(
 )
 _ADDED = "skills/new-skill"
 _CHANGED = "skills/pause-work/SKILL.md"
-_DROPPED = "verify-acceptance"
+_DROPPED = "review-overview"
 _ARTIFACT = "skills/review-artifact/SKILL.md"
 _METADATA = "skills/review-artifact/agents/openai.yaml"
 _WRITING = "skills/write-docs-and-issues"
@@ -81,7 +81,7 @@ class Catalog:
     """Local fixture releases.
 
     v0.5.0 has the kit's skills. v0.6.0 adds new-skill, changes pause-work and
-    drops verify-acceptance. v0.7.0 has no skills, and each v1.0.x has one of
+    drops review-overview. v0.7.0 has no skills, and each v1.0.x has one of
     the refused files. v0.4.0 and v0.8.0 are v0.5.0 without the session start
     step.
     """
