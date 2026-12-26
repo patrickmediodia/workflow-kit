@@ -34,7 +34,8 @@ Open `AGENTS.md` only if your host has not loaded it.
 - workflow/handoff.md
 - Read only the "..." section of ...
 
-If any reading listed here or in your role definition is missing, stop and report it.
+If any reading listed here or in your role definition is missing, stop and
+report it.
 
 ## Expected result
 
