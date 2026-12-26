@@ -311,7 +311,8 @@ expected = (
     'tracking/reporting/cli.py', 'tracking/reporting/verify.py',
     'monitoring/__init__.py', 'monitoring/backend.py', 'monitoring/cli.py',
     'monitoring/tui/__init__.py', 'monitoring/tui/app.py',
-    'monitoring/tui/content.py', 'monitoring/tui/tree.py',
+    'monitoring/tui/content.py', 'monitoring/tui/panes.py',
+    'monitoring/tui/tree.py',
     'monitoring/tui/narrative.py',
 )
 assert {f'workflow_kit/{path}' for path in expected} == {

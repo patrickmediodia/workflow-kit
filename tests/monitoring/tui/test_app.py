@@ -23,6 +23,7 @@ from workflow_kit.monitoring import backend
 from workflow_kit.monitoring.tui import app as ui
 from workflow_kit.monitoring.tui import content
 from workflow_kit.monitoring.tui import narrative
+from workflow_kit.monitoring.tui import panes
 from workflow_kit.monitoring.tui import tree
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import models
@@ -1048,7 +1049,7 @@ def test_responsive_layout_and_resize(
                 assert f"Task: {report.task_id}" in _detail_text(app).replace(
                     "\n" + " " * 16, ""
                 )
-                if width < ui.WIDE_TERMINAL_WIDTH:
+                if width < panes.WIDE_TERMINAL_WIDTH:
                     assert table.region.y - app.run_table.region.bottom in (
                         0,
                         1,
@@ -2482,7 +2483,7 @@ def test_drag_panes_across_layouts(
             assert app.mouse_captured is detail_divider
             await pilot.mouse_up(offset=(0, 5))
             assert app.mouse_captured is None
-            assert table.region.width == ui.MIN_RESIZABLE_TABLE_WIDTH
+            assert table.region.width == panes.MIN_RESIZABLE_TABLE_WIDTH
             assert app.focused is pane
             assert table.cursor_row == len(tasks) - 1
             assert pane.scroll_offset.y > 0
@@ -2492,7 +2493,7 @@ def test_drag_panes_across_layouts(
             # Releasing outside the other extreme leaves usable details.
             await pilot.mouse_down(detail_divider, offset=(0, 5))
             await pilot.mouse_up(offset=(119, 5))
-            assert pane.region.width == ui.MIN_DETAIL_WIDTH
+            assert pane.region.width == panes.MIN_DETAIL_WIDTH
             assert app.mouse_captured is None
             wide_width = table.region.width
             # Escape restores the pre-drag width and stops stale motion.
@@ -2515,15 +2516,15 @@ def test_drag_panes_across_layouts(
             await pilot.mouse_down(detail_divider, offset=(5, 0))
             await pilot.mouse_up(offset=(5, 0))
             assert app.mouse_captured is None
-            assert app.run_table.region.height >= ui.TABLE_MIN_HEIGHT
-            assert table.region.height >= ui.TABLE_MIN_HEIGHT
+            assert app.run_table.region.height >= panes.TABLE_MIN_HEIGHT
+            assert table.region.height >= panes.TABLE_MIN_HEIGHT
             await pilot.mouse_down(detail_divider, offset=(5, 0))
             await pilot.mouse_up(offset=(5, 39))
-            assert pane.region.height == ui.DETAIL_MIN_HEIGHT
+            assert pane.region.height == panes.DETAIL_MIN_HEIGHT
             stacked_extent = detail_divider.region.y
             await pilot.mouse_down(run_divider, offset=(5, 0))
             await pilot.mouse_up(offset=(5, 39))
-            assert table.region.height >= ui.TABLE_MIN_HEIGHT
+            assert table.region.height >= panes.TABLE_MIN_HEIGHT
             stacked_run = app.run_table.region.height
             assert app.focused is pane
             assert table.cursor_row == len(tasks) - 1
