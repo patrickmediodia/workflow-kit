@@ -20,6 +20,7 @@ from typing import cast
 import uuid
 
 from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.reporting import attempts as attempt_records
 from workflow_kit.tracking.reporting import host
 from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
@@ -519,7 +520,7 @@ def _observation(
         if args.facts is None:
             raise ValueError("Supply host-interpreted facts for the handoff")
         raw = _read_reply(args.message)
-        facts = host._parse_facts(_read(args.facts))
+        facts = attempt_records._parse_facts(_read(args.facts))
         if facts is None:
             raise ValueError("Supply host-interpreted facts for the handoff")
         return host.HandoffObservation(
