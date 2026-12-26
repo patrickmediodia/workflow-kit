@@ -45,9 +45,6 @@ _REFUSED = {
     "plugin": ("skills/pause-work/.claude-plugin/plugin.json", b"{}\n"),
     "stray": ("skills/README.md", b"Skills\n"),
     "tools": (_ARTIFACT, b"allowed-tools: Bash\n"),
-    "quoted": (_ARTIFACT, b'description: "x\n'),
-    "invoked": (_ARTIFACT, b"disable-model-invocation: false\n"),
-    "break": (_ARTIFACT, "license: a\u2028b\n".encode()),
     "dependency": (_METADATA, b"dependencies:\n  tools: []\n"),
 }
 
@@ -805,3 +802,22 @@ def test_kit_skills_are_accepted() -> None:
     assert skills.sources(_SKILL_FILES) == _SKILL_FILES
     skills.check({path: _kit(path) for path in _SKILL_FILES})
     assert skills.DIRECTORIES.keys() == roles.HOSTS.keys()
+
+
+@pytest.mark.parametrize(
+    "old, new",
+    [
+        (b"description: ", b'description: "'),
+        (b"description: ", b"description: a: "),
+        (b"description: ", b"description: a\xe2\x80\xa8allowed-tools: "),
+        (b"invocation: true", b"invocation: false"),
+        (b"disable-model-invocation: true\n", b""),
+        (b"name: review-artifact", b"name: other"),
+        (b"---\n", b""),
+    ],
+)
+def test_refused_skill_settings(old: bytes, new: bytes) -> None:
+    """A setting cannot hide another or let a skill start by itself."""
+    data = _kit(_ARTIFACT).replace(old, new, 1)
+    with pytest.raises(skills.SkillError):
+        skills.check({_ARTIFACT: data})

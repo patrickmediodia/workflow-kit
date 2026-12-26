@@ -279,7 +279,7 @@ class Project:
         return _IgnoreFile(folder, state, checksums or {}, problem)
 
     def _plan_ignore_block(
-        self, selection: manifest.Selection, was_local: bool
+        self, *, keep: bool, was_local: bool
     ) -> list[transaction.Change]:
         """Plan the .gitignore lines that keep the host folders out of Git.
 
@@ -291,12 +291,12 @@ class Project:
         Raises:
             gitignore.BlockError: The kit's lines were edited.
         """
-        if not selection.local and not was_local:
+        if not keep and not was_local:
             return []
         state = self.read(gitignore.PATH)
         data = None if state is None else state.data
         updated = data
-        if selection.local:
+        if keep:
             updated = gitignore.add(data)
         elif data is not None:
             updated = gitignore.remove(data)
@@ -336,7 +336,7 @@ class Project:
         states = {path: self.read(path) for path in generated}
         _require_unedited({}, states, ignores, files)
         self._check_role_conflicts(selection, files, states)
-        changes = self._plan_ignore_block(selection, False)
+        changes = self._plan_ignore_block(keep=selection.local, was_local=False)
         changes.extend(self._plan_files(selection, files, states, ignores))
         entry = self.read(manifest.ENTRY)
         marker, updated = manifest.add_marker(
@@ -460,7 +460,9 @@ class Project:
         return transaction.Plan(
             self.root,
             (
-                *self._plan_ignore_block(selection, selection.local),
+                *self._plan_ignore_block(
+                    keep=selection.local, was_local=selection.local
+                ),
                 *self._plan_files(selection, files, states, ignores),
                 transaction.Change(manifest.ENTRY, entry, entry),
                 transaction.Change(manifest.MANIFEST, metadata, metadata),
@@ -538,7 +540,9 @@ class Project:
             _local_files(installed),
         )
         self._check_role_conflicts(selection, files, states)
-        changes = self._plan_ignore_block(selection, installed.selection.local)
+        changes = self._plan_ignore_block(
+            keep=selection.local, was_local=installed.selection.local
+        )
         changes.extend(self._plan_files(selection, files, states, ignores))
         changes.append(transaction.Change(manifest.ENTRY, entry, entry))
         updated = manifest.build_manifest(
@@ -634,8 +638,7 @@ class Project:
         if eject:
             _require_usable(ignores)
         changes = self._plan_ignore_block(
-            dataclasses.replace(installed.selection, components=()),
-            installed.selection.local,
+            keep=False, was_local=installed.selection.local
         )
         for path, current in states.items():
             state = _state(

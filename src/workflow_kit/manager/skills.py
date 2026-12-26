@@ -167,7 +167,14 @@ def _check_settings(path: str, name: str, data: bytes) -> None:
     settings: dict[str, str] = {}
     for line in lines[1 : lines.index("---", 1)]:
         match = _FIELD.fullmatch(line)
-        if match is None or not line.isprintable() or match[1] in settings:
+        if (
+            match is None
+            or not line.isprintable()
+            or match[1] in settings
+            # Neither form is valid inside a plain YAML scalar.
+            or ": " in match[2]
+            or match[2].endswith(":")
+        ):
             raise SkillError(_unsupported(path, f"unknown setting {line!r}"))
         settings[match[1]] = match[2]
     if (
