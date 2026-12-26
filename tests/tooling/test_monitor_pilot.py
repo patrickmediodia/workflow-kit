@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 import concurrent.futures
 import contextlib
+import dataclasses
 import json
 import os
 import pathlib
@@ -710,6 +711,254 @@ def test_manifest_confirmation_after_visible_failure(
         assert _call(root, "publish-manifest").returncode != 0
         assert not (store.root / run_id).exists()
         assert _call(root, "bind", "write", "worker-session").returncode != 0
+
+
+def _printed_attempt(root: pathlib.Path, task: str) -> str:
+    return json.dumps(host.record_data(_attempt(root, task)), indent=2) + "\n"
+
+
+@pytest.fixture
+def published(
+    tmp_path: pathlib.Path,
+) -> Iterator[tuple[pathlib.Path, storage.StateStore]]:
+    """Initialize a pilot, publish its manifest and keep a writer serving.
+
+    Yields:
+        The pilot root and its state store.
+    """
+    root = tmp_path / "pilot"
+    root.mkdir(mode=0o700)
+    _ok(root, "init")
+    store = storage.StateStore(root / "state")
+    with _server(store):
+        _ok(root, "publish-manifest")
+        yield root, store
+
+
+def test_commands_print_the_saved_attempt_and_check_result(
+    published: tuple[pathlib.Path, storage.StateStore],
+) -> None:
+    """Event, reconcile and inspect print the attempt, check its result."""
+    root, _ = published
+    _ok(root, "bind", "write", "writer-session")
+    message = str(_FIXTURES / "start.json")
+    output = _ok(
+        root,
+        "event",
+        "write",
+        "writer-session",
+        "start",
+        "write-start",
+        _TIME,
+        message,
+    )
+    assert output == _printed_attempt(root, "write")
+    assert _ok(root, "reconcile", "write") == output
+    assert _ok(root, "check") == (
+        '{"checked": true, "run_id": "greeting-pilot", "settled": false}\n'
+    )
+    (root / "project/greeting.txt").write_bytes(b"hello\n")
+    result = _event(
+        root,
+        "write",
+        "writer-session",
+        "write-result",
+        "write-start",
+        _FIXTURES / "write-completed.json",
+    )
+    assert result.stdout == _printed_attempt(root, "write")
+    assert _ok(root, "inspect", "write") == _printed_attempt(root, "write")
+
+
+def test_pending_observation_stops_every_command_but_reconcile(
+    published: tuple[pathlib.Path, storage.StateStore],
+) -> None:
+    """An unconfirmed report is resolved before anything else."""
+    root, _ = published
+    _ok(root, "bind", "write", "writer-session")
+    message = str(_FIXTURES / "start.json")
+    start = ("event", "write", "writer-session", "start", "write-start")
+    lost = _call(root, *start, _TIME, message, "--lose-confirmation")
+    assert lost.returncode == 1
+    record = root / "work-record.json"
+    pending = record.read_bytes()
+    for command in (
+        ("check",),
+        ("bind", "review", "reviewer-session"),
+        ("retry", "write"),
+        ("inspect", "write"),
+        (*start, _TIME, message),
+    ):
+        result = _call(root, *command)
+        assert result.returncode == 1, command
+        assert "Reconcile the pending run observation first" in result.stderr
+        assert record.read_bytes() == pending
+    assert _ok(root, "reconcile", "write") == _printed_attempt(root, "write")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [("check",), ("bind", "review", "reviewer-session"), ("retry", "review")],
+)
+def test_unrecorded_report_stops_check_bind_and_retry(
+    published: tuple[pathlib.Path, storage.StateStore],
+    command: tuple[str, ...],
+) -> None:
+    """Saved reports must equal the work record before these commands."""
+    root, store = published
+    _start(root, "write", "writer-session")
+    saved = _attempt(root, "write").saved
+    assert saved is not None
+    writer.publish(
+        store,
+        dataclasses.replace(
+            saved.report, sequence=2, event=models.Event.PROGRESS
+        ),
+    )
+    record = root / "work-record.json"
+    before = record.read_bytes()
+    result = _call(root, *command)
+    assert result.returncode == 1
+    assert "Saved run differs from current work record" in result.stderr
+    assert record.read_bytes() == before
+
+
+def test_settled_check_reads_the_reports_again_after_inspection(
+    published: tuple[pathlib.Path, storage.StateStore],
+) -> None:
+    """A report saved during the inspections fails the settled check."""
+    root, store = published
+    _settle(root)
+    saved = _attempt(root, "review").saved
+    assert saved is not None
+    inspected = []
+
+    def inspect(
+        _: storage.StateStore, attempt: host.AttemptRecord, **__: object
+    ) -> None:
+        inspected.append(attempt.binding.task_id)
+        if len(inspected) == 2:
+            writer.publish(
+                store,
+                dataclasses.replace(
+                    saved.report,
+                    sequence=saved.report.sequence + 1,
+                    event=models.Event.PROGRESS,
+                ),
+            )
+
+    with (
+        mock.patch.object(host, "verify_saved_handoff", inspect),
+        pytest.raises(ValueError, match="Saved run differs"),
+    ):
+        _invoke(root, "check", "--settled")
+    assert inspected == ["write", "review"]
+
+
+def test_bad_snapshot_is_refused_before_evidence_is_inspected(
+    published: tuple[pathlib.Path, storage.StateStore],
+) -> None:
+    """A refused snapshot leaves the recorded evidence untouched."""
+    root, _ = published
+    _settle(root)
+    (root / "project/greeting.txt").write_bytes(b"changed\n")
+    snapshot = root / "other.json"
+    snapshot.write_text("{}")
+    record = root / "work-record.json"
+    before = record.read_bytes()
+    result = _call(root, "check", "--settled", "--snapshot", str(snapshot))
+    assert result.returncode == 1
+    assert "Headless snapshot differs" in result.stderr
+    assert record.read_bytes() == before
+
+
+def _settle(root: pathlib.Path) -> None:
+    """Complete the writing and the review with inspected evidence."""
+    (root / "project/greeting.txt").write_bytes(b"hello\n")
+    for task, session, reply in (
+        ("write", "writer-session", "write-completed.json"),
+        ("review", "reviewer-session", "review-approved.json"),
+    ):
+        _start(root, task, session)
+        result = _event(
+            root,
+            task,
+            session,
+            f"{task}-result",
+            f"{task}-start",
+            _FIXTURES / reply,
+        )
+        assert result.returncode == 0, result.stderr
+        _ok(root, "inspect", task)
+
+
+def test_retry_is_saved_before_its_publication(
+    published: tuple[pathlib.Path, storage.StateStore],
+) -> None:
+    """The new attempt is kept even if publication never starts."""
+    root, store = published
+    published_run = store.read_run("greeting-pilot")
+    path = root / "work-record.json"
+    read_run = storage.StateStore.read_run
+
+    def fail_after_retry(
+        reader: storage.StateStore, run_id: str
+    ) -> models.RunState | None:
+        if json.loads(path.read_text())["tasks"]["write"]["revision"] == 2:
+            raise OSError("state unreadable")
+        return read_run(reader, run_id)
+
+    with (
+        mock.patch.object(
+            storage.StateStore,
+            "read_run",
+            autospec=True,
+            side_effect=fail_after_retry,
+        ),
+        pytest.raises(OSError, match="state unreadable"),
+    ):
+        _invoke(root, "retry", "write")
+    record = json.loads(path.read_text())
+    assert record["tasks"]["write"]["revision"] == 2
+    assert store.read_run("greeting-pilot") == published_run
+
+
+@pytest.mark.parametrize(
+    ("message", "unresolved"),
+    [
+        ("Resolve the newer observation before inspecting evidence", True),
+        ("Original reply differs from the saved handoff", False),
+    ],
+)
+def test_refused_inspection_names_its_reason(
+    published: tuple[pathlib.Path, storage.StateStore],
+    message: str,
+    unresolved: bool,
+) -> None:
+    """A newer observation, or another reply, stops the inspection."""
+    root, _ = published
+    _start(root, "write", "writer-session")
+    (root / "project/greeting.txt").write_bytes(b"hello\n")
+    result = _event(
+        root,
+        "write",
+        "writer-session",
+        "write-result",
+        "write-start",
+        _FIXTURES / "write-completed.json",
+    )
+    assert result.returncode == 0, result.stderr
+    other = root / "other.md"
+    other.write_text("Another reply\n")
+    reply = ("--reply", str(other))
+    if unresolved:
+        path = root / "work-record.json"
+        record = json.loads(path.read_text())
+        record["tasks"]["write"]["unresolved_observation"] = "newer"
+        path.write_text(json.dumps(record))
+    refused = _call(root, "inspect", "write", *reply)
+    assert refused.returncode == 1
+    assert message in refused.stderr
 
 
 def _invoke(root: pathlib.Path, *args: str) -> None:

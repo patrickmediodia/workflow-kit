@@ -333,6 +333,60 @@ class PackageTest(unittest.TestCase):
         with self.assertRaises(zipfile.BadZipFile):
             package.verify_archive(self.output, self.commit)
 
+    def test_verification_messages_and_order(self) -> None:
+        """Name the first failed check, with the comment checked first."""
+        valid = self.valid_entries()
+        readme = "renamed kit/README.md"
+        rest = [entry for entry in valid if entry[0] != readme]
+        folder = "renamed kit/.github/"
+        cases: tuple[
+            tuple[str, list[tuple[str | zipfile.ZipInfo, bytes]]], ...
+        ] = (
+            ("Nonempty directory entry: .github", [*valid, (folder, b"x")]),
+            (
+                "Unexpected archive directory: extra",
+                [*valid, ("renamed kit/extra/", b"x")],
+            ),
+            (
+                "Unexpected archive file: renamed kit/extra",
+                [*valid, ("renamed kit/extra", b"")],
+            ),
+            ("Archive content differs: README.md", [*rest, (readme, b"other")]),
+            (
+                "A ZIP must have exactly one enclosing root directory",
+                [*rest, ("second root/", b"")],
+            ),
+            (
+                "A ZIP must have exactly one enclosing root directory",
+                [],
+            ),
+            (
+                (
+                    "Missing archive files: .github/ISSUE_TEMPLATE/task.md, "
+                    ".github/pull_request_template.md, README.md, "
+                    "space in name.txt"
+                ),
+                [("renamed kit/", b"")],
+            ),
+        )
+        for message, entries in cases:
+            with self.subTest(message=message):
+                self.write_archive(entries)
+                with self.assertRaises(ValueError) as error:
+                    package.verify_archive(self.output, self.commit)
+                self.assertEqual(str(error.exception), message)
+        self.write_archive([(folder, b"x")], comment=b"bad sha")
+        with self.assertRaises(ValueError) as error:
+            package.verify_archive(self.output, self.commit)
+        self.assertEqual(
+            str(error.exception), "ZIP comment does not match the commit SHA"
+        )
+
+    def test_verification_checks_the_revision_first(self) -> None:
+        """A malformed revision is refused without opening the archive."""
+        with self.assertRaisesRegex(ValueError, "full commit SHA"):
+            package.verify_archive(self.output, "HEAD")
+
 
 if __name__ == "__main__":
     unittest.main()
