@@ -6,34 +6,35 @@ For every change:
 
 - Check successful behavior and relevant failure cases for every AC and
   applicable INV against current evidence.
-- Mandatory project checks and the checks in your brief, which include those the
-  risk level requires, must run: by you, or by CI as set out below. If the
+- Run the mandatory project checks and the checks in your brief, which include
+  those the risk level requires, yourself or through CI as set out below. If the
   project or your brief says to run a check locally, do so.
-- If the change affects something people or programs use, say whether you ran
-  the real app, command or API, and what you saw.
+- Use the project's configured tools and locked dependencies.
+- If the change affects something that people or programs use, say whether you
+  ran the real app, command or API, and what you saw.
 
-By role:
+**Implementers and fix workers,** before handoff:
 
-- **Implementers and fix workers.** Before handoff, run lint and the tests that
-  cover what you changed. For shared code, add the tests of its users that are
-  most likely to break. Record
-  [proof that new tests can fail](testing.md#show-that-a-test-can-fail). Run
-  what CI cannot, such as the real app, or a migration in a throwaway copy.
-  Leave full suites to CI if it runs them. Run any other needed suite in full on
-  your final commit, and record the command and result. Self-review with the
-  lens files your role and brief name. For code, include the
-  [job of each listed file](lenses/architecture.md#one-job-per-file) in your
-  handoff.
-- **Verifiers.** Run the exact checks at the stated revision. Treat the
-  implementer's evidence as claims to test. Report failures and gaps. Never fix
-  them.
+- Run lint and the tests that cover your change. For shared code, add the tests
+  of the users most likely to break.
+- Record
+  [proof that new tests can fail](testing.md#show-that-a-test-can-fail).
+- Run what CI cannot, such as the real app, or a migration in a throwaway copy.
+- Leave full suites to CI if it runs them. Run any other needed suite in full on
+  your final commit, and record the command and result.
+- Self-review with the lens files your role and brief name. For code, give the
+  [job of each listed file](lenses/architecture.md#one-job-per-file).
+
+**Verifiers** run the exact checks at the stated revision, treat the
+implementer's evidence as claims to test, report failures and gaps, and never
+fix them.
 
 Leave remote rechecks and status updates to the orchestrator.
 
 ## Rely on recorded evidence
 
 Passing CI is the evidence for the suites it runs. The implementer's record is
-the evidence that [new tests can fail](testing.md#show-that-a-test-can-fail).
+the evidence that new tests can fail.
 
 CI counts only if:
 
@@ -47,41 +48,37 @@ CI counts only if:
 
 If a needed job was skipped or cancelled, run it in CI if you can. Otherwise, or
 if CI is absent or does not cover a suite, whoever made the change runs that
-suite on the final commit and records the command and result. Any reviewer then
+suite on the final commit and records the command and result, and any reviewer
 runs the checks most likely to expose a serious failure.
 
-In all other cases, repeat a suite or proof only if its evidence has one of
-these problems:
+Otherwise, repeat a suite or proof only if its evidence is missing, belongs to
+another revision or looks wrong, such as a test that failed for the wrong reason
+or changed after its proof. Repeat the smallest part that settles the doubt, and
+record why. Missing proof without a reason is unverified: return it to the
+implementer before review.
 
-- It is missing.
-- It belongs to another revision.
-- It looks wrong, such as a test that failed for the wrong reason or changed
-  after its proof.
-
-Repeat the smallest part that settles the doubt, and record why. Missing proof
-without a reason is unverified. Return it to the implementer before review.
-
-At Critical, the separate verifier repeats both the suite and the proof, using a
-throwaway copy for the proof.
+At Critical, the separate verifier repeats both the suite and the proof, the
+proof in a throwaway copy.
 
 ## Renew evidence
 
 Missing or stale evidence is unverified. The orchestrator keeps accepted work
 and its evidence only if comparing the assessed and current revisions, including
-the base, dependencies and other relevant conditions, shows that the evidence
-still applies. Then:
+the base, dependencies and other relevant conditions, shows that it still
+applies:
 
-- **If it still applies,** record the source evidence, its revision and the
-  reason for reuse in the work record.
-- **Otherwise,** [reopen the work](delegation.md#coordinate-assignments) and
-  anything that depends on it.
+- **If it does,** record the source evidence, its revision and why it still
+  applies.
+- **If it does not,** reopen the [task](delegation.md#coordinate-assignments)
+  and anything that depends on it.
 
-Throughout:
+Also:
 
-- Renew checks, reviews and approvals affected by edits.
+- Renew the checks, reviews and approvals that an edit affects.
 - Below Critical, CI on the new commit and one fresh recheck renew the evidence
   after a fix. Mandatory checks and risk requirements still apply.
-- Confirm that the evidence together covers all agreed criteria and applicable
+- Confirm that the evidence together covers all criteria and applicable
   invariants at the current revision.
-- Keep work pending until required evidence, checks, reviews, human decisions
-  and blocking findings are resolved. Report the blocker and resolution.
+- Keep the work pending until required evidence, checks, reviews, human
+  decisions and blocking findings are resolved, and report each blocker and its
+  resolution.

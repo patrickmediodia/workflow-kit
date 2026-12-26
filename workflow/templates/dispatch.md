@@ -1,8 +1,6 @@
 # Dispatch
 
-<!-- For the orchestrator. Remove comments and unused fields before sending.
-Take reading, inputs and limits from the tables in workflow/delegation.md.
-Start the worker without your conversation history. -->
+<!-- Fill in from workflow/delegation.md. Remove comments and unused fields. -->
 
 ## Task
 

@@ -3,13 +3,9 @@ name: Task
 about: Define the outcome, acceptance criteria and plan for a change.
 ---
 
-<!-- Keep this body current, following "Issue body and comments" in
-workflow/publication.md. -->
+<!-- See "Issue body and comments" in workflow/publication.md. -->
 
 ## Summary
-
-<!-- Enough to decide on. Put detailed design, exact wording and research in the
-change comment. -->
 
 What the change gives.
 
@@ -21,10 +17,10 @@ What the change gives.
 
 ## Status
 
-| Stage | <!-- Stage name from workflow/README.md, set by the orchestrator --> |
+| Stage | <!-- Stage from workflow/README.md --> |
 | --- | --- |
 | **Waiting for** | |
-| **Approvals** | <!-- Initial and final: link each comment recording an approver and approved mandate --> |
+| **Approvals** | <!-- Links to the initial and final approval comments --> |
 | **Pull request** | |
 | **Parent issue (if any)** | |
 | **Latest change** | <!-- Link to the newest change comment --> |
@@ -35,31 +31,19 @@ What the change gives.
 
 ## Acceptance criteria
 
-<!-- Give each criterion a stable ID and include relevant failure cases.
-Use the ticket-local ID rules in workflow/artifacts.md for all artifacts. -->
-
-- [ ] **AC-001** ...
+- [ ] **AC-001** ... <!-- Tick only with current passing evidence -->
 
 ## Invariants
 
-<!-- Optional: record conditions that must continue to hold. Remove if
-inapplicable. -->
-
-- [ ] **INV-001** ...
-
-<!-- Check off criteria and invariants only with current passing evidence,
-linked from the work record. Missing or stale evidence is unverified. -->
+- [ ] **INV-001** ... <!-- Remove this section if none -->
 
 ## Scope
 
 - In scope:
 - Out of scope:
-- Impact (affected consumers, compatibility and reversibility):
+- Impact (consumers, compatibility and reversibility):
 
 ## Decisions
-
-<!-- One short sentence per current decision, linked to its comment. Remove
-replaced decisions; the comments keep them. -->
 
 - Decision (link to Change N)
 
@@ -70,10 +54,6 @@ replaced decisions; the comments keep them. -->
 - Standing approval for merges into a feature branch, if wanted
 - Other decisions needed (who and when):
 
-<!-- Obtain approval before issue creation and confirm the published issue,
-including its approval comment, before implementation. Revisit the initial
-approval gate for material changes beyond the approved mandate. -->
-
 ## Plan details
 
 Approval covers these too.
@@ -83,8 +63,8 @@ Approval covers these too.
 
 <br>
 
-- Risk and rationale (highest applicable level in workflow/risk.md):
-- Required review (based on workflow/risk.md):
+- Risk and rationale:
+- Required review:
 
 | Lens | Selected | Reason |
 | --- | --- | --- |
@@ -96,10 +76,6 @@ Approval covers these too.
 <summary><b>Tasks</b> · number and short names</summary>
 
 <br>
-
-<!-- Define each parent ID, title, outcome and completion criteria before its
-child tasks. Give each child an ID, title, objective, role, inputs,
-dependencies, constraints and expected evidence. -->
 
 **P-1 Outcome.** Done when ...
 
@@ -116,7 +92,7 @@ dependencies, constraints and expected evidence. -->
 
 <br>
 
-<!-- Cover successful behavior, relevant failures and regressions. -->
+<!-- Success, failures and regressions -->
 
 **CHECK-001: Title** (AC-001)
 

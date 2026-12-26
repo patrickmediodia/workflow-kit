@@ -2,14 +2,12 @@
 
 ## Worker separation
 
-Divide the work as follows:
-
 - **Workers.** Above Lightweight, give planning, implementation, review, fixes
-  and rechecks to separate fresh workers, and add others only when
+  and rechecks to separate fresh workers. Add others only when
   [the change needs them](#when-to-use-each-worker).
-- **Orchestrator.** Does the remaining steps itself, including publication,
-  merging and tagging, and checks gates.
-- **Designated humans.** Approve.
+- **Orchestrator.** Do the remaining steps yourself, including publication,
+  merging and tagging, and check the gates.
+- **Designated humans** approve.
 
 Whoever wrote a change never counts as its independent reviewer.
 
@@ -36,9 +34,8 @@ In every brief:
 
 ## Worker reading
 
-This table is the authority for worker reading. Every worker also reads the
-[worker handoff](handoff.md) rules. Check each brief against the table and add
-every "When it applies" item that fits.
+Give each worker the "Always" reading and every "When it applies" item that
+fits. Every worker also reads the [worker handoff](handoff.md) rules.
 
 | Role | Always | When it applies |
 | --- | --- | --- |
@@ -59,7 +56,7 @@ Include the limits in the brief.
 | --- | --- | --- |
 | Planner | Request, constraints, known decisions, related work | Propose only. Do not edit, approve or publish |
 | Classifier | Diff, revision, affected dependencies, approved scope in one or two lines | Do not give or link the planned level or rationale |
-| Implementer | Approved plan, including the linked current change comments, criteria, invariants, risk level, checks to run, worktree path if it exists, base branch | Commit locally. Do not push. If the plan no longer works, stop and explain why |
+| Implementer | Approved plan with its linked current change comments, criteria, invariants, risk level, checks to run, worktree path if it exists, base branch | Commit locally. Do not push. If the plan no longer works, stop and explain why |
 | Fix worker | Blocking findings and the advisory ones to fix, revision, affected criteria, linked current change comments, worktree path | Fix only those findings. Same limits as the implementer |
 | Verifier | Exact checks, including those the risk level requires, criteria, revision, diff, implementer's evidence as claims | Report failures. Never fix them |
 | Reviewer | Criteria, linked current change comments, diff, pull request text without its self-review results, revision, dependencies, constraints, risk level and rationale, the CI run, recorded proof and other check results. Follow-up: also the prior revision and reports, changes since, open findings, and which evidence still holds and why | Do not give self-review conclusions or peer findings. Label focus notes as starting points, not limits |
@@ -69,39 +66,35 @@ Include the limits in the brief.
 
 ## When to use each worker
 
-Before asking for initial approval, list the planned workers. If they look out
+Before you ask for initial approval, list the planned workers. If they look out
 of proportion to the change, offer a lighter route and say what it gives up.
 
 - **Reviewer.** One at Standard and Elevated, and a fresh one to recheck a fix
   and its effects. See [risk levels](risk.md#risk-levels) before adding another.
 - **Classifier.** At Critical, or when a rating is disputed.
 - **Verifier.** At Critical, or for a check that the reviewer cannot run.
-- **Synthesizer.** At Critical, or when reports conflict. Otherwise the
-  orchestrator combines the reports, and cannot dismiss or downgrade a blocking
-  finding.
+- **Synthesizer.** At Critical, or when reports conflict. Otherwise, the
+  orchestrator combines the reports, following
+  [synthesis](review.md#synthesis-and-review-disposition).
 - **Artifact writer.** For the decision brief at Critical, or when a human asks.
-  Otherwise the planner writes the issue and plan, the implementer writes the
-  pull request text, and the orchestrator writes the rest.
+  Otherwise, the planner writes the issue and plan, the implementer the pull
+  request text, and the orchestrator the rest.
 - **Publisher.** Only when the orchestrator cannot publish, or a human asks.
   Give it one batch per dispatch, and send a merge separately, after final
   approval.
-- For a question that needs reading many files, prefer a read-only search
-  worker, except on a Lightweight change. Ask for the answer with file and line
-  references.
 
 ## Worker settings
 
-Use preferred settings when available, otherwise permitted alternatives or host
-defaults. Check the actual provider, model and effort in trusted metadata, and
-record Preferred, Fallback or Unverified. A settings gap alone never blocks
+Use the preferred model and effort, or permitted alternatives. Record Preferred,
+Fallback or Unverified from trusted metadata. A settings gap alone never blocks
 work.
 
 ## Coordinate assignments
 
 Only the orchestrator defines and assigns tasks. The planner may propose them.
 
-- Before dispatch, record each task's objective, role, inputs, dependencies,
-  constraints and expected evidence. Dispatch it only once its dependencies are
+- Before dispatch, record the task's objective, role, inputs, dependencies,
+  constraints and expected evidence. Dispatch only after its dependencies are
   accepted.
 - Keep one current attempt per task. A retry or new owner gets a new attempt.
   Never accept late work from the old one.
@@ -110,8 +103,6 @@ Only the orchestrator defines and assigns tasks. The planner may propose them.
 - Blocked and Needs decision leave the task open.
 - Push a worker's commits after every handoff, including a blocked one, and
   whenever a worker stops.
-- If evidence goes missing or stale, reopen the task and anything that depends
-  on it.
 - Finished work is not accepted work. Neither one is human approval.
 
 ## Live reporting

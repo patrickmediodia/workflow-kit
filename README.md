@@ -81,7 +81,7 @@ the resulting diff and evidence using the [pull request template](.github/pull_r
 ## Resources
 
 - [Project entry](AGENTS.md), [workflow index](workflow/README.md) and
-  [ticket artifact IDs](workflow/README.md#ticket-files)
+  [ticket artifact IDs](workflow/artifacts.md#ticket-files)
 - [Worker dispatch](workflow/templates/dispatch.md),
   [handoff](workflow/templates/handoff.md) and
   [review](workflow/templates/review.md) templates
