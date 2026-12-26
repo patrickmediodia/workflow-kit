@@ -25,6 +25,10 @@ at https://github.com/patrickmediodia/workflow-kit, at the installed revision.
   level.
 - Report a result only after reading it from the finished run, for the revision
   it covers. Otherwise, say that it is still running or unknown.
+- Name the project's repository in every `gh` command:
+  `-R <owner>/<repository>`, with the host first unless it is github.com, or in
+  the path for `gh api`. Otherwise, `gh` uses the current folder's repository,
+  which may be Workflow Kit's.
 
 ## 1. Agree
 

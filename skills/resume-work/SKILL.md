@@ -16,7 +16,8 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 
 - Until the user confirms that no other session is working on this, only read
   and run `git fetch`.
-- The request to resume approves nothing and answers no recorded question.
+- The request to resume, or a reply that only says to continue, approves nothing
+  and answers no other question.
 - The record is a starting point, not proof. Trust Git, GitHub, CI and saved
   monitor state over it.
 - An approval counts only if its original record shows who approved which text
@@ -24,6 +25,10 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 - Never discard, overwrite, reset or stash changes, or force push.
 - Never commit or push to the default branch or a feature branch to recover or
   continue saved work. Only approved steps in the guides may change them.
+- Name the project's repository in every `gh` command:
+  `-R <owner>/<repository>`, with the host first unless it is github.com, or in
+  the path for `gh api`. Otherwise, `gh` uses the current folder's repository,
+  which may be Workflow Kit's.
 
 ## 1. Find the work
 
@@ -107,6 +112,9 @@ stop and wait for the reply:
 - what is approved, what is not, and which decisions are open
 - what is missing, or only on this computer
 - the next step
+
+Ask each open decision as its own question. Do not let one yes answer both it
+and whether to continue.
 
 Unless the user has already said, also ask whether another session is working on
 this. A ticket that another session holds is not part of this resume. Leave its

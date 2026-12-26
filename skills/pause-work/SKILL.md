@@ -32,6 +32,10 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 - Never discard, overwrite, move or stash changes, or apply or drop a stash.
 - Leave unrelated changes and other sessions' work where they are. If you are
   unsure whose a change is, treat it as someone else's.
+- Name the project's repository in every `gh` command:
+  `-R <owner>/<repository>`, with the host first unless it is github.com, or in
+  the path for `gh api`. Otherwise, `gh` uses the current folder's repository,
+  which may be Workflow Kit's.
 
 If a step fails or the host refuses it, record that and continue with the steps
 that do not depend on it.
