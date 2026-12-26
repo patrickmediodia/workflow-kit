@@ -128,3 +128,19 @@ def test_large_removals_rebuild_the_table_once(
             assert (clear.call_count, remove.call_count) == (2, 40)
 
     _drive(tmp_path, script)
+
+
+def test_update_after_closing_is_ignored(tmp_path: pathlib.Path) -> None:
+    """A reader update that arrives after shutdown changes nothing."""
+    delta = backend.Delta(backend.Snapshot(), (), (), ())
+    message = ui.MonitorUpdate(delta)
+
+    async def inspect() -> None:
+        app = ui.MonitorApp(tmp_path)
+        async with app.run_test():
+            pass
+        before = app.visible_snapshot
+        app.on_monitor_update(message)
+        assert app.visible_snapshot is before
+
+    asyncio.run(inspect())

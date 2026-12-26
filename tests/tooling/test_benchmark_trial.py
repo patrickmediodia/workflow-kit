@@ -11,6 +11,8 @@ from scripts.monitor.benchmarks import run
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import models
 
+_WRITE_SECONDS = 0.125
+
 
 class _Clock:
     """A monotonic clock that advances only when told to."""
@@ -26,16 +28,23 @@ class _Clock:
 
 
 class _Writer:
-    """Log each saved report through a real writer."""
+    """Log each saved report through a real writer that takes time."""
 
-    def __init__(self, owner: storage.StateWriter, log: list[object]) -> None:
+    def __init__(
+        self,
+        owner: storage.StateWriter,
+        log: list[object],
+        clock: _Clock,
+    ) -> None:
         self.owner = owner
         self.log = log
+        self.clock = clock
         self.write_manifest = owner.write_manifest
         self.commit_batch = owner.commit_batch
 
     def write_report(self, report: models.Report) -> models.Report:
         self.log.append((report.task_id[-1], report.event.value))
+        self.clock.now += _WRITE_SECONDS
         return self.owner.write_report(report)
 
 
@@ -121,7 +130,7 @@ def test_trial_workload_and_measurements(
     monkeypatch.setattr(run, "_cpu_seconds", lambda _: next(cpu))
     monkeypatch.setattr(run, "_disk_matches", lambda *_: "disk result")
 
-    result = _trial(tmp_path, _Writer(state_writer, log), 10)
+    result = _trial(tmp_path, _Writer(state_writer, log, clock), 10)
 
     updates: list[object] = []
     for index in range(20):
@@ -150,7 +159,7 @@ def test_trial_workload_and_measurements(
         "isolated_update_seconds": pytest.approx(
             [n / 100 for n in range(20, 0, -1)]
         ),
-        "actual_burst_duration_seconds": pytest.approx(3.0),
+        "actual_burst_duration_seconds": pytest.approx(3.0 + _WRITE_SECONDS),
         "full_idle_sample": True,
         "disk_matches": "disk result",
         "rendered_or_headless_matches": "rows result",
@@ -175,7 +184,7 @@ def test_short_trial_closes_after_a_failed_observation(
     monitor = _Monitor(clock, log, iter(()))
     monkeypatch.setattr(run, "Observation", lambda *_, **__: monitor)
     with pytest.raises(StopIteration):
-        _trial(tmp_path, _Writer(state_writer, log), 1)
+        _trial(tmp_path, _Writer(state_writer, log, clock), 1)
     assert log == ["seen", "close"]
 
 
@@ -189,7 +198,7 @@ def test_short_idle_sample_is_marked(
     monitor = _Monitor(clock, [], iter([0.1] * 23))
     monkeypatch.setattr(run, "Observation", lambda *_, **__: monitor)
     monkeypatch.setattr(run, "_cpu_seconds", lambda _: 1.0)
-    result = _trial(tmp_path, _Writer(state_writer, []), 9)
+    result = _trial(tmp_path, _Writer(state_writer, [], clock), 9)
     assert result["full_idle_sample"] is False
     assert result["disk_matches"] is True
 

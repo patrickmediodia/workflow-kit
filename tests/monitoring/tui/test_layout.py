@@ -7,7 +7,6 @@ import pytest
 from textual import pilot as pilot_module
 from textual import widgets
 
-from workflow_kit.monitoring import backend
 from workflow_kit.monitoring.tui import app as ui
 
 # Terminal size, then run table, task table, table pane and detail pane
@@ -116,21 +115,5 @@ def test_chosen_size_after_reflow(
             await pilot.press("r", *keys, "escape")
             await _resize(pilot, *end)
             assert _sizes(app)[0] == expected
-
-    asyncio.run(inspect())
-
-
-def test_update_after_closing_is_ignored(tmp_path: pathlib.Path) -> None:
-    """A reader update that arrives after shutdown changes nothing."""
-    delta = backend.Delta(backend.Snapshot(), (), (), ())
-    message = ui.MonitorUpdate(delta)
-
-    async def inspect() -> None:
-        app = ui.MonitorApp(tmp_path)
-        async with app.run_test():
-            pass
-        before = app.visible_snapshot
-        app.on_monitor_update(message)
-        assert app.visible_snapshot is before
 
     asyncio.run(inspect())

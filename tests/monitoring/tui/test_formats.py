@@ -156,6 +156,15 @@ def test_nesting_limit_of_a_wide_window(depth: int, literal: bool) -> None:
     assert (narrative.render(source, width=200).plain == source) is literal
 
 
+@pytest.mark.parametrize(("width", "literal"), [(20, True), (24, False)])
+def test_nesting_limit_follows_the_window_width(
+    width: int, literal: bool
+) -> None:
+    """A window keeps a list literal from a quarter of its width deep."""
+    source = "- **a**\n  - b"
+    assert (narrative.render(source, width=width).plain == source) is literal
+
+
 def test_oversized_layout_keeps_the_source() -> None:
     """A rendering that grows past the limit is replaced by its source."""
     source = "```\n" + "a\n" * 2000 + "```"

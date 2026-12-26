@@ -110,6 +110,7 @@ _NEW_ID = "Changed task requires a new assignment ID"
         (_REVISION, lambda: _update(_ONE, revision=2)),
         (_REMOVED_PARENT, lambda: _update(_parent(_TWO, title="New"))),
         (_PARENT_TITLE, lambda: _update(_parent(_TWO, title="New"), _ONE)),
+        (_PARENT_TITLE, lambda: _update(_parent(_ONE, title="New"))),
         (_PARENT_ORDER, lambda: _update(_TWO, _parent(_ONE, _SECOND))),
         (
             _REMOVED_TASK,
@@ -142,6 +143,35 @@ _NEW_ID = "Changed task requires a new assignment ID"
             _HIGHER,
             lambda: _update(
                 _parent(_ONE, _task(assignment_id=fixtures.ATTEMPT3)), _TWO
+            ),
+        ),
+        (
+            _HIGHER,
+            lambda: _update(
+                _parent(_ONE, _task(owner="other")),
+                _parent(_TWO, dataclasses.replace(_SECOND, title="New")),
+            ),
+        ),
+        # Two broken tasks: the first task reports.
+        (
+            _TASK_TITLE,
+            lambda: _update(
+                _parent(_ONE, _task(title="New"), _SECOND),
+                _parent(_TWO, _task(task_id="task3")),
+            ),
+        ),
+        (
+            _TASK_TITLE,
+            lambda: _update(
+                _parent(_ONE, _task(title="New")),
+                _parent(_TWO, dataclasses.replace(_SECOND, owner="other")),
+            ),
+        ),
+        (
+            _NEW_ID,
+            lambda: _update(
+                _parent(_ONE, _task(revision=2)),
+                _parent(_TWO, dataclasses.replace(_SECOND, owner="other")),
             ),
         ),
     ],

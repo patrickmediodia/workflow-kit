@@ -745,3 +745,22 @@ def test_refs_prints_sorted_json_without_the_remote_check(
     assert capsys.readouterr().out == (
         f'{{"refs/heads/12-example": "{head}", "refs/heads/main": "{head}"}}\n'
     )
+
+
+def test_github_operations_are_refused_outside_the_worktree(
+    binding: scoped_git.Binding,
+) -> None:
+    """A GitHub operation runs only from the authorized worktree."""
+    _run(binding, "worktree-create")
+    calls: list[tuple[str, str, int, str, list[str]]] = []
+    with pytest.raises(ValueError) as error:
+        scoped_git.run(
+            binding,
+            binding.checkout,
+            "pr-create",
+            [],
+            check_github=lambda *_: pytest.fail("Unexpected remote check"),
+            run_github=lambda *call: calls.append(call),
+        )
+    assert str(error.value) == "Run from the authorized worktree root"
+    assert not calls

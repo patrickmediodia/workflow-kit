@@ -11,7 +11,6 @@ import itertools
 import json
 import pathlib
 import subprocess
-from unittest import mock
 
 import pytest
 
@@ -434,31 +433,6 @@ def test_no_host_excludes_other_hosts(
     assert capsys.readouterr().err.endswith(
         "error: argument --host: none cannot be combined with a host\n"
     )
-
-
-@pytest.mark.parametrize("failure", [ValueError, OSError, KeyboardInterrupt])
-def test_stopped_command_reports_the_error(
-    root: pathlib.Path,
-    capsys: pytest.CaptureFixture[str],
-    failure: type[BaseException],
-) -> None:
-    """A refusal, a system error or an interrupt is printed, not raised."""
-    with mock.patch.object(project, "Project", side_effect=failure("stop")):
-        try:
-            code = _run(root, "status")
-        except KeyboardInterrupt:
-            pytest.fail("The interrupt escaped")
-    assert code == 1
-    assert capsys.readouterr().err == "Error: stop\n"
-
-
-def test_versions_opens_no_project(root: pathlib.Path) -> None:
-    """Listing releases works whatever the current directory holds."""
-    with (
-        mock.patch.object(project, "Project", side_effect=OSError("opened")),
-        mock.patch.object(releases, "list_releases", return_value=[]),
-    ):
-        assert cli.main(["versions"]) == 0
 
 
 def test_new_install_can_choose_local_roles(

@@ -1,6 +1,7 @@
 """Check every line that status prints, with and without a release check."""
 
 import pathlib
+from unittest import mock
 
 import pytest
 
@@ -187,3 +188,18 @@ def test_status_release_check(
     local = _run(capsys, tmp_path, "status")
     published[:] = versions
     assert _run(capsys, tmp_path, "status", "--check") == local + lines
+
+
+def test_failed_release_check_still_reports_the_local_state(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The local state is printed before the releases are fetched."""
+    local = _run(capsys, tmp_path, "status")
+    offline = mock.Mock(side_effect=OSError("offline"))
+    monkeypatch.setattr(releases, "list_releases", offline)
+    assert cli.main(["status", "--check", "--project", str(tmp_path)]) == 1
+    output = capsys.readouterr()
+    assert output.out.splitlines() == local
+    assert output.err == "Error: offline\n"

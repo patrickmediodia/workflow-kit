@@ -4,11 +4,13 @@ from collections.abc import Sequence
 import functools
 import pathlib
 import subprocess
+from unittest import mock
 
 import pytest
 
 from scripts import init
 from workflow_kit.manager import cli
+from workflow_kit.manager import project
 from workflow_kit.manager import releases
 from workflow_kit.manager import roles
 
@@ -404,3 +406,28 @@ def test_cli_lists_versions(
     )
     assert cli.main(["versions"]) == 0
     assert capsys.readouterr().out == "v2.0.0\n"
+
+
+@pytest.mark.parametrize("failure", [ValueError, OSError, KeyboardInterrupt])
+def test_stopped_command_reports_the_error(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    failure: type[BaseException],
+) -> None:
+    """A refusal, a system error or an interrupt is printed, not raised."""
+    with mock.patch.object(project, "Project", side_effect=failure("stop")):
+        try:
+            code = cli.main(["status", "--project", str(tmp_path)])
+        except KeyboardInterrupt:
+            pytest.fail("The interrupt escaped")
+    assert code == 1
+    assert capsys.readouterr().err == "Error: stop\n"
+
+
+def test_versions_opens_no_project() -> None:
+    """Listing releases works whatever the current directory holds."""
+    with (
+        mock.patch.object(project, "Project", side_effect=OSError("opened")),
+        mock.patch.object(releases, "list_releases", return_value=[]),
+    ):
+        assert cli.main(["versions"]) == 0

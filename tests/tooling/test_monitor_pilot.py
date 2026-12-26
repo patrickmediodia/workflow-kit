@@ -855,6 +855,23 @@ def test_settled_check_reads_the_reports_again_after_inspection(
     assert inspected == ["write", "review"]
 
 
+def test_bad_snapshot_is_refused_before_evidence_is_inspected(
+    published: tuple[pathlib.Path, storage.StateStore],
+) -> None:
+    """A refused snapshot leaves the recorded evidence untouched."""
+    root, _ = published
+    _settle(root)
+    (root / "project/greeting.txt").write_bytes(b"changed\n")
+    snapshot = root / "other.json"
+    snapshot.write_text("{}")
+    record = root / "work-record.json"
+    before = record.read_bytes()
+    result = _call(root, "check", "--settled", "--snapshot", str(snapshot))
+    assert result.returncode == 1
+    assert "Headless snapshot differs" in result.stderr
+    assert record.read_bytes() == before
+
+
 def _settle(root: pathlib.Path) -> None:
     """Complete the writing and the review with inspected evidence."""
     (root / "project/greeting.txt").write_bytes(b"hello\n")
@@ -880,16 +897,30 @@ def test_retry_is_saved_before_its_publication(
 ) -> None:
     """The new attempt is kept even if publication never starts."""
     root, store = published
-    run = store.read_run("greeting-pilot")
-    # Two checks read the run before the retry; publication reads it again.
-    reads = [run, run, OSError("state unreadable")]
+    published_run = store.read_run("greeting-pilot")
+    path = root / "work-record.json"
+    read_run = storage.StateStore.read_run
+
+    def fail_after_retry(
+        reader: storage.StateStore, run_id: str
+    ) -> models.RunState | None:
+        if json.loads(path.read_text())["tasks"]["write"]["revision"] == 2:
+            raise OSError("state unreadable")
+        return read_run(reader, run_id)
+
     with (
-        mock.patch.object(storage.StateStore, "read_run", side_effect=reads),
+        mock.patch.object(
+            storage.StateStore,
+            "read_run",
+            autospec=True,
+            side_effect=fail_after_retry,
+        ),
         pytest.raises(OSError, match="state unreadable"),
     ):
         _invoke(root, "retry", "write")
-    record = json.loads((root / "work-record.json").read_text())
+    record = json.loads(path.read_text())
     assert record["tasks"]["write"]["revision"] == 2
+    assert store.read_run("greeting-pilot") == published_run
 
 
 @pytest.mark.parametrize(

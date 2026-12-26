@@ -20,6 +20,18 @@ _A1 = fixtures.START
 _A2 = dataclasses.replace(_A1, sequence=2)
 _B1 = dataclasses.replace(_A1, task_id="task2", assignment_id=fixtures.ATTEMPT2)
 _B2 = dataclasses.replace(_B1, sequence=2)
+_OTHER_RUN = dataclasses.replace(
+    fixtures.manifest_with_tasks(
+        1,
+        (
+            dataclasses.replace(
+                fixtures.ASSIGNMENT, assignment_id=fixtures.ATTEMPT3
+            ),
+        ),
+    ),
+    run_id="run2",
+)
+_C1 = dataclasses.replace(_A1, run_id="run2", assignment_id=fixtures.ATTEMPT3)
 
 
 @pytest.fixture
@@ -115,6 +127,52 @@ def test_manifest_saves_the_receipts_before_it(
     assert owner.commit_batch((_A1, replacement)) == (_A1, replacement)
 
 
+@pytest.mark.parametrize(
+    ("updates", "order"),
+    [
+        ((_C1, _A1, _A2), ["run2", "run1", "run1"]),
+        ((_C1, dataclasses.replace(_BOTH, revision=3)), ["run2", "run1"]),
+    ],
+)
+def test_receipts_of_every_run_are_saved_together(
+    owner: storage.StateWriter,
+    tmp_path: pathlib.Path,
+    updates: Sequence[storage.Update],
+    order: list[str],
+) -> None:
+    """A repeated attempt or a manifest saves all queued runs in order."""
+    owner.write_manifest(_OTHER_RUN)
+    runs = {(tmp_path / run).stat().st_ino: run for run in ("run1", "run2")}
+    real_replace = os.replace
+    saved: list[str] = []
+
+    def record(
+        source: str, target: str, *, src_dir_fd: int, dst_dir_fd: int
+    ) -> None:
+        saved.append(runs[os.fstat(dst_dir_fd).st_ino])
+        real_replace(
+            source, target, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd
+        )
+
+    with mock.patch.object(os, "replace", side_effect=record):
+        assert owner.commit_batch(updates) == tuple(updates)
+    assert saved == order
+
+
+def test_unreadable_run_state_is_returned_for_each_report(
+    owner: storage.StateWriter, tmp_path: pathlib.Path
+) -> None:
+    """Invalid saved state rejects the run's reports, not the batch."""
+    (tmp_path / "run1" / models.STATE_NAME).write_text("{}")
+    results = owner.commit_batch((_A1, _B1))
+    assert all(
+        isinstance(result, models.InvalidRecordError) for result in results
+    )
+    assert [str(result) for result in results] == [
+        "Missing or invalid run state"
+    ] * 2
+
+
 def test_invalid_report_keeps_its_own_error_when_the_save_fails(
     owner: storage.StateWriter,
 ) -> None:
@@ -127,13 +185,15 @@ def test_invalid_report_keeps_its_own_error_when_the_save_fails(
 
 
 def test_invalid_update_does_not_stop_the_batch(
-    owner: storage.StateWriter,
+    owner: storage.StateWriter, tmp_path: pathlib.Path
 ) -> None:
     """A record that fails validation leaves its neighbors committed."""
     invalid = dataclasses.replace(_B1, sequence=0)
     rejected, saved = owner.commit_batch((invalid, _A1))
     assert isinstance(rejected, models.InvalidRecordError)
     assert saved == _A1
+    store = storage.StateStore(tmp_path)
+    assert store.read_current_report("run1", _A1.assignment_id) == _A1
 
 
 def test_uncertain_report_blocks_the_next_manifest(
