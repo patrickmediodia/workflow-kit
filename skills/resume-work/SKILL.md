@@ -25,10 +25,6 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 - Never discard, overwrite, reset or stash changes, or force push.
 - Never commit or push to the default branch or a feature branch to recover or
   continue saved work. Only approved steps in the guides may change them.
-- In every `gh` command for the project, name its repository:
-  `-R <owner>/<repository>`, or the path in `gh api`. If the host is not
-  github.com, name it too: first in `-R`, or with `--hostname` in `gh api`.
-  Otherwise, `gh` may use another repository, such as Workflow Kit's.
 
 ## 1. Find the work
 
@@ -136,7 +132,8 @@ Continue only when the reply to the section 4 report allows it.
    none, write one as section 2 of [pause-work](../pause-work/SKILL.md) says,
    with `Status: Resumed`, so that other sessions can see that this work is in
    use. After initial approval, correct the issue too. For a parent issue, also
-   correct the issue of each active ticket in this resume.
+   correct the issue of each active ticket in this resume. Follow "GitHub
+   commands" in `workflow/publication.md`.
 3. If the work used workers, check that the monitor writer is ready and recover
    their state under `docs/monitor/README.md`. Never start a second writer for
    the same folder.

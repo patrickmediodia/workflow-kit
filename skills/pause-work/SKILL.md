@@ -32,10 +32,6 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 - Never discard, overwrite, move or stash changes, or apply or drop a stash.
 - Leave unrelated changes and other sessions' work where they are. If you are
   unsure whose a change is, treat it as someone else's.
-- In every `gh` command for the project, name its repository:
-  `-R <owner>/<repository>`, or the path in `gh api`. If the host is not
-  github.com, name it too: first in `-R`, or with `--hostname` in `gh api`.
-  Otherwise, `gh` may use another repository, such as Workflow Kit's.
 
 If a step fails or the host refuses it, record that and continue with the steps
 that do not depend on it.
@@ -167,8 +163,8 @@ of merged tickets:
 
 ## 4. Update the issue
 
-If there is no published issue, skip this section. Otherwise, follow "Issue body
-and comments" in `workflow/publication.md`.
+If there is no published issue, skip this section. Otherwise, follow "GitHub
+commands" and "Issue body and comments" in `workflow/publication.md`.
 
 1. For a single ticket, update the Status with the branch, pushed revision, next
    step and what is waiting on people. Give the record's stage everywhere.
