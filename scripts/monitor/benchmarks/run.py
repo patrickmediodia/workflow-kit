@@ -118,22 +118,29 @@ def _seed(
     return reports
 
 
+@dataclasses.dataclass(frozen=True)
+class _Step:
+    """The event, progress and outcome that the next report records."""
+
+    event: models.Event
+    progress: models.Progress
+    handoff: models.Handoff | None = None
+
+
 def _write_next(
     reports: list[models.Report],
     index: int,
+    step: _Step,
     *,
     owner: storage.StateWriter,
-    event: models.Event,
-    progress: models.Progress,
-    handoff: models.Handoff | None = None,
 ) -> float:
     previous = reports[index]
     report = dataclasses.replace(
         previous,
         sequence=previous.sequence + 1,
-        event=event,
-        progress=progress,
-        handoff=handoff,
+        event=step.event,
+        progress=step.progress,
+        handoff=step.handoff,
         updated_at=_timestamp(),
     )
     if owner.write_report(report) != report:
@@ -147,28 +154,20 @@ def _update(
     reports: list[models.Report], index: int, *, owner: storage.StateWriter
 ) -> float:
     running = reports[index].progress is models.Progress.BLOCKED
-    return _write_next(
-        reports,
-        index,
-        owner=owner,
-        event=models.Event.RESUME if running else models.Event.BLOCK,
-        progress=models.Progress.RUNNING
-        if running
-        else models.Progress.BLOCKED,
+    step = _Step(
+        models.Event.RESUME if running else models.Event.BLOCK,
+        models.Progress.RUNNING if running else models.Progress.BLOCKED,
     )
+    return _write_next(reports, index, step, owner=owner)
 
 
 def _finish(
     reports: list[models.Report], index: int, *, owner: storage.StateWriter
 ) -> float:
-    return _write_next(
-        reports,
-        index,
-        owner=owner,
-        event=models.Event.HANDOFF,
-        progress=models.Progress.DONE,
-        handoff=models.Handoff.COMPLETED,
+    step = _Step(
+        models.Event.HANDOFF, models.Progress.DONE, models.Handoff.COMPLETED
     )
+    return _write_next(reports, index, step, owner=owner)
 
 
 def _expected_manifest(reports: list[models.Report]) -> models.Manifest:
@@ -215,6 +214,101 @@ def _cpu_seconds(pid: int) -> float:
     return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
 
 
+def _startup_seconds(
+    observation: reader.Observation, reports: list[models.Report]
+) -> float:
+    return (
+        observation.await_state(lambda: observation.matches(reports))
+        - observation.started_at
+    )
+
+
+def _update_latencies(
+    observation: reader.Observation,
+    reports: list[models.Report],
+    *,
+    owner: storage.StateWriter,
+) -> list[float]:
+    latency = []
+    # Allow native watch registration following the initial scan.
+    time.sleep(0.2)
+    for _ in range(UPDATE_COUNT):
+        saved = _update(reports, 0, owner=owner)
+        seen = observation.await_state(lambda: observation.matches(reports))
+        latency.append(max(0.0, seen - saved))
+    return latency
+
+
+def _idle_cpu_fraction(
+    observation: reader.Observation, idle_seconds: float
+) -> float:
+    idle_cpu_start = _cpu_seconds(observation.process.pid)
+    idle_start = time.monotonic()
+    time.sleep(idle_seconds)
+    return (_cpu_seconds(observation.process.pid) - idle_cpu_start) / (
+        time.monotonic() - idle_start
+    )
+
+
+def _burst_seconds(
+    observation: reader.Observation,
+    reports: list[models.Report],
+    *,
+    owner: storage.StateWriter,
+) -> tuple[float, float]:
+    """Write a burst of updates and wait until all of them are visible.
+
+    Returns:
+        The seconds the writes took, then the seconds from the last save until
+        the final state was visible.
+    """
+    task_count = len(reports)
+    burst_start = time.monotonic()
+    saved = burst_start
+    completions = min(BURST_WRITES, task_count - RECOVERY_WRITES)
+    progress_writes = BURST_WRITES - completions
+    for index in range(BURST_WRITES):
+        target = burst_start + BURST_SECONDS * (index + 1) / BURST_WRITES
+        time.sleep(max(0.0, target - time.monotonic()))
+        if index < progress_writes:
+            # Preserve progress until the monotonic completion phase.
+            step = _Step(models.Event.PROGRESS, models.Progress.RUNNING)
+            saved = _write_next(reports, index % task_count, step, owner=owner)
+        else:
+            # Each completion increases the done count on a distinct task.
+            # The final aggregate requires every progress transition.
+            saved = _finish(
+                reports,
+                RECOVERY_WRITES + index - progress_writes,
+                owner=owner,
+            )
+    duration = saved - burst_start
+    settle = max(
+        0.0,
+        observation.await_state(lambda: observation.matches(reports)) - saved,
+    )
+    return duration, settle
+
+
+def _recovery_seconds(
+    observation: reader.Observation,
+    reports: list[models.Report],
+    *,
+    owner: storage.StateWriter,
+) -> float:
+    # Suppress native notifications before saving the recovery workload.
+    # The signal releases the watcher with an empty batch, forcing a scan.
+    observation.suppress_notifications()
+    for index in range(RECOVERY_WRITES):
+        _finish(reports, index, owner=owner)
+    recovery_start = time.monotonic()
+    observation.process.send_signal(signal.SIGUSR1)
+    return (
+        observation.await_state(lambda: observation.matches(reports))
+        - recovery_start
+    )
+
+
 def _trial(
     root: pathlib.Path,
     task_count: int,
@@ -226,64 +320,13 @@ def _trial(
     reports = _seed(root, task_count, owner=owner)
     observation = reader.Observation(root, headless=headless)
     try:
-        startup = (
-            observation.await_state(lambda: observation.matches(reports))
-            - observation.started_at
+        startup = _startup_seconds(observation, reports)
+        latency = _update_latencies(observation, reports, owner=owner)
+        idle = _idle_cpu_fraction(observation, idle_seconds)
+        burst_duration, burst = _burst_seconds(
+            observation, reports, owner=owner
         )
-        latency = []
-        # Allow native watch registration following the initial scan.
-        time.sleep(0.2)
-        for _ in range(UPDATE_COUNT):
-            saved = _update(reports, 0, owner=owner)
-            seen = observation.await_state(lambda: observation.matches(reports))
-            latency.append(max(0.0, seen - saved))
-        idle_cpu_start = _cpu_seconds(observation.process.pid)
-        idle_start = time.monotonic()
-        time.sleep(idle_seconds)
-        idle = (_cpu_seconds(observation.process.pid) - idle_cpu_start) / (
-            time.monotonic() - idle_start
-        )
-        burst_start = time.monotonic()
-        saved = burst_start
-        completions = min(BURST_WRITES, task_count - RECOVERY_WRITES)
-        progress_writes = BURST_WRITES - completions
-        for index in range(BURST_WRITES):
-            target = burst_start + BURST_SECONDS * (index + 1) / BURST_WRITES
-            time.sleep(max(0.0, target - time.monotonic()))
-            if index < progress_writes:
-                # Preserve progress until the monotonic completion phase.
-                saved = _write_next(
-                    reports,
-                    index % task_count,
-                    owner=owner,
-                    event=models.Event.PROGRESS,
-                    progress=models.Progress.RUNNING,
-                )
-            else:
-                # Each completion increases the done count on a distinct task.
-                # The final aggregate requires every progress transition.
-                saved = _finish(
-                    reports,
-                    RECOVERY_WRITES + index - progress_writes,
-                    owner=owner,
-                )
-        burst_duration = saved - burst_start
-        burst = max(
-            0.0,
-            observation.await_state(lambda: observation.matches(reports))
-            - saved,
-        )
-        # Suppress native notifications before saving the recovery workload.
-        # The signal releases the watcher with an empty batch, forcing a scan.
-        observation.suppress_notifications()
-        for index in range(RECOVERY_WRITES):
-            _finish(reports, index, owner=owner)
-        recovery_start = time.monotonic()
-        observation.process.send_signal(signal.SIGUSR1)
-        recovered = (
-            observation.await_state(lambda: observation.matches(reports))
-            - recovery_start
-        )
+        recovered = _recovery_seconds(observation, reports, owner=owner)
         final_rows = observation.verify_final_rows(reports)
         disk_matches = _disk_matches(root, reports)
         p95 = sorted(latency)[math.ceil(0.95 * len(latency)) - 1]
