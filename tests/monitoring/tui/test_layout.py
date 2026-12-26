@@ -1,4 +1,4 @@
-"""Pane sizes at the boundaries between wide, stacked and compact layouts."""
+"""Pane sizes for each window size, and reflow between the layouts."""
 
 import asyncio
 import datetime

@@ -1,4 +1,4 @@
-"""Keyboard navigation: where the reader is and what stays selected."""
+"""Where the reader is: focus, selection and detail scrolling."""
 
 import asyncio
 import dataclasses
