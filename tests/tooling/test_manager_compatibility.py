@@ -10,8 +10,8 @@ import pathlib
 
 import pytest
 
+from workflow_kit.manager import contents
 from workflow_kit.manager import manifest
-from workflow_kit.manager import project
 from workflow_kit.manager import releases
 from workflow_kit.manager import roles
 
@@ -48,7 +48,7 @@ def test_recorded_roles_keep_their_bytes(recorded: bytes) -> None:
     )
     selection = manifest.Selection(installed.selection.pin, hosts)
 
-    files = project.destination_files(selection, content)
+    files = contents.destination_files(selection, content)
 
     rendered = {
         path: manifest.digest(data)

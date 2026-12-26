@@ -10,7 +10,18 @@ import pytest
 _PACKAGE_ROOT = pathlib.Path(__file__).resolve().parents[2] / "src/workflow_kit"
 # Prefixes cover child modules and symbols imported from a module.
 _INTERNAL = {
+    "manager.catalog": ("manager.releases",),
+    "manager.checkout": (
+        "manager.folders",
+        "manager.manifest",
+        "manager.permissions",
+        "manager.project",
+        "manager.roles",
+        "manager.transaction",
+    ),
     "manager.cli": (
+        "manager.catalog",
+        "manager.checkout",
         "manager.gitignore",
         "manager.manifest",
         "manager.permissions",
@@ -18,6 +29,23 @@ _INTERNAL = {
         "manager.releases",
         "manager.roles",
         "manager.transaction",
+    ),
+    "manager.conflicts": (
+        "manager.folders",
+        "manager.manifest",
+        "manager.roles",
+        "manager.transaction",
+    ),
+    "manager.contents": (
+        "manager.manifest",
+        "manager.permissions",
+        "manager.releases",
+        "manager.roles",
+        "manager.skills",
+    ),
+    "manager.folders": (
+        "manager.ignores",
+        "manager.manifest",
     ),
     "manager.gitignore": (),
     "manager.ignores": (),
@@ -30,12 +58,14 @@ _INTERNAL = {
     ),
     "manager.permissions": (),
     "manager.project": (
+        "manager.conflicts",
+        "manager.contents",
+        "manager.folders",
         "manager.gitignore",
         "manager.ignores",
         "manager.skills",
         "manager.manifest",
         "manager.permissions",
-        "manager.releases",
         "manager.roles",
         "manager.transaction",
     ),
