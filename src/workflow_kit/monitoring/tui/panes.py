@@ -201,7 +201,7 @@ class Panes:
 
     def __init__(
         self,
-        screen: app.App[None],
+        viewer: app.App[None],
         *,
         size_columns: Callable[[tuple[int, ...], tuple[int, ...]], None],
         reflow_details: Callable[[], None],
@@ -210,12 +210,12 @@ class Panes:
         """Start with automatic sizes.
 
         Args:
-            screen: The app whose widgets are sized.
+            viewer: The app whose widgets are sized.
             size_columns: Sets the run and task column widths.
             reflow_details: Redraws the details at the new detail width.
             navigation_hint: Text to restore after keyboard resizing.
         """
-        self._screen = screen
+        self._viewer = viewer
         self._size_columns = size_columns
         self._reflow_details = reflow_details
         self._navigation_hint = navigation_hint
@@ -241,7 +241,7 @@ class Panes:
             self.end_drag(self._drag.divider)
 
     @property
-    def wide(self) -> bool:
+    def _wide(self) -> bool:
         """Whether the details sit beside the tables."""
         return self._workspace_size.width >= WIDE_TERMINAL_WIDTH
 
@@ -260,7 +260,7 @@ class Panes:
         layout = _measure(
             self._workspace_size.width,
             self._workspace_size.height,
-            self._pane_sizes[self.wide],
+            self._pane_sizes[self._wide],
         )
         self._show_dividers(layout)
         self._size_widgets(layout)
@@ -276,43 +276,43 @@ class Panes:
         return self._divider_positions
 
     def _show_dividers(self, layout: _Layout) -> None:
-        run_divider = self._screen.query_one("#run-divider", Divider)
-        detail_divider = self._screen.query_one("#detail-divider", Divider)
+        run_divider = self._viewer.query_one("#run-divider", Divider)
+        detail_divider = self._viewer.query_one("#detail-divider", Divider)
         run_divider.display = layout.show_run
         detail_divider.display = layout.show_detail
         detail_divider.update("↔" if layout.wide else "↕")
 
     def _size_widgets(self, layout: _Layout) -> None:
-        workspace = self._screen.query_one("#workspace")
+        workspace = self._viewer.query_one("#workspace")
         workspace.set_class(layout.wide, "wide")
         workspace.set_class(layout.compact, "compact")
-        tables = self._screen.query_one("#tables")
+        tables = self._viewer.query_one("#tables")
         tables.styles.width = layout.table_width
         tables.styles.height = layout.table_height
-        pane = self._screen.query_one("#detail-pane")
+        pane = self._viewer.query_one("#detail-pane")
         pane.styles.width = layout.pane_width
         pane.styles.height = layout.pane_height
-        run_table = self._screen.query_one("#run-table")
+        run_table = self._viewer.query_one("#run-table")
         run_table.styles.height = layout.run_height
-        task_table = self._screen.query_one("#task-table")
+        task_table = self._viewer.query_one("#task-table")
         task_table.styles.height = layout.task_height
 
     def _apply_resize(self, divider_id: str, position: int) -> None:
         # Clamp the stored preference to the actual divider position. A drag
         # past the screen edge must not create an unbounded resize preference.
-        divider = self._screen.query_one(f"#{divider_id}", Divider)
+        divider = self._viewer.query_one(f"#{divider_id}", Divider)
         if not divider.display:
             return
-        sizes = self._pane_sizes[self.wide]
+        sizes = self._pane_sizes[self._wide]
         position = max(1, position)
         run = divider_id == "run-divider"
-        self._pane_sizes[self.wide] = (
+        self._pane_sizes[self._wide] = (
             dataclasses.replace(sizes, run_height=position)
             if run
             else dataclasses.replace(sizes, tables_extent=position)
         )
         run_height, tables_extent = self._layout()
-        self._pane_sizes[self.wide] = (
+        self._pane_sizes[self._wide] = (
             dataclasses.replace(sizes, run_height=run_height)
             if run
             else dataclasses.replace(sizes, tables_extent=tables_extent)
@@ -324,7 +324,7 @@ class Panes:
             return
         if self._drag is not None:
             self.end_drag(self._drag.divider)
-        self._drag = _Drag(divider, self._pane_sizes[self.wide])
+        self._drag = _Drag(divider, self._pane_sizes[self._wide])
         divider.capture_mouse()
         divider.add_class("resizing")
 
@@ -333,10 +333,10 @@ class Panes:
         if self._drag is None or self._drag.divider is not divider:
             return
         assert divider.id is not None
-        workspace = self._screen.query_one("#workspace").region
+        workspace = self._viewer.query_one("#workspace").region
         position = (
             event.screen_x - workspace.x
-            if divider.id == "detail-divider" and self.wide
+            if divider.id == "detail-divider" and self._wide
             else event.screen_y - workspace.y
         )
         self._apply_resize(divider.id, position)
@@ -346,7 +346,7 @@ class Panes:
         if self._drag is None or self._drag.divider is not divider:
             return
         self._drag = None
-        if self._screen.mouse_captured is divider:
+        if self._viewer.mouse_captured is divider:
             divider.release_mouse()
         divider.set_class(self.resize_target == divider.id, "resizing")
 
@@ -360,15 +360,15 @@ class Panes:
 
     def _resize_hint(self) -> None:
         detail = self.resize_target == "detail-divider"
-        for divider in self._screen.query(Divider):
+        for divider in self._viewer.query(Divider):
             divider.set_class(
                 divider.id == self.resize_target
                 or (self._drag is not None and self._drag.divider is divider),
                 "resizing",
             )
         label = "Details" if detail else "Runs"
-        keys = "←→" if detail and self.wide else "↑↓"
-        self._screen.query_one("#navigation", widgets.Static).update(
+        keys = "←→" if detail and self._wide else "↑↓"
+        self._viewer.query_one("#navigation", widgets.Static).update(
             text.Text.assemble(
                 (f"Resize {label} {keys}", "bold cyan"),
                 "  Tab Switch  0 Auto  Esc Exit  Ctrl+Q Quit",
@@ -394,18 +394,18 @@ class Panes:
 
     def reset(self) -> None:
         """Restore automatic pane sizes for the current layout."""
-        self._pane_sizes[self.wide] = _PaneSizes()
+        self._pane_sizes[self._wide] = _PaneSizes()
         self._layout()
 
     def leave(self) -> None:
         """Cancel an active drag or leave keyboard resizing mode."""
         if self._drag is not None:
-            self._pane_sizes[self.wide] = self._drag.original
+            self._pane_sizes[self._wide] = self._drag.original
             self.end_drag(self._drag.divider)
             self._layout()
         self.resize_target = None
-        for divider in self._screen.query(Divider):
+        for divider in self._viewer.query(Divider):
             divider.remove_class("resizing")
-        self._screen.query_one("#navigation", widgets.Static).update(
+        self._viewer.query_one("#navigation", widgets.Static).update(
             self._navigation_hint()
         )
