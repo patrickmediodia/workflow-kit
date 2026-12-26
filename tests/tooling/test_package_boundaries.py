@@ -11,6 +11,7 @@ _PACKAGE_ROOT = pathlib.Path(__file__).resolve().parents[2] / "src/workflow_kit"
 # Prefixes cover child modules and symbols imported from a module.
 _INTERNAL = {
     "manager.cli": (
+        "manager.gitignore",
         "manager.manifest",
         "manager.permissions",
         "manager.project",
@@ -18,20 +19,33 @@ _INTERNAL = {
         "manager.roles",
         "manager.transaction",
     ),
+    "manager.gitignore": (),
+    "manager.ignores": (),
     "manager.manifest": (
+        "manager.gitignore",
+        "manager.skills",
         "manager.permissions",
         "manager.releases",
         "manager.roles",
     ),
     "manager.permissions": (),
     "manager.project": (
+        "manager.gitignore",
+        "manager.ignores",
+        "manager.skills",
         "manager.manifest",
         "manager.permissions",
         "manager.releases",
         "manager.roles",
         "manager.transaction",
     ),
-    "manager.releases": ("manager.permissions", "manager.roles"),
+    "manager.releases": (
+        "manager.permissions",
+        "manager.roles",
+        "manager.skills",
+    ),
+    "manager.roles": ("manager.ignores",),
+    "manager.skills": ("manager.ignores",),
     "manager.transaction": ("manager.manifest",),
     "tracking.state.models": (),
     "tracking.state.records": ("tracking.state.models",),

@@ -14,6 +14,21 @@ If you were dispatched as a worker, follow your brief and role, plus these
 project instructions. Read the workflow guides they name. You do not need the
 workflow index.
 
+## Start of a session
+
+If `components` in `.workflow-kit/manifest.json` includes `local`, the main
+agent starts each session by running `workflow-kit roles --apply` from the
+project root, without asking. Workers skip this.
+
+- Say in one line what it fetched, if anything.
+- If it fails, say why in one line and continue.
+  - For `Invalid component selection.`, say that the command is too old and link
+    [the update steps](https://github.com/patrickmediodia/workflow-kit/blob/main/docs/setup/README.md#update-the-command).
+  - If the command is missing or cannot read the project, link
+    [the setup guide](https://github.com/patrickmediodia/workflow-kit/blob/main/docs/setup/README.md#set-up-a-cloned-project).
+- Do not install software, change permissions, run recovery or change an edited
+  file.
+
 ## Engineering principles
 
 Apply the

@@ -7,17 +7,16 @@ handled as data. Callers read and write files.
 
 from collections.abc import Callable, Collection, Iterable, Mapping
 import dataclasses
+import functools
 import json
 import pathlib
 import re
 import string
 import tomllib
 
+from workflow_kit.manager import ignores
+
 SOURCE = "adapters/roles.toml"
-_IGNORE_HEADER = (
-    "# Created by workflow-kit. To refresh: workflow-kit roles --apply\n"
-)
-_IGNORE_ENTRY = re.compile(r"# sha256 ([0-9a-f]{64})\n/([^\n]+)\n")
 _NAME = re.compile(r"[a-z]+(-[a-z]+)*")
 _ROLE_FIELDS = ("description", "tier", "effort", "instructions")
 _TIERS = ("advanced", "general")
@@ -178,13 +177,27 @@ def files(hosts: Collection[str], paths: Iterable[str]) -> tuple[str, ...]:
     return tuple(path for path in paths if names(hosts, (path,)))
 
 
+def folder(host: str) -> ignores.Folder:
+    """Describe the folder that holds a host's roles.
+
+    Returns:
+        The folder.
+    """
+    return ignores.Folder(
+        host,
+        HOSTS[host].directory,
+        "roles",
+        functools.partial(files, (host,)),
+    )
+
+
 def ignore_path(host: str) -> str:
     """Locate the ignore file that keeps a host's local roles out of Git.
 
     Returns:
         Its path relative to the project root.
     """
-    return f"{HOSTS[host].directory}/.gitignore"
+    return folder(host).path
 
 
 def render_ignore(host: str, checksums: Mapping[str, str]) -> bytes:
@@ -198,18 +211,11 @@ def render_ignore(host: str, checksums: Mapping[str, str]) -> bytes:
     Returns:
         The complete ignore file.
     """
-    entries = (
-        f"# sha256 {checksums[path]}\n/{pathlib.PurePosixPath(path).name}\n"
-        for path in sorted(files((host,), checksums))
-    )
-    return "".join((_IGNORE_HEADER, "/.gitignore\n", *entries)).encode()
+    return folder(host).render(checksums)
 
 
 def parse_ignore(host: str, data: bytes) -> dict[str, str] | None:
     """Read the roles that an untrusted ignore file says were generated.
-
-    Only the exact output of render_ignore is accepted, so a result names
-    only role files of this host.
 
     Returns:
         Checksums by path, or None if the file is not a generated one.
@@ -217,16 +223,10 @@ def parse_ignore(host: str, data: bytes) -> dict[str, str] | None:
     Raises:
         RoleError: The file starts like a generated one but was changed.
     """
-    text = data.decode("utf-8", errors="replace")
-    checksums = {
-        f"{HOSTS[host].directory}/{name}": checksum
-        for checksum, name in _IGNORE_ENTRY.findall(text)
-    }
-    if render_ignore(host, checksums) == data:
-        return checksums
-    if text.startswith(_IGNORE_HEADER.rstrip()):
-        raise RoleError(f"{ignore_path(host)} was edited")
-    return None
+    try:
+        return folder(host).parse(data)
+    except ignores.EditedError as error:
+        raise RoleError(str(error)) from error
 
 
 def render(

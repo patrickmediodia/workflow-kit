@@ -1,6 +1,7 @@
 # Set up Workflow Kit
 
-- [Cloned projects](#set-up-a-cloned-project) may need their worker roles created.
+- [Cloned projects](#set-up-a-cloned-project) may need their worker roles and
+  skills fetched.
 - [Managed releases](#manage-published-releases) pin a release per project
   and provide commands to upgrade, downgrade, roll back or remove it.
 - [Standalone installation](#quick-start) copies guidance from a verified
@@ -12,18 +13,27 @@ dispatching workers.
 
 ## Set up a cloned project
 
-The guidance comes with the clone. Worker roles do too, unless the project
-[keeps them out of Git](#keep-roles-out-of-git). You can work
-[without the roles](../../adapters/README.md#roles), or create your own copies:
+The guidance comes with the clone, and so do committed worker roles. You can
+work [without the roles](../../adapters/README.md#roles), or create your own
+copies.
+
+If the project [keeps roles out of Git](#keep-roles-out-of-git) or uses
+[`--local`](#keep-host-files-out-of-git):
 
 1. [Install the command](#manage-published-releases), or
    [update it](#update-the-command).
-2. From the project root, preview the roles, then create them.
+2. From the project root, preview the roles, then create them, along with the
+   skills under `--local`.
 
    ```sh
    workflow-kit roles
    workflow-kit roles --apply
    ```
+
+3. Restart your agent.
+
+With `--local`, your agent does step 2 itself at session start. Codex users do it
+by hand, because of [its sandbox](manager.md#prompts-and-restarts).
 
 After you pull, switch branches or add a worktree, `workflow-kit status` tells
 you if you need to run this again. See [local roles](manager.md#local-roles)
@@ -189,6 +199,73 @@ To commit the roles again:
 3. Commit the manifest and roles. After pulling, others run
    `workflow-kit roles --apply` to clean up.
 
+### Keep host files out of Git
+
+With `--local`, Git ignores the host folders, `.claude/`, `.codex/` and
+`.agents/`, and
+[each session fetches](../../AGENTS.md#start-of-a-session) the worker roles and
+[skills](integrations.md#install-and-invoke-skills) for your hosts. It includes
+`--local-roles` and cannot be used with `--github-reads`.
+
+Commit `.workflow-kit/`, `AGENTS.md` and `.gitignore`.
+
+Before you turn it on:
+
+- Choose a release that [supports `--local`](manager.md#supported-releases).
+- Read [what you trust](manager.md#what-you-trust),
+  [prompts](manager.md#prompts-and-restarts) and [limits](manager.md#limits).
+- Have everyone [update the command](#update-the-command). An older one cannot
+  read the project, and takes `--local` to mean `--local-roles`.
+
+If a preview says that Claude Code may not load `AGENTS.md`,
+[add the import](../../adapters/claude/README.md#load-agentsmd), or Claude Code
+sessions will not fetch anything.
+
+For a new installation, preview, apply and commit:
+
+```sh
+workflow-kit init --host codex claude --local
+```
+
+To switch a project that already uses the kit:
+
+1. Have everyone move role edits to
+   [a role with a new name](../../adapters/README.md#use-a-different-model-or-instructions),
+   and move or remove hand-copied kit skills. Commit the removal of tracked ones.
+2. Preview and apply `workflow-kit use '<tag>' --local`. If the project allows
+   [GitHub reads](#allow-github-reads), add `--no-github-reads`.
+3. List the ignored agent files that Git still tracks.
+
+   ```sh
+   git ls-files -ci --exclude-standard -- .claude/agents .codex/agents
+   ```
+
+4. Stop tracking only the [kit roles](../../adapters/README.md#roles) in that
+   list with `git rm --cached -- '<path>'`. The files stay on disk, and your own
+   stay tracked.
+5. Commit. When others pull, Git deletes their copies of the roles, and their
+   next session fetches them
+   ([Codex users by hand](#set-up-a-cloned-project)).
+
+To switch back:
+
+1. Have others save any edits to kit roles and skills elsewhere. Git can
+   overwrite ignored files without warning.
+2. Preview and apply `workflow-kit use --no-local`, which removes the kit's
+   skills. To keep the roles out of Git, add `--local-roles`.
+3. Commit the manifest, `.gitignore` and the kit files that Git now shows: roles
+   in `.claude/agents/` and `.codex/agents/`, and
+   `.claude/rules/workflow-kit.md`. Leave out your own, such as
+   `.claude/settings.local.json`.
+4. Have others pull, then run `workflow-kit roles --apply` to clean up.
+
+To go back to a command that does not know `--local`:
+
+1. Run `workflow-kit uninstall` with your current command, then commit.
+2. Have others pull and
+   [clean up their ignored files](manager.md#local-roles).
+3. Install again with the older command.
+
 ### Add templates
 
 | Flag | Installed files |
@@ -220,10 +297,10 @@ Turn it off with `--no-github-reads`.
 | Command | Action |
 | --- | --- |
 | `workflow-kit status` | Show the installed release, hosts, choices and local edits offline. Add `--check` to look for updates. |
-| `workflow-kit roles` | Create or refresh the worker roles of the installed release |
+| `workflow-kit roles` | Create or refresh the worker roles of the installed release, and its skills under `--local` |
 | `workflow-kit upgrade` | Select the highest newer stable release |
 | `workflow-kit use '<tag>'` | Select a specific release in either direction |
-| `workflow-kit rollback` | Restore the previous release with its own hosts, templates, local roles and GitHub reads choices |
+| `workflow-kit rollback` | Restore the previous release with its own hosts, templates, `--local` and GitHub reads choices |
 
 Before switching, reconcile [local edits](manager.md#edited-files) and see
 [version changes](manager.md#version-changes). To apply exactly the
@@ -332,4 +409,5 @@ Install [worker roles](../../adapters/README.md) and
 [review skills](integrations.md#optional-review-skills),
 [drive-to-completion skill](integrations.md#optional-drive-to-completion-skill)
 and [pause and resume skills](integrations.md#optional-pause-and-resume-skills)
-by hand from the same verified kit revision.
+by hand from the same verified kit revision. Under
+[`--local`](#keep-host-files-out-of-git), the manager installs the skills.

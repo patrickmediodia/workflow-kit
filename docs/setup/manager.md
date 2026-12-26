@@ -26,9 +26,12 @@ checksums, marker ownership and the previous successful selection.
 [templates](README.md#add-templates) you do not mention stay as they are when
 you change release. The manager adapts paths in templates and roles to
 `.workflow-kit/`. It never replaces a file that it did not install, even an
-identical one, or edits project settings, `CLAUDE.md`, CI or trust. It adds
-permissions only as the separate files of the [GitHub reads](#github-reads)
-setting.
+identical one, or edits project settings, `CLAUDE.md`, CI or trust.
+
+- Outside its own files, it changes only its marked blocks in `AGENTS.md` and,
+  under [`--local`](#local-host-files), `.gitignore`.
+- It adds permissions only as the separate files of the
+  [GitHub reads](#github-reads) setting.
 
 ## Local roles
 
@@ -54,14 +57,72 @@ refresh roles. `init`, `use`, `upgrade` and `rollback` also refresh them.
   [cached setup][cloud] can leave roles outdated.
 
 **After someone uninstalls or ejects,** Git leaves ignored files in other clones.
-Pull the change, then clean up in `.claude/agents/` and `.codex/agents/`:
+Pull the change, then clean up in `.claude/agents/` and `.codex/agents/`, and
+under [`--local`](#local-host-files) also in `.claude/skills/` and
+`.agents/skills/`:
 
 1. Find the `.gitignore` that starts with `# Created by workflow-kit`.
-2. After an uninstall, save any edits, then delete the roles it lists.
+2. After an uninstall, save any edits, then delete the files it lists.
 3. Delete that `.gitignore`.
 
 [cloud]: https://code.claude.com/docs/en/cloud-environments
 [worktrees]: https://code.claude.com/docs/en/worktrees
+
+## Local host files
+
+Under [`--local`](README.md#keep-host-files-out-of-git), the rules for
+[local roles](#local-roles) apply to the kit's skills too.
+
+### Supported releases
+
+`--local` needs a release newer than v0.4.0. `init`, `use`, `upgrade` and
+`rollback` refuse it for earlier ones. To go back to one, run
+`workflow-kit use '<tag>' --no-local`.
+
+### Session start
+
+An agent could skip the [start step](../../AGENTS.md#start-of-a-session). To
+check, run `workflow-kit status`.
+
+### Prompts and restarts
+
+- Claude Code asks before it runs the command, unless you choose not to be asked
+  again in this repository.
+- Codex's default sandbox blocks the fetch without asking for approval. If there
+  is something to fetch, run `workflow-kit roles --apply` in your own terminal,
+  then restart Codex.
+- After the first fetch in a clone or worktree, or if a role or skill is missing,
+  restart your agent.
+
+### What you trust
+
+Whoever can change `.workflow-kit/manifest.json` on a branch you open chooses the
+hosts and release, even an older one, that your agent fetches. They cannot supply
+their own text:
+
+- Files come only from the Workflow Kit repository, and the tag, commit and
+  checksums must match.
+- Only roles, skills and their checksum files are written, never permission
+  files.
+- A skill may hold only `SKILL.md`, `agents/openai.yaml` and Markdown in
+  `assets/`. It may set only its name, description and that you invoke it, and
+  may not run a command while it loads. A release with anything else needs a
+  newer command.
+
+`roles` does not check the commit against the release notes' approval, so you
+also trust whoever can publish version tags there.
+
+### Limits
+
+- Git keeps tracking files that it already tracks. Add your own new files in the
+  host folders with `git add -f`.
+- Only project folders are compared. A personal Claude Code skill with the same
+  name [wins][skills], so remove old copies from `~/.claude/skills/`.
+- In a worktree with the kit's skills, Claude Code lists no other ignored skills
+  from the main checkout.
+- `eject` keeps the files, and Git then shows them.
+
+[skills]: https://code.claude.com/docs/en/skills
 
 ## GitHub reads
 
@@ -76,6 +137,7 @@ The command stops without changes if:
   [installed paths](../../scripts/permissions/github-reads.md#installed-files)
 - an installed permission file was edited or deleted
 - the selected release has no list of reads
+- the project uses [`--local`](#local-host-files)
 
 See [change releases, turn it off or leave](../../scripts/permissions/github-reads.md#change-releases-turn-it-off-or-leave)
 for rollback, uninstall, eject and older commands.
@@ -88,10 +150,11 @@ already has one of these. Kit roles are the ones in the release you select.
 | Found | What to do |
 | --- | --- |
 | A file where a kit role or `.claude/rules/workflow-kit.md` goes | Move or remove it |
+| Under [`--local`](#local-host-files), a file where a kit skill goes, or a `.gitignore` in a skills folder that the kit did not create | Move or remove it |
 | A role with a kit role's `name`, in any file or subfolder of the host's agents folder | Rename the role or remove the file |
 | A kit role name under `[agents]` in `.codex/config.toml` | Rename or remove the entry |
 | A Codex role or `.codex/config.toml` that is not valid TOML | Fix it |
-| A link at `.codex` or `.claude` (reported as `Unsafe path`), the agents folder, or a folder or role file inside it | Remove the link, not its target |
+| A link at `.agents`, `.codex` or `.claude` (reported as `Unsafe path`), the agents folder, or a folder or role file inside it | Remove the link, not its target |
 
 Each run reports the first problem it finds, so preview again after each fix.
 You can also choose hosts without that one.
@@ -105,10 +168,15 @@ for personal, organization and parent-folder roles, yourself. See the
 ## Edited files
 
 Release and host changes stop if you edit or delete an installed file or the
-marked block in `AGENTS.md`. Run `workflow-kit status` to list every edit, then
-restore the files, for example from Git. To keep a changed role,
-[make it your own](../../adapters/README.md#use-a-different-model-or-instructions).
-Missing or outdated [local roles](#local-roles) do not stop these changes.
+marked block in `AGENTS.md`.
+
+- Run `workflow-kit status` to list every edit, then restore the files, for
+  example from Git.
+- Under [`--local`](#local-host-files), changes also stop if the kit's lines in
+  `.gitignore` were edited. Restore the block or delete all of it.
+- To keep a changed role,
+  [make it your own](../../adapters/README.md#use-a-different-model-or-instructions).
+- Missing or outdated [local roles](#local-roles) do not stop these changes.
 
 ## Version changes
 
@@ -152,6 +220,9 @@ Then uninstall or eject:
   Keep modified and unknown files.
 - **Eject.** Keep the installed guidance, license and integrations. Remove
   the marker delimiters and retain the ordinary link.
+
+Under [`--local`](#local-host-files), both also remove the lines in `.gitignore`
+from `# workflow-kit:start` to `# workflow-kit:end`.
 
 Remove the manifest after reconciling paths. Remove only empty kit directories.
 Verify that remaining guidance and integrations resolve, review the changes

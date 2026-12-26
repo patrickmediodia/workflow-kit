@@ -1,6 +1,12 @@
 """Discover published releases and read their approved Git content."""
 
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import (
+    Callable,
+    Collection,
+    Iterable,
+    Mapping,
+    Sequence,
+)
 import dataclasses
 import http.client
 import json
@@ -14,6 +20,7 @@ import urllib.request
 
 from workflow_kit.manager import permissions
 from workflow_kit.manager import roles
+from workflow_kit.manager import skills
 
 REPOSITORY = "patrickmediodia/workflow-kit"
 GITHUB_REMOTE = f"https://github.com/{REPOSITORY}.git"
@@ -55,6 +62,8 @@ GITHUB_TEMPLATES = (
 _VERSION = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 _SHA = re.compile(r"[0-9a-f]{40}")
 _APPROVAL_FIELD = "Approved-Commit:"
+# The AGENTS.md heading of the step that fetches a --local project's files.
+_SESSION_START = b"## Start of a session"
 
 
 class ReleaseError(ValueError):
@@ -437,6 +446,23 @@ def _require_permission_sources(
         )
 
 
+def require_session_start(
+    pin: ReleasePin, content: Mapping[str, bytes]
+) -> None:
+    """Require the step that makes a --local project fetch its files.
+
+    Raises:
+        ReleaseError: The release's AGENTS.md has no session start step.
+    """
+    if _SESSION_START not in content["AGENTS.md"].splitlines():
+        raise ReleaseError(
+            f"{pin.version} has no session start step, so a --local project "
+            "would not fetch its roles and skills. Choose a newer release. To "
+            f"use this one, run workflow-kit use '{pin.version}' --no-local, "
+            "or add --no-local to init."
+        )
+
+
 def load_release(
     pin: ReleasePin,
     components: Collection[str] = (),
@@ -444,6 +470,9 @@ def load_release(
     remote: str = GITHUB_REMOTE,
 ) -> dict[str, bytes]:
     """Acquire selected regular file bytes from the approved Git commit.
+
+    Under the local setting, the release's skills are selected too, and the
+    hosts' rules are left out.
 
     The remote is injected by callers for local fixture tests. The CLI uses
     the canonical GitHub repository.
@@ -453,6 +482,7 @@ def load_release(
 
     Raises:
         ReleaseError: Release retrieval, provenance or content checks failed.
+        skills.SkillError: The release has an unknown skill file.
         OSError: Temporary repository creation or cleanup failed.
     """
     optional: list[str] = []
@@ -472,7 +502,12 @@ def load_release(
         entries = _tree_entries(directory, pin)
         _require_role_sources(entries, pin, hosts)
         _require_permission_sources(entries, pin, reads)
-        optional.extend(path for path in roles.rules(hosts) if path in entries)
+        if skills.COMPONENT not in components:
+            optional.extend(
+                path for path in roles.rules(hosts) if path in entries
+            )
+        elif hosts:
+            optional.extend(skills.sources(entries))
         objects = _selected_objects(entries, optional)
         return {
             path: _git(directory, "cat-file", "blob", object_id)

@@ -506,15 +506,22 @@ def recovery_plan(root: pathlib.Path) -> Plan:
 
 
 def _prune_removed(root: pathlib.Path, changes: Sequence[Change]) -> None:
-    """Remove empty kit directories after committed file removals."""
+    """Remove empty kit and skill directories after committed removals."""
     # External parent directories may have existed before installation.
+    removed = [change.path for change in changes if change.after is None]
     removed_dirs = [
         directory
-        for change in changes
-        if change.after is None
-        for directory in _parents(root, change.path)
+        for path in removed
+        for directory in _parents(root, path)
         if directory == manifest.KIT or directory.startswith(f"{manifest.KIT}/")
     ]
+    # A skill's own folders end below the host's skills folder.
+    removed_dirs.extend(
+        directory
+        for path in removed
+        if manifest.is_skill_file(path)
+        for directory in _parents(root, path)[2:]
+    )
     _prune(root, removed_dirs)
 
 

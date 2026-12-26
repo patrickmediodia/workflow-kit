@@ -6,7 +6,9 @@ integration with the project maintainer.
 
 Install [worker roles](../../adapters/README.md) with the manager's
 [`--host` option](README.md#choose-your-hosts). Permissions are a separate
-[option](README.md#allow-github-reads), and skills are set up by hand.
+[option](README.md#allow-github-reads). Skills are set up by hand, except under
+[`--local`](README.md#keep-host-files-out-of-git), where the manager installs
+them.
 
 ## Optional permissions
 

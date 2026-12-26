@@ -1,9 +1,15 @@
 """Check skill invocation settings and the shared pause record folder."""
 
 import pathlib
+import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+# The release workflow runs these tests without installing the package.
+sys.path.insert(0, str(ROOT / "src"))
+
+from workflow_kit.manager import skills
+
 SKILLS = ROOT / "skills"
 SKILL_NAMES = (
     "drive-to-completion",
@@ -36,6 +42,12 @@ class SkillInvocationTest(unittest.TestCase):
                 lines = frontmatter.splitlines()
                 self.assertIn(f"name: {name}", lines)
                 self.assertIn("disable-model-invocation: true", lines)
+
+    def test_no_commands_on_load(self) -> None:
+        """Claude Code runs no shell command while loading a skill."""
+        for path in SKILLS.rglob("*.md"):
+            with self.subTest(file=path.relative_to(SKILLS).as_posix()):
+                self.assertFalse(skills.runs_on_load(path.read_bytes()))
 
     def test_codex_invocation(self) -> None:
         """Codex cannot select a skill implicitly."""

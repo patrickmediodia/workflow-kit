@@ -14,9 +14,12 @@ The manager installs `.claude/rules/workflow-kit.md`, which points Claude Code
 to `.workflow-kit/AGENTS.md`. Claude Code [loads it][rules] at session start,
 with or without a `CLAUDE.md`.
 
+With [`--local`](../../docs/setup/README.md#keep-host-files-out-of-git), there is
+no rule file, so [load `AGENTS.md`](#load-agentsmd).
+
 ## Load AGENTS.md
 
-Your own instructions in `AGENTS.md` load separately. By default, Claude Code
+Your own instructions are in `AGENTS.md`. By default, Claude Code
 [reads it directly][agents-md] only when there is no `CLAUDE.md`,
 `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or above.
 Your personal `~/.claude/CLAUDE.md` does not count.
@@ -104,7 +107,8 @@ to record what was used.
 
 The kit's skills are separate from the roles and go in `.claude/skills/`.
 [Install a skill](../../docs/setup/integrations.md#install-and-invoke-skills)
-to use it.
+to use it. With `--local`,
+[sessions fetch them](../../docs/setup/manager.md#prompts-and-restarts).
 
 [agents-md]: https://code.claude.com/docs/en/memory#agents-md
 [blocked-model]: https://code.claude.com/docs/en/sub-agents#when-an-allowlist-blocks-a-subagent-model

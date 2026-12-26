@@ -59,6 +59,14 @@ Roles need no entry in `.codex/config.toml`. For optional subagent settings,
 such as the number of concurrent workers, merge what you need from
 [config.example.toml](config.example.toml) by hand.
 
+## Skills
+
+[Install a skill](../../docs/setup/integrations.md#install-and-invoke-skills)
+to use it.
+
+With `--local`, run `workflow-kit roles --apply` in your own terminal, then
+restart Codex ([why](../../docs/setup/manager.md#prompts-and-restarts)).
+
 ## Optional permissions
 
 Roles do not change permissions. The separate
