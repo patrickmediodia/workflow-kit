@@ -7,7 +7,8 @@ agreed outcomes?
 - Check that the evidence is for the current revision.
 - Imagine a plausible defect, and ask which check would catch it. Cover failures
   and boundaries as well as successes.
-- Look for checks that pass without exercising the behavior.
+- Inspect assertions, fixtures, mocks and setup. Look for checks that pass
+  without exercising the behavior.
 - Look for checks that test implementation details instead of outcomes, or that
   hide integration assumptions.
 - Use [choosing tests](../testing.md) to pick checks for important gaps.

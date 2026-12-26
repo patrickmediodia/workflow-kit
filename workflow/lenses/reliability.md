@@ -7,7 +7,7 @@ failure, repeated execution and concurrent operations?
   boundaries. Consider a timeout with an unknown outcome and partial writes.
 - Check whether a retried, repeated or overlapping operation can leave
   inconsistent state or lose work. Check ordering and stale state.
-- Check cleanup, error propagation and rollback.
+- Check cleanup, error propagation, rollback and recovery instructions.
 - Check that an operator can tell the current state and resume safely.
 
 For each finding, give:
