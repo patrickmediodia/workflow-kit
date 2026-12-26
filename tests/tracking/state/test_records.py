@@ -125,3 +125,91 @@ def test_invalid_manifest_parents(parents: object) -> None:
         records.parse_manifest(
             {"run_id": "run1", "revision": 1, "parents": parents}
         )
+
+
+_HANDOFF = {
+    "event": "handoff",
+    "progress": "done",
+    "handoff": "Completed",
+    "summary": "Checked",
+    "evidence": ["log"],
+}
+_FIELDS = "Unexpected or missing record fields"
+_LIFECYCLE = "Unknown lifecycle value"
+_PLANNED = "Only the manifest specifies planned progress"
+_INCONSISTENT = "Progress inconsistent with lifecycle event"
+_NO_OUTCOME = "Handoff event requires an outcome"
+_STRING = "Expected a string"
+_NO_SUMMARY = "Handoff requires a meaningful summary"
+_NO_EVIDENCE = "Completed handoff requires evidence"
+_NO_BLOCKERS = "Blocked handoff requires blockers"
+_PRESERVE = "Progress event must preserve current progress"
+
+
+@pytest.mark.parametrize(
+    ("message", "change"),
+    [
+        (_FIELDS, {"extra": 1}),
+        (_LIFECYCLE, {"progress": "unknown"}),
+        (_LIFECYCLE, {"handoff": ""}),
+        (_PLANNED, {"progress": "planned", "event": "progress"}),
+        (_INCONSISTENT, {"progress": "blocked"}),
+        (_INCONSISTENT, {"event": "block"}),
+        (_INCONSISTENT, {"event": "resume", "progress": "blocked"}),
+        (_INCONSISTENT, {"event": "early-exit"}),
+        (_NO_OUTCOME, {"event": "handoff"}),
+        (_STRING, {"summary": 1}),
+        (_STRING, {"evidence": [1]}),
+        (_STRING, {"blockers": [1]}),
+        (_STRING, {"details": 1}),
+        (_NO_SUMMARY, _HANDOFF | {"summary": " "}),
+        (_NO_SUMMARY, {"event": "progress", "handoff": "Completed"}),
+        (_NO_EVIDENCE, _HANDOFF | {"evidence": [" "]}),
+        (_NO_BLOCKERS, _HANDOFF | {"handoff": "Blocked", "blockers": [" "]}),
+        ("Invalid identifier", {"run_id": "../escape"}),
+        ("Invalid timestamp", {"updated_at": "today"}),
+        (_PRESERVE, {"event": "progress"}),
+        # Two broken rules: the earlier check reports.
+        (_FIELDS, {"extra": 1, "progress": "unknown"}),
+        (_LIFECYCLE, {"progress": "planned", "event": "unknown"}),
+        (_PLANNED, {"progress": "planned"}),
+        (_NO_OUTCOME, {"event": "handoff", "summary": 1}),
+        (_STRING, _HANDOFF | {"summary": " ", "details": 1}),
+        (_NO_SUMMARY, _HANDOFF | {"summary": " ", "evidence": []}),
+        (_NO_EVIDENCE, _HANDOFF | {"evidence": [], "run_id": "../escape"}),
+    ],
+)
+def test_rejected_report_names_the_first_broken_rule(
+    message: str, change: dict[str, object]
+) -> None:
+    """Reject each invalid field combination with its message, in order."""
+    data = records.report_data(fixtures.START) | change
+    with pytest.raises(models.InvalidRecordError) as error:
+        records.parse_report(data)
+    assert str(error.value) == message
+
+
+@pytest.mark.parametrize("field", ["updated_at", "event", "sequence"])
+def test_report_requires_each_identity_field(field: str) -> None:
+    """A missing required field is reported as a field error."""
+    data = records.report_data(fixtures.START)
+    del data[field]
+    with pytest.raises(models.InvalidRecordError, match=_FIELDS):
+        records.parse_report(data)
+
+
+def test_report_normalizes_narrative_fields() -> None:
+    """Summaries are one line, details keep lines and controls are removed."""
+    report = records.parse_report(
+        records.report_data(fixtures.START)
+        | {
+            "summary": "one\ntwo",
+            "details": "one\ntwo",
+            "evidence": ["a\x1bb"],
+            "blockers": ["c\nd"],
+        }
+    )
+    assert report.summary == "one\ufffdtwo"
+    assert report.details == "one\ntwo"
+    assert report.evidence == ("a\ufffdb",)
+    assert report.blockers == ("c\ufffdd",)
