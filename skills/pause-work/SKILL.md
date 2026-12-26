@@ -132,9 +132,14 @@ List changes in the default branch's checkout in the record and leave them
 there. Before initial approval, do the same with this work's changes and go to
 section 5.
 
-Otherwise, find this work's worktrees with `git worktree list`. Leave out any
-whose worker is not confirmed as stopped, and list it in the record. For each
-of the others:
+Otherwise, find this work's worktrees with `git worktree list`, including those
+of merged tickets:
+
+- **Worker not confirmed as stopped:** leave the worktree alone and list it in
+  the record.
+- **Merged ticket:** commit and push nothing. Record any uncommitted files, and
+  any commits that are not in its pull request.
+- **Any other:** follow these steps.
 
 1. Read the diff and every new file. Leave out ignored and generated files,
    credentials, private data and anything that is not this work's.
