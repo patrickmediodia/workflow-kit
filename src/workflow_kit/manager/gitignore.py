@@ -13,7 +13,7 @@ _END = b"# workflow-kit:end"
 _BLOCK = (_START, *(f"/{folder}".encode() for folder in FOLDERS), _END)
 _LINE = re.compile(rb"[^\n]*\n|[^\n]+\Z")
 # A damaged marker line counts too, such as one with added text.
-_MARKER = re.compile(rb"[\s#]*workflow-kit:(?:start|end)")
+_MARKER = re.compile(rb"[\s#]*workflow-kit:\s*(?:start|end)")
 
 
 class BlockError(ValueError):

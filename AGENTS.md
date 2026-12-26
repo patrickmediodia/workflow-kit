@@ -16,17 +16,22 @@ workflow index.
 
 ## Start of a session
 
-If `components` in `.workflow-kit/manifest.json` includes `local`, the main
-agent runs `workflow-kit roles --apply` from the project root at the start of
-each session, without asking. Say in one line what it fetched, or nothing if
-nothing changed. If it fails, say why in one line and continue without the
-missing files. `Invalid component selection.` means that the command is too old.
-Say so, and name the setup guide's
-[update section](https://github.com/patrickmediodia/workflow-kit/blob/main/docs/setup/README.md#update-the-command).
-If the command is missing or otherwise cannot read the project, name the
-[setup guide](https://github.com/patrickmediodia/workflow-kit/blob/main/docs/setup/README.md#set-up-a-cloned-project).
-Do not install software, change permissions, run recovery or change an edited
-file. Workers skip this step.
+If `components` in `.workflow-kit/manifest.json` includes `local`, fetch the
+project's roles and skills at the start of each session.
+
+- **Who.** The main agent does this step. Workers skip it.
+- **Command.** Run `workflow-kit roles --apply` from the project root, without
+  asking.
+- **Report.** Say in one line what it fetched. If nothing changed, say nothing.
+- **Failure.** If the command fails, say why in one line, and continue without
+  the missing roles and skills.
+  - If it reports `Invalid component selection.`, the command is too old. Say
+    so, and name the setup guide's
+    [update section](https://github.com/patrickmediodia/workflow-kit/blob/main/docs/setup/README.md#update-the-command).
+  - If it is missing or otherwise cannot read the project, name the
+    [setup guide](https://github.com/patrickmediodia/workflow-kit/blob/main/docs/setup/README.md#set-up-a-cloned-project).
+- **Never** install software, change permissions, run recovery or change an
+  edited file in this step.
 
 ## Engineering principles
 

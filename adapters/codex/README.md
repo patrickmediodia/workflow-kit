@@ -59,15 +59,16 @@ Roles need no entry in `.codex/config.toml`. For optional subagent settings,
 such as the number of concurrent workers, merge what you need from
 [config.example.toml](config.example.toml) by hand.
 
-## Skills and local files
+## Skills
 
 The kit's skills go in `.agents/skills/`.
 [Install a skill](../../docs/setup/integrations.md#install-and-invoke-skills)
-to use it. With
-[`--local`](../../docs/setup/README.md#keep-host-files-out-of-git), the manager
-installs the skills. Codex's default sandbox blocks the fetch at session start,
-so run `workflow-kit roles --apply` in your own terminal, then restart Codex.
-See [local host files](../../docs/setup/manager.md#local-host-files).
+to use it.
+
+With [`--local`](../../docs/setup/README.md#keep-host-files-out-of-git), the
+manager installs them. Codex's
+[sandbox blocks the fetch](../../docs/setup/manager.md#prompts-and-restarts), so
+run `workflow-kit roles --apply` in your own terminal, then restart Codex.
 
 ## Optional permissions
 

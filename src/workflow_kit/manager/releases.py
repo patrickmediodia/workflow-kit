@@ -457,8 +457,9 @@ def require_session_start(
     if _SESSION_START not in content["AGENTS.md"].splitlines():
         raise ReleaseError(
             f"{pin.version} has no session start step, so a --local project "
-            "would not fetch its roles and skills. Choose a newer release, or "
-            "add --no-local with init, use or upgrade."
+            "would not fetch its roles and skills. Choose a newer release. To "
+            f"use this one, run workflow-kit use '{pin.version}' --no-local, "
+            "or add --no-local to init."
         )
 
 

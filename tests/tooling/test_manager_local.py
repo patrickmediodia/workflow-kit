@@ -695,6 +695,7 @@ def test_edited_ignore_lines_stop_changes(
         (b"# workflow-kit:", b"#workflow-kit:"),
         (b"# workflow-kit:", b"workflow-kit:"),
         (b":start\n", b":start (kept)\n"),
+        (b"# workflow-kit:", b"# workflow-kit: "),
     ],
 )
 def test_damaged_marker_lines_stop_changes(
@@ -766,7 +767,7 @@ def _refused_without_step(
     assert _run(root, *command) == 1
     error = capsys.readouterr().err
     assert f"{version} has no session start step" in error
-    assert "--no-local" in error
+    assert f"use '{version}' --no-local" in error
     assert _snapshot(root) == before
 
 
