@@ -1,7 +1,7 @@
 """Manage a project's versioned Workflow Kit installation."""
 
 import argparse
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 import importlib.metadata
 import pathlib
 import sys
@@ -633,6 +633,61 @@ def _print_checkout_reads(
         _print_commands("Allowed without asking", dict.fromkeys(hosts, listed))
 
 
+def _print_selection(selection: manifest.Selection) -> None:
+    """Show the release and choices that an installation records."""
+    print(f"Installed: {selection.pin.version} ({selection.pin.commit})")
+    print(f"Hosts: {_host_list(selection.hosts)}")
+    if selection.local:
+        print("Local: yes")
+    elif selection.local_roles:
+        print("Local roles: yes")
+    if selection.github_reads:
+        print("GitHub reads: yes")
+    components = [
+        name
+        for name in selection.components
+        if name
+        not in (
+            *roles.HOSTS,
+            manifest.LOCAL_ROLES,
+            manifest.LOCAL,
+            permissions.COMPONENT,
+        )
+    ]
+    print(f"Components: {', '.join(components) or 'default'}")
+
+
+def _print_files(target: project.Project, installed: manifest.Manifest) -> None:
+    """Show how the project's files differ from what is installed."""
+    drift = target.drift(installed)
+    for line in drift:
+        print(line)
+    outdated = target.outdated_roles(installed)
+    for line in outdated:
+        print(line)
+    if outdated:
+        kinds = project.fetched_kinds(installed.selection)
+        print(f"To create or refresh {kinds}, run: workflow-kit roles --apply")
+    if not drift and not outdated:
+        print("Managed files and marker match the manifest.")
+    if installed.selection.local:
+        _print_import_note(target, installed.selection, False)
+
+
+def _print_update(installed: manifest.Manifest | None) -> None:
+    """Show the latest published release, and whether it is newer."""
+    catalog = release_catalog.list_releases()
+    if not catalog:
+        print("No published stable releases.")
+        return
+    latest = release_catalog.select_release(catalog)
+    print(f"Latest published release: {latest.version}")
+    if installed is not None and releases.version_key(
+        latest.version
+    ) > releases.version_key(installed.selection.pin.version):
+        print("Update available.")
+
+
 def _status(target: project.Project, *, check: bool) -> None:
     """Report local installation details and optional update availability."""
     installed = target.installed_manifest()
@@ -642,55 +697,10 @@ def _status(target: project.Project, *, check: bool) -> None:
         if legacy:
             print("Possible copy-based adoption: " + ", ".join(legacy))
     else:
-        print(
-            f"Installed: {installed.selection.pin.version} "
-            f"({installed.selection.pin.commit})"
-        )
-        print(f"Hosts: {_host_list(installed.selection.hosts)}")
-        if installed.selection.local:
-            print("Local: yes")
-        elif installed.selection.local_roles:
-            print("Local roles: yes")
-        if installed.selection.github_reads:
-            print("GitHub reads: yes")
-        components = [
-            name
-            for name in installed.selection.components
-            if name
-            not in (
-                *roles.HOSTS,
-                manifest.LOCAL_ROLES,
-                manifest.LOCAL,
-                permissions.COMPONENT,
-            )
-        ]
-        print(f"Components: {', '.join(components) or 'default'}")
-        drift = target.drift(installed)
-        for line in drift:
-            print(line)
-        outdated = target.outdated_roles(installed)
-        for line in outdated:
-            print(line)
-        if outdated:
-            kinds = project.fetched_kinds(installed.selection)
-            print(
-                f"To create or refresh {kinds}, run: workflow-kit roles --apply"
-            )
-        if not drift and not outdated:
-            print("Managed files and marker match the manifest.")
-        if installed.selection.local:
-            _print_import_note(target, installed.selection, False)
+        _print_selection(installed.selection)
+        _print_files(target, installed)
     if check:
-        catalog = release_catalog.list_releases()
-        if catalog:
-            latest = release_catalog.select_release(catalog)
-            print(f"Latest published release: {latest.version}")
-            if installed is not None and releases.version_key(
-                latest.version
-            ) > releases.version_key(installed.selection.pin.version):
-                print("Update available.")
-        else:
-            print("No published stable releases.")
+        _print_update(installed)
 
 
 def _recover(target: project.Project, *, apply: bool) -> None:
@@ -710,6 +720,27 @@ def _recover(target: project.Project, *, apply: bool) -> None:
         )
 
 
+_PROJECT_COMMANDS: Mapping[
+    str, Callable[[project.Project, argparse.Namespace], None]
+] = {
+    "init": _init,
+    "upgrade": _switch,
+    "use": _switch,
+    "rollback": lambda target, args: _rollback(target, apply=args.apply),
+    "uninstall": lambda target, args: _exit(
+        target, eject=False, apply=args.apply
+    ),
+    "eject": lambda target, args: _exit(target, eject=True, apply=args.apply),
+    "roles": lambda target, args: _roles(
+        target,
+        github_reads=getattr(args, permissions.COMPONENT),
+        apply=args.apply,
+    ),
+    "status": lambda target, args: _status(target, check=args.check),
+    "recover": lambda target, args: _recover(target, apply=args.apply),
+}
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the Workflow Kit manager command line.
 
@@ -725,25 +756,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "versions":
             _versions()
         else:
-            target = project.Project(args.project)
-            if args.command == "init":
-                _init(target, args)
-            elif args.command in ("upgrade", "use"):
-                _switch(target, args)
-            elif args.command == "rollback":
-                _rollback(target, apply=args.apply)
-            elif args.command in ("uninstall", "eject"):
-                _exit(target, eject=args.command == "eject", apply=args.apply)
-            elif args.command == "roles":
-                _roles(
-                    target,
-                    github_reads=getattr(args, permissions.COMPONENT),
-                    apply=args.apply,
-                )
-            elif args.command == "status":
-                _status(target, check=args.check)
-            elif args.command == "recover":
-                _recover(target, apply=args.apply)
+            _PROJECT_COMMANDS[args.command](project.Project(args.project), args)
     except (ValueError, OSError, KeyboardInterrupt) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
