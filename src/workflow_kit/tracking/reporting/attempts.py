@@ -222,7 +222,15 @@ def _parse_criterion(value: object) -> CriterionEvidence:
     )
 
 
-def _parse_facts(value: object) -> HandoffFacts | None:
+def parse_facts(value: object) -> HandoffFacts | None:
+    """Validate and restore host-interpreted handoff facts.
+
+    Returns:
+        The validated handoff facts, or None if there are none.
+
+    Raises:
+        InvalidRecordError: The fields or their values are invalid.
+    """
     if value is None:
         return None
     fields = _record_object(
@@ -275,7 +283,7 @@ def _parse_prepared(value: object) -> Prepared | None:
         None if predecessor is None else _record_text(predecessor),
         records.parse_report(fields["report"]),
         _optional_text(fields["raw_handoff"]),
-        _parse_facts(fields["facts"]),
+        parse_facts(fields["facts"]),
     )
 
 
@@ -495,7 +503,7 @@ def _prepare_handoff(
     binding: Binding, observation: HandoffObservation, sequence: int
 ) -> Prepared:
     _record_text(observation.raw_handoff)
-    facts = _parse_facts(dataclasses.asdict(observation.facts))
+    facts = parse_facts(dataclasses.asdict(observation.facts))
     assert facts is not None  # A HandoffObservation always carries facts.
     _validate_review(binding, facts)
     progress = observation.progress or (

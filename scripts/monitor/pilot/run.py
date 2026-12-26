@@ -520,7 +520,7 @@ def _observation(
         if args.facts is None:
             raise ValueError("Supply host-interpreted facts for the handoff")
         raw = _read_reply(args.message)
-        facts = attempt_records._parse_facts(_read(args.facts))
+        facts = attempt_records.parse_facts(_read(args.facts))
         if facts is None:
             raise ValueError("Supply host-interpreted facts for the handoff")
         return host.HandoffObservation(
