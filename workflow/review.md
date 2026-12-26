@@ -107,15 +107,9 @@ This section applies to whoever combines the reports, under
 Resolve blocking findings through assigned fixes and
 [rechecks](verification.md#renew-evidence).
 
-If blocking findings already need a new commit, ask the human about the advisory
-findings then, so that one recheck covers every fix.
-
-Once a review approves, leave the revision unchanged. If an
-[early approval](approvals.md#final-approval) still stands, follow that section.
-Otherwise, for each advisory finding:
-
-1. In the final approval request, list it with its consequence and a
-   recommendation: fix now, follow up or drop, with the reason.
-2. Record what the human decides.
-3. Fix it before merge only if the human asks, after saying that it needs a new
-   commit, recheck and CI run.
+Fix every advisory finding that is worth fixing and within the approved scope,
+without asking. Fix them together, so that one recheck covers them all. Drop the
+rest. In the final approval request, or in the report after a merge that was
+[approved early](approvals.md#final-approval), list what was fixed and dropped,
+with reasons. Ask the human first only if a fix changes the scope, a criterion
+or an invariant.
