@@ -7,11 +7,11 @@ import pathlib
 import re
 import tomllib
 
+from workflow_kit.manager import contents
 from workflow_kit.manager import gitignore
 from workflow_kit.manager import ignores
 from workflow_kit.manager import manifest
 from workflow_kit.manager import permissions
-from workflow_kit.manager import releases
 from workflow_kit.manager import roles
 from workflow_kit.manager import skills
 from workflow_kit.manager import transaction
@@ -23,6 +23,8 @@ _CLAUDE_IMPORTS = {
     ".claude/CLAUDE.md": re.compile(rb"(?<!\S)@\.\./AGENTS\.md(?!\S)"),
     "CLAUDE.local.md": _ROOT_IMPORT,
 }
+
+
 class _State(enum.Enum):
     """How a managed file compares with its recorded checksums."""
 
@@ -306,7 +308,7 @@ class Project:
             manifest.ProjectError: Existing files or guidance conflict.
         """
         installed = self.installed_manifest()
-        files = destination_files(selection, content)
+        files = contents.destination_files(selection, content)
         if installed is not None:
             return self._plan_repeat(installed, selection, files)
         legacy = self.legacy_paths()
@@ -516,7 +518,7 @@ class Project:
         Raises:
             manifest.ProjectError: Existing state or new destinations conflict.
         """
-        files = destination_files(selection, content)
+        files = contents.destination_files(selection, content)
         if selection == installed.selection:
             return self._plan_repeat(installed, selection, files)
         ignores = self._ignore_files(installed.selection, selection)
@@ -585,7 +587,7 @@ class Project:
             and manifest.digest(state.data) == checksum
         }
         if files.keys() != recorded.keys():
-            content = destination_files(selection, load(selection))
+            content = contents.destination_files(selection, load(selection))
             files = {
                 path: content[path]
                 for path in _fetched_files(selection, content)

@@ -9,6 +9,7 @@ import re
 import pytest
 
 from workflow_kit.manager import cli
+from workflow_kit.manager import contents
 from workflow_kit.manager import manifest
 from workflow_kit.manager import project
 from workflow_kit.manager import releases
@@ -478,14 +479,14 @@ def test_path_rule(text: str, expected: str | None) -> None:
     paths = manifest.selected_paths(selection)
     content = dict.fromkeys(paths, text.encode())
 
-    files = project.destination_files(selection, content)
+    files = contents.destination_files(selection, content)
 
     result = (text if expected is None else expected).encode()
     for source, destination in paths.items():
         assert files[destination] == (
             result if source in adapted else text.encode()
         ), source
-    again = project.destination_files(selection, dict.fromkeys(paths, result))
+    again = contents.destination_files(selection, dict.fromkeys(paths, result))
     assert set(again.values()) == {result}
 
 

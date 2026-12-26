@@ -1,7 +1,16 @@
+"""Map release files to installed files."""
+
+import re
+
+from workflow_kit.manager import manifest
+from workflow_kit.manager import permissions
+from workflow_kit.manager import releases
+from workflow_kit.manager import roles
+from workflow_kit.manager import skills
+
 # A guide or template named from the project root. URLs, paths below other
 # folders and paths already in the kit's folder do not match.
 _KIT_REFERENCE = re.compile(rb"(?<![\w./-])workflow/(?=[\w/-]+\.md\b)")
-
 # These name guides from the project root. Other files use relative links.
 _ROOT_REFERENCES = (
     *releases.WORKER_TEMPLATES,
