@@ -57,6 +57,14 @@ class Binding:
         return f"refs/remotes/origin/{branch}"
 
 
+@dataclasses.dataclass(frozen=True)
+class GitHub:
+    """The GitHub operations that the helper hands off."""
+
+    check: Callable[[str, str, int], object]
+    run: Callable[[str, str, int, str, list[str]], None]
+
+
 def _field(data: object, name: str) -> str:
     if isinstance(data, dict):
         value: object = data.get(name)
@@ -391,8 +399,7 @@ def run(
     action: str,
     args: list[str],
     *,
-    check_github: Callable[[str, str, int], object],
-    run_github: Callable[[str, str, int, str, list[str]], None],
+    github: GitHub,
 ) -> None:
     """Dispatch only the fixed Git and GitHub operations.
 
@@ -403,14 +410,14 @@ def run(
         raise ValueError("An approved non-main issue branch is required")
     verify_location(binding, cwd, create=action == "worktree-create")
     if action not in GIT_ACTIONS:
-        run_github(
+        github.run(
             binding.repository, binding.branch, binding.issue, action, args
         )
         return
     if action not in {"stage", "commit", "lease"} and args:
         raise ValueError("This operation accepts no arguments")
     if action != "refs":
-        check_github(binding.repository, binding.branch, binding.issue)
+        github.check(binding.repository, binding.branch, binding.issue)
     operations: dict[str, Callable[[], object]] = {
         "refs": lambda: print(
             json.dumps(_remote_refs(binding, cwd), sort_keys=True)
@@ -478,8 +485,7 @@ def main() -> int:
             pathlib.Path.cwd(),
             sys.argv[1],
             sys.argv[2:],
-            check_github=scoped_github.check,
-            run_github=scoped_github.run,
+            github=GitHub(check=scoped_github.check, run=scoped_github.run),
         )
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f"Scoped Git operation refused: {exc}", file=sys.stderr)

@@ -14,6 +14,7 @@ import subprocess
 
 import pytest
 
+from workflow_kit.manager import catalog as release_catalog
 from workflow_kit.manager import cli
 from workflow_kit.manager import manifest
 from workflow_kit.manager import project
@@ -111,14 +112,14 @@ class Catalog:
     pins: dict[str, releases.ReleasePin]
     published: Sequence[str] = ("v0.2.0", "v0.3.0", "v0.4.0")
 
-    def list_releases(self) -> tuple[releases.Release, ...]:
+    def list_releases(self) -> tuple[release_catalog.Release, ...]:
         """List the published fixture releases.
 
         Returns:
             Records whose notes approve the tagged commits.
         """
         return tuple(
-            releases.Release(
+            release_catalog.Release(
                 version, f"Approved-Commit: {self.pins[version].commit}"
             )
             for version in self.published
@@ -192,7 +193,7 @@ def catalog(repository: Catalog, monkeypatch: pytest.MonkeyPatch) -> Catalog:
         A catalog whose published versions the test can change.
     """
     current = dataclasses.replace(repository)
-    monkeypatch.setattr(releases, "list_releases", current.list_releases)
+    monkeypatch.setattr(release_catalog, "list_releases", current.list_releases)
     monkeypatch.setattr(
         releases,
         "load_release",
@@ -1591,7 +1592,7 @@ def clone(owner: pathlib.Path, tmp_path: pathlib.Path) -> pathlib.Path:
 def _forbid_release_api(monkeypatch: pytest.MonkeyPatch) -> None:
     """Fail any later use of the GitHub release API."""
 
-    def fail() -> tuple[releases.Release, ...]:
+    def fail() -> tuple[release_catalog.Release, ...]:
         """Refuse to list releases.
 
         Raises:
@@ -1599,7 +1600,7 @@ def _forbid_release_api(monkeypatch: pytest.MonkeyPatch) -> None:
         """
         raise AssertionError("The release API was used.")
 
-    monkeypatch.setattr(releases, "list_releases", fail)
+    monkeypatch.setattr(release_catalog, "list_releases", fail)
 
 
 def _go_offline(monkeypatch: pytest.MonkeyPatch) -> None:

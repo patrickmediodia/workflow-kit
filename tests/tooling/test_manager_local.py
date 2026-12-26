@@ -11,6 +11,7 @@ import subprocess
 
 import pytest
 
+from workflow_kit.manager import catalog as release_catalog
 from workflow_kit.manager import cli
 from workflow_kit.manager import manifest
 from workflow_kit.manager import releases
@@ -34,7 +35,7 @@ _SKILL_FILES = tuple(
 )
 _ADDED = "skills/new-skill"
 _CHANGED = "skills/pause-work/SKILL.md"
-_DROPPED = "verify-acceptance"
+_DROPPED = "review-overview"
 _ARTIFACT = "skills/review-artifact/SKILL.md"
 _METADATA = "skills/review-artifact/agents/openai.yaml"
 _WRITING = "skills/write-docs-and-issues"
@@ -81,7 +82,7 @@ class Catalog:
     """Local fixture releases.
 
     v0.5.0 has the kit's skills. v0.6.0 adds new-skill, changes pause-work and
-    drops verify-acceptance. v0.7.0 has no skills, and each v1.0.x has one of
+    drops review-overview. v0.7.0 has no skills, and each v1.0.x has one of
     the refused files. v0.4.0 and v0.8.0 are v0.5.0 without the session start
     step.
     """
@@ -90,14 +91,14 @@ class Catalog:
     pins: dict[str, releases.ReleasePin]
     published: tuple[str, ...] = ("v0.5.0",)
 
-    def list_releases(self) -> tuple[releases.Release, ...]:
+    def list_releases(self) -> tuple[release_catalog.Release, ...]:
         """List the published fixture releases.
 
         Returns:
             Records whose notes approve the tagged commits.
         """
         return tuple(
-            releases.Release(
+            release_catalog.Release(
                 version, f"Approved-Commit: {self.pins[version].commit}"
             )
             for version in self.published
@@ -180,7 +181,7 @@ def catalog(repository: Catalog, monkeypatch: pytest.MonkeyPatch) -> Catalog:
         A catalog whose published versions the test can change.
     """
     current = dataclasses.replace(repository)
-    monkeypatch.setattr(releases, "list_releases", current.list_releases)
+    monkeypatch.setattr(release_catalog, "list_releases", current.list_releases)
     monkeypatch.setattr(
         releases,
         "load_release",

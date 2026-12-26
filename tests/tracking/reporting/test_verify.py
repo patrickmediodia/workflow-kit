@@ -33,12 +33,14 @@ def _verify(report: models.Report | None) -> models.Report:
     store.read_current_report.return_value = report
     return verify.verify_handoff(
         store,
-        run_id="run1",
-        parent_id="parent1",
-        task_id="task1",
-        assignment_id=fixtures.ATTEMPT1,
-        revision=1,
-        sequence=1,
+        verify.HandoffIdentity(
+            run_id="run1",
+            parent_id="parent1",
+            task_id="task1",
+            assignment_id=fixtures.ATTEMPT1,
+            revision=1,
+            sequence=1,
+        ),
     )
 
 

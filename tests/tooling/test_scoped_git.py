@@ -92,8 +92,7 @@ def _run(binding: scoped_git.Binding, action: str, *args: str) -> None:
         cwd,
         action,
         list(args),
-        check_github=_check,
-        run_github=_github,
+        github=scoped_git.GitHub(_check, _github),
     )
 
 
@@ -191,8 +190,7 @@ def test_rejects_detached_main_and_alternate_origin(
             binding.checkout,
             "push",
             [],
-            check_github=_check,
-            run_github=_github,
+            github=scoped_git.GitHub(_check, _github),
         )
     with pytest.raises(ValueError, match="non-main"):
         _run(dataclasses.replace(binding, branch="main"), "push")
@@ -292,8 +290,7 @@ def test_rejects_mutation_when_remote_check_fails(
             binding.worktree,
             "push",
             [],
-            check_github=deny,
-            run_github=_github,
+            github=scoped_git.GitHub(deny, _github),
         )
     assert _git(binding.worktree, "ls-remote", "origin", binding.ref) == ""
 
@@ -353,8 +350,7 @@ def test_invalid_issue_stops_git_operations(
             cwd,
             action,
             args,
-            check_github=scoped_github.check,
-            run_github=_github,
+            github=scoped_git.GitHub(scoped_github.check, _github),
         )
     assert api.call_count == 2
     api.assert_called_with(
@@ -611,8 +607,9 @@ def test_entry_point_uses_relocated_helper(
             binding.checkout,
             "refs",
             [],
-            check_github=installed_github.check,
-            run_github=installed_github.run,
+            github=installed.GitHub(
+                installed_github.check, installed_github.run
+            ),
         )
 
 
@@ -699,8 +696,9 @@ def test_arguments_are_refused_before_the_remote_check(
             else binding.worktree,
             action,
             ["extra"],
-            check_github=lambda *_: checked.append("check"),
-            run_github=_github,
+            github=scoped_git.GitHub(
+                lambda *_: checked.append("check"), _github
+            ),
         )
     assert str(error.value) == "This operation accepts no arguments"
     assert not checked
@@ -717,8 +715,10 @@ def test_github_operations_receive_the_binding_and_arguments(
         binding.worktree,
         "issue-view",
         ["one", "two"],
-        check_github=lambda *_: pytest.fail("Unexpected remote check"),
-        run_github=lambda *call: calls.append(call),
+        github=scoped_git.GitHub(
+            lambda *_: pytest.fail("Unexpected remote check"),
+            lambda *call: calls.append(call),
+        ),
     )
     assert calls == [
         ("owner/repo", "12-example", 12, "issue-view", ["one", "two"])
@@ -738,8 +738,9 @@ def test_refs_prints_sorted_json_without_the_remote_check(
         binding.worktree,
         "refs",
         [],
-        check_github=lambda *_: pytest.fail("Unexpected remote check"),
-        run_github=_github,
+        github=scoped_git.GitHub(
+            lambda *_: pytest.fail("Unexpected remote check"), _github
+        ),
     )
     head = _git(binding.worktree, "rev-parse", "HEAD")
     assert capsys.readouterr().out == (
@@ -759,8 +760,10 @@ def test_github_operations_are_refused_outside_the_worktree(
             binding.checkout,
             "pr-create",
             [],
-            check_github=lambda *_: pytest.fail("Unexpected remote check"),
-            run_github=lambda *call: calls.append(call),
+            github=scoped_git.GitHub(
+                lambda *_: pytest.fail("Unexpected remote check"),
+                lambda *call: calls.append(call),
+            ),
         )
     assert str(error.value) == "Run from the authorized worktree root"
     assert not calls

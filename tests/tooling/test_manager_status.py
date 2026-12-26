@@ -5,6 +5,7 @@ from unittest import mock
 
 import pytest
 
+from workflow_kit.manager import catalog as release_catalog
 from workflow_kit.manager import cli
 from workflow_kit.manager import manifest
 from workflow_kit.manager import permissions
@@ -21,8 +22,8 @@ _REMOVED = "Missing: .claude/agents/verifier.md"
 _OUTDATED = "Not created: .claude/agents/verifier.md"
 
 
-def _release(version: str) -> releases.Release:
-    return releases.Release(version, f"Approved-Commit: {_PIN.commit}")
+def _release(version: str) -> release_catalog.Release:
+    return release_catalog.Release(version, f"Approved-Commit: {_PIN.commit}")
 
 
 def _content(
@@ -47,7 +48,7 @@ def published(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """
     versions = [_PIN.version]
     monkeypatch.setattr(
-        releases,
+        release_catalog,
         "list_releases",
         lambda: tuple(_release(version) for version in versions),
     )
@@ -198,7 +199,7 @@ def test_failed_release_check_still_reports_the_local_state(
     """The local state is printed before the releases are fetched."""
     local = _run(capsys, tmp_path, "status")
     offline = mock.Mock(side_effect=OSError("offline"))
-    monkeypatch.setattr(releases, "list_releases", offline)
+    monkeypatch.setattr(release_catalog, "list_releases", offline)
     assert cli.main(["status", "--check", "--project", str(tmp_path)]) == 1
     output = capsys.readouterr()
     assert output.out.splitlines() == local

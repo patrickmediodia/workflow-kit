@@ -31,13 +31,13 @@ does not edit your permission settings.
 | [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/<name>/` | `/<name>` |
 
 From your project root, copy the whole skill folder from the verified kit
-source. This example installs `verify-acceptance` for both hosts. Keep only the
+source. This example installs `review-overview` for both hosts. Keep only the
 lines for yours.
 
 ```sh
 mkdir -p .agents/skills .claude/skills
-cp -R "/path/to/verified/kit/skills/verify-acceptance" .agents/skills/
-cp -R "/path/to/verified/kit/skills/verify-acceptance" .claude/skills/
+cp -R "/path/to/verified/kit/skills/review-overview" .agents/skills/
+cp -R "/path/to/verified/kit/skills/review-overview" .claude/skills/
 ```
 
 If the project already has that skill, compare the files and merge by hand
@@ -74,13 +74,6 @@ decisions. Custom roles are optional, and the
 [Writing](../../workflow/artifacts.md#writing) before they write the text it
 covers. The [skill](../../skills/write-docs-and-issues/) grants no approval or
 permission.
-
-## Optional acceptance-verification skill
-
-[Install the skill](#install-and-invoke-skills) first. Then invoke
-[verify-acceptance](../../skills/verify-acceptance/) with the agreed issue or
-work record, change and evidence to get story mappings, criterion and
-invariant results, and outstanding checks.
 
 ## Optional review skills
 
