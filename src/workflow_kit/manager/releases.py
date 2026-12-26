@@ -1,22 +1,17 @@
-"""Discover published releases and read their approved Git content."""
+"""Read the approved Git content of releases."""
 
 from collections.abc import (
-    Callable,
     Collection,
     Iterable,
     Mapping,
     Sequence,
 )
 import dataclasses
-import http.client
-import json
 import os
 import pathlib
 import re
 import subprocess
 import tempfile
-from typing import cast
-import urllib.request
 
 from workflow_kit.manager import permissions
 from workflow_kit.manager import roles
@@ -59,8 +54,10 @@ GITHUB_TEMPLATES = (
     ".github/ISSUE_TEMPLATE/task.md",
     ".github/pull_request_template.md",
 )
-_VERSION = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
-_SHA = re.compile(r"[0-9a-f]{40}")
+VERSION_PATTERN = re.compile(
+    r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+)
+SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
 # The AGENTS.md heading of the step that fetches a --local project's files.
 _SESSION_START = b"## Start of a session"
 
@@ -78,7 +75,7 @@ def version_key(version: str) -> tuple[int, int, int]:
     Raises:
         ReleaseError: The tag is outside the supported version format.
     """
-    match = _VERSION.fullmatch(version)
+    match = VERSION_PATTERN.fullmatch(version)
     if match is None:
         raise ReleaseError("Expected a stable vMAJOR.MINOR.PATCH release.")
     try:
@@ -101,7 +98,7 @@ class ReleasePin:
             ReleaseError: The release tag or full commit SHA is invalid.
         """
         version_key(self.version)
-        if not _SHA.fullmatch(self.commit):
+        if not SHA_PATTERN.fullmatch(self.commit):
             raise ReleaseError("Expected a full lowercase 40-character SHA.")
 
 
@@ -230,7 +227,7 @@ def _selected_objects(
         mode, kind, object_id = entries[path]
         if mode not in (b"100644", b"100755") or kind != b"blob":
             raise ReleaseError(f"Expected a regular file: {path}")
-        if not _SHA.fullmatch(object_id):
+        if not SHA_PATTERN.fullmatch(object_id):
             raise ReleaseError(f"Invalid release blob identifier: {path}")
         objects[path] = object_id
     return objects

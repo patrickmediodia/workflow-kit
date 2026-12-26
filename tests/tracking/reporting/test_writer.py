@@ -299,11 +299,11 @@ assert distribution.metadata['Name'] == 'workflow-kit'
 files = {str(path) for path in distribution.files}
 expected = (
     '__init__.py', 'py.typed',
-    'manager/__init__.py', 'manager/checkout.py', 'manager/cli.py',
-    'manager/contents.py', 'manager/gitignore.py', 'manager/ignores.py',
-    'manager/manifest.py', 'manager/permissions.py', 'manager/project.py',
-    'manager/releases.py', 'manager/roles.py', 'manager/skills.py',
-    'manager/transaction.py',
+    'manager/__init__.py', 'manager/catalog.py', 'manager/checkout.py',
+    'manager/cli.py', 'manager/contents.py', 'manager/gitignore.py',
+    'manager/ignores.py', 'manager/manifest.py', 'manager/permissions.py',
+    'manager/project.py', 'manager/releases.py', 'manager/roles.py',
+    'manager/skills.py', 'manager/transaction.py',
     'tracking/__init__.py', 'tracking/state/__init__.py',
     'tracking/state/models.py', 'tracking/state/records.py',
     'tracking/state/transitions.py', 'tracking/persistence/__init__.py',

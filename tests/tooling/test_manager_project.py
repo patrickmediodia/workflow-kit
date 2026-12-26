@@ -8,6 +8,7 @@ import re
 
 import pytest
 
+from workflow_kit.manager import catalog as release_catalog
 from workflow_kit.manager import cli
 from workflow_kit.manager import contents
 from workflow_kit.manager import manifest
@@ -129,10 +130,12 @@ def test_cli_preview_and_status(
 ) -> None:
     """The CLI resolves releases before writing and status works offline."""
     monkeypatch.setattr(
-        releases,
+        release_catalog,
         "list_releases",
         lambda: (
-            releases.Release(_PIN.version, f"Approved-Commit: {_PIN.commit}"),
+            release_catalog.Release(
+                _PIN.version, f"Approved-Commit: {_PIN.commit}"
+            ),
         ),
     )
     monkeypatch.setattr(
@@ -144,7 +147,7 @@ def test_cli_preview_and_status(
     assert "Preview only" in capsys.readouterr().out
     assert cli.main([*args, "--apply"]) == 0
 
-    def offline() -> tuple[releases.Release, ...]:
+    def offline() -> tuple[release_catalog.Release, ...]:
         """Simulate a failed network lookup.
 
         Raises:
@@ -152,7 +155,7 @@ def test_cli_preview_and_status(
         """
         raise releases.ReleaseError("offline")
 
-    monkeypatch.setattr(releases, "list_releases", offline)
+    monkeypatch.setattr(release_catalog, "list_releases", offline)
     assert cli.main(["status", "--project", str(tmp_path)]) == 0
     assert _PIN.version in capsys.readouterr().out
     assert cli.main(["status", "--project", str(tmp_path), "--check"]) == 1
@@ -425,8 +428,10 @@ def test_commands_refuse_other_guides(
     data["checksums"] = _change_guides(data["checksums"], change)
     path.write_text(json.dumps(data))
     baseline = _tree(tmp_path)
-    record = releases.Release(_PIN.version, f"Approved-Commit: {_PIN.commit}")
-    monkeypatch.setattr(releases, "list_releases", lambda: (record,))
+    record = release_catalog.Release(
+        _PIN.version, f"Approved-Commit: {_PIN.commit}"
+    )
+    monkeypatch.setattr(release_catalog, "list_releases", lambda: (record,))
     monkeypatch.setattr(
         releases, "load_release", lambda pin, components: _content()
     )
@@ -557,8 +562,10 @@ def test_unrelated_workflow_path_is_kept(
     kind: str,
 ) -> None:
     """Files and links at the index path are neither followed nor changed."""
-    record = releases.Release(_PIN.version, f"Approved-Commit: {_PIN.commit}")
-    monkeypatch.setattr(releases, "list_releases", lambda: (record,))
+    record = release_catalog.Release(
+        _PIN.version, f"Approved-Commit: {_PIN.commit}"
+    )
+    monkeypatch.setattr(release_catalog, "list_releases", lambda: (record,))
     monkeypatch.setattr(
         releases, "load_release", lambda pin, components: _content()
     )

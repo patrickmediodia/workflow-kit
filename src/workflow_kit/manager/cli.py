@@ -6,6 +6,7 @@ import importlib.metadata
 import pathlib
 import sys
 
+from workflow_kit.manager import catalog as release_catalog
 from workflow_kit.manager import checkout
 from workflow_kit.manager import gitignore
 from workflow_kit.manager import manifest
@@ -162,7 +163,7 @@ def _parser() -> argparse.ArgumentParser:
 
 def _versions() -> None:
     """Print the published release catalog."""
-    available = releases.list_releases()
+    available = release_catalog.list_releases()
     for release in available:
         print(release.version)
     if not available:
@@ -250,7 +251,7 @@ def _note_local_roles(
 
 
 def _pin(
-    release: releases.Release,
+    release: release_catalog.Release,
     approved: str | None,
     installed: manifest.Manifest | None,
 ) -> releases.ReleasePin:
@@ -271,7 +272,7 @@ def _pin(
                     "Recorded release pin cannot change."
                 )
             approved = known.pin.commit
-    return releases.approved_pin(release, approved)
+    return release_catalog.approved_pin(release, approved)
 
 
 def _contents(selection: manifest.Selection) -> dict[str, bytes]:
@@ -451,7 +452,9 @@ def _init(target: project.Project, args: argparse.Namespace) -> None:
     if installed is not None:
         requested = requested or installed.selection.pin.version
         current = installed.selection.components
-    release = releases.select_release(releases.list_releases(), requested)
+    release = release_catalog.select_release(
+        release_catalog.list_releases(), requested
+    )
     pin = _pin(release, args.approved_commit, installed)
     selection = manifest.Selection(pin, _components(args, current))
     _note_local_roles(args, selection)
@@ -497,15 +500,15 @@ def _switch(target: project.Project, args: argparse.Namespace) -> None:
         manifest.ProjectError: A component change requires an explicit switch.
     """
     installed = _installed(target)
-    catalog = releases.list_releases()
+    catalog = release_catalog.list_releases()
     requested = None
     if args.command == "use":
         requested = args.release_version or installed.selection.pin.version
-    release = releases.select_release(catalog, requested)
+    release = release_catalog.select_release(catalog, requested)
     if args.command == "upgrade" and releases.version_key(
         release.version
     ) <= releases.version_key(installed.selection.pin.version):
-        release = releases.select_release(
+        release = release_catalog.select_release(
             catalog, installed.selection.pin.version
         )
         if _components(args, installed.selection.components) != (
@@ -534,8 +537,8 @@ def _rollback(target: project.Project, *, apply: bool) -> None:
     previous = installed.previous
     if previous is None:
         raise manifest.ProjectError("No preceding successful selection.")
-    release = releases.select_release(
-        releases.list_releases(), previous.pin.version
+    release = release_catalog.select_release(
+        release_catalog.list_releases(), previous.pin.version
     )
     pin = _pin(release, previous.pin.commit, installed)
     selection = manifest.Selection(pin, previous.components)
@@ -678,9 +681,9 @@ def _status(target: project.Project, *, check: bool) -> None:
         if installed.selection.local:
             _print_import_note(target, installed.selection, False)
     if check:
-        catalog = releases.list_releases()
+        catalog = release_catalog.list_releases()
         if catalog:
-            latest = releases.select_release(catalog)
+            latest = release_catalog.select_release(catalog)
             print(f"Latest published release: {latest.version}")
             if installed is not None and releases.version_key(
                 latest.version

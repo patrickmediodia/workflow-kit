@@ -1,3 +1,15 @@
+"""List published releases and find their approved commits."""
+
+from collections.abc import Callable, Sequence
+import dataclasses
+import http.client
+import json
+import re
+from typing import cast
+import urllib.request
+
+from workflow_kit.manager import releases as release_content
+
 _APPROVAL_FIELD = "Approved-Commit:"
 
 
@@ -19,7 +31,7 @@ def github_release_page(page: int) -> tuple[object, bool]:
         ReleaseError: The request failed or the response was invalid.
     """
     url = (
-        f"https://api.github.com/repos/{REPOSITORY}/releases"
+        f"https://api.github.com/repos/{release_content.REPOSITORY}/releases"
         f"?per_page=100&page={page}"
     )
     request = urllib.request.Request(
@@ -36,7 +48,7 @@ def github_release_page(page: int) -> tuple[object, bool]:
             link = response.headers.get("Link", "")
             return result, re.search(r';\s*rel="next"', link) is not None
     except (OSError, http.client.HTTPException, ValueError) as error:
-        raise ReleaseError(
+        raise release_content.ReleaseError(
             f"Could not read GitHub releases (page {page})."
         ) from error
 
@@ -51,7 +63,7 @@ def _parse_release(value: object) -> Release | None:
         ReleaseError: The GitHub record has an unexpected shape.
     """
     if not isinstance(value, dict):
-        raise ReleaseError("Expected a GitHub release object.")
+        raise release_content.ReleaseError("Expected a GitHub release object.")
     record = cast(dict[str, object], value)
     version = record.get("tag_name")
     draft = record.get("draft")
@@ -66,10 +78,15 @@ def _parse_release(value: object) -> Release | None:
         or (published is not None and not isinstance(published, str))
         or (notes is not None and not isinstance(notes, str))
     ):
-        raise ReleaseError("Invalid GitHub release metadata.")
-    if draft or prerelease or not published or not _VERSION.fullmatch(version):
+        raise release_content.ReleaseError("Invalid GitHub release metadata.")
+    if (
+        draft
+        or prerelease
+        or not published
+        or not release_content.VERSION_PATTERN.fullmatch(version)
+    ):
         return None
-    version_key(version)
+    release_content.version_key(version)
     return Release(version, notes or "")
 
 
@@ -89,23 +106,29 @@ def list_releases(
     while True:
         contents, has_next = fetch_page(page)
         if not isinstance(contents, list):
-            raise ReleaseError("Expected a list of GitHub releases.")
+            raise release_content.ReleaseError(
+                "Expected a list of GitHub releases."
+            )
         for entry in cast(list[object], contents):
             release = _parse_release(entry)
             if release is None:
                 continue
             if release.version in releases:
-                raise ReleaseError("Duplicate published release metadata.")
+                raise release_content.ReleaseError(
+                    "Duplicate published release metadata."
+                )
             releases[release.version] = release
         if not has_next:
             break
         if not contents:
-            raise ReleaseError("Unexpected empty page of GitHub releases.")
+            raise release_content.ReleaseError(
+                "Unexpected empty page of GitHub releases."
+            )
         page += 1
     return tuple(
         sorted(
             releases.values(),
-            key=lambda item: version_key(item.version),
+            key=lambda item: release_content.version_key(item.version),
             reverse=True,
         )
     )
@@ -123,19 +146,26 @@ def select_release(
         ReleaseError: No matching published release is available.
     """
     if version is not None:
-        version_key(version)
+        release_content.version_key(version)
         for release in releases:
             if release.version == version:
                 return release
-        raise ReleaseError(f"Published release {version} is unavailable.")
+        raise release_content.ReleaseError(
+            f"Published release {version} is unavailable."
+        )
     if not releases:
-        raise ReleaseError("No published stable releases are available.")
-    return max(releases, key=lambda release: version_key(release.version))
+        raise release_content.ReleaseError(
+            "No published stable releases are available."
+        )
+    return max(
+        releases,
+        key=lambda release: release_content.version_key(release.version),
+    )
 
 
 def approved_pin(
     release: Release, approved_commit: str | None = None
-) -> ReleasePin:
+) -> release_content.ReleasePin:
     """Require the approved SHA in release notes or from the caller.
 
     An explicit SHA must match the record when both are present.
@@ -152,17 +182,23 @@ def approved_pin(
         if line.startswith(_APPROVAL_FIELD)
     ]
     if len(fields) > 1:
-        raise ReleaseError(
+        raise release_content.ReleaseError(
             "Release notes contain multiple Approved-Commit fields."
         )
     recorded = fields[0] if fields else None
-    if recorded is not None and not _SHA.fullmatch(recorded):
-        raise ReleaseError("Invalid Approved-Commit in release notes.")
+    if recorded is not None and not release_content.SHA_PATTERN.fullmatch(
+        recorded
+    ):
+        raise release_content.ReleaseError(
+            "Invalid Approved-Commit in release notes."
+        )
     if approved_commit is not None and recorded not in (None, approved_commit):
-        raise ReleaseError(
+        raise release_content.ReleaseError(
             "Supplied SHA conflicts with the approved release SHA."
         )
     commit = approved_commit if approved_commit is not None else recorded
     if commit is None:
-        raise ReleaseError("Supply the full maintainer-approved commit SHA.")
-    return ReleasePin(release.version, commit)
+        raise release_content.ReleaseError(
+            "Supply the full maintainer-approved commit SHA."
+        )
+    return release_content.ReleasePin(release.version, commit)
