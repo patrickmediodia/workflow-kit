@@ -148,6 +148,15 @@ def _installed(root: pathlib.Path) -> manifest.Manifest:
     return installed
 
 
+def _assert_repeats_change_nothing(root: pathlib.Path) -> None:
+    """Expect commands that ask for the installed state to change nothing."""
+    unchanged = _tree(root)
+    assert _command(root, "upgrade") == 0
+    assert _command(root, "use", _NEW.version) == 0
+    assert _command(root, "init") == 0
+    assert _tree(root) == unchanged
+
+
 def test_switch_and_rollback(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -175,11 +184,7 @@ def test_switch_and_rollback(
         _SOURCE / "workflow/README.md"
     ).read_bytes()
 
-    unchanged = _tree(tmp_path)
-    assert _command(tmp_path, "upgrade") == 0
-    assert _command(tmp_path, "use", _NEW.version) == 0
-    assert _command(tmp_path, "init") == 0
-    assert _tree(tmp_path) == unchanged
+    _assert_repeats_change_nothing(tmp_path)
 
     assert _command(tmp_path, "rollback") == 0
     restored = _installed(tmp_path)

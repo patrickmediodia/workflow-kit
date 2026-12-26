@@ -105,6 +105,32 @@ class Catalog:
         )
 
 
+def _change_skills(root: pathlib.Path) -> None:
+    """Add one skill to the fixture source, change one and drop one."""
+    for file in ("SKILL.md", "agents/openai.yaml"):
+        data = _kit(f"skills/pause-work/{file}")
+        _write(
+            root,
+            f"{_ADDED}/{file}",
+            data.replace(b"name: pause-work", b"name: new-skill"),
+        )
+    _write(root, _CHANGED, _kit(_CHANGED) + b"Changed.\n")
+    shutil.rmtree(root / "skills" / _DROPPED)
+
+
+def _refused_content(path: str, extra: bytes) -> bytes:
+    """Build a refused file, keeping the kit's content around the addition.
+
+    Returns:
+        The file's bytes.
+    """
+    if path == _METADATA:
+        return _kit(path) + extra
+    if path == _ARTIFACT:
+        return _kit(path).replace(b"---\n", b"---\n" + extra, 1)
+    return extra
+
+
 @pytest.fixture(scope="module")
 def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
     """Commit and tag the fixture releases once.
@@ -143,15 +169,7 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
     release("v0.4.0")
     _write(root, "AGENTS.md", entry)
     release("v0.5.0")
-    for file in ("SKILL.md", "agents/openai.yaml"):
-        data = _kit(f"skills/pause-work/{file}")
-        _write(
-            root,
-            f"{_ADDED}/{file}",
-            data.replace(b"name: pause-work", b"name: new-skill"),
-        )
-    _write(root, _CHANGED, _kit(_CHANGED) + b"Changed.\n")
-    shutil.rmtree(root / "skills" / _DROPPED)
+    _change_skills(root)
     release("v0.6.0")
     shutil.rmtree(root / "skills")
     release("v0.7.0")
@@ -162,12 +180,7 @@ def repository(tmp_path_factory: pytest.TempPathFactory) -> Catalog:
     shutil.rmtree(root / "skills")
     for index, (path, extra) in enumerate(_REFUSED.values()):
         _git(root, "checkout", "v0.5.0", "--", "skills")
-        data = extra
-        if path == _METADATA:
-            data = _kit(path) + extra
-        elif path == _ARTIFACT:
-            data = _kit(path).replace(b"---\n", b"---\n" + extra, 1)
-        _write(root, path, data)
+        _write(root, path, _refused_content(path, extra))
         release(f"v1.0.{index}")
         shutil.rmtree(root / "skills")
     return Catalog(root, pins)
@@ -774,14 +787,23 @@ def _refused_without_step(
     assert _snapshot(root) == before
 
 
+@dataclasses.dataclass
+class _Refusal:
+    """A stepless release, what is installed and the command that stops."""
+
+    version: str
+    installed: tuple[str, ...] | None
+    command: tuple[str, ...]
+
+
 @pytest.mark.parametrize(
-    "version, installed, command",
+    "case",
     [
-        ("v0.4.0", None, ("init", "--version", "v0.4.0", *_LOCAL)),
-        ("v0.4.0", ("v0.5.0", *_LOCAL), ("use", "v0.4.0")),
-        ("v0.4.0", ("v0.4.0", *_BOTH), ("use", "--local")),
-        ("v0.8.0", ("v0.5.0", *_LOCAL), ("upgrade",)),
-        ("v0.8.0", ("v0.5.0", *_BOTH), ("upgrade", "--local")),
+        _Refusal("v0.4.0", None, ("init", "--version", "v0.4.0", *_LOCAL)),
+        _Refusal("v0.4.0", ("v0.5.0", *_LOCAL), ("use", "v0.4.0")),
+        _Refusal("v0.4.0", ("v0.4.0", *_BOTH), ("use", "--local")),
+        _Refusal("v0.8.0", ("v0.5.0", *_LOCAL), ("upgrade",)),
+        _Refusal("v0.8.0", ("v0.5.0", *_BOTH), ("upgrade", "--local")),
     ],
     ids=["init", "use-release", "use-local", "upgrade", "upgrade-local"],
 )
@@ -789,18 +811,16 @@ def test_release_without_start_step_is_refused(
     tmp_path: pathlib.Path,
     catalog: Catalog,
     capsys: pytest.CaptureFixture[str],
-    version: str,
-    installed: tuple[str, ...] | None,
-    command: tuple[str, ...],
+    case: _Refusal,
 ) -> None:
     """Nothing would fetch the files of such a --local project."""
     catalog.published = ("v0.4.0", "v0.5.0", "v0.8.0")
     root = tmp_path / "project"
     root.mkdir()
-    if installed is not None:
-        _apply(root, "init", "--version", *installed)
+    if case.installed is not None:
+        _apply(root, "init", "--version", *case.installed)
 
-    _refused_without_step(root, capsys, version, command)
+    _refused_without_step(root, capsys, case.version, case.command)
 
 
 def _install_without_step(
