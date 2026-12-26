@@ -19,7 +19,7 @@ from textual import widgets
 
 from workflow_kit.monitoring import backend
 from workflow_kit.monitoring.tui import narrative
-from workflow_kit.state import models
+from workflow_kit.tracking.state import models
 
 AGE_REFRESH_SECONDS = 1.0
 AGE_BUCKET_SECONDS = 5

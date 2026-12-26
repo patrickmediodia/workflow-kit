@@ -10,11 +10,11 @@ from rich import text
 from textual import geometry
 from textual import widgets
 
-from tests.state import fixtures
+from tests.tracking.state import fixtures
 from workflow_kit.monitoring.tui import app as ui
 from workflow_kit.monitoring.tui import narrative
-from workflow_kit.persistence import storage
-from workflow_kit.state import models
+from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.state import models
 
 _TABLE = (
     "## Result\n\n"

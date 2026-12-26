@@ -23,13 +23,13 @@ import uuid
 import pytest
 
 from tests import monitor_support
-from workflow_kit.persistence import storage
-from workflow_kit.reporting import cli
-from workflow_kit.reporting import host
-from workflow_kit.reporting import writer
-from workflow_kit.state import models
-from workflow_kit.state import records
-from workflow_kit.state import transitions
+from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.reporting import cli
+from workflow_kit.tracking.reporting import host
+from workflow_kit.tracking.reporting import writer
+from workflow_kit.tracking.state import models
+from workflow_kit.tracking.state import records
+from workflow_kit.tracking.state import transitions
 
 _ATTEMPT1 = "2034bfc9-0e38-497e-b976-d5d7cf0d0c74"
 _ATTEMPT2 = "d401b46f-bfcd-41c6-9f6f-8c07202d70fc"
@@ -122,7 +122,7 @@ def installed_bin(
     Returns:
         The directory containing the environment's installed executables.
     """
-    repo = pathlib.Path(__file__).resolve().parents[2]
+    repo = pathlib.Path(__file__).resolve().parents[3]
     artifact_type = request.param
     directory = tmp_path_factory.mktemp(f"monitor-{artifact_type}")
     environment = directory / "env"
@@ -284,11 +284,11 @@ import importlib.util
 import os
 import pathlib
 import sys
-from workflow_kit import state
-from workflow_kit.persistence import storage
-from workflow_kit.reporting import cli as reporting_cli
-from workflow_kit.reporting import host, verify, writer
-from workflow_kit.state import models, records, transitions
+from workflow_kit.tracking import state
+from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.reporting import cli as reporting_cli
+from workflow_kit.tracking.reporting import host, verify, writer
+from workflow_kit.tracking.state import models, records, transitions
 
 assert 'watchfiles' not in sys.modules and 'textual' not in sys.modules
 assert 'workflow_kit.monitoring' not in sys.modules
@@ -302,10 +302,12 @@ expected = (
     'manager/__init__.py', 'manager/cli.py', 'manager/manifest.py',
     'manager/permissions.py', 'manager/project.py', 'manager/releases.py',
     'manager/roles.py', 'manager/transaction.py',
-    'state/__init__.py', 'state/models.py', 'state/records.py',
-    'state/transitions.py', 'persistence/__init__.py', 'persistence/storage.py',
-    'reporting/__init__.py', 'reporting/host.py', 'reporting/writer.py',
-    'reporting/cli.py', 'reporting/verify.py',
+    'tracking/__init__.py', 'tracking/state/__init__.py',
+    'tracking/state/models.py', 'tracking/state/records.py',
+    'tracking/state/transitions.py', 'tracking/persistence/__init__.py',
+    'tracking/persistence/storage.py', 'tracking/reporting/__init__.py',
+    'tracking/reporting/host.py', 'tracking/reporting/writer.py',
+    'tracking/reporting/cli.py', 'tracking/reporting/verify.py',
     'monitoring/__init__.py', 'monitoring/backend.py', 'monitoring/cli.py',
     'monitoring/tui/__init__.py', 'monitoring/tui/app.py',
     'monitoring/tui/narrative.py',
@@ -318,7 +320,7 @@ assert all(path.startswith(('workflow_kit/', 'workflow_kit-',
 assert {ep.name: ep.value for ep in distribution.entry_points} == {
     'workflow-kit': 'workflow_kit.manager.cli:main',
     'workflow-monitor': 'workflow_kit.monitoring.cli:main',
-    'workflow-monitor-report': 'workflow_kit.reporting.cli:main',
+    'workflow-monitor-report': 'workflow_kit.tracking.reporting.cli:main',
 }
 for module in (state, storage, reporting_cli, host, verify, writer,
                models, records, transitions):
@@ -1620,7 +1622,7 @@ def test_report_lost_confirmation_requires_inspection(
     with (
         monitor_support.server(store),
         mock.patch(
-            "workflow_kit.persistence.storage.os.replace",
+            "workflow_kit.tracking.persistence.storage.os.replace",
             side_effect=replace_then_fail,
         ),
     ):

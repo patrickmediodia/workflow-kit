@@ -2,7 +2,7 @@
 
 import dataclasses
 
-from workflow_kit.state import models
+from workflow_kit.tracking.state import models
 
 ATTEMPT1 = "2034bfc9-0e38-497e-b976-d5d7cf0d0c74"
 ATTEMPT2 = "d401b46f-bfcd-41c6-9f6f-8c07202d70fc"

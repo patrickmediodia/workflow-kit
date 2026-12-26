@@ -1,7 +1,7 @@
 """Read-only verification of a saved handoff receipt."""
 
-from workflow_kit.persistence import storage
-from workflow_kit.state import models
+from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.state import models
 
 
 def verify_handoff(

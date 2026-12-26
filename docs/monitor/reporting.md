@@ -77,7 +77,7 @@ verdicts, acceptance and human decisions in the host record.
 ## Host dispatch and reporting
 
 Implement the [host procedure](README.md#host-dispatch-and-reporting) with
-`workflow_kit.reporting.host`. Persistence callbacks return only after atomic,
+`workflow_kit.tracking.reporting.host`. Persistence callbacks return only after atomic,
 durable storage.
 
 - **`ManifestRecord`** — `publish_manifest()` persists exact intent and

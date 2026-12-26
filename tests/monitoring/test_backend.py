@@ -12,8 +12,8 @@ import pytest
 import watchfiles
 
 from workflow_kit.monitoring import backend
-from workflow_kit.persistence import storage
-from workflow_kit.state import models
+from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.state import models
 
 _FIRST = str(uuid.uuid4())
 _SECOND = str(uuid.uuid4())
