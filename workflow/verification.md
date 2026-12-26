@@ -38,11 +38,18 @@ Follow these rules whenever you say whether a criterion or invariant is met:
 - Judge each one as it is worded, and give its ID.
 - **Pass:** current evidence shows the result.
 - **Fail:** current evidence shows that it is not met.
-- **Unverified:** evidence is missing, stale, inconclusive or for another
-  revision, or a pass is only claimed.
-- Name the revision that you assessed, and any uncommitted changes in it.
+- **Unverified:** evidence is missing, stale or inconclusive, or a pass is only
+  claimed. Evidence for another revision is unverified unless
+  [renew evidence](#renew-evidence) shows that it still applies.
+- Give the evidence for each result, and the revision that it covers.
+- If the evidence does not settle a result, run an available check that would,
+  if your permissions allow it.
+- A review verdict, an approval or a remark is not evidence for a result.
+- Do not call the work done or ready while any result is fail or unverified.
+- Name the revision that you assessed, and any uncommitted changes that you
+  assessed with it.
 - For each gap, name the next check.
-- Explain why you leave out an invariant as not applicable.
+- If you leave out an invariant as not applicable, say why.
 - Flag a user story that has no criterion.
 
 ## Rely on recorded evidence

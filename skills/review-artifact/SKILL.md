@@ -15,16 +15,19 @@ Write a brief that lets the designated human decide.
 2. Follow `AGENTS.md` and the risk, verification, review and approval rules. A
    worker reads what its brief names. Otherwise, follow `workflow/README.md`.
 3. Note the reviewed revision: the commit SHA and any uncommitted changes.
-4. Read the whole work record, including every page of comments.
+4. Read the whole work record, including every page of comments or equivalent
+   records.
 
 If a user started this skill and there is no orchestrator, act as the
-orchestrator wherever this file names one, and report to the user.
+orchestrator wherever this file names one, and give the brief in this
+conversation. Do not write to the pull request or work record unless the user
+asks you to.
 
 To settle what was agreed:
 
-- If the issue body is kept current, start from it, and check that it holds every
-  approved change still in effect. Use the comments for history and approvals,
-  and do not reapply older changes.
+- If the issue body is kept current, start from it, and check that it holds
+  every approved change still in effect. Use the comments for history and
+  approvals, and do not reapply older changes.
 - Otherwise, combine the original scope with the approved amendments, keep what
   they do not change and cite them.
 - Flag a missing, conflicting, inaccessible or unapproved change as unresolved.
@@ -48,7 +51,8 @@ To use the reviews:
 
 Adapt the [template](assets/review.md), and link to the actual records and
 reviewed revisions with durable links. Replace all sample content, and leave out
-sections that do not apply.
+sections that do not apply. If a file is requested, use the authorized
+destination.
 
 Start with the decision requested and its revision, then what needs attention,
 the review outcome, readiness and the recommended action.
@@ -69,15 +73,15 @@ for each item, or name what is missing.
   Ask the orchestrator to verify the publication requirements for this decision,
   and to record the result in the pull request or work record.
 - **Decision.** Ask the designated human a specific question, with the options,
-  trade-offs and consequence of each choice. Put a judgment that would clear a
-  blocker in that blocker.
+  material trade-offs and consequence of each choice. Put a judgment that would
+  clear a blocker in that blocker.
 - **Risk.** Say what could go wrong, for whom, and any mitigation. Name the
   limits of verification, even if they do not block the merge.
-- **Awareness.** Context that needs no action.
+- **Awareness.** Material context that needs no action.
 
-Put breaking changes, migrations, irreversible effects, trade-offs and reviewer
-disagreements in these categories. Say how each disagreement was settled, or
-what dissent remains.
+Put breaking changes, migrations, irreversible effects, material trade-offs and
+reviewer disagreements in these categories. Say how each disagreement was
+settled, or what dissent remains.
 
 Write "Only the merge decision remains." instead of the bullets only if all of
 these are true:
@@ -90,7 +94,8 @@ these are true:
 
 ### Outcome, readiness and recommendation
 
-- Give readiness separately from the reviewers' verdicts. If a blocker remains,
+- Give readiness for the requested decision separately from the reviewers'
+  verdicts. If a blocker remains,
   mark readiness pending and recommend waiting, even if all reviewers approve.
 - Keep these short. Refer to the attention items without listing them again.
 
@@ -106,17 +111,18 @@ Then explain the change in layers, so that the reader can stop early:
   interfaces, inputs, outputs, data exchanged, side effects, failure behavior
   and recovery.
 - **End-to-end walkthrough:** one concrete action from trigger to a result that
-  can be seen, including a meaningful failure and the recovery.
+  can be seen, including a meaningful failure and the recovery where applicable.
 
-Make each layer add something, and scale it to the change. Where a diagram helps,
-draw this change's data flow or interaction, and label each connection with the
-data or operation. Describe only what exists or is proposed, and keep intended
-behavior apart from verified results.
+Make each layer add something without repeating the attention items, and scale
+it to the change. Where diagrams help, draw this change's data flow and
+interactions, and label each connection with the data or operation. Describe
+only what exists or is explicitly proposed. Keep intended behavior apart from
+verified results, and name evidence gaps.
 
 If the human asks for more component or walkthrough detail, give it within the
 review scope, and keep the brief's decision information and evidence intact. At
-every depth, keep what independent review must keep confidential, also in
-excerpts.
+every depth, leave out what independent review keeps confidential, in excerpts
+too.
 
 ### Results and records
 
@@ -124,24 +130,25 @@ excerpts.
   which invariants you leave out as not applicable, and why.
 - Report every criterion and applicable invariant as pass, fail or unverified.
   Pass needs current evidence of the result, and fail is current evidence that
-  it is not met. Anything else is unverified, including a claimed pass. A waiver
-  alone is not a pass.
-- Link the evidence or name the gap for each result. Keep failures and unverified
-  results visible, even if the reviewers approve.
-- Link the issue or record, amendments, plan, implementation handoff, checks
-  (including publication checks), review reports and combined result. Record
+  it is not met. Anything else is unverified, including a pass that is only
+  claimed. A waiver alone is not a pass.
+- Link the evidence or name the gap for each result. Keep failures and
+  unverified results visible, even if the reviewers approve.
+- Link the issue or record, amendments, plan, implementation handoff, required
+  checks (including publication checks), review reports and combined result.
+  Record
   check results and gaps. Keep detailed evidence and dispositions, without
-  repeating the summary.
-- When you refresh a brief, keep all earlier human decisions with their revisions
-  and evidence. Record a new decision only when the designated human makes it,
-  separately from your recommendation.
+  repeating the attention items.
+- When you refresh a brief, keep all earlier human decisions with their
+  revisions and evidence. Record a new decision only when the designated human
+  makes it, separately from your recommendation.
 
 ## Finish
 
-Check that the summary, results and review evidence agree. Check links, diagrams,
-the revision, that every criterion, invariant and check is covered, that every
-unresolved mandatory ID is among the blockers, and that no earlier decision is
-lost.
+Check that the summary, results and review evidence agree. Check links, diagram
+syntax, the revision, that every criterion, invariant and check is covered, that
+every unresolved mandatory ID is among the blockers, and that no earlier
+decision is lost.
 
 Return the brief, or the path of an authorized file, and any unresolved
 conditions to the orchestrator. This skill gives no permission to change work

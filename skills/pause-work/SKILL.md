@@ -22,9 +22,9 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 - Only an explicit answer approves something. Invoking this skill or saying
   "stop here" approves nothing and answers no open question.
 - Pausing does not end, renew or extend an agreement or standing approval.
-- Leave other sessions' tickets, worktrees, branches and issue text alone. Name
-  such a ticket in the record. If you are unsure whose a change is, treat it as
-  someone else's.
+- Leave unrelated changes, and other sessions' tickets, workers, worktrees,
+  branches and issue text, alone. Name such a ticket in the record. If you are
+  unsure whose a change is, treat it as someone else's.
 - Until this work has initial approval, save no code, and push or post nothing
   to GitHub.
 - Never commit or push to the default branch or a feature branch, force push,
@@ -117,6 +117,8 @@ Fill in every line, and write None where there is nothing:
   ticket to continue first under Stage and Next step.
 - **Lost workers.** A lost worker counts as stopped, even if an earlier session
   started it. Add "not confirmed" if it may still be running.
+- **This computer.** Keep absolute paths, session IDs and similar data only in
+  the last section.
 - **Project.** Use the authoritative remote's address without any user name or
   token. With no remote, use the main checkout's folder name and first commit.
 - **Secrets.** Name a file that may hold one, but never its contents.
@@ -141,13 +143,15 @@ of merged tickets:
 2. If the pull request's head passed review or has final approval, or you cannot
    tell, commit and push nothing. A new commit would cancel that approval or
    make the review stale. List the changes and ask the user.
-3. Check that every line of the record is filled in and current. Then run
-   `grep -c '^## ' <folder>/paused.md` in its own call. It must print at least 7.
-   Read the number before you commit, and if it is lower, finish section 2
-   first.
-4. Commit the files by name, so that other staged changes stay out. Start the
-   message with `WIP:` and say what is unfinished. Use no closing keywords and
-   no instruction to skip CI. If a hook refuses, leave the files as they are.
+3. Check that every line of the record is filled in and current. After you write
+   the record, run `grep -c '^## ' <folder>/paused.md` in its own call. It must
+   print at least 7. Read the number before your next call. If a line is missing
+   or out of date, or the number is lower, finish section 2 before you commit
+   anything.
+4. Commit and push only on this work's own branch. Commit the files by name, so
+   that other staged changes stay out. Start the message with `WIP:` and say
+   what is unfinished. Use no closing keywords and no instruction to skip CI. If
+   a hook refuses, leave the files as they are.
 5. Check that every commit to be pushed holds only this work and no secrets. If
    not, or you cannot tell, do not push. Record why and ask.
 6. Follow "GitHub commands" and "Auto-merge safeguards" in
@@ -163,9 +167,10 @@ initial approval yet. Otherwise, follow "GitHub commands" and "Issue body and
 comments" in `workflow/publication.md`.
 
 1. For a single ticket, update Status with the branch, pushed revision, next
-   step and what is waiting on people. Give the same stage as the record.
-2. For a parent issue, give each active ticket in this pause under "Where to
-   resume", with its own stage and pull request. Update the lists of waiting and
+   step and what is waiting on people. Use the record's stage everywhere.
+2. For a parent issue, give these under "Where to resume" for each active ticket
+   in this pause: branch, pushed revision, next step, what is waiting on people,
+   and its own stage and pull request. Update the lists of waiting and
    made decisions, and the Status of each of those tickets' own issues, with
    that ticket's stage.
 3. Say which pushed commits are unfinished, which work is not pushed and which
@@ -174,17 +179,20 @@ comments" in `workflow/publication.md`.
    until the user decides. Do not say where a possible secret is.
 5. Post results and reasons that are not recorded yet as a comment. Say which
    results are not accepted, and credit a worker only with what its reply says.
+   Do not say there that the user already has details that you have not given
+   them.
 
-Post an unapproved draft only where the guides allow it.
+Leave out local paths and private host or session data. Post an unapproved draft
+only where the guides allow it.
 
 ## 5. Check and report
 
 Reread the record, the issue, any comment that you posted and the remote
-revisions. Correct the record and the issue body. Correct a wrong comment by
-posting a new one that links back.
+revisions. Correct the record and what you wrote in the issue body. Correct a
+wrong comment by posting a new one that links back.
 
 Call something saved only if you checked it. Then tell the user the following,
-and stop. Do not say that they have details that you have not given them.
+and stop:
 
 - the stage and next step
 - what is saved, and where

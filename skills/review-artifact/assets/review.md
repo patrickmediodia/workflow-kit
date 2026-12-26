@@ -4,6 +4,9 @@
 
 ## What needs your attention
 
+{Only the bullets that apply, in this order. "Only the merge decision remains."
+replaces them only if the skill's conditions are all met.}
+
 - **Blocker:** {requirement ID, owner, remedy, and evidence or gap}
 - **Decision:** {question, options, trade-offs and consequence}
 - **Risk:** {impact, mitigation and verification limits}
@@ -11,9 +14,10 @@
 
 **Review outcome:** {reviewers' verdicts}
 
-**Decision readiness:** {ready, or pending}
+**Decision readiness:** {pending while a blocker remains, even if reviewers
+approve; otherwise ready}
 
-**Recommended action:** {next action}
+**Recommended action:** {wait for the blockers to clear, or the next action}
 
 ## Why this matters
 
@@ -27,13 +31,7 @@
 
 {Responsibilities and boundaries.}
 
-```mermaid
-flowchart LR
-    Caller -->|Request| Service
-    Service -->|Query| Store
-    Store -->|Records| Service
-    Service -->|Result| Caller
-```
+{Mermaid diagram of this change, if it helps.}
 
 | Interface | Inputs | Outputs and side effects | Failure and recovery |
 | --- | --- | --- | --- |
@@ -43,18 +41,7 @@ flowchart LR
 
 {One concrete action, from trigger to result. Name evidence gaps.}
 
-```mermaid
-sequenceDiagram
-    Caller->>Service: Submit request
-    Service->>Store: Query records
-    alt Query succeeds
-        Store-->>Service: Matching records
-        Service-->>Caller: Return result
-    else Store unavailable
-        Store-->>Service: Query failed
-        Service-->>Caller: Return retryable error
-    end
-```
+{Mermaid diagram of this change, if it helps.}
 
 ## User stories
 
@@ -66,6 +53,8 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | {AC ID} | {agreed criterion} | {pass, fail or unverified} | {link or gap} |
 | {INV ID} | {agreed invariant} | {pass, fail or unverified} | {link or gap} |
+
+{A waiver alone is not a pass.}
 
 {Invariants left out, and why.}
 

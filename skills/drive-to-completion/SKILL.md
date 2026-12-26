@@ -33,14 +33,14 @@ Read `workflow/README.md` and follow "Start or resume". If there is no approved
 parent issue with a current milestone, plan it and get approval first.
 
 Every time, run the commands under "Check" in `docs/setup/github-settings.md`.
-Name the project's repository in them, not `{owner}/{repo}`, as "GitHub commands"
-in `workflow/publication.md` says. A check that cannot run counts as missing
-protection.
+Name the project's repository in them, not `{owner}/{repo}`, as "GitHub
+commands" in `workflow/publication.md` says. A check that cannot run counts as
+missing protection.
 
 An agreement ends, with its standing approval, when its milestone is merged or
-its stopping point is reached. Plan approvals stay. If a recorded agreement still
-applies and the checks find nothing new, confirm again that no other session is
-working on these tickets, and go to section 2.
+its stopping point is reached. Plan approvals stay. If a recorded agreement
+still applies and the checks find nothing new, confirm again that no other
+session is working on these tickets, and go to section 2.
 
 Otherwise, ask the owner, in one request, to agree on what is still missing:
 
@@ -62,9 +62,9 @@ Record the request, the reply and when the agreement ends on the parent issue,
 and confirm the record. Treat anything unanswered as not agreed.
 
 Build nothing until the owner agrees on everything except the ticket plans, the
-standing approval and missing protection. After that, an unapproved plan holds up
-only its ticket. Without a standing approval, or with missing protection that the
-owner has not accepted, only the merges wait.
+standing approval and missing protection. After that, an unapproved plan holds
+up only its ticket. Without a standing approval, or with missing protection that
+the owner has not accepted, only the merges wait.
 
 ## 2. Loop
 
@@ -74,14 +74,14 @@ Repeat these steps until section 3 applies:
    CI results.
 2. Choose the ready tickets. A ticket is ready when its plan is approved, its
    dependencies are merged and no other started ticket changes the same files.
-   A started ticket counts until it is merged or dropped. Work on several only
-   within the agreed limit.
+   A started ticket counts until it is merged or dropped. Work on several at
+   once only within the agreed limit.
 3. Take each one to its next gate. Do the same for the feature branch's final
    pull request.
 4. If a ticket needs the owner, add it to the waiting list and continue with the
    others.
-5. Update the parent issue. Pass long GitHub text from a file, for example with
-   `--body-file`.
+5. Update the parent issue. Always pass long GitHub text from a file, for
+   example with `--body-file`.
 
 Finishing a ticket, or waiting for CI or a worker, is not a reason to stop or to
 ask whether to continue.
@@ -90,15 +90,16 @@ ask whether to continue.
   plan on the waiting list for approval.
 - **New work.** Create no ticket without the owner's approval. Propose it on the
   waiting list, for a later milestone unless this one cannot work without it.
-- **Order.** Keep the agreed order unless there is a real risk, and record the
-  reason.
+- **Order.** Change the agreed order only if there is a real risk, and record
+  why you changed it.
 - **Same problem again.** Count each fix or rerun that leaves the same check or
   finding failing, and keep the count on the parent issue. At the agreed number,
   stop that ticket and those that depend on it, and put the cause on the waiting
   list.
 - **Message from the owner.** Answer it and record any change. Pause only the
-  work that it affects: stop its worker, save the work and resume once the
-  change is recorded. A new ticket or changed scope needs approval as usual.
+  work that it affects: stop its worker and save the work. Resume that work
+  after you record the change. A new ticket or changed scope needs approval as
+  usual.
 
 Keep two lists on the parent issue:
 
@@ -110,9 +111,9 @@ Keep two lists on the parent issue:
 
 ## 3. Stop
 
-Stop when the milestone is ready, everything left waits for the owner, the agreed
-stopping point is reached or the owner says so. Ready means that CI and review
-have passed and only merges into the default branch are left.
+Stop when the milestone is ready, everything left waits for the owner, the
+agreed stopping point is reached or the owner says so. Ready means that CI and
+review have passed and only merges into the default branch are left.
 
 Start no new work, dispatch no workers and merge nothing. Let running workers
 hand off, and save their work as the guides require.

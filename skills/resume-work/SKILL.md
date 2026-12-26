@@ -15,10 +15,12 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 ## Limits
 
 - Until the user confirms that no other session is working on this work, only
-  read and run `git fetch`. The one exception: if auto-merge is on for this
-  work's pull request, disable it as "Auto-merge safeguards" in
-  `workflow/publication.md` says, and say that you did.
-- Leave other sessions' tickets, worktrees, branches and issue text alone.
+  read and run `git fetch`. The one exception: when you see that auto-merge is
+  on for a pull request of this work, disable it then, without waiting for that
+  confirmation. Follow "GitHub commands" and "Auto-merge safeguards" in
+  `workflow/publication.md`, and say that you did.
+- Leave other sessions' tickets, workers, worktrees, branches and issue text
+  alone.
 - Only an explicit answer approves something. A request to resume, or a reply
   that only says to continue, approves nothing and answers no other question.
 - An approval counts only if its original record shows who approved which text
@@ -37,17 +39,17 @@ Each run has a subfolder here:
 ${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/
 ```
 
-If the user names a record folder, run, issue or pull request, use it, even if it
-has no `paused.md`. If its record is for another project, say so and ask before
-you read further.
+If the user names a record folder, run, issue or pull request, use it, even if
+it has no `paused.md`. If its record is for another project, say so and ask
+before you read further.
 
-Otherwise, look for this project's `paused.md` files. Of each file, read only the
-lines that start with `- Status:` and `- Project:` until you know that it is this
-project's. The project is the authoritative remote as host/owner/repository or,
-with no remote, the main checkout's folder name and first commit.
+Otherwise, look for this project's `paused.md` files. Read only the lines of a
+file that start with `- Status:` and `- Project:`, unless they show that it is
+this project's. The project is the authoritative remote as host/owner/repository
+or, with no remote, the main checkout's folder name and first commit.
 
-A `Status: Resumed` record may be in use by another session. Skip it if its issue
-is closed or its pull request is merged. Then:
+A `Status: Resumed` record may be in use by another session. Skip it if its
+issue is closed or its pull request is merged. Then:
 
 - **One record, and it is `Status: Paused`:** use it.
 - **Several records, at least one Paused:** list each with its title, status,
@@ -68,7 +70,8 @@ In that list of unfinished work:
   head. Otherwise, give the revision that the review covers, or say that there
   is no review, that it names no revision or that you have not checked.
 
-Do sections 2 to 4 for only the work that the user picks. For other projects, say
+Do sections 2 to 4 for one piece of work only: the one record that you use, or
+the work that the user picks. For other projects, say
 only how many paused records there are.
 
 ## 2. Read
@@ -89,8 +92,9 @@ Fetch without merging. Then check:
   names that head.
 - **Merges:** for each merged ticket of this work, whether CI passed and every
   independent review that it needed finished on the merged head before the
-  merge. Report any ticket where either had not. A Lightweight ticket needs a
-  review only if project rules require one or `drive-to-completion` drove it.
+  merge. Report each ticket that merged before either had finished. A
+  Lightweight ticket needs a review only if project rules require one or
+  `drive-to-completion` drove it.
 - **Approvals:** whether each one still covers the current text or revision or,
   for a standing approval, this ticket and its conditions. Check that drafts
   still match their SHA-256.
@@ -102,16 +106,16 @@ Fetch without merging. Then check:
 - **Workers:** saved monitor state and pending requests. A worker recorded as
   dispatched with no handoff may still be running, so say so.
 
-If you cannot check or find something, call it unknown and hold what depends on
-it. If the record is missing or contradicts itself, rebuild the state from these
-sources. If they do not settle it, ask.
+If you cannot check or find something, call it unknown, do not guess, and hold
+what depends on it. If the record is missing or contradicts itself, rebuild the
+state from these sources. If they do not settle it, ask.
 
 ## 4. Report and confirm
 
 In one message, give the user the following and ask whether to continue:
 
 - the current stage and state
-- what differs from the record, including any ticket that merged too early
+- what differs from the record, and any ticket that merged too early
 - what is approved, what is not, and which decisions are open
 - what is missing, or only on this computer
 - the next step
@@ -128,23 +132,23 @@ a list or already said to go on, because they have not seen this report.
 
 ## 5. Continue
 
-Continue only as far as the user's reply allows.
+Continue only when, and as far as, the reply to the section 4 report allows it.
 
-1. Follow "Start or resume" in `workflow/README.md`, and read the guides that its
-   first step names before you write anything. For any kind of work, use its
-   steps for a parent issue, with this record and any issue in place of the
-   parent issue. Reuse a worktree that already has the branch. Advance no ticket
-   before step 8.
+1. Follow "Start or resume" in `workflow/README.md`, and read the guides that
+   its first step names before you write anything. Use its steps for a parent
+   issue for any kind of work. Without a parent issue, use this record, and the
+   work's issue if it has one, where those steps name the parent issue. Reuse a
+   worktree that already has the branch. Advance no ticket before step 8.
 2. Change the record to `Status: Resumed <UTC time>` and correct it, so that
    other sessions can see that this work is in use. If there is no record, write
    one as section 2 of [pause-work](../pause-work/SKILL.md) says, with that
    status. After initial approval, correct the issue too. For a parent issue,
    also correct the issue of each active ticket in this resume.
-3. If the work used workers, recover their state under
-   `docs/monitor/README.md`, with its writer ready. Never start a second writer
-   for the same folder. If a worker may still be running, stop it, or have the
-   user confirm that it ended, before you use its worktree or start a new
-   attempt.
+3. If the work used workers, check that the monitor writer is ready, then
+   recover their state under `docs/monitor/README.md`. Never start a second
+   writer for the same folder. If a worker may still be running (stop not
+   confirmed, or dispatched with no handoff), stop it, or have the user confirm
+   that it ended, before you use its worktree or start a new attempt.
 4. Before you push any commit from before the pause, even where a guide says to
    push, check that it holds only this work and no secrets. If not, or you
    cannot tell, ask instead. Ask too if the pull request's head passed review or
