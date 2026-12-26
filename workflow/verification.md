@@ -24,7 +24,8 @@ Implementers and fix workers also do these before handoff:
 - Leave full suites to CI if it runs them. Run any other needed suite in full on
   your final commit, and record the command and result.
 - Self-review with the lens files that your role and brief name. For code, give
-  the [job of each listed file](lenses/architecture.md#one-job-per-file).
+  the [job of each listed file](lenses/architecture.md#one-job-per-file) in your
+  handoff.
 
 At Critical, the separate verifier repeats both the full suite and the proof
 that new tests can fail, using a throwaway copy for the proof.
@@ -48,9 +49,9 @@ Follow these rules whenever you say whether a criterion or invariant is met:
 - A review verdict, an approval or a remark is not evidence for a result, unless
   the criterion asks for that person's judgment.
 - Do not call a change done or ready while any result that this change must meet
-  is fail or unverified. A criterion that the agreed plan or issue assigns to a
-  later pull request, or to a check after deployment, stays unverified and named,
-  and does not stop this change from being ready.
+  is fail or unverified. An unverified criterion that the agreed plan or issue
+  assigns to a later pull request, or to a check after deployment, does not stop
+  this change from being ready. Name it, and say where it will be checked.
 - Name the revision that you assessed, and any uncommitted changes that you
   assessed with it.
 - For each gap, name the next check.

@@ -134,7 +134,7 @@ Record the branch, the tickets and these conditions, which each merge must meet:
 - The ticket is neither Critical nor rated above its approved level.
 - The merge involves no deployment, publication or irreversible effect.
 
-While the standing approval is in force:
+Also:
 
 - Only the approver can add tickets.
 - The approver may withdraw it at any time.

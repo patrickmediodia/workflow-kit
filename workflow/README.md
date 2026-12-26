@@ -57,7 +57,8 @@ here.
    self-review with the files for the three core
    [lenses](risk.md#select-review-lenses) and any triggered one.
 3. **Open the pull request** with the plan and approval, under the
-   [publication rules](publication.md#pull-requests) and
+   [publication rules](publication.md#pull-requests), the rules for
+   [GitHub commands](publication.md#github-commands) and the
    [auto-merge safeguards](publication.md#auto-merge-safeguards). Wait for
    [CI that counts](verification.md#rely-on-recorded-evidence).
 4. **Ask for [final approval](approvals.md#final-approval).** First compare the
