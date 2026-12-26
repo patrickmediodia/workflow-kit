@@ -57,8 +57,8 @@ code does now.
 
 ## Writing
 
-Before you draft or edit documentation, guides, agent instructions, issues, pull
-requests, comments on them, briefs or handoffs, start the
+Before you draft, edit or shorten documentation, guides, agent instructions,
+issues, pull requests, comments on them, briefs or handoffs, start the
 `write-docs-and-issues` skill. If you do not have it, read
 [Writing](workflow/artifacts.md#writing).
 
