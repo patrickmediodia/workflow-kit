@@ -1,13 +1,19 @@
 # Reliability and resilience
 
-Does state stay consistent and recoverable after interruption, partial failure,
-repetition and concurrency?
+Does state stay consistent, and can it be recovered, after interruption, partial
+failure, repeated execution and concurrent operations?
 
-- Trace side effects across persistence and dependency boundaries, including a
-  timeout with an unknown outcome and partial writes.
-- Check retries, duplicates, ordering, stale state and lost work.
-- Check cleanup, error propagation, rollback, and whether an operator can tell
-  the current state and resume safely.
+- Trace side effects and state changes across persistence and dependency
+  boundaries. Consider a timeout with an unknown outcome and partial writes.
+- Check whether a retried, repeated or overlapping operation can leave
+  inconsistent state or lose work. Check ordering and stale state.
+- Check cleanup, error propagation and rollback.
+- Check that an operator can tell the current state and resume safely.
 
-For each finding, give the starting state, the sequence of events, the failure
-and the recovery or control needed.
+For each finding, give:
+
+- the starting state and the sequence of events
+- the rule that should hold
+- the failure that you observed or think plausible
+- the code or check that supports it
+- the recovery or control needed

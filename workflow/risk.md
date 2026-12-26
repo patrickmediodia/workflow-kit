@@ -7,17 +7,33 @@ Assess impact and reversibility, and take the highest level that applies.
 | Risk | Change | Minimum verification and review |
 | --- | --- | --- |
 | Lightweight | Small, reversible change within the [Lightweight limits](#lightweight-limits) | CI, and self-review covering the core and any triggered lenses. No workers |
-| Standard | Bounded, compatible behavior change or substantial refactor | CI, and one fresh independent reviewer covering the core and every triggered lens |
+| Standard | Bounded, compatible behavior change or substantial refactor | CI, and one fresh independent reviewer covering the core lenses and every triggered lens |
 | Elevated | Breaking change, operational impact or change in authority | As Standard. The reviewer also assesses migration and rollback, and runs the most important check that CI cannot, usually a rollback rehearsal, in a throwaway copy |
-| Critical | Irreversible change or severe impact | A separate classifier. A separate verifier who runs the full check suite, repeats the proof that new tests can fail, and rehearses migration and rollback. A separate fresh reviewer for each core and triggered lens, one of them assigned migration and rollback, and a fresh holistic reviewer for interactions across lenses. A synthesizer and a decision brief. Explicit human approval immediately before each irreversible action |
+| Critical | Irreversible change or severe impact | Everything in the list below |
+
+A Critical change needs:
+
+- a separate classifier
+- a separate verifier who runs the full check suite, repeats the proof that new
+  tests can fail, and rehearses migration and rollback
+- a separate fresh reviewer for each core lens and each triggered lens
+- one of those reviewers also assigned migration and rollback: the
+  compatibility reviewer, or the architecture reviewer if compatibility is not
+  triggered
+- a fresh holistic reviewer, who gets all selected lens files and looks for
+  interactions across lenses
+- a synthesizer and a decision brief
+- explicit human approval immediately before each irreversible action
 
 Self-review, mandatory project checks and stronger project requirements apply at
 every level.
 
-At Standard and Elevated, add a reviewer or verifier only for a specific risk
-that one reviewer cannot assess well, or a check they cannot run. The
-orchestrator decides and records why, including when it declines a reviewer's
-request. Let one added reviewer cover related lenses.
+At Standard and Elevated:
+
+- Add a reviewer or verifier only for a specific risk that one reviewer cannot
+  assess well, or a check that the reviewer cannot run.
+- The orchestrator decides whether to add one, and records the reason. It also
+  records why when it declines a reviewer's request.
 
 ## Lightweight limits
 
@@ -35,8 +51,9 @@ release edit on its diff.
 
 ## Select review lenses
 
-Select from this list and table without opening the lens files. Every change
-gets the three core lenses:
+Select from this list and table without opening the lens files.
+
+Every change gets the three core lenses:
 
 - [Requirements and correctness](lenses/correctness.md)
 - [Architecture and maintainability](lenses/architecture.md)
@@ -53,52 +70,66 @@ dependencies.
 | [Performance and scalability](lenses/performance.md) | Critical paths or workloads whose resource consumption or latency could grow materially |
 | [User experience and usability](lenses/usability.md) | How people use interfaces, CLIs, APIs, documentation or developer workflows |
 
-Record the selected and excluded lenses with reasons in the plan. If a trigger
+Record the selected and excluded lenses, with reasons, in the plan. If a trigger
 shows higher impact, reassess the risk level.
 
 ## Reassess the reviewed change
 
-Rate the actual diff before final approval, and again if a later change does
+Rate the actual diff before final approval. Rate it again if a later change does
 more than fix review findings.
 
-| Level or case | Who rates |
-| --- | --- |
-| Lightweight | The orchestrator, against the [limits](#lightweight-limits) |
-| Standard and Elevated | The reviewer, first, treating the planned level as a claim to test |
-| Critical, or a disputed rating | A separate classifier |
+Who rates:
 
-A rating gives the level, why the next level up does not apply, triggered lenses
-with reasons, and what could not be determined. A reviewer or orchestrator who
-disagrees with a rating sends it to a classifier.
+- **Lightweight.** The orchestrator compares the diff with the
+  [limits](#lightweight-limits).
+- **Standard and Elevated.** The reviewer rates the diff before other review
+  work, and treats the planned level as a claim to test.
+- **Critical.** A separate classifier rates the diff.
 
-Use the higher of the approved and rated levels. Only the designated human can
-go below it.
+A rating gives:
 
-- If the change is rated higher, apply the stricter checks and reviews without
-  asking, and [renew affected evidence](verification.md#renew-evidence). Return
-  to [initial approval](approvals.md#initial-approval) only if the change
-  exceeds the approved mandate or is now Critical.
+- the level, and why the next level up does not apply
+- the triggered lenses, with reasons
+- what could not be determined
+
+Use the higher of the approved and rated levels. Keep the agreed minimum checks
+and reviews, and meet any added ones.
+
+- **Rated higher.** Apply the stricter checks and reviews without asking, and
+  [renew affected evidence](verification.md#renew-evidence). Return to
+  [initial approval](approvals.md#initial-approval) only if the change exceeds
+  the approved mandate or is now Critical.
+- **Rated lower.** Keep the approved level unless the designated human agrees to
+  lower it.
+- **Disputed.** A reviewer or the orchestrator may disagree with a rating. The
+  orchestrator then sends it to a separate classifier. Only the designated human
+  can go below the higher rating.
+
+Also:
+
 - Cover each newly triggered lens, even if the level is unchanged.
 - Rate a [feature branch](publication.md#feature-branches)'s final pull request
   no lower than its highest-rated ticket.
 - Later changes to these rules do not reduce what a ticket already agreed,
   unless the designated human says so.
-
-Record the rating and why, lens changes, and required and completed reviews
-against the reviewed revision in the
-[work record](artifacts.md#documentation-and-work-records).
+- Record the rating and why, lens changes, and required and completed reviews
+  against the reviewed revision in the
+  [work record](artifacts.md#documentation-and-work-records).
 
 ## Workflow Kit upgrades
 
 Moving a managed installation to another release is Elevated, but needs no
-planner: the orchestrator writes the short plan. After
-[initial approval](approvals.md#initial-approval), one implementer and one
-reviewer are enough if:
+planner. The orchestrator writes the short plan.
 
-- the project already uses the manager, and `workflow-kit status` is clean
-  before and after (agree with the human how to resolve edited files first)
-- the only other edits update project text or copied skills to match the release
-- CI passes
+After [initial approval](approvals.md#initial-approval), one implementer and one
+reviewer are enough if all of these are true:
+
+- The project already uses the manager.
+- `workflow-kit status` is clean before and after. Agree with the human how to
+  resolve edited files first.
+- The only other edits update project text or copied skills to match the
+  release.
+- CI passes.
 
 The implementer records a rollback rehearsal in a throwaway clone, showing that
 a revert restores the base exactly. The reviewer relies on that record and
@@ -109,6 +140,9 @@ checks that:
 - project-owned edits are correct
 - any new authority or approval rule in the release is named for the approver
 
-Use the normal route if a condition fails, if the upgrade replaces copied
-guidance for the first time, or if it changes application code, dependencies,
-CI, permissions or the format of saved workflow state.
+Use the normal route in any of these cases:
+
+- A condition above is not met.
+- The upgrade replaces copied guidance for the first time.
+- The upgrade changes application code, dependencies, CI, permissions or the
+  format of saved workflow state.

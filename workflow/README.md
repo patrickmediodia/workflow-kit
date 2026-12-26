@@ -11,7 +11,9 @@ For a Lightweight change, take the
    [GitHub commands](publication.md#github-commands).
 2. If resuming, reconcile pending state publication and confirm the saved state
    before you dispatch or accept work.
-3. Pick the case:
+3. Apply the [auto-merge safeguards](publication.md#auto-merge-safeguards)
+   before anything that could satisfy merge requirements.
+4. Pick the case:
    - **New change.** Start at Planning. For several tickets, first consider
      [milestones](planning.md#split-large-work-into-milestones). For separate
      pull requests that must reach the default branch together, read
@@ -19,13 +21,11 @@ For a Lightweight change, take the
      feature branch, publish the approved
      [parent issue](publication.md#parent-issues) before you ask for approval of
      any ticket plan.
-   - **Existing pull request.** Apply the
-     [auto-merge safeguards](publication.md#auto-merge-safeguards). Check the
-     latest handoff, approved mandate, current revision and
-     [evidence](verification.md#renew-evidence). Continue at the first unmet
-     gate.
-   - **[Parent issue](publication.md#parent-issues),** even without saved
-     state:
+   - **Existing pull request.** Check the latest handoff, approved mandate,
+     current revision and [evidence](verification.md#renew-evidence). Continue
+     at the first unmet gate.
+   - **Resuming from a [parent issue](publication.md#parent-issues),** even
+     without saved state:
      1. Have the user confirm that no other session is working on it.
      2. Check it against current branches, pull requests, CI and evidence.
      3. Find unpushed or interrupted work. Before you redo work that you cannot
@@ -34,6 +34,14 @@ For a Lightweight change, take the
      5. Correct the parent issue,
         [recover state](delegation.md#live-reporting) and continue. Do not
         repeat finished work.
+
+Two cases have their own guide:
+
+- To upgrade Workflow Kit, follow
+  [Workflow Kit upgrades](risk.md#workflow-kit-upgrades).
+- Without GitHub, follow
+  [work records](artifacts.md#documentation-and-work-records) and
+  [approvals](approvals.md).
 
 ## Short path for Lightweight changes
 
@@ -58,15 +66,16 @@ here.
 5. **[Merge](publication.md#merge-and-closure)** and do any other approved
    steps.
 
-If a limit is broken or you become unsure, stop and follow
-[Start or resume](#start-or-resume) with the work so far as input. The change
-then needs approval of its new plan and an independent review.
+If a limit is broken or you become unsure, stop. Follow the numbered steps
+under [Start or resume](#start-or-resume), with the work so far as input. The
+change then needs approval of its new plan and an independent review.
 
 ## Stages
 
 Pass the gates in order and check each one yourself. Read a stage's guides
-before you dispatch, decide or advance. If requirements or evidence change,
-return to the affected stages.
+before you dispatch, decide or advance. If requirements or
+[evidence](verification.md#renew-evidence) change, return to the affected
+stages.
 
 | Stage | Who | Read | Gate |
 | --- | --- | --- | --- |
@@ -81,16 +90,3 @@ return to the affected stages.
 | Final approval | Designated human, with an artifact writer at Critical | [Final](approvals.md#final-approval), [standing](approvals.md#standing-approval-for-a-feature-branch) | Explicit or standing approval of the reviewed revision |
 | Merge and closure | Orchestrator | [Merge and closure](publication.md#merge-and-closure), [feature branches](publication.md#feature-branches), [auto-merge safeguards](publication.md#auto-merge-safeguards) | Merged, intended issues confirmed closed |
 | Reflection | Host | [Reflection](publication.md#reflection) | Lessons proposed for opt-in |
-
-## Exceptions
-
-| Situation | Follow |
-| --- | --- |
-| State not published or confirmed | [Live reporting](delegation.md#live-reporting) |
-| Worker unavailable | [Worker unavailability](delegation.md#worker-unavailability) |
-| Risk rating differs from the approved level | [Reassessment](risk.md#reassess-the-reviewed-change) |
-| Plan edit, scope change, missing approval or unconfirmed publication | [Changes after approval](approvals.md#changes-after-approval) |
-| Stale or missing evidence, or a changed revision | [Renew evidence](verification.md#renew-evidence), then the affected review, risk and approval gates |
-| Local-only repository or no Git | [Worktrees and branches](implementation.md#worktrees-and-branches) |
-| Upgrading Workflow Kit | [Workflow Kit upgrades](risk.md#workflow-kit-upgrades) |
-| No GitHub | [Work records](artifacts.md#documentation-and-work-records) and [approvals](approvals.md) |

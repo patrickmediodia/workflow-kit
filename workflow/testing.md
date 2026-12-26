@@ -2,38 +2,38 @@
 
 ## Where to start
 
-No fixed test mix, coverage target or framework is required.
-
 1. Start with a concrete failure that a user or another component would see.
-2. Check the architecture, test conventions, existing coverage and limits, such
-   as available services and CI time.
-3. Reuse a test that already catches the failure. Otherwise, write the simplest
+2. Reuse a test that already catches the failure. Otherwise, write the simplest
    check that reliably exposes it, at the boundary where it happens.
 
-For a new fixture, service or tool, say what it would catch and what it would
-cost to run and maintain.
+For some outcomes, a test is not enough:
+
+- For a reported slowdown or a speed target, measure before and after under the
+  same conditions.
+- Automated checks alone do not show that an interface is usable or accessible.
+  Say what still needs a person to try it.
 
 ## Show that a test can fail
 
 When a test covers a behavior change or bug fix, or closes a gap, show that it
-fails without the correct code and passes with it. Refactors, documentation and
-formatting need no such proof. Test-first and mutation tools are optional.
+fails without the correct code and passes with it. Changes that keep behavior,
+such as refactors, documentation and formatting, need no such proof.
 
 Get the failure in one of these ways:
 
-- **Before the change,** run the new test.
-- **After the change,** undo the change in a throwaway copy and keep the test.
+- **Before the change.** Run the new test.
+- **After the change.** Undo the change in a throwaway copy, and keep the test.
   One run can cover several tests.
-- **With new code, or nothing to undo,** plant a small bug in the covered
-  behavior in a throwaway copy.
+- **New code, or nothing to undo.** In a throwaway copy, plant a small bug in
+  the behavior that the test covers.
 
-Then:
+Then check and record the result:
 
-- **Check the reason.** The test must fail because the behavior is wrong, not
-  because of an import, setup, collection or unrelated error.
-- **Protect shared work.** Never plant a bug in the working tree or a shared
-  branch, or run one against shared services or data. Before you break anything,
-  confirm that the test loads its code from the copy and passes there.
-- **Record** in the handoff and work record the revision, what you undid or
-  planted, the test and how it failed.
-- **If it is not feasible,** say why and what you checked instead.
+- **Right reason.** The test must fail because the behavior is wrong. Import,
+  setup and collection errors and unrelated failures do not count.
+- **Safe copy.** Never plant a bug in the working tree or a shared branch, or
+  run one against shared services or data. Before you break anything, confirm
+  that the test loads its code from the copy and passes there.
+- **Record.** Put the revision, what you undid or planted, the test and how it
+  failed in the handoff and the work record.
+- **Not feasible.** Say why, and what you checked instead.

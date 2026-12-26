@@ -7,6 +7,9 @@ about: Define the outcome, acceptance criteria and plan for a change.
 
 ## Summary
 
+<!-- What the approver needs to decide. Where detail goes: "What goes where"
+in workflow/publication.md. -->
+
 What the change gives.
 
 - **Risk (level and main risk):**
@@ -31,7 +34,10 @@ What the change gives.
 
 ## Acceptance criteria
 
-- [ ] **AC-001** ... <!-- Tick only with current passing evidence -->
+<!-- Include failure cases. IDs: "Ticket files" in workflow/artifacts.md. When
+to tick a box: "Change the body" in workflow/publication.md. -->
+
+- [ ] **AC-001** ...
 
 ## Invariants
 
@@ -45,9 +51,14 @@ What the change gives.
 
 ## Decisions
 
+<!-- Current decisions only, one sentence each. See "What goes where" in
+workflow/publication.md. -->
+
 - Decision (link to Change N)
 
 ## Human decisions
+
+<!-- When to ask: workflow/approvals.md. -->
 
 - Initial approval of the issue and plan
 - Final approval before merge
@@ -76,6 +87,8 @@ Approval covers these too.
 <summary><b>Tasks</b> · number and short names</summary>
 
 <br>
+
+<!-- What each task needs: "Draft the plan" in workflow/planning.md. -->
 
 **P-1 Outcome.** Done when ...
 

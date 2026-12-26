@@ -1,13 +1,20 @@
 # Compatibility and regression
 
-Do existing consumers and workflows still work, as far as compatibility was
-agreed?
+Can existing consumers and workflows keep working under the agreed compatibility
+and migration requirements?
 
-- Find consumers of changed APIs, schemas, configuration, files and commands.
-  Compare defaults, errors and output formats.
+- Find the consumers of changed APIs, schemas, configuration, files and
+  commands. Compare old and new behavior, defaults, errors and output formats.
 - Consider stored data, mixed versions, previously valid inputs, local
   customizations and documented integrations.
-- Check migration order, deployment and rollback.
+- Check dependency compatibility, migration order, deployment and rollback.
+- Look for existing behavior that changes by accident, outside the approved
+  change.
 
-For each finding, give the consumer, old and new behavior, impact and any
-migration or documentation gap. Say whether the change was intended.
+For each finding, give:
+
+- the affected consumer or contract
+- its old behavior, its new behavior and the impact
+- whether the change was intended
+- a check or comparison that shows the difference
+- any migration, rollback or documentation gap

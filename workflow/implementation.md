@@ -9,17 +9,18 @@ section.
 Use one worktree per group of related changes. On a feature branch, each ticket
 pull request needs its own worktree and branch.
 
-1. Inspect existing worktrees and branches. If one already belongs to this work,
-   reuse it and skip the other steps. On a feature branch, only this ticket pull
-   request's own counts.
-2. Name the branch `<issue-id>-<issue-slug>`, with the unpadded number, a
-   kebab-case slug and no provider prefix: `12-document-cli-help`.
-3. Confirm that the branch name and worktree path are unused.
-4. Fetch the latest base branch from the authoritative remote. It is `main`
+1. Inspect existing worktrees and branches. If one already belongs to this work
+   or its group, reuse it and skip the other steps. On a feature branch, reuse
+   only the worktree of this ticket pull request.
+2. For a numbered issue, name the branch `<issue-id>-<issue-slug>`, with the
+   unpadded number, a kebab-case slug and no provider prefix:
+   `12-document-cli-help`.
+3. Fetch the latest base branch from the authoritative remote. It is `main`
    unless your brief names another. In a repository that is genuinely
    local-only, use the local base.
-5. Create the branch in a separate worktree from that revision:
-   `git worktree add -b <branch> <path> origin/<base>`.
+4. Create the branch in a separate worktree from that revision, for example
+   with `git worktree add -b <branch> <path> origin/<base>`. In a local-only
+   repository, use `<base>` alone.
 
 Keep the work pending if the fetch fails or you cannot confirm the remote or
 base. Never force a checkout, reset a branch, or move or discard unrelated
@@ -28,26 +29,27 @@ files and changes. Without Git, follow the project's process and work record.
 ## Implement and update the plan
 
 - Make only the approved change, and preserve behavior outside its scope.
-- Check official documentation for the version of any library that you use or
-  change. Reuse the research from planning.
+- As needed, check official documentation for the version of any library that
+  you use or change. Reuse the research from planning.
 - To add or adapt tests, see [choosing tests](testing.md#where-to-start), and
   [show that they can fail](testing.md#show-that-a-test-can-fail).
 - Self-review under [check the change](verification.md#check-the-change).
 - Commit locally after each finished part and before every handoff. Do not push.
 - If the approved plan or its [reuse decision](planning.md#research) no longer
   works, stop and report why. Do not redesign it.
-- Report material decisions and deviations in your handoff.
-- If your brief asks for pull request text, include it, and mark where links and
-  later results go.
+- If your brief asks for pull request text, include it, say whether the real
+  app was run, and mark where links and later results go.
 
 ## Engineering principles
 
 Apply these to design, code and review, within the requirements and project
-conventions: SOLID, single source of truth, separation of concerns, least
-astonishment, composition over inheritance, KISS, YAGNI, dependency injection,
-fail fast, DRY (only for uses with the same meaning) and the Boy Scout rule
-(only small cleanups within the approved scope that keep behavior; propose wider
-ones).
+conventions:
+
+- Single source of truth and separation of concerns.
+- KISS, YAGNI and fail fast.
+- DRY, only for uses with the same meaning.
+- The Boy Scout rule, only for small cleanups within the approved scope that
+  keep behavior. Propose wider ones.
 
 ## Enforce rules
 
@@ -61,20 +63,17 @@ that works:
 4. An instruction, for what needs judgment
 
 For an action that must never happen, use a setting or permission where it
-happens, such as in the repository or cloud account, with the owner's approval.
-Use a host hook only if neither works, and name the hosts it misses.
+happens, such as in the repository or cloud account. Changing one needs the
+owner's approval. Use a host hook only if neither works, and name the hosts it
+misses.
 
 - Show that the check fails on the mistake. Its error says how to fix it.
 - Treat a check that cannot run as failed.
 - A check never replaces a required approval or independent review.
-- Skip a check that would often be wrong, or cost more than the mistakes it
-  prevents.
 - Remove an instruction once a check fully covers it. Keep style guide links.
 - Script a step that should give the same result every time, even if it has
   never gone wrong.
-- Change the project's own files, never installed Workflow Kit files. In the
-  contributor guide, keep one table of rules and their checks, listing an
-  unenforced rule only if breaking it would be costly.
+- Change the project's own files, never installed Workflow Kit files.
 
 ## Coding conventions
 
@@ -100,7 +99,7 @@ Do not rewrite working code only to meet it.
 When you change code:
 
 - Keep stricter project requirements.
-- Have a human review exceptions and rules that the tools cannot enforce.
+- Include human review of exceptions and rules that the tools cannot enforce.
 - Explain targeted suppressions.
 - Never write comments or docstrings about history or backwards compatibility.
   Describe what the code does now.
@@ -108,9 +107,15 @@ When you change code:
 ### Python
 
 Follow the [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html),
-with strict typing. Validate JSON shapes and values before use. Even when lint
-passes, review import exceptions, ambiguous imports, aliases and typing-only
-exemptions.
+with strict typing. Validate JSON shapes and values before use.
+
+Even when lint passes, check these by hand:
+
+- imports that use a permitted exception to the style guide, or are ambiguous or
+  unresolved
+- that each alias helps readers
+- that each exemption for `typing`, `typing_extensions` and `collections.abc`
+  serves type checking
 
 ### Bash
 

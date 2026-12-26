@@ -2,18 +2,27 @@
 
 ## Worker separation
 
-Above Lightweight, separate fresh workers do planning, implementation, review,
-fixes and rechecks. You, the orchestrator, do the other steps, such as
-publication, merging and tagging, and check the gates. Designated humans
-approve. Whoever wrote a change never counts as its independent reviewer.
+- **Workers.** Above Lightweight, separate fresh workers do planning,
+  implementation, review, fixes and rechecks.
+- **You, the orchestrator.** Do the other steps yourself, such as publication,
+  merging and tagging, and check the gates.
+- **Designated humans.** Approve.
+
+Whoever wrote a change never counts as its independent reviewer.
 
 ## Dispatch and handoff
 
 Start each worker without your conversation history. Use
-`workflow/templates/dispatch.md` if adopted, or write a brief with its role,
-objective, scope, constraints, revision, working location, criteria, invariants,
-risk level (not for the classifier), expected evidence,
-[reading](#worker-reading) and [inputs and limits](#inputs-and-limits).
+`workflow/templates/dispatch.md` if adopted, or write a brief with:
+
+- role, objective, scope and constraints
+- revision and working location
+- criteria and invariants
+- risk level (not for the classifier)
+- [reading](#worker-reading), and [inputs and limits](#inputs-and-limits)
+- expected evidence
+
+In every brief:
 
 - Give file paths from the project root, which start with `.workflow-kit/` in a
   managed installation.
@@ -39,8 +48,8 @@ and the [worker handoff](handoff.md) rules.
 
 ## Inputs and limits
 
-Put the limits in the brief. No worker approves or decides a gate, and only a
-publisher publishes.
+Put the limits in the brief. No worker approves or decides a gate, and no
+worker but a publisher publishes.
 
 | Role | Give | Limits |
 | --- | --- | --- |
@@ -56,27 +65,25 @@ publisher publishes.
 
 ## When to use each worker
 
-Before you ask for initial approval, list the planned workers. If they look out
-of proportion to the change, offer a lighter route and say what it gives up.
+Before you ask for initial approval, list the planned workers.
 
 [Risk levels](risk.md#risk-levels) says which reviewers and other workers each
-level needs, and when to add one. Also use:
+level needs, and when to add one. Whatever the level, also use:
 
-- a fresh reviewer to recheck a fix and its effects
-- a classifier when a rating is disputed
-- a verifier for a check that the reviewer cannot run
-- a synthesizer when reports conflict. Otherwise, below Critical, you
-  [combine them](review.md#synthesis-and-review-disposition)
-- an artifact writer for the Critical decision brief, or when a human asks.
-  Otherwise, the planner writes the issue and plan, the implementer the pull
-  request text, and you the rest
-- a publisher only when you cannot publish, or a human asks. Give it one batch
-  per dispatch, and send a merge separately, after final approval
+- **Reviewer.** A fresh one, to recheck a fix and its effects.
+- **Classifier.** When a rating is disputed.
+- **Verifier.** For a check that the reviewer cannot run.
+- **Synthesizer.** When reports conflict. Otherwise, below Critical, you
+  [combine the reports](review.md#synthesis-and-review-disposition).
+- **Artifact writer.** For the decision brief at Critical, or when a human asks.
+- **Publisher.** Only when you cannot publish, or a human asks. Give it one
+  batch per dispatch. Send a merge separately, after final approval.
 
 ## Worker settings
 
-Use the preferred model and effort, or permitted alternatives. Record Preferred,
-Fallback or Unverified from trusted metadata. A settings gap alone never blocks
+Use preferred settings when available, otherwise permitted alternatives or host
+defaults. Check the actual provider, model and effort in trusted metadata, and
+record Preferred, Fallback or Unverified. A settings gap alone never blocks
 work.
 
 ## Coordinate assignments
@@ -84,10 +91,12 @@ work.
 - Before dispatch, record the task's objective, role, inputs, dependencies,
   constraints and expected evidence. Dispatch it only after its dependencies are
   accepted.
-- A task has one current attempt, and a retry or new owner starts another.
+- Keep one current attempt for each task. A retry or new owner gets a new
+  attempt. Never accept late work from the old one.
 - Accept only completed work from the current attempt's recorded owner, after
-  checking its evidence yourself at the current revision. Acceptance is not
-  human approval.
+  you check its evidence yourself at the current revision.
+- A Blocked or Needs decision handoff leaves the task open.
+- Finished work is not accepted work. Neither one is human approval.
 - Push a worker's commits after every handoff, including a blocked one, and
   whenever a worker stops.
 

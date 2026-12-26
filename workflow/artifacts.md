@@ -31,21 +31,35 @@ constraints, decision records, migration guides, changelogs and requested
 deliverables. By default, keep task-specific audit reports, test snapshots and
 review summaries out of the working tree.
 
-Record those, with research, decisions and verification results, on the GitHub
-issue, or in the existing work record without GitHub:
+Record research, decisions and reasons, audit and verification results and
+review summaries on the GitHub issue, or without GitHub in the existing work
+record. For these records:
 
 - Give the reviewed commit SHA and evidence links.
 - Follow [issue body and comments](publication.md#issue-body-and-comments).
-- Cross-link the issue and pull request. Keep native reviews and approvals on
-  the pull request and link them from the issue.
+- Cross-link the issue and pull request.
+- Keep native reviews and approvals on the pull request, and link them from the
+  issue.
 
-Before you remove a historical report, confirm that its evidence is accessible
-from the work record. If it is not, flag the removal and keep it pending.
-Preserve guidance that is still needed, and update links.
+Before you remove a historical report:
+
+- Confirm that its evidence is accessible from the work record. If it is not,
+  flag the removal and keep it pending.
+- Preserve guidance that is still needed.
+- Update affected links.
 
 ## Ticket files
 
-Give user stories, acceptance criteria, invariants, tasks and planned checks
-IDs, such as `AC-001`, unique within their ticket. Keep an ID when its text or
-order changes, and never reuse a retired one. To refer to another ticket, add
-its number: `#38/AC-001`, or `owner/repo#38/AC-001` for another repository.
+Give each user story, acceptance criterion, invariant, task and planned check an
+ID, such as `AC-001`. An ID is unique within its ticket.
+
+- Keep an ID when its text or order changes.
+- Never reuse a retired ID.
+
+To refer to another ticket, add its number:
+
+| Reference | Meaning |
+| --- | --- |
+| `AC-001` | Criterion in the current ticket |
+| `#38/AC-001` | Criterion in ticket #38 of the current repository |
+| `owner/repo#38/AC-001` | Criterion in ticket #38 of that repository |

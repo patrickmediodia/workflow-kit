@@ -1,8 +1,7 @@
 # Working on this project
 
-Follow project instructions, conventions and host requirements. Inspect existing
-work and, when you resume, check the latest handoff against the current
-revision. If no change is requested, answer directly.
+Inspect existing work and, when you resume, check the latest handoff against the
+current revision. If no change is requested, answer directly.
 
 For a change, the main agent is the orchestrator:
 
@@ -20,7 +19,6 @@ If `components` in `.workflow-kit/manifest.json` includes `local`, the main
 agent starts each session by running `workflow-kit roles --apply` from the
 project root, without asking. Workers skip this.
 
-- Say in one line what it fetched, if anything.
 - If it fails, say why in one line and continue.
   - For `Invalid component selection.`, say that the command is too old and link
     [the update steps](https://github.com/patrickmediodia/workflow-kit/blob/main/docs/setup/README.md#update-the-command).
@@ -31,28 +29,25 @@ project root, without asking. Workers skip this.
 
 ## When to read more
 
-Apply each when its case fits. Workers read them only when their brief or role
-says so.
+Apply each when its case fits.
 
 - Designing or writing code:
   [engineering principles](workflow/implementation.md#engineering-principles)
   and [coding conventions](workflow/implementation.md#coding-conventions).
+  Workers read these when their brief or role says so.
 - Adding a rule, repeating a manual step or correcting a mistake again:
   [enforce rules](workflow/implementation.md#enforce-rules). Prefer a check to
   an instruction.
-- Writing or shortening documentation, guides, agent instructions, issues, pull
-  requests, comments on them, briefs or handoffs: start the
-  `write-docs-and-issues` skill before the first draft. Without it, read
-  [Writing](workflow/artifacts.md#writing).
+- Writing, editing or shortening documentation, guides, agent instructions,
+  issues, pull requests, comments on them, briefs or handoffs: start the
+  `write-docs-and-issues` skill before you change the text. Without the skill,
+  read [Writing](workflow/artifacts.md#writing).
 - A ticket has merged, or the user says "remember this":
   [reflection](workflow/publication.md#reflection).
 - Changing Workflow Kit itself: also follow `docs/contributing.md`.
 
 ## Save context
 
-- Search first, then read only the lines you need. Read a whole file if it is
-  short, or if your task, brief or role needs all of it.
-- Do not read a file again unless it changed or you lost what you need from it.
 - Save long command output outside the repository. Show the exit status,
   failures, warnings, skipped checks and a short summary.
 

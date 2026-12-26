@@ -1,6 +1,8 @@
 # Dispatch
 
-<!-- Fill in from workflow/delegation.md. Remove comments and unused fields. -->
+<!-- For the orchestrator. Take reading, inputs and limits from "Dispatch and
+handoff" and the sections after it in workflow/delegation.md. Remove comments
+and unused fields before you send the brief. -->
 
 ## Task
 
@@ -35,7 +37,6 @@ If anything listed here or in your role is missing, stop and report it.
 ## Expected result
 
 - Evidence:
-- Output (optional formats: workflow/templates/handoff.md, or workflow/templates/review.md for a
-  review or synthesis):
+- Output:
 - Manual or detached worker only: attempt ID, preferred settings and how to
   return the reply:

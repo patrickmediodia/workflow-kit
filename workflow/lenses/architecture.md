@@ -4,7 +4,7 @@ Is the change needlessly complex, tightly coupled, against project conventions
 or hard to evolve safely?
 
 - Trace the boundaries between domain rules, persistence, infrastructure and
-  presentation, and who owns shared rules, state, dependencies and failures.
+  presentation. Check who owns shared rules, state, dependencies and failures.
 - Apply the [engineering principles](../implementation.md#engineering-principles).
   Look for repeated knowledge, unused abstractions and hidden dependencies.
 - Compare simpler designs with the requirements, callers and error handling.

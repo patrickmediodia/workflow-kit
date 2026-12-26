@@ -10,7 +10,6 @@ workflow/review.md.
   - Prior reviewed revision and report links:
   - Scope, and why it grew:
 - Risk and rationale (with changes):
-- Assessment status (of the review itself): Completed / Blocked / Needs decision
 - Verdict: approved / changes requested / blocked / pending
 
 ## Evidence
@@ -31,4 +30,4 @@ workflow/review.md.
 ## Gaps and follow-up
 
 <!-- What is unverified or open, with next steps. For synthesis, link the
-reports and settle their disagreements. -->
+reports. -->

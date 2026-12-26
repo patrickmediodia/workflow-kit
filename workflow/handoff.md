@@ -1,17 +1,19 @@
 # Worker handoff
 
+Every worker follows these rules, including a read-only or manual one.
+
 Do only the step in your brief. Before you act, read everything your brief and
 role require.
 
-If required reading or input is missing, cannot be opened or conflicts, stop
-and report what is wrong and why you need it. If you had to open another guide
-to finish, say which and why.
+If required reading or input is missing, cannot be opened or conflicts, stop and
+report it as a blocker. Say which input is missing or conflicting, and why you
+need it. If you had to open another guide to finish, say which guide and why.
 
-You may send questions, discoveries and progress messages. Say when you are
-blocked and when you resume. End with a handoff in natural language or Markdown:
+End with a handoff in natural language or Markdown:
 
-- **Outcome.** Completed, Blocked or Needs decision. Completed means that the
-  step meets its criteria.
+- **Outcome.** Completed, Blocked or Needs decision. Completed means that your
+  step meets its criteria. A finished review is Completed even when its verdict
+  requests changes.
 - **Results and evidence.** The revision, links and any material deviation.
 - **Outstanding work.** Each blocker, gap or decision needed.
 

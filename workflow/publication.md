@@ -3,9 +3,9 @@
 ## GitHub commands
 
 Name the project's repository in every `gh` command for it, with `-R` or in the
-`gh api` path. Name a host other than github.com too, in `-R` or with
-`--hostname`. Otherwise, `gh` may act on another repository, such as Workflow
-Kit's.
+`gh api` path, not as `{owner}/{repo}`. Name a host other than github.com too,
+in `-R` or with `--hostname`. Otherwise, `gh` may act on another repository,
+such as Workflow Kit's.
 
 ## Issue publication
 
@@ -17,9 +17,9 @@ issue as [below](#issue-body-and-comments) before implementation.
 The body states what is true now. Comments log how it got there. Without GitHub,
 split the work record the same way.
 
-- Never post credentials, and in anything public no local paths or private host
-  or session data. If posted, revoke credentials and remove every copy,
-  including edit history.
+- Never post credentials. In anything public, never post local paths or private
+  host or session data. If any of these is posted, revoke the credentials and
+  remove every copy, including edit history.
 - Never fold away, or leave only in a comment, a decision, cost, risk or
   irreversible step that the approver is approving. State it in the visible body
   and link the detail.
@@ -40,6 +40,9 @@ split the work record the same way.
 
 ### Change the body
 
+Tick a criterion or invariant only with current passing evidence, and link that
+evidence from the work record.
+
 Checkboxes, Status, "Where to resume", and typo or formatting fixes outside
 criteria and invariants need no comment. For any other change, get any required
 [approval](approvals.md), then:
@@ -52,10 +55,14 @@ criteria and invariants need no comment. For any other change, get any required
    first. A publisher worker stops and reports instead.
 3. Update the body, keeping earlier approvals. Link the comment in Status and
    from each decision whose design it gives.
-4. Confirm both.
+4. Confirm the comment and the body.
 
-If Status or the body lags the change comments, repair that first, leaving out
-or undoing what nobody approved.
+If Status or the body does not match the approved change comments, repair that
+before other work:
+
+1. Check who made the change and that approval covers it.
+2. Leave out or undo what nobody approved.
+3. Add what is missing.
 
 ### New issues
 
@@ -72,7 +79,8 @@ or undoing what nobody approved.
   [work record requirements](artifacts.md#documentation-and-work-records).
 - Keep visible the linked issues, each criterion's result, open findings and
   decisions, and a summary: what changed, final risk, main risk, irreversible
-  steps, deviations and what the approver decides. Fold the rest.
+  steps, deviations and what the approver decides. Fold the rest
+  [as in an issue](#what-goes-where).
 - Use closing keywords only in pull requests to the default branch. Elsewhere,
   use `Refs`, and keep closing keywords out of commit and merge messages.
 - Never close partial, deferred or unrelated work.
@@ -97,8 +105,8 @@ each one that needs this its own branch, and merge it before you start the next.
 - Before each merge, confirm the checks on the current head, even on a protected
   branch.
 - When a ticket's last pull request has merged and nothing else is left to do,
-  keep its issue open and label it `in-feature-branch`, if you can. Remove the
-  label if the work is reverted or dropped.
+  keep its issue open and label it `in-feature-branch`, creating the label if
+  you can. Remove the label if the work is reverted or dropped.
 
 To move a ticket pull request from `main` to the feature branch, change its
 base and replace `Closes` with `Refs`. Note any closing keywords in its commits
@@ -109,9 +117,9 @@ request does.
 ### Update from `main`
 
 Never rewrite the feature branch or pushed history. Merge `main` into a new
-branch from the feature branch, and merge that back through a pull request, with
-a merge commit. A clean update needs CI. One with conflict resolutions also
-needs review.
+branch from the feature branch, and merge that branch back through a pull
+request, with a merge commit. A clean update needs CI. One with conflict
+resolutions also needs review.
 
 ### Final pull request
 
@@ -122,10 +130,11 @@ each completed ticket and `Refs` for the parent issue, and needs
 
 Before it merges:
 
-- Merge, retarget or close each open ticket pull request, as the designated
-  human chooses, so that deleting the feature branch retargets none unseen.
+- Deleting the feature branch retargets open ticket pull requests. So first
+  merge, retarget or close each of them, as the designated human chooses.
   Restore `Closes` on any retargeted to the default branch.
-- Tell the approver which issues closing keywords in its commits would close.
+- The orchestrator tells the approver which issues the closing keywords in its
+  commits would close.
 
 After it merges, reopen any issue that should have stayed open,
 [confirm the closures](#merge-and-closure) and remove the label from closed
@@ -134,7 +143,8 @@ issues.
 ## Parent issues
 
 A feature branch or a set of milestones needs a parent issue. A single ticket
-does not. Link each ticket to it as a sub-issue, or list the tickets in it.
+does not. Link each ticket to it as a sub-issue. Without sub-issues, list the
+tickets in it.
 
 Its body holds what a new session needs to resume, linking to ticket plans,
 approval status, evidence and reviews instead of copying them:
@@ -154,10 +164,12 @@ Keep it current:
   decision is requested or made. You may batch updates.
 - Before you ask for approval of a ticket plan, post the finished plan as a
   comment marked "Not approved".
-- Close it once every included ticket is confirmed closed and the final pull
-  request has merged. With milestones, wait until the last one's work is merged
-  or the designated human stops. A deferred or dropped ticket is no longer
-  included once unlinked or recorded there as such.
+- The orchestrator closes it once every included ticket is confirmed closed and
+  any final pull request that will merge has merged.
+- With milestones, the orchestrator also waits until the last milestone's work
+  is merged or the designated human stops.
+- A deferred or dropped ticket is no longer included once it is unlinked or
+  recorded there as deferred or dropped.
 
 ## Auto-merge safeguards
 
@@ -180,9 +192,10 @@ If a step fails or you cannot confirm it, hold the merge and report why.
 2. Meet the [auto-merge safeguards](#auto-merge-safeguards).
 3. On GitHub, confirm the base (the default branch, or for a ticket its feature
    branch) and that GitHub will close exactly the right issues:
-   `gh pr view <pr> --json baseRefName,closingIssuesReferences`. Those are all
-   completed issues, including carried-forward tickets, or none for a merge into
-   a feature branch. Take them from the work record, not the pull request body.
+   `gh pr view <pr> --json baseRefName,closingIssuesReferences`. The right
+   issues are every issue that this merge completes, including carried-forward
+   tickets, or none for a merge into a feature branch. Take them from the work
+   record, not the pull request body.
 4. Right before you merge, confirm that the head is the approved revision, or a
    later one that an [early approval](approvals.md#final-approval) covers. Guard
    the merge where you can: `gh pr merge <pr> --match-head-commit <sha>`.

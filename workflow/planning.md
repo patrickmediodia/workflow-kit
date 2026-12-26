@@ -9,8 +9,6 @@ uncertainty. One source may be enough for a routine change.
 In your handoff and the draft [Change 1](publication.md#new-issues):
 
 - Link the guidance, with versions, and say how it applies.
-- Record decisions and reasons, including guidance that you adapted or declined.
-- Keep documented findings, local evidence and recommendations apart.
 - If research is blocked or finds nothing, record what you tried and the gaps,
   and mark unsupported assumptions as unverified.
 
@@ -54,8 +52,8 @@ built: "Users can export one report", not "Backend done".
    goal.
 3. When its work is merged and its tickets closed, show the designated human
    what now works. Ask whether to continue, change the later milestones or stop.
-   Do not plan or start the next one until they choose. Continuing does not
-   approve its ticket plans or merges.
+   Do not plan or start the next one until they choose. Choosing to continue
+   does not approve the next milestone's ticket plans or merges.
 
 If they stop:
 
@@ -69,9 +67,9 @@ If they stop:
 
 ## Check the plan
 
-Before you ask for approval, check the research and decisions, and return an
-incomplete plan to the planner. Keep the work pending while required evidence or
-decisions are open.
+Before asking for approval, the orchestrator checks the research and decisions,
+and returns an incomplete plan to the planner. Keep the work pending while
+required evidence or decisions are open.
 
 Then read the visible part of the issue as the approver. Can they understand and
 approve the change from it alone, and does everything there help them? Fix the

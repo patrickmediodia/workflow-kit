@@ -3,44 +3,56 @@
 ## Initial approval
 
 At every risk level, get the designated human's explicit approval of the issue
-draft and plan before you create the issue. It covers only the exact text that
-the human was shown, including folded parts and linked current change comments:
+draft and plan before you create the issue.
 
-- Give both, and say that approval covers them.
+The approval covers the exact text that the human was shown:
+
+- Finish editing before you ask.
+- The approval also covers the folded parts and the linked current change
+  comments. Give the human both, and say in the request that the approval covers
+  them.
 - Whoever publishes may fill only marked links, IDs and results copied from the
   named reports.
-- Later changes to the wording of a criterion, an invariant or the scope need
-  the human's agreement.
+- After approval, changing the wording of a criterion, an invariant or the scope
+  needs the human's agreement.
 
-Then record the approver and approved mandate in the issue, or without GitHub in
-the work record, and confirm the published issue and approval before
-implementation. For an existing issue, confirm that a recorded approval covers
-the current mandate, or get one and confirm its record.
+After approval:
 
-- **Several tickets.** Record one approval once, with its conditions and limits,
-  on the [parent issue](publication.md#parent-issues), and link it from each
-  ticket.
-- **[Lightweight change](README.md#short-path-for-lightweight-changes).**
-  Approve a short plan. There is no issue: the pull request or work record holds
-  the plan and approvals.
+1. Record the approver and the approved mandate in the issue, or without GitHub
+   in the work record.
+2. Confirm the published issue, including the approval, before implementation.
+
+Other cases:
+
+- **Existing issue.** Confirm that a recorded approval covers the current
+  mandate. If none does, get an approval and confirm its record.
+- **Several tickets.** Record an approval that covers several tickets once, with
+  its conditions and limits, on the
+  [parent issue](publication.md#parent-issues). Link it from each ticket.
+- **[Lightweight change](README.md#short-path-for-lightweight-changes).** The
+  human approves a short plan. There is no issue: the pull request or work
+  record holds the plan and approvals.
 
 ## Changes after approval
 
-Finish the approved, in-scope work, including pushes to the issue branch and
-minor plan edits, without asking again. Record
-plan changes under
-[issue body and comments](publication.md#issue-body-and-comments), and confirm
-them before you proceed.
+After initial approval, carry out or dispatch the remaining authorized, in-scope
+steps without asking again. These include updates to the issue, work record and
+pull request, implementation, verification, reviews, fixes, rechecks, pushes to
+the issue branch and minor plan edits.
 
-- For a material change beyond the approved mandate, return to
-  [planning](planning.md), [risk assessment](risk.md) and initial approval. If
-  only the risk rating differs, follow
+- Record plan changes as
+  [issue body and comments](publication.md#issue-body-and-comments) says, and
+  confirm the record before you proceed.
+- A material change beyond the approved mandate goes back to
+  [planning](planning.md), [risk assessment](risk.md) and initial approval.
+- If only the risk rating differs, follow
   [reassess the reviewed change](risk.md#reassess-the-reviewed-change).
 - Pause when scope or authority is unclear.
 - If a required approval, record or publication is missing, fails or cannot be
   confirmed, keep the work pending and report the blocker.
-- Irreversible actions need explicit human approval. Setup, releases and
-  publication outside the approved change need their own.
+- Irreversible actions need explicit human approval.
+- Setup, releases and publication outside the approved change each need their
+  own approval.
 - Host and managed restrictions and stronger project rules still apply.
 
 ## Final approval
@@ -50,18 +62,22 @@ approval of the current reviewed revision. Initial approval, passing checks and
 review verdicts do not substitute for it. Only a
 [standing approval](#standing-approval-for-a-feature-branch) does.
 
-- Before you merge or accept the change, record the approver and covered
+- Before you merge or accept the change, record the approver and the covered
   revision in the pull request or work record, and confirm the record.
 - If the revision changes, renew the affected checks and reviews and get fresh
   final approval, unless an early approval covers the change.
 - A message sent before the human saw the request is not an answer to it, except
   as an early approval.
 
-**Early approval.** A human may approve a revision before its checks and reviews
-have finished, on condition that they pass. It also covers later commits that
-only fix what checks or reviews find, once checks and reviews pass on the new
-head. Any other new commit cancels it, and so does:
+### Early approval
 
+A human may approve a revision before its checks and reviews have finished, on
+condition that they pass. The early approval also covers later commits that only
+fix what checks or reviews find, once checks and reviews pass on the new head.
+
+The early approval is cancelled by:
+
+- any other new commit
 - a fix that changes the scope, a criterion or an invariant, or raises the risk
   level
 - a fix that removes, skips or weakens a test or check
@@ -70,9 +86,14 @@ head. Any other new commit cancels it, and so does:
 ## Approve several steps at once
 
 One reply can approve several steps, such as "merge, tag and publish if the
-checks pass". The request must name each step in order, with its exact target,
-any text to be published and the checks that must pass before it. Record the
-request and reply before you start. A step that was not named is not approved.
+checks pass". The request must name each step in order and, for each step:
+
+- its exact target
+- any text to be published
+- the checks that must pass before it
+
+Record the request and reply before you start. A step that was not named is not
+approved.
 
 Stop and ask again before the next step if:
 
@@ -83,9 +104,9 @@ Stop and ask again before the next step if:
 - an earlier step failed or its result cannot be confirmed
 
 Commits that an [early approval](#final-approval) covers do not count as a
-changed head or as more than the approved diff, and a check that failed before
-them does not count once it passes on the new head. The other reasons still
-apply.
+changed head or as more than the approved diff. A check that failed before those
+commits does not count once it passes on the new head. Every other reason to
+stop still applies.
 
 If a step or check fails after the merge, ask whether to revert or fix forward.
 An early approval does not cover that fix or the steps after it.
@@ -95,10 +116,11 @@ Critical, approve each irreversible action separately.
 
 ## Standing approval for a feature branch
 
-A designated human may explicitly approve several tickets' merges into a
-[feature branch](publication.md#feature-branches) at once, never a merge into
-the default branch. Record the branch, the tickets and these conditions, which
-each merge must meet:
+A designated human may explicitly approve, at once, several tickets' merges into
+a [feature branch](publication.md#feature-branches). A standing approval never
+covers a merge into the default branch.
+
+Record the branch, the tickets and these conditions, which each merge must meet:
 
 - The ticket has an approved plan, and its pull request targets that branch.
 - Required checks passed on the current head.
@@ -106,10 +128,12 @@ each merge must meet:
 - The ticket is neither Critical nor rated above its approved level.
 - The merge involves no deployment, publication or irreversible effect.
 
-Only the approver can add tickets, and may withdraw the approval at any time.
-Any other merge needs its own final approval, including a merge of updates from
-`main`.
+While the standing approval is in force:
 
-Link the approval and the head revision on each pull request that it covers.
-When you ask for final approval of the final pull request, list those merges'
-advisory findings.
+- Only the approver can add tickets.
+- The approver may withdraw it at any time.
+- Any other merge needs its own final approval, including a merge of updates
+  from `main`.
+- Link the approval and the head revision on each pull request that it covers.
+- When you ask for final approval of the final pull request, list the advisory
+  findings of the merges that it covered.

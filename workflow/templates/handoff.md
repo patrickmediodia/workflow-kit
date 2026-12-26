@@ -2,6 +2,8 @@
 
 Optional format. Remove fields that do not apply.
 
+<!-- What each status means: workflow/handoff.md. -->
+
 Status: Completed / Blocked / Needs decision
 
 ## Summary

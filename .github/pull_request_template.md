@@ -11,8 +11,9 @@ What changed.
 
 Closes #...
 
-<!-- One Closes per completed issue. Use Refs for partial or related work, or a
-feature branch base. See "Merge and closure" in workflow/publication.md. -->
+<!-- One Closes per completed issue. Use Refs for partial or related work, and
+when the base is a feature branch. See "Merge and closure" in
+workflow/publication.md. -->
 
 ## Verification
 
@@ -23,12 +24,15 @@ Revision (commit SHA):
 | AC-001 | | |
 | INV-001 | | |
 
-<!-- Add project check results and link the results on the issue. -->
+<!-- One row for each AC and INV. Add project check results, and link the
+results on the issue. Stale evidence: "Renew evidence" in
+workflow/verification.md. -->
 
 ## Findings, gaps and decisions
 
-<!-- Open findings with links, unverified items, outstanding checks or reviews,
-pending decisions and the final approval. -->
+<!-- List open findings with links, unverified items, outstanding checks or
+reviews, pending decisions and the final approval. A new revision: "Final
+approval" in workflow/approvals.md. -->
 
 <details>
 <summary><b>Changes and traceability</b> · scope and story mapping</summary>
@@ -46,7 +50,7 @@ pending decisions and the final approval. -->
 
 <br>
 
-- Required review:
+- Required review (pending until done):
 
 | Review role / reviewer | Reviewed revision | Verdict | Report link |
 | --- | --- | --- | --- |

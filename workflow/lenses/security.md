@@ -3,13 +3,21 @@
 Does the change keep permissions, trust boundaries, approval requirements and
 confidentiality?
 
-- Trace where authority is granted and checked, that it is scoped to the
-  intended actor, resource and operation, and that failure keeps restrictions.
-- Check that untrusted input is validated and unauthorized requests are
-  rejected, in an approved test environment.
-- Check how credentials and sensitive data are stored and handled, and that
-  logs, responses and records do not expose them.
-- Confirm that approvals cover the action and current revision.
+- Trace where authority is granted and checked. Confirm that it is limited to
+  the intended actor, resource and operation, and that restrictions hold on
+  failure.
+- Check that untrusted input is validated, and that unauthorized requests are
+  rejected. Test this only in an approved test environment.
+- Check how credentials and sensitive data are stored and handled.
+- Check that logs, responses and records do not show information to anyone it is
+  not meant for.
+- Confirm that approvals cover the action and the current revision, and were
+  renewed if authority changed.
 
-For each finding, give the boundary, the intended restriction, the observed
-behavior, the impact and the control needed. Keep sensitive values out.
+For each finding, give:
+
+- the boundary or policy and the intended restriction
+- the observed behavior and its impact
+- the control needed, and how to verify it
+
+Keep sensitive values out of review records.
