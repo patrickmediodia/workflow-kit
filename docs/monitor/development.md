@@ -9,7 +9,7 @@ The contributor tests enforce package boundaries.
 | --- | --- |
 | `workflow_kit.tracking.state` | Standard-library models, records and transitions. Models independent, records may import models, transitions may import both. No I/O, clock or UI. |
 | `workflow_kit.tracking.persistence` | Validation, durable commits, locking, batching and recovery. Depends on state. |
-| `workflow_kit.tracking.reporting` | Recording commands, named updates, Python host records and writer protocol. Depends on state and persistence without watchfiles or Textual. |
+| `workflow_kit.tracking.reporting` | Recording commands, named updates and writer protocol. Depends on state and persistence without watchfiles or Textual. |
 | `workflow_kit.monitoring.backend` | Read-only snapshots, deltas, watching and reconciliation. Reads state and persistence. |
 | `workflow_kit.monitoring.tui` | Read-only terminal presentation and interaction. |
 

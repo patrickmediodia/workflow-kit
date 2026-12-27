@@ -32,17 +32,16 @@ and architecture decisions in `docs/architecture/`.
 
 ## Check assignment exchanges offline
 
-Use the [offline reporting pilot](../../scripts/monitor/pilot/README.md#offline-exchange)
-with separate workers, a disposable private state root and a durable work
-record:
+Use separate workers, a disposable private state root and a durable work record:
 
-1. Prepare the matching publisher before going offline or cache its
-   dependencies.
-2. Leave the viewer closed and exercise direct and template briefs, handoff
-   verification and failure recovery.
+1. Prepare the matching writer before going offline or cache its dependencies.
+2. Leave the viewer closed.
+   [Record the run](../monitor/README.md#host-dispatch-and-reporting) for a
+   direct brief and a template brief, check each handoff, and recover from a
+   save that is not confirmed.
 
-Keep affected work pending if publication or verification cannot be confirmed.
-For managed installations, point the orchestrator to the workflow index under
+Keep affected work pending if you cannot record and confirm it. For managed
+installations, point the orchestrator to the workflow index under
 `.workflow-kit/`.
 
 See [review adoption](README.md#review-adoption) and

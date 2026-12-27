@@ -105,17 +105,11 @@ approved only if every criterion passes.
 - Write summaries yourself. Pass long or copied text as
   `--details="$(cat FILE)"`, and put other values in single quotes.
 
-If a Python host records the run, follow the
-[reporting reference](reporting.md#host-dispatch-and-reporting) as well, and do
-not use the commands on that run.
-
 ## Recovery and rollback
 
 - On failure, recover the writer and reconcile the exact
   [pending request](#host-dispatch-and-reporting) before advancing. Do not
-  discard intent or increment sequence to bypass uncertainty. A Python host also
-  follows
-  [definitive rejection handling](reporting.md#correct-a-definitively-rejected-request).
+  discard intent or increment sequence to bypass uncertainty.
 - For missing, malformed, unsafe or incompatible saved state, withhold
   dispatch and acceptance. Preserve the root and recover from independently
   established history. Use a fresh root and UUIDs when complete history
@@ -135,6 +129,5 @@ not use the commands on that run.
 
 ## Further reading
 
-- [Reporting pilot](../../scripts/monitor/pilot/README.md)
 - [Optional viewer and headless readers](viewer.md)
 - [Contributor reference](development.md)
