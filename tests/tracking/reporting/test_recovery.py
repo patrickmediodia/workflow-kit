@@ -1,8 +1,9 @@
-"""Regression checks for manifest refusals and trusted attempt boundaries."""
+"""Manifest publication through refusals, lost receipts and restarts."""
 
 import dataclasses
 import datetime
 import json
+import os
 import pathlib
 from unittest import mock
 import uuid
@@ -10,6 +11,7 @@ import uuid
 import pytest
 
 from tests import monitor_support
+from tests.tracking.state import fixtures
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import host
 from workflow_kit.tracking.reporting import writer
@@ -371,3 +373,237 @@ def test_initial_ordinary_progress_requires_lifecycle_event(
         )
         assert saved.saved is not None
         assert saved.saved.report.progress is models.Progress.RUNNING
+
+
+def test_manifest_intent_survives_failed_root_sync_after_restart(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A failed manifest replay keeps supersession pending after restart."""
+    store = storage.StateStore(tmp_path / "root")
+    work = tmp_path / "manifest-intent.json"
+    attempt_saves: list[host.AttemptRecord] = []
+
+    def save(record: host.ManifestRecord) -> None:
+        work.write_text(json.dumps(host.manifest_record_data(record)))
+
+    publish = writer.publish
+
+    def lose_ack(
+        destination: storage.StateStore, update: writer.Update
+    ) -> dict[str, object]:
+        pending = host.parse_manifest_record(json.loads(work.read_text()))
+        assert pending.pending == fixtures.MANIFEST
+        publish(destination, update)
+        raise TimeoutError("Lost manifest receipt")
+
+    with (
+        monitor_support.server(store),
+        mock.patch.object(writer, "publish", lose_ack),
+        pytest.raises(TimeoutError),
+    ):
+        host.publish_manifest(
+            store,
+            host.ManifestRecord("run1"),
+            fixtures.MANIFEST,
+            attempts={},
+            callbacks=host.SaveCallbacks(
+                save_record=attempt_saves.append,
+                save_manifest=save,
+            ),
+        )
+    pending = host.parse_manifest_record(json.loads(work.read_text()))
+    retry = dataclasses.replace(
+        fixtures.ASSIGNMENT, assignment_id=fixtures.ATTEMPT2, revision=2
+    )
+    replacement = dataclasses.replace(
+        fixtures.MANIFEST,
+        revision=2,
+        parents=(dataclasses.replace(fixtures.PARENT, tasks=(retry,)),),
+    )
+    root_info = store.root.stat()
+    real_fsync = os.fsync
+
+    def fail_root(fd: int) -> None:
+        info = os.fstat(fd)
+        if (info.st_dev, info.st_ino) == (root_info.st_dev, root_info.st_ino):
+            raise OSError("root sync interrupted")
+        real_fsync(fd)
+
+    with monitor_support.server(storage.StateStore(store.root)):
+        with (
+            mock.patch.object(os, "fsync", fail_root),
+            pytest.raises(
+                models.InvalidRecordError, match="root sync interrupted"
+            ),
+        ):
+            host.publish_manifest(
+                store,
+                pending,
+                fixtures.MANIFEST,
+                attempts={},
+                callbacks=host.SaveCallbacks(
+                    save_record=attempt_saves.append,
+                    save_manifest=save,
+                ),
+            )
+        restored = host.parse_manifest_record(json.loads(work.read_text()))
+        assert restored == pending
+        with pytest.raises(models.InvalidRecordError, match="pending manifest"):
+            host.publish_manifest(
+                store,
+                restored,
+                replacement,
+                attempts={},
+                callbacks=host.SaveCallbacks(
+                    save_record=attempt_saves.append,
+                    save_manifest=save,
+                ),
+            )
+        assert store.read_manifest("run1") == fixtures.MANIFEST
+        confirmed = host.publish_manifest(
+            store,
+            restored,
+            fixtures.MANIFEST,
+            attempts={},
+            callbacks=host.SaveCallbacks(
+                save_record=attempt_saves.append,
+                save_manifest=save,
+            ),
+        )
+        assert confirmed.pending is None
+        with pytest.raises(models.InvalidRecordError, match="every current"):
+            host.publish_manifest(
+                store,
+                confirmed,
+                replacement,
+                attempts={},
+                callbacks=host.SaveCallbacks(
+                    save_record=attempt_saves.append,
+                    save_manifest=save,
+                ),
+            )
+        updated = host.publish_manifest(
+            store,
+            confirmed,
+            replacement,
+            attempts={fixtures.ATTEMPT1: None},
+            callbacks=host.SaveCallbacks(
+                save_record=attempt_saves.append,
+                save_manifest=save,
+            ),
+        )
+        assert updated.saved == replacement
+        assert updated.pending is None
+
+
+def test_manifest_transition_reconciles_pending_attempt_first(
+    tmp_path: pathlib.Path,
+) -> None:
+    """Supersession cannot skip uncertain intent in the host record."""
+    store = storage.StateStore(tmp_path / "root")
+    binding = host.Binding(
+        "session",
+        "run1",
+        "parent1",
+        "task1",
+        fixtures.ATTEMPT1,
+        1,
+        owner="worker",
+    )
+    records: list[host.AttemptRecord] = []
+    manifest_saves: list[host.ManifestRecord] = []
+    observation = host.Observation(
+        "session",
+        "start",
+        None,
+        datetime.datetime.now(datetime.UTC),
+        models.Event.START,
+        "Started",
+    )
+    retry = dataclasses.replace(
+        fixtures.ASSIGNMENT, assignment_id=fixtures.ATTEMPT2, revision=2
+    )
+    replacement = dataclasses.replace(
+        fixtures.MANIFEST,
+        revision=2,
+        parents=(dataclasses.replace(fixtures.PARENT, tasks=(retry,)),),
+    )
+    publish = writer.publish
+
+    def lose_ack(
+        destination: storage.StateStore, update: writer.Update
+    ) -> dict[str, object]:
+        publish(destination, update)
+        raise TimeoutError("Lost acknowledgment")
+
+    with monitor_support.server(store):
+        manifest_record = host.publish_manifest(
+            store,
+            host.ManifestRecord("run1"),
+            fixtures.MANIFEST,
+            attempts={},
+            callbacks=host.SaveCallbacks(
+                save_record=records.append,
+                save_manifest=manifest_saves.append,
+            ),
+        )
+        with (
+            mock.patch.object(writer, "publish", lose_ack),
+            pytest.raises(TimeoutError),
+        ):
+            host.report_event(
+                store,
+                host.AttemptRecord(binding),
+                observation,
+                save_record=records.append,
+            )
+    pending = host.parse_record(
+        json.loads(json.dumps(host.record_data(records[-1])))
+    )
+    assert pending.pending is not None
+    with monitor_support.server(store):
+        with pytest.raises(
+            models.InvalidRecordError, match="Missing bound attempt"
+        ):
+            host.publish_manifest(
+                store,
+                manifest_record,
+                replacement,
+                attempts={fixtures.ATTEMPT1: None},
+                callbacks=host.SaveCallbacks(
+                    save_record=records.append,
+                    save_manifest=manifest_saves.append,
+                ),
+            )
+        with (
+            mock.patch.object(
+                writer, "publish", side_effect=TimeoutError("Still uncertain")
+            ),
+            pytest.raises(TimeoutError),
+        ):
+            host.publish_manifest(
+                store,
+                manifest_record,
+                replacement,
+                attempts={fixtures.ATTEMPT1: pending},
+                callbacks=host.SaveCallbacks(
+                    save_record=records.append,
+                    save_manifest=manifest_saves.append,
+                ),
+            )
+        assert store.read_manifest("run1") == fixtures.MANIFEST
+        assert manifest_saves[-1] == manifest_record
+        result = host.publish_manifest(
+            store,
+            manifest_record,
+            replacement,
+            attempts={fixtures.ATTEMPT1: pending},
+            callbacks=host.SaveCallbacks(
+                save_record=records.append,
+                save_manifest=manifest_saves.append,
+            ),
+        )
+        assert result.saved == replacement
+        assert records[-1].saved == pending.pending
+        assert records[-1].pending is None
+        assert store.read_current_report("run1", fixtures.ATTEMPT1) is None
