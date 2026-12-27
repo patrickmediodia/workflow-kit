@@ -1,4 +1,7 @@
-"""Reject noqa directives in every Git-tracked .py and .pyi file.
+"""Reject comments that turn off lint rules in tracked .py and .pyi files.
+
+It rejects `noqa` in any letter case, and Ruff's `ignore`, `disable` and
+`file-ignore` comments, which Ruff reads only in lower case.
 
 Copy this script from the approved Workflow Kit revision to
 scripts/ci/check_noqa.py in your project. Preserve any local changes.
@@ -6,9 +9,9 @@ Stage new files and run the check from the project root with Python 3.14.
 
     python3 scripts/ci/check_noqa.py
 
-Remove all reported directives and fix the underlying lint violations
+Remove all reported comments and fix the underlying lint violations
 without substitute ignores or exclusions. Rerun the check and your linter.
-Require the same check locally and in blocking CI. Any directive or
+Require the same check locally and in blocking CI. Any such comment or
 incomplete scan fails the check.
 
 To roll back, restore the previous script and CI configuration together,
@@ -23,7 +26,10 @@ import sys
 import tokenize
 
 # A directive can follow another comment on the same line.
-_DIRECTIVE = re.compile(r"#\s*(?:(?:ruff|flake8)\s*:\s*)?noqa\b", re.IGNORECASE)
+_DIRECTIVE = re.compile(
+    r"#\s*(?:(?i:(?:(?:ruff|flake8)\s*:\s*)?noqa\b)"
+    r"|ruff\s*:\s*(?P<action>ignore|disable|file-ignore)\s*\[)"
+)
 
 
 def _check(path: str) -> bool:
@@ -41,9 +47,11 @@ def _check(path: str) -> bool:
             for token in tokenize.generate_tokens(source.readline):
                 if token.type != tokenize.COMMENT:
                     continue
-                for _ in _DIRECTIVE.finditer(token.string):
+                for directive in _DIRECTIVE.finditer(token.string):
+                    action = directive["action"]
+                    name = f"ruff: {action}" if action else "noqa"
                     print(
-                        f"{path}:{token.start[0]}: remove the noqa directive "
+                        f"{path}:{token.start[0]}: remove the {name} directive "
                         "and fix the lint violation",
                         file=sys.stderr,
                     )

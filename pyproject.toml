@@ -66,6 +66,15 @@ extend-select = [
     "TID252",  # Absolute imports
 ]
 
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-branches = 12
+max-returns = 6
+max-statements = 30
+
 [tool.ruff.lint.isort]
 force-single-line = true
 force-sort-within-sections = true

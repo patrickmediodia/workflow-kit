@@ -97,8 +97,9 @@ documented and in place from its introduction:
 - Compatible tool versions or locked dependencies
 - Reproducible local check commands, also run as blocking CI jobs
 
-Each project chooses its own limits. Start from the linter's defaults, and check
-that the rules are on, because many linters leave them off.
+Each project chooses its own limits. Prefer stricter ones than the linter's
+defaults, so that each function has a small responsibility, and check that the
+rules are on, because many linters leave them off.
 
 When you add a limit to existing code, suppress it for each function already
 over it, or use the linter's baseline, so that new functions must still meet it.
