@@ -170,3 +170,52 @@ def test_oversized_layout_keeps_the_source() -> None:
     source = "```\n" + "a\n" * 2000 + "```"
     with mock.patch.object(narrative, "MAX_RENDERED_CHARS", len(source)):
         assert narrative.render(source, width=80).plain == source
+
+
+def test_narrative_structured_snippets() -> None:
+    """Highlight fenced and complete JSON and YAML while preserving data."""
+    json_source = '{"x":[1,{},1e999],"x":"\\u001b"}'
+    yaml_source = "name: example\nsteps:\n  # keep this note\n  - task: check"
+    for source in (json_source, f"```json\n{json_source}\n```"):
+        rendered = narrative.render(source, width=36)
+        assert [line.rstrip() for line in rendered.plain.splitlines()] == [
+            "",
+            " {",
+            '   "x": [',
+            "     1,",
+            "     {},",
+            "     1e999",
+            "   ],",
+            '   "x": "\\u001b"',
+            " }",
+            "",
+        ]
+        assert any(
+            isinstance(span.style, style.Style) and span.style.bgcolor
+            for span in rendered.spans
+        )
+    for source in (yaml_source, f"```yaml\n{yaml_source}\n```"):
+        rendered = narrative.render(source, width=36)
+        assert [line.rstrip() for line in rendered.plain.splitlines()] == [
+            "",
+            " name: example",
+            " steps:",
+            "   # keep this note",
+            "   - task: check",
+            "",
+        ]
+        assert any(
+            isinstance(span.style, style.Style) and span.style.bgcolor
+            for span in rendered.spans
+        )
+    arr = narrative.render('[{"x":1},2]', width=32)
+    assert [line.rstrip() for line in arr.plain.splitlines()] == [
+        "",
+        " [",
+        "   {",
+        '     "x": 1',
+        "   },",
+        "   2",
+        " ]",
+        "",
+    ]
