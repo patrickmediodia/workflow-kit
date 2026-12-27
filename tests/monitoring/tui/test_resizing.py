@@ -1,10 +1,11 @@
 """Dividers that the reader moves with the mouse and keyboard."""
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 import contextlib
 import dataclasses
 import datetime
+import functools
 import pathlib
 
 from rich import text
@@ -148,65 +149,66 @@ def _report_more_evidence(
         )
 
 
-def test_width_drag_keeps_rows_and_reader_during_updates(
-    tmp_path: pathlib.Path, state_writer: storage.StateWriter
+async def _narrow_the_tables_during_updates(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    parts: _Widgets,
+    first: text.Text,
+    report_more: Callable[[], None],
 ) -> None:
-    """Narrow the tables to their limit while new reports arrive."""
-    report = _write_a_long_report(state_writer)
-
-    async def inspect() -> None:
-        async with _reading_the_long_report(tmp_path) as (app, pilot, parts):
-            table = parts.table
-            first = table.get_row(_DRAG_TASKS[0].task_id)[0]
-            await _drag_the_run_divider_down(app, pilot, parts.run_divider)
-            # Width changes must update columns without replacing rows.
-            await pilot.mouse_down(parts.detail_divider, offset=(0, 5))
-            assert app.mouse_captured is parts.detail_divider
-            await pilot.hover(offset=(42, 5))
-            assert table.region.width == 42
-            support.assert_screen_cell_width(app)
-            assert table.get_row(_DRAG_TASKS[0].task_id)[0] is first
-            _report_more_evidence(state_writer, report)
-            await support.wait_until(
-                pilot,
-                lambda: "Latest evidence 7" in support.detail_text(app),
-            )
-            assert "Latest evidence 7" in support.detail_text(app)
-            assert app.mouse_captured is parts.detail_divider
-            await pilot.mouse_up(offset=(0, 5))  # Past the narrowest table.
-            assert app.mouse_captured is None
-            assert table.region.width == panes.MIN_RESIZABLE_TABLE_WIDTH
-            assert app.focused is parts.pane
-            assert table.cursor_row == len(_DRAG_TASKS) - 1
-            assert parts.pane.scroll_offset.y > 0
-            await pilot.press("end")
-            await pilot.pause(0.3)
-            assert "Latest&#160;evidence&#160;7" in app.export_screenshot()
-
-    asyncio.run(inspect())
+    """Drag the detail divider left as reports arrive, and release past it."""
+    table = parts.table
+    # Width changes must update columns without replacing rows.
+    await pilot.mouse_down(parts.detail_divider, offset=(0, 5))
+    assert app.mouse_captured is parts.detail_divider
+    await pilot.hover(offset=(42, 5))
+    assert table.region.width == 42
+    support.assert_screen_cell_width(app)
+    assert table.get_row(_DRAG_TASKS[0].task_id)[0] is first
+    report_more()
+    await support.wait_until(
+        pilot, lambda: "Latest evidence 7" in support.detail_text(app)
+    )
+    assert "Latest evidence 7" in support.detail_text(app)
+    assert app.mouse_captured is parts.detail_divider
+    await pilot.mouse_up(offset=(0, 5))  # Past the narrowest table.
+    assert app.mouse_captured is None
+    assert table.region.width == panes.MIN_RESIZABLE_TABLE_WIDTH
+    assert app.focused is parts.pane
+    assert table.cursor_row == len(_DRAG_TASKS) - 1
+    assert parts.pane.scroll_offset.y > 0
+    await pilot.press("end")
+    await pilot.pause(0.3)
+    assert "Latest&#160;evidence&#160;7" in app.export_screenshot()
 
 
-def test_escape_cancels_a_drag(
-    tmp_path: pathlib.Path, state_writer: storage.StateWriter
+async def _cancel_a_width_drag_with_escape(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    parts: _Widgets,
+    wide_width: int,
 ) -> None:
-    """Escape restores the width chosen by the drag before."""
-    _write_a_long_report(state_writer)
+    """Press Escape with the detail divider held, then move the pointer."""
+    # Escape restores the pre-drag width and stops stale motion.
+    await pilot.mouse_down(parts.detail_divider, offset=(0, 5))
+    await pilot.hover(offset=(50, 5))
+    assert parts.table.region.width == 50
+    await pilot.press("escape")
+    assert app.mouse_captured is None
+    await pilot.hover(offset=(70, 5))
+    assert parts.table.region.width == wide_width
 
-    async def inspect() -> None:
-        async with _reading_the_long_report(tmp_path) as (app, pilot, parts):
-            wide_width = await _drag_the_details_to_their_narrowest(
-                app, pilot, parts
-            )
-            # Escape restores the pre-drag width and stops stale motion.
-            await pilot.mouse_down(parts.detail_divider, offset=(0, 5))
-            await pilot.hover(offset=(50, 5))
-            assert parts.table.region.width == 50
-            await pilot.press("escape")
-            assert app.mouse_captured is None
-            await pilot.hover(offset=(70, 5))
-            assert parts.table.region.width == wide_width
 
-    asyncio.run(inspect())
+async def _stack_the_panes_during_a_drag(
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None], parts: _Widgets
+) -> None:
+    """Narrow the terminal with the detail divider held."""
+    # Changing from wide to stacked mid-drag releases capture.
+    await pilot.mouse_down(parts.detail_divider, offset=(0, 5))
+    await pilot.resize_terminal(117, 40)
+    assert app.mouse_captured is None
+    assert parts.table.region.width == 117
+    support.assert_screen_cell_width(app)
 
 
 async def _drag_the_stacked_dividers_to_the_bottom(
@@ -240,38 +242,52 @@ async def _drag_the_stacked_dividers_to_the_bottom(
     return stacked_extent, stacked_run
 
 
+async def _return_to_each_layout(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    parts: _Widgets,
+    wide_width: int,
+    stacked: tuple[int, int],
+) -> None:
+    """Widen and narrow the terminal, finding the sizes chosen in each."""
+    stacked_extent, stacked_run = stacked
+    await pilot.resize_terminal(118, 40)
+    assert parts.table.region.width == wide_width - 2
+    assert app.run_table.region.height == 12
+    await pilot.resize_terminal(120, 40)
+    assert parts.table.region.width == wide_width
+    await pilot.resize_terminal(117, 40)
+    assert parts.detail_divider.region.y == stacked_extent
+    support.assert_screen_cell_width(app)
+    assert app.run_table.region.height == stacked_run
+    assert app.focused is parts.pane
+
+
 def test_drag_panes_across_layouts(
     tmp_path: pathlib.Path, state_writer: storage.StateWriter
 ) -> None:
-    """A reflow ends a drag, and each layout keeps the sizes chosen in it."""
-    _write_a_long_report(state_writer)
+    """Drags limit sizes and keep data, and each layout keeps its own sizes."""
+    report = _write_a_long_report(state_writer)
+    report_more = functools.partial(_report_more_evidence, state_writer, report)
 
     async def inspect() -> None:
         async with _reading_the_long_report(tmp_path) as (app, pilot, parts):
-            table = parts.table
+            first = parts.table.get_row(_DRAG_TASKS[0].task_id)[0]
             await _drag_the_run_divider_down(app, pilot, parts.run_divider)
+            await _narrow_the_tables_during_updates(
+                app, pilot, parts, first, report_more
+            )
             wide_width = await _drag_the_details_to_their_narrowest(
                 app, pilot, parts
             )
-            # Changing from wide to stacked mid-drag releases capture.
-            await pilot.mouse_down(parts.detail_divider, offset=(0, 5))
-            await pilot.resize_terminal(117, 40)
-            assert app.mouse_captured is None
-            assert table.region.width == 117
-            support.assert_screen_cell_width(app)
-            extent, run = await _drag_the_stacked_dividers_to_the_bottom(
+            await _cancel_a_width_drag_with_escape(
+                app, pilot, parts, wide_width
+            )
+            await _stack_the_panes_during_a_drag(app, pilot, parts)
+            stacked = await _drag_the_stacked_dividers_to_the_bottom(
                 app, pilot, parts
             )
-            await pilot.resize_terminal(118, 40)
-            assert table.region.width == wide_width - 2
-            assert app.run_table.region.height == 12
-            await pilot.resize_terminal(120, 40)
-            assert table.region.width == wide_width
-            await pilot.resize_terminal(117, 40)
-            assert parts.detail_divider.region.y == extent
-            support.assert_screen_cell_width(app)
-            assert app.run_table.region.height == run
-            assert app.focused is parts.pane
+            await _return_to_each_layout(app, pilot, parts, wide_width, stacked)
 
     asyncio.run(inspect())
 
@@ -292,6 +308,61 @@ def _write_eight_tasks(state_writer: storage.StateWriter) -> int:
     return len(tasks)
 
 
+async def _resize_pan_and_reset_side_by_side(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    table: widgets.DataTable[text.Text],
+) -> int:
+    """Resize with the keyboard, pan the tasks and reset the sizes.
+
+    Returns:
+        The task table's row that was selected first.
+    """
+    navigation = app.query_one("#navigation", widgets.Static)
+    await pilot.press("enter", "down")
+    cursor = table.cursor_row
+    default_width = table.region.width
+    default_run = app.run_table.region.height
+    await pilot.press("r", "down", "down", "tab", "left", "left")
+    assert app.run_table.region.height == default_run + 2
+    assert table.region.width == default_width - 2
+    assert "Resize Details ←→" in str(navigation.content)
+    assert table.cursor_row == cursor
+    assert app.focused is table
+    await pilot.press("escape", "right")
+    await pilot.pause(0.3)
+    assert table.scroll_offset.x > 0
+    await pilot.press("r", "down", "escape")
+    assert table.scroll_offset.x > 0
+    await pilot.press("r", "0", "escape")
+    assert app.run_table.region.height == default_run
+    assert table.region.width == default_width
+    await pilot.press("down")
+    assert table.cursor_row == cursor + 1
+    return cursor
+
+
+async def _stack_the_panes_then_resize_and_reset(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    table: widgets.DataTable[text.Text],
+    cursor: int,
+) -> None:
+    """Narrow the terminal, resize with the keyboard and reset the sizes."""
+    pane = app.query_one("#detail-pane")
+    await pilot.resize_terminal(80, 40)
+    default_run = app.run_table.region.height
+    default_detail = pane.region.height
+    await pilot.press("r", "down", "tab", "up", "up", "escape")
+    assert app.run_table.region.height == default_run + 1
+    assert pane.region.height == default_detail + 2
+    await pilot.press("r", "0", "escape")
+    assert app.run_table.region.height == default_run
+    assert pane.region.height == default_detail
+    assert app.focused is table
+    assert table.cursor_row == cursor + 1
+
+
 def test_keyboard_resize_and_reset(
     tmp_path: pathlib.Path, state_writer: storage.StateWriter
 ) -> None:
@@ -306,60 +377,10 @@ def test_keyboard_resize_and_reset(
             )
             assert app.task_table.row_count == task_count + 1
             table = app.task_table
-            navigation = app.query_one("#navigation", widgets.Static)
-            await pilot.press("enter", "down")
-            cursor = table.cursor_row
-            default_width = table.region.width
-            default_run = app.run_table.region.height
-            await pilot.press("r", "down", "down", "tab", "left", "left")
-            assert app.run_table.region.height == default_run + 2
-            assert table.region.width == default_width - 2
-            assert "Resize Details ←→" in str(navigation.content)
-            assert table.cursor_row == cursor
-            assert app.focused is table
-            await pilot.press("escape", "right")
-            await pilot.pause(0.3)
-            assert table.scroll_offset.x > 0
-            await pilot.press("r", "down", "escape")
-            assert table.scroll_offset.x > 0
-            await pilot.press("r", "0", "escape")
-            assert app.run_table.region.height == default_run
-            assert table.region.width == default_width
-            await pilot.press("down")
-            assert table.cursor_row == cursor + 1
-
-    asyncio.run(inspect())
-
-
-def test_keyboard_resize_and_reset_when_stacked(
-    tmp_path: pathlib.Path, state_writer: storage.StateWriter
-) -> None:
-    """Resize and reset after the window narrows to the stacked layout."""
-    task_count = _write_eight_tasks(state_writer)
-
-    async def inspect() -> None:
-        app = ui.MonitorApp(tmp_path)
-        async with app.run_test(size=(120, 40)) as pilot:
-            await support.wait_until(
-                pilot, lambda: app.task_table.row_count == task_count + 1
+            cursor = await _resize_pan_and_reset_side_by_side(app, pilot, table)
+            await _stack_the_panes_then_resize_and_reset(
+                app, pilot, table, cursor
             )
-            assert app.task_table.row_count == task_count + 1
-            table = app.task_table
-            pane = app.query_one("#detail-pane")
-            await pilot.press("enter", "down")
-            cursor = table.cursor_row
-            await pilot.press("down")
-            await pilot.resize_terminal(80, 40)
-            default_run = app.run_table.region.height
-            default_detail = pane.region.height
-            await pilot.press("r", "down", "tab", "up", "up", "escape")
-            assert app.run_table.region.height == default_run + 1
-            assert pane.region.height == default_detail + 2
-            await pilot.press("r", "0", "escape")
-            assert app.run_table.region.height == default_run
-            assert pane.region.height == default_detail
-            assert app.focused is table
-            assert table.cursor_row == cursor + 1
 
     asyncio.run(inspect())
 
