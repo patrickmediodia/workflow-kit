@@ -291,7 +291,10 @@ def parse_report(value: object) -> models.Report:
         models.check_report_progress(None, report)
     raw = json.dumps(report_data(report), ensure_ascii=True).encode("ascii")
     if len(raw) > models.MAX_REPORT_BYTES:
-        raise models.InvalidRecordError("Record exceeds the size limit")
+        raise models.InvalidRecordError(
+            f"Record exceeds the size limit: {len(raw)} bytes, limit "
+            f"{models.MAX_REPORT_BYTES}. Shorten its text."
+        )
     return report
 
 

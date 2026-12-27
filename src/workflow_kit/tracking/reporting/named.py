@@ -70,8 +70,8 @@ def saved_run(store: storage.StateStore, run_id: str) -> models.RunState:
         saved = store.read_manifest_checked(run_id)
     except (OSError, models.InvalidRecordError) as error:
         raise models.InvalidRecordError(
-            f"Cannot read run {run_id}: {error}. Check --root, and that the "
-            "writer runs on that folder."
+            f"Cannot read run {run_id} in {store.root}: {error}. Check --root, "
+            "and that the writer runs on that folder."
         ) from error
     if saved is None:
         raise models.InvalidRecordError(

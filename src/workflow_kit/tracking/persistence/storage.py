@@ -42,10 +42,12 @@ def default_root() -> pathlib.Path:
     return pathlib.Path.home() / ".local" / "state" / "workflow-monitor"
 
 
-def _private_directory(fd: int) -> None:
+def _private_directory(fd: int, name: str) -> None:
     info = os.fstat(fd)
     if info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise PermissionError("State directories must be private and owned")
+        raise PermissionError(
+            f"State folder {name} must be yours, with mode 0700"
+        )
 
 
 def _open_directory(parent_fd: int, name: str, *, create: bool = False) -> int:
@@ -126,7 +128,9 @@ def _read_json(directory: int, name: str, limit: int) -> object | None:
 def _encode_json(value: dict[str, object], limit: int) -> bytes:
     raw = json.dumps(value, ensure_ascii=True).encode("ascii")
     if len(raw) > limit:
-        raise models.InvalidRecordError("Record exceeds the size limit")
+        raise models.InvalidRecordError(
+            f"Record exceeds the size limit: {len(raw)} bytes, limit {limit}"
+        )
     return raw
 
 
@@ -273,7 +277,7 @@ class StateStore:
                 child = _open_directory(fd, part, create=create)
                 os.close(fd)
                 fd = child
-            _private_directory(fd)
+            _private_directory(fd, str(self.root))
             yield fd
         finally:
             os.close(fd)
@@ -352,7 +356,7 @@ def _run_ids(root_fd: int) -> set[str]:
 def _open_run(root_fd: int, run_id: str) -> Iterator[int]:
     fd = _open_directory(root_fd, run_id)
     try:
-        _private_directory(fd)
+        _private_directory(fd, run_id)
         yield fd
     finally:
         os.close(fd)
@@ -423,8 +427,13 @@ class StateWriter:
         if not new_ids:
             return
         for run_id in self._known_runs - {candidate.manifest.run_id}:
-            with _open_run(self.root_fd, run_id) as fd:
-                other = _read_run(fd, run_id)
+            try:
+                with _open_run(self.root_fd, run_id) as fd:
+                    other = _read_run(fd, run_id)
+            except (OSError, models.InvalidRecordError) as error:
+                raise models.InvalidRecordError(
+                    f"Cannot check run {run_id}: {error}"
+                ) from error
             if new_ids & (
                 transitions.assignments(other.manifest).keys()
                 | other.retired_ids

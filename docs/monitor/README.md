@@ -84,9 +84,9 @@ assigned criteria, and is approved only if every criterion passes.
     If the task had a handoff or early exit, record `start` and that event from
     the original reply.
   - **Blocked task:** record its real `block`, `handoff` or `early-exit` again,
-    with blockers from the worker's messages, because the new record replaces
-    the saved ones. After a wrong Completed handoff, first `retry` it and record
-    `start`.
+    with all its blockers, evidence and details from the worker's messages,
+    because the new record replaces the saved ones. After a wrong Completed
+    handoff, first `retry` it and record `start`.
   - **Running task:** for a block, record `resume`. For a progress update,
     record a corrected one. For a handoff or early exit, `retry` it, and if its
     worker is still running, record `start` again.

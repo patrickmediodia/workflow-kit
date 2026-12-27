@@ -39,12 +39,12 @@ def _command(store: storage.StateStore, *args: str) -> str:
 def _refusal(
     store: storage.StateStore, run_id: str, path: str | None, reason: str
 ) -> str:
-    kept = "" if path is None else " You may delete its file."
+    delete = "" if path is None else "\nThen delete its file."
     return (
         f"Refused for good: {records.safe_text(reason)}\n"
-        f"Do not send this update again.{kept}\n"
-        "Check what is saved, then record only what is still missing:\n"
-        f"  {_command(store, 'show', '--run', run_id)}"
+        "Do not send it again. Check what is saved, then record only what is "
+        "still missing and true:\n"
+        f"  {_command(store, 'show', '--run', run_id)}{delete}"
     )
 
 
@@ -78,10 +78,9 @@ def _keep(
         f"  {_command(store, 'resend', path)}\n"
         "3. If step 2 fails without refusing the update for good, check:\n"
         f"  {show}\n"
-        "   If show fails, do what it says, then repeat step 2.\n"
-        "   If show calls the run unknown, do not create it again. Fix why "
-        "step 2 failed, then repeat step 2.\n"
-        "4. If show works, fix why step 2 failed, then repeat step 2.\n"
+        "   If show fails, do what it says. If it calls the run unknown, do "
+        "not create it again.\n"
+        "   Fix why step 2 failed, then repeat step 2.\n"
         "Delete the file only once step 2 confirms the update or refuses it "
         "for good."
     )
@@ -112,6 +111,7 @@ def send(
         reason = str(error)
     raise UnconfirmedError(
         f"Save not confirmed: {records.safe_text(reason)}\n"
+        f"Run folder: {records.safe_text(str(store.root / update.run_id))}\n"
         f"{_keep(store, update, last, path)}"
     )
 
@@ -152,7 +152,10 @@ def _record(store: storage.StateStore, args: argparse.Namespace) -> None:
         blockers=tuple(args.blocker),
         outcome=args.outcome,
     )
-    report = named.next_report(run, args.task, args.event, facts)
+    try:
+        report = named.next_report(run, args.task, args.event, facts)
+    except models.InvalidRecordError as error:
+        raise models.InvalidRecordError(f"Not saved: {error}") from error
     send(store, report, None)
     task = named.find(run, args.task)
     print(
@@ -170,7 +173,7 @@ def _show(store: storage.StateStore, args: argparse.Namespace) -> None:
         raise UnconfirmedError(
             f"Writer did not confirm: {records.safe_text(str(error))}\nStart "
             f"it if it is stopped:\n  {_command(store, 'serve')}\nIf it runs, "
-            "resend the other kept update of this run, or restart the writer."
+            "resend any kept update of this run, or restart the writer."
         ) from error
     run = named.saved_run(store, args.run)
     for _, task in run.manifest.iter_tasks():
@@ -210,6 +213,7 @@ def _resend(store: storage.StateStore, args: argparse.Namespace) -> None:
     for _, task in run.manifest.iter_tasks():
         if getattr(update, "task_id", task.task_id) == task.task_id:
             print(f"Confirmed: {_line(named.find(run, task.task_id))}")
+    print("You may delete the file.")
 
 
 def _name(value: str) -> str:

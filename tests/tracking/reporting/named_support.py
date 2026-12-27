@@ -97,7 +97,7 @@ def printed_show(output: str) -> str:
 
 
 def follow(output: str) -> str:
-    """Do steps 2 to 4 of the message after a failed save.
+    """Do steps 2 and 3 of the message after a failed save.
 
     Returns:
         "confirmed" or "refused", after which the file is deleted. "open" to

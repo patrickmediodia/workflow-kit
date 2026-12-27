@@ -118,9 +118,12 @@ def test_kept_update_is_saved_once(
         with fault():
             assert named_support.run(store, *args) == 1
         assert (named_support.saved(store) != before) is on_disk
-        line = named_support.printed_command(capsys.readouterr().err)
+        error = capsys.readouterr().err
+        assert f"\nRun folder: {store.root / 'r'}\n" in error
+        line = named_support.printed_command(error)
         result = named_support.paste(line)
         assert result.returncode == 0, result.stderr
+        assert result.stdout.endswith("You may delete the file.\n")
         assert '"Title T-' in result.stdout
         assert "(implementer), attempt 1" in result.stdout
         after = named_support.saved(store)
@@ -156,8 +159,8 @@ def test_stopped_writer_keeps_a_private_exact_update(
         refused = named_support.paste(line)
     assert refused.returncode == 1
     assert "Refused for good: Report sequence mismatch" in refused.stderr
-    assert "You may delete its file." in refused.stderr
-    assert "record only what is still missing" in refused.stderr
+    check = refused.stderr.index("record only what is still missing and true")
+    assert check < refused.stderr.index("Then delete its file.")
     # A refused resend keeps no second copy.
     assert " resend " not in refused.stderr
     assert named_support.saved(store).reports[0].sequence == 2
@@ -365,7 +368,7 @@ def test_retry_does_not_drop_a_later_result(
         refused = named_support.paste(line)
     assert refused.returncode == 1
     assert "Refused for good: a result was saved after" in refused.stderr
-    assert "You may delete its file." in refused.stderr
+    assert "Then delete its file." in refused.stderr
     assert f"--root '{store.root}' show --run r" in refused.stderr
     assert named_support.saved(store) == before
 
@@ -614,6 +617,7 @@ def test_damaged_state_of_another_run_keeps_the_update(
         if args is _START:
             return
         error = capsys.readouterr().err
+        assert "Cannot check run other: Missing or invalid run state" in error
         assert named_support.follow(error) == "open"
         image.write_bytes(whole)
         assert named_support.follow(error) == "confirmed"
@@ -637,8 +641,10 @@ def test_refused_update_keeps_no_file(
         title = f"--title={'x' * 1000}"
         assert named_support.run(store, *create, title) == 1
     error = capsys.readouterr().err
-    assert "Refused for good: Record exceeds the size limit" in error
-    assert "Do not send this update again.\n" in error
+    assert "Refused for good: Record exceeds the size limit: " in error
+    assert f" bytes, limit {storage.MAX_STATE_BYTES}\n" in error
+    assert "Do not send it again." in error
+    assert "delete its file" not in error
     assert f"--root '{store.root}' show --run other" in error
     assert not list(kept_folder.iterdir())
     assert named_support.saved(store) == before
