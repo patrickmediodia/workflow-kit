@@ -1,5 +1,19 @@
 # Approvals
 
+## Recorded approvals
+
+An approval is recorded only where one of these says who approved it and what it
+covers: the text, the revision, or the branch and tickets.
+
+- A comment on the issue, its parent issue or another issue that Status links to
+- For a final approval or a
+  [Lightweight change](README.md#short-path-for-lightweight-changes), the pull
+  request: its description, a comment or an approving review
+- Without GitHub, an entry in the work record
+
+A Status line is only a pointer to a record, even if it names the approver. Open
+the record itself. If there is none, the approval does not count.
+
 ## Initial approval
 
 At every risk level, get the designated human's explicit approval of the issue
@@ -24,8 +38,10 @@ After approval:
 
 Other cases:
 
-- **Existing issue.** Confirm that a recorded approval covers the current
-  mandate. If none does, get an approval and confirm its record.
+- **Existing issue.** Before work starts, confirm that a
+  [recorded approval](#recorded-approvals), not only a Status line, covers the
+  current mandate. If none does, show the designated human the exact text, get
+  their approval, then record it and confirm the record.
 - **Several tickets.** Record an approval that covers several tickets once, with
   its conditions and limits, on the
   [parent issue](publication.md#parent-issues). Link it from each ticket.
@@ -63,7 +79,8 @@ review verdicts do not substitute for it. Only a
 [standing approval](#standing-approval-for-a-feature-branch) does.
 
 - Before you merge or accept the change, record the approver and the covered
-  revision in the pull request or work record, and confirm the record.
+  revision in the pull request or work record, and confirm the
+  [record](#recorded-approvals).
 - If the revision changes,
   [renew the affected checks and reviews](verification.md#renew-evidence) and
   get fresh final approval, unless an early approval covers the change.
