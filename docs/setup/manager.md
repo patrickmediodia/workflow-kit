@@ -284,8 +284,8 @@ Throughout, preserve local rules, approvals, license notices, settings and
 permissions.
 
 1. Record the prior revision and components.
-2. Back up all project files, including uncommitted and untracked work, outside
-   the project.
+2. Save a snapshot of all project files, including uncommitted and untracked
+   work, outside the project.
 3. Compare the copied files with the [default files](standalone.md#default-files)
    and any optional components at the verified prior revision.
 4. Remove the exact copies that you confirmed, from the entry, the guide, the
@@ -302,7 +302,7 @@ permissions.
     [verify adoption](README.md#review-adoption).
 11. Check that your reporting tools match the new guidance, and reconcile
     existing work, as under [version changes](#version-changes).
-12. Review the diff against the backup with the maintainer. Record both revisions
+12. Review the diff against the snapshot with the maintainer. Record both revisions
     and the reconciled paths.
 
 To reverse a migration:

@@ -379,7 +379,7 @@ then [turn it on](../../scripts/permissions/github-reads.md#turn-it-on). To stop
 | `workflow-kit use '<tag>'` | Select a specific release in either direction |
 | `workflow-kit rollback` | Restore the previous release, hosts and options |
 
-To apply exactly what you previewed, add its [approved SHA](#choose-a-release):
+To apply exactly the release you previewed, add its [approved SHA](#choose-a-release):
 `workflow-kit use '<tag>' --approved-commit '<SHA>' --apply`, with the same
 options as the preview.
 
