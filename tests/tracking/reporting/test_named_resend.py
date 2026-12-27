@@ -142,7 +142,7 @@ def test_stopped_writer_keeps_a_private_exact_update(
         assert named_support.run(store, *named_support.new("create")) == 0
     assert named_support.run(store, *named_support.on("record start")) == 1
     error = capsys.readouterr().err
-    assert "1. If the writer is stopped, start it:" in error
+    assert "start it and leave it running:" in error
     (kept,) = kept_folder.iterdir()
     assert stat.S_IMODE(kept.stat().st_mode) == 0o600
     line = named_support.printed_command(error)

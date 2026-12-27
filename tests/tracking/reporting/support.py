@@ -138,29 +138,3 @@ def outside_environment() -> dict[str, str]:
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
     return env
-
-
-def verify_cli(
-    root: pathlib.Path, handoff: models.Report
-) -> subprocess.CompletedProcess[str]:
-    """Verify the handoff that a report identifies, through the command.
-
-    Returns:
-        The finished verify process.
-    """
-    return run_report(
-        root,
-        "verify",
-        "--run-id",
-        handoff.run_id,
-        "--parent-id",
-        handoff.parent_id,
-        "--task-id",
-        handoff.task_id,
-        "--assignment-id",
-        handoff.assignment_id,
-        "--revision",
-        str(handoff.revision),
-        "--sequence",
-        str(handoff.sequence),
-    )

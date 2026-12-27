@@ -23,6 +23,7 @@ from workflow_kit.tracking.state import records
         {"updated_at": "2026-12-20"},
         {"progress": "planned"},
         {"evidence": [123]},
+        {"acceptance": "approved"},
     ],
 )
 def test_reject_invalid_report_fields(change: dict[str, object]) -> None:

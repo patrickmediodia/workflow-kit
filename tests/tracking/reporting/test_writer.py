@@ -20,7 +20,6 @@ from tests import monitor_support
 from tests.tracking.reporting import support
 from tests.tracking.state import fixtures
 from workflow_kit.tracking.persistence import storage
-from workflow_kit.tracking.reporting import cli
 from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
@@ -150,26 +149,20 @@ def test_uncertain_directory_sync_replay(tmp_path: pathlib.Path) -> None:
 
 def _assert_only_the_exact_report_is_confirmed(
     root: pathlib.Path,
-    input_file: pathlib.Path,
     manifest: models.Manifest,
     report: models.Report,
     previous: models.Report | None,
 ) -> None:
     """Refuse a misaddressed report, then confirm and save the exact one."""
+    store = storage.StateStore(root)
     wrong = dataclasses.replace(report, parent_id="parent2")
-    input_file.write_text(json.dumps(records.report_data(wrong)))
-    rejected = support.run_report(root, "publish", str(input_file))
-    assert rejected.returncode == 1
-    assert not rejected.stdout
-    assert "current assignment" in rejected.stderr
+    with pytest.raises(models.InvalidRecordError, match="current assignment"):
+        writer.publish(store, wrong)
     restarted = storage.StateStore(root)
     assert restarted.read_current_report("run1", fixtures.ATTEMPT1) == previous
-    input_file.write_text(json.dumps(records.report_data(report)))
-    saved = support.run_report(root, "publish", str(input_file))
-    assert saved.returncode == 0, saved.stderr
-    confirmed = records.parse_report(json.loads(saved.stdout))
-    # A worker acknowledges a proxy confirmation only when the full
-    # normalized report matches the one it requested.
+    confirmed = records.parse_report(writer.publish(store, report))
+    # A client acknowledges a confirmation only when the full normalized
+    # report matches the one it requested.
     assert confirmed == report
     wrong_confirmation = records.report_data(confirmed)
     wrong_confirmation["parent_id"] = wrong.parent_id
@@ -183,45 +176,29 @@ def _assert_only_the_exact_report_is_confirmed(
 
 
 def _assert_replay_is_exact(
-    root: pathlib.Path, input_file: pathlib.Path, report: models.Report
+    store: storage.StateStore, report: models.Report
 ) -> None:
     """The saved report replays, and a changed one at its sequence does not."""
-    input_file.write_text(json.dumps(records.report_data(report)))
-    replay = support.run_report(root, "publish", str(input_file))
-    assert replay.returncode == 0
-    assert records.parse_report(json.loads(replay.stdout)) == report
+    assert records.parse_report(writer.publish(store, report)) == report
     conflict = dataclasses.replace(report, summary="Conflicting replay")
-    input_file.write_text(json.dumps(records.report_data(conflict)))
-    rejected = support.run_report(root, "publish", str(input_file))
-    assert rejected.returncode == 1
-    assert not rejected.stdout
-    assert "sequence" in rejected.stderr
+    with pytest.raises(models.InvalidRecordError, match="sequence"):
+        writer.publish(store, conflict)
 
 
-def _verify_then_publish_successors(
-    root: pathlib.Path,
-    input_file: pathlib.Path,
+def _publish_successors(
+    store: storage.StateStore,
     manifest: models.Manifest,
-    earlier: models.Report,
     handoff: models.Report,
 ) -> None:
-    """Verify only the newest handoff of an assignment that is still current.
+    """Only the newest report of a current assignment stays saved.
 
     Publishes a newer handoff and then a retry of the task.
     """
-    wrong_handoff = dataclasses.replace(handoff, parent_id="parent2")
-    assert support.verify_cli(root, wrong_handoff).returncode == 1
-    assert support.verify_cli(root, earlier).returncode == 1
-    verified = support.verify_cli(root, handoff)
-    assert verified.returncode == 0, verified.stderr
-    assert records.parse_report(json.loads(verified.stdout)) == handoff
-    assert "Acceptance remains pending" in verified.stderr
     newer = dataclasses.replace(handoff, sequence=handoff.sequence + 1)
-    input_file.write_text(json.dumps(records.report_data(newer)))
-    assert support.run_report(root, "publish", str(input_file)).returncode == 0
-    # The earlier handoff cannot authorize acceptance.
-    assert support.verify_cli(root, handoff).returncode == 1
-    assert support.verify_cli(root, newer).returncode == 0
+    writer.publish(store, newer)
+    with pytest.raises(models.InvalidRecordError, match="sequence"):
+        writer.publish(store, handoff)
+    assert store.read_current_report("run1", fixtures.ATTEMPT1) == newer
     retry_task = dataclasses.replace(
         fixtures.ASSIGNMENT, assignment_id=fixtures.ATTEMPT2, revision=2
     )
@@ -233,15 +210,16 @@ def _verify_then_publish_successors(
             manifest.parents[1],
         ),
     )
-    input_file.write_text(json.dumps(records.manifest_data(retry)))
-    assert support.run_report(root, "manifest", str(input_file)).returncode == 0
-    assert support.verify_cli(root, newer).returncode == 1
+    writer.publish(store, retry)
+    assert store.read_current_report("run1", fixtures.ATTEMPT1) is None
+    with pytest.raises(models.InvalidRecordError, match="current assignment"):
+        writer.publish(store, newer)
 
 
-def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
-    """A proxy publishes and confirms full reports with the viewer closed."""
+def test_client_publishes_full_reports(tmp_path: pathlib.Path) -> None:
+    """A client publishes and confirms full reports with the viewer closed."""
     root = tmp_path / "root"
-    input_file = tmp_path / "report-input.json"
+    store = storage.StateStore(root)
     other_task = models.Assignment(
         "task2", "Task two", str(uuid.uuid4()), 1, "other"
     )
@@ -249,11 +227,9 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
     manifest = dataclasses.replace(
         fixtures.MANIFEST, parents=(fixtures.PARENT, other_parent)
     )
-    with monitor_support.server(storage.StateStore(root)):
-        input_file.write_text(json.dumps(records.manifest_data(manifest)))
-        saved = support.run_report(root, "manifest", str(input_file))
-        assert saved.returncode == 0, saved.stderr
-        assert records.parse_manifest(json.loads(saved.stdout)) == manifest
+    with monitor_support.server(store):
+        saved = writer.publish(store, manifest)
+        assert records.parse_manifest(saved) == manifest
         assert storage.StateStore(root).read_manifest("run1") == manifest
         reports = (
             fixtures.START,
@@ -289,20 +265,17 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
         previous = None
         for report in reports:
             _assert_only_the_exact_report_is_confirmed(
-                root, input_file, manifest, report, previous
+                root, manifest, report, previous
             )
             previous = report
-        _assert_replay_is_exact(root, input_file, reports[-1])
-        _verify_then_publish_successors(
-            root, input_file, manifest, reports[-2], reports[-1]
-        )
+        _assert_replay_is_exact(store, reports[-1])
+        _publish_successors(store, manifest, reports[-1])
 
 
 def test_report_lost_confirmation_requires_inspection(
     tmp_path: pathlib.Path,
-    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A replacement may succeed despite a failed publishing command."""
+    """A replacement may succeed despite a failed publication."""
     store = storage.StateStore(tmp_path / "root")
     with store.writer() as owner:
         owner.write_manifest(fixtures.MANIFEST)
@@ -314,8 +287,6 @@ def test_report_lost_confirmation_requires_inspection(
         summary="Checks completed",
         evidence=("revision checks",),
     )
-    source = tmp_path / "handoff.json"
-    source.write_text(json.dumps(records.report_data(handoff)))
     replace = os.replace
 
     def replace_then_fail(
@@ -331,23 +302,11 @@ def test_report_lost_confirmation_requires_inspection(
             "workflow_kit.tracking.persistence.storage.os.replace",
             side_effect=replace_then_fail,
         ),
+        pytest.raises(models.InvalidRecordError, match="injected"),
     ):
-        assert (
-            cli.main(["--root", str(store.root), "publish", str(source)]) == 1
-        )
-    captured = capsys.readouterr()
-    assert not captured.out
-    assert "injected" in captured.err
+        writer.publish(store, handoff)
     restarted = storage.StateStore(store.root)
     assert restarted.read_current_report("run1", fixtures.ATTEMPT1) == handoff
     with monitor_support.server(restarted):
-        retry = support.run_report(store.root, "publish", str(source))
-        assert retry.returncode == 0, retry.stderr
-        assert records.parse_report(json.loads(retry.stdout)) == handoff
-    assert support.verify_cli(store.root, handoff).returncode == 0
-    assert (
-        support.verify_cli(
-            store.root, dataclasses.replace(handoff, parent_id="wrong")
-        ).returncode
-        == 1
-    )
+        retry = writer.publish(restarted, handoff)
+    assert records.parse_report(retry) == handoff

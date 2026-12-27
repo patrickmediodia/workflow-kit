@@ -14,7 +14,6 @@ import pytest
 
 from tests.tracking.state import fixtures
 from workflow_kit.tracking.persistence import storage
-from workflow_kit.tracking.reporting import verify
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
 
@@ -726,7 +725,7 @@ def test_global_ids_across_runs_and_retirement(
 
 
 @pytest.mark.parametrize("handoff", list(models.Handoff))
-def test_minimal_handoff_and_verification(
+def test_minimal_handoff(
     store: storage.StateStore,
     owner: storage.StateWriter,
     handoff: models.Handoff,
@@ -750,20 +749,7 @@ def test_minimal_handoff_and_verification(
         result, evidence=("result file",), blockers=("missing input",)
     )
     owner.write_report(result)
-    assert (
-        verify.verify_handoff(
-            store,
-            verify.HandoffIdentity(
-                run_id="run1",
-                parent_id="parent1",
-                task_id="task1",
-                assignment_id=fixtures.ATTEMPT1,
-                revision=1,
-                sequence=1,
-            ),
-        )
-        == result
-    )
+    assert store.read_current_report("run1", fixtures.ATTEMPT1) == result
     assert records.report_digest(result) == records.report_digest(
         records.parse_report(records.report_data(result))
     )

@@ -1,5 +1,6 @@
 """What the commands that take names refuse, and what they then say."""
 
+import json
 import pathlib
 
 import pytest
@@ -226,6 +227,30 @@ def test_show_needs_the_writer(
     assert "Start it if it is stopped:" in output.err
     assert f"--root '{store.root}' serve" in output.err
     assert "resend the other kept update of this run" in output.err
+    assert not output.out
+
+
+@pytest.mark.parametrize("damage", ["missing", "sequence", "digest", "report"])
+def test_incomplete_saved_state_is_not_shown(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str], damage: str
+) -> None:
+    """A run without its complete committed receipts gets no credit."""
+    store = named_support.state_store(tmp_path)
+    with monitor_support.server(store):
+        assert named_support.run(store, *named_support.new("create")) == 0
+        _record(store, ("record start",), _DONE)
+        image = store.root / "r" / models.STATE_NAME
+        if damage == "missing":
+            image.unlink()
+        else:
+            data = json.loads(image.read_text())
+            (entry,) = data["reports"].values()
+            del entry[damage]
+            image.write_text(json.dumps(data))
+        capsys.readouterr()
+        assert named_support.run(store, *named_support.on("show")) == 1
+    output = capsys.readouterr()
+    assert "Cannot read run r" in output.err
     assert not output.out
 
 
