@@ -32,17 +32,28 @@ and architecture decisions in `docs/architecture/`.
 
 ## Check assignment exchanges offline
 
-Use the [offline reporting pilot](../../scripts/monitor/pilot/README.md#offline-exchange)
-with separate workers, a disposable private state root and a durable work
-record:
+Use separate workers and a durable work record. While online, get the
+dependencies from your Workflow Kit checkout or archive:
 
-1. Prepare the matching publisher before going offline or cache its
-   dependencies.
-2. Leave the viewer closed and exercise direct and template briefs, handoff
-   verification and failure recovery.
+```sh
+uv python install 3.14 && uv sync --locked
+```
 
-Keep affected work pending if publication or verification cannot be confirmed.
-For managed installations, point the orchestrator to the workflow index under
+Then go offline and leave the viewer closed.
+
+1. Start the writer as in [setup](../monitor/README.md#setup-and-use), but set
+   `WORKFLOW_MONITOR_ROOT` to a new private practice folder, which `mktemp -d`
+   makes. Set it to that folder in every shell, never to the default one.
+2. [Record](../monitor/README.md#host-dispatch-and-reporting) these, and check
+   each handoff:
+   - a short direct brief
+   - a brief from the [dispatch template](../../workflow/templates/dispatch.md)
+   - a review that asks for changes, then approves a second attempt
+3. During step 2, stop the writer before you record one event, so that its save
+   is not confirmed. Then follow the printed steps.
+
+Keep affected work pending if you cannot record and confirm it. For managed
+installations, point the orchestrator to the workflow index under
 `.workflow-kit/`.
 
 See [review adoption](README.md#review-adoption) and

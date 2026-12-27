@@ -260,7 +260,7 @@ import sys
 from workflow_kit.tracking import state
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import cli as reporting_cli
-from workflow_kit.tracking.reporting import host, writer
+from workflow_kit.tracking.reporting import commands, named, writer
 from workflow_kit.tracking.state import models, records, transitions
 
 assert 'watchfiles' not in sys.modules and 'textual' not in sys.modules
@@ -282,7 +282,6 @@ expected = (
     'tracking/state/models.py', 'tracking/state/records.py',
     'tracking/state/transitions.py', 'tracking/persistence/__init__.py',
     'tracking/persistence/storage.py', 'tracking/reporting/__init__.py',
-    'tracking/reporting/host.py', 'tracking/reporting/attempts.py',
     'tracking/reporting/writer.py',
     'tracking/reporting/cli.py',
     'tracking/reporting/commands.py', 'tracking/reporting/named.py',
@@ -302,22 +301,14 @@ assert {ep.name: ep.value for ep in distribution.entry_points} == {
     'workflow-monitor': 'workflow_kit.monitoring.cli:main',
     'workflow-monitor-report': 'workflow_kit.tracking.reporting.cli:main',
 }
-for module in (state, storage, reporting_cli, host, writer,
+for module in (state, storage, reporting_cli, commands, named, writer,
                models, records, transitions):
     assert pathlib.Path(module.__file__).is_relative_to(sys.prefix)
-record = host.ManifestRecord('run1')
-assert host.parse_manifest_record(host.manifest_record_data(record)) == record
-binding = host.Binding('session', 'run1', 'parent1', 'task1',
-                       '2034bfc9-0e38-497e-b976-d5d7cf0d0c74', 1,
-                       owner='worker')
-attempt = host.AttemptRecord(binding)
-assert host.parse_record(host.record_data(attempt)) == attempt
+parent = named.new_task('d', 'Deliverable', 'T-1', 'Title', 'worker')
+empty = storage.StateStore(pathlib.Path.home() / 'empty')
+assert named.new_run(empty, 'r', parent).parents == (parent,)
 assert all(callable(function) for function in (
-    host.Observation, host.HandoffObservation, host.HandoffFacts,
-    host.CriterionEvidence, host.Verdict, host.CriterionResult,
-    host.report_event, host.publish_manifest, host.SaveCallbacks,
-    host.reconcile, host.verify_saved_handoff,
-    writer.serve, writer.publish,
+    named.next_report, commands.send, writer.serve, writer.publish,
 ))
 from workflow_kit.monitoring import backend, cli
 assert 'textual' not in sys.modules

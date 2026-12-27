@@ -38,19 +38,20 @@ archive that matches your guidance, run
 `uv run --locked workflow-monitor-report COMMAND --help` for the options.
 
 Keep in a durable private work record what the commands do not store: each
-worker's session, role, settings and assigned criteria, its original reply, the
-verdict, the result and evidence for each criterion, your acceptance and human
-decisions. A review needs a verdict even without assigned criteria, and is
-approved only if every criterion passes.
+worker's session, role, settings and assigned criteria, its original reply with
+any secret removed, the verdict, the result and evidence for each criterion,
+your acceptance and human decisions. A review needs a verdict even without
+assigned criteria, and is approved only if every criterion passes.
 
 1. **Before every dispatch**, including planning and manual work, add every task
    you know of, with `create` for a new run or `add`, and add more as work
    becomes known. Give descriptive titles, because the monitor names the run
    after its first parent. For another attempt or a new owner, run `retry`
-   first. Then run `show --task`, which must confirm that the writer is running
-   and the task is saved. Write the worker's session, as the host reports it,
-   its role, settings and criteria in your work record before you deliver the
-   brief.
+   first. Before you `retry` a started task, record its handoff or early exit,
+   if you have not. Then run `show --task`, which must confirm that the writer is
+   running and the task is saved. Write the worker's session, as the host reports
+   it, its role, settings and criteria in your work record before you deliver
+   the brief.
 2. **Record what you observe**, when it happens, with `record`: `start`,
    `progress`, `block`, `early-exit`, or `resume` when a blocked worker
    continues. Silence is not an event. If you record an event late, say so in
@@ -105,17 +106,11 @@ approved only if every criterion passes.
 - Write summaries yourself. Pass long or copied text as
   `--details="$(cat FILE)"`, and put other values in single quotes.
 
-If a Python host records the run, follow the
-[reporting reference](reporting.md#host-dispatch-and-reporting) as well, and do
-not use the commands on that run.
-
 ## Recovery and rollback
 
 - On failure, recover the writer and reconcile the exact
   [pending request](#host-dispatch-and-reporting) before advancing. Do not
-  discard intent or increment sequence to bypass uncertainty. A Python host also
-  follows
-  [definitive rejection handling](reporting.md#correct-a-definitively-rejected-request).
+  discard intent or increment sequence to bypass uncertainty.
 - For missing, malformed, unsafe or incompatible saved state, withhold
   dispatch and acceptance. Preserve the root and recover from independently
   established history. Use a fresh root and UUIDs when complete history
@@ -135,6 +130,5 @@ not use the commands on that run.
 
 ## Further reading
 
-- [Reporting pilot](../../scripts/monitor/pilot/README.md)
 - [Optional viewer and headless readers](viewer.md)
 - [Contributor reference](development.md)

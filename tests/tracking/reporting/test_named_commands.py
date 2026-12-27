@@ -39,6 +39,7 @@ _EVENTS = (
         ),
         models.Progress.BLOCKED,
     ),
+    (("record resume",), models.Progress.RUNNING),
     (("record early-exit", "--details=a\nb"), models.Progress.BLOCKED),
     (
         (
