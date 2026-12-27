@@ -2,6 +2,7 @@
 
 import concurrent.futures
 import pathlib
+import tempfile
 import threading
 from unittest import mock
 
@@ -65,10 +66,12 @@ _HANDOFF = [
 def test_one_wins_and_the_other_is_told(
     tmp_path: pathlib.Path,
     capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
     setup: list[list[str]],
     commands: list[list[str]],
 ) -> None:
     """The saved run holds what succeeded, and nothing that was refused."""
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     store = named_support.state_store(tmp_path)
     with monitor_support.server(store):
         for args in setup:
