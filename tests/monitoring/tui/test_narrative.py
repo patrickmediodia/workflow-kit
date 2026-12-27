@@ -11,6 +11,7 @@ from rich import text
 from textual import geometry
 from textual import widgets
 
+from tests import monitor_support
 from tests.monitoring.tui import support
 from tests.tracking.state import fixtures
 from workflow_kit.monitoring.tui import app as ui
@@ -64,7 +65,10 @@ def test_persisted_narrative_survives_resize(tmp_path: pathlib.Path) -> None:
     with store.writer() as writer:
         writer.write_manifest(manifest)
         writer.write_report(report)
-    assert store.read_current_report("run", assignment.assignment_id) == report
+    assert (
+        monitor_support.saved_report(store, "run", assignment.assignment_id)
+        == report
+    )
 
     async def inspect() -> None:
         app = ui.MonitorApp(tmp_path)

@@ -118,9 +118,12 @@ def test_kept_update_is_saved_once(
         with fault():
             assert named_support.run(store, *args) == 1
         assert (named_support.saved(store) != before) is on_disk
-        line = named_support.printed_command(capsys.readouterr().err)
+        error = capsys.readouterr().err
+        assert f"\nRun folder: {store.root / 'r'}\n" in error
+        line = named_support.printed_command(error)
         result = named_support.paste(line)
         assert result.returncode == 0, result.stderr
+        assert result.stdout.endswith("You may delete the file.\n")
         assert '"Title T-' in result.stdout
         assert "(implementer), attempt 1" in result.stdout
         after = named_support.saved(store)
@@ -155,10 +158,11 @@ def test_stopped_writer_keeps_a_private_exact_update(
         assert named_support.run(store, *args) == 0
         refused = named_support.paste(line)
     assert refused.returncode == 1
-    assert "Report sequence mismatch" in refused.stderr
-    assert "record only what is still missing" in refused.stderr
-    # A refused resend keeps no second copy, so it names the same file.
-    assert named_support.printed_command(refused.stderr) == line
+    assert "Refused for good: Report sequence mismatch" in refused.stderr
+    check = refused.stderr.index("record only what is still missing and true")
+    assert check < refused.stderr.index("Then delete its file.")
+    # A refused resend keeps no second copy.
+    assert " resend " not in refused.stderr
     assert named_support.saved(store).reports[0].sequence == 2
     assert list(kept_folder.iterdir()) == [kept]
 
@@ -170,7 +174,7 @@ def test_confirmation_that_the_saved_run_does_not_show(
 ) -> None:
     """A writer's confirmation alone is not success."""
     store = named_support.state_store(tmp_path)
-    with mock.patch.object(writer, "publish", return_value={}):
+    with mock.patch.object(writer, "publish"):
         assert named_support.run(store, *named_support.new("create")) == 1
     output = capsys.readouterr()
     assert "the saved run does not show it" in output.err
@@ -278,9 +282,9 @@ def _release_on_publish(release: threading.Event) -> Iterator[None]:
 
     def release_first(
         destination: storage.StateStore, update: storage.Update
-    ) -> dict[str, object]:
+    ) -> None:
         release.set()
-        return publish(destination, update)
+        publish(destination, update)
 
     with mock.patch.object(writer, "publish", release_first):
         yield
@@ -363,8 +367,8 @@ def test_retry_does_not_drop_a_later_result(
         before = named_support.saved(store)
         refused = named_support.paste(line)
     assert refused.returncode == 1
-    assert "Refused: " in refused.stderr
-    assert "Delete the file" in refused.stderr
+    assert "Refused for good: a result was saved after" in refused.stderr
+    assert "Then delete its file." in refused.stderr
     assert f"--root '{store.root}' show --run r" in refused.stderr
     assert named_support.saved(store) == before
 
@@ -388,6 +392,37 @@ def test_saved_retry_is_confirmed_again(
         again = named_support.paste(line)
     assert again.returncode == 0, again.stderr
     assert "attempt 2" in again.stdout
+
+
+@pytest.mark.parametrize("saved_first", [True, False])
+@pytest.mark.parametrize(
+    ("setup", "retry"), [case[:2] for case in _LATE_RETRIES]
+)
+def test_retry_behind_the_task_list_gives_that_reason(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    setup: list[list[str]],
+    retry: list[str],
+    saved_first: bool,
+) -> None:
+    """A retry that is older than the saved list blames no saved result."""
+    store = named_support.state_store(tmp_path)
+    line = _unsent(store, capsys, setup, retry)
+    with monitor_support.server(store):
+        if saved_first:
+            assert named_support.paste(line).returncode == 0
+        for args in (
+            named_support.new("add", "T-2"),
+            named_support.new("add", "T-3"),
+            named_support.on("record start", "T-2"),
+        ):
+            assert named_support.run(store, *args) == 0
+        before = named_support.saved(store)
+        refused = named_support.paste(line)
+    assert refused.returncode == 1
+    assert "Manifest revision must increase" in refused.stderr
+    assert "a result was saved" not in refused.stderr
+    assert named_support.saved(store) == before
 
 
 @pytest.mark.parametrize(("setup", "retry", "result"), _LATE_RETRIES)
@@ -538,8 +573,8 @@ def test_steps_end_for_a_run_without_room(
         monkeypatch.setattr(storage, "MAX_STATE_BYTES", image.stat().st_size)
         assert named_support.run(store, *_START) == 1
         error = capsys.readouterr().err
-        assert "Record exceeds the size limit" in error
-        assert named_support.follow(error) == "refused"
+        assert "Refused for good: Record exceeds the size limit" in error
+        assert " resend " not in error
         assert named_support.saved(store) == before
 
 
@@ -559,3 +594,58 @@ def test_suggested_commands_name_the_state_folder(
         shown = named_support.paste(named_support.printed_show(refused))
     assert shown.returncode == 0, shown.stderr
     assert "running, update 2" in shown.stdout
+
+
+@pytest.mark.parametrize("args", [_START, named_support.new("add", "T-2")])
+def test_damaged_state_of_another_run_keeps_the_update(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    args: list[str],
+) -> None:
+    """A new task waits for the repair, and then it is saved."""
+    store = named_support.state_store(tmp_path)
+    with monitor_support.server(store):
+        for run_id in ("r", "other"):
+            create = named_support.new("create", run_id=run_id)
+            assert named_support.run(store, *create) == 0
+        image = store.root / "other" / models.STATE_NAME
+        whole = image.read_bytes()
+        image.write_bytes(b"{}")
+        status = named_support.run(store, *args)
+        # A report allocates no attempt ID, so it reads no other run.
+        assert status == (0 if args is _START else 1)
+        if args is _START:
+            return
+        error = capsys.readouterr().err
+        assert "Cannot check run other: Missing or invalid run state" in error
+        assert named_support.follow(error) == "open"
+        image.write_bytes(whole)
+        assert named_support.follow(error) == "confirmed"
+    assert named_support.saved(store).manifest.revision == 2
+
+
+def test_refused_update_keeps_no_file(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    kept_folder: pathlib.Path,
+) -> None:
+    """A run without room says to record only what is missing."""
+    store = named_support.state_store(tmp_path)
+    with monitor_support.server(store):
+        assert named_support.run(store, *named_support.new("create")) == 0
+        before = named_support.saved(store)
+        image = store.root / "r" / models.STATE_NAME
+        monkeypatch.setattr(storage, "MAX_STATE_BYTES", image.stat().st_size)
+        create = named_support.new("create", run_id="other")
+        title = f"--title={'x' * 1000}"
+        assert named_support.run(store, *create, title) == 1
+    error = capsys.readouterr().err
+    assert "Refused for good: Record exceeds the size limit: " in error
+    assert f" bytes, limit {storage.MAX_STATE_BYTES}\n" in error
+    assert "Do not send it again." in error
+    assert "delete its file" not in error
+    assert f"--root '{store.root}' show --run other" in error
+    assert not list(kept_folder.iterdir())
+    assert named_support.saved(store) == before
+    assert store.list_runs() == ("r",)

@@ -16,7 +16,7 @@ from workflow_kit.tracking.state import records
 
 type _Subcommands = argparse._SubParsersAction[argparse.ArgumentParser]
 
-HELP = {
+_HELP = {
     "create": "Create a run with its first task.",
     "add": "Add a planned task to a saved run.",
     "record": "Record what happens to a task now.",
@@ -27,13 +27,25 @@ HELP = {
 
 
 class UnconfirmedError(Exception):
-    """The writer did not confirm. The message says what to do next."""
+    """The update is not confirmed. The message says what to do next."""
 
 
 def _command(store: storage.StateStore, *args: str) -> str:
     # The script beside the interpreter runs even when it is not on PATH.
     program = pathlib.Path(sys.executable).with_name("workflow-monitor-report")
     return shlex.join([str(program), "--root", str(store.root), *args])
+
+
+def _refusal(
+    store: storage.StateStore, run_id: str, path: str | None, reason: str
+) -> str:
+    delete = "" if path is None else "\nThen delete its file."
+    return (
+        f"Refused for good: {records.safe_text(reason)}\n"
+        "Do not send it again. Check what is saved, then record only what is "
+        "still missing and true:\n"
+        f"  {_command(store, 'show', '--run', run_id)}{delete}"
+    )
 
 
 def _keep(
@@ -64,18 +76,13 @@ def _keep(
         "2. Send the update again before you record anything else in this "
         "run:\n"
         f"  {_command(store, 'resend', path)}\n"
-        "3. If that fails, check what is saved:\n"
+        "3. If step 2 fails without refusing the update for good, check:\n"
         f"  {show}\n"
-        "   If show fails, do what it says, then repeat step 2.\n"
-        "   If show calls the run unknown, do not create it again. Fix why "
-        "step 2 failed, then repeat step 2.\n"
-        "4. If show works, repeat step 2. If it fails again:\n"
-        "   - If the reason has [Errno], or is a timeout, a lost connection or "
-        "uncertain receipts, keep the file, fix that and start again at step "
-        "1.\n"
-        "   - For any other reason, the writer refused the update. Delete the "
-        "file, fix what the reason names and record only what is still "
-        "missing.\nAlso delete the file once step 2 confirms the update."
+        "   If show fails, do what it says. If it calls the run unknown, do "
+        "not create it again.\n"
+        "   Fix why step 2 failed, then repeat step 2.\n"
+        "Delete the file only once step 2 confirms the update or refuses it "
+        "for good."
     )
 
 
@@ -88,7 +95,8 @@ def send(
     """Send an update. path names its file, and last is for a retry only.
 
     Raises:
-        UnconfirmedError: The save is not confirmed. The update is then kept.
+        UnconfirmedError: The save is not confirmed, and the update is then
+            kept. Or the writer refused it for good.
     """
     try:
         writer.publish(store, update)
@@ -96,10 +104,14 @@ def send(
         if run and update in (run.manifest, *run.reports):
             return
         reason = "the saved run does not show it"
+    except models.RefusedError as error:
+        message = _refusal(store, update.run_id, path, str(error))
+        raise UnconfirmedError(message) from error
     except (OSError, models.InvalidRecordError) as error:
         reason = str(error)
     raise UnconfirmedError(
         f"Save not confirmed: {records.safe_text(reason)}\n"
+        f"Run folder: {records.safe_text(str(store.root / update.run_id))}\n"
         f"{_keep(store, update, last, path)}"
     )
 
@@ -140,7 +152,10 @@ def _record(store: storage.StateStore, args: argparse.Namespace) -> None:
         blockers=tuple(args.blocker),
         outcome=args.outcome,
     )
-    report = named.next_report(run, args.task, args.event, facts)
+    try:
+        report = named.next_report(run, args.task, args.event, facts)
+    except models.InvalidRecordError as error:
+        raise models.InvalidRecordError(f"Not saved: {error}") from error
     send(store, report, None)
     task = named.find(run, args.task)
     print(
@@ -158,7 +173,7 @@ def _show(store: storage.StateStore, args: argparse.Namespace) -> None:
         raise UnconfirmedError(
             f"Writer did not confirm: {records.safe_text(str(error))}\nStart "
             f"it if it is stopped:\n  {_command(store, 'serve')}\nIf it runs, "
-            "resend the other kept update of this run, or restart the writer."
+            "resend any kept update of this run, or restart the writer."
         ) from error
     run = named.saved_run(store, args.run)
     for _, task in run.manifest.iter_tasks():
@@ -185,18 +200,20 @@ def _resend(store: storage.StateStore, args: argparse.Namespace) -> None:
             f"Nothing was sent: {error}. Give the file that an unconfirmed "
             "save kept, unchanged."
         ) from error
+    path = str(args.file.absolute())
     # The writer would accept a kept retry that drops a newer result.
     if isinstance(last, int) and named.drops(store, update, last):
-        raise models.InvalidRecordError(
-            "Refused: a result was saved after this retry was built, so "
-            "nothing was sent. Delete the file, then check: "
-            f"{_command(store, 'show', '--run', update.run_id)}"
+        reason = "a result was saved after this retry was built"
+        message = _refusal(
+            store, update.run_id, path, f"{reason}, so nothing was sent"
         )
-    send(store, update, last, str(args.file.absolute()))
+        raise UnconfirmedError(message)
+    send(store, update, last, path)
     run = named.saved_run(store, update.run_id)
     for _, task in run.manifest.iter_tasks():
         if getattr(update, "task_id", task.task_id) == task.task_id:
             print(f"Confirmed: {_line(named.find(run, task.task_id))}")
+    print("You may delete the file.")
 
 
 def _name(value: str) -> str:
@@ -243,7 +260,7 @@ def _record_options(parser: argparse.ArgumentParser) -> None:
 
 def add_commands(subcommands: _Subcommands) -> None:
     """Add the commands that record a run by its names."""
-    for name, text in HELP.items():
+    for name, text in _HELP.items():
         parser = subcommands.add_parser(
             name, help=text, description=text, allow_abbrev=False
         )

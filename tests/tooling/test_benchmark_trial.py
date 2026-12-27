@@ -12,6 +12,7 @@ import pytest
 
 from scripts.monitor.benchmarks import reader
 from scripts.monitor.benchmarks import run
+from tests import monitor_support
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import models
 
@@ -274,7 +275,10 @@ def test_workload_write_advances_the_saved_report(
     assert after.event == ("handoff" if handoff else "block")
     assert after.handoff == ("Completed" if handoff else None)
     store = storage.StateStore(tmp_path)
-    assert store.read_current_report("benchmark", after.assignment_id) == after
+    assert (
+        monitor_support.saved_report(store, "benchmark", after.assignment_id)
+        == after
+    )
 
 
 def test_unconfirmed_workload_write_stops_the_trial(

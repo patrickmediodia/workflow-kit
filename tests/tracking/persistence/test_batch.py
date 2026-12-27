@@ -8,6 +8,7 @@ from unittest import mock
 
 import pytest
 
+from tests import monitor_support
 from tests.tracking.state import fixtures
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import models
@@ -197,7 +198,7 @@ def test_invalid_update_does_not_stop_the_batch(
     assert isinstance(rejected, models.InvalidRecordError)
     assert saved == _A1
     store = storage.StateStore(tmp_path)
-    assert store.read_current_report("run1", _A1.assignment_id) == _A1
+    assert monitor_support.saved_report(store, "run1", _A1.assignment_id) == _A1
 
 
 def test_invalid_update_neither_saves_nor_drops_the_queued_reports(
@@ -212,8 +213,8 @@ def test_invalid_update_neither_saves_nor_drops_the_queued_reports(
     assert isinstance(rejected, models.InvalidRecordError)
     assert replace.call_count == 1
     store = storage.StateStore(tmp_path)
-    assert store.read_current_report("run1", _A1.assignment_id) == _A1
-    assert store.read_current_report("run1", _B1.assignment_id) == _B1
+    assert monitor_support.saved_report(store, "run1", _A1.assignment_id) == _A1
+    assert monitor_support.saved_report(store, "run1", _B1.assignment_id) == _B1
 
 
 def test_uncertain_run_refuses_an_invalid_report_before_staging_it(
@@ -259,4 +260,4 @@ def test_refused_replay_of_an_uncertain_manifest_is_not_definitive(
         pytest.raises(models.InvalidRecordError, match="size limit") as error,
     ):
         state_writer.write_manifest(fixtures.MANIFEST)
-    assert not isinstance(error.value, models.ManifestRejectedError)
+    assert not isinstance(error.value, models.RefusedError)

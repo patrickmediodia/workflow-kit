@@ -202,7 +202,8 @@ def test_event_too_large_to_save(
         before = named_support.saved(store)
         assert named_support.run(store, *args, option) == 1
         error = capsys.readouterr().err
-        assert "size limit" in error
+        assert error.startswith("Not saved: Record exceeds the size limit: ")
+        assert "bytes, limit 65536. Shorten its text." in error
         assert "Save not confirmed" not in error
         assert named_support.saved(store) == before
         assert named_support.run(store, *args, option[:5000]) == 0
@@ -258,8 +259,22 @@ def test_show_needs_the_writer(
     output = capsys.readouterr()
     assert "Start it if it is stopped:" in output.err
     assert f"--root '{store.root}' serve" in output.err
-    assert "resend the other kept update of this run" in output.err
+    assert "resend any kept update of this run" in output.err
     assert not output.out
+
+
+def test_folder_that_others_can_read_is_named(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The message says which folder to repair, and how."""
+    store = named_support.state_store(tmp_path)
+    with monitor_support.server(store):
+        assert named_support.run(store, *named_support.new("create")) == 0
+    (store.root / "r").chmod(0o755)
+    assert named_support.run(store, *named_support.on("record start")) == 1
+    error = capsys.readouterr().err
+    assert f"Cannot read run r in {store.root}: " in error
+    assert "State folder r must be yours, with mode 0700" in error
 
 
 @pytest.mark.parametrize("damage", ["missing", "sequence", "digest", "report"])
@@ -296,6 +311,14 @@ _CORRECTIONS = {
         (("record start",), _DONE),
         (("retry",), ("record start",)),
     ),
+    "owner of a planned task": (
+        (("retry", "--owner=reviewer"),),
+        (("retry", "--owner=implementer"),),
+    ),
+    "owner of a finished task": (
+        (("record start",), _DONE, ("retry", "--owner=reviewer")),
+        (("retry", "--owner=implementer"), ("record start",), _DONE),
+    ),
 }
 
 
@@ -305,6 +328,8 @@ _CORRECTIONS = {
         ("block", models.Progress.RUNNING),
         ("start", models.Progress.PLANNED),
         ("handoff", models.Progress.RUNNING),
+        ("owner of a planned task", models.Progress.PLANNED),
+        ("owner of a finished task", models.Progress.DONE),
     ],
 )
 def test_wrong_event_can_be_corrected(
@@ -322,4 +347,5 @@ def test_wrong_event_can_be_corrected(
         capsys.readouterr()
         assert named_support.run(store, *named_support.on("show")) == 0
     line = capsys.readouterr().out.partition("\n")[0]
+    assert "(implementer), attempt " in line
     assert f", {progress}" in line

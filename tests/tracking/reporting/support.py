@@ -62,7 +62,7 @@ def lost_acknowledgment() -> Iterator[None]:
 
     def lose_ack(
         destination: storage.StateStore, update: writer.Update
-    ) -> dict[str, object]:
+    ) -> None:
         publish(destination, update)
         raise TimeoutError("Lost acknowledgment")
 

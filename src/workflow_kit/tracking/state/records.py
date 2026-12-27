@@ -257,13 +257,7 @@ def parse_report(value: object) -> models.Report:
         raise models.InvalidRecordError(
             "Only the manifest specifies planned progress"
         )
-    required_progress = {
-        models.Event.START: models.Progress.RUNNING,
-        models.Event.BLOCK: models.Progress.BLOCKED,
-        models.Event.RESUME: models.Progress.RUNNING,
-        models.Event.EARLY_EXIT: models.Progress.BLOCKED,
-    }
-    if event in required_progress and progress != required_progress[event]:
+    if progress != models.PROGRESS_AFTER.get(event, progress):
         raise models.InvalidRecordError(
             "Progress inconsistent with lifecycle event"
         )
@@ -297,7 +291,10 @@ def parse_report(value: object) -> models.Report:
         models.check_report_progress(None, report)
     raw = json.dumps(report_data(report), ensure_ascii=True).encode("ascii")
     if len(raw) > models.MAX_REPORT_BYTES:
-        raise models.InvalidRecordError("Record exceeds the size limit")
+        raise models.InvalidRecordError(
+            f"Record exceeds the size limit: {len(raw)} bytes, limit "
+            f"{models.MAX_REPORT_BYTES}. Shorten its text."
+        )
     return report
 
 
