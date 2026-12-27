@@ -2,6 +2,7 @@
 
 import dataclasses
 import functools
+import inspect
 import json
 import pathlib
 from unittest import mock
@@ -69,6 +70,14 @@ def test_refused_handoff(message: str, report: models.Report | None) -> None:
     with pytest.raises(models.InvalidRecordError) as error:
         _verify(report)
     assert str(error.value) == message
+
+
+def test_handoff_identity_takes_keyword_arguments_only() -> None:
+    """The text fields cannot be swapped by position."""
+    parameters = inspect.signature(verify.HandoffIdentity).parameters.values()
+    assert {parameter.kind for parameter in parameters} == {
+        inspect.Parameter.KEYWORD_ONLY
+    }
 
 
 def test_blocked_handoff_needs_no_evidence() -> None:

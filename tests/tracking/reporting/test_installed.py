@@ -333,7 +333,8 @@ assert host.parse_record(host.record_data(attempt)) == attempt
 assert all(callable(function) for function in (
     host.Observation, host.HandoffObservation, host.HandoffFacts,
     host.CriterionEvidence, host.Verdict, host.CriterionResult,
-    host.report_event, host.publish_manifest,
+    host.report_event, host.publish_manifest, host.SaveCallbacks,
+    verify.HandoffIdentity,
     host.reconcile, host.verify_saved_handoff, verify.verify_handoff,
     writer.serve, writer.publish,
 ))

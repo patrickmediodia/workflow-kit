@@ -154,6 +154,15 @@ def test_superseded_pending_manifest_is_refused(work: _Host) -> None:
     assert work.events == []
 
 
+def test_pending_mismatch_is_named_before_supersession(work: _Host) -> None:
+    """A different manifest than the pending one is refused first."""
+    work.owner.write_manifest(_NEWER)
+    with pytest.raises(models.InvalidRecordError) as error:
+        work.publish(_record(_OLD, _NEW), _NEWER)
+    assert str(error.value) == "Reconcile the pending manifest first"
+    assert work.events == []
+
+
 @pytest.mark.parametrize("run_id", ["run1", "run2"])
 def test_size_is_checked_before_the_run(work: _Host, run_id: str) -> None:
     """An oversized manifest is refused whatever run it names."""

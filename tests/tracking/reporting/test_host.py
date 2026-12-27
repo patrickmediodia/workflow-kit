@@ -4,6 +4,7 @@ from collections.abc import Callable, Iterator
 import contextlib
 import dataclasses
 import datetime
+import inspect
 import json
 import pathlib
 from unittest import mock
@@ -15,6 +16,7 @@ from tests import monitor_support
 from tests.tracking.reporting import support
 from tests.tracking.state import fixtures
 from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.reporting import attempts
 from workflow_kit.tracking.reporting import host
 from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
@@ -968,3 +970,23 @@ def test_restored_loose_handoff_cannot_be_accepted() -> None:
             models.InvalidRecordError, match="Unvalidated saved handoff"
         ):
             host.parse_record(host.record_data(record))
+
+
+def test_star_import_lists_every_public_class_and_function() -> None:
+    """A name missing from __all__ drops out of help() and star imports."""
+    public = {
+        name
+        for name, value in vars(host).items()
+        if not name.startswith("_")
+        and (inspect.isclass(value) or inspect.isfunction(value))
+        and value.__module__ in (host.__name__, attempts.__name__)
+    }
+    assert sorted(host.__all__) == sorted(public)
+
+
+def test_save_callbacks_take_keyword_arguments_only() -> None:
+    """The two save functions cannot be swapped by position."""
+    parameters = inspect.signature(host.SaveCallbacks).parameters.values()
+    assert {parameter.kind for parameter in parameters} == {
+        inspect.Parameter.KEYWORD_ONLY
+    }
