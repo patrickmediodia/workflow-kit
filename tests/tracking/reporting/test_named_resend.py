@@ -144,6 +144,8 @@ def test_stopped_writer_keeps_a_private_exact_update(
     assert refused.returncode == 1
     assert "Report sequence mismatch" in refused.stderr
     assert "run show --run r and record only what is still" in refused.stderr
+    # A refused resend keeps no second copy, so it names the same file.
+    assert named_support.printed_command(refused.stderr) == line
     assert named_support.saved(store).reports[0].sequence == 2
     assert list(kept_folder.iterdir()) == [kept]
 
