@@ -131,21 +131,21 @@ def _record(store: storage.StateStore, args: argparse.Namespace) -> None:
 
 def _show(store: storage.StateStore, args: argparse.Namespace) -> None:
     run = named.saved_run(store, args.run)
-    every = [task.task_id for _, task in run.manifest.iter_tasks()]
-    names = [args.task] if args.task else every
-    tasks = [named.find(run, name) for name in names]
-    # Sending the saved task list unchanged proves that the writer runs.
+    # Confirming the list shows that the writer runs and saved what it had.
     try:
         writer.publish(store, run.manifest)
     except (OSError, models.InvalidRecordError) as error:
         raise models.InvalidRecordError(
             f"The writer did not confirm the run: {error}. If it is stopped, "
-            "start it with serve. If not, resend the kept update or restart it."
+            "start it with serve. If not, repeat show, then resend or restart."
         ) from error
-    for task in tasks:
+    run = named.saved_run(store, args.run)
+    every = [task.task_id for _, task in run.manifest.iter_tasks()]
+    for name in [args.task] if args.task else every:
+        task = named.find(run, name)
         print(_line(task))
-    if args.task and tasks[0].report:
-        print(json.dumps(records.report_data(tasks[0].report), indent=2))
+    if args.task and task.report:
+        print(json.dumps(records.report_data(task.report), indent=2))
 
 
 def _resend(store: storage.StateStore, args: argparse.Namespace) -> None:

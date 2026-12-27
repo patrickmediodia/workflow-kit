@@ -229,6 +229,21 @@ def _paused_commit(
     return paused
 
 
+@contextlib.contextmanager
+def _release_on_publish(release: threading.Event) -> Iterator[None]:
+    """Let the paused save go on when the next update is sent."""
+    publish = writer.publish
+
+    def release_first(
+        destination: storage.StateStore, update: storage.Update
+    ) -> dict[str, object]:
+        release.set()
+        return publish(destination, update)
+
+    with mock.patch.object(writer, "publish", release_first):
+        yield
+
+
 def test_killed_command_leaves_the_update_to_show(
     tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -244,9 +259,11 @@ def test_killed_command_leaves_the_update_to_show(
                 assert reached.wait(10)
                 child.kill()
                 child.wait(timeout=10)
-            release.set()
             capsys.readouterr()
-            assert named_support.run(store, *named_support.on("show")) == 0
+            # The save ends only after show has read the run once.
+            with _release_on_publish(release):
+                show = named_support.on("show")
+                assert named_support.run(store, *show) == 0
             assert "running, update 1" in capsys.readouterr().out
         assert named_support.run(store, *args) == 1
     assert "it is running and takes" in capsys.readouterr().err
