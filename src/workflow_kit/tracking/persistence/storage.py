@@ -132,7 +132,11 @@ def _encode_json(value: dict[str, object], limit: int) -> bytes:
 
 @contextlib.contextmanager
 def _refusing() -> Iterator[None]:
-    """Turn a failed check of an update into a refusal for good."""
+    """Turn a failed check of an update into a refusal for good.
+
+    Raises:
+        RefusedError: The block raised InvalidRecordError.
+    """
     try:
         yield
     except models.InvalidRecordError as error:

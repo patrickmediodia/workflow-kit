@@ -38,9 +38,9 @@ def _command(store: storage.StateStore, *args: str) -> str:
 
 def _refusal(
     store: storage.StateStore, run_id: str, path: str | None, reason: str
-) -> UnconfirmedError:
+) -> str:
     kept = "" if path is None else " You may delete its file."
-    return UnconfirmedError(
+    return (
         f"Refused for good: {records.safe_text(reason)}\n"
         f"Do not send this update again.{kept}\n"
         "Check what is saved, then record only what is still missing:\n"
@@ -106,7 +106,8 @@ def send(
             return
         reason = "the saved run does not show it"
     except models.RefusedError as error:
-        raise _refusal(store, update.run_id, path, str(error)) from error
+        message = _refusal(store, update.run_id, path, str(error))
+        raise UnconfirmedError(message) from error
     except (OSError, models.InvalidRecordError) as error:
         reason = str(error)
     raise UnconfirmedError(
@@ -199,13 +200,11 @@ def _resend(store: storage.StateStore, args: argparse.Namespace) -> None:
     path = str(args.file.absolute())
     # The writer would accept a kept retry that drops a newer result.
     if isinstance(last, int) and named.drops(store, update, last):
-        raise _refusal(
-            store,
-            update.run_id,
-            path,
-            "a result was saved after this retry was built, so nothing was "
-            "sent",
+        reason = "a result was saved after this retry was built"
+        message = _refusal(
+            store, update.run_id, path, f"{reason}, so nothing was sent"
         )
+        raise UnconfirmedError(message)
     send(store, update, last, path)
     run = named.saved_run(store, update.run_id)
     for _, task in run.manifest.iter_tasks():

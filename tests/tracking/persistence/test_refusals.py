@@ -248,14 +248,6 @@ def _damaged_other_run(
     return _failure(owner, update)
 
 
-def _oversized_saved_run(
-    owner: storage.StateWriter, update: storage.Update
-) -> Exception:
-    """Fail the size check of the saved list, not of the update."""
-    with mock.patch.object(models, "MAX_MANIFEST_BYTES", 500):
-        return _failure(owner, update)
-
-
 def _uncertain_run(
     owner: storage.StateWriter, update: storage.Update
 ) -> Exception:
@@ -298,8 +290,9 @@ def test_other_failures_are_not_for_good(
 def test_saved_list_over_its_limit_is_damaged_state(
     owner: storage.StateWriter,
 ) -> None:
-    """A size check of the saved state does not refuse the update."""
-    error = _oversized_saved_run(owner, _PROGRESS)
+    """A size check of the saved list does not refuse the update."""
+    with mock.patch.object(models, "MAX_MANIFEST_BYTES", 500):
+        error = _failure(owner, _PROGRESS)
     assert not isinstance(error, models.RefusedError), error
 
 
