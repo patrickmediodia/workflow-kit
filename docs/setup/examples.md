@@ -5,10 +5,9 @@ workers and record it.
 
 ## Example project entry
 
-Keep the kit's lines in your `AGENTS.md`: the [instructions](../../AGENTS.md)
-that you copied for a standalone install, or the block that the manager added.
-Then add your project context. See
-[customize the project entry](README.md#customize-the-project-entry).
+Keep the kit's lines in your `AGENTS.md` (the copied
+[instructions](../../AGENTS.md) or the manager's block) and add your project
+context. See [customize the project entry](README.md#customize-the-project-entry).
 
 For example, an order API could add these sections.
 
@@ -50,12 +49,11 @@ Use separate workers and a durable work record.
    that folder in its `export WORKFLOW_MONITOR_ROOT` line. Set the variable to it
    in every other shell too, never to the default folder.
 5. [Record](../monitor/README.md#host-dispatch-and-reporting) these, and check
-   each handoff:
+   each handoff. For one of these events, stop the writer first, then follow the
+   steps that the command prints.
    - a short direct brief
    - a brief from the [dispatch template](../../workflow/templates/dispatch.md)
    - a review that asks for changes, then approves a second attempt
-6. For one event in step 5, stop the writer before you record it. The command
-   cannot confirm the save, so follow the steps that it prints.
 
 Keep affected work pending if you cannot record and confirm it. For managed
 installations, point the orchestrator to the workflow index under

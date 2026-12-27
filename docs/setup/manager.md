@@ -66,12 +66,12 @@ them, see [set up a cloned project](README.md#set-up-a-cloned-project). `init`,
 After someone uninstalls or ejects, Git leaves ignored files in other clones.
 
 1. Pull the change.
-2. Look in `.claude/agents/` and `.codex/agents/`, and under
+2. Find each `.gitignore` that starts with `# Created by workflow-kit` in
+   `.claude/agents/` and `.codex/agents/`, and under
    [`--local`](#local-host-files) also in `.claude/skills/` and
-   `.agents/skills/`, for a `.gitignore` that starts with
-   `# Created by workflow-kit`.
-3. After an uninstall, save any edits, then delete the files it lists.
-4. Delete that `.gitignore`.
+   `.agents/skills/`.
+3. After an uninstall, save any edits, then delete the files that each one lists.
+4. Delete each of those `.gitignore` files.
 
 [cloud]: https://code.claude.com/docs/en/cloud-environments
 [worktrees]: https://code.claude.com/docs/en/worktrees
@@ -83,9 +83,9 @@ Under [`--local`](README.md#keep-host-files-out-of-git), the rules for
 
 ### Supported releases
 
-`--local` needs a release newer than v0.4.0. `init`, `use`, `upgrade` and
-`rollback` refuse it for v0.4.0 and earlier. To go back to one of those, run
-`workflow-kit use '<tag>' --no-local`, preview and apply.
+`init`, `use`, `upgrade` and `rollback` refuse `--local` for v0.4.0 and earlier.
+To go back to one of those, run `workflow-kit use '<tag>' --no-local`, preview
+and apply.
 
 ### Session start
 
@@ -224,7 +224,8 @@ temporary recovery journal. Do not use that path for anything else.
 1. Preserve the journal.
 2. Confirm that the original process has exited, and stop other project writers.
    On POSIX systems, such as Linux and macOS, a directory lock stops an apply and
-   a recovery from running at once. On other systems, do not run two at once.
+   a recovery from running at once. On other systems, do not run them at the
+   same time.
 3. From the project root, preview.
 
    ```sh
@@ -237,12 +238,22 @@ If the interrupted change was not committed, recovery restores the earlier files
 If it was, for example after a cleanup warning, the changes stay applied and
 recovery only finishes the cleanup.
 
-If the preview reports `Local edits prevent recovery`:
+If the preview reports `Local edits prevent recovery`, the file that it names
+matches neither version in the journal:
 
 1. Preserve the journal and current files.
-2. Compare the file that it names with your project history or backup, then
-   reconcile your local edits and retry.
-3. Review the restored files before you resume.
+2. Save a copy of that file, with your edits, outside
+   `.workflow-kit.transaction/`.
+3. Find the file's `path` in `.workflow-kit.transaction/journal.json`. Do not
+   edit the journal.
+4. Make the file match the `before` or `after` entry there:
+   - If an entry is `null`, that version has no file. Move the file elsewhere.
+   - Otherwise, give the file the content in `data`, which is base64, and the
+     permissions in `mode`, a decimal number (420 means `644`). Your project
+     history or backup may hold the `before` version.
+5. Preview again. Each run names one file.
+6. After recovery, review the restored files and reconcile your saved edits
+   before you resume.
 
 ## Manual uninstall or eject
 
@@ -277,8 +288,7 @@ is blocked.
 ## Migrate an existing installation
 
 `init` stops while the project has `LICENSE.workflow-kit`, or a
-`workflow/README.md` that looks like the kit's. Compare files with the kit's
-source to confirm which ones came from the kit.
+`workflow/README.md` that looks like the kit's.
 
 Throughout, preserve local rules, approvals, license notices, settings and
 permissions.
@@ -302,8 +312,8 @@ permissions.
     [verify adoption](README.md#review-adoption).
 11. Check that your reporting tools match the new guidance, and reconcile
     existing work, as under [version changes](#version-changes).
-12. Review the diff against the snapshot with the maintainer. Record both revisions
-    and the reconciled paths.
+12. Review the diff against the snapshot with the maintainer. Record both
+    revisions and the reconciled paths.
 
 To reverse a migration:
 

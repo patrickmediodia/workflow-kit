@@ -10,8 +10,8 @@
 | Install without the manager | [Install without the manager](#install-without-the-manager) |
 | Fix a message about versions | [Fix a version mismatch](#fix-a-version-mismatch) |
 
-The manager, the `workflow-kit` command, installs, switches and removes
-releases. Without it, you manage versions yourself.
+The manager, `workflow-kit`, installs, switches and removes releases. Without
+it, you manage versions yourself.
 
 <a name="manage-published-releases"></a>
 
@@ -87,8 +87,8 @@ To choose a release, or to apply exactly the one you previewed, name its tag and
 approved SHA.
 
 - Pass `--approved-commit` only a SHA that a maintainer approved, also to
-  preview. A tag, or a SHA elsewhere in the release notes, is not approval. If
-  you have no approved SHA, stop.
+  preview. A tag is not approval. In the release notes, only `Approved-Commit:`
+  is. If you have no approved SHA, stop.
 - The option is required when the release notes have no `Approved-Commit:` field.
 
 See [release verification](manager.md#release-selection-and-provenance).
@@ -176,9 +176,9 @@ Then:
 
 ## Set up a cloned project
 
-The guidance comes with the clone, and so do committed worker roles. Follow
-these steps if the project [keeps roles out of Git](#keep-roles-out-of-git) or
-uses [`--local`](#keep-host-files-out-of-git). You can also work
+Committed guidance and roles come with the clone. Follow these steps only if the
+project [keeps roles out of Git](#keep-roles-out-of-git) or uses
+[`--local`](#keep-host-files-out-of-git). You can also work
 [without the roles](../../adapters/README.md#roles).
 
 1. [Install the command](#install-the-command), or
@@ -286,9 +286,8 @@ With `--local`, Git ignores the host folders, `.claude/`, `.codex/` and
 
 Before you turn it on:
 
-- Check that `workflow-kit versions` lists a release newer than v0.4.0. v0.4.0
-  and earlier [do not support `--local`](manager.md#supported-releases), so until
-  then you cannot use it.
+- Check that `workflow-kit versions` lists a release newer than v0.4.0.
+  [Without one](manager.md#supported-releases), you cannot use `--local`.
 - Read [what you trust](manager.md#what-you-trust),
   [prompts](manager.md#prompts-and-restarts) and [limits](manager.md#limits).
 - Have everyone [update the command](#update-the-command). An older one cannot
@@ -357,8 +356,8 @@ Templates stay installed until you remove them with `--no-templates` or
 ### Allow GitHub reads
 
 `--github-reads` lets the selected hosts run listed GitHub CLI reads without
-asking. It is off by default, and needs a release newer than v0.4.0. If
-`workflow-kit versions` lists none, the manager cannot turn it on yet.
+asking. It is off by default. It needs a release newer than v0.4.0, so check
+`workflow-kit versions` first.
 
 Read the
 [risks](../../scripts/permissions/github-reads.md#review-before-turning-it-on),
@@ -401,9 +400,9 @@ Both commands work offline.
 
 1. Preview with one of the commands, then repeat it with `--apply`. Both require
    the marked block in `AGENTS.md`, unchanged. Eject also requires all managed
-   files, and no outdated local role or skill. For an outdated one, run
-   `workflow-kit roles --apply`. If you cannot meet these requirements, see
-   [manual exits](manager.md#manual-uninstall-or-eject).
+   files, and no outdated local role or skill. For a missing or outdated local
+   one, run `workflow-kit roles --apply`. If you cannot meet these requirements,
+   see [manual exits](manager.md#manual-uninstall-or-eject).
 2. Review the retained files and repair dangling links.
 
 Uninstall preserves content that existed before or that it does not know. It

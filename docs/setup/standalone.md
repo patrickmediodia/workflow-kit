@@ -20,8 +20,7 @@ Stop if you cannot establish the approved SHA or verify its archive.
    ```
 
    Before you use a tag ZIP, verify that the release tag resolves to the approved
-   SHA. Use the commit ZIP if the tag is missing or points
-   to another commit.
+   SHA. Use the commit ZIP if the tag is missing or points to another commit.
 3. Check readability with `unzip -t archive.zip` and the comment with
    `unzip -z archive.zip`. If the ZIP has a comment, it must equal the SHA. A
    [local candidate](../releasing.md#check-the-candidate) must have the SHA
@@ -40,10 +39,9 @@ Stop if you cannot establish the approved SHA or verify its archive.
 
 ### Expected source files
 
-Step 4 checks the ZIP against the exact list of files in the approved revision,
-including hidden paths. Get the list with `git ls-tree -r --name-only <SHA>`, or
-run `find . -type f | sort` in the reference copy. Source ZIPs contain no Git
-history.
+For step 4, list the approved revision's files, with hidden paths: run
+`git ls-tree -r --name-only <SHA>` in a clone, or `find . -type f | sort` in the
+reference copy. Source ZIPs have no Git history.
 
 ## Adopt selected files
 
@@ -65,10 +63,9 @@ and any templates you choose. It runs offline without Git.
 Keep source and target stable while you do this. Use literal paths with
 symlink-free ancestors.
 
-**If the preview is blocked,** the installer adds no files. Conflicts, missing
-sources, incompatible path types, symlinks or destinations inside the kit block
-the whole selection. If your own files conflict, finish by
-[manual adoption](#manual-adoption).
+**If the preview is blocked** by a conflict, missing source, wrong path type,
+symlink or destination inside the kit, no file is added. If your own files
+conflict, finish by [manual adoption](#manual-adoption).
 
 **If a write or I/O failure interrupts the apply,** inspect the reported
 additions, including potentially incomplete files. Then either:
