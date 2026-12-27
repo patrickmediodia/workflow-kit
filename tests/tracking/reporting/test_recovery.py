@@ -212,6 +212,37 @@ def test_manifest_refusal_with_ambiguous_absence_retains_intent(
     assert saves == [host.ManifestRecord(rejected.run_id, pending=rejected)]
 
 
+@pytest.mark.parametrize(
+    "error",
+    [models.InvalidRecordError("Uncertain save"), TimeoutError("No reply")],
+    ids=["writer error", "no reply"],
+)
+def test_unproven_manifest_refusal_retains_intent(
+    tmp_path: pathlib.Path, error: Exception
+) -> None:
+    """Only a refusal lets the host clear a manifest that was not saved."""
+    store = storage.StateStore(tmp_path / "root")
+    with store.writer() as owner:
+        owner.write_manifest(_manifest("other", _assignment("task")))
+    manifest = _manifest("run", _assignment("task"))
+    saves: list[host.ManifestRecord] = []
+    with (
+        mock.patch.object(writer, "publish", side_effect=error),
+        pytest.raises(type(error)),
+    ):
+        host.publish_manifest(
+            store,
+            host.ManifestRecord("run"),
+            manifest,
+            attempts={},
+            callbacks=host.SaveCallbacks(
+                save_record=mock.Mock(),
+                save_manifest=saves.append,
+            ),
+        )
+    assert saves == [host.ManifestRecord("run", pending=manifest)]
+
+
 def _binding(store: storage.StateStore) -> host.Binding:
     task = _assignment("task")
     with store.writer() as owner:

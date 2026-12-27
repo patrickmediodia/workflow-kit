@@ -177,6 +177,39 @@ def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
         _verify_then_supersede_during_inspection(store, done, manifest)
 
 
+def test_replayed_observation_is_not_saved_again(
+    tmp_path: pathlib.Path,
+) -> None:
+    """An acknowledged observation leaves the host's record unwritten."""
+    store = storage.StateStore(tmp_path / "root")
+    manifest = support.new_manifest()
+    observation = host.Observation(
+        "session",
+        "start",
+        None,
+        datetime.datetime.now(datetime.UTC),
+        models.Event.START,
+        "Started",
+    )
+    saves: list[host.AttemptRecord] = []
+    with monitor_support.server(store):
+        writer.publish(store, manifest)
+        saved = host.report_event(
+            store,
+            host.AttemptRecord(_bind_first_task(manifest)),
+            observation,
+            save_record=saves.append,
+        )
+        saves.clear()
+        assert (
+            host.report_event(
+                store, saved, observation, save_record=saves.append
+            )
+            == saved
+        )
+    assert not saves
+
+
 @pytest.mark.parametrize(
     "summary",
     ("x" * models.MAX_REPORT_BYTES, "界" * (models.MAX_REPORT_BYTES // 6)),
