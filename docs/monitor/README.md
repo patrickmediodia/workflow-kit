@@ -47,11 +47,11 @@ assigned criteria, and is approved only if every criterion passes.
    you know of, with `create` for a new run or `add`, and add more as work
    becomes known. Give descriptive titles, because the monitor names the run
    after its first parent. For another attempt or a new owner, run `retry`
-   first. Before you `retry` a running task, record its handoff or early exit.
-   Then run `show --task`, which must confirm that the writer is running and the
-   task is saved. Write the worker's session, as the host reports it,
-   its role, settings and criteria in your work record before you deliver the
-   brief.
+   first. Before you `retry` a started task, record its handoff or early exit,
+   if you have not. Then run `show --task`, which must confirm that the writer is
+   running and the task is saved. Write the worker's session, as the host reports
+   it, its role, settings and criteria in your work record before you deliver
+   the brief.
 2. **Record what you observe**, when it happens, with `record`: `start`,
    `progress`, `block`, `early-exit`, or `resume` when a blocked worker
    continues. Silence is not an event. If you record an event late, say so in

@@ -5,6 +5,7 @@ import contextlib
 import dataclasses
 import os
 import pathlib
+import socket
 from unittest import mock
 import uuid
 
@@ -281,3 +282,52 @@ def test_manifest_replay_after_restart_needs_the_root_sync(
             writer.publish(restarted, fixtures.MANIFEST)
         writer.publish(restarted, fixtures.MANIFEST)
     assert store.read_manifest("run1") == fixtures.MANIFEST
+
+
+def test_replaced_manifest_replay_needs_the_run_sync(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A new writer confirms a replaced task list only after syncing it."""
+    store = storage.StateStore(tmp_path / "root")
+    newer = dataclasses.replace(fixtures.MANIFEST, revision=2)
+    with monitor_support.server(store):
+        writer.publish(store, fixtures.MANIFEST)
+        run = (store.root / "run1").stat()
+        with _failing_sync_of(run), pytest.raises(models.InvalidRecordError):
+            writer.publish(store, newer)
+    restarted = storage.StateStore(store.root)
+    with monitor_support.server(restarted):
+        with _failing_sync_of(run), pytest.raises(models.InvalidRecordError):
+            writer.publish(restarted, newer)
+        writer.publish(restarted, newer)
+    assert store.read_manifest("run1") == newer
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [b"", writer._FRAME_HEADER.pack(16) + b"{"],
+    ids=["empty", "cut"],
+)
+def test_incomplete_answer_is_not_a_confirmation(
+    tmp_path: pathlib.Path, answer: bytes
+) -> None:
+    """A writer that closes before a whole answer leaves the save unknown."""
+    send = writer._send
+
+    def answer_partly(
+        connection: socket.socket,
+        payload: dict[str, object],
+        deadline: float,
+    ) -> None:
+        if "command" in payload:
+            send(connection, payload, deadline)
+        else:
+            connection.sendall(answer)
+
+    store = storage.StateStore(tmp_path / "root")
+    with (
+        monitor_support.server(store),
+        mock.patch.object(writer, "_send", answer_partly),
+        pytest.raises(ConnectionError, match="Incomplete writer frame"),
+    ):
+        writer.publish(store, fixtures.MANIFEST)
