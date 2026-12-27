@@ -223,7 +223,7 @@ def test_show_needs_the_writer(
     capsys.readouterr()
     assert named_support.run(store, "show", "--run=r") == 1
     output = capsys.readouterr()
-    assert "Start the writer if it is stopped:" in output.err
+    assert "Start it if it is stopped:" in output.err
     assert f"--root '{store.root}' serve" in output.err
     assert "resend the updates kept for this run" in output.err
     assert not output.out
