@@ -1,7 +1,7 @@
 # Adoption examples
 
-Use these to write your project's `AGENTS.md` and to check that your agent can
-hand work to workers and record it.
+Write your project's `AGENTS.md`, and check that your agent can hand work to
+workers and record it.
 
 ## Example project entry
 
@@ -35,8 +35,7 @@ and architecture decisions in `docs/architecture/`.
 
 ## Check assignment exchanges offline
 
-This exercise shows that briefs and handoffs are recorded without a network or
-the viewer. Use separate workers and a durable work record.
+Use separate workers and a durable work record.
 
 1. While online, get the dependencies from your Workflow Kit checkout or archive.
 
@@ -61,5 +60,4 @@ Keep affected work pending if you cannot record and confirm it. For managed
 installations, point the orchestrator to the workflow index under
 `.workflow-kit/`.
 
-See [review adoption](README.md#review-adoption) and
-[choosing tests](../../workflow/testing.md#where-to-start).
+See [choosing tests](../../workflow/testing.md#where-to-start).

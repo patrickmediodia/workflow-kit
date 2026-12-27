@@ -1,13 +1,10 @@
 # Standalone installation and source verification
 
-Use this guide to check a Workflow Kit source archive, install the kit from it
-without the manager, and later upgrade or roll back. To use the manager instead,
-see [set up Workflow Kit](README.md); check its source with the same archive
-checks.
-
-First [download and check the archive](#download-and-check-the-archive). Then
-install with the [installer](#adopt-selected-files) or
-[by hand](#manual-adoption), and [finish the installation](#finish-the-installation).
+Check a Workflow Kit source archive, install the kit from it without the
+manager, and later upgrade or roll back. Install with the
+[installer](#adopt-selected-files) or [by hand](#manual-adoption), then
+[finish the installation](#finish-the-installation). If you use the
+[manager](README.md) instead, run the same archive checks on its source.
 
 ## Download and check the archive
 
@@ -119,8 +116,7 @@ Adopt these files together at their original paths, except for the license.
 | [Review lenses](../../workflow/lenses/) | `workflow/lenses/*.md` |
 | [LICENSE](../../LICENSE) | `LICENSE.workflow-kit` |
 
-The [installer](../../scripts/init.py) defines the exact default and optional
-file selections. Contributor guidance and CI belong to Workflow Kit itself.
+The installer defines the exact default and optional file selections. Contributor guidance and CI belong to Workflow Kit itself.
 
 ## Upgrade or roll back
 

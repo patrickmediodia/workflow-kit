@@ -1,8 +1,5 @@
 # Set up Workflow Kit
 
-Use this guide to install Workflow Kit in a project, join a project that has it,
-change it or remove it.
-
 | I want to... | Go to |
 | --- | --- |
 | Install it in a project | [Install the command](#install-the-command), then [install in your project](#install-in-your-project) |
@@ -13,13 +10,8 @@ change it or remove it.
 | Install without the manager | [Install without the manager](#install-without-the-manager) |
 | Fix a message about versions | [Fix a version mismatch](#fix-a-version-mismatch) |
 
-The manager, the `workflow-kit` command, installs a release in each project and
-later switches or removes it. A standalone installation copies the files from a
-verified local source and leaves version management to you.
-
-Commit either installation so contributors can read the guidance offline.
-Prepare [required state publication](#required-state-publication) before you
-dispatch workers.
+The manager, the `workflow-kit` command, installs, switches and removes
+releases. Without it, you manage versions yourself.
 
 <a name="manage-published-releases"></a>
 
@@ -30,7 +22,7 @@ You need Git, uv, Python 3.14.x and GitHub access.
 1. Get a verified checkout or
    [source archive](standalone.md#download-and-check-the-archive) of the kit,
    and keep it outside your project.
-2. Install the command. You do this once.
+2. Install the command, once.
 
    ```sh
    uv tool install --python 3.14 "/path/to/verified/kit"
@@ -45,12 +37,11 @@ You need Git, uv, Python 3.14.x and GitHub access.
 
 ### Update the command
 
-1. Get the newer verified source.
-2. Reinstall from it.
+Get the newer verified source, then reinstall from it.
 
-   ```sh
-   uv tool install --reinstall --python 3.14 "/path/to/verified/kit"
-   ```
+```sh
+uv tool install --reinstall --python 3.14 "/path/to/verified/kit"
+```
 
 ## Install in your project
 
@@ -77,14 +68,15 @@ with `--apply`.**
    workflow-kit status
    ```
 
-5. If you use Claude Code and the project has a `CLAUDE.md`,
+5. If you use Claude Code and the project has a `CLAUDE.md`, `.claude/CLAUDE.md`
+   or `CLAUDE.local.md`,
    [import `AGENTS.md`](../../adapters/claude/README.md#load-agentsmd), so that
-   Claude Code reads your own instructions there.
+   Claude Code reads it.
 6. [Customize the project entry](#customize-the-project-entry).
 7. Prepare [required state publication](#required-state-publication), and
    [review the adoption](#review-adoption).
 8. Commit the installed files, including the manifest and any roles that Git
-   does not ignore.
+   does not ignore, so that contributors can read the guidance offline.
 
 Use literal paths with symlink-free ancestors. For a project other than the
 current directory, add `--project "/path/to/project"`.
@@ -254,13 +246,17 @@ To switch a project that already commits its roles:
    git ls-files -ci --exclude-standard -- .claude/agents .codex/agents
    ```
 
-4. If the list shows only the kit's roles, stop tracking them. This keeps the
-   files on disk.
+4. If the list is empty, skip this step. If it shows only the
+   [kit's roles](../../adapters/README.md#roles), stop tracking them. This keeps
+   the files on disk.
 
    ```sh
    git ls-files -ciz --exclude-standard -- .claude/agents .codex/agents |
      xargs -0 git rm --cached --
    ```
+
+   If it also shows other files, run `git rm --cached -- '<path>'` for each kit
+   role only.
 
 5. Commit the result. When others pull it, Git deletes their copies, and they
    run `workflow-kit roles --apply`.
@@ -284,7 +280,9 @@ With `--local`, Git ignores the host folders, `.claude/`, `.codex/` and
 
 Before you turn it on:
 
-- Choose a release that [supports `--local`](manager.md#supported-releases).
+- Check that `workflow-kit versions` lists a release newer than v0.4.0. Earlier
+  ones [do not support `--local`](manager.md#supported-releases), so until then
+  you cannot use it.
 - Read [what you trust](manager.md#what-you-trust),
   [prompts](manager.md#prompts-and-restarts) and [limits](manager.md#limits).
 - Have everyone [update the command](#update-the-command). An older one cannot
@@ -353,13 +351,13 @@ Templates stay installed until you remove them with `--no-templates` or
 ### Allow GitHub reads
 
 `--github-reads` lets the selected hosts run listed GitHub CLI reads without
-asking. It is off by default.
+asking. It is off by default, and needs a release newer than v0.4.0. If
+`workflow-kit versions` lists none, the manager cannot turn it on yet.
 
-1. Read the
-   [risks](../../scripts/permissions/github-reads.md#review-before-turning-it-on).
-2. Follow [turn it on](../../scripts/permissions/github-reads.md#turn-it-on).
-
-To stop, see [turn it off](../../scripts/permissions/github-reads.md#turn-it-off).
+Read the
+[risks](../../scripts/permissions/github-reads.md#review-before-turning-it-on),
+then [turn it on](../../scripts/permissions/github-reads.md#turn-it-on). To stop,
+[turn it off](../../scripts/permissions/github-reads.md#turn-it-off).
 
 ## Switch releases or roll back
 
@@ -373,7 +371,7 @@ To stop, see [turn it off](../../scripts/permissions/github-reads.md#turn-it-off
 | --- | --- |
 | `workflow-kit upgrade` | Select the highest newer stable release |
 | `workflow-kit use '<tag>'` | Select a specific release in either direction |
-| `workflow-kit rollback` | Restore the previous release with its own hosts, templates, `--local` and GitHub reads choices |
+| `workflow-kit rollback` | Restore the previous release, hosts and options |
 
 To apply exactly the release you previewed, use
 `workflow-kit use '<tag>' --approved-commit '<SHA>' --apply` with the same
@@ -410,8 +408,8 @@ If interrupted, follow [recovery](manager.md#recover-interrupted-changes).
 
 ## Install without the manager
 
-Follow [standalone installation](standalone.md) to check a source archive, then
-copy the files with the offline installer or by hand.
+Follow [standalone installation](standalone.md) to copy the files from a
+verified source archive.
 
 ## Fix a version mismatch
 
@@ -441,6 +439,4 @@ builds can report the same `--version`. Then:
 
 ## Optional integrations
 
-Worker roles and [GitHub read permissions](#allow-github-reads) come from the
-manager. For skills and other permissions, see
-[optional integrations](integrations.md).
+For skills and other permissions, see [optional integrations](integrations.md).

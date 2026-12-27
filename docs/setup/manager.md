@@ -4,16 +4,6 @@ Look up what the manager checks, owns and refuses, or repair a managed
 installation. To install, switch releases or remove it, use the
 [setup guide](README.md).
 
-- What it checks and owns:
-  [releases](#release-selection-and-provenance),
-  [hosts and templates](#hosts-and-templates), [local roles](#local-roles),
-  [local host files](#local-host-files), [GitHub reads](#github-reads) and
-  [version changes](#version-changes)
-- Repairs: [role conflicts](#role-conflicts), [edited files](#edited-files),
-  [interrupted changes](#recover-interrupted-changes),
-  [manual uninstall or eject](#manual-uninstall-or-eject) and
-  [migration](#migrate-an-existing-installation)
-
 ## Release selection and provenance
 
 The manager installs only published stable `vMAJOR.MINOR.PATCH` releases from
@@ -37,10 +27,8 @@ The manifest records:
 
 ## Hosts and templates
 
-[Hosts](README.md#choose-your-hosts) and
-[templates](README.md#add-templates) that you do not mention stay as they are
-when you change release. The manager adapts paths in templates and roles to
-`.workflow-kit/`.
+The manager adapts paths in [template](README.md#add-templates) and
+[role](README.md#choose-your-hosts) files to `.workflow-kit/`.
 
 - It never replaces a file that it did not install, even an identical one.
 - It never edits project settings, `CLAUDE.md`, CI or trust.
@@ -148,10 +136,9 @@ also trust whoever can publish version tags there.
 
 `--github-reads` installs the
 [GitHub read permissions](../../scripts/permissions/github-reads.md) from the
-selected release, as managed files. That guide covers
-[turning it on](../../scripts/permissions/github-reads.md#turn-it-on) and
-[changing releases, turning it off or leaving](../../scripts/permissions/github-reads.md#change-releases-turn-it-off-or-leave),
-which includes rollback, uninstall, eject and older commands.
+selected release, as managed files. For rollback, uninstall, eject and older
+commands, see
+[change releases, turn it off or leave](../../scripts/permissions/github-reads.md#change-releases-turn-it-off-or-leave).
 
 The manager accepts only the GitHub reads it knows. A release that lists anything
 else needs a newer command.
@@ -214,8 +201,8 @@ and for personal, organization and parent-folder roles, yourself. See the
 Release and host changes stop if you edit or delete an installed file or the
 marked block in `AGENTS.md`.
 
-1. Run `workflow-kit status` to list every edit.
-2. Restore the files, for example from Git.
+Run `workflow-kit status` to list every edit, then restore the files, for
+example from Git.
 
 - To keep a changed role,
   [make it your own](../../adapters/README.md#use-a-different-model-or-instructions).
@@ -228,8 +215,8 @@ marked block in `AGENTS.md`.
 This also applies to an interrupted `workflow-kit roles --apply`, in a project or
 a Workflow Kit checkout.
 
-The manager keeps its temporary recovery journal in `.workflow-kit.transaction/`
-in the project root. Reserve that path for it.
+Reserve `.workflow-kit.transaction/` in the project root for the temporary
+recovery journal.
 
 1. Preserve the journal.
 2. Confirm that the original process has exited, and stop other project writers.
@@ -273,8 +260,10 @@ is blocked.
      modified and unknown files.
    - **Eject.** Keep the installed guidance, license and integrations. Remove the
      marker delimiters and retain the ordinary link.
-5. Under [`--local`](#local-host-files), also remove the lines in `.gitignore`
-   from `# workflow-kit:start` to `# workflow-kit:end`.
+5. Delete each `.gitignore` that starts with `# Created by workflow-kit` in the
+   [agent and skill folders](#clean-up-other-clones). An uninstall keeps an
+   edited one. Under [`--local`](#local-host-files), also remove the lines in the
+   root `.gitignore` from `# workflow-kit:start` to `# workflow-kit:end`.
 6. Remove the manifest after you reconcile the paths. Remove only empty kit
    directories.
 7. Verify that the remaining guidance and integrations resolve, review the
