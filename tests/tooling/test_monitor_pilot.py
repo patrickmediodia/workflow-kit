@@ -1,7 +1,6 @@
 """Exercise the pilot CLI with script-generated handoffs and host facts."""
 
 from collections.abc import Iterator
-import concurrent.futures
 import contextlib
 import dataclasses
 import json
@@ -12,11 +11,11 @@ import shutil
 import signal
 import subprocess
 import sys
-import threading
 from unittest import mock
 
 import pytest
 
+from tests import monitor_support
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import host
 from workflow_kit.tracking.reporting import writer
@@ -148,23 +147,8 @@ def test_pilot_uses_original_prose_and_host_review_facts(
     root.mkdir(mode=0o700)
     _ok(root, "init")
     store = storage.StateStore(root / "state")
-    with _server(store):
+    with monitor_support.server(store):
         _exercise_pilot(root, store)
-
-
-@contextlib.contextmanager
-def _server(store: storage.StateStore) -> Iterator[None]:
-    ready, stop = threading.Event(), threading.Event()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-        server = executor.submit(
-            writer.serve, store, stop=stop, ready=ready.set
-        )
-        try:
-            assert ready.wait(5)
-            yield
-        finally:
-            stop.set()
-            server.result(timeout=10)
 
 
 @pytest.mark.parametrize("retired", ({}, "", None))
@@ -176,7 +160,7 @@ def test_invalid_retired_attempts_array_is_rejected(
     root.mkdir(mode=0o700)
     _ok(root, "init")
     store = storage.StateStore(root / "state")
-    with _server(store):
+    with monitor_support.server(store):
         _ok(root, "publish-manifest")
         before = store.read_run("greeting-pilot")
         record_path = root / "work-record.json"
@@ -269,7 +253,7 @@ def test_reopened_settled_pilot_validates_retired_history(
     root.mkdir(mode=0o700)
     _ok(root, "init")
     store = storage.StateStore(root / "state")
-    with _server(store):
+    with monitor_support.server(store):
         _settle_with_retired_attempts(root)
 
         path = root / "work-record.json"
@@ -368,7 +352,7 @@ def test_rejected_live_reply_diagnostics_escape_worker_control_characters(
     root.mkdir(mode=0o700)
     _ok(root, "init")
     store = storage.StateStore(root / "state")
-    with _server(store):
+    with monitor_support.server(store):
         _ok(root, "publish-manifest")
         _start(root, "write", "writer-session")
         before = _snapshot(root, "before.json")
@@ -751,7 +735,7 @@ def _assert_only_publication_confirms(
 ) -> None:
     """Stay pending through a restart until publication gets a receipt."""
     record = root / "work-record.json"
-    with _server(storage.StateStore(store.root)):
+    with monitor_support.server(storage.StateStore(store.root)):
         assert record.read_bytes() == pending_bytes
         assert _call(root, "check").returncode != 0
         assert _call(root, "bind", "write", "worker-session").returncode != 0
@@ -774,7 +758,7 @@ def test_manifest_confirmation_after_visible_failure(
     run_id = "greeting-pilot"
     revision = _manifest_revision(replacement)
 
-    with _server(store):
+    with monitor_support.server(store):
         if replacement:
             _ok(root, "publish-manifest")
         command = ("retry", "write") if replacement else ("publish-manifest",)
@@ -792,13 +776,13 @@ def test_manifest_confirmation_after_visible_failure(
         assert _call(root, "check").returncode != 0
         assert _call(root, "bind", "write", "worker-session").returncode != 0
     pending_bytes = (root / "work-record.json").read_bytes()
-    with _server(storage.StateStore(store.root)):
+    with monitor_support.server(storage.StateStore(store.root)):
         _assert_failed_republication_stays_pending(
             root, store, replacement, pending_bytes
         )
     _assert_only_publication_confirms(root, store, current, pending_bytes)
     shutil.rmtree(store.root / run_id)
-    with _server(store):
+    with monitor_support.server(store):
         assert _call(root, "publish-manifest").returncode != 0
         assert not (store.root / run_id).exists()
         assert _call(root, "bind", "write", "worker-session").returncode != 0
@@ -821,7 +805,7 @@ def published(
     root.mkdir(mode=0o700)
     _ok(root, "init")
     store = storage.StateStore(root / "state")
-    with _server(store):
+    with monitor_support.server(store):
         _ok(root, "publish-manifest")
         yield root, store
 
@@ -1099,7 +1083,7 @@ def test_reconcile_requires_durable_host_pending_intent(
     _ok(root, "init")
     store = storage.StateStore(root / "state")
 
-    with _server(store):
+    with monitor_support.server(store):
         _ok(root, "publish-manifest")
         _ok(root, "bind", "write", "worker")
         before = store.read_run("greeting-pilot")
@@ -1125,7 +1109,7 @@ def test_ordinary_progress_preserves_blocked_status(
     root.mkdir(mode=0o700)
     _ok(root, "init")
     store = storage.StateStore(root / "state")
-    with _server(store):
+    with monitor_support.server(store):
         _ok(root, "publish-manifest")
         _start(root, "write", "writer-session")
         predecessor = "write-start"
