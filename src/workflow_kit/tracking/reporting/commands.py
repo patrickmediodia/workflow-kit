@@ -54,11 +54,12 @@ def _keep(
     except OSError as error:
         return (
             f"The update could not be kept: {records.safe_text(str(error))}\n"
-            f"Check what is saved. If that fails, restart the writer:\n  {show}"
+            f"Check what is saved:\n  {show}\nIf that fails, restart the "
+            "writer and check again. Then record what is missing."
         )
     return (
         "The update is kept. Do not delete its file yet.\n"
-        "1. If the writer is stopped, start it:\n"
+        "1. If the writer is stopped, start it and leave it running:\n"
         f"  {_command(store, 'serve')}\n"
         "2. Send the update again before you record anything else in this "
         "run:\n"
@@ -72,10 +73,9 @@ def _keep(
         "   - If the reason has [Errno], or is a timeout, a lost connection or "
         "uncertain receipts, keep the file, fix that and start again at step "
         "1.\n"
-        "   - For any other reason, the update is refused: something else was "
-        "saved first, or it does not fit in the run. Delete the file and "
-        "record only what is still missing.\n"
-        "Also delete the file once step 2 confirms the update."
+        "   - For any other reason, the writer refused the update. Delete the "
+        "file, fix what the reason names and record only what is still "
+        "missing.\nAlso delete the file once step 2 confirms the update."
     )
 
 

@@ -1,5 +1,6 @@
 """The normal flow of the commands that take names."""
 
+import argparse
 import json
 import pathlib
 
@@ -8,7 +9,9 @@ import pytest
 from tests import monitor_support
 from tests.tracking.reporting import named_support
 from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.reporting import cli
 from workflow_kit.tracking.state import models
+from workflow_kit.tracking.state import records
 
 
 def _step(
@@ -153,3 +156,76 @@ def test_add_to_a_saved_parent_and_to_a_new_one(
         ["T-1", "T-2"],
         ["T-3"],
     ]
+
+
+@pytest.mark.parametrize("outcome", list(models.Handoff))
+def test_show_prints_the_saved_handoff(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    outcome: models.Handoff,
+) -> None:
+    """What show prints for a task is the whole saved report."""
+    store = named_support.state_store(tmp_path)
+    with monitor_support.server(store):
+        _step(store, capsys, *named_support.new("create"))
+        _step(store, capsys, *named_support.on("record start"))
+        _step(
+            store,
+            capsys,
+            *named_support.on("record handoff"),
+            f"--outcome={outcome}",
+            "--summary=Reported",
+            "--evidence=check results",
+            "--blocker=missing input",
+        )
+        out = _step(store, capsys, *named_support.on("show"))
+    printed = records.parse_report(json.loads(out.partition("\n")[2]))
+    assert (printed,) == named_support.saved(store).reports
+    assert printed.handoff is outcome
+
+
+# Every argument of every command. None is an ID: the commands look IDs up.
+_TASK = ("--run", "--task")
+_NEW_TASK = (*_TASK, "--parent", "--parent-title", "--title", "--owner")
+_ARGUMENTS = {
+    "serve": (),
+    "create": _NEW_TASK,
+    "add": _NEW_TASK,
+    "record": (
+        *_TASK,
+        "event",
+        "--summary",
+        "--details",
+        "--evidence",
+        "--blocker",
+        "--outcome",
+    ),
+    "retry": (*_TASK, "--owner"),
+    "show": _TASK,
+    "resend": ("file",),
+}
+
+
+def _arguments(parser: argparse.ArgumentParser) -> set[str]:
+    return {
+        name
+        for action in parser._actions
+        if not isinstance(
+            action, argparse._HelpAction | argparse._SubParsersAction
+        )
+        for name in action.option_strings or [action.dest]
+    }
+
+
+def test_no_command_has_an_option_for_an_id() -> None:
+    """A new argument must be listed here, and an ID must not be one."""
+    parser = cli._parser()
+    (commands,) = [
+        action
+        for action in parser._actions
+        if isinstance(action, argparse._SubParsersAction)
+    ]
+    assert _arguments(parser) == {"--root"}
+    assert {
+        name: _arguments(command) for name, command in commands.choices.items()
+    } == {name: set(expected) for name, expected in _ARGUMENTS.items()}

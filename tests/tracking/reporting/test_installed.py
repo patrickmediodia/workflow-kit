@@ -14,11 +14,10 @@ import sys
 import pytest
 
 from tests import monitor_support
+from tests.tracking.reporting import named_support
 from tests.tracking.reporting import support
 from tests.tracking.state import fixtures
 from workflow_kit.tracking.persistence import storage
-from workflow_kit.tracking.state import models
-from workflow_kit.tracking.state import records
 
 
 @pytest.fixture(scope="module", params=("wheel", "sdist"))
@@ -115,94 +114,77 @@ def _writer_process(
 
 
 def _assert_writer_saves_records(
-    root: pathlib.Path,
-    bin_dir: pathlib.Path,
-    input_file: pathlib.Path,
-    manifest: models.Manifest,
-    report: models.Report,
-) -> str:
-    """Publish through the running writer, which refuses an invalid record.
-
-    Returns:
-        The writer's confirmation of the saved report.
-    """
-    cli = functools.partial(support.run_report, bin_dir=bin_dir)
-    result = cli(root, "manifest", str(input_file))
+    root: pathlib.Path, bin_dir: pathlib.Path, input_file: pathlib.Path
+) -> None:
+    """Record through the running writer, which refuses what does not fit."""
+    cli = functools.partial(support.run_report, root, bin_dir=bin_dir)
+    result = cli(*named_support.new("create"))
     assert result.returncode == 0, result.stderr
-    assert records.parse_manifest(json.loads(result.stdout)) == manifest
-    input_file.write_text(json.dumps(records.report_data(report)))
-    saved = cli(root, "publish", str(input_file))
+    assert result.stdout.startswith('Saved: r / T-1 "Title T-1"')
+    saved = cli(*named_support.on("record start"))
     assert saved.returncode == 0, saved.stderr
-    assert records.parse_report(json.loads(saved.stdout)) == report
+    assert "Recorded start, planned -> running" in saved.stdout
+    again = cli(*named_support.on("record start"))
+    assert again.returncode == 1
+    assert "Cannot record start" in again.stderr
     input_file.write_text("{}")
-    invalid = cli(root, "publish", str(input_file))
+    invalid = cli("resend", str(input_file))
     assert invalid.returncode == 1
     assert invalid.stdout == ""
-    assert invalid.stderr == "Unexpected or missing record fields\n"
-    return saved.stdout
+    assert "Unexpected or missing record fields" in invalid.stderr
 
 
-def _assert_verify_reads_without_a_writer(
-    root: pathlib.Path, bin_dir: pathlib.Path, report: models.Report
-) -> None:
-    """Verify a saved handoff, and report a usage error without arguments."""
-    cli = functools.partial(support.run_report, bin_dir=bin_dir)
-    verified = cli(
-        root,
-        "verify",
-        "--run-id",
-        report.run_id,
-        "--parent-id",
-        report.parent_id,
-        "--task-id",
-        report.task_id,
-        "--assignment-id",
-        report.assignment_id,
-        "--revision",
-        "1",
-        "--sequence",
-        "1",
-    )
-    assert verified.returncode == 0, verified.stderr
-    assert records.parse_report(json.loads(verified.stdout)) == report
-    assert (
-        verified.stderr
-        == "Acceptance remains pending host evidence verification.\n"
-    )
-    invalid = cli(root, "verify")
+def _assert_commands_need_the_writer(
+    root: pathlib.Path, bin_dir: pathlib.Path
+) -> str:
+    """Leave an update unsaved, and report a usage error without arguments.
+
+    Returns:
+        The printed command that sends the update again.
+    """
+    cli = functools.partial(support.run_report, root, bin_dir=bin_dir)
+    lost = cli(*named_support.on("record progress"))
+    assert lost.returncode == 1
+    assert cli("show", "--run=r").returncode == 1
+    invalid = cli("show")
     assert invalid.returncode == 2
     assert invalid.stdout == ""
     assert "required" in invalid.stderr
+    line = named_support.printed_command(lost.stderr)
+    assert str(bin_dir / "workflow-monitor-report") in line
+    return line
 
 
 def test_cli_writer_required_and_exclusive(
-    tmp_path: pathlib.Path, installed_bin: pathlib.Path
+    tmp_path: pathlib.Path,
+    installed_bin: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """CLI processes share a writer; read-only verification survives it."""
+    """CLI processes share a writer, and a kept update outlives it."""
+    # An unconfirmed save keeps its file in this folder.
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
     cli = functools.partial(support.run_report, bin_dir=installed_bin)
     root = tmp_path / "root"
-    manifest = support.new_manifest()
-    report = support.handoff_report(manifest)
-    input_file = tmp_path / "request.json"
-    input_file.write_text(json.dumps(records.manifest_data(manifest)))
-    assert cli(root, "manifest", str(input_file)).returncode == 1
+    assert cli(root, *named_support.new("create")).returncode == 1
     assert not root.exists()
     with _writer_process(root, installed_bin, tmp_path) as process:
         assert cli(root, "serve").returncode != 0
-        saved = _assert_writer_saves_records(
-            root, installed_bin, input_file, manifest, report
+        _assert_writer_saves_records(
+            root, installed_bin, tmp_path / "request.json"
         )
-        input_file.write_text(json.dumps(records.report_data(report)))
         # Only the next writer may remove the socket after a crash.
         process.kill()
         process.wait(timeout=10)
     assert (root / ".writer.sock").is_socket()
-    assert cli(root, "publish", str(input_file)).returncode == 1
-    _assert_verify_reads_without_a_writer(root, installed_bin, report)
-    with monitor_support.server(storage.StateStore(root)):
-        replay = cli(root, "publish", str(input_file))
-        assert replay.returncode == 0, replay.stderr
-        assert replay.stdout == saved
+    line = _assert_commands_need_the_writer(root, installed_bin)
+    store = storage.StateStore(root)
+    with monitor_support.server(store):
+        sent = named_support.paste(line)
+        assert sent.returncode == 0, sent.stderr
+        assert "running, update 2" in sent.stdout
+        saved = named_support.saved(store)
+        assert named_support.paste(line).returncode == 0
+        assert named_support.saved(store) == saved
     assert not (root / ".writer.sock").exists()
 
 
@@ -278,7 +260,7 @@ import sys
 from workflow_kit.tracking import state
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import cli as reporting_cli
-from workflow_kit.tracking.reporting import host, verify, writer
+from workflow_kit.tracking.reporting import host, writer
 from workflow_kit.tracking.state import models, records, transitions
 
 assert 'watchfiles' not in sys.modules and 'textual' not in sys.modules
@@ -302,7 +284,7 @@ expected = (
     'tracking/persistence/storage.py', 'tracking/reporting/__init__.py',
     'tracking/reporting/host.py', 'tracking/reporting/attempts.py',
     'tracking/reporting/writer.py',
-    'tracking/reporting/cli.py', 'tracking/reporting/verify.py',
+    'tracking/reporting/cli.py',
     'tracking/reporting/commands.py', 'tracking/reporting/named.py',
     'monitoring/__init__.py', 'monitoring/backend.py', 'monitoring/cli.py',
     'monitoring/tui/__init__.py', 'monitoring/tui/app.py',
@@ -320,7 +302,7 @@ assert {ep.name: ep.value for ep in distribution.entry_points} == {
     'workflow-monitor': 'workflow_kit.monitoring.cli:main',
     'workflow-monitor-report': 'workflow_kit.tracking.reporting.cli:main',
 }
-for module in (state, storage, reporting_cli, host, verify, writer,
+for module in (state, storage, reporting_cli, host, writer,
                models, records, transitions):
     assert pathlib.Path(module.__file__).is_relative_to(sys.prefix)
 record = host.ManifestRecord('run1')
@@ -334,8 +316,7 @@ assert all(callable(function) for function in (
     host.Observation, host.HandoffObservation, host.HandoffFacts,
     host.CriterionEvidence, host.Verdict, host.CriterionResult,
     host.report_event, host.publish_manifest, host.SaveCallbacks,
-    verify.HandoffIdentity,
-    host.reconcile, host.verify_saved_handoff, verify.verify_handoff,
+    host.reconcile, host.verify_saved_handoff,
     writer.serve, writer.publish,
 ))
 from workflow_kit.monitoring import backend, cli

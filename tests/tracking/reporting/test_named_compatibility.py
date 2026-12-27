@@ -1,28 +1,23 @@
-"""Names continue a run that the commands with JSON files recorded."""
+"""Names continue a run that a caller with its own IDs recorded."""
 
-import json
 import pathlib
 
 from tests import monitor_support
 from tests.tracking.reporting import named_support
 from tests.tracking.reporting import support
-from workflow_kit.tracking.state import records
+from workflow_kit.tracking.reporting import writer
 
 
-def test_continue_by_name_and_verify(tmp_path: pathlib.Path) -> None:
-    """Old and new commands read and extend the same saved run."""
+def test_continue_a_run_by_name(tmp_path: pathlib.Path) -> None:
+    """The commands read and extend a run that they did not create."""
     store = named_support.state_store(tmp_path)
     manifest = support.new_manifest("r", 2)
     handoff = support.handoff_report(manifest)
-    source = tmp_path / "update.json"
     with monitor_support.server(store):
-        source.write_text(json.dumps(records.manifest_data(manifest)))
-        assert named_support.run(store, "manifest", str(source)) == 0
-        source.write_text(json.dumps(records.report_data(handoff)))
-        assert named_support.run(store, "publish", str(source)) == 0
+        writer.publish(store, manifest)
+        writer.publish(store, handoff)
         args = named_support.on("record start", "task1")
         assert named_support.run(store, *args) == 0
-        assert support.verify_cli(store.root, handoff).returncode == 0
         args = named_support.on("retry", "task0")
         assert named_support.run(store, *args) == 0
     run = named_support.saved(store)
