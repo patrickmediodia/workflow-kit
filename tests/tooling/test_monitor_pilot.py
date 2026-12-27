@@ -59,11 +59,18 @@ _WRITER = _Worker("write", "writer-session")
 _REVIEWER = _Worker("review", "reviewer-session")
 
 
+@dataclasses.dataclass(frozen=True)
+class _Step:
+    """An observation's ID and the one it follows."""
+
+    identity: str
+    predecessor: str
+
+
 def _event(
     root: pathlib.Path,
     worker: _Worker,
-    identity: str,
-    predecessor: str,
+    step: _Step,
     reply: pathlib.Path,
     *extra: str,
 ) -> subprocess.CompletedProcess[str]:
@@ -75,13 +82,13 @@ def _event(
         worker.task,
         worker.session,
         "handoff",
-        identity,
+        step.identity,
         _TIME,
         str(raw),
         "--facts",
         str(facts),
         "--predecessor",
-        predecessor,
+        step.predecessor,
         *extra,
     )
 
@@ -193,8 +200,7 @@ def _settle_with_retired_attempts(root: pathlib.Path) -> None:
     result = _event(
         root,
         _WRITER,
-        "write-result",
-        "write-start",
+        _Step("write-result", "write-start"),
         _FIXTURES / "write-completed.json",
     )
     assert result.returncode == 0, result.stderr
@@ -203,8 +209,7 @@ def _settle_with_retired_attempts(root: pathlib.Path) -> None:
     result = _event(
         root,
         _Worker("review", "reviewer-first"),
-        "review-result",
-        "review-start",
+        _Step("review-result", "review-start"),
         _FIXTURES / "review-approved.json",
     )
     assert result.returncode == 0, result.stderr
@@ -216,8 +221,7 @@ def _settle_with_retired_attempts(root: pathlib.Path) -> None:
     result = _event(
         root,
         _Worker("review", "reviewer-current"),
-        "review-result",
-        "review-start",
+        _Step("review-result", "review-start"),
         _FIXTURES / "review-approved.json",
     )
     assert result.returncode == 0, result.stderr
@@ -362,8 +366,7 @@ def test_rejected_live_reply_diagnostics_escape_worker_control_characters(
         result = _event(
             root,
             _WRITER,
-            "write-result",
-            "write-start",
+            _Step("write-result", "write-start"),
             reply,
         )
         assert result.returncode == 1
@@ -425,8 +428,7 @@ def _reject_unusable_write_replies(root: pathlib.Path) -> pathlib.Path:
         _event(
             root,
             _Worker("write", "wrong-session"),
-            "write-result",
-            "write-start",
+            _Step("write-result", "write-start"),
             reply,
         ).returncode
         != 0
@@ -443,8 +445,7 @@ def _reject_unusable_write_replies(root: pathlib.Path) -> pathlib.Path:
             _event(
                 root,
                 _WRITER,
-                "write-result",
-                "write-start",
+                _Step("write-result", "write-start"),
                 _REJECTIONS / name,
             ).returncode
             != 0
@@ -460,8 +461,7 @@ def _reconcile_lost_write(root: pathlib.Path, reply: pathlib.Path) -> None:
     interrupted = _event(
         root,
         _WRITER,
-        "write-result",
-        "write-start",
+        _Step("write-result", "write-start"),
         reply,
         "--lose-confirmation",
     )
@@ -502,8 +502,7 @@ def _reject_unusable_reviews(root: pathlib.Path) -> None:
             _event(
                 root,
                 _REVIEWER,
-                "review-result",
-                "review-start",
+                _Step("review-result", "review-start"),
                 _REJECTIONS / name,
             ).returncode
             != 0
@@ -511,8 +510,7 @@ def _reject_unusable_reviews(root: pathlib.Path) -> None:
     bad_result = _event(
         root,
         _REVIEWER,
-        "review-wrong-evidence",
-        "review-start",
+        _Step("review-wrong-evidence", "review-start"),
         _REJECTIONS / "review-wrong-evidence.json",
     )
     assert bad_result.returncode == 0, bad_result.stderr
@@ -520,8 +518,7 @@ def _reject_unusable_reviews(root: pathlib.Path) -> None:
     rejected_verdict = _event(
         root,
         _REVIEWER,
-        "review-changes-requested",
-        "review-wrong-evidence",
+        _Step("review-changes-requested", "review-wrong-evidence"),
         _FIXTURES / "review-changes-requested.json",
     )
     assert rejected_verdict.returncode == 0, rejected_verdict.stderr
@@ -545,8 +542,7 @@ def _approve_review(
     result = _event(
         root,
         _REVIEWER,
-        "review-result",
-        "review-changes-requested",
+        _Step("review-result", "review-changes-requested"),
         review,
     )
     assert result.returncode == 0, result.stderr
@@ -577,8 +573,7 @@ def _reject_altered_settled_state(
         _event(
             root,
             _REVIEWER,
-            "bad-new-review",
-            "review-result",
+            _Step("bad-new-review", "review-result"),
             _REJECTIONS / "review-missing-verdict.json",
         ).returncode
         != 0
@@ -588,7 +583,7 @@ def _reject_altered_settled_state(
     _ok(root, "check", "--snapshot", str(settled))
     assert (
         _event(
-            root, _REVIEWER, "bad-new-review", "review-result", review
+            root, _REVIEWER, _Step("bad-new-review", "review-result"), review
         ).returncode
         == 0
     )
@@ -628,7 +623,7 @@ def _retry_review_after_lost_evidence(
     _start(root, "review", "reviewer-retry")
     assert (
         _event(
-            root, _REVIEWER, "review-result", "review-start", review
+            root, _REVIEWER, _Step("review-result", "review-start"), review
         ).returncode
         != 0
     )
@@ -648,10 +643,16 @@ def _exercise_observation_failure(
     ):
         worker = _Worker("write", session)
         assert (
-            _event(root, worker, identity, predecessor, invalid).returncode != 0
+            _event(
+                root, worker, _Step(identity, predecessor), invalid
+            ).returncode
+            != 0
         )
         assert path.read_bytes() == inspected
-    assert _event(root, _WRITER, "new", "write-result", invalid).returncode != 0
+    assert (
+        _event(root, _WRITER, _Step("new", "write-result"), invalid).returncode
+        != 0
+    )
     assert _attempt(root, "write") == before
     assert _call(root, "inspect", "write").returncode != 0
     assert _call(root, "bind", "review", "reviewer-session").returncode != 0
@@ -660,14 +661,16 @@ def _exercise_observation_failure(
         _event(
             root,
             _WRITER,
-            "write-result",
-            "write-start",
+            _Step("write-result", "write-start"),
             reply,
         ).returncode
         == 0
     )
     assert _call(root, "inspect", "write").returncode != 0
-    assert _event(root, _WRITER, "new", "write-result", reply).returncode == 0
+    assert (
+        _event(root, _WRITER, _Step("new", "write-result"), reply).returncode
+        == 0
+    )
     _ok(root, "inspect", "write")
     before = _attempt(root, "write")
     large = root / "large-reply.json"
@@ -677,12 +680,14 @@ def _exercise_observation_failure(
     large.write_text(json.dumps(result))
     limit = (store.root / "greeting-pilot/state.json").stat().st_size + 128
     with mock.patch.object(storage, "MAX_STATE_BYTES", limit):
-        failure = _event(root, _WRITER, "oversize", "new", large)
+        failure = _event(root, _WRITER, _Step("oversize", "new"), large)
     assert failure.returncode != 0 and "size limit" in failure.stderr
     assert _attempt(root, "write") == before
     assert _call(root, "inspect", "write").returncode != 0
     assert _call(root, "bind", "review", "reviewer-session").returncode != 0
-    assert _event(root, _WRITER, "oversize", "new", reply).returncode == 0
+    assert (
+        _event(root, _WRITER, _Step("oversize", "new"), reply).returncode == 0
+    )
     _ok(root, "inspect", "write")
 
 
@@ -836,8 +841,7 @@ def test_commands_print_the_saved_attempt_and_check_result(
     result = _event(
         root,
         _WRITER,
-        "write-result",
-        "write-start",
+        _Step("write-result", "write-start"),
         _FIXTURES / "write-completed.json",
     )
     assert result.stdout == _printed_attempt(root, "write")
@@ -957,8 +961,7 @@ def _settle(root: pathlib.Path) -> None:
         result = _event(
             root,
             _Worker(task, session),
-            f"{task}-result",
-            f"{task}-start",
+            _Step(f"{task}-result", f"{task}-start"),
             _FIXTURES / reply,
         )
         assert result.returncode == 0, result.stderr
@@ -1015,8 +1018,7 @@ def test_refused_inspection_names_its_reason(
     result = _event(
         root,
         _WRITER,
-        "write-result",
-        "write-start",
+        _Step("write-result", "write-start"),
         _FIXTURES / "write-completed.json",
     )
     assert result.returncode == 0, result.stderr
