@@ -66,7 +66,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Process a publishing command, returning nonzero if it fails.
 
     Returns:
-        Zero on success, or one for an error or an unconfirmed save.
+        Zero on success or one for an I/O or record error.
     """
     args = _parser().parse_args(argv)
     try:

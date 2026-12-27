@@ -21,12 +21,13 @@ _ALLOWED = {
     models.Progress.BLOCKED: (*_RUNNING, models.Event.RESUME),
     models.Progress.DONE: (),
 }
-# A progress event keeps the progress, and a handoff's outcome decides it.
-_AFTER = {
+_AFTER: dict[models.Event | models.Handoff, models.Progress] = {
     models.Event.START: models.Progress.RUNNING,
     models.Event.RESUME: models.Progress.RUNNING,
     models.Event.BLOCK: models.Progress.BLOCKED,
     models.Event.EARLY_EXIT: models.Progress.BLOCKED,
+    **dict.fromkeys(models.Handoff, models.Progress.BLOCKED),
+    models.Handoff.COMPLETED: models.Progress.DONE,
 }
 
 
@@ -182,8 +183,8 @@ def added_task(run: models.RunState, new: models.Parent) -> models.Manifest:
 
 def next_attempt(
     run: models.RunState, task_id: str, owner: str | None
-) -> models.Manifest:
-    """Return the task list that gives a task a new attempt.
+) -> tuple[models.Manifest, int]:
+    """Return the task list for a new attempt, and the old one's last sequence.
 
     Raises:
         InvalidRecordError: The task is unknown or cannot get an attempt.
@@ -209,7 +210,19 @@ def next_attempt(
         owner=old.owner if owner is None else owner,
     )
     changed = tuple(new if item == old else item for item in task.parent.tasks)
-    return _revised(run, dataclasses.replace(task.parent, tasks=changed))
+    last = task.report.sequence if task.report else 0
+    return _revised(run, dataclasses.replace(task.parent, tasks=changed)), last
+
+
+def drops(store: storage.StateStore, new: storage.Update, last: int) -> bool:
+    """Return whether saving new drops a report saved after sequence last."""
+    if not isinstance(new, models.Manifest):
+        return False
+    kept = {task.assignment_id for _, task in new.iter_tasks()}
+    return any(
+        report.assignment_id not in kept and report.sequence > last
+        for report in saved_run(store, new.run_id).reports
+    )
 
 
 def next_report(
@@ -228,17 +241,11 @@ def next_report(
             f"Cannot record {event} for {task}: it is {task.progress} and "
             f"takes {takes}."
         )
-    if facts.outcome and event is not models.Event.HANDOFF:
+    if bool(facts.outcome) != (event is models.Event.HANDOFF):
         raise models.InvalidRecordError(
-            "Leave out --outcome: only a handoff takes it."
+            "Give --outcome for a handoff. Leave out --outcome otherwise."
         )
-    progress = _AFTER.get(event, task.progress)
-    if facts.outcome:
-        progress = (
-            models.Progress.DONE
-            if facts.outcome is models.Handoff.COMPLETED
-            else models.Progress.BLOCKED
-        )
+    progress = _AFTER.get(facts.outcome or event, task.progress)
     blockers = facts.blockers
     # A progress report replaces the last one, so it repeats open blockers.
     if (

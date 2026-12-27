@@ -82,6 +82,12 @@ def test_one_wins_and_the_other_is_told(
     output = capsys.readouterr()
     assert "Save not confirmed" in output.err
     assert "record only what is still missing" in output.err
+    (reason,) = [
+        line.removeprefix("Save not confirmed: ")
+        for line in output.err.splitlines()
+        if line.startswith("Save not confirmed: ")
+    ]
+    assert f'"{reason}"' in output.err
     after = named_support.saved(store)
     (success,) = output.out.splitlines()
     saved_numbers = sum(report.sequence for report in after.reports)

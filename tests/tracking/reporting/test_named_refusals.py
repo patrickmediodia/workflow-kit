@@ -150,7 +150,7 @@ def test_wrong_name_or_value(
 @pytest.mark.parametrize(
     ("options", "message"),
     [
-        ((), "Handoff event requires an outcome"),
+        ((), "Give --outcome for a handoff"),
         (("--outcome=Completed",), "Handoff requires a meaningful summary"),
         (("--outcome=Completed", "--summary=s"), "requires evidence"),
         (("--outcome=Blocked", "--summary=s"), "requires blockers"),
@@ -223,7 +223,9 @@ def test_show_needs_the_writer(
     capsys.readouterr()
     assert named_support.run(store, "show", "--run=r") == 1
     output = capsys.readouterr()
-    assert "start it with serve" in output.err
+    assert "Start the writer if it is stopped:" in output.err
+    assert f"--root '{store.root}' serve" in output.err
+    assert "resend the updates kept for this run" in output.err
     assert not output.out
 
 

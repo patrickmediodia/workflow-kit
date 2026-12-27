@@ -82,8 +82,9 @@ _FAULTS = (
     (lambda: _failing_replace(after=False), False),
     (lambda: _failing_replace(after=True), True),
 )
+_START = named_support.on("record start")
 _UPDATES = (
-    named_support.on("record start"),
+    _START,
     named_support.new("add", "T-2"),
 )
 
@@ -129,7 +130,7 @@ def test_stopped_writer_keeps_a_private_exact_update(
         assert named_support.run(store, *named_support.new("create")) == 0
     assert named_support.run(store, *named_support.on("record start")) == 1
     error = capsys.readouterr().err
-    assert "Start the writer if it is stopped" in error
+    assert "Start a stopped writer:" in error
     (kept,) = kept_folder.iterdir()
     assert stat.S_IMODE(kept.stat().st_mode) == 0o600
     line = named_support.printed_command(error)
@@ -143,7 +144,8 @@ def test_stopped_writer_keeps_a_private_exact_update(
         refused = _paste(line)
     assert refused.returncode == 1
     assert "Report sequence mismatch" in refused.stderr
-    assert "run show --run r and record only what is still" in refused.stderr
+    assert '"Report sequence mismatch"' in refused.stderr
+    assert "record only what is still missing" in refused.stderr
     # A refused resend keeps no second copy, so it names the same file.
     assert named_support.printed_command(refused.stderr) == line
     assert named_support.saved(store).reports[0].sequence == 2
@@ -176,7 +178,7 @@ def test_file_that_cannot_be_written(
     assert named_support.run(store, *named_support.new("create")) == 1
     error = capsys.readouterr().err
     assert "The update could not be kept" in error
-    assert "run show --run r" in error
+    assert "show --run r" in error
     assert " resend " not in error
 
 
@@ -186,6 +188,8 @@ def test_file_that_cannot_be_written(
         lambda data: data.pop("details"),
         lambda data: data.update(summary="a\tb"),
         lambda data: data.update(extra=1),
+        lambda data: data.pop("last"),
+        lambda data: data.update(last="1"),
     ],
 )
 def test_resend_refuses_a_changed_file(
@@ -269,3 +273,187 @@ def test_killed_command_leaves_the_update_to_show(
             assert "running, update 1" in capsys.readouterr().out
         assert named_support.run(store, *args) == 1
     assert "it is running and takes" in capsys.readouterr().err
+
+
+_BLOCKED = [
+    *named_support.on("record handoff"),
+    "--outcome=Blocked",
+    "--summary=Stuck",
+    "--blocker=No access",
+]
+_COMPLETED = [
+    *named_support.on("record handoff"),
+    "--outcome=Completed",
+    "--summary=Done",
+    "--evidence=Tests pass",
+]
+_LATE_RETRIES: tuple[tuple[list[list[str]], list[str], list[str]], ...] = (
+    ([_START, _BLOCKED], named_support.on("retry"), _COMPLETED),
+    ([], [*named_support.on("retry"), "--owner=reviewer"], _START),
+)
+
+
+def _unsent(
+    store: storage.StateStore,
+    capsys: pytest.CaptureFixture[str],
+    setup: Sequence[list[str]],
+    args: list[str],
+) -> str:
+    """Build an update while the writer is stopped.
+
+    Returns:
+        The printed command that sends it again.
+    """
+    with monitor_support.server(store):
+        for earlier in (named_support.new("create"), *setup):
+            assert named_support.run(store, *earlier) == 0
+    assert named_support.run(store, *args) == 1
+    return named_support.printed_command(capsys.readouterr().err)
+
+
+@pytest.mark.parametrize(("setup", "retry", "result"), _LATE_RETRIES)
+def test_retry_does_not_drop_a_later_result(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    setup: list[list[str]],
+    retry: list[str],
+    result: list[str],
+) -> None:
+    """A retry is refused once the attempt that it replaces has moved on."""
+    store = named_support.state_store(tmp_path)
+    line = _unsent(store, capsys, setup, retry)
+    with monitor_support.server(store):
+        assert named_support.run(store, *result) == 0
+        before = named_support.saved(store)
+        refused = _paste(line)
+    assert refused.returncode == 1
+    assert "Refused: " in refused.stderr
+    assert "Delete the file" in refused.stderr
+    assert f"--root '{store.root}' show --run r" in refused.stderr
+    assert named_support.saved(store) == before
+
+
+@pytest.mark.parametrize(("setup", "retry", "result"), _LATE_RETRIES)
+def test_saved_retry_is_confirmed_again(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    setup: list[list[str]],
+    retry: list[str],
+    result: list[str],
+) -> None:
+    """A retry that was saved is confirmed, before and after new work."""
+    del result
+    store = named_support.state_store(tmp_path)
+    line = _unsent(store, capsys, setup, retry)
+    with monitor_support.server(store):
+        assert _paste(line).returncode == 0
+        assert _paste(line).returncode == 0
+        assert named_support.run(store, *_START) == 0
+        again = _paste(line)
+    assert again.returncode == 0, again.stderr
+    assert "attempt 2" in again.stdout
+
+
+@pytest.mark.parametrize(("setup", "retry", "result"), _LATE_RETRIES)
+def test_retry_after_a_failed_replace(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    setup: list[list[str]],
+    retry: list[str],
+    result: list[str],
+) -> None:
+    """The kept retry is saved without a writer restart."""
+    del result
+    store = named_support.state_store(tmp_path)
+    with monitor_support.server(store):
+        for earlier in (named_support.new("create"), *setup):
+            assert named_support.run(store, *earlier) == 0
+        with _failing_replace(after=False):
+            assert named_support.run(store, *retry) == 1
+        line = named_support.printed_command(capsys.readouterr().err)
+        result_of_resend = _paste(line)
+    assert result_of_resend.returncode == 0, result_of_resend.stderr
+    assert named_support.saved(store).manifest.revision == 2
+
+
+def _assert_keeps(error: str) -> None:
+    """Check that the reason is not one that the message calls final."""
+    reason = error.splitlines()[0].removeprefix("Save not confirmed: ")
+    assert f'"{reason}"' not in error
+    assert "keep the file" in error
+
+
+def test_resend_to_a_stopped_writer_keeps_the_file(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The next step is to start the writer, not to delete."""
+    store = named_support.state_store(tmp_path)
+    line = _unsent(store, capsys, (), _START)
+    again = _paste(line)
+    assert again.returncode == 1
+    _assert_keeps(again.stderr)
+    assert f"--root '{store.root}' serve" in again.stderr
+    assert named_support.printed_command(again.stderr) == line
+
+
+def test_update_behind_an_uncertain_one_keeps_the_file(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """It is saved after the other session sends its own update again."""
+    store = named_support.state_store(tmp_path)
+    with monitor_support.server(store):
+        assert named_support.run(store, *named_support.new("create")) == 0
+        assert named_support.run(store, *named_support.new("add", "T-2")) == 0
+        with _failing_replace(after=False):
+            assert named_support.run(store, *_START) == 1
+        first = named_support.printed_command(capsys.readouterr().err)
+        other = named_support.on("record start", "T-2")
+        assert named_support.run(store, *other) == 1
+        error = capsys.readouterr().err
+        _assert_keeps(error)
+        assert "uncertain" in error
+        second = named_support.printed_command(error)
+        blocked = _paste(second)
+        assert blocked.returncode == 1
+        _assert_keeps(blocked.stderr)
+        assert _paste(first).returncode == 0
+        assert _paste(second).returncode == 0
+    assert len(named_support.saved(store).reports) == 2
+
+
+def test_suggested_commands_name_the_state_folder(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The show and serve lines can be pasted as they are."""
+    store = named_support.state_store(tmp_path)
+    line = _unsent(store, capsys, (), _START)
+    assert named_support.run(store, *named_support.on("show")) == 1
+    assert f"--root '{store.root}' serve" in capsys.readouterr().err
+    with monitor_support.server(store):
+        assert _paste(line).returncode == 0
+        args = named_support.on("record progress")
+        assert named_support.run(store, *args) == 0
+        refused = _paste(line).stderr
+        (show,) = [
+            text.strip() for text in refused.splitlines() if " show " in text
+        ]
+        shown = _paste(show)
+    assert shown.returncode == 0, shown.stderr
+    assert "running, update 2" in shown.stdout
+
+
+def test_update_for_a_replaced_attempt_is_called_final(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The writer's reason is one that the message calls final."""
+    store = named_support.state_store(tmp_path)
+    progress = named_support.on("record progress")
+    line = _unsent(store, capsys, [_START], progress)
+    with monitor_support.server(store):
+        for args in (_BLOCKED, named_support.on("retry")):
+            assert named_support.run(store, *args) == 0
+        refused = _paste(line)
+    reason = refused.stderr.splitlines()[0]
+    reason = reason.removeprefix("Save not confirmed: ")
+    assert reason == "Report does not match current assignment"
+    assert f'"{reason}"' in refused.stderr

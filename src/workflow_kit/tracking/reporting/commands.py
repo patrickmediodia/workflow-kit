@@ -1,6 +1,7 @@
 """Record a run by its names: the commands, sending and output."""
 
 import argparse
+import dataclasses
 import json
 import pathlib
 import shlex
@@ -29,44 +30,50 @@ class UnconfirmedError(Exception):
     """The writer did not confirm. The message says what to do next."""
 
 
-def _data(update: storage.Update) -> dict[str, object]:
-    if isinstance(update, models.Manifest):
-        return records.manifest_data(update)
-    return records.report_data(update)
+def _command(store: storage.StateStore, *args: str) -> str:
+    # The script beside the interpreter runs even when it is not on PATH.
+    program = pathlib.Path(sys.executable).with_name("workflow-monitor-report")
+    return shlex.join([str(program), "--root", str(store.root), *args])
 
 
 def _keep(
-    store: storage.StateStore, update: storage.Update, path: str | None
+    store: storage.StateStore,
+    update: storage.Update,
+    last: int | None,
+    path: str | None,
 ) -> str:
-    show = f"run show --run {update.run_id}"
+    show = _command(store, "show", "--run", update.run_id)
     try:
         if path is None:
             # Only this user can read the file.
             with tempfile.NamedTemporaryFile(
                 "w", prefix="workflow-update-", suffix=".json", delete=False
             ) as kept:
-                json.dump(_data(update), kept)
+                json.dump(dataclasses.asdict(update) | {"last": last}, kept)
                 path = kept.name
     except OSError as error:
         return (
             f"The update could not be kept: {records.safe_text(str(error))}\n"
-            f"Next, {show}. If that fails too, restart the writer first."
+            f"Check what is saved. If that fails, restart the writer:\n  {show}"
         )
-    # The script beside the interpreter runs even when it is not on PATH.
-    program = pathlib.Path(sys.executable).with_name("workflow-monitor-report")
-    again = [str(program), "--root", str(store.root), "resend", path]
     return (
-        "The update is kept. Start the writer if it is stopped, then send the "
-        "update again before you record anything else in this run:\n  "
-        f"{shlex.join(again)}\nIf that is refused, {show} and record only "
-        "what is still missing. Delete the file after either answer."
+        'Kept it. "Report sequence mismatch", "Report does not match current '
+        'assignment" and "Manifest revision must increase" refuse it for good: '
+        f"record only what is still missing, delete the file. Check:\n  {show}"
+        "\nAfter any other reason, keep the file, fix the cause and resend it "
+        f"before you record more:\n  {_command(store, 'resend', path)}\nStart "
+        f"a stopped writer:\n  {_command(store, 'serve')}\nFor uncertain"
+        " receipts, resend the run's other update first, or restart."
     )
 
 
 def send(
-    store: storage.StateStore, update: storage.Update, path: str | None = None
+    store: storage.StateStore,
+    update: storage.Update,
+    last: int | None,
+    path: str | None = None,
 ) -> None:
-    """Send a built update. path names a file that already keeps it.
+    """Send an update. path names its file, and last is for a retry only.
 
     Raises:
         UnconfirmedError: The save is not confirmed. The update is then kept.
@@ -81,7 +88,7 @@ def send(
         reason = str(error)
     raise UnconfirmedError(
         f"Save not confirmed: {records.safe_text(reason)}\n"
-        f"{_keep(store, update, path)}"
+        f"{_keep(store, update, last, path)}"
     )
 
 
@@ -94,9 +101,10 @@ def _line(task: named.Task) -> str:
 
 
 def _save_tasks(store: storage.StateStore, args: argparse.Namespace) -> None:
+    last = None
     if args.command == "retry":
         run = named.saved_run(store, args.run)
-        manifest = named.next_attempt(run, args.task, args.owner)
+        manifest, last = named.next_attempt(run, args.task, args.owner)
     else:
         new = named.new_task(
             args.parent, args.parent_title, args.task, args.title, args.owner
@@ -106,7 +114,7 @@ def _save_tasks(store: storage.StateStore, args: argparse.Namespace) -> None:
             if args.command == "create"
             else named.added_task(named.saved_run(store, args.run), new)
         )
-    send(store, manifest)
+    send(store, manifest, last)
     task = named.find(models.RunState(manifest), args.task)
     print(f"Saved: {_line(task)}")
 
@@ -121,7 +129,7 @@ def _record(store: storage.StateStore, args: argparse.Namespace) -> None:
         outcome=args.outcome,
     )
     report = named.next_report(run, args.task, args.event, facts)
-    send(store, report)
+    send(store, report, None)
     task = named.find(run, args.task)
     print(
         f"Recorded {args.event}, {task.progress} -> {report.progress}: {task}, "
@@ -135,41 +143,47 @@ def _show(store: storage.StateStore, args: argparse.Namespace) -> None:
     try:
         writer.publish(store, run.manifest)
     except (OSError, models.InvalidRecordError) as error:
-        raise models.InvalidRecordError(
-            f"The writer did not confirm the run: {error}. If it is stopped, "
-            "start it with serve. If not, repeat show, then resend or restart."
+        raise UnconfirmedError(
+            f"Writer did not confirm: {records.safe_text(str(error))}\nStart the writer "
+            f"if it is stopped:\n  {_command(store, 'serve')}\nIf it runs, "
+            "resend the updates kept for this run, or restart the writer."
         ) from error
     run = named.saved_run(store, args.run)
-    every = [task.task_id for _, task in run.manifest.iter_tasks()]
-    for name in [args.task] if args.task else every:
-        task = named.find(run, name)
-        print(_line(task))
-    if args.task and task.report:
-        print(json.dumps(records.report_data(task.report), indent=2))
+    for _, task in run.manifest.iter_tasks():
+        if args.task in (None, task.task_id):
+            print(_line(named.find(run, task.task_id)))
+    if args.task and (report := named.find(run, args.task).report):
+        print(json.dumps(records.report_data(report), indent=2))
 
 
 def _resend(store: storage.StateStore, args: argparse.Namespace) -> None:
     try:
         data = storage.read_json(args.file, limit=models.MAX_MANIFEST_BYTES)
+        last = data.pop("last", "") if isinstance(data, dict) else ""
         update: storage.Update = (
             records.parse_manifest(data)
             if isinstance(data, dict) and "parents" in data
             else records.parse_report(data)
         )
-        if json.loads(json.dumps(_data(update))) != data:
+        same = json.loads(json.dumps(dataclasses.asdict(update))) == data
+        if not same or not isinstance(last, int | None):
             raise models.InvalidRecordError("It is not as the tool kept it")
     except (OSError, models.InvalidRecordError) as error:
         raise models.InvalidRecordError(
             f"Nothing was sent: {error}. Give the file that an unconfirmed "
             "save kept, unchanged."
         ) from error
-    send(store, update, str(args.file.absolute()))
+    # The writer would accept a kept retry that drops a newer result.
+    if isinstance(last, int) and named.drops(store, update, last):
+        raise models.InvalidRecordError(
+            "Refused: a result was saved after this retry was built, so "
+            "nothing was sent. Delete the file, then check: "
+            f"{_command(store, 'show', '--run', update.run_id)}"
+        )
+    send(store, update, last, str(args.file.absolute()))
     run = named.saved_run(store, update.run_id)
     for _, task in run.manifest.iter_tasks():
-        if (
-            isinstance(update, models.Manifest)
-            or task.task_id == update.task_id
-        ):
+        if getattr(update, "task_id", task.task_id) == task.task_id:
             print(f"Confirmed: {_line(named.find(run, task.task_id))}")
 
 
