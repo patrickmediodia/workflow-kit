@@ -15,6 +15,16 @@ class Grouping(enum.StrEnum):
     WORKFLOW = "Workflow"
 
 
+def parent_key(parent_id: str) -> str:
+    """Make the row key of a parent's header.
+
+    Returns:
+        A key no task ID can equal.
+    """
+    # Colons cannot occur in validated task IDs.
+    return f"parent:{parent_id}"
+
+
 @dataclasses.dataclass(frozen=True)
 class Selection:
     """The run and the task table row that the reader is on."""
@@ -225,7 +235,7 @@ class Tree:
                     task.progress,
                 )
                 for task in index.run.tasks
-                if choices.get(content.parent_key(task.parent_id))
+                if choices.get(parent_key(task.parent_id))
             }
         )
 
@@ -256,7 +266,7 @@ class Tree:
             previous_task = old.task(task_id)
             if (
                 task is not None
-                and choices.get(content.parent_key(task.parent_id))
+                and choices.get(parent_key(task.parent_id))
                 and task.progress != models.Progress.DONE
                 and (
                     previous_task is None
@@ -272,7 +282,7 @@ class Tree:
             ):
                 renewed.add(task.parent_id)
         for parent_id in renewed:
-            choices.pop(content.parent_key(parent_id))
+            choices.pop(parent_key(parent_id))
         return renewed
 
     def group_row(
@@ -288,7 +298,7 @@ class Tree:
             The header row.
         """
         choices = self._collapsed.setdefault(selection.run_id, {})
-        key = content.parent_key(parent.parent_id)
+        key = parent_key(parent.parent_id)
         collapsed = choices.get(key, parent.counts.done == parent.total)
         # Retain a selected leaf on completion or when leaving Workflow.
         # A selection-driven expansion does not become a user choice.
@@ -314,7 +324,7 @@ class Tree:
         groups: dict[str, content.ParentRow] = {}
         if self.grouped:
             for parent in parents.values():
-                key = content.parent_key(parent.parent_id)
+                key = parent_key(parent.parent_id)
                 group = self.group_row(parent, selection)
                 old = previous.get(key)
                 if old is not None and old == group:
@@ -346,7 +356,7 @@ class Tree:
         structure_changed = False
         if self.grouped:
             for parent_id in parent_ids:
-                key = content.parent_key(parent_id)
+                key = parent_key(parent_id)
                 old = self.groups[key]
                 group = self.group_row(parents[parent_id], selection)
                 if old != group:

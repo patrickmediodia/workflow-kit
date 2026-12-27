@@ -426,10 +426,7 @@ class MonitorApp(app.App[None]):
                 self._tree.visible_rows(self._tasks), changed=changed
             )
         else:
-            self._update_visible_cells(changed)
-
-    def _update_visible_cells(self, changed: set[str]) -> None:
-        self._update_cells(changed & self._visible_row_keys)
+            self._update_cells(changed & self._visible_row_keys)
 
     def _update_cells(self, keys: set[str]) -> None:
         for key in keys:
@@ -611,7 +608,7 @@ class MonitorApp(app.App[None]):
                     run,
                     task,
                     parent_title=self._parents[task.parent_id].title,
-                    age=age,
+                    age_label=age,
                     width=self._panes.detail_width,
                 )
             elif group is not None:
