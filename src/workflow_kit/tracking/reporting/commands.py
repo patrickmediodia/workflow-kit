@@ -76,7 +76,7 @@ def _keep(
         "2. Send the update again before you record anything else in this "
         "run:\n"
         f"  {_command(store, 'resend', path)}\n"
-        "3. If that fails, but not for good, check what is saved:\n"
+        "3. If step 2 fails without refusing the update for good, check:\n"
         f"  {show}\n"
         "   If show fails, do what it says, then repeat step 2.\n"
         "   If show calls the run unknown, do not create it again. Fix why "
