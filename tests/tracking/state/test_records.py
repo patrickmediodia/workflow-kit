@@ -1,12 +1,30 @@
 """Validate canonical record parsing independently of storage."""
 
 import dataclasses
+import json
+import pathlib
+import re
 
 import pytest
 
 from tests.tracking.state import fixtures
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
+from workflow_kit.tracking.state import transitions
+
+_REFERENCE = pathlib.Path(__file__).parents[3] / "docs/monitor/reporting.md"
+
+
+def test_documented_examples_are_valid_records() -> None:
+    """The reference's examples parse, and its report fits its manifest."""
+    blocks = re.findall(
+        r"^```json\n(.*?)^```", _REFERENCE.read_text(), re.M | re.S
+    )
+    manifest_example, report_example = (json.loads(block) for block in blocks)
+    manifest = records.parse_manifest(manifest_example)
+    report = records.parse_report(report_example)
+    parent, assignment = next(manifest.iter_tasks())
+    assert transitions.match_report(manifest, parent, assignment, report)
 
 
 @pytest.mark.parametrize(

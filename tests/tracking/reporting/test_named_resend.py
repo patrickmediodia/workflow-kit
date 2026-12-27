@@ -228,6 +228,31 @@ def test_resend_refuses_a_changed_file(
     assert not named_support.saved(store).reports
 
 
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (r'{"\u001b\nfield":0,"\u001b\nfield":1}', "Malformed JSON record"),
+        ('{"last": null}{"last": null}', "Malformed JSON record"),
+    ],
+    ids=("duplicate fields", "two objects"),
+)
+def test_resend_refuses_malformed_json(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    text: str,
+    message: str,
+) -> None:
+    """Nothing is sent, and the file's control characters are not printed."""
+    store = named_support.state_store(tmp_path)
+    kept = tmp_path / "update.json"
+    kept.write_text(text)
+    assert named_support.run(store, "resend", str(kept)) == 1
+    error = capsys.readouterr().err
+    assert error.startswith(f"Nothing was sent: {message}")
+    assert "\x1b" not in error
+    assert not store.root.exists()
+
+
 def _paused_commit(
     reached: threading.Event, release: threading.Event
 ) -> Callable[

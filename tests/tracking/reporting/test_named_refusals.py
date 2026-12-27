@@ -178,6 +178,38 @@ def test_incomplete_handoff(
     assert named_support.saved(store) == before
 
 
+# Each character below takes six bytes in the saved form.
+@pytest.mark.parametrize(
+    "option",
+    [
+        "--summary=" + "x" * models.MAX_REPORT_BYTES,
+        "--summary=" + "\u754c" * (models.MAX_REPORT_BYTES // 6),
+        "--evidence=" + "\U0001f600" * (models.MAX_REPORT_BYTES // 6),
+    ],
+    ids=("ascii", "escaped summary", "escaped evidence"),
+)
+def test_event_too_large_to_save(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    option: str,
+) -> None:
+    """It is refused before sending, and a smaller one takes its place."""
+    store = named_support.state_store(tmp_path)
+    args = named_support.on("record progress")
+    with monitor_support.server(store):
+        assert named_support.run(store, *named_support.new("create")) == 0
+        _record(store, ("record start",))
+        before = named_support.saved(store)
+        assert named_support.run(store, *args, option) == 1
+        error = capsys.readouterr().err
+        assert "size limit" in error
+        assert "Save not confirmed" not in error
+        assert named_support.saved(store) == before
+        assert named_support.run(store, *args, option[:5000]) == 0
+    (report,) = named_support.saved(store).reports
+    assert report.sequence == 2
+
+
 @pytest.mark.parametrize(
     "args",
     [

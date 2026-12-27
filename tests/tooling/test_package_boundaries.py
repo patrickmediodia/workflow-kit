@@ -84,7 +84,6 @@ _INTERNAL = {
         "tracking.state.records",
     ),
     "tracking.persistence": ("tracking.state", "tracking.persistence"),
-    "tracking.reporting.attempts": ("tracking.state",),
     "tracking.reporting": (
         "tracking.state",
         "tracking.persistence",

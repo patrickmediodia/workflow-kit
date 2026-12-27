@@ -1,1 +1,1 @@
-"""Host reporting and writer services."""
+"""Recording commands and the writer service."""

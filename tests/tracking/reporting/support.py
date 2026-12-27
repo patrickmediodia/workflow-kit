@@ -1,8 +1,7 @@
-"""Help the reporting tests build runs, save records and run commands."""
+"""Help the reporting tests build runs and run commands."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 import contextlib
-import json
 import os
 import pathlib
 import subprocess
@@ -11,7 +10,6 @@ from unittest import mock
 import uuid
 
 from workflow_kit.tracking.persistence import storage
-from workflow_kit.tracking.reporting import host
 from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
 
@@ -109,24 +107,6 @@ def run_report(
         capture_output=True,
         timeout=10,
     )
-
-
-def synced_save(
-    work: pathlib.Path,
-) -> Callable[[host.AttemptRecord], None]:
-    """Keep a host's attempt record durably in one file.
-
-    Returns:
-        The save callback, which replaces the file's record.
-    """
-
-    def save(record: host.AttemptRecord) -> None:
-        with work.open("w", encoding="utf-8") as destination:
-            json.dump(host.record_data(record), destination)
-            destination.flush()
-            os.fsync(destination.fileno())
-
-    return save
 
 
 def outside_environment() -> dict[str, str]:
