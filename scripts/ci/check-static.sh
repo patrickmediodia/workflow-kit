@@ -3,7 +3,7 @@ set -euo pipefail
 
 CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 
-echo 'Check Python files for noqa directives'
+echo 'Check Python files for comments that turn off lint rules'
 uv run --locked --extra ui python scripts/ci/check_noqa.py
 
 echo 'Check test scopes'
@@ -32,6 +32,10 @@ uv run --locked --extra ui ruff format --check .
 
 echo 'Lint'
 uv run --locked --extra ui ruff check .
+
+echo 'Check size limits'
+uv run --locked --extra ui ruff check \
+  --select C901,PLR0911,PLR0912,PLR0913,PLR0915 src scripts adapters
 
 echo 'Check generated GitHub read permissions'
 generated=$(mktemp -d)
