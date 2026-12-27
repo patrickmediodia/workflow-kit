@@ -81,7 +81,8 @@ verdicts, acceptance and human decisions in your work record.
 ## Python code
 
 Python code records by name, as the commands do. Build an update with
-`workflow_kit.tracking.reporting.named`, and send it with the function in
-`workflow_kit.tracking.reporting.commands`, which keeps the update if the save
-is not confirmed. The [rules for recording](README.md#host-dispatch-and-reporting)
-apply.
+`workflow_kit.tracking.reporting.named`. Send it with `send()` in
+`workflow_kit.tracking.reporting.commands`. For a new attempt, pass it the number
+that `next_attempt` returns, and `None` for other updates. If it raises
+`UnconfirmedError`, follow its message. The
+[rules for recording](README.md#host-dispatch-and-reporting) apply.
