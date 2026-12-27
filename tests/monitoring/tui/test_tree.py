@@ -88,7 +88,7 @@ def _write_two_work_runs(
 
 
 def _assert_hierarchy_of_the_first_run(
-    app: ui.MonitorApp,
+    app: ui.MonitorApp, details: widgets.Static
 ) -> tuple[text.Text, int]:
     """Check the rows and fields, and return them and their column.
 
@@ -103,7 +103,6 @@ def _assert_hierarchy_of_the_first_run(
     assert "Parent ID: delivery" in support.detail_text(app)
     assert "Run: Completed work + 2 more" in support.detail_text(app)
     assert "Run ID: one" in support.detail_text(app)
-    details = app.query_one("#details", widgets.Static)
     child = details.content
     assert isinstance(child, text.Text)
     child_column = child.plain.splitlines()[0].index("Second")
@@ -122,11 +121,11 @@ def _assert_hierarchy_of_the_first_run(
 async def _assert_collapsed_parent_is_summarised(
     app: ui.MonitorApp,
     pilot: pilot_module.Pilot[None],
+    details: widgets.Static,
     child: text.Text,
     child_column: int,
 ) -> None:
     """Collapse a parent and read its totals and blockers."""
-    details = app.query_one("#details", widgets.Static)
     await pilot.press("enter", "up", "enter")
     assert support.task_labels(app)[1] == "▸ 0/2 Prepare [bold] delivery"
     detail = support.detail_text(app)
@@ -175,11 +174,11 @@ def _assert_parent_is_styled_like_a_task(
 async def _assert_parent_title_wraps(
     app: ui.MonitorApp,
     pilot: pilot_module.Pilot[None],
+    details: widgets.Static,
     child_column: int,
     title: str,
 ) -> None:
     """Narrow the details until the title wraps, then stacks."""
-    details = app.query_one("#details", widgets.Static)
     await pilot.resize_terminal(118, 40)
     await pilot.pause()
     lines = support.rendered_lines(details)
@@ -282,12 +281,15 @@ def test_work_cycle_and_run_specific_collapse(
             await support.wait_until(
                 pilot, lambda: app.task_table.row_count == 6
             )
-            child, child_column = _assert_hierarchy_of_the_first_run(app)
+            details = app.query_one("#details", widgets.Static)
+            child, child_column = _assert_hierarchy_of_the_first_run(
+                app, details
+            )
             await _assert_collapsed_parent_is_summarised(
-                app, pilot, child, child_column
+                app, pilot, details, child, child_column
             )
             await _assert_parent_title_wraps(
-                app, pilot, child_column, "Prepare [bold] delivery"
+                app, pilot, details, child_column, "Prepare [bold] delivery"
             )
             await _assert_both_views_keep_the_selection(app, pilot, tasks)
             await _assert_collapse_is_remembered_per_run(app, pilot)
@@ -303,9 +305,9 @@ async def _assert_collapsed_parent_reports_a_blocker(
     pilot: pilot_module.Pilot[None],
     state_writer: storage.StateWriter,
     first: models.Report,
+    untouched: text.Text,
 ) -> None:
     """Collapse the first parent, then block one of its tasks."""
-    untouched = app.task_table.get_cell("third", "Task")
     await pilot.press("enter", "up", "enter")
     assert support.task_labels(app) == [
         "▸ 0/2 Primary",
@@ -372,10 +374,10 @@ async def _assert_retry_reopens_the_parent(
     pilot: pilot_module.Pilot[None],
     state_writer: storage.StateWriter,
     parents: tuple[models.Parent, ...],
+    untouched: text.Text,
 ) -> None:
     """Retry a completed task under a new owner."""
     tasks = parents[0].tasks
-    untouched = app.task_table.get_cell("third", "Task")
     retry = dataclasses.replace(
         tasks[0],
         assignment_id=support.attempt("retry"),
@@ -488,14 +490,15 @@ def test_work_live_updates_reveal_blockers_and_renewed_work(
             await support.wait_until(
                 pilot, lambda: app.task_table.row_count == 5
             )
+            untouched = app.task_table.get_cell("third", "Task")
             await _assert_collapsed_parent_reports_a_blocker(
-                app, pilot, state_writer, first
+                app, pilot, state_writer, first, untouched
             )
             done = await _assert_completed_parent_collapses(
                 app, pilot, state_writer, first
             )
             await _assert_retry_reopens_the_parent(
-                app, pilot, state_writer, parents
+                app, pilot, state_writer, parents, untouched
             )
             await _assert_completed_retry_stays_open(
                 app, pilot, state_writer, done

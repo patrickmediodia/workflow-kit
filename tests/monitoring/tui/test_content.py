@@ -199,10 +199,9 @@ def _assert_field_values(
 
 def _assert_narrative_is_whole(shown: text.Text, report: models.Report) -> None:
     """Check that evidence and details keep every character."""
-    content = shown
-    assert "│" not in content.plain
-    assert report.evidence[0] in content.plain
-    narrative_lines = content.plain.split("\nDetails\n", 1)[1]
+    assert "│" not in shown.plain
+    assert report.evidence[0] in shown.plain
+    narrative_lines = shown.plain.split("\nDetails\n", 1)[1]
     narrative_lines = narrative_lines.split("\n\nEvidence", 1)[0]
     assert report.details == " ".join(
         line.strip() for line in narrative_lines.splitlines()
@@ -214,9 +213,9 @@ async def _assert_fields_at_this_width(
     pilot: pilot_module.Pilot[None],
     report: models.Report,
     owner: str,
+    pane: containers.VerticalScroll,
 ) -> None:
     """Check every drawn field, then scroll to the last evidence."""
-    pane = app.query_one("#detail-pane", containers.VerticalScroll)
     support.assert_screen_cell_width(app)
     details = app.query_one("#details", widgets.Static)
     content = details.content
@@ -258,9 +257,9 @@ async def _assert_new_evidence_keeps_the_scroll(
     pilot: pilot_module.Pilot[None],
     state_writer: storage.StateWriter,
     report: models.Report,
+    pane: containers.VerticalScroll,
 ) -> None:
     """Report more evidence while the details are scrolled."""
-    pane = app.query_one("#detail-pane", containers.VerticalScroll)
     previous_offset = pane.scroll_offset.y
     state_writer.write_report(
         dataclasses.replace(
@@ -284,9 +283,9 @@ async def _assert_retry_clears_the_fields(
     pilot: pilot_module.Pilot[None],
     state_writer: storage.StateWriter,
     manifest: models.Manifest,
+    pane: containers.VerticalScroll,
 ) -> None:
     """Retry the task and check the run totals and details."""
-    pane = app.query_one("#detail-pane", containers.VerticalScroll)
     assignment = manifest.parents[0].tasks[0]
     task_id = assignment.task_id
     state_writer.write_manifest(
@@ -354,7 +353,9 @@ def test_vertical_fields_and_run_total(
             for width in (160, 118, 117, 42):
                 await pilot.resize_terminal(width, 40)
                 await pilot.pause(0.1)
-                await _assert_fields_at_this_width(app, pilot, report, owner)
+                await _assert_fields_at_this_width(
+                    app, pilot, report, owner, pane
+                )
 
             await _assert_fields_stack_when_very_narrow(
                 app, pilot, task_id, pane
@@ -364,10 +365,10 @@ def test_vertical_fields_and_run_total(
             await pilot.wait_for_scheduled_animations()
 
             await _assert_new_evidence_keeps_the_scroll(
-                app, pilot, state_writer, report
+                app, pilot, state_writer, report, pane
             )
             await _assert_retry_clears_the_fields(
-                app, pilot, state_writer, manifest
+                app, pilot, state_writer, manifest, pane
             )
 
     asyncio.run(inspect())

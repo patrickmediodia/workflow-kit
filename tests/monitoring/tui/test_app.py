@@ -237,9 +237,9 @@ async def _assert_details_scroll_to_the_end(
     app: ui.MonitorApp,
     pilot: pilot_module.Pilot[None],
     pane: containers.VerticalScroll,
+    navigation: widgets.Static,
 ) -> None:
     """Open the details and page to their last line."""
-    navigation = app.query_one("#navigation", widgets.Static)
     await pilot.press("enter", "enter", "pagedown")
     await pilot.pause(0.3)
     assert app.focused is not None
@@ -285,7 +285,9 @@ def test_navigation_help_and_scroll(
             _assert_details_are_styled(app)
 
             pane = app.query_one("#detail-pane", containers.VerticalScroll)
-            await _assert_details_scroll_to_the_end(app, pilot, pane)
+            await _assert_details_scroll_to_the_end(
+                app, pilot, pane, navigation
+            )
             await _assert_next_task_starts_at_the_top(app, pilot, pane)
             await pilot.resize_terminal(42, 24)
             assert navigation.region.height > 1
@@ -620,24 +622,53 @@ def test_owner_retry_and_removal_recover_selection(
     asyncio.run(inspect())
 
 
+def _write_a_long_report(
+    state_writer: storage.StateWriter, task: models.Assignment
+) -> None:
+    """Report enough evidence to make the details taller than a window."""
+    state_writer.write_report(
+        models.Report(
+            run_id="run",
+            parent_id="deliverable",
+            task_id=task.task_id,
+            assignment_id=task.assignment_id,
+            revision=task.revision,
+            sequence=1,
+            progress=models.Progress.RUNNING,
+            event=models.Event.START,
+            updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
+            evidence=tuple(f"Artifact {i:02d}" for i in range(40)),
+        )
+    )
+
+
 def _write_two_long_tasks(state_writer: storage.StateWriter) -> None:
     """Write two tasks whose details are taller than any window used here."""
     state_writer.write_manifest(support.deliverable_manifest("run", _TWO_TASKS))
     for task in _TWO_TASKS:
-        state_writer.write_report(
-            models.Report(
-                run_id="run",
-                parent_id="deliverable",
-                task_id=task.task_id,
-                assignment_id=task.assignment_id,
-                revision=1,
-                sequence=1,
-                progress=models.Progress.RUNNING,
-                event=models.Event.START,
-                updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
-                evidence=tuple(f"Artifact {i:02d}" for i in range(40)),
-            )
-        )
+        _write_a_long_report(state_writer, task)
+
+
+async def _retry_the_first_task(
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    state_writer: storage.StateWriter,
+) -> None:
+    """Start a second attempt at the selected first task, and show it."""
+    retry = dataclasses.replace(
+        _TWO_TASKS[0], assignment_id=support.attempt("retry"), revision=2
+    )
+    state_writer.write_manifest(
+        support.deliverable_manifest("run", (retry, _TWO_TASKS[1]), revision=2)
+    )
+    _write_a_long_report(state_writer, retry)
+
+    def shown() -> bool:
+        detail = support.detail_text(app).replace("\n" + " " * 16, "")
+        return retry.assignment_id in detail and "Artifact 39" in detail
+
+    await support.wait_until(pilot, shown)
+    assert shown()
 
 
 async def _scroll_the_first_task_details(
@@ -680,7 +711,7 @@ def test_detail_scroll_survives_a_resize(
 def test_detail_scroll_is_restored_only_to_the_same_task(
     tmp_path: pathlib.Path, state_writer: storage.StateWriter
 ) -> None:
-    """A position saved for one task is not applied to the next one."""
+    """A saved position is not applied to another task or to a retry."""
     _write_two_long_tasks(state_writer)
 
     async def inspect() -> None:
@@ -701,5 +732,15 @@ def test_detail_scroll_is_restored_only_to_the_same_task(
             app._restore_detail_scroll(saved, 20)
             await pilot.pause()
             assert pane.scroll_offset.y == 0
+            await pilot.press("up")
+            await pilot.pause()
+            saved = app._detail_scroll_identity()
+            await _retry_the_first_task(app, pilot, state_writer)
+            pane.scroll_to(y=5, animate=False)
+            await pilot.pause()
+            assert pane.max_scroll_y >= 20
+            app._restore_detail_scroll(saved, 20)
+            await pilot.pause()
+            assert pane.scroll_offset.y == 5
 
     asyncio.run(inspect())

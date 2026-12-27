@@ -1,6 +1,7 @@
 """Pane sizes for each window size, and reflow between the layouts."""
 
 import asyncio
+import dataclasses
 import datetime
 import pathlib
 
@@ -174,12 +175,19 @@ def _write_sixty_tasks(
     return tasks, report
 
 
+@dataclasses.dataclass(frozen=True)
+class _Parts:
+    """Widgets read once, so that a replaced one fails the checks."""
+
+    pane: containers.VerticalScroll
+    navigation: widgets.Static
+
+
 async def _assert_wide_windows_tile_the_panes(
-    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+    app: ui.MonitorApp, pilot: pilot_module.Pilot[None], parts: _Parts
 ) -> None:
     """Check the pane edges at each wide size."""
-    pane = app.query_one("#detail-pane", containers.VerticalScroll)
-    navigation = app.query_one("#navigation", widgets.Static)
+    pane, navigation = parts.pane, parts.navigation
     for width, height in ((120, 40), (150, 36), (200, 42), (240, 42)):
         await pilot.resize_terminal(width, height)
         await pilot.pause(0.1)
@@ -199,9 +207,9 @@ async def _open_the_last_task_details(
     pilot: pilot_module.Pilot[None],
     tasks: tuple[models.Assignment, ...],
     report: models.Report,
+    pane: containers.VerticalScroll,
 ) -> None:
     """Select the last task and scroll its details."""
-    pane = app.query_one("#detail-pane", containers.VerticalScroll)
     await pilot.press("g", "enter", "ctrl+end", "enter")
     assert app.focused is pane
     assert app.task_table.cursor_row == len(tasks) - 1
@@ -221,11 +229,14 @@ def _assert_the_cursor_row_is_in_view(
     assert first_visible <= table.cursor_row < (first_visible + visible_rows)
 
 
-def _assert_panes_are_stacked(app: ui.MonitorApp, width: int) -> None:
+def _assert_panes_are_stacked(
+    app: ui.MonitorApp,
+    width: int,
+    table: widgets.DataTable[text.Text],
+    parts: _Parts,
+) -> None:
     """Check that the details sit under the tables."""
-    table = app.task_table
-    pane = app.query_one("#detail-pane", containers.VerticalScroll)
-    navigation = app.query_one("#navigation", widgets.Static)
+    pane, navigation = parts.pane, parts.navigation
     assert table.region.y - app.run_table.region.bottom in (0, 1)
     assert pane.region.y - table.region.bottom in (0, 1)
     assert pane.region.width == width
@@ -233,11 +244,12 @@ def _assert_panes_are_stacked(app: ui.MonitorApp, width: int) -> None:
 
 
 async def _assert_the_short_table_still_pans(
-    app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
+    app: ui.MonitorApp,
+    pilot: pilot_module.Pilot[None],
+    table: widgets.DataTable[text.Text],
+    pane: containers.VerticalScroll,
 ) -> None:
     """Pan the shortest table, then return to the details."""
-    table = app.task_table
-    pane = app.query_one("#detail-pane", containers.VerticalScroll)
     await pilot.press("shift+tab", "right")
     await pilot.pause(0.3)
     assert table.scroll_offset.x > 0
@@ -251,10 +263,10 @@ async def _assert_each_size_keeps_the_selection(
     pilot: pilot_module.Pilot[None],
     tasks: tuple[models.Assignment, ...],
     report: models.Report,
+    parts: _Parts,
 ) -> None:
     """Resize through both layouts with the details focused."""
-    pane = app.query_one("#detail-pane", containers.VerticalScroll)
-    navigation = app.query_one("#navigation", widgets.Static)
+    pane, navigation = parts.pane, parts.navigation
     for width, height in (
         (200, 42),
         (200, 24),
@@ -281,9 +293,11 @@ async def _assert_each_size_keeps_the_selection(
             "\n" + " " * 16, ""
         )
         if width < panes.WIDE_TERMINAL_WIDTH:
-            _assert_panes_are_stacked(app, width)
+            _assert_panes_are_stacked(app, width, table, parts)
             if (width, height) == (42, 15):
-                await _assert_the_short_table_still_pans(app, pilot)
+                await _assert_the_short_table_still_pans(
+                    app, pilot, table, pane
+                )
         else:
             assert pane.region.x == app.task_table.region.right + 1
             assert pane.region.y == app.run_table.region.y
@@ -303,11 +317,13 @@ def test_responsive_layout_and_resize(
             )
             assert app.task_table.row_count == len(tasks) + 1
             pane = app.query_one("#detail-pane", containers.VerticalScroll)
+            navigation = app.query_one("#navigation", widgets.Static)
+            parts = _Parts(pane, navigation)
 
-            await _assert_wide_windows_tile_the_panes(app, pilot)
-            await _open_the_last_task_details(app, pilot, tasks, report)
+            await _assert_wide_windows_tile_the_panes(app, pilot, parts)
+            await _open_the_last_task_details(app, pilot, tasks, report, pane)
             await _assert_each_size_keeps_the_selection(
-                app, pilot, tasks, report
+                app, pilot, tasks, report, parts
             )
             await pilot.press("end")
             await pilot.pause(0.3)
