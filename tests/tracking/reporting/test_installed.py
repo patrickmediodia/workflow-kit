@@ -1,5 +1,7 @@
 """Tests of the installed package and its commands."""
 
+from collections.abc import Iterator
+import contextlib
 import functools
 import importlib.metadata
 import json
@@ -15,6 +17,7 @@ from tests import monitor_support
 from tests.tracking.reporting import support
 from tests.tracking.state import fixtures
 from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
 
 
@@ -89,21 +92,14 @@ def _ready(process: subprocess.Popen[str]) -> None:
     assert json.loads(process.stdout.readline()) == {"ready": True}
 
 
-def test_cli_writer_required_and_exclusive(
-    tmp_path: pathlib.Path, installed_bin: pathlib.Path
-) -> None:
-    """CLI processes share a writer; read-only verification survives it."""
-    cli = functools.partial(support.run_report, bin_dir=installed_bin)
-    root = tmp_path / "root"
-    manifest = support.new_manifest()
-    report = support.handoff_report(manifest)
-    input_file = tmp_path / "request.json"
-    input_file.write_text(json.dumps(records.manifest_data(manifest)))
-    assert cli(root, "manifest", str(input_file)).returncode == 1
-    assert not root.exists()
+@contextlib.contextmanager
+def _writer_process(
+    root: pathlib.Path, bin_dir: pathlib.Path, directory: pathlib.Path
+) -> Iterator[subprocess.Popen[str]]:
+    """Run an installed writer until the block ends or the test stops it."""
     with subprocess.Popen(
-        support.command(root, "serve", bin_dir=installed_bin),
-        cwd=tmp_path,
+        support.command(root, "serve", bin_dir=bin_dir),
+        cwd=directory,
         env=support.outside_environment(),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -111,29 +107,46 @@ def test_cli_writer_required_and_exclusive(
     ) as process:
         try:
             _ready(process)
-            assert cli(root, "serve").returncode != 0
-            result = cli(root, "manifest", str(input_file))
-            assert result.returncode == 0, result.stderr
-            assert records.parse_manifest(json.loads(result.stdout)) == manifest
-            input_file.write_text(json.dumps(records.report_data(report)))
-            saved = cli(root, "publish", str(input_file))
-            assert saved.returncode == 0, saved.stderr
-            assert records.parse_report(json.loads(saved.stdout)) == report
-            input_file.write_text("{}")
-            invalid = cli(root, "publish", str(input_file))
-            assert invalid.returncode == 1
-            assert invalid.stdout == ""
-            assert invalid.stderr == "Unexpected or missing record fields\n"
-            input_file.write_text(json.dumps(records.report_data(report)))
-            # Only the next writer may remove the socket after a crash.
-            process.kill()
-            process.wait(timeout=10)
+            yield process
         finally:
             if process.poll() is None:
                 process.terminate()
                 process.wait(timeout=10)
-    assert (root / ".writer.sock").is_socket()
-    assert cli(root, "publish", str(input_file)).returncode == 1
+
+
+def _assert_writer_saves_records(
+    root: pathlib.Path,
+    bin_dir: pathlib.Path,
+    input_file: pathlib.Path,
+    manifest: models.Manifest,
+    report: models.Report,
+) -> str:
+    """Publish through the running writer, which refuses an invalid record.
+
+    Returns:
+        The writer's confirmation of the saved report.
+    """
+    cli = functools.partial(support.run_report, bin_dir=bin_dir)
+    result = cli(root, "manifest", str(input_file))
+    assert result.returncode == 0, result.stderr
+    assert records.parse_manifest(json.loads(result.stdout)) == manifest
+    input_file.write_text(json.dumps(records.report_data(report)))
+    saved = cli(root, "publish", str(input_file))
+    assert saved.returncode == 0, saved.stderr
+    assert records.parse_report(json.loads(saved.stdout)) == report
+    input_file.write_text("{}")
+    invalid = cli(root, "publish", str(input_file))
+    assert invalid.returncode == 1
+    assert invalid.stdout == ""
+    assert invalid.stderr == "Unexpected or missing record fields\n"
+    return saved.stdout
+
+
+def _assert_verify_reads_without_a_writer(
+    root: pathlib.Path, bin_dir: pathlib.Path, report: models.Report
+) -> None:
+    """Verify a saved handoff, and report a usage error without arguments."""
+    cli = functools.partial(support.run_report, bin_dir=bin_dir)
     verified = cli(
         root,
         "verify",
@@ -160,11 +173,84 @@ def test_cli_writer_required_and_exclusive(
     assert invalid.returncode == 2
     assert invalid.stdout == ""
     assert "required" in invalid.stderr
+
+
+def test_cli_writer_required_and_exclusive(
+    tmp_path: pathlib.Path, installed_bin: pathlib.Path
+) -> None:
+    """CLI processes share a writer; read-only verification survives it."""
+    cli = functools.partial(support.run_report, bin_dir=installed_bin)
+    root = tmp_path / "root"
+    manifest = support.new_manifest()
+    report = support.handoff_report(manifest)
+    input_file = tmp_path / "request.json"
+    input_file.write_text(json.dumps(records.manifest_data(manifest)))
+    assert cli(root, "manifest", str(input_file)).returncode == 1
+    assert not root.exists()
+    with _writer_process(root, installed_bin, tmp_path) as process:
+        assert cli(root, "serve").returncode != 0
+        saved = _assert_writer_saves_records(
+            root, installed_bin, input_file, manifest, report
+        )
+        input_file.write_text(json.dumps(records.report_data(report)))
+        # Only the next writer may remove the socket after a crash.
+        process.kill()
+        process.wait(timeout=10)
+    assert (root / ".writer.sock").is_socket()
+    assert cli(root, "publish", str(input_file)).returncode == 1
+    _assert_verify_reads_without_a_writer(root, installed_bin, report)
     with monitor_support.server(storage.StateStore(root)):
         replay = cli(root, "publish", str(input_file))
         assert replay.returncode == 0, replay.stderr
-        assert replay.stdout == saved.stdout
+        assert replay.stdout == saved
     assert not (root / ".writer.sock").exists()
+
+
+def _invoke(
+    directory: pathlib.Path,
+    environment: dict[str, str],
+    command: list[str],
+    *args: str,
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [*command, *args],
+        cwd=directory,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+
+
+def _assert_manager_commands(
+    installed_bin: pathlib.Path,
+    directory: pathlib.Path,
+    environment: dict[str, str],
+) -> None:
+    """The installed manager reports its version and lists its commands."""
+    invoke = functools.partial(_invoke, directory, environment)
+    manager_command = [str(installed_bin / "workflow-kit")]
+    version = invoke(manager_command, "--version")
+    expected_version = importlib.metadata.version("workflow-kit")
+    assert version.returncode == 0, version.stderr
+    assert version.stdout == f"workflow-kit {expected_version}\n"
+    assert version.stderr == ""
+    help_result = invoke(manager_command, "--help")
+    assert help_result.returncode == 0, help_result.stderr
+    assert help_result.stderr == ""
+    for command_name in (
+        "versions",
+        "init",
+        "upgrade",
+        "use",
+        "rollback",
+        "uninstall",
+        "eject",
+        "status",
+        "recover",
+    ):
+        assert command_name in help_result.stdout
 
 
 def test_installed_monitor_interfaces(
@@ -191,6 +277,7 @@ import pathlib
 import sys
 from workflow_kit.tracking import state
 from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.state import models
 from workflow_kit.tracking.reporting import cli as reporting_cli
 from workflow_kit.tracking.reporting import host, verify, writer
 from workflow_kit.tracking.state import models, records, transitions
@@ -274,18 +361,7 @@ assert storage.default_root() == (
     )
     assert probe.returncode == 0, probe.stderr
 
-    def invoke(
-        command: list[str], *args: str
-    ) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            [*command, *args],
-            cwd=tmp_path,
-            env=environment,
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
+    invoke = functools.partial(_invoke, tmp_path, environment)
 
     for command in (
         [
@@ -318,24 +394,4 @@ assert storage.default_root() == (
         assert invalid.stdout == ""
         assert "unrecognized arguments: --invalid" in invalid.stderr
 
-    manager_command = [str(installed_bin / "workflow-kit")]
-    version = invoke(manager_command, "--version")
-    expected_version = importlib.metadata.version("workflow-kit")
-    assert version.returncode == 0, version.stderr
-    assert version.stdout == f"workflow-kit {expected_version}\n"
-    assert version.stderr == ""
-    help_result = invoke(manager_command, "--help")
-    assert help_result.returncode == 0, help_result.stderr
-    assert help_result.stderr == ""
-    for command_name in (
-        "versions",
-        "init",
-        "upgrade",
-        "use",
-        "rollback",
-        "uninstall",
-        "eject",
-        "status",
-        "recover",
-    ):
-        assert command_name in help_result.stdout
+    _assert_manager_commands(installed_bin, tmp_path, environment)

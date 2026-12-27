@@ -154,8 +154,6 @@ def test_full_pending_queue_preserves_host_intent(
     with store.writer() as owner:
         owner.write_manifest(manifest)
     work = tmp_path / "work-record.json"
-
-    save = support.synced_save(work)
     consumer = _HeldConsumer(
         host.AttemptRecord(binding, pending=expected), work
     )
@@ -177,7 +175,7 @@ def test_full_pending_queue_preserves_host_intent(
                     store,
                     host.AttemptRecord(binding),
                     observation,
-                    save_record=save,
+                    save_record=support.synced_save(work),
                 )
             assert consumer.overflowed.is_set()
             assert not accepted.done()

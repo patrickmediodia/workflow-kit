@@ -1,9 +1,10 @@
 """Tests of delivering a host's observations and handoffs."""
 
+from collections.abc import Callable, Iterator
+import contextlib
 import dataclasses
 import datetime
 import json
-import os
 import pathlib
 from unittest import mock
 import uuid
@@ -19,12 +20,9 @@ from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
 
 
-def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
-    """Restart reconciles a lost ack and rejects obsolete messages."""
-    store = storage.StateStore(tmp_path / "root")
-    manifest = support.new_manifest()
+def _bind_first_task(manifest: models.Manifest) -> host.Binding:
     task = manifest.parents[0].tasks[0]
-    binding = host.Binding(
+    return host.Binding(
         "session",
         manifest.run_id,
         "parent",
@@ -33,14 +31,95 @@ def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
         1,
         owner=task.owner,
     )
+
+
+@contextlib.contextmanager
+def _lost_acknowledgment() -> Iterator[None]:
+    """Publish each update, then lose its confirmation."""
+    publish = writer.publish
+
+    def lose_ack(
+        destination: storage.StateStore, update: writer.Update
+    ) -> dict[str, object]:
+        publish(destination, update)
+        raise TimeoutError("Lost acknowledgment")
+
+    with mock.patch.object(writer, "publish", lose_ack):
+        yield
+
+
+def _assert_unproven_handoffs_are_refused(
+    store: storage.StateStore,
+    saved: host.AttemptRecord,
+    observation: host.Observation,
+    handoff: host.HandoffObservation,
+    save: Callable[[host.AttemptRecord], None],
+) -> None:
+    """Refuse a handoff without original prose or without evidence."""
+    loose = dataclasses.replace(
+        observation,
+        event_id="handoff",
+        predecessor="start",
+        event=models.Event.HANDOFF,
+        summary="Finished checks",
+        progress=models.Progress.DONE,
+        evidence=("current check output",),
+    )
+    with pytest.raises(
+        models.InvalidRecordError,
+        match="original prose and interpreted facts",
+    ):
+        host.report_event(store, saved, loose, save_record=save)
+    unproven = dataclasses.replace(
+        handoff,
+        raw_handoff="Finished checks.",
+        facts=host.HandoffFacts(models.Handoff.COMPLETED, "Finished checks"),
+    )
+    with pytest.raises(models.InvalidRecordError):
+        host.report_event(store, saved, unproven, save_record=save)
+
+
+def _assert_verification_needs_current_evidence(
+    store: storage.StateStore,
+    done: host.AttemptRecord,
+    manifest: models.Manifest,
+) -> None:
+    """Accept only inspected evidence of an attempt that stays current."""
+    with pytest.raises(models.InvalidRecordError):
+        host.verify_saved_handoff(store, done, inspect_evidence=lambda _: False)
+    assert (
+        host.verify_saved_handoff(
+            store, done, inspect_evidence=lambda _: True
+        ).sequence
+        == 2
+    )
+    retry = dataclasses.replace(
+        manifest.parents[0].tasks[0],
+        assignment_id=str(uuid.uuid4()),
+        revision=2,
+    )
+    replacement = dataclasses.replace(
+        manifest,
+        revision=2,
+        parents=(dataclasses.replace(manifest.parents[0], tasks=(retry,)),),
+    )
+
+    def supersede(report: models.Report) -> bool:
+        assert report.sequence == 2
+        writer.publish(store, replacement)
+        return True
+
+    with pytest.raises(models.InvalidRecordError):
+        host.verify_saved_handoff(store, done, inspect_evidence=supersede)
+
+
+def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
+    """Restart reconciles a lost ack and rejects obsolete messages."""
+    store = storage.StateStore(tmp_path / "root")
+    manifest = support.new_manifest()
+    binding = _bind_first_task(manifest)
     work = tmp_path / "work-record.json"
-
-    def save(record: host.AttemptRecord) -> None:
-        with work.open("w") as destination:
-            json.dump(host.record_data(record), destination)
-            destination.flush()
-            os.fsync(destination.fileno())
-
+    save = support.synced_save(work)
     observation = host.Observation(
         "session",
         "start",
@@ -88,68 +167,25 @@ def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
                 dataclasses.replace(observation, session_id="detached"),
                 save_record=save,
             )
-        loose = dataclasses.replace(
-            observation,
-            event_id="handoff",
-            predecessor="start",
-            event=models.Event.HANDOFF,
-            summary="Finished checks",
-            progress=models.Progress.DONE,
-            evidence=("current check output",),
-        )
-        with pytest.raises(
-            models.InvalidRecordError,
-            match="original prose and interpreted facts",
-        ):
-            host.report_event(store, saved, loose, save_record=save)
         handoff = host.HandoffObservation(
             "session",
             "handoff",
             "start",
             observation.observed_at,
-            "Finished checks.",
-            host.HandoffFacts(models.Handoff.COMPLETED, "Finished checks"),
-        )
-        with pytest.raises(models.InvalidRecordError):
-            host.report_event(store, saved, handoff, save_record=save)
-        handoff = dataclasses.replace(
-            handoff,
-            raw_handoff="Finished checks. Evidence: current check output.",
-            facts=host.HandoffFacts(
+            "Finished checks. Evidence: current check output.",
+            host.HandoffFacts(
                 models.Handoff.COMPLETED,
                 "Finished checks",
                 evidence=("current check output",),
             ),
         )
+        _assert_unproven_handoffs_are_refused(
+            store, saved, observation, handoff, save
+        )
         done = host.report_event(store, saved, handoff, save_record=save)
         with pytest.raises(models.InvalidRecordError):
             host.report_event(store, done, observation, save_record=save)
-        with pytest.raises(models.InvalidRecordError):
-            host.verify_saved_handoff(
-                store, done, inspect_evidence=lambda _: False
-            )
-        assert (
-            host.verify_saved_handoff(
-                store, done, inspect_evidence=lambda _: True
-            ).sequence
-            == 2
-        )
-        retry = dataclasses.replace(
-            task, assignment_id=str(uuid.uuid4()), revision=2
-        )
-        replacement = dataclasses.replace(
-            manifest,
-            revision=2,
-            parents=(dataclasses.replace(manifest.parents[0], tasks=(retry,)),),
-        )
-
-        def supersede(report: models.Report) -> bool:
-            assert report.sequence == 2
-            writer.publish(store, replacement)
-            return True
-
-        with pytest.raises(models.InvalidRecordError):
-            host.verify_saved_handoff(store, done, inspect_evidence=supersede)
+        _assert_verification_needs_current_evidence(store, done, manifest)
 
 
 @pytest.mark.parametrize(
@@ -447,6 +483,41 @@ def test_blocked_handoff_and_proxy_resume(tmp_path: pathlib.Path) -> None:
             )
 
 
+def _assert_progress_keeps_the_blocker(
+    store: storage.StateStore,
+    record: host.AttemptRecord,
+    progress: host.Observation,
+    saves: list[host.AttemptRecord],
+) -> None:
+    """Host and writer refuse to clear the blocker, and neither saves."""
+    assert record.saved is not None
+    before = record.saved.report
+    saved_count = len(saves)
+    for change in (
+        {"progress": models.Progress.RUNNING},
+        {"blockers": ()},
+    ):
+        with pytest.raises(models.InvalidRecordError, match="must preserve"):
+            host.report_event(
+                store,
+                record,
+                dataclasses.replace(progress, **change),
+                save_record=saves.append,
+            )
+        with pytest.raises(models.InvalidRecordError, match="must preserve"):
+            writer.publish(
+                store,
+                dataclasses.replace(
+                    before,
+                    sequence=3,
+                    event=models.Event.PROGRESS,
+                    **change,
+                ),
+            )
+        assert len(saves) == saved_count
+        assert store.read_current_report("run1", fixtures.ATTEMPT1) == before
+
+
 def test_blocked_progress_preserves_status_until_resume(
     tmp_path: pathlib.Path,
 ) -> None:
@@ -496,38 +567,7 @@ def test_blocked_progress_preserves_status_until_resume(
         record = host.report_event(
             store, record, blocked, save_record=saves.append
         )
-        assert record.saved is not None
-        before = record.saved.report
-        saved_count = len(saves)
-        for change in (
-            {"progress": models.Progress.RUNNING},
-            {"blockers": ()},
-        ):
-            with pytest.raises(
-                models.InvalidRecordError, match="must preserve"
-            ):
-                host.report_event(
-                    store,
-                    record,
-                    dataclasses.replace(progress, **change),
-                    save_record=saves.append,
-                )
-            with pytest.raises(
-                models.InvalidRecordError, match="must preserve"
-            ):
-                writer.publish(
-                    store,
-                    dataclasses.replace(
-                        before,
-                        sequence=3,
-                        event=models.Event.PROGRESS,
-                        **change,
-                    ),
-                )
-            assert len(saves) == saved_count
-            assert (
-                store.read_current_report("run1", fixtures.ATTEMPT1) == before
-            )
+        _assert_progress_keeps_the_blocker(store, record, progress, saves)
         record = host.report_event(
             store, record, progress, save_record=saves.append
         )
@@ -561,6 +601,38 @@ def test_blocked_progress_preserves_status_until_resume(
         assert (
             host.report_event(store, resumed, resume, save_record=saves.append)
             == resumed
+        )
+
+
+def _assert_report_carries_the_facts(
+    prepared: host.Prepared, raw_handoff: str, facts: host.HandoffFacts
+) -> None:
+    """The prepared update keeps the prose, the facts and their evidence."""
+    assert prepared.facts == facts
+    assert prepared.raw_handoff == raw_handoff
+    report = prepared.report
+    assert report.handoff == facts.status
+    assert report.summary == facts.summary
+    assert report.blockers == facts.blockers
+    assert report.details == facts.details
+    assert report.evidence == (
+        *facts.evidence,
+        *(row.evidence for row in facts.criterion_evidence),
+    )
+
+
+def _assert_altered_facts_are_refused(
+    record: host.AttemptRecord, facts: host.HandoffFacts
+) -> None:
+    """A saved record whose facts no longer match its report is refused."""
+    assert record.saved is not None
+    tampered = dataclasses.replace(
+        record.saved,
+        facts=dataclasses.replace(facts, summary="Different facts"),
+    )
+    with pytest.raises(models.InvalidRecordError, match="facts mismatch"):
+        host.parse_record(
+            host.record_data(dataclasses.replace(record, saved=tampered))
         )
 
 
@@ -648,8 +720,7 @@ def test_raw_handoff_direct_proxy_restart(
     proxy = storage.StateStore(tmp_path / "proxy")
     work = tmp_path / "work-record.json"
 
-    def save(record: host.AttemptRecord) -> None:
-        work.write_text(json.dumps(host.record_data(record)))
+    save = support.synced_save(work)
 
     with monitor_support.server(direct):
         writer.publish(direct, fixtures.MANIFEST)
@@ -660,32 +731,12 @@ def test_raw_handoff_direct_proxy_restart(
             save_record=save,
         )
     assert first.saved is not None
-    assert first.saved.facts == facts
-    assert first.saved.raw_handoff == raw_handoff
+    _assert_report_carries_the_facts(first.saved, raw_handoff, facts)
     direct_report = first.saved.report
-    assert direct_report.handoff == facts.status
-    assert direct_report.summary == facts.summary
-    assert direct_report.blockers == facts.blockers
-    assert direct_report.details == facts.details
-    assert direct_report.evidence == (
-        *facts.evidence,
-        *(row.evidence for row in facts.criterion_evidence),
-    )
-
-    publish = writer.publish
-
-    def lose_ack(
-        destination: storage.StateStore, update: writer.Update
-    ) -> dict[str, object]:
-        publish(destination, update)
-        raise TimeoutError("Lost acknowledgment")
 
     with monitor_support.server(proxy):
-        publish(proxy, fixtures.MANIFEST)
-        with (
-            mock.patch.object(writer, "publish", lose_ack),
-            pytest.raises(TimeoutError),
-        ):
+        writer.publish(proxy, fixtures.MANIFEST)
+        with _lost_acknowledgment(), pytest.raises(TimeoutError):
             host.report_event(
                 proxy,
                 host.AttemptRecord(binding),
@@ -718,14 +769,7 @@ def test_raw_handoff_direct_proxy_restart(
             host.report_event(proxy, restored, observation, save_record=save)
             == first
         )
-        tampered = dataclasses.replace(
-            first.saved,
-            facts=dataclasses.replace(facts, summary="Different facts"),
-        )
-        with pytest.raises(models.InvalidRecordError, match="facts mismatch"):
-            host.parse_record(
-                host.record_data(dataclasses.replace(first, saved=tampered))
-            )
+        _assert_altered_facts_are_refused(first, facts)
 
 
 @pytest.mark.parametrize("char", ("界", "😀"))

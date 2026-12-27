@@ -1,5 +1,7 @@
 """Manifest publication through refusals, lost receipts and restarts."""
 
+from collections.abc import Iterator
+import contextlib
 import dataclasses
 import datetime
 import json
@@ -75,6 +77,33 @@ def _refusal_fixture(
     )
 
 
+def _durable_callbacks(
+    work: pathlib.Path, attempt_saves: list[host.AttemptRecord]
+) -> host.SaveCallbacks:
+    def save(record: host.ManifestRecord) -> None:
+        work.write_text(json.dumps(host.manifest_record_data(record)))
+
+    return host.SaveCallbacks(
+        save_record=attempt_saves.append, save_manifest=save
+    )
+
+
+@contextlib.contextmanager
+def _lost_refusal(reason: str) -> Iterator[None]:
+    """Let the writer refuse each update, then lose the refusal."""
+    publish = writer.publish
+
+    def lose_refusal(
+        destination: storage.StateStore, update: writer.Update
+    ) -> dict[str, object]:
+        with pytest.raises(models.ManifestRejectedError, match=reason):
+            publish(destination, update)
+        raise TimeoutError("Lost refusal")
+
+    with mock.patch.object(writer, "publish", lose_refusal):
+        yield
+
+
 @pytest.mark.parametrize("reason", ["size limit", "retired", "another run"])
 def test_definitive_manifest_refusal_can_be_corrected_after_restart(
     tmp_path: pathlib.Path,
@@ -93,21 +122,11 @@ def test_definitive_manifest_refusal_can_be_corrected_after_restart(
         }
     attempt_saves: list[host.AttemptRecord] = []
 
-    def save(value: host.ManifestRecord) -> None:
-        work.write_text(json.dumps(host.manifest_record_data(value)))
-
-    publish = writer.publish
-
-    def lose_refusal(
-        destination: storage.StateStore, update: writer.Update
-    ) -> dict[str, object]:
-        with pytest.raises(models.ManifestRejectedError, match=reason):
-            publish(destination, update)
-        raise TimeoutError("Lost refusal")
+    callbacks = _durable_callbacks(work, attempt_saves)
 
     with (
         monitor_support.server(store),
-        mock.patch.object(writer, "publish", lose_refusal),
+        _lost_refusal(reason),
         pytest.raises(TimeoutError, match="Lost refusal"),
     ):
         host.publish_manifest(
@@ -115,10 +134,7 @@ def test_definitive_manifest_refusal_can_be_corrected_after_restart(
             record,
             rejected,
             attempts=attempts,
-            callbacks=host.SaveCallbacks(
-                save_record=attempt_saves.append,
-                save_manifest=save,
-            ),
+            callbacks=callbacks,
         )
     pending = host.parse_manifest_record(json.loads(work.read_text()))
     assert pending.pending == rejected
@@ -133,10 +149,7 @@ def test_definitive_manifest_refusal_can_be_corrected_after_restart(
                 pending,
                 rejected,
                 attempts=attempts,
-                callbacks=host.SaveCallbacks(
-                    save_record=attempt_saves.append,
-                    save_manifest=save,
-                ),
+                callbacks=callbacks,
             )
         restored = host.parse_manifest_record(json.loads(work.read_text()))
         assert restored == record
@@ -146,10 +159,7 @@ def test_definitive_manifest_refusal_can_be_corrected_after_restart(
             restored,
             corrected,
             attempts=attempts,
-            callbacks=host.SaveCallbacks(
-                save_record=attempt_saves.append,
-                save_manifest=save,
-            ),
+            callbacks=callbacks,
         )
         assert confirmed.saved == corrected
         assert confirmed.pending is None
@@ -375,17 +385,9 @@ def test_initial_ordinary_progress_requires_lifecycle_event(
         assert saved.saved.report.progress is models.Progress.RUNNING
 
 
-def test_manifest_intent_survives_failed_root_sync_after_restart(
-    tmp_path: pathlib.Path,
-) -> None:
-    """A failed manifest replay keeps supersession pending after restart."""
-    store = storage.StateStore(tmp_path / "root")
-    work = tmp_path / "manifest-intent.json"
-    attempt_saves: list[host.AttemptRecord] = []
-
-    def save(record: host.ManifestRecord) -> None:
-        work.write_text(json.dumps(host.manifest_record_data(record)))
-
+@contextlib.contextmanager
+def _lost_manifest_receipt(work: pathlib.Path) -> Iterator[None]:
+    """Publish the saved pending manifest, then lose its receipt."""
     publish = writer.publish
 
     def lose_ack(
@@ -396,9 +398,38 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
         publish(destination, update)
         raise TimeoutError("Lost manifest receipt")
 
+    with mock.patch.object(writer, "publish", lose_ack):
+        yield
+
+
+@contextlib.contextmanager
+def _failing_sync_of(directory: os.stat_result) -> Iterator[None]:
+    """Fail each sync of one directory."""
+    real_fsync = os.fsync
+
+    def fail(fd: int) -> None:
+        info = os.fstat(fd)
+        if (info.st_dev, info.st_ino) == (directory.st_dev, directory.st_ino):
+            raise OSError("root sync interrupted")
+        real_fsync(fd)
+
+    with mock.patch.object(os, "fsync", fail):
+        yield
+
+
+def test_manifest_intent_survives_failed_root_sync_after_restart(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A failed manifest replay keeps supersession pending after restart."""
+    store = storage.StateStore(tmp_path / "root")
+    work = tmp_path / "manifest-intent.json"
+    attempt_saves: list[host.AttemptRecord] = []
+
+    callbacks = _durable_callbacks(work, attempt_saves)
+
     with (
         monitor_support.server(store),
-        mock.patch.object(writer, "publish", lose_ack),
+        _lost_manifest_receipt(work),
         pytest.raises(TimeoutError),
     ):
         host.publish_manifest(
@@ -406,10 +437,7 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
             host.ManifestRecord("run1"),
             fixtures.MANIFEST,
             attempts={},
-            callbacks=host.SaveCallbacks(
-                save_record=attempt_saves.append,
-                save_manifest=save,
-            ),
+            callbacks=callbacks,
         )
     pending = host.parse_manifest_record(json.loads(work.read_text()))
     retry = dataclasses.replace(
@@ -421,17 +449,9 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
         parents=(dataclasses.replace(fixtures.PARENT, tasks=(retry,)),),
     )
     root_info = store.root.stat()
-    real_fsync = os.fsync
-
-    def fail_root(fd: int) -> None:
-        info = os.fstat(fd)
-        if (info.st_dev, info.st_ino) == (root_info.st_dev, root_info.st_ino):
-            raise OSError("root sync interrupted")
-        real_fsync(fd)
-
     with monitor_support.server(storage.StateStore(store.root)):
         with (
-            mock.patch.object(os, "fsync", fail_root),
+            _failing_sync_of(root_info),
             pytest.raises(
                 models.InvalidRecordError, match="root sync interrupted"
             ),
@@ -441,10 +461,7 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
                 pending,
                 fixtures.MANIFEST,
                 attempts={},
-                callbacks=host.SaveCallbacks(
-                    save_record=attempt_saves.append,
-                    save_manifest=save,
-                ),
+                callbacks=callbacks,
             )
         restored = host.parse_manifest_record(json.loads(work.read_text()))
         assert restored == pending
@@ -454,10 +471,7 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
                 restored,
                 replacement,
                 attempts={},
-                callbacks=host.SaveCallbacks(
-                    save_record=attempt_saves.append,
-                    save_manifest=save,
-                ),
+                callbacks=callbacks,
             )
         assert store.read_manifest("run1") == fixtures.MANIFEST
         confirmed = host.publish_manifest(
@@ -465,10 +479,7 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
             restored,
             fixtures.MANIFEST,
             attempts={},
-            callbacks=host.SaveCallbacks(
-                save_record=attempt_saves.append,
-                save_manifest=save,
-            ),
+            callbacks=callbacks,
         )
         assert confirmed.pending is None
         with pytest.raises(models.InvalidRecordError, match="every current"):
@@ -477,20 +488,14 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
                 confirmed,
                 replacement,
                 attempts={},
-                callbacks=host.SaveCallbacks(
-                    save_record=attempt_saves.append,
-                    save_manifest=save,
-                ),
+                callbacks=callbacks,
             )
         updated = host.publish_manifest(
             store,
             confirmed,
             replacement,
             attempts={fixtures.ATTEMPT1: None},
-            callbacks=host.SaveCallbacks(
-                save_record=attempt_saves.append,
-                save_manifest=save,
-            ),
+            callbacks=callbacks,
         )
         assert updated.saved == replacement
         assert updated.pending is None

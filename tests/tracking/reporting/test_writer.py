@@ -148,6 +148,92 @@ def test_uncertain_directory_sync_replay(tmp_path: pathlib.Path) -> None:
             assert sync.call_count >= 1
 
 
+def _assert_only_the_exact_report_is_confirmed(
+    root: pathlib.Path,
+    input_file: pathlib.Path,
+    manifest: models.Manifest,
+    report: models.Report,
+    previous: models.Report | None,
+) -> None:
+    """Refuse a misaddressed report, then confirm and save the exact one."""
+    wrong = dataclasses.replace(report, parent_id="parent2")
+    input_file.write_text(json.dumps(records.report_data(wrong)))
+    rejected = support.run_report(root, "publish", str(input_file))
+    assert rejected.returncode == 1
+    assert not rejected.stdout
+    assert "current assignment" in rejected.stderr
+    restarted = storage.StateStore(root)
+    assert restarted.read_current_report("run1", fixtures.ATTEMPT1) == previous
+    input_file.write_text(json.dumps(records.report_data(report)))
+    saved = support.run_report(root, "publish", str(input_file))
+    assert saved.returncode == 0, saved.stderr
+    confirmed = records.parse_report(json.loads(saved.stdout))
+    # A worker acknowledges a proxy confirmation only when the full
+    # normalized report matches the one it requested.
+    assert confirmed == report
+    wrong_confirmation = records.report_data(confirmed)
+    wrong_confirmation["parent_id"] = wrong.parent_id
+    received = records.parse_report(json.loads(json.dumps(wrong_confirmation)))
+    assert received == wrong
+    assert received != report
+    assert not transitions.match_report(
+        manifest, fixtures.PARENT, fixtures.ASSIGNMENT, received
+    )
+    assert restarted.read_current_report("run1", fixtures.ATTEMPT1) == confirmed
+
+
+def _assert_replay_is_exact(
+    root: pathlib.Path, input_file: pathlib.Path, report: models.Report
+) -> None:
+    """The saved report replays, and a changed one at its sequence does not."""
+    replay = support.run_report(root, "publish", str(input_file))
+    assert replay.returncode == 0
+    assert records.parse_report(json.loads(replay.stdout)) == report
+    conflict = dataclasses.replace(report, summary="Conflicting replay")
+    input_file.write_text(json.dumps(records.report_data(conflict)))
+    rejected = support.run_report(root, "publish", str(input_file))
+    assert rejected.returncode == 1
+    assert not rejected.stdout
+    assert "sequence" in rejected.stderr
+
+
+def _assert_verify_follows_the_current_handoff(
+    root: pathlib.Path,
+    input_file: pathlib.Path,
+    manifest: models.Manifest,
+    earlier: models.Report,
+    handoff: models.Report,
+) -> None:
+    """Verify only the newest handoff of an assignment that is still current."""
+    wrong_handoff = dataclasses.replace(handoff, parent_id="parent2")
+    assert support.verify_cli(root, wrong_handoff).returncode == 1
+    assert support.verify_cli(root, earlier).returncode == 1
+    verified = support.verify_cli(root, handoff)
+    assert verified.returncode == 0, verified.stderr
+    assert records.parse_report(json.loads(verified.stdout)) == handoff
+    assert "Acceptance remains pending" in verified.stderr
+    newer = dataclasses.replace(handoff, sequence=handoff.sequence + 1)
+    input_file.write_text(json.dumps(records.report_data(newer)))
+    assert support.run_report(root, "publish", str(input_file)).returncode == 0
+    # The earlier handoff cannot authorize acceptance.
+    assert support.verify_cli(root, handoff).returncode == 1
+    assert support.verify_cli(root, newer).returncode == 0
+    retry_task = dataclasses.replace(
+        fixtures.ASSIGNMENT, assignment_id=fixtures.ATTEMPT2, revision=2
+    )
+    retry = dataclasses.replace(
+        manifest,
+        revision=2,
+        parents=(
+            dataclasses.replace(fixtures.PARENT, tasks=(retry_task,)),
+            manifest.parents[1],
+        ),
+    )
+    input_file.write_text(json.dumps(records.manifest_data(retry)))
+    assert support.run_report(root, "manifest", str(input_file)).returncode == 0
+    assert support.verify_cli(root, newer).returncode == 1
+
+
 def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
     """A proxy publishes and confirms full reports with the viewer closed."""
     root = tmp_path / "root"
@@ -198,84 +284,14 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
         )
         previous = None
         for report in reports:
-            wrong = dataclasses.replace(report, parent_id="parent2")
-            input_file.write_text(json.dumps(records.report_data(wrong)))
-            rejected = support.run_report(root, "publish", str(input_file))
-            assert rejected.returncode == 1
-            assert not rejected.stdout
-            assert "current assignment" in rejected.stderr
-            restarted = storage.StateStore(root)
-            assert (
-                restarted.read_current_report("run1", fixtures.ATTEMPT1)
-                == previous
-            )
-            input_file.write_text(json.dumps(records.report_data(report)))
-            saved = support.run_report(root, "publish", str(input_file))
-            assert saved.returncode == 0, saved.stderr
-            confirmed = records.parse_report(json.loads(saved.stdout))
-            # A worker acknowledges a proxy confirmation only when the full
-            # normalized report matches the one it requested.
-            assert confirmed == report
-            wrong_confirmation = records.report_data(confirmed)
-            wrong_confirmation["parent_id"] = wrong.parent_id
-            received = records.parse_report(
-                json.loads(json.dumps(wrong_confirmation))
-            )
-            assert received == wrong
-            assert received != report
-            assert not transitions.match_report(
-                manifest, fixtures.PARENT, fixtures.ASSIGNMENT, received
-            )
-            assert (
-                restarted.read_current_report("run1", fixtures.ATTEMPT1)
-                == confirmed
+            _assert_only_the_exact_report_is_confirmed(
+                root, input_file, manifest, report, previous
             )
             previous = report
-        replay = support.run_report(root, "publish", str(input_file))
-        assert replay.returncode == 0
-        assert records.parse_report(json.loads(replay.stdout)) == reports[-1]
-        conflict = dataclasses.replace(
-            reports[-1], summary="Conflicting replay"
+        _assert_replay_is_exact(root, input_file, reports[-1])
+        _assert_verify_follows_the_current_handoff(
+            root, input_file, manifest, reports[-2], reports[-1]
         )
-        input_file.write_text(json.dumps(records.report_data(conflict)))
-        rejected = support.run_report(root, "publish", str(input_file))
-        assert rejected.returncode == 1
-        assert not rejected.stdout
-        assert "sequence" in rejected.stderr
-
-        handoff = reports[-1]
-        wrong_handoff = dataclasses.replace(handoff, parent_id="parent2")
-        assert support.verify_cli(root, wrong_handoff).returncode == 1
-        assert support.verify_cli(root, reports[-2]).returncode == 1
-        verified = support.verify_cli(root, handoff)
-        assert verified.returncode == 0, verified.stderr
-        assert records.parse_report(json.loads(verified.stdout)) == handoff
-        assert "Acceptance remains pending" in verified.stderr
-        newer = dataclasses.replace(handoff, sequence=handoff.sequence + 1)
-        input_file.write_text(json.dumps(records.report_data(newer)))
-        assert (
-            support.run_report(root, "publish", str(input_file)).returncode == 0
-        )
-        # The earlier handoff cannot authorize acceptance.
-        assert support.verify_cli(root, handoff).returncode == 1
-        assert support.verify_cli(root, newer).returncode == 0
-        retry_task = dataclasses.replace(
-            fixtures.ASSIGNMENT, assignment_id=fixtures.ATTEMPT2, revision=2
-        )
-        retry = dataclasses.replace(
-            manifest,
-            revision=2,
-            parents=(
-                dataclasses.replace(fixtures.PARENT, tasks=(retry_task,)),
-                other_parent,
-            ),
-        )
-        input_file.write_text(json.dumps(records.manifest_data(retry)))
-        assert (
-            support.run_report(root, "manifest", str(input_file)).returncode
-            == 0
-        )
-        assert support.verify_cli(root, newer).returncode == 1
 
 
 def test_report_lost_confirmation_requires_inspection(
