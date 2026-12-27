@@ -346,10 +346,10 @@ async def _stack_the_panes_then_resize_and_reset(
     app: ui.MonitorApp,
     pilot: pilot_module.Pilot[None],
     table: widgets.DataTable[text.Text],
+    pane: widget.Widget,
     cursor: int,
 ) -> None:
     """Narrow the terminal, resize with the keyboard and reset the sizes."""
-    pane = app.query_one("#detail-pane")
     await pilot.resize_terminal(80, 40)
     default_run = app.run_table.region.height
     default_detail = pane.region.height
@@ -377,9 +377,10 @@ def test_keyboard_resize_and_reset(
             )
             assert app.task_table.row_count == task_count + 1
             table = app.task_table
+            pane = app.query_one("#detail-pane")
             cursor = await _resize_pan_and_reset_side_by_side(app, pilot, table)
             await _stack_the_panes_then_resize_and_reset(
-                app, pilot, table, cursor
+                app, pilot, table, pane, cursor
             )
 
     asyncio.run(inspect())
