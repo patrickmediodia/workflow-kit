@@ -303,6 +303,7 @@ expected = (
     'tracking/reporting/host.py', 'tracking/reporting/attempts.py',
     'tracking/reporting/writer.py',
     'tracking/reporting/cli.py', 'tracking/reporting/verify.py',
+    'tracking/reporting/commands.py', 'tracking/reporting/named.py',
     'monitoring/__init__.py', 'monitoring/backend.py', 'monitoring/cli.py',
     'monitoring/tui/__init__.py', 'monitoring/tui/app.py',
     'monitoring/tui/content.py', 'monitoring/tui/panes.py',
