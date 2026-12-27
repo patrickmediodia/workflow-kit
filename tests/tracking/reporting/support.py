@@ -1,11 +1,14 @@
-"""Help the reporting tests build runs and call the report command."""
+"""Help the reporting tests build runs, save records and run commands."""
 
+from collections.abc import Callable
+import json
 import os
 import pathlib
 import subprocess
 import sys
 import uuid
 
+from workflow_kit.tracking.reporting import host
 from workflow_kit.tracking.state import models
 
 
@@ -87,6 +90,24 @@ def run_report(
         capture_output=True,
         timeout=10,
     )
+
+
+def synced_save(
+    work: pathlib.Path,
+) -> Callable[[host.AttemptRecord], None]:
+    """Keep a host's attempt record durably in one file.
+
+    Returns:
+        The save callback, which replaces the file's record.
+    """
+
+    def save(record: host.AttemptRecord) -> None:
+        with work.open("w", encoding="utf-8") as destination:
+            json.dump(host.record_data(record), destination)
+            destination.flush()
+            os.fsync(destination.fileno())
+
+    return save
 
 
 def outside_environment() -> dict[str, str]:

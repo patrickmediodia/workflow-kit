@@ -1,5 +1,6 @@
 """Compare generated durable write histories with a serial reference model."""
 
+from collections.abc import Callable
 import contextlib
 import dataclasses
 import enum
@@ -64,6 +65,51 @@ _MANIFEST_OPERATIONS = frozenset(
         _Operation.STALE_MANIFEST,
     }
 )
+
+
+def _gap(report: models.Report, _: models.Report | None) -> models.Report:
+    return dataclasses.replace(report, sequence=report.sequence + 1)
+
+
+def _conflict(
+    report: models.Report, previous: models.Report | None
+) -> models.Report:
+    if previous is None:
+        return _gap(report, previous)
+    return dataclasses.replace(previous, summary="Conflict")
+
+
+def _delayed(
+    report: models.Report, previous: models.Report | None
+) -> models.Report:
+    if report.sequence <= 2:
+        return _gap(report, previous)
+    return dataclasses.replace(report, sequence=report.sequence - 2)
+
+
+def _wrong_parent(
+    report: models.Report, _: models.Report | None
+) -> models.Report:
+    return dataclasses.replace(report, parent_id="other")
+
+
+def _wrong_revision(
+    report: models.Report, _: models.Report | None
+) -> models.Report:
+    return dataclasses.replace(report, revision=report.revision + 1)
+
+
+# Each builds a refused report from the next valid one and the saved one.
+_INVALID_REPORTS: dict[
+    _Operation,
+    Callable[[models.Report, models.Report | None], models.Report],
+] = {
+    _Operation.CONFLICT: _conflict,
+    _Operation.DELAYED: _delayed,
+    _Operation.GAP: _gap,
+    _Operation.WRONG_PARENT: _wrong_parent,
+    _Operation.WRONG_REVISION: _wrong_revision,
+}
 
 
 class _SerialOracle:
@@ -140,6 +186,20 @@ class _SerialOracle:
         run.reports.pop(current.assignment_id, None)
         return request, True
 
+    def _retired_report(
+        self, run: _Run, report: models.Report
+    ) -> models.Report:
+        retired = next(iter(run.retired.values()), None)
+        if retired is None:
+            return dataclasses.replace(report, assignment_id=self._fresh_id())
+        return dataclasses.replace(
+            report,
+            task_id=retired.task_id,
+            assignment_id=retired.assignment_id,
+            revision=retired.revision,
+            sequence=1,
+        )
+
     def _report_request(
         self, run: _Run, slot: int, operation: _Operation
     ) -> tuple[storage.Update, bool]:
@@ -162,35 +222,11 @@ class _SerialOracle:
         )
         if operation is _Operation.REPLAY and previous is not None:
             return previous, True
-        if operation is _Operation.CONFLICT and previous is not None:
-            return dataclasses.replace(previous, summary="Conflict"), False
-        if operation is _Operation.DELAYED and sequence > 2:
-            return dataclasses.replace(report, sequence=sequence - 2), False
-        if operation in {
-            _Operation.CONFLICT,
-            _Operation.DELAYED,
-            _Operation.GAP,
-        }:
-            return dataclasses.replace(report, sequence=sequence + 1), False
-        if operation is _Operation.WRONG_PARENT:
-            return dataclasses.replace(report, parent_id="other"), False
-        if operation is _Operation.WRONG_REVISION:
-            return dataclasses.replace(
-                report, revision=task.revision + 1
-            ), False
         if operation is _Operation.RETIRED_REPORT:
-            retired = next(iter(run.retired.values()), None)
-            if retired is None:
-                return dataclasses.replace(
-                    report, assignment_id=self._fresh_id()
-                ), False
-            return dataclasses.replace(
-                report,
-                task_id=retired.task_id,
-                assignment_id=retired.assignment_id,
-                revision=retired.revision,
-                sequence=1,
-            ), False
+            return self._retired_report(run, report), False
+        broken = _INVALID_REPORTS.get(operation)
+        if broken is not None:
+            return broken(report, previous), False
         run.reports[task.assignment_id] = report
         return report, True
 
