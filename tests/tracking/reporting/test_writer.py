@@ -23,6 +23,7 @@ import uuid
 import pytest
 
 from tests import monitor_support
+from tests.tracking.state import fixtures
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import cli
 from workflow_kit.tracking.reporting import host
@@ -30,23 +31,6 @@ from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
 from workflow_kit.tracking.state import transitions
-
-_ATTEMPT1 = "2034bfc9-0e38-497e-b976-d5d7cf0d0c74"
-_ATTEMPT2 = "d401b46f-bfcd-41c6-9f6f-8c07202d70fc"
-_ASSIGNMENT = models.Assignment("task1", "Task one", _ATTEMPT1, 1, "worker")
-_PARENT = models.Parent("parent1", "Parent one", (_ASSIGNMENT,))
-_MANIFEST = models.Manifest("run1", 1, (_PARENT,))
-_START = models.Report(
-    run_id="run1",
-    parent_id="parent1",
-    task_id="task1",
-    assignment_id=_ATTEMPT1,
-    revision=1,
-    sequence=1,
-    progress=models.Progress.RUNNING,
-    event=models.Event.START,
-    updated_at="2026-12-20T12:00:00+00:00",
-)
 
 
 def _manifest(run_id: str = "run", count: int = 1) -> models.Manifest:
@@ -268,8 +252,8 @@ def test_installed_monitor_interfaces(
     """Verify installed package contents and canonical Python entry points."""
     root = tmp_path / "state"
     with storage.StateStore(root).writer() as owner:
-        owner.write_manifest(_MANIFEST)
-        owner.write_report(_START)
+        owner.write_manifest(fixtures.MANIFEST)
+        owner.write_report(fixtures.START)
     environment = _outside_environment()
     environment["WORKFLOW_MONITOR_ROOT"] = str(root)
     environment["HOME"] = str(tmp_path / "home")
@@ -673,9 +657,15 @@ def test_host_oversized_observation_can_be_corrected(
     """Reject oversized normalized reports before persisting pending intent."""
     store = storage.StateStore(tmp_path / "root")
     with store.writer() as owner:
-        owner.write_manifest(_MANIFEST)
+        owner.write_manifest(fixtures.MANIFEST)
     binding = host.Binding(
-        "session", "run1", "parent1", "task1", _ATTEMPT1, 1, owner="worker"
+        "session",
+        "run1",
+        "parent1",
+        "task1",
+        fixtures.ATTEMPT1,
+        1,
+        owner="worker",
     )
     work = tmp_path / "work-record.json"
 
@@ -712,7 +702,8 @@ def test_host_oversized_observation_can_be_corrected(
         assert submit.call_count == 1
         assert work.read_bytes() == acknowledged
         assert (
-            store.read_current_report("run1", _ATTEMPT1) == saved.saved.report
+            store.read_current_report("run1", fixtures.ATTEMPT1)
+            == saved.saved.report
         )
 
         reloaded = host.parse_record(json.loads(work.read_text()))
@@ -727,7 +718,7 @@ def test_host_oversized_observation_can_be_corrected(
         assert corrected.saved is not None
         assert corrected.saved.event_id == progress.event_id
         assert corrected.saved.report.sequence == 2
-        assert store.read_current_report("run1", _ATTEMPT1) == (
+        assert store.read_current_report("run1", fixtures.ATTEMPT1) == (
             corrected.saved.report
         )
         assert host.parse_record(json.loads(work.read_text())) == corrected
@@ -739,7 +730,13 @@ def test_host_aggregate_rejection_can_be_corrected(
     """A definitive socket rejection leaves the prior record resumable."""
     store = storage.StateStore(tmp_path / "root")
     binding = host.Binding(
-        "session", "run1", "parent1", "task1", _ATTEMPT1, 1, owner="worker"
+        "session",
+        "run1",
+        "parent1",
+        "task1",
+        fixtures.ATTEMPT1,
+        1,
+        owner="worker",
     )
     work = tmp_path / "work-record.json"
 
@@ -763,7 +760,7 @@ def test_host_aggregate_rejection_can_be_corrected(
         summary="x" * 1024,
     )
     with monitor_support.server(store):
-        writer.publish(store, _MANIFEST)
+        writer.publish(store, fixtures.MANIFEST)
         saved = host.report_event(
             store, host.AttemptRecord(binding), start, save_record=save
         )
@@ -779,7 +776,8 @@ def test_host_aggregate_rejection_can_be_corrected(
             host.report_event(store, saved, progress, save_record=save)
         assert work.read_bytes() == acknowledged
         assert (
-            store.read_current_report("run1", _ATTEMPT1) == saved.saved.report
+            store.read_current_report("run1", fixtures.ATTEMPT1)
+            == saved.saved.report
         )
 
     restarted = storage.StateStore(store.root)
@@ -800,7 +798,7 @@ def test_host_aggregate_rejection_can_be_corrected(
         assert corrected.saved is not None
         assert corrected.saved.event_id == progress.event_id
         assert corrected.saved.report.sequence == 2
-        assert restarted.read_current_report("run1", _ATTEMPT1) == (
+        assert restarted.read_current_report("run1", fixtures.ATTEMPT1) == (
             corrected.saved.report
         )
         assert host.parse_record(json.loads(work.read_text())) == corrected
@@ -812,7 +810,13 @@ def test_host_uncertain_write_retains_intent_on_size_error(
     """Neither I/O failures nor rejected uncertain retries clear intent."""
     store = storage.StateStore(tmp_path / "root")
     binding = host.Binding(
-        "session", "run1", "parent1", "task1", _ATTEMPT1, 1, owner="worker"
+        "session",
+        "run1",
+        "parent1",
+        "task1",
+        fixtures.ATTEMPT1,
+        1,
+        owner="worker",
     )
     records: list[host.AttemptRecord] = []
     start = host.Observation(
@@ -832,7 +836,7 @@ def test_host_uncertain_write_retains_intent_on_size_error(
         summary="x" * 1024,
     )
     with monitor_support.server(store):
-        writer.publish(store, _MANIFEST)
+        writer.publish(store, fixtures.MANIFEST)
         saved = host.report_event(
             store,
             host.AttemptRecord(binding),
@@ -858,7 +862,8 @@ def test_host_uncertain_write_retains_intent_on_size_error(
         assert pending.saved == saved.saved
         assert pending.pending is not None
         assert (
-            store.read_current_report("run1", _ATTEMPT1) == saved.saved.report
+            store.read_current_report("run1", fixtures.ATTEMPT1)
+            == saved.saved.report
         )
         limit = (store.root / "run1" / models.STATE_NAME).stat().st_size + 128
         with (
@@ -970,9 +975,15 @@ def test_blocked_progress_preserves_status_until_resume(
     """Both host and writer reject progress that clears a current blocker."""
     store = storage.StateStore(tmp_path / "root")
     with store.writer() as owner:
-        owner.write_manifest(_MANIFEST)
+        owner.write_manifest(fixtures.MANIFEST)
     binding = host.Binding(
-        "session", "run1", "parent1", "task1", _ATTEMPT1, 1, owner="worker"
+        "session",
+        "run1",
+        "parent1",
+        "task1",
+        fixtures.ATTEMPT1,
+        1,
+        owner="worker",
     )
     saves: list[host.AttemptRecord] = []
 
@@ -1036,7 +1047,9 @@ def test_blocked_progress_preserves_status_until_resume(
                     ),
                 )
             assert len(saves) == saved_count
-            assert store.read_current_report("run1", _ATTEMPT1) == before
+            assert (
+                store.read_current_report("run1", fixtures.ATTEMPT1) == before
+            )
         record = host.report_event(
             store, record, progress, save_record=saves.append
         )
@@ -1050,7 +1063,7 @@ def test_blocked_progress_preserves_status_until_resume(
             == record
         )
         writer.publish(store, saved)
-        assert store.read_current_report("run1", _ATTEMPT1) == saved
+        assert store.read_current_report("run1", fixtures.ATTEMPT1) == saved
         resume = dataclasses.replace(
             progress,
             event_id="resume",
@@ -1137,7 +1150,7 @@ def test_raw_handoff_direct_proxy_restart(
         "run1",
         "parent1",
         "task1",
-        _ATTEMPT1,
+        fixtures.ATTEMPT1,
         1,
         role="reviewer" if review else "implementer",
         settings="verified settings",
@@ -1161,7 +1174,7 @@ def test_raw_handoff_direct_proxy_restart(
         work.write_text(json.dumps(host.record_data(record)))
 
     with monitor_support.server(direct):
-        writer.publish(direct, _MANIFEST)
+        writer.publish(direct, fixtures.MANIFEST)
         first = host.report_event(
             direct,
             host.AttemptRecord(binding),
@@ -1190,7 +1203,7 @@ def test_raw_handoff_direct_proxy_restart(
         raise TimeoutError("Lost acknowledgment")
 
     with monitor_support.server(proxy):
-        publish(proxy, _MANIFEST)
+        publish(proxy, fixtures.MANIFEST)
         with (
             mock.patch.object(writer, "publish", lose_ack),
             pytest.raises(TimeoutError),
@@ -1241,7 +1254,13 @@ def test_raw_handoff_direct_proxy_restart(
 def test_handoff_report_bound(tmp_path: pathlib.Path, char: str) -> None:
     """The normalized report bound holds even for escaped Unicode evidence."""
     binding = host.Binding(
-        "session", "run1", "parent1", "task1", _ATTEMPT1, 1, owner="worker"
+        "session",
+        "run1",
+        "parent1",
+        "task1",
+        fixtures.ATTEMPT1,
+        1,
+        owner="worker",
     )
     raw = "Completed. See the evidence reference."
     reference = char * 5000
@@ -1260,7 +1279,7 @@ def test_handoff_report_bound(tmp_path: pathlib.Path, char: str) -> None:
     saves: list[host.AttemptRecord] = []
     record = host.AttemptRecord(binding)
     with monitor_support.server(store):
-        writer.publish(store, _MANIFEST)
+        writer.publish(store, fixtures.MANIFEST)
         oversized = dataclasses.replace(facts, evidence=(reference * 3,))
         with pytest.raises(models.InvalidRecordError, match="size limit"):
             host.report_event(
@@ -1377,13 +1396,13 @@ def test_invalid_handoff_facts_never_persisted(
     """Missing or invalid interpreted facts cannot become pending intent."""
     store = storage.StateStore(tmp_path / "root")
     with store.writer() as owner:
-        owner.write_manifest(_MANIFEST)
+        owner.write_manifest(fixtures.MANIFEST)
     binding = host.Binding(
         "session",
         "run1",
         "parent1",
         "task1",
-        _ATTEMPT1,
+        fixtures.ATTEMPT1,
         1,
         owner="worker",
         review=review,
@@ -1402,15 +1421,21 @@ def test_invalid_handoff_facts_never_persisted(
     with pytest.raises(models.InvalidRecordError):
         host.report_event(store, record, observation, save_record=saves.append)
     assert saves == []
-    assert store.read_current_report("run1", _ATTEMPT1) is None
+    assert store.read_current_report("run1", fixtures.ATTEMPT1) is None
 
 
 def test_restored_loose_handoff_cannot_be_accepted() -> None:
     """A normalized snapshot alone cannot prove validated worker facts."""
     binding = host.Binding(
-        "session", "run1", "parent1", "task1", _ATTEMPT1, 1, owner="worker"
+        "session",
+        "run1",
+        "parent1",
+        "task1",
+        fixtures.ATTEMPT1,
+        1,
+        owner="worker",
     )
-    prepared = host.Prepared("handoff", None, _report(_MANIFEST))
+    prepared = host.Prepared("handoff", None, _report(fixtures.MANIFEST))
     for record in (
         host.AttemptRecord(binding, saved=prepared),
         host.AttemptRecord(binding, pending=prepared),
@@ -1450,7 +1475,9 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
         "task2", "Task two", str(uuid.uuid4()), 1, "other"
     )
     other_parent = models.Parent("parent2", "Parent two", (other_task,))
-    manifest = dataclasses.replace(_MANIFEST, parents=(_PARENT, other_parent))
+    manifest = dataclasses.replace(
+        fixtures.MANIFEST, parents=(fixtures.PARENT, other_parent)
+    )
     with monitor_support.server(storage.StateStore(root)):
         input_file.write_text(json.dumps(records.manifest_data(manifest)))
         saved = _cli(root, "manifest", str(input_file))
@@ -1458,26 +1485,28 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
         assert records.parse_manifest(json.loads(saved.stdout)) == manifest
         assert storage.StateStore(root).read_manifest("run1") == manifest
         reports = (
-            _START,
+            fixtures.START,
             dataclasses.replace(
-                _START, sequence=2, event=models.Event.PROGRESS
+                fixtures.START, sequence=2, event=models.Event.PROGRESS
             ),
             dataclasses.replace(
-                _START,
+                fixtures.START,
                 sequence=3,
                 event=models.Event.BLOCK,
                 progress=models.Progress.BLOCKED,
             ),
-            dataclasses.replace(_START, sequence=4, event=models.Event.RESUME),
             dataclasses.replace(
-                _START,
+                fixtures.START, sequence=4, event=models.Event.RESUME
+            ),
+            dataclasses.replace(
+                fixtures.START,
                 sequence=5,
                 event=models.Event.EARLY_EXIT,
                 progress=models.Progress.BLOCKED,
                 blockers=("worker exited",),
             ),
             dataclasses.replace(
-                _START,
+                fixtures.START,
                 sequence=6,
                 event=models.Event.HANDOFF,
                 progress=models.Progress.BLOCKED,
@@ -1495,7 +1524,10 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
             assert not rejected.stdout
             assert "current assignment" in rejected.stderr
             restarted = storage.StateStore(root)
-            assert restarted.read_current_report("run1", _ATTEMPT1) == previous
+            assert (
+                restarted.read_current_report("run1", fixtures.ATTEMPT1)
+                == previous
+            )
             input_file.write_text(json.dumps(records.report_data(report)))
             saved = _cli(root, "publish", str(input_file))
             assert saved.returncode == 0, saved.stderr
@@ -1511,9 +1543,12 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
             assert received == wrong
             assert received != report
             assert not transitions.match_report(
-                manifest, _PARENT, _ASSIGNMENT, received
+                manifest, fixtures.PARENT, fixtures.ASSIGNMENT, received
             )
-            assert restarted.read_current_report("run1", _ATTEMPT1) == confirmed
+            assert (
+                restarted.read_current_report("run1", fixtures.ATTEMPT1)
+                == confirmed
+            )
             previous = report
         replay = _cli(root, "publish", str(input_file))
         assert replay.returncode == 0
@@ -1542,13 +1577,13 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
         assert _verify_cli(root, handoff).returncode == 1
         assert _verify_cli(root, newer).returncode == 0
         retry_task = dataclasses.replace(
-            _ASSIGNMENT, assignment_id=_ATTEMPT2, revision=2
+            fixtures.ASSIGNMENT, assignment_id=fixtures.ATTEMPT2, revision=2
         )
         retry = dataclasses.replace(
             manifest,
             revision=2,
             parents=(
-                dataclasses.replace(_PARENT, tasks=(retry_task,)),
+                dataclasses.replace(fixtures.PARENT, tasks=(retry_task,)),
                 other_parent,
             ),
         )
@@ -1561,7 +1596,7 @@ def test_handoff_verify_does_not_write(tmp_path: pathlib.Path) -> None:
     """No verification receipt is persisted on success or failure."""
     store = storage.StateStore(tmp_path / "root")
     handoff = dataclasses.replace(
-        _START,
+        fixtures.START,
         event=models.Event.HANDOFF,
         progress=models.Progress.DONE,
         handoff=models.Handoff.COMPLETED,
@@ -1569,7 +1604,7 @@ def test_handoff_verify_does_not_write(tmp_path: pathlib.Path) -> None:
         evidence=("revision checks",),
     )
     with store.writer() as owner:
-        owner.write_manifest(_MANIFEST)
+        owner.write_manifest(fixtures.MANIFEST)
         owner.write_report(handoff)
     directory = store.root / handoff.run_id
     before = {
@@ -1605,9 +1640,9 @@ def test_report_lost_confirmation_requires_inspection(
     """A replacement may succeed despite a failed publishing command."""
     store = storage.StateStore(tmp_path / "root")
     with store.writer() as owner:
-        owner.write_manifest(_MANIFEST)
+        owner.write_manifest(fixtures.MANIFEST)
     handoff = dataclasses.replace(
-        _START,
+        fixtures.START,
         event=models.Event.HANDOFF,
         progress=models.Progress.DONE,
         handoff=models.Handoff.COMPLETED,
@@ -1639,7 +1674,7 @@ def test_report_lost_confirmation_requires_inspection(
     assert not captured.out
     assert "injected" in captured.err
     restarted = storage.StateStore(store.root)
-    assert restarted.read_current_report("run1", _ATTEMPT1) == handoff
+    assert restarted.read_current_report("run1", fixtures.ATTEMPT1) == handoff
     with monitor_support.server(restarted):
         retry = _cli(store.root, "publish", str(source))
         assert retry.returncode == 0, retry.stderr
@@ -1660,7 +1695,7 @@ def test_handoff_without_freshness_is_unverified_after_restart(
     """Missing or incomplete committed receipts receive no credit."""
     store = storage.StateStore(tmp_path / "root")
     handoff = dataclasses.replace(
-        _START,
+        fixtures.START,
         progress=models.Progress.DONE,
         event=models.Event.HANDOFF,
         handoff=models.Handoff.COMPLETED,
@@ -1668,14 +1703,14 @@ def test_handoff_without_freshness_is_unverified_after_restart(
         evidence=("revision checks",),
     )
     with store.writer() as owner:
-        owner.write_manifest(_MANIFEST)
+        owner.write_manifest(fixtures.MANIFEST)
         owner.write_report(handoff)
     path = store.root / handoff.run_id / models.STATE_NAME
     if damage == "missing":
         path.unlink()
     else:
         data = json.loads(path.read_text())
-        del data["reports"][_ATTEMPT1][damage]
+        del data["reports"][fixtures.ATTEMPT1][damage]
         path.write_text(json.dumps(data))
     result = _verify_cli(store.root, handoff)
     assert result.returncode == 1
@@ -1689,7 +1724,7 @@ def test_handoff_separate_from_acceptance(
     """Verification matches handoff identity without granting gate authority."""
     store = storage.StateStore(tmp_path / "root")
     report = dataclasses.replace(
-        _START,
+        fixtures.START,
         event=models.Event.HANDOFF,
         handoff=handoff,
         progress=models.Progress.DONE,
@@ -1698,7 +1733,7 @@ def test_handoff_separate_from_acceptance(
         blockers=("missing input",),
     )
     with store.writer() as owner:
-        owner.write_manifest(_MANIFEST)
+        owner.write_manifest(fixtures.MANIFEST)
         assert _verify_cli(store.root, report).returncode == 1
         owner.write_report(report)
         newer = dataclasses.replace(report, sequence=2)
@@ -1708,7 +1743,7 @@ def test_handoff_separate_from_acceptance(
     assert result.returncode == 0, result.stderr
     assert records.parse_report(json.loads(result.stdout)) == newer
     assert "Acceptance remains pending" in result.stderr
-    assert store.read_current_report("run1", _ATTEMPT1) == newer
+    assert store.read_current_report("run1", fixtures.ATTEMPT1) == newer
     data = records.report_data(newer)
     data["acceptance"] = "approved"
     with pytest.raises(models.InvalidRecordError, match="fields"):
@@ -1732,7 +1767,7 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
         destination: storage.StateStore, update: writer.Update
     ) -> dict[str, object]:
         pending = host.parse_manifest_record(json.loads(work.read_text()))
-        assert pending.pending == _MANIFEST
+        assert pending.pending == fixtures.MANIFEST
         publish(destination, update)
         raise TimeoutError("Lost manifest receipt")
 
@@ -1744,7 +1779,7 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
         host.publish_manifest(
             store,
             host.ManifestRecord("run1"),
-            _MANIFEST,
+            fixtures.MANIFEST,
             attempts={},
             callbacks=host.SaveCallbacks(
                 save_record=attempt_saves.append,
@@ -1753,12 +1788,12 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
         )
     pending = host.parse_manifest_record(json.loads(work.read_text()))
     retry = dataclasses.replace(
-        _ASSIGNMENT, assignment_id=_ATTEMPT2, revision=2
+        fixtures.ASSIGNMENT, assignment_id=fixtures.ATTEMPT2, revision=2
     )
     replacement = dataclasses.replace(
-        _MANIFEST,
+        fixtures.MANIFEST,
         revision=2,
-        parents=(dataclasses.replace(_PARENT, tasks=(retry,)),),
+        parents=(dataclasses.replace(fixtures.PARENT, tasks=(retry,)),),
     )
     root_info = store.root.stat()
     real_fsync = os.fsync
@@ -1779,7 +1814,7 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
             host.publish_manifest(
                 store,
                 pending,
-                _MANIFEST,
+                fixtures.MANIFEST,
                 attempts={},
                 callbacks=host.SaveCallbacks(
                     save_record=attempt_saves.append,
@@ -1799,11 +1834,11 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
                     save_manifest=save,
                 ),
             )
-        assert store.read_manifest("run1") == _MANIFEST
+        assert store.read_manifest("run1") == fixtures.MANIFEST
         confirmed = host.publish_manifest(
             store,
             restored,
-            _MANIFEST,
+            fixtures.MANIFEST,
             attempts={},
             callbacks=host.SaveCallbacks(
                 save_record=attempt_saves.append,
@@ -1826,7 +1861,7 @@ def test_manifest_intent_survives_failed_root_sync_after_restart(
             store,
             confirmed,
             replacement,
-            attempts={_ATTEMPT1: None},
+            attempts={fixtures.ATTEMPT1: None},
             callbacks=host.SaveCallbacks(
                 save_record=attempt_saves.append,
                 save_manifest=save,
@@ -1842,7 +1877,13 @@ def test_manifest_transition_reconciles_pending_attempt_first(
     """Supersession cannot skip uncertain intent in the host record."""
     store = storage.StateStore(tmp_path / "root")
     binding = host.Binding(
-        "session", "run1", "parent1", "task1", _ATTEMPT1, 1, owner="worker"
+        "session",
+        "run1",
+        "parent1",
+        "task1",
+        fixtures.ATTEMPT1,
+        1,
+        owner="worker",
     )
     records: list[host.AttemptRecord] = []
     manifest_saves: list[host.ManifestRecord] = []
@@ -1855,12 +1896,12 @@ def test_manifest_transition_reconciles_pending_attempt_first(
         "Started",
     )
     retry = dataclasses.replace(
-        _ASSIGNMENT, assignment_id=_ATTEMPT2, revision=2
+        fixtures.ASSIGNMENT, assignment_id=fixtures.ATTEMPT2, revision=2
     )
     replacement = dataclasses.replace(
-        _MANIFEST,
+        fixtures.MANIFEST,
         revision=2,
-        parents=(dataclasses.replace(_PARENT, tasks=(retry,)),),
+        parents=(dataclasses.replace(fixtures.PARENT, tasks=(retry,)),),
     )
     publish = writer.publish
 
@@ -1874,7 +1915,7 @@ def test_manifest_transition_reconciles_pending_attempt_first(
         manifest_record = host.publish_manifest(
             store,
             host.ManifestRecord("run1"),
-            _MANIFEST,
+            fixtures.MANIFEST,
             attempts={},
             callbacks=host.SaveCallbacks(
                 save_record=records.append,
@@ -1903,7 +1944,7 @@ def test_manifest_transition_reconciles_pending_attempt_first(
                 store,
                 manifest_record,
                 replacement,
-                attempts={_ATTEMPT1: None},
+                attempts={fixtures.ATTEMPT1: None},
                 callbacks=host.SaveCallbacks(
                     save_record=records.append,
                     save_manifest=manifest_saves.append,
@@ -1919,19 +1960,19 @@ def test_manifest_transition_reconciles_pending_attempt_first(
                 store,
                 manifest_record,
                 replacement,
-                attempts={_ATTEMPT1: pending},
+                attempts={fixtures.ATTEMPT1: pending},
                 callbacks=host.SaveCallbacks(
                     save_record=records.append,
                     save_manifest=manifest_saves.append,
                 ),
             )
-        assert store.read_manifest("run1") == _MANIFEST
+        assert store.read_manifest("run1") == fixtures.MANIFEST
         assert manifest_saves[-1] == manifest_record
         result = host.publish_manifest(
             store,
             manifest_record,
             replacement,
-            attempts={_ATTEMPT1: pending},
+            attempts={fixtures.ATTEMPT1: pending},
             callbacks=host.SaveCallbacks(
                 save_record=records.append,
                 save_manifest=manifest_saves.append,
@@ -1940,4 +1981,4 @@ def test_manifest_transition_reconciles_pending_attempt_first(
         assert result.saved == replacement
         assert records[-1].saved == pending.pending
         assert records[-1].pending is None
-        assert store.read_current_report("run1", _ATTEMPT1) is None
+        assert store.read_current_report("run1", fixtures.ATTEMPT1) is None
