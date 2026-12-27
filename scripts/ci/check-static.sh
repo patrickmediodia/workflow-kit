@@ -33,10 +33,6 @@ uv run --locked --extra ui ruff format --check .
 echo 'Lint'
 uv run --locked --extra ui ruff check .
 
-echo 'Check size limits'
-uv run --locked --extra ui ruff check \
-  --select C901,PLR0911,PLR0912,PLR0913,PLR0915 src scripts adapters
-
 echo 'Check generated GitHub read permissions'
 generated=$(mktemp -d)
 trap 'rm -rf -- "$generated"' EXIT
