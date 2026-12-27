@@ -81,8 +81,8 @@ async def _remove_the_only_run(
     await support.wait_until(pilot, lambda: app.run_table.row_count == 0)
     assert app.run_table.row_count == 0
     assert app.task_table.row_count == 0
-    assert "initial" not in app._tree.run_indexes
-    assert "initial" not in app._tree.collapse_recovery
+    assert "initial" not in app._tree._run_indexes
+    assert "initial" not in app._tree._collapse_recovery
     assert support.detail_text(app).startswith("No tasks available\n")
 
 
