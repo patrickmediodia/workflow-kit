@@ -9,6 +9,7 @@ import sys
 import threading
 
 from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.reporting import commands as named_commands
 from workflow_kit.tracking.reporting import verify
 from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
@@ -35,6 +36,7 @@ def _parser() -> argparse.ArgumentParser:
     verify.add_argument("--assignment-id", required=True)
     verify.add_argument("--revision", type=int, required=True)
     verify.add_argument("--sequence", type=int, required=True)
+    named_commands.add_commands(commands)
     return parser
 
 
@@ -81,6 +83,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 storage.read_json(args.file, limit=models.MAX_REPORT_BYTES)
             )
             print(json.dumps(writer.publish(store, report)), flush=True)
+        elif args.command in named_commands.HELP:
+            return named_commands.run(store, args)
         else:
             identity = verify.HandoffIdentity(
                 run_id=args.run_id,
