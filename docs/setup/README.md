@@ -212,12 +212,6 @@ Add these options to `init` for a new installation, or to `use` or `upgrade`
 later. Without an option, the current choice stays. Preview, repeat with
 `--apply`, then commit.
 
-- [Choose your hosts](#choose-your-hosts)
-- [Keep roles out of Git](#keep-roles-out-of-git)
-- [Keep host files out of Git](#keep-host-files-out-of-git)
-- [Add templates](#add-templates)
-- [Allow GitHub reads](#allow-github-reads)
-
 ### Choose your hosts
 
 `--host` installs the release's [worker roles](../../adapters/README.md) for each

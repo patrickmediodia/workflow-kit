@@ -5,12 +5,9 @@ without the manager, and later upgrade or roll back. To use the manager instead,
 see [set up Workflow Kit](README.md); check its source with the same archive
 checks.
 
-1. [Download and check the archive](#download-and-check-the-archive).
-2. Install with the [installer](#adopt-selected-files) or
-   [by hand](#manual-adoption).
-3. [Finish the installation](#finish-the-installation).
-
-Later, [upgrade or roll back](#upgrade-or-roll-back).
+First [download and check the archive](#download-and-check-the-archive). Then
+install with the [installer](#adopt-selected-files) or
+[by hand](#manual-adoption), and [finish the installation](#finish-the-installation).
 
 ## Download and check the archive
 
