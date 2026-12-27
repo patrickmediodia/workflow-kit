@@ -69,11 +69,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         Zero on success, or one for an I/O or record error or an unconfirmed
         save.
     """
-    parser = _parser()
-    args, extra = parser.parse_known_args(argv)
-    if extra:
-        unknown = records.safe_text(" ".join(extra))
-        parser.error(f"unrecognized arguments: {unknown}")
+    args = _parser().parse_args(argv)
     try:
         store = storage.StateStore(args.root)
         if args.command == "serve":
@@ -89,7 +85,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             print(json.dumps(writer.publish(store, report)), flush=True)
         elif args.command in named_commands.NAMES:
-            return named_commands.run(store, args, parser.error)
+            return named_commands.run(store, args)
         else:
             identity = verify.HandoffIdentity(
                 run_id=args.run_id,
@@ -109,7 +105,3 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(records.safe_text(str(error)), file=sys.stderr)
         return 1
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
