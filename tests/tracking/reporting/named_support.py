@@ -104,18 +104,15 @@ def follow(output: str) -> str:
         keep the file and fix the reason, or "show failed" to do what show says.
     """
     resend = printed_command(output)
-    if paste(resend).returncode == 0:
+    result = paste(resend)
+    if result.returncode and "Refused for good: " not in result.stderr:
+        shown = paste(printed_show(output))
+        if shown.returncode and "Unknown run" not in shown.stderr:
+            return "show failed"
+        result = paste(resend)
+    if result.returncode == 0:
         return "confirmed"
-    shown = paste(printed_show(output))
-    unknown = "Unknown run" in shown.stderr
-    if shown.returncode and not unknown:
-        return "show failed"
-    again = paste(resend)
-    if again.returncode == 0:
-        return "confirmed"
-    reason = again.stderr.splitlines()[0]
-    system = ("[Errno", "timed out", "deadline", "Incomplete", "uncertain")
-    return "open" if unknown or any(s in reason for s in system) else "refused"
+    return "refused" if "Refused for good: " in result.stderr else "open"
 
 
 def state_store(tmp_path: pathlib.Path) -> storage.StateStore:

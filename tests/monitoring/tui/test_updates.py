@@ -15,6 +15,7 @@ from textual import pilot as pilot_module
 from textual import widgets
 from textual.widgets import data_table
 
+from tests import monitor_support
 from tests.monitoring.tui import support
 from workflow_kit.monitoring import backend
 from workflow_kit.monitoring.tui import app as ui
@@ -344,7 +345,10 @@ def test_navigation_and_live_updates(
             await _assert_completed_handoff(app, pilot, state_writer, report)
 
     asyncio.run(navigate())
-    assert store.read_current_report("two", support.attempt("c1")) == report
+    assert (
+        monitor_support.saved_report(store, "two", support.attempt("c1"))
+        == report
+    )
 
 
 def _require_fixed_width_updates(monkeypatch: pytest.MonkeyPatch) -> None:

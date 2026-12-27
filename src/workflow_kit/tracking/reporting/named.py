@@ -21,14 +21,6 @@ _ALLOWED = {
     models.Progress.BLOCKED: (*_RUNNING, models.Event.RESUME),
     models.Progress.DONE: (),
 }
-_AFTER: dict[models.Event | models.Handoff, models.Progress] = {
-    models.Event.START: models.Progress.RUNNING,
-    models.Event.RESUME: models.Progress.RUNNING,
-    models.Event.BLOCK: models.Progress.BLOCKED,
-    models.Event.EARLY_EXIT: models.Progress.BLOCKED,
-    **dict.fromkeys(models.Handoff, models.Progress.BLOCKED),
-    models.Handoff.COMPLETED: models.Progress.DONE,
-}
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -218,10 +210,14 @@ def drops(store: storage.StateStore, new: storage.Update, last: int) -> bool:
     """Return whether saving new drops a report saved after sequence last."""
     if not isinstance(new, models.Manifest):
         return False
+    run = saved_run(store, new.run_id)
+    # The writer drops nothing for a list that is not newer than the saved one.
+    if new.revision <= run.manifest.revision:
+        return False
     kept = {task.assignment_id for _, task in new.iter_tasks()}
     return any(
         report.assignment_id not in kept and report.sequence > last
-        for report in saved_run(store, new.run_id).reports
+        for report in run.reports
     )
 
 
@@ -245,7 +241,7 @@ def next_report(
         raise models.InvalidRecordError(
             "Give --outcome for a handoff. Leave out --outcome otherwise."
         )
-    progress = _AFTER.get(facts.outcome or event, task.progress)
+    progress = models.PROGRESS_AFTER.get(facts.outcome or event, task.progress)
     blockers = facts.blockers
     # A progress report replaces the last one, so it repeats open blockers.
     if (

@@ -11,6 +11,7 @@ import pytest
 
 from scripts.monitor.benchmarks import reader
 from scripts.monitor.benchmarks import run
+from tests import monitor_support
 from workflow_kit.monitoring import backend
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import models
@@ -195,7 +196,7 @@ def test_headless_reader_agrees_with_hierarchical_seed(
     store = storage.StateStore(root)
     with store.writer() as owner:
         reports = run._seed(root, 8, owner=owner)
-        manifest = store.read_manifest(reader.RUN_ID)
+        manifest = monitor_support.saved_manifest(store, reader.RUN_ID)
         assert manifest is not None
         assert [parent.parent_id for parent in manifest.parents] == list(
             reader.PARENT_TITLES
@@ -294,7 +295,7 @@ def test_disk_reader_rejects_manifest_revision_change(
     with store.writer() as owner:
         reports = run._seed(root, 8, owner=owner)
         assert run._disk_matches(root, reports)
-        manifest = store.read_manifest(reader.RUN_ID)
+        manifest = monitor_support.saved_manifest(store, reader.RUN_ID)
         assert manifest is not None
         owner.write_manifest(dataclasses.replace(manifest, revision=2))
         assert not run._disk_matches(root, reports)
@@ -309,7 +310,7 @@ def test_disk_reader_rejects_different_ordered_assignments(
     store = storage.StateStore(root)
     with store.writer() as owner:
         reports = run._seed(root, 8, owner=owner)
-    manifest = store.read_manifest(reader.RUN_ID)
+    manifest = monitor_support.saved_manifest(store, reader.RUN_ID)
     assert manifest is not None
     first, *rest = manifest.parents
     task, *other_tasks = first.tasks

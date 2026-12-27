@@ -296,6 +296,14 @@ _CORRECTIONS = {
         (("record start",), _DONE),
         (("retry",), ("record start",)),
     ),
+    "owner of a planned task": (
+        (("retry", "--owner=reviewer"),),
+        (("retry", "--owner=implementer"),),
+    ),
+    "owner of a finished task": (
+        (("record start",), _DONE, ("retry", "--owner=reviewer")),
+        (("retry", "--owner=implementer"), ("record start",), _DONE),
+    ),
 }
 
 
@@ -305,6 +313,8 @@ _CORRECTIONS = {
         ("block", models.Progress.RUNNING),
         ("start", models.Progress.PLANNED),
         ("handoff", models.Progress.RUNNING),
+        ("owner of a planned task", models.Progress.PLANNED),
+        ("owner of a finished task", models.Progress.DONE),
     ],
 )
 def test_wrong_event_can_be_corrected(
@@ -322,4 +332,5 @@ def test_wrong_event_can_be_corrected(
         capsys.readouterr()
         assert named_support.run(store, *named_support.on("show")) == 0
     line = capsys.readouterr().out.partition("\n")[0]
+    assert "(implementer), attempt " in line
     assert f", {progress}" in line

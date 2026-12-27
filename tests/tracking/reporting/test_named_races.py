@@ -27,9 +27,9 @@ def _race(store: storage.StateStore, *commands: list[str]) -> list[int]:
 
     def together(
         destination: storage.StateStore, update: storage.Update
-    ) -> dict[str, object]:
+    ) -> None:
         built.wait()
-        return publish(destination, update)
+        publish(destination, update)
 
     with (
         mock.patch.object(writer, "publish", together),
@@ -80,10 +80,9 @@ def test_one_wins_and_the_other_is_told(
         capsys.readouterr()
         assert sorted(_race(store, *commands)) == [0, 1]
     output = capsys.readouterr()
-    assert "Save not confirmed" in output.err
+    assert "Refused for good: " in output.err
     assert "record only what is still missing" in output.err
-    with monitor_support.server(store):
-        assert named_support.follow(output.err) == "refused"
+    assert not list(tmp_path.glob("workflow-update-*"))
     after = named_support.saved(store)
     (success,) = output.out.splitlines()
     saved_numbers = sum(report.sequence for report in after.reports)

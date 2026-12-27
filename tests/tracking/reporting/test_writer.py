@@ -23,7 +23,6 @@ from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
-from workflow_kit.tracking.state import transitions
 
 
 def test_same_run_batch_and_isolated_outcomes(tmp_path: pathlib.Path) -> None:
@@ -54,11 +53,15 @@ def test_same_run_batch_and_isolated_outcomes(tmp_path: pathlib.Path) -> None:
         assert isinstance(queued[2].receipt.result(), models.InvalidRecordError)
         assert queued[3].receipt.result() == requests[3]
     assert (
-        store.read_current_report(left.run_id, requests[0].assignment_id)
+        monitor_support.saved_report(
+            store, left.run_id, requests[0].assignment_id
+        )
         == requests[0]
     )
     assert (
-        store.read_current_report(right.run_id, requests[3].assignment_id)
+        monitor_support.saved_report(
+            store, right.run_id, requests[3].assignment_id
+        )
         == requests[3]
     )
 
@@ -95,7 +98,8 @@ def test_shutdown_drains_disconnect(tmp_path: pathlib.Path) -> None:
         stop.set()
         release.set()
     assert (
-        store.read_current_report(report.run_id, report.assignment_id) == report
+        monitor_support.saved_report(store, report.run_id, report.assignment_id)
+        == report
     )
 
 
@@ -116,7 +120,64 @@ def test_invalid_frame_and_client_saturation(tmp_path: pathlib.Path) -> None:
             sock.sendall(writer._FRAME_HEADER.pack(writer._MAX_FRAME_BYTES + 1))
             result = writer._receive(sock, time.monotonic() + 5)
             assert "error" in result
-            assert records.parse_manifest(task.result(timeout=5)) == manifest
+            task.result(timeout=5)
+    assert monitor_support.saved_manifest(store, manifest.run_id) == manifest
+
+
+def test_stop_waits_for_a_client_that_is_still_sending(
+    tmp_path: pathlib.Path,
+) -> None:
+    """The writer ends only after it has answered every client."""
+    store = storage.StateStore(tmp_path / "root")
+    raw = json.dumps(
+        {
+            "command": "manifest",
+            "record": records.manifest_data(fixtures.MANIFEST),
+        }
+    ).encode()
+    frame = writer._FRAME_HEADER.pack(len(raw)) + raw
+    ready, stop, accepted = (threading.Event() for _ in range(3))
+    receive = writer._receive
+
+    def note(connection: socket.socket, deadline: float) -> dict[str, object]:
+        accepted.set()
+        return receive(connection, deadline)
+
+    with (
+        mock.patch.object(writer, "_receive", note),
+        concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor,
+        socket.socket(socket.AF_UNIX) as sock,
+    ):
+        serving = executor.submit(
+            writer.serve, store, stop=stop, ready=ready.set
+        )
+        try:
+            assert ready.wait(5)
+            with store.open_root() as fd:
+                sock.connect(writer._socket_path(fd))
+            sock.sendall(frame[:8])
+            assert accepted.wait(5)
+            stop.set()
+            with pytest.raises(TimeoutError):
+                serving.result(timeout=1)
+            sock.sendall(frame[8:])
+            assert "record" in receive(sock, time.monotonic() + 5)
+            serving.result(timeout=10)
+        finally:
+            stop.set()
+
+
+def test_request_too_large_to_send_is_refused_for_good(
+    tmp_path: pathlib.Path,
+) -> None:
+    """An update that does not fit in a request can never be saved."""
+    store = storage.StateStore(tmp_path / "root")
+    with (
+        monitor_support.server(store),
+        mock.patch.object(writer, "_MAX_FRAME_BYTES", 16),
+        pytest.raises(models.RefusedError, match="exceeds bounds"),
+    ):
+        writer.publish(store, fixtures.MANIFEST)
 
 
 def test_uncertain_directory_sync_replay(tmp_path: pathlib.Path) -> None:
@@ -139,17 +200,18 @@ def test_uncertain_directory_sync_replay(tmp_path: pathlib.Path) -> None:
         ):
             writer.publish(store, report)
         assert (
-            store.read_current_report(report.run_id, report.assignment_id)
+            monitor_support.saved_report(
+                store, report.run_id, report.assignment_id
+            )
             == report
         )
         with mock.patch.object(os, "fsync", wraps=os.fsync) as sync:
-            assert records.parse_report(writer.publish(store, report)) == report
+            writer.publish(store, report)
             assert sync.call_count >= 1
 
 
 def _assert_only_the_exact_report_is_confirmed(
     root: pathlib.Path,
-    manifest: models.Manifest,
     report: models.Report,
     previous: models.Report | None,
 ) -> None:
@@ -159,27 +221,22 @@ def _assert_only_the_exact_report_is_confirmed(
     with pytest.raises(models.InvalidRecordError, match="current assignment"):
         writer.publish(store, wrong)
     restarted = storage.StateStore(root)
-    assert restarted.read_current_report("run1", fixtures.ATTEMPT1) == previous
-    confirmed = records.parse_report(writer.publish(store, report))
-    # A client acknowledges a confirmation only when the full normalized
-    # report matches the one it requested.
-    assert confirmed == report
-    wrong_confirmation = records.report_data(confirmed)
-    wrong_confirmation["parent_id"] = wrong.parent_id
-    received = records.parse_report(json.loads(json.dumps(wrong_confirmation)))
-    assert received == wrong
-    assert received != report
-    assert not transitions.match_report(
-        manifest, fixtures.PARENT, fixtures.ASSIGNMENT, received
+    assert (
+        monitor_support.saved_report(restarted, "run1", fixtures.ATTEMPT1)
+        == previous
     )
-    assert restarted.read_current_report("run1", fixtures.ATTEMPT1) == confirmed
+    writer.publish(store, report)
+    assert (
+        monitor_support.saved_report(restarted, "run1", fixtures.ATTEMPT1)
+        == report
+    )
 
 
 def _assert_replay_is_exact(
     store: storage.StateStore, report: models.Report
 ) -> None:
     """The saved report replays, and a changed one at its sequence does not."""
-    assert records.parse_report(writer.publish(store, report)) == report
+    writer.publish(store, report)
     conflict = dataclasses.replace(report, summary="Conflicting replay")
     with pytest.raises(models.InvalidRecordError, match="sequence"):
         writer.publish(store, conflict)
@@ -198,7 +255,9 @@ def _publish_successors(
     writer.publish(store, newer)
     with pytest.raises(models.InvalidRecordError, match="sequence"):
         writer.publish(store, handoff)
-    assert store.read_current_report("run1", fixtures.ATTEMPT1) == newer
+    assert (
+        monitor_support.saved_report(store, "run1", fixtures.ATTEMPT1) == newer
+    )
     retry_task = dataclasses.replace(
         fixtures.ASSIGNMENT, assignment_id=fixtures.ATTEMPT2, revision=2
     )
@@ -211,7 +270,9 @@ def _publish_successors(
         ),
     )
     writer.publish(store, retry)
-    assert store.read_current_report("run1", fixtures.ATTEMPT1) is None
+    assert (
+        monitor_support.saved_report(store, "run1", fixtures.ATTEMPT1) is None
+    )
     with pytest.raises(models.InvalidRecordError, match="current assignment"):
         writer.publish(store, newer)
 
@@ -228,9 +289,11 @@ def test_client_publishes_full_reports(tmp_path: pathlib.Path) -> None:
         fixtures.MANIFEST, parents=(fixtures.PARENT, other_parent)
     )
     with monitor_support.server(store):
-        saved = writer.publish(store, manifest)
-        assert records.parse_manifest(saved) == manifest
-        assert storage.StateStore(root).read_manifest("run1") == manifest
+        writer.publish(store, manifest)
+        assert (
+            monitor_support.saved_manifest(storage.StateStore(root), "run1")
+            == manifest
+        )
         reports = (
             fixtures.START,
             dataclasses.replace(
@@ -264,9 +327,7 @@ def test_client_publishes_full_reports(tmp_path: pathlib.Path) -> None:
         )
         previous = None
         for report in reports:
-            _assert_only_the_exact_report_is_confirmed(
-                root, manifest, report, previous
-            )
+            _assert_only_the_exact_report_is_confirmed(root, report, previous)
             previous = report
         _assert_replay_is_exact(store, reports[-1])
         _publish_successors(store, manifest, reports[-1])
@@ -306,7 +367,9 @@ def test_report_lost_confirmation_requires_inspection(
     ):
         writer.publish(store, handoff)
     restarted = storage.StateStore(store.root)
-    assert restarted.read_current_report("run1", fixtures.ATTEMPT1) == handoff
+    assert (
+        monitor_support.saved_report(restarted, "run1", fixtures.ATTEMPT1)
+        == handoff
+    )
     with monitor_support.server(restarted):
-        retry = writer.publish(restarted, handoff)
-    assert records.parse_report(retry) == handoff
+        writer.publish(restarted, handoff)

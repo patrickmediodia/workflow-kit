@@ -16,7 +16,6 @@ from workflow_kit.tracking.reporting import commands
 from workflow_kit.tracking.reporting import named
 from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
-from workflow_kit.tracking.state import records
 
 
 def _manifest(store: storage.StateStore, run_id: str) -> models.Manifest:
@@ -70,8 +69,8 @@ def _assert_restart_delivers(
         for _ in range(2):
             sent = named_support.paste(resend)
             assert sent.returncode == 0, sent.stderr
-            assert restarted.read_current_report(
-                expected.run_id, expected.assignment_id
+            assert monitor_support.saved_report(
+                restarted, expected.run_id, expected.assignment_id
             ) == (expected)
 
 
@@ -109,16 +108,22 @@ def test_full_pending_queue_keeps_the_update(
                 commands.send(store, report, None)
             assert consumer.overflowed.is_set()
             assert not accepted.done()
-            assert store.read_manifest(peer.run_id) is None
+            assert monitor_support.saved_manifest(store, peer.run_id) is None
             assert (
-                store.read_current_report("run1", report.assignment_id) is None
+                monitor_support.saved_report(
+                    store, "run1", report.assignment_id
+                )
+                is None
             )
             stop.set()
         finally:
             consumer.release.set()
-        assert records.parse_manifest(accepted.result(timeout=5)) == peer
+        accepted.result(timeout=5)
 
-    assert store.read_manifest(peer.run_id) == peer
-    assert store.read_current_report("run1", report.assignment_id) is None
+    assert monitor_support.saved_manifest(store, peer.run_id) == peer
+    assert (
+        monitor_support.saved_report(store, "run1", report.assignment_id)
+        is None
+    )
     resend = named_support.printed_command(str(error.value))
     _assert_restart_delivers(store.root, resend, report)

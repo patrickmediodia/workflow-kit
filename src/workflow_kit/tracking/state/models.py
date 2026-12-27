@@ -15,8 +15,8 @@ class InvalidRecordError(ValueError):
     """A record violates the reporting contract."""
 
 
-class ManifestRejectedError(InvalidRecordError):
-    """A manifest was refused before publication by the writer."""
+class RefusedError(InvalidRecordError):
+    """The writer refused an update that sending again can never save."""
 
 
 class Progress(enum.StrEnum):
@@ -29,7 +29,7 @@ class Progress(enum.StrEnum):
 
 
 class Event(enum.StrEnum):
-    """Worker or host-proxy lifecycle event."""
+    """Something that happens to a task."""
 
     START = "start"
     PROGRESS = "progress"
@@ -45,6 +45,18 @@ class Handoff(enum.StrEnum):
     COMPLETED = "Completed"
     BLOCKED = "Blocked"
     NEEDS_DECISION = "Needs decision"
+
+
+# The progress that an event, or a handoff's outcome, leaves a task in.
+# Any other event keeps the progress.
+PROGRESS_AFTER: dict[Event | Handoff, Progress] = {
+    Event.START: Progress.RUNNING,
+    Event.RESUME: Progress.RUNNING,
+    Event.BLOCK: Progress.BLOCKED,
+    Event.EARLY_EXIT: Progress.BLOCKED,
+    **dict.fromkeys(Handoff, Progress.BLOCKED),
+    Handoff.COMPLETED: Progress.DONE,
+}
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

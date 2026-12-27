@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 import contextlib
 import dataclasses
+import json
 import os
 import pathlib
 import socket
@@ -17,6 +18,7 @@ from tests.tracking.state import fixtures
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
+from workflow_kit.tracking.state import records
 
 
 def _assignment(task_id: str, revision: int = 1) -> models.Assignment:
@@ -88,14 +90,14 @@ def test_refused_manifest_can_be_corrected_after_restart(
         store = storage.StateStore(store.root)
         with (
             monitor_support.server(store),
-            pytest.raises(models.ManifestRejectedError, match=reason),
+            pytest.raises(models.RefusedError, match=reason),
         ):
             writer.publish(store, rejected)
         assert store.read_run(rejected.run_id) == prior
         assert store.list_runs() == runs
     with monitor_support.server(store):
         writer.publish(store, corrected)
-    assert store.read_manifest(corrected.run_id) == corrected
+    assert monitor_support.saved_manifest(store, corrected.run_id) == corrected
 
 
 _PROGRESS = dataclasses.replace(
@@ -129,19 +131,20 @@ def test_report_without_room_is_refused_and_can_be_corrected(
             restarted = storage.StateStore(store.root)
             with (
                 monitor_support.server(restarted),
-                pytest.raises(
-                    storage.AggregateSizeRejectedError, match="size limit"
-                ),
+                pytest.raises(models.RefusedError, match="size limit"),
             ):
                 writer.publish(restarted, _PROGRESS)
             assert (
-                store.read_current_report("run1", fixtures.ATTEMPT1)
+                monitor_support.saved_report(store, "run1", fixtures.ATTEMPT1)
                 == fixtures.START
             )
         smaller = dataclasses.replace(_PROGRESS, summary="Progress made")
         with monitor_support.server(store):
             writer.publish(store, smaller)
-    assert store.read_current_report("run1", fixtures.ATTEMPT1) == smaller
+    assert (
+        monitor_support.saved_report(store, "run1", fixtures.ATTEMPT1)
+        == smaller
+    )
 
 
 def test_uncertain_report_is_never_refused_for_its_size(
@@ -162,7 +165,7 @@ def test_uncertain_report_is_never_refused_for_its_size(
             ) as error,
         ):
             writer.publish(store, _PROGRESS)
-        assert not isinstance(error.value, storage.AggregateSizeRejectedError)
+        assert not isinstance(error.value, models.RefusedError)
         with (
             mock.patch.object(storage, "MAX_STATE_BYTES", limit),
             pytest.raises(
@@ -170,9 +173,12 @@ def test_uncertain_report_is_never_refused_for_its_size(
             ) as error,
         ):
             writer.publish(store, _PROGRESS)
-        assert not isinstance(error.value, storage.AggregateSizeRejectedError)
+        assert not isinstance(error.value, models.RefusedError)
         writer.publish(store, _PROGRESS)
-    assert store.read_current_report("run1", fixtures.ATTEMPT1) == _PROGRESS
+    assert (
+        monitor_support.saved_report(store, "run1", fixtures.ATTEMPT1)
+        == _PROGRESS
+    )
 
 
 @pytest.mark.parametrize(
@@ -198,10 +204,14 @@ def test_initial_ordinary_progress_requires_lifecycle_event(
             models.InvalidRecordError, match="preserve current progress"
         ):
             writer.publish(store, report)
-        assert store.read_current_report("run1", fixtures.ATTEMPT1) is None
+        assert (
+            monitor_support.saved_report(store, "run1", fixtures.ATTEMPT1)
+            is None
+        )
         writer.publish(store, fixtures.START)
     assert (
-        store.read_current_report("run1", fixtures.ATTEMPT1) == fixtures.START
+        monitor_support.saved_report(store, "run1", fixtures.ATTEMPT1)
+        == fixtures.START
     )
 
 
@@ -236,13 +246,20 @@ def test_blocked_progress_preserves_status_until_resume(
             ):
                 writer.publish(store, wrong)
             assert (
-                store.read_current_report("run1", fixtures.ATTEMPT1) == blocked
+                monitor_support.saved_report(store, "run1", fixtures.ATTEMPT1)
+                == blocked
             )
         writer.publish(store, progress)
         writer.publish(store, progress)
-        assert store.read_current_report("run1", fixtures.ATTEMPT1) == progress
+        assert (
+            monitor_support.saved_report(store, "run1", fixtures.ATTEMPT1)
+            == progress
+        )
         writer.publish(store, resumed)
-    assert store.read_current_report("run1", fixtures.ATTEMPT1) == resumed
+    assert (
+        monitor_support.saved_report(store, "run1", fixtures.ATTEMPT1)
+        == resumed
+    )
 
 
 @contextlib.contextmanager
@@ -253,17 +270,18 @@ def _failing_sync_of(directory: os.stat_result) -> Iterator[None]:
     def fail(fd: int) -> None:
         info = os.fstat(fd)
         if (info.st_dev, info.st_ino) == (directory.st_dev, directory.st_ino):
-            raise OSError("root sync interrupted")
+            raise OSError("folder sync interrupted")
         real_fsync(fd)
 
     with mock.patch.object(os, "fsync", fail):
         yield
 
 
-def test_manifest_replay_after_restart_needs_the_root_sync(
-    tmp_path: pathlib.Path,
+@pytest.mark.parametrize("folder", [".", "run1"], ids=["root", "run"])
+def test_manifest_replay_after_restart_needs_the_syncs(
+    tmp_path: pathlib.Path, folder: str
 ) -> None:
-    """A new writer confirms a saved manifest only after syncing the root."""
+    """A new writer confirms a new run's list only after syncing it."""
     store = storage.StateStore(tmp_path / "root")
     with (
         monitor_support.server(store),
@@ -274,14 +292,14 @@ def test_manifest_replay_after_restart_needs_the_root_sync(
     restarted = storage.StateStore(store.root)
     with monitor_support.server(restarted):
         with (
-            _failing_sync_of(store.root.stat()),
+            _failing_sync_of((store.root / folder).stat()),
             pytest.raises(
-                models.InvalidRecordError, match="root sync interrupted"
+                models.InvalidRecordError, match="folder sync interrupted"
             ),
         ):
             writer.publish(restarted, fixtures.MANIFEST)
         writer.publish(restarted, fixtures.MANIFEST)
-    assert store.read_manifest("run1") == fixtures.MANIFEST
+    assert monitor_support.saved_manifest(store, "run1") == fixtures.MANIFEST
 
 
 def test_replaced_manifest_replay_needs_the_run_sync(
@@ -295,12 +313,32 @@ def test_replaced_manifest_replay_needs_the_run_sync(
         run = (store.root / "run1").stat()
         with _failing_sync_of(run), pytest.raises(models.InvalidRecordError):
             writer.publish(store, newer)
+    assert monitor_support.saved_manifest(store, "run1") == newer
     restarted = storage.StateStore(store.root)
     with monitor_support.server(restarted):
         with _failing_sync_of(run), pytest.raises(models.InvalidRecordError):
             writer.publish(restarted, newer)
         writer.publish(restarted, newer)
-    assert store.read_manifest("run1") == newer
+    assert monitor_support.saved_manifest(store, "run1") == newer
+
+
+@contextlib.contextmanager
+def _answering(answer: bytes) -> Iterator[None]:
+    """Let the writer send these bytes instead of its answer."""
+    send = writer._send
+
+    def replace_answer(
+        connection: socket.socket,
+        payload: dict[str, object],
+        deadline: float,
+    ) -> None:
+        if "command" in payload:
+            send(connection, payload, deadline)
+        else:
+            connection.sendall(answer)
+
+    with mock.patch.object(writer, "_send", replace_answer):
+        yield
 
 
 @pytest.mark.parametrize(
@@ -312,22 +350,25 @@ def test_incomplete_answer_is_not_a_confirmation(
     tmp_path: pathlib.Path, answer: bytes
 ) -> None:
     """A writer that closes before a whole answer leaves the save unknown."""
-    send = writer._send
-
-    def answer_partly(
-        connection: socket.socket,
-        payload: dict[str, object],
-        deadline: float,
-    ) -> None:
-        if "command" in payload:
-            send(connection, payload, deadline)
-        else:
-            connection.sendall(answer)
-
     store = storage.StateStore(tmp_path / "root")
     with (
         monitor_support.server(store),
-        mock.patch.object(writer, "_send", answer_partly),
+        _answering(answer),
         pytest.raises(ConnectionError, match="Incomplete writer frame"),
+    ):
+        writer.publish(store, fixtures.MANIFEST)
+
+
+def test_confirmation_of_another_record_is_not_accepted(
+    tmp_path: pathlib.Path,
+) -> None:
+    """The writer must confirm exactly what was sent."""
+    other = dataclasses.replace(fixtures.MANIFEST, revision=2)
+    raw = json.dumps({"record": records.manifest_data(other)}).encode()
+    store = storage.StateStore(tmp_path / "root")
+    with (
+        monitor_support.server(store),
+        _answering(writer._FRAME_HEADER.pack(len(raw)) + raw),
+        pytest.raises(models.InvalidRecordError, match="does not match"),
     ):
         writer.publish(store, fixtures.MANIFEST)

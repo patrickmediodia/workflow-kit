@@ -134,8 +134,8 @@ def stage_manifest(
         attempt IDs retired. An exact retry returns the previous state.
 
     Raises:
-        InvalidRecordError: The manifest violates the update rules.
-        ManifestRejectedError: The manifest reuses a retired attempt ID.
+        InvalidRecordError: The manifest violates the update rules or reuses
+            a retired attempt ID.
     """
     if previous is None:
         return models.RunState(value)
@@ -145,7 +145,7 @@ def stage_manifest(
     current = assignments(value).keys()
     old = assignments(previous.manifest).keys()
     if current & previous.retired_ids:
-        raise models.ManifestRejectedError("Assignment ID already retired")
+        raise models.InvalidRecordError("Assignment ID already retired")
     return models.RunState(
         value,
         tuple(
