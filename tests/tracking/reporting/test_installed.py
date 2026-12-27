@@ -277,7 +277,6 @@ import pathlib
 import sys
 from workflow_kit.tracking import state
 from workflow_kit.tracking.persistence import storage
-from workflow_kit.tracking.state import models
 from workflow_kit.tracking.reporting import cli as reporting_cli
 from workflow_kit.tracking.reporting import host, verify, writer
 from workflow_kit.tracking.state import models, records, transitions
