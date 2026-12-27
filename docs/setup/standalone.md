@@ -20,9 +20,10 @@ Stop if you cannot establish the approved SHA or verify its archive.
    ```
 
    Before you use a tag ZIP, verify that the release tag resolves to the approved
-   SHA. Use the commit ZIP if the tag is missing or differs.
+   SHA. Use the commit ZIP if the tag is missing or points
+   to another commit.
 3. Check readability with `unzip -t archive.zip` and the comment with
-   `unzip -z archive.zip`. Any comment must match the SHA. A
+   `unzip -z archive.zip`. If the ZIP has a comment, it must equal the SHA. A
    [local candidate](../releasing.md#check-the-candidate) must have the SHA
    comment.
 4. Inspect names and types with `unzip -Z1 archive.zip` and
@@ -31,16 +32,18 @@ Stop if you cannot establish the approved SHA or verify its archive.
    symlinks, absolute paths and traversal components (`..`). See
    [expected source files](#expected-source-files).
 5. Extract into a new directory outside the project. Compare its root with a
-   reference copy verified against the approved commit, using `diff -r`. Stop on
-   differences or if the reference is unavailable.
+   reference copy verified against the approved commit, using `diff -r`. To make
+   one, run `git archive '<SHA>' | tar -x -C '<new empty directory>'` in a Git
+   clone of the kit. Stop on differences or if the reference is unavailable.
 6. For a tag ZIP, repeat steps 3 to 5 on the commit ZIP in a separate directory,
    and compare both roots with `diff -r`. Root names and ZIP encoding may differ.
 
 ### Expected source files
 
-Use the approved revision's exact file list, including hidden paths
-(`git ls-tree -r --name-only <SHA>`), or run `find . -type f | sort` in the
-verified reference source. Source ZIPs contain no Git history.
+Step 4 checks the ZIP against the exact list of files in the approved revision,
+including hidden paths. Get the list with `git ls-tree -r --name-only <SHA>`, or
+run `find . -type f | sort` in the reference copy. Source ZIPs contain no Git
+history.
 
 ## Adopt selected files
 
@@ -64,8 +67,8 @@ symlink-free ancestors.
 
 **If the preview is blocked,** the installer adds no files. Conflicts, missing
 sources, incompatible path types, symlinks or destinations inside the kit block
-the whole selection. Finish by [manual adoption](#manual-adoption) when you keep
-your own adaptations.
+the whole selection. If your own files conflict, finish by
+[manual adoption](#manual-adoption).
 
 **If a write or I/O failure interrupts the apply,** inspect the reported
 additions, including potentially incomplete files. Then either:
@@ -88,8 +91,8 @@ manual decisions.
    Preserve local rules, host controls, CI, human approvals and review policies.
    Preserve existing licenses, and merge any missing MIT copyright and permission
    notice into `LICENSE.workflow-kit`.
-3. Check the adopted guide's links and adapt routes to existing local
-   documentation.
+3. Check the links in the copied guides, and point links to your own documents
+   where you have them.
 4. Optionally copy the [worker templates](../../workflow/templates/)
    (`--templates`) and the GitHub [issue](../../.github/ISSUE_TEMPLATE/task.md)
    and [pull request](../../.github/pull_request_template.md) templates
@@ -116,7 +119,7 @@ Adopt these files together at their original paths, except for the license.
 | [Review lenses](../../workflow/lenses/) | `workflow/lenses/*.md` |
 | [LICENSE](../../LICENSE) | `LICENSE.workflow-kit` |
 
-The installer defines the exact default and optional file selections. Contributor guidance and CI belong to Workflow Kit itself.
+The installer defines the exact default and optional file selections.
 
 ## Upgrade or roll back
 

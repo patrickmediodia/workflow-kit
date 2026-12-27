@@ -12,17 +12,18 @@ To install the newest release in your project:
 1. [Install the `workflow-kit` command](docs/setup/README.md#install-the-command)
    from a verified source.
 2. [Install in your project](docs/setup/README.md#install-in-your-project), with
-   worker roles for Codex or Claude Code, and commit.
+   optional worker roles for Codex, Claude Code or both, and commit.
 3. Prepare
    [state publication](docs/setup/README.md#required-state-publication),
    required for every run that dispatches a worker. The viewer is optional.
 
-You can also
-[install without the manager](docs/setup/README.md#install-without-the-manager).
-If your project has copied guidance, start with
-[migration](docs/setup/manager.md#migrate-an-existing-installation). If it
-already has the kit,
-[set up your clone](docs/setup/README.md#set-up-a-cloned-project).
+Other starting points:
+
+- [Install without the manager](docs/setup/README.md#install-without-the-manager).
+- If your project has copied guidance, start with
+  [migration](docs/setup/manager.md#migrate-an-existing-installation).
+- If it already has the kit,
+  [set up your clone](docs/setup/README.md#set-up-a-cloned-project).
 
 ## First use
 
@@ -63,7 +64,7 @@ evidence at each gate.
   until the final approval gate.
 - Follow the same gates in the existing work record when GitHub is unavailable.
 
-The diagram shows changes above Lightweight.
+The diagram leaves out Lightweight changes.
 
 ```mermaid
 flowchart LR

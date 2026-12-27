@@ -50,8 +50,9 @@ them, see [set up a cloned project](README.md#set-up-a-cloned-project). `init`,
   instead. If you keep a role that the kit no longer installs, give it a new
   filename. Otherwise `workflow-kit roles` can delete it in other clones.
 - **`.gitignore`.** The manager creates one in each host's agents folder, for the
-  kit's roles and itself. Do not edit or delete it. Without it, outdated roles
-  count as edited, and you must delete them before you can refresh.
+  kit's roles and itself. Do not edit or delete any of them. Where one is
+  missing, outdated roles there count as edited, and you must delete them before
+  you can refresh.
 - **Git worktrees.** Create the roles in each one. Without a `.claude/agents`
   folder there, Claude Code [uses the main checkout's roles][worktrees], which
   may be from another release.
@@ -83,18 +84,19 @@ Under [`--local`](README.md#keep-host-files-out-of-git), the rules for
 ### Supported releases
 
 `--local` needs a release newer than v0.4.0. `init`, `use`, `upgrade` and
-`rollback` refuse it for earlier ones. To go back to one, run
+`rollback` refuse it for v0.4.0 and earlier. To go back to one of those, run
 `workflow-kit use '<tag>' --no-local`, preview and apply.
 
 ### Session start
 
-An agent could skip the [start step](../../AGENTS.md#start-of-a-session). To
-check, run `workflow-kit status`.
+An agent could skip the
+[step that fetches roles and skills](../../AGENTS.md#start-of-a-session). To
+check, run `workflow-kit status`, which lists missing and outdated ones.
 
 ### Prompts and restarts
 
-- Claude Code asks before it runs the command, unless you choose not to be asked
-  again in this repository.
+- Claude Code asks before it runs `workflow-kit roles --apply`, unless you choose
+  not to be asked again in this repository.
 - Codex's default sandbox blocks the fetch without asking for approval. If there
   is something to fetch, run `workflow-kit roles --apply` in your own terminal,
   then restart Codex.
@@ -124,8 +126,9 @@ also trust whoever can publish version tags there.
 
 - Git keeps tracking files that it already tracks. Add your own new files in the
   host folders with `git add -f`.
-- Only project folders are compared. A personal Claude Code skill with the same
-  name [wins][skills], so remove old copies from `~/.claude/skills/`.
+- The manager looks for conflicts only in the project's folders. A personal
+  Claude Code skill with the same name [wins][skills], so remove old copies from
+  `~/.claude/skills/`.
 - In a worktree with the kit's skills, Claude Code lists no other ignored skills
   from the main checkout.
 - `eject` keeps the files, and Git then shows them.
@@ -201,13 +204,13 @@ and for personal, organization and parent-folder roles, yourself. See the
 Release and host changes stop if you edit or delete an installed file or the
 marked block in `AGENTS.md`.
 
-Run `workflow-kit status` to list every edit, then restore the files, for
-example from Git.
+1. Run `workflow-kit status` to list every edit.
+2. Save the edits that you want to keep. To keep a changed role, copy it to
+   [a role with a new file name and `name`](../../adapters/README.md#use-a-different-model-or-instructions).
+3. Restore the files, for example from Git.
 
-- To keep a changed role,
-  [make it your own](../../adapters/README.md#use-a-different-model-or-instructions).
 - Under [`--local`](#local-host-files), changes also stop if the kit's lines in
-  `.gitignore` were edited. Restore the block or delete all of it.
+  `.gitignore` were edited. Restore those lines, or delete all of them.
 - Missing or outdated [local roles](#local-roles) do not stop these changes.
 
 ## Recover interrupted changes
@@ -215,13 +218,13 @@ example from Git.
 This also applies to an interrupted `workflow-kit roles --apply`, in a project or
 a Workflow Kit checkout.
 
-Reserve `.workflow-kit.transaction/` in the project root for the temporary
-recovery journal.
+The manager creates `.workflow-kit.transaction/` in the project root as a
+temporary recovery journal. Do not use that path for anything else.
 
 1. Preserve the journal.
 2. Confirm that the original process has exited, and stop other project writers.
-   POSIX hosts use a directory lock, so that an apply and a recovery cannot run
-   at once. On other hosts, prevent concurrent recovery yourself.
+   On POSIX systems, such as Linux and macOS, a directory lock stops an apply and
+   a recovery from running at once. On other systems, do not run two at once.
 3. From the project root, preview.
 
    ```sh
@@ -237,8 +240,8 @@ recovery only finishes the cleanup.
 If the preview reports `Local edits prevent recovery`:
 
 1. Preserve the journal and current files.
-2. Compare snapshots, expected results and current state, then reconcile local
-   edits before you retry. Use project history or your backup if needed.
+2. Compare the file that it names with your project history or backup, then
+   reconcile your local edits and retry.
 3. Review the restored files before you resume.
 
 ## Manual uninstall or eject
@@ -259,11 +262,13 @@ is blocked.
      root entry only if `root_created` is true and the entry becomes empty. Keep
      modified and unknown files.
    - **Eject.** Keep the installed guidance, license and integrations. Remove the
-     marker delimiters and retain the ordinary link.
-5. Delete each `.gitignore` that starts with `# Created by workflow-kit` in the
-   [agent and skill folders](#clean-up-other-clones). An uninstall keeps an
-   edited one. Under [`--local`](#local-host-files), also remove the lines in the
-   root `.gitignore` from `# workflow-kit:start` to `# workflow-kit:end`.
+     two `workflow-kit` comment lines around the link, and keep the link.
+5. Delete each `.gitignore` that starts with `# Created by workflow-kit` in
+   `.claude/agents/`, `.codex/agents/`, `.claude/skills/` and `.agents/skills/`.
+   If you added rules to one, move them to another `.gitignore` before you delete
+   it. For an uninstall, keep an edited one instead. Under
+   [`--local`](#local-host-files), also remove the lines in the root `.gitignore`
+   from `# workflow-kit:start` to `# workflow-kit:end`.
 6. Remove the manifest after you reconcile the paths. Remove only empty kit
    directories.
 7. Verify that the remaining guidance and integrations resolve, review the
@@ -271,26 +276,34 @@ is blocked.
 
 ## Migrate an existing installation
 
-`init` stops while the project has `LICENSE.workflow-kit` or a recognizable copy
-of `workflow/README.md`. Confirm ownership using source content.
+`init` stops while the project has `LICENSE.workflow-kit`, or a
+`workflow/README.md` that looks like the kit's. Compare files with the kit's
+source to confirm which ones came from the kit.
 
-1. Record the prior revision and components. Back up all project files,
-   including uncommitted and untracked work, outside the project. Compare
-   adopted files with the [standalone file list](standalone.md#default-files)
-   and optional components at the verified prior revision.
-2. Retire confirmed exact copies from the entry, guide, separate license and
-   selected integrations. Separate shared and local instructions in a customized
-   `AGENTS.md`. Keep local additions from modified files in project-owned paths
-   and update links. Preserve local rules, approvals, license notices, settings
-   and permissions. Resolve conflicting managed destinations or leave those
-   components unmanaged.
-3. [Preview and apply installation](README.md#install-in-your-project). Inspect
-   every destination and the entry block. Check status, update links to the
-   managed directory and [verify adoption](README.md#review-adoption). Confirm
-   matching reporting tools and reconcile existing work as described under
-   [version changes](#version-changes).
-4. Review the diff against the snapshot with the maintainer. Record both
-   revisions and reconciled paths.
+Throughout, preserve local rules, approvals, license notices, settings and
+permissions.
+
+1. Record the prior revision and components.
+2. Back up all project files, including uncommitted and untracked work, outside
+   the project.
+3. Compare the copied files with the [default files](standalone.md#default-files)
+   and any optional components at the verified prior revision.
+4. Remove the exact copies that you confirmed, from the entry, the guide, the
+   separate license and the selected integrations.
+5. In a customized `AGENTS.md`, separate the kit's instructions from your own.
+6. Keep your additions from modified files, in paths that your project owns, and
+   update links.
+7. If one of your files is where the manager would install a file, resolve the
+   conflict, or do not let the manager install that component.
+8. [Preview and apply installation](README.md#install-in-your-project).
+9. Inspect every destination and the entry block, and check
+   `workflow-kit status`.
+10. Update links to `.workflow-kit/`, and
+    [verify adoption](README.md#review-adoption).
+11. Check that your reporting tools match the new guidance, and reconcile
+    existing work, as under [version changes](#version-changes).
+12. Review the diff against the backup with the maintainer. Record both revisions
+    and the reconciled paths.
 
 To reverse a migration:
 

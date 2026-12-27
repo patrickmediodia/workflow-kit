@@ -48,10 +48,13 @@ uv tool install --reinstall --python 3.14 "/path/to/verified/kit"
 **Every command that changes project files only previews until you repeat it
 with `--apply`.**
 
+Use literal paths with symlink-free ancestors. For a project other than the
+current directory, add `--project "/path/to/project"`.
+
 1. If the project has copied guidance,
    [migrate it](manager.md#migrate-an-existing-installation) first. A new install
-   requires `.workflow-kit/` to be absent. Reconcile any existing unmanaged
-   directory, even if empty.
+   requires `.workflow-kit/` to be absent. If you have one that the manager did
+   not create, even an empty one, move it elsewhere with its contents.
 2. From the project root, preview the latest stable release with worker roles
    for the hosts you use. Leave out `--host` to install the guidance alone. To
    add other options now, see [change hosts or options](#change-hosts-or-options).
@@ -78,15 +81,17 @@ with `--apply`.**
 8. Commit the installed files, including the manifest and any roles that Git
    does not ignore, so that contributors can read the guidance offline.
 
-Use literal paths with symlink-free ancestors. For a project other than the
-current directory, add `--project "/path/to/project"`.
-
 ### Choose a release
 
 To choose a release, or to apply exactly the one you previewed, name its tag and
-approved SHA. The SHA is required when the release notes have no
-`Approved-Commit:` field. See
-[release verification](manager.md#release-selection-and-provenance).
+approved SHA.
+
+- Pass `--approved-commit` only a SHA that a maintainer approved, also to
+  preview. A tag, or a SHA elsewhere in the release notes, is not approval. If
+  you have no approved SHA, stop.
+- The option is required when the release notes have no `Approved-Commit:` field.
+
+See [release verification](manager.md#release-selection-and-provenance).
 
 ```sh
 workflow-kit init --version '<tag>' --approved-commit '<approved full commit SHA>' --host codex claude
@@ -116,11 +121,11 @@ In `AGENTS.md`:
 - Preserve stricter local rules, approvals and checks.
 - For a standalone install, merge the existing entry by hand, and retain the
   workflow, worker separation, approval and reflection routes.
-- For Python projects, run the
-  [required checks](../../workflow/implementation.md#python) locally and in
-  blocking CI.
 
-Contributor-only Workflow Kit checks apply to Workflow Kit itself.
+For Python projects, run the
+[required checks](../../workflow/implementation.md#python) locally and in
+blocking CI. Workflow Kit's own contributor guidance and CI are not for your
+project.
 
 ## Required state publication
 
@@ -188,12 +193,13 @@ uses [`--local`](#keep-host-files-out-of-git). You can also work
 
 3. Restart your agent.
 
-With `--local`, your agent does step 2 itself at session start. Codex users do it
-by hand, because of [its sandbox](manager.md#prompts-and-restarts).
+With `--local`, your agent runs `workflow-kit roles --apply` itself at session
+start. Codex users run step 2's commands by hand, because of
+[Codex's sandbox](manager.md#prompts-and-restarts).
 
 After you pull, switch branches or add a worktree, `workflow-kit status` tells
-you if you need to run this again. For worktrees, CI and cloud sessions, see
-[local roles](manager.md#local-roles).
+you if you need to run `workflow-kit roles --apply` again. For worktrees, CI and
+cloud sessions, see [local roles](manager.md#local-roles).
 
 This guide is not copied into projects, so maintainers should link to this
 section from their README.
@@ -224,7 +230,7 @@ host you name.
 | Change the release and hosts together | `workflow-kit use '<tag>' --host claude` |
 
 `use` without a tag keeps the installed release. Put a tag before `--host`, not
-after it. If a role already exists, see
+after it. If your project already has a role with a kit role's name or path, see
 [role conflicts](manager.md#role-conflicts).
 
 ### Keep roles out of Git
@@ -280,9 +286,9 @@ With `--local`, Git ignores the host folders, `.claude/`, `.codex/` and
 
 Before you turn it on:
 
-- Check that `workflow-kit versions` lists a release newer than v0.4.0. Earlier
-  ones [do not support `--local`](manager.md#supported-releases), so until then
-  you cannot use it.
+- Check that `workflow-kit versions` lists a release newer than v0.4.0. v0.4.0
+  and earlier [do not support `--local`](manager.md#supported-releases), so until
+  then you cannot use it.
 - Read [what you trust](manager.md#what-you-trust),
   [prompts](manager.md#prompts-and-restarts) and [limits](manager.md#limits).
 - Have everyone [update the command](#update-the-command). An older one cannot
@@ -373,8 +379,8 @@ then [turn it on](../../scripts/permissions/github-reads.md#turn-it-on). To stop
 | `workflow-kit use '<tag>'` | Select a specific release in either direction |
 | `workflow-kit rollback` | Restore the previous release, hosts and options |
 
-To apply exactly the release you previewed, use
-`workflow-kit use '<tag>' --approved-commit '<SHA>' --apply` with the same
+To apply exactly what you previewed, add its [approved SHA](#choose-a-release):
+`workflow-kit use '<tag>' --approved-commit '<SHA>' --apply`, with the same
 options as the preview.
 
 These commands change no release:
@@ -394,8 +400,9 @@ Both commands work offline.
 | `workflow-kit eject` | Keep the guidance, license and integrations as editable project files. Remove the manifest and marker delimiters, leaving the link. |
 
 1. Preview with one of the commands, then repeat it with `--apply`. Both require
-   an intact root marker. Eject also requires all managed files, and no outdated
-   local role or skill. If you cannot meet this, see
+   the marked block in `AGENTS.md`, unchanged. Eject also requires all managed
+   files, and no outdated local role or skill. For an outdated one, run
+   `workflow-kit roles --apply`. If you cannot meet these requirements, see
    [manual exits](manager.md#manual-uninstall-or-eject).
 2. Review the retained files and repair dangling links.
 
@@ -409,7 +416,7 @@ If interrupted, follow [recovery](manager.md#recover-interrupted-changes).
 ## Install without the manager
 
 Follow [standalone installation](standalone.md) to copy the files from a
-verified source archive.
+verified source archive, and later to upgrade or roll back.
 
 ## Fix a version mismatch
 
