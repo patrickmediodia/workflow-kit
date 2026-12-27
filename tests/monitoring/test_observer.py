@@ -126,7 +126,11 @@ def _assert_initial_projection(initial: backend.Delta) -> None:
 def _report_one_blocked_and_one_done(
     state_writer: storage.StateWriter,
 ) -> tuple[models.Report, models.Report]:
-    """Start four tasks, then block one and complete another."""
+    """Start four tasks, then block one and complete another.
+
+    Returns:
+        The first task's running report and the second task's block.
+    """
     first = _report()
     second = _report(task_id="second")
     third = _report(task_id="third", parent_id="first")
@@ -395,7 +399,11 @@ def test_headless_parent_projection(
 
 
 def _record_run_reads(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Note the ID of each run that is read from disk."""
+    """Note the ID of each run that is read from disk.
+
+    Returns:
+        The IDs of the runs read, filled in as reads happen.
+    """
     calls: list[str] = []
     read_run = storage.StateStore.read_run
 

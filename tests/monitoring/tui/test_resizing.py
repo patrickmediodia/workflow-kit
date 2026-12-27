@@ -33,7 +33,11 @@ _DRAG_TASKS = tuple(
 
 
 def _write_a_long_report(state_writer: storage.StateWriter) -> models.Report:
-    """Write thirty tasks, the last with code and much evidence."""
+    """Write thirty tasks, the last with code and much evidence.
+
+    Returns:
+        The report that was written.
+    """
     tasks = _DRAG_TASKS
     state_writer.write_manifest(support.deliverable_manifest("run", tasks))
     report = models.Report(
@@ -133,7 +137,11 @@ async def _assert_the_release_limits_the_table(
 async def _assert_the_release_limits_the_details(
     app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
 ) -> int:
-    """Release past the narrowest details, and return the width."""
+    """Release past the narrowest details, and return the width.
+
+    Returns:
+        The task table's width after the release.
+    """
     table = app.task_table
     pane = app.query_one("#detail-pane", containers.VerticalScroll)
     detail_divider = app.query_one("#detail-divider")
@@ -178,7 +186,11 @@ async def _assert_a_reflow_ends_a_drag(
 async def _assert_stacked_drags_keep_minimum_heights(
     app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
 ) -> tuple[int, int]:
-    """Drag both stacked dividers, and return the chosen heights."""
+    """Drag both stacked dividers, and return the chosen heights.
+
+    Returns:
+        The detail divider's row and the run table's height.
+    """
     tasks = _DRAG_TASKS
     table = app.task_table
     pane = app.query_one("#detail-pane", containers.VerticalScroll)
@@ -274,7 +286,11 @@ def test_drag_panes_across_layouts(
 async def _assert_keys_move_the_side_by_side_dividers(
     app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
 ) -> int:
-    """Resize, pan and reset, and return the selected row."""
+    """Resize, pan and reset, and return the selected row.
+
+    Returns:
+        The task table's row that was selected first.
+    """
     table = app.task_table
     navigation = app.query_one("#navigation", widgets.Static)
     await pilot.press("enter", "down")
@@ -366,7 +382,11 @@ def _let_go_afterwards(app: ui.MonitorApp) -> Iterator[None]:
 async def _hold_the_detail_divider(
     app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
 ) -> widget.Widget:
-    """Drag the detail divider to column 50 and keep the button down."""
+    """Drag the detail divider to column 50 and keep the button down.
+
+    Returns:
+        The divider being dragged.
+    """
     divider = app.query_one("#detail-divider")
     await pilot.mouse_down(divider, offset=(0, 5))
     await pilot.hover(offset=(50, 5))

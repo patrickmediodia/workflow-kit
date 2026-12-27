@@ -643,7 +643,11 @@ def _write_two_long_tasks(state_writer: storage.StateWriter) -> None:
 async def _scroll_the_first_task_details(
     app: ui.MonitorApp, pilot: pilot_module.Pilot[None]
 ) -> containers.VerticalScroll:
-    """Focus the tasks and scroll the first one's details down ten lines."""
+    """Focus the tasks and scroll the first one's details down ten lines.
+
+    Returns:
+        The scrolled details pane.
+    """
     await support.wait_until(pilot, lambda: app.task_table.row_count == 3)
     pane = app.query_one("#detail-pane", containers.VerticalScroll)
     await pilot.press("enter")

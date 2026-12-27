@@ -64,7 +64,11 @@ _FIELD_LABELS = (
 def _write_long_fields(
     state_writer: storage.StateWriter,
 ) -> tuple[models.Manifest, models.Report]:
-    """Write two runs, one with values too long for a line."""
+    """Write two runs, one with values too long for a line.
+
+    Returns:
+        The first run's manifest and the report with long values.
+    """
     task_id = "task-" + "x" * 59
     attempt_id = support.attempt("long attempt")
     owner = "[bold]Alice | Bob界" + "語" * 18
@@ -147,7 +151,11 @@ def _assert_run_totals(app: ui.MonitorApp) -> None:
 def _read_aligned_fields(
     details: widgets.Static, lines: list[str]
 ) -> dict[str, str]:
-    """Join wrapped values, checking that each line is aligned and fits."""
+    """Join wrapped values, checking that each line is aligned and fits.
+
+    Returns:
+        Each field's value, keyed by its label.
+    """
     metadata = lines[: lines.index("Summary  None reported")]
     fields = {}
     for line in metadata:

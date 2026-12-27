@@ -486,7 +486,11 @@ def test_live_cell_updates_keep_layout_and_selection(
 def _write_duplicate_titles(
     state_writer: storage.StateWriter,
 ) -> models.Manifest:
-    """Write two runs whose two tasks look alike."""
+    """Write two runs whose two tasks look alike.
+
+    Returns:
+        The first run's manifest.
+    """
     title = "Duplicate [bold] title" + " with longer description" * 6
     tasks = (
         models.Assignment("first", title, support.attempt("a1"), 1, "Alice"),

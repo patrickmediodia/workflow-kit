@@ -256,7 +256,11 @@ def test_reconciliation_tracks_run_directory_privacy(
 def _fail_the_first_read_of_run_one(
     monkeypatch: pytest.MonkeyPatch, root: pathlib.Path
 ) -> list[str]:
-    """Make one real read fail, and note each run read."""
+    """Make one real read fail, and note each run read.
+
+    Returns:
+        The IDs of the runs read, filled in as reads happen.
+    """
     reads: list[str] = []
     fail_next = True
     original_read = storage.StateStore.read_run

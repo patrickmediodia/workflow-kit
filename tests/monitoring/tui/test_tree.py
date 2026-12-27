@@ -34,7 +34,11 @@ _WORK_LABELS = [
 def _write_two_work_runs(
     state_writer: storage.StateWriter,
 ) -> tuple[models.Assignment, ...]:
-    """Write two alike runs, the first with progress in two parents."""
+    """Write two alike runs, the first with progress in two parents.
+
+    Returns:
+        The tasks of the first run.
+    """
     tasks = (
         models.Assignment("task-a", "First", support.attempt("a1"), 1, "Alice"),
         models.Assignment("task-b", "Second", support.attempt("b1"), 1, "Bob"),
@@ -86,7 +90,11 @@ def _write_two_work_runs(
 def _assert_hierarchy_of_the_first_run(
     app: ui.MonitorApp,
 ) -> tuple[text.Text, int]:
-    """Check the rows and fields, and return them and their column."""
+    """Check the rows and fields, and return them and their column.
+
+    Returns:
+        The task's detail text and the column of its title.
+    """
     assert "Work" in str(app.task_table.border_title)
     assert support.task_labels(app) == _WORK_LABELS
     assert "Task: Second" in support.detail_text(app)
@@ -325,7 +333,11 @@ async def _assert_completed_parent_collapses(
     state_writer: storage.StateWriter,
     first: models.Report,
 ) -> models.Report:
-    """Complete both tasks of the first parent."""
+    """Complete both tasks of the first parent.
+
+    Returns:
+        The first task's completion report.
+    """
     await pilot.press("ctrl+end")
     assert "Task: Third task" in support.detail_text(app)
     done = dataclasses.replace(
@@ -538,7 +550,11 @@ class _Cells:
 def _write_two_runs_with_progress(
     state_writer: storage.StateWriter,
 ) -> _TwoRuns:
-    """Write two alike runs, the first with a done and a running task."""
+    """Write two alike runs, the first with a done and a running task.
+
+    Returns:
+        What the two runs were given.
+    """
     tasks = tuple(
         models.Assignment(name, name, support.attempt(name), 1, "Alice")
         for name in ("first", "second", "third")
@@ -583,7 +599,11 @@ def _write_two_runs_with_progress(
 
 
 def _record_tree_work(monkeypatch: pytest.MonkeyPatch) -> _Spies:
-    """Note which parents and runs the tree works on."""
+    """Note which parents and runs the tree works on.
+
+    Returns:
+        The records, filled in as the tree works.
+    """
     projected: list[str] = []
     checked_runs: list[str] = []
     group_row = tree.Tree.group_row
@@ -624,7 +644,11 @@ async def _collapse_the_primary_parent_of_both_runs(session: _Session) -> None:
 async def _assert_a_note_rebuilds_nothing(
     session: _Session, runs: _TwoRuns, spies: _Spies
 ) -> _Cells:
-    """Change only a task's details, and return what must stay."""
+    """Change only a task's details, and return what must stay.
+
+    Returns:
+        The rows and cells that later updates must keep.
+    """
     app = session.app
     groups = app._tree.groups.copy()
     task_index = app._tasks
@@ -707,7 +731,11 @@ async def _assert_progress_updates_only_its_header(
 async def _assert_a_retried_leaf_reopens_the_parent(
     session: _Session, runs: _TwoRuns, spies: _Spies, kept: _Cells
 ) -> models.Manifest:
-    """Retry the done task of a partly done parent."""
+    """Retry the done task of a partly done parent.
+
+    Returns:
+        The revised manifest.
+    """
     app = session.app
     manifest, parents = runs.manifest, runs.manifest.parents
     tasks = parents[0].tasks
@@ -744,7 +772,11 @@ async def _assert_a_retried_leaf_reopens_the_parent(
 async def _assert_a_new_child_reopens_the_parent(
     session: _Session, revised: models.Manifest, third_cell: text.Text
 ) -> models.Manifest:
-    """Add an unfinished task to the collapsed parent."""
+    """Add an unfinished task to the collapsed parent.
+
+    Returns:
+        The manifest with the added task.
+    """
     app, pilot = session.app, session.pilot
     parents = revised.parents
     # Newly added, unfinished children also renew a collapsed parent.
@@ -887,7 +919,11 @@ class _RetryCase:
 def _write_runs_to_retry(
     state_writer: storage.StateWriter, progress: models.Progress
 ) -> tuple[models.Manifest, models.Report]:
-    """Write two runs whose first task has the given progress."""
+    """Write two runs whose first task has the given progress.
+
+    Returns:
+        The first run's manifest and its first task's report.
+    """
     task = models.Assignment(
         "first", "First", support.attempt("first"), 1, "Alice"
     )
@@ -932,7 +968,11 @@ async def _retry_the_collapsed_task(
     report: models.Report,
     case: _RetryCase,
 ) -> models.Assignment:
-    """Collapse the parent, then give its task a new attempt."""
+    """Collapse the parent, then give its task a new attempt.
+
+    Returns:
+        The task's new assignment.
+    """
     app, pilot = session.app, session.pilot
     parent, secondary = manifest.parents
     task = parent.tasks[0]
@@ -1082,7 +1122,11 @@ def _blocked_report(parent_id: str, task: models.Assignment) -> models.Report:
 def _write_a_blocked_secondary_parent(
     state_writer: storage.StateWriter,
 ) -> tuple[models.Assignment, ...]:
-    """Write two runs, with a blocker under one parent of the first."""
+    """Write two runs, with a blocker under one parent of the first.
+
+    Returns:
+        The tasks of the first run.
+    """
     tasks = tuple(
         models.Assignment(name, name, support.attempt(name), 1, "Alice")
         for name in ("first", "second")

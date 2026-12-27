@@ -129,7 +129,11 @@ def test_chosen_size_after_reflow(
 def _write_sixty_tasks(
     state_writer: storage.StateWriter,
 ) -> tuple[tuple[models.Assignment, ...], models.Report]:
-    """Write more tasks and evidence than any window shows."""
+    """Write more tasks and evidence than any window shows.
+
+    Returns:
+        The tasks and the report of the last one.
+    """
     tasks = tuple(
         models.Assignment(
             f"verify-results-{index:02}",
