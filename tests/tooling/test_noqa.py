@@ -39,7 +39,15 @@ def repository(tmp_path: pathlib.Path) -> pathlib.Path:
         '"""Examples:\n# noqa\n"""\n'
         'message = "# ruff: noqa: F401"\n'
         "# Avoid noqa directives.\n"
-        "# noqa_examples\n",
+        "# noqa_examples\n"
+        """note = "# ruff: ignore[F401]"\n"""
+        '''doc = """\n# ruff: file-ignore[F401]\n# ruff: disable[F401]\n"""\n'''
+        "# Do not use ruff: ignore[F401] comments.\n"
+        "# ruff: enable[F401]\n"
+        "# ruff: ignore\n"
+        "# RUFF: ignore[F401]\n"
+        "# ruff: Disable[F401]\n"
+        "# ruff: FILE-IGNORE[F401]\n",
         encoding="utf-8",
     )
     (tmp_path / "api.pyi").write_text("x: int\n", encoding="utf-8")
@@ -78,6 +86,31 @@ def test_reports_every_directive(repository: pathlib.Path) -> None:
         "src/with spaces.py:4",
         "src/with spaces.py:4",
     ]
+
+
+@pytest.mark.parametrize("action", ["ignore", "disable", "file-ignore"])
+@pytest.mark.parametrize(
+    "comment",
+    [
+        "# ruff: {}[F401]",
+        "#ruff:{}[F401]",
+        "#\truff\t:\t{} [F401, E501] reason",
+        "# Keep this. # ruff: {}[F401]",
+    ],
+)
+def test_reports_ruff_comments(
+    repository: pathlib.Path, action: str, comment: str
+) -> None:
+    """Name each Ruff comment that turns off rules and say how to fix it."""
+    (repository / "api.pyi").write_text(
+        f"x: int\n{comment.format(action)}\n", encoding="utf-8"
+    )
+    result = _run(repository)
+    assert result.returncode == 1
+    assert result.stderr == (
+        f"api.pyi:2: remove the ruff: {action} directive "
+        "and fix the lint violation\n"
+    )
 
 
 def test_incomplete_scan_fails_and_continues(repository: pathlib.Path) -> None:
