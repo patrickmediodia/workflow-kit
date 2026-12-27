@@ -23,11 +23,12 @@ Stage new files before checking. To run this check alone, use
 `uv run --locked --extra ui python scripts/ci/check_noqa.py` from the root.
 
 The script rejects unassigned tracked Python tests and runs Ruff formatting
-and lint. Its targeted preview checks
-cover nested blocks (`PLR1702`), missing `Returns:` sections (`DOC201`) and
-undocumented exceptions (`DOC501`). The script also runs strict mypy,
-Pylint's [C9001 import rule](../scripts/ci/pylint_imports.py) and shell lint
-and formatting checks.
+and lint. Its size step checks the size limits in `src/`, `scripts/` and
+`adapters/`. Its targeted preview checks cover nested blocks (`PLR1702`),
+missing `Returns:` sections (`DOC201`) and undocumented exceptions (`DOC501`).
+The script also runs strict mypy, Pylint's
+[C9001 import rule](../scripts/ci/pylint_imports.py) and shell lint and
+formatting checks.
 
 During review:
 

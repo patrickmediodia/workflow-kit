@@ -12,10 +12,11 @@ import tomllib
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 _FOLDERS = ("src", "scripts", "adapters")
 _RUFF = (sys.executable, "-m", "ruff", "check")
+_IF_NO_EXCEPTION = "If this makes no exception to the size limits, "
 
 
 def _lint_commands() -> list[list[str]]:
-    """Read the `ruff check` commands of the static script.
+    """Read the `ruff check` commands that the static script runs.
 
     Returns:
         The arguments that follow `ruff check` in each command.
@@ -24,8 +25,9 @@ def _lint_commands() -> list[list[str]]:
     commands = []
     for line in script.replace("\\\n", " ").splitlines():
         _, found, arguments = line.partition("ruff check ")
-        if found:
-            commands.append(shlex.split(arguments))
+        # Comments and lines such as `echo` run no lint.
+        if found and line.startswith("uv run "):
+            commands.append(shlex.split(arguments, comments=True))
     return commands
 
 
@@ -103,7 +105,10 @@ def _plant(root: pathlib.Path, extra: int) -> dict[str, set[str]]:
 def test_rejects_functions_just_over_a_limit(tmp_path: pathlib.Path) -> None:
     """Report exactly the exceeded limit, in every covered folder."""
     planted = _plant(tmp_path, 1)
-    assert _findings(tmp_path) == planted
+    assert _findings(tmp_path) == planted, (
+        "Lint these folders with every size limit in the static script, "
+        "in a command that starts with `uv run`."
+    )
 
 
 def test_accepts_functions_at_the_limits(tmp_path: pathlib.Path) -> None:
@@ -118,13 +123,14 @@ def test_settings_hold_no_exception() -> None:
         (_ROOT / "pyproject.toml").read_text(encoding="utf-8")
     )
     ruff = project["tool"]["ruff"]
+    add_setting = _IF_NO_EXCEPTION + "add the setting to the expected set."
     assert set(ruff) == {
         "target-version",
         "line-length",
         "indent-width",
         "per-file-target-version",
         "lint",
-    }
+    }, add_setting
     assert set(ruff["lint"]) == {
         "extend-select",
         "mccabe",
@@ -132,14 +138,28 @@ def test_settings_hold_no_exception() -> None:
         "isort",
         "pydocstyle",
         "flake8-tidy-imports",
-    }
-    assert ruff["lint"]["mccabe"] == {"max-complexity": 8}
+    }, add_setting
+    keep_limits = "Restore the limit and simplify the function instead."
+    assert ruff["lint"]["mccabe"] == {"max-complexity": 8}, keep_limits
     assert ruff["lint"]["pylint"] == {
         "max-args": 5,
         "max-branches": 12,
         "max-returns": 6,
         "max-statements": 30,
-    }
+    }, keep_limits
+
+
+def _configures_ruff(name: str) -> bool:
+    """Tell whether Ruff reads settings from a tracked file.
+
+    Returns:
+        True for a Ruff file, or a project file with a `tool.ruff` table.
+    """
+    filename = pathlib.Path(name).name
+    if filename != "pyproject.toml":
+        return filename in ("ruff.toml", ".ruff.toml")
+    project = tomllib.loads((_ROOT / name).read_text(encoding="utf-8"))
+    return "ruff" in project.get("tool", {})
 
 
 def test_no_other_file_configures_ruff() -> None:
@@ -151,10 +171,9 @@ def test_no_other_file_configures_ruff() -> None:
         text=True,
         check=True,
     ).stdout.split("\0")
-    settings = {"pyproject.toml", "ruff.toml", ".ruff.toml"}
-    assert [
-        name for name in tracked if pathlib.Path(name).name in settings
-    ] == ["pyproject.toml"]
+    assert [name for name in tracked if _configures_ruff(name)] == [
+        "pyproject.toml"
+    ], "Move the Ruff settings into the root pyproject.toml."
 
 
 def test_lint_reads_every_tracked_file() -> None:
@@ -178,7 +197,7 @@ def test_lint_reads_every_tracked_file() -> None:
         sources
         - {pathlib.Path(name).relative_to(_ROOT).as_posix() for name in listed}
         == set()
-    )
+    ), "Ruff skips these files. Remove the ignore or exclude rule for them."
 
 
 def test_script_passes_no_option_that_makes_an_exception() -> None:
@@ -189,7 +208,7 @@ def test_script_passes_no_option_that_makes_an_exception() -> None:
         'builtins = ["prefix_rule"]',
     }
     commands = _lint_commands()
-    assert commands
+    assert commands, "Start each lint command with `uv run`, unindented."
     for arguments in commands:
         options = {item for item in arguments if item.startswith("-")}
         assert options <= {
@@ -197,10 +216,13 @@ def test_script_passes_no_option_that_makes_an_exception() -> None:
             "--extension",
             "--select",
             "--target-version",
-        }, arguments
-        assert "||" not in arguments
+        }, _IF_NO_EXCEPTION + f"allow the option here: {arguments}"
+        assert not {"||", "&&"} & set(arguments), (
+            f"Remove `||` or `&&`, so a lint failure stops the script: "
+            f"{arguments}"
+        )
         assert {
             value
             for option, value in itertools.pairwise(arguments)
             if option == "--config"
-        } <= values, arguments
+        } <= values, _IF_NO_EXCEPTION + f"allow the value here: {arguments}"
