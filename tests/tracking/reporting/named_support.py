@@ -1,6 +1,7 @@
 """Help the tests of the commands that take names."""
 
 import pathlib
+import subprocess
 
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import cli
@@ -63,6 +64,58 @@ def printed_command(output: str) -> str:
         if line.startswith("  ") and " resend " in line
     ]
     return line
+
+
+def paste(line: str) -> subprocess.CompletedProcess[str]:
+    """Run a printed command as a user would.
+
+    Returns:
+        The finished command.
+    """
+    return subprocess.run(
+        line,
+        shell=True,
+        capture_output=True,
+        text=True,
+        timeout=20,
+        check=False,
+    )
+
+
+def printed_show(output: str) -> str:
+    """Find the command that the output gives to check what is saved.
+
+    Returns:
+        The whole line that runs show.
+    """
+    (line,) = [
+        line.strip()
+        for line in output.splitlines()
+        if line.startswith("  ") and " --root " in line and " show " in line
+    ]
+    return line
+
+
+def follow(output: str) -> str:
+    """Do steps 2 to 4 of the message after a failed save.
+
+    Returns:
+        "confirmed" or "refused", after which the file is deleted. "open" to
+        keep the file and fix the reason, or "show failed" to do what show says.
+    """
+    resend = printed_command(output)
+    if paste(resend).returncode == 0:
+        return "confirmed"
+    shown = paste(printed_show(output))
+    unknown = "Unknown run" in shown.stderr
+    if shown.returncode and not unknown:
+        return "show failed"
+    again = paste(resend)
+    if again.returncode == 0:
+        return "confirmed"
+    reason = again.stderr.splitlines()[0]
+    system = ("[Errno", "timed out", "deadline", "Incomplete", "uncertain")
+    return "open" if unknown or any(s in reason for s in system) else "refused"
 
 
 def state_store(tmp_path: pathlib.Path) -> storage.StateStore:

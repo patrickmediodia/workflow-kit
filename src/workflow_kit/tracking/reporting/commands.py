@@ -57,13 +57,25 @@ def _keep(
             f"Check what is saved. If that fails, restart the writer:\n  {show}"
         )
     return (
-        'Kept it. "Report sequence mismatch", "Report does not match current '
-        'assignment" and "Manifest revision must increase" refuse it for good: '
-        f"record only what is still missing, delete the file. Check:\n  {show}"
-        "\nAfter any other reason, keep the file, fix the cause and resend it "
-        f"before you record more:\n  {_command(store, 'resend', path)}\nStart "
-        f"a stopped writer:\n  {_command(store, 'serve')}\nFor uncertain"
-        " receipts, resend the run's other update first, or restart."
+        "The update is kept. Do not delete its file yet.\n"
+        "1. If the writer is stopped, start it:\n"
+        f"  {_command(store, 'serve')}\n"
+        "2. Send the update again before you record anything else in this "
+        "run:\n"
+        f"  {_command(store, 'resend', path)}\n"
+        "3. If that fails, check what is saved:\n"
+        f"  {show}\n"
+        "   If show fails, do what it says, then repeat step 2.\n"
+        "   If show calls the run unknown, do not create it again. Fix why "
+        "step 2 failed, then repeat step 2.\n"
+        "4. If show works, repeat step 2. If it fails again:\n"
+        "   - If the reason has [Errno], or is a timeout, a lost connection or "
+        "uncertain receipts, keep the file, fix that and start again at step "
+        "1.\n"
+        "   - For any other reason, the update is refused: something else was "
+        "saved first, or it does not fit in the run. Delete the file and "
+        "record only what is still missing.\n"
+        "Also delete the file once step 2 confirms the update."
     )
 
 
@@ -146,7 +158,7 @@ def _show(store: storage.StateStore, args: argparse.Namespace) -> None:
         raise UnconfirmedError(
             f"Writer did not confirm: {records.safe_text(str(error))}\nStart "
             f"it if it is stopped:\n  {_command(store, 'serve')}\nIf it runs, "
-            "resend the updates kept for this run, or restart the writer."
+            "resend the other kept update of this run, or restart the writer."
         ) from error
     run = named.saved_run(store, args.run)
     for _, task in run.manifest.iter_tasks():
