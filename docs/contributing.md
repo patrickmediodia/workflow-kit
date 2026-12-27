@@ -17,7 +17,8 @@ uv run --locked --extra ui python -m pytest
 ```
 
 The [static script](../scripts/ci/check-static.sh) first checks all tracked
-`.py` and `.pyi` files for [`noqa` directives](../scripts/ci/check_noqa.py).
+`.py` and `.pyi` files for
+[comments that turn off lint rules](../scripts/ci/check_noqa.py).
 Stage new files before checking. To run this check alone, use
 `uv run --locked --extra ui python scripts/ci/check_noqa.py` from the root.
 
@@ -39,7 +40,10 @@ For `Raises:` entries and lint violations:
 
 - Trace error handlers before adding a `Raises:` entry. If a function catches an
   exception and returns a status instead, document that status.
-- Fix lint violations without adding ignores.
+- Fix lint violations without adding ignores, in comments or settings. The
+  general advice to suppress functions already over a limit does not apply here.
+- Keep every function within these limits: complexity 8, 30 statements, 12
+  branches, 6 returns and 5 arguments. Simplify a function that goes over.
 
 Resolve failures before handoff.
 
@@ -116,7 +120,8 @@ pull request and push to `main`. GitHub requires them on `main` and `feature/*`.
 | Rule | What enforces it | Where it runs |
 | --- | --- | --- |
 | Python formatting, lint, docstrings, imports and strict types ([details](#development-checks)) | [Static script](../scripts/ci/check-static.sh), with [settings](../pyproject.toml) and the [import rule](../scripts/ci/pylint_imports.py) | Local, CI `static` |
-| No `noqa` directives | [`check_noqa.py`](../scripts/ci/check_noqa.py) | Local, CI `static` |
+| No comments that turn off lint rules: `noqa`, or Ruff's `ignore`, `disable` and `file-ignore` | [`check_noqa.py`](../scripts/ci/check_noqa.py) | Local, CI `static` |
+| Functions stay within the [size limits](#development-checks), with no exceptions in settings | [Static script](../scripts/ci/check-static.sh), [limit tests](../tests/tooling/test_size_limits.py) | Local, CI `static` and `tooling-tests` |
 | Tracked shell scripts, and Bash in the checks and release workflows, pass lint and formatting | [`check_shell.py`](../scripts/ci/check_shell.py) | Local, CI `static` |
 | [GitHub read permissions](#github-read-permissions): the list, the guide and the approved commands agree, and list only known reads | [Permission tests](../tests/tooling/test_manager_permissions.py), manager validation | Local, CI `tooling-tests` |
 | Generated Codex rules: format, lint, literal syntax and approved prefixes | [Static script](../scripts/ci/check-static.sh), [permission tests](../tests/tooling/test_manager_permissions.py) | Local, CI `static` and `tooling-tests` |
