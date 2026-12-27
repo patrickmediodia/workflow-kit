@@ -9,6 +9,7 @@ from unittest import mock
 import pytest
 
 from scripts import init
+from workflow_kit.manager import catalog as release_catalog
 from workflow_kit.manager import cli
 from workflow_kit.manager import project
 from workflow_kit.manager import releases
@@ -69,17 +70,17 @@ def test_catalog_pagination_and_order() -> None:
             _metadata("v3.0.0", published=None),
         ], False
 
-    catalog = releases.list_releases(fetch)
+    catalog = release_catalog.list_releases(fetch)
     assert calls == [1, 2]
     assert [release.version for release in catalog] == [
         "v1.0.0",
         "v0.10.0",
         "v0.9.2",
     ]
-    assert releases.select_release(catalog) == catalog[0]
-    assert releases.select_release(catalog, "v0.9.2") == catalog[2]
+    assert release_catalog.select_release(catalog) == catalog[0]
+    assert release_catalog.select_release(catalog, "v0.9.2") == catalog[2]
     with pytest.raises(releases.ReleaseError, match="unavailable"):
-        releases.select_release(catalog, "v2.0.0")
+        release_catalog.select_release(catalog, "v2.0.0")
 
 
 @pytest.mark.parametrize(
@@ -94,7 +95,7 @@ def test_catalog_pagination_and_order() -> None:
 def test_catalog_rejects_unexpected_response(contents: object) -> None:
     """Malformed and ambiguous catalog responses fail closed."""
     with pytest.raises(releases.ReleaseError):
-        releases.list_releases(lambda _: (contents, False))
+        release_catalog.list_releases(lambda _: (contents, False))
 
 
 def test_catalog_network_failure(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -110,7 +111,7 @@ def test_catalog_network_failure(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr("urllib.request.urlopen", offline)
     with pytest.raises(releases.ReleaseError, match="Could not read"):
-        releases.list_releases()
+        release_catalog.list_releases()
 
 
 @pytest.mark.parametrize(
@@ -123,27 +124,43 @@ def test_catalog_network_failure(monkeypatch: pytest.MonkeyPatch) -> None:
 )
 def test_approved_pin(notes: str, explicit: str | None, expected: str) -> None:
     """New release notes and explicit pins support both record formats."""
-    record = releases.Release("v0.1.0", notes)
-    assert releases.approved_pin(record, explicit) == releases.ReleasePin(
-        "v0.1.0", expected
-    )
+    record = release_catalog.Release("v0.1.0", notes)
+    assert release_catalog.approved_pin(
+        record, explicit
+    ) == releases.ReleasePin("v0.1.0", expected)
 
 
 @pytest.mark.parametrize(
-    ("notes", "explicit"),
+    ("notes", "explicit", "message"),
     [
-        ("", None),
-        ("Approved-Commit: main", None),
-        ("Approved-Commit: invalid", _SHA),
-        (f"Approved-Commit: {_SHA}", _OTHER_SHA),
-        (f"Approved-Commit: {_SHA}\nApproved-Commit: {_SHA}", None),
-        ("", "short"),
+        ("", None, "Supply the full maintainer-approved"),
+        ("Approved-Commit: main", None, "Invalid Approved-Commit"),
+        ("Approved-Commit: invalid", _SHA, "Invalid Approved-Commit"),
+        (f"Approved-Commit: {_SHA}", _OTHER_SHA, "Supplied SHA conflicts"),
+        (
+            f"Approved-Commit: {_SHA}\nApproved-Commit: {_SHA}",
+            None,
+            "multiple Approved-Commit fields",
+        ),
+        ("", "short", "full lowercase 40-character SHA"),
+    ],
+    ids=[
+        "no-pin",
+        "branch-name-field",
+        "invalid-field-despite-explicit",
+        "conflicting-explicit",
+        "repeated-field",
+        "short-explicit",
     ],
 )
-def test_reject_unapproved_pin(notes: str, explicit: str | None) -> None:
+def test_reject_unapproved_pin(
+    notes: str, explicit: str | None, message: str
+) -> None:
     """Approval must establish one full commit identifier."""
-    with pytest.raises(releases.ReleaseError):
-        releases.approved_pin(releases.Release("v0.1.0", notes), explicit)
+    with pytest.raises(releases.ReleaseError, match=message):
+        release_catalog.approved_pin(
+            release_catalog.Release("v0.1.0", notes), explicit
+        )
 
 
 @pytest.mark.parametrize("version", ["main", "v01.2.3", "v1.0.0-beta", "-bad"])
@@ -221,8 +238,8 @@ def _serve(
 ) -> None:
     """Publish a fixture commit as the only release."""
     _git(repository, "tag", "v0.1.0")
-    record = releases.Release("v0.1.0", f"Approved-Commit: {commit}")
-    monkeypatch.setattr(releases, "list_releases", lambda: (record,))
+    record = release_catalog.Release("v0.1.0", f"Approved-Commit: {commit}")
+    monkeypatch.setattr(release_catalog, "list_releases", lambda: (record,))
     monkeypatch.setattr(
         releases,
         "load_release",
@@ -317,6 +334,38 @@ def test_reject_moved_and_missing_tags(tmp_path: pathlib.Path) -> None:
         )
 
 
+@pytest.fixture
+def project_for_damaged_release(
+    tmp_path: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    change: str,
+) -> pathlib.Path:
+    """Publish a release with one path that is damaged as named.
+
+    Returns:
+        An empty project to install it in.
+    """
+    remote = tmp_path / "remote"
+    remote.mkdir()
+    _fixture_repository(remote)
+    target = remote / path
+    if change == "extra":
+        target.write_bytes(b"Unknown guide")
+    elif change == "moved":
+        (remote / "guides").mkdir()
+        target.rename(remote / "guides/workflow")
+    else:
+        original = remote / "original"
+        target.rename(original)
+        if change == "linked":
+            target.symlink_to(original)
+    _serve(monkeypatch, remote, _commit(remote, change))
+    root = tmp_path / "project"
+    root.mkdir()
+    return root
+
+
 @pytest.mark.parametrize(
     "path, change, message",
     [
@@ -339,32 +388,12 @@ def test_reject_moved_and_missing_tags(tmp_path: pathlib.Path) -> None:
     ],
 )
 def test_unsupported_release_files(
-    tmp_path: pathlib.Path,
-    monkeypatch: pytest.MonkeyPatch,
+    project_for_damaged_release: pathlib.Path,
     capsys: pytest.CaptureFixture[str],
-    path: str,
-    change: str,
     message: str,
 ) -> None:
     """Refuse missing, extra, linked and moved files, and install nothing."""
-    remote = tmp_path / "remote"
-    remote.mkdir()
-    _fixture_repository(remote)
-    target = remote / path
-    if change == "extra":
-        target.write_bytes(b"Unknown guide")
-    elif change == "moved":
-        (remote / "guides").mkdir()
-        target.rename(remote / "guides/workflow")
-    else:
-        original = remote / "original"
-        target.rename(original)
-        if change == "linked":
-            target.symlink_to(original)
-    _serve(monkeypatch, remote, _commit(remote, change))
-    root = tmp_path / "project"
-    root.mkdir()
-
+    root = project_for_damaged_release
     command = ["init", "--project", str(root), "--templates", "--apply"]
     assert cli.main(command) == 1
 
@@ -400,9 +429,9 @@ def test_cli_lists_versions(
 ) -> None:
     """The console command presents the release catalog."""
     monkeypatch.setattr(
-        releases,
+        release_catalog,
         "list_releases",
-        lambda: (releases.Release("v2.0.0", ""),),
+        lambda: (release_catalog.Release("v2.0.0", ""),),
     )
     assert cli.main(["versions"]) == 0
     assert capsys.readouterr().out == "v2.0.0\n"
@@ -428,6 +457,6 @@ def test_versions_opens_no_project() -> None:
     """Listing releases works whatever the current directory holds."""
     with (
         mock.patch.object(project, "Project", side_effect=OSError("opened")),
-        mock.patch.object(releases, "list_releases", return_value=[]),
+        mock.patch.object(release_catalog, "list_releases", return_value=[]),
     ):
         assert cli.main(["versions"]) == 0

@@ -15,6 +15,7 @@ import subprocess
 
 import pytest
 
+from workflow_kit.manager import catalog as release_catalog
 from workflow_kit.manager import cli
 from workflow_kit.manager import manifest
 from workflow_kit.manager import permissions
@@ -96,14 +97,14 @@ class Catalog:
     pins: dict[str, releases.ReleasePin]
     published: Sequence[str] = ("v0.3.0", "v0.4.0")
 
-    def list_releases(self) -> tuple[releases.Release, ...]:
+    def list_releases(self) -> tuple[release_catalog.Release, ...]:
         """List the published fixture releases.
 
         Returns:
             Records whose notes approve the tagged commits.
         """
         return tuple(
-            releases.Release(
+            release_catalog.Release(
                 version, f"Approved-Commit: {self.pins[version].commit}"
             )
             for version in self.published
@@ -160,7 +161,7 @@ def catalog(repository: Catalog, monkeypatch: pytest.MonkeyPatch) -> Catalog:
         A catalog whose published versions the test can change.
     """
     current = dataclasses.replace(repository)
-    monkeypatch.setattr(releases, "list_releases", current.list_releases)
+    monkeypatch.setattr(release_catalog, "list_releases", current.list_releases)
     monkeypatch.setattr(
         releases,
         "load_release",
@@ -308,36 +309,65 @@ def test_off_by_default(root: pathlib.Path, hosts: tuple[str, ...]) -> None:
         assert _grants(root) == set()
 
 
+@dataclasses.dataclass
+class _Installation:
+    """A project installed for some hosts, with or without the setting."""
+
+    root: pathlib.Path
+    hosts: tuple[str, ...]
+    current: bool
+
+
+@pytest.fixture
+def installation(
+    root: pathlib.Path, hosts: tuple[str, ...], current: bool
+) -> _Installation:
+    """Install the project that a later command changes.
+
+    Returns:
+        The project and the choices that it was installed with.
+    """
+    start = ("--github-reads",) if current else ()
+    _apply(root, "init", "--host", *hosts, *start)
+    return _Installation(root, hosts, current)
+
+
+@dataclasses.dataclass
+class _Option:
+    """The options given and the choice that they set, if any."""
+
+    options: tuple[str, ...]
+    choice: bool | None
+
+
 @pytest.mark.parametrize("hosts", _HOST_SETS)
 @pytest.mark.parametrize("current", [False, True])
 @pytest.mark.parametrize(
-    "options, choice",
+    "option",
     [
-        ((), None),
-        (("--github-reads",), True),
-        (("--no-github-reads",), False),
+        _Option((), None),
+        _Option(("--github-reads",), True),
+        _Option(("--no-github-reads",), False),
     ],
+    ids=["options0-None", "options1-True", "options2-False"],
 )
 @pytest.mark.parametrize("command", ["use", "upgrade"])
 def test_option_changes_or_keeps_choice(
-    root: pathlib.Path,
+    installation: _Installation,
     catalog: Catalog,
     capsys: pytest.CaptureFixture[str],
-    hosts: tuple[str, ...],
-    current: bool,
-    options: tuple[str, ...],
-    choice: bool | None,
+    option: _Option,
     command: str,
 ) -> None:
     """The option sets the choice, omission keeps it and status shows it."""
-    start = ("--github-reads",) if current else ()
-    _apply(root, "init", "--host", *hosts, *start)
+    root, hosts = installation.root, installation.hosts
+    current = installation.current
     assert ("github-reads" in _components(root)) == current
     assert _grants(root) == _expected_grants(hosts if current else ())
     if command == "upgrade":
         catalog.published = ("v0.4.0", "v0.5.0")
-    _apply(root, command, *options)
-    expected = current if choice is None else choice
+    _apply(root, command, *option.options)
+    expected = current if option.choice is None else option.choice
     assert _components(root) == (
         *(("github-reads",) if expected else ()),
         *hosts,
@@ -380,6 +410,19 @@ def test_choice_follows_hosts(
     assert _grants(root) == set()
 
 
+def _assert_rollback_restores_choice(
+    root: pathlib.Path, hosts: tuple[str, ...]
+) -> None:
+    """Turn the setting off, then roll back and forth, ending with it on."""
+    _apply(root, "use", "--no-github-reads")
+    assert _grants(root) == set()
+    _apply(root, "rollback")
+    assert _grants(root) == _expected_grants(hosts)
+    _apply(root, "rollback")
+    assert _grants(root) == set()
+    _apply(root, "rollback")
+
+
 @pytest.mark.parametrize("hosts", _HOST_SETS)
 @pytest.mark.parametrize("local", [(), ("--local-roles",)])
 def test_lifecycle(
@@ -415,14 +458,7 @@ def test_lifecycle(
     del restored[manifest.MANIFEST], installed[manifest.MANIFEST]
     assert restored == installed
 
-    # A rollback restores the choice in both directions.
-    _apply(root, "use", "--no-github-reads")
-    assert _grants(root) == set()
-    _apply(root, "rollback")
-    assert _grants(root) == _expected_grants(hosts)
-    _apply(root, "rollback")
-    assert _grants(root) == set()
-    _apply(root, "rollback")
+    _assert_rollback_restores_choice(root, hosts)
 
     _apply(root, "uninstall")
     assert _snapshot(root) == before

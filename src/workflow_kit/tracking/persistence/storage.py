@@ -525,6 +525,25 @@ class StateWriter:
             self._mark_pending(staged.manifest.run_id, updates)
             _publish_json(fd, image)
 
+    def _stage_report(
+        self, staged: models.RunState, report: models.Report
+    ) -> models.RunState | Exception:
+        try:
+            self._check_pending(report)
+            candidate = transitions.stage_report(staged, report)
+            _encode_json(_state_data(candidate), MAX_STATE_BYTES)
+        except _SizeLimitError as error:
+            # An exact retry of an uncertain write must retain its intent even
+            # if it no longer fits the aggregate.
+            return (
+                error
+                if report in self._uncertain.get(report.run_id, ())
+                else AggregateSizeRejectedError(str(error))
+            )
+        except (OSError, models.InvalidRecordError) as error:
+            return error
+        return candidate
+
     def _commit_reports(
         self,
         reports: list[tuple[int, models.Report]],
@@ -537,21 +556,9 @@ class StateWriter:
                 previous = _read_run(fd, run_id)
                 staged = previous
                 for index, report in reports:
-                    try:
-                        self._check_pending(report)
-                        candidate = transitions.stage_report(staged, report)
-                        _encode_json(_state_data(candidate), MAX_STATE_BYTES)
-                    except _SizeLimitError as error:
-                        # An exact retry of an uncertain write must retain its
-                        # intent even if it no longer fits the aggregate.
-                        results[index] = (
-                            error
-                            if report in self._uncertain.get(run_id, ())
-                            else AggregateSizeRejectedError(str(error))
-                        )
-                        continue
-                    except (OSError, models.InvalidRecordError) as error:
-                        results[index] = error
+                    candidate = self._stage_report(staged, report)
+                    if isinstance(candidate, Exception):
+                        results[index] = candidate
                         continue
                     staged = candidate
                     accepted.append((index, report))
@@ -567,6 +574,24 @@ class StateWriter:
         for index, report in accepted:
             self._confirm(report)
             results[index] = report
+
+    def _commit_manifest(self, value: models.Manifest) -> CommitResult:
+        try:
+            self._check_pending(value)
+        except OSError as error:
+            return error
+        try:
+            saved = self._manifest(value)
+        except models.ManifestRejectedError as error:
+            return (
+                models.InvalidRecordError(str(error))
+                if value in self._uncertain.get(value.run_id, ())
+                else error
+            )
+        except (OSError, models.InvalidRecordError) as error:
+            return error
+        self._confirm(value)
+        return saved
 
     def commit_batch(
         self, updates: Sequence[Update]
@@ -600,23 +625,7 @@ class StateWriter:
             if isinstance(value, models.Manifest):
                 self._flush(pending, results)
                 seen.clear()
-                try:
-                    self._check_pending(value)
-                except OSError as error:
-                    results[index] = error
-                    continue
-                try:
-                    results[index] = self._manifest(value)
-                except models.ManifestRejectedError as error:
-                    results[index] = (
-                        models.InvalidRecordError(str(error))
-                        if value in self._uncertain.get(value.run_id, ())
-                        else error
-                    )
-                except (OSError, models.InvalidRecordError) as error:
-                    results[index] = error
-                else:
-                    self._confirm(value)
+                results[index] = self._commit_manifest(value)
             else:
                 key = (value.run_id, value.assignment_id)
                 if key in seen:

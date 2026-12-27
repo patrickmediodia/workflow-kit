@@ -112,6 +112,16 @@ _HANDOFF_FACTS = host.HandoffFacts(
                 ),
             ),
         ),
+        # Each of these breaks two rules.
+        (_BOUND, _pending(report=_report(task_id="other"), predecessor=None)),
+        (
+            _UNVALIDATED,
+            host.AttemptRecord(
+                _BINDING,
+                _saved_update(report=_HANDOFF),
+                _pending_update(report=_report(task_id="other")),
+            ),
+        ),
     ],
 )
 def test_inconsistent_record_is_refused_before_any_save(

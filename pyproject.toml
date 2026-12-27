@@ -59,12 +59,26 @@ extend-select = [
     "ANN",     # Function annotations
     "B006",    # Mutable argument defaults
     "BLE001",  # Catching overly broad exceptions
+    "C901",    # Function complexity
     "D",       # Docstrings
     "E501",    # Line length
     "I",       # Import order
     "N",       # Naming
+    "PLR0911", # Return statements
+    "PLR0912", # Branches
+    "PLR0913", # Arguments
+    "PLR0915", # Statements
     "TID252",  # Absolute imports
 ]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-branches = 12
+max-returns = 6
+max-statements = 30
 
 [tool.ruff.lint.isort]
 force-single-line = true

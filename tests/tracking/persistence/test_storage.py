@@ -650,27 +650,7 @@ def test_sync_failure_requires_resync_on_replay(
             assert sync.call_count == 1
 
 
-@pytest.mark.parametrize(
-    "damage",
-    [
-        "missing",
-        "malformed",
-        "digest",
-        "sequence",
-        "identity",
-        "hardlink",
-        "fifo",
-        "symlink",
-        "public",
-    ],
-)
-def test_lost_or_corrupt_run_fails_closed(
-    store: storage.StateStore, damage: str
-) -> None:
-    """No repair or reinitialization can silently reset the current attempt."""
-    with store.writer() as owner:
-        owner.write_report(fixtures.START)
-    path = store.root / "run1" / models.STATE_NAME
+def _damage(path: pathlib.Path, damage: str) -> None:
     original = path.read_bytes()
     if damage == "missing":
         path.unlink()
@@ -695,6 +675,29 @@ def test_lost_or_corrupt_run_fails_closed(
         else:
             entry[damage] = "wrong"
         path.write_text(json.dumps(raw))
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        "missing",
+        "malformed",
+        "digest",
+        "sequence",
+        "identity",
+        "hardlink",
+        "fifo",
+        "symlink",
+        "public",
+    ],
+)
+def test_lost_or_corrupt_run_fails_closed(
+    store: storage.StateStore, damage: str
+) -> None:
+    """No repair or reinitialization can silently reset the current attempt."""
+    with store.writer() as owner:
+        owner.write_report(fixtures.START)
+    _damage(store.root / "run1" / models.STATE_NAME, damage)
     restarted = storage.StateStore(store.root)
     assert restarted.read_run("run1") is None
     with restarted.writer() as writer:
@@ -750,12 +753,14 @@ def test_minimal_handoff_and_verification(
     assert (
         verify.verify_handoff(
             store,
-            run_id="run1",
-            parent_id="parent1",
-            task_id="task1",
-            assignment_id=fixtures.ATTEMPT1,
-            revision=1,
-            sequence=1,
+            verify.HandoffIdentity(
+                run_id="run1",
+                parent_id="parent1",
+                task_id="task1",
+                assignment_id=fixtures.ATTEMPT1,
+                revision=1,
+                sequence=1,
+            ),
         )
         == result
     )

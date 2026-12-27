@@ -8,7 +8,9 @@ import re
 
 import pytest
 
+from workflow_kit.manager import catalog as release_catalog
 from workflow_kit.manager import cli
+from workflow_kit.manager import contents
 from workflow_kit.manager import manifest
 from workflow_kit.manager import project
 from workflow_kit.manager import releases
@@ -45,6 +47,29 @@ def _tree(root: pathlib.Path) -> dict[str, bytes]:
         for path in root.rglob("*")
         if path.is_file()
     }
+
+
+def _assert_release_files(
+    root: pathlib.Path, content: dict[str, bytes]
+) -> None:
+    """Expect each selected file to hold the release's bytes."""
+    for source, destination in manifest.selected_paths(_SELECTION).items():
+        data = (root / destination).read_bytes()
+        if source != "workflow/delegation.md":
+            assert data == content[source]
+
+
+def _assert_guide_routes_resolve(
+    root: pathlib.Path, installed: manifest.Manifest
+) -> None:
+    """Expect each relative Markdown file route in the guide to exist."""
+    for relative in installed.checksums:
+        if not relative.endswith(".md"):
+            continue
+        path = root / relative
+        for route in re.findall(r"\]\(([^)]+)\)", path.read_text()):
+            if "://" not in route and not route.startswith("#"):
+                assert (path.parent / route.split("#", 1)[0]).is_file()
 
 
 @pytest.mark.parametrize(
@@ -84,10 +109,7 @@ def test_install_and_repeat(
         installed.marker.remove((tmp_path / manifest.ENTRY).read_bytes())
         == entry
     )
-    for source, destination in manifest.selected_paths(_SELECTION).items():
-        data = (tmp_path / destination).read_bytes()
-        if source != "workflow/delegation.md":
-            assert data == content[source]
+    _assert_release_files(tmp_path, content)
     assert set(_tree(tmp_path)) == {
         *baseline,
         *installed.checksums,
@@ -95,15 +117,7 @@ def test_install_and_repeat(
         manifest.MANIFEST,
     }
     assert permissions.read_bytes() == baseline[".codex/rules/existing.rules"]
-
-    # Check relative Markdown file routes in the complete installed guide.
-    for relative in installed.checksums:
-        if not relative.endswith(".md"):
-            continue
-        path = tmp_path / relative
-        for route in re.findall(r"\]\(([^)]+)\)", path.read_text()):
-            if "://" not in route and not route.startswith("#"):
-                assert (path.parent / route.split("#", 1)[0]).is_file()
+    _assert_guide_routes_resolve(tmp_path, installed)
 
     contents = _tree(tmp_path)
     repeated = target.plan_init(_SELECTION, content)
@@ -128,10 +142,12 @@ def test_cli_preview_and_status(
 ) -> None:
     """The CLI resolves releases before writing and status works offline."""
     monkeypatch.setattr(
-        releases,
+        release_catalog,
         "list_releases",
         lambda: (
-            releases.Release(_PIN.version, f"Approved-Commit: {_PIN.commit}"),
+            release_catalog.Release(
+                _PIN.version, f"Approved-Commit: {_PIN.commit}"
+            ),
         ),
     )
     monkeypatch.setattr(
@@ -143,7 +159,7 @@ def test_cli_preview_and_status(
     assert "Preview only" in capsys.readouterr().out
     assert cli.main([*args, "--apply"]) == 0
 
-    def offline() -> tuple[releases.Release, ...]:
+    def offline() -> tuple[release_catalog.Release, ...]:
         """Simulate a failed network lookup.
 
         Raises:
@@ -151,7 +167,7 @@ def test_cli_preview_and_status(
         """
         raise releases.ReleaseError("offline")
 
-    monkeypatch.setattr(releases, "list_releases", offline)
+    monkeypatch.setattr(release_catalog, "list_releases", offline)
     assert cli.main(["status", "--project", str(tmp_path)]) == 0
     assert _PIN.version in capsys.readouterr().out
     assert cli.main(["status", "--project", str(tmp_path), "--check"]) == 1
@@ -424,8 +440,10 @@ def test_commands_refuse_other_guides(
     data["checksums"] = _change_guides(data["checksums"], change)
     path.write_text(json.dumps(data))
     baseline = _tree(tmp_path)
-    record = releases.Release(_PIN.version, f"Approved-Commit: {_PIN.commit}")
-    monkeypatch.setattr(releases, "list_releases", lambda: (record,))
+    record = release_catalog.Release(
+        _PIN.version, f"Approved-Commit: {_PIN.commit}"
+    )
+    monkeypatch.setattr(release_catalog, "list_releases", lambda: (record,))
     monkeypatch.setattr(
         releases, "load_release", lambda pin, components: _content()
     )
@@ -478,14 +496,14 @@ def test_path_rule(text: str, expected: str | None) -> None:
     paths = manifest.selected_paths(selection)
     content = dict.fromkeys(paths, text.encode())
 
-    files = project.destination_files(selection, content)
+    files = contents.destination_files(selection, content)
 
     result = (text if expected is None else expected).encode()
     for source, destination in paths.items():
         assert files[destination] == (
             result if source in adapted else text.encode()
         ), source
-    again = project.destination_files(selection, dict.fromkeys(paths, result))
+    again = contents.destination_files(selection, dict.fromkeys(paths, result))
     assert set(again.values()) == {result}
 
 
@@ -556,8 +574,10 @@ def test_unrelated_workflow_path_is_kept(
     kind: str,
 ) -> None:
     """Files and links at the index path are neither followed nor changed."""
-    record = releases.Release(_PIN.version, f"Approved-Commit: {_PIN.commit}")
-    monkeypatch.setattr(releases, "list_releases", lambda: (record,))
+    record = release_catalog.Release(
+        _PIN.version, f"Approved-Commit: {_PIN.commit}"
+    )
+    monkeypatch.setattr(release_catalog, "list_releases", lambda: (record,))
     monkeypatch.setattr(
         releases, "load_release", lambda pin, components: _content()
     )
@@ -878,6 +898,42 @@ def test_failed_commit_restores_tree(
     assert _directories(tmp_path) == baseline
 
 
+def _fail_cleanup(
+    patch: pytest.MonkeyPatch,
+    root: pathlib.Path,
+    destination: str,
+    error_type: type[BaseException],
+) -> None:
+    """Raise when cleanup removes the record, the journal or the kit folder."""
+    unlink = pathlib.Path.unlink
+    rmdir = pathlib.Path.rmdir
+
+    def fail_unlink(path: pathlib.Path, missing_ok: bool = False) -> None:
+        """Simulate a failure removing the committed recovery record.
+
+        Raises:
+            BaseException: Injected error of the selected type.
+        """
+        if destination == "record" and path == root / transaction._COMMITTED:
+            raise error_type("injected record cleanup failure")
+        unlink(path, missing_ok=missing_ok)
+
+    def fail_rmdir(path: pathlib.Path) -> None:
+        """Simulate a failure removing a journal or empty kit directory.
+
+        Raises:
+            BaseException: Injected error of the selected type.
+        """
+        if (
+            destination == "journal" and path == root / transaction.JOURNAL
+        ) or (destination == "prune" and path == root / manifest.KIT):
+            raise error_type("injected directory cleanup failure")
+        rmdir(path)
+
+    patch.setattr(pathlib.Path, "unlink", fail_unlink)
+    patch.setattr(pathlib.Path, "rmdir", fail_rmdir)
+
+
 @pytest.mark.parametrize("destination", ["record", "journal", "prune"])
 @pytest.mark.parametrize("error_type", [OSError, SystemExit])
 def test_cleanup_failure_retains_committed_changes(
@@ -895,37 +951,9 @@ def test_cleanup_failure_retains_committed_changes(
     installed = target.installed_manifest()
     assert installed is not None
     plan = target.plan_exit(installed, eject=False)
-    unlink = pathlib.Path.unlink
-    rmdir = pathlib.Path.rmdir
-
-    def fail_unlink(path: pathlib.Path, missing_ok: bool = False) -> None:
-        """Simulate a failure removing the committed recovery record.
-
-        Raises:
-            BaseException: Injected error of the selected type.
-        """
-        if (
-            destination == "record"
-            and path == tmp_path / transaction._COMMITTED
-        ):
-            raise error_type("injected record cleanup failure")
-        unlink(path, missing_ok=missing_ok)
-
-    def fail_rmdir(path: pathlib.Path) -> None:
-        """Simulate a failure removing a journal or empty kit directory.
-
-        Raises:
-            BaseException: Injected error of the selected type.
-        """
-        if (
-            destination == "journal" and path == tmp_path / transaction.JOURNAL
-        ) or (destination == "prune" and path == tmp_path / manifest.KIT):
-            raise error_type("injected directory cleanup failure")
-        rmdir(path)
 
     with monkeypatch.context() as scoped:
-        scoped.setattr(pathlib.Path, "unlink", fail_unlink)
-        scoped.setattr(pathlib.Path, "rmdir", fail_rmdir)
+        _fail_cleanup(scoped, tmp_path, destination, error_type)
         if error_type is SystemExit:
             with pytest.raises(SystemExit):
                 plan.execute()
