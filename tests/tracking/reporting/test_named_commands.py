@@ -124,3 +124,32 @@ def test_create_add_retry_and_show_print_each_task(
         task.assignment_id for task in first
     }
     assert before.manifest.revision == 4
+
+
+def test_add_to_a_saved_parent_and_to_a_new_one(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A saved parent needs no title, and a new one keeps its own."""
+    store = named_support.state_store(tmp_path)
+    with monitor_support.server(store):
+        _step(store, capsys, *named_support.new("create"))
+        for task, parent in (("T-2", ["d"]), ("T-3", ["e", "Second"])):
+            title = [f"--parent-title={name}" for name in parent[1:]]
+            _step(
+                store,
+                capsys,
+                *named_support.on("add", task),
+                f"--parent={parent[0]}",
+                "--title=T",
+                "--owner=o",
+                *title,
+            )
+    parents = named_support.saved(store).manifest.parents
+    assert [(item.parent_id, item.title) for item in parents] == [
+        ("d", "Deliverable"),
+        ("e", "Second"),
+    ]
+    assert [[task.task_id for task in item.tasks] for item in parents] == [
+        ["T-1", "T-2"],
+        ["T-3"],
+    ]

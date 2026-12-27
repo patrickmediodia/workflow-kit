@@ -63,6 +63,32 @@ def test_event_that_progress_does_not_allow(
     assert named_support.saved(store) == before
 
 
+@pytest.mark.parametrize(
+    "steps",
+    [
+        (("record start",),),
+        (("record start",), ("record progress",)),
+        (("record start",), _BLOCK),
+        (("record start",), _BLOCK, ("record resume",)),
+    ],
+)
+def test_retry_of_an_attempt_that_has_not_ended(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    steps: tuple[tuple[str, ...], ...],
+) -> None:
+    """A running or blocked attempt keeps its ID, even for a new owner."""
+    store = named_support.state_store(tmp_path)
+    with monitor_support.server(store):
+        assert named_support.run(store, *named_support.new("create")) == 0
+        _record(store, *steps)
+        before = named_support.saved(store)
+        args = named_support.on("retry")
+        assert named_support.run(store, *args, "--owner=other") == 1
+    assert "handoff or early-exit first" in capsys.readouterr().err
+    assert named_support.saved(store) == before
+
+
 _PARENT = ("--parent=d", "--title=T", "--owner=o")
 
 _WRONG = (
