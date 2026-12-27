@@ -44,10 +44,12 @@ For `Raises:` entries and lint violations:
   general advice to suppress functions already over a limit does not apply here.
 - Keep every function, tests included, within these limits: complexity 8, 30
   statements, 12 branches, 6 returns and 5 arguments. Simplify a function that
-  goes over. Arguments are counted as Ruff counts them. It leaves out `self`,
-  `cls`, `*args`, `**kwargs` and parameters named like `_` or `_value`, though a
-  name that also ends with an underscore, such as `_value_`, still counts. It
-  skips functions decorated with `typing.override` or `typing.overload`.
+  goes over. Arguments are counted as Ruff counts them. It leaves out `*args`,
+  `**kwargs` and parameters named like `_` or `_value`, though a name that also
+  ends with an underscore, such as `_value_`, still counts. It also takes one
+  off a method's count, for `self` or `cls`, unless the method is static. It
+  skips functions decorated with `typing.override` or `typing.overload`, and
+  stub files (`.pyi`).
 
 Resolve failures before handoff.
 
