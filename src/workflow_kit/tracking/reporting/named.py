@@ -1,7 +1,4 @@
-"""Look up saved runs and tasks by name and build their next updates.
-
-Each builder returns a validated record and sends nothing.
-"""
+"""Look up saved runs and tasks by name and build their next updates."""
 
 from collections.abc import Iterable
 import dataclasses
@@ -11,7 +8,6 @@ import uuid
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
-from workflow_kit.tracking.state import transitions
 
 _RUNNING = (
     models.Event.PROGRESS,
@@ -76,8 +72,15 @@ def saved_run(store: storage.StateStore, run_id: str) -> models.RunState:
     """
     if run := store.read_run(run_id):
         return run
-    # This raises for an unreadable run, so that it is not called unknown.
-    if store.read_manifest_checked(run_id) is None:
+    # An unreadable run must not be called unknown.
+    try:
+        saved = store.read_manifest_checked(run_id)
+    except (OSError, models.InvalidRecordError) as error:
+        raise models.InvalidRecordError(
+            f"Cannot read run {run_id}: {error}. Check --root, and that the "
+            "writer runs on that folder."
+        ) from error
+    if saved is None:
         raise models.InvalidRecordError(
             f"Unknown run '{run_id}'. Known: "
             f"{', '.join(store.list_runs()) or 'none'}. To start a new run, "
@@ -118,9 +121,7 @@ def _revised(run: models.RunState, parent: models.Parent) -> models.Manifest:
     old = run.manifest
     parents = {saved.parent_id: saved for saved in old.parents}
     parents[parent.parent_id] = parent
-    new = _manifest(old.run_id, old.revision + 1, parents.values())
-    transitions.check_manifest_update(old, new)
-    return new
+    return _manifest(old.run_id, old.revision + 1, parents.values())
 
 
 def new_task(
@@ -130,10 +131,7 @@ def new_task(
     title: str,
     owner: str,
 ) -> models.Parent:
-    """Return a task's first attempt, alone in its parent.
-
-    The parent title is only needed for a parent that is not saved yet.
-    """
+    """Return a new task, alone in its parent. A new parent needs a title."""
     task = models.Assignment(task_id, title, str(uuid.uuid4()), 1, owner)
     return models.Parent(parent_id, parent_title or "", (task,))
 
@@ -155,9 +153,13 @@ def added_task(run: models.RunState, new: models.Parent) -> models.Manifest:
     """Return the task list with one more task, at the end of its parent.
 
     Raises:
-        InvalidRecordError: The task exists, the parent does not fit, or a
-            value is invalid.
+        InvalidRecordError: The task, parent or a value does not fit.
     """
+    task_id = new.tasks[0].task_id
+    if any(task.task_id == task_id for _, task in run.manifest.iter_tasks()):
+        raise models.InvalidRecordError(
+            f"Task exists: {find(run, task_id)}. Run show, or use another name."
+        )
     parents = {parent.parent_id: parent for parent in run.manifest.parents}
     old = parents.get(new.parent_id)
     if old is None and not new.title:
@@ -166,9 +168,14 @@ def added_task(run: models.RunState, new: models.Parent) -> models.Manifest:
             f"Known: {', '.join(parents)}. For a new parent, also give "
             "--parent-title."
         )
-    if old is not None:
+    if old and new.title not in ("", old.title):
+        raise models.InvalidRecordError(
+            f'Parent {old.parent_id} is titled "{old.title}". Leave out '
+            "--parent-title, or use another --parent."
+        )
+    if old:
         new = dataclasses.replace(
-            new, title=new.title or old.title, tasks=old.tasks + new.tasks
+            new, title=old.title, tasks=old.tasks + new.tasks
         )
     return _revised(run, new)
 
@@ -179,8 +186,7 @@ def next_attempt(
     """Return the task list that gives a task a new attempt.
 
     Raises:
-        InvalidRecordError: The task is unknown, or its attempt has not ended
-            and it is not a planned task that gets a new owner.
+        InvalidRecordError: The task is unknown or cannot get an attempt.
     """
     task = find(run, task_id)
     old = task.assignment
@@ -212,8 +218,7 @@ def next_report(
     """Return the report of an event that happens to a task now.
 
     Raises:
-        InvalidRecordError: The task is unknown, its progress does not allow
-            the event, or a value is missing, invalid or too large.
+        InvalidRecordError: The task, event or a value is not allowed.
     """
     task = find(run, task_id)
     allowed = _ALLOWED[task.progress]
@@ -224,7 +229,9 @@ def next_report(
             f"takes {takes}."
         )
     if facts.outcome and event is not models.Event.HANDOFF:
-        raise models.InvalidRecordError("Only a handoff takes --outcome.")
+        raise models.InvalidRecordError(
+            "Leave out --outcome: only a handoff takes it."
+        )
     progress = _AFTER.get(event, task.progress)
     if facts.outcome:
         progress = (

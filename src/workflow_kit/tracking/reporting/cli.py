@@ -66,8 +66,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Process a publishing command, returning nonzero if it fails.
 
     Returns:
-        Zero on success, or one for an I/O or record error or an unconfirmed
-        save.
+        Zero on success, or one for an error or an unconfirmed save.
     """
     args = _parser().parse_args(argv)
     try:
@@ -84,7 +83,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 storage.read_json(args.file, limit=models.MAX_REPORT_BYTES)
             )
             print(json.dumps(writer.publish(store, report)), flush=True)
-        elif args.command in named_commands.NAMES:
+        elif args.command in named_commands.HELP:
             return named_commands.run(store, args)
         else:
             identity = verify.HandoffIdentity(

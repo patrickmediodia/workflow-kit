@@ -15,7 +15,7 @@ from workflow_kit.tracking.state import records
 
 type _Subcommands = argparse._SubParsersAction[argparse.ArgumentParser]
 
-_HELP = {
+HELP = {
     "create": "Create a run with its first task.",
     "add": "Add a planned task to a saved run.",
     "record": "Record what happens to a task now.",
@@ -23,33 +23,34 @@ _HELP = {
     "show": "Confirm that the writer runs and print what is saved.",
     "resend": "Send again an update that this tool kept. No other file.",
 }
-NAMES = tuple(_HELP)
 
 
 class UnconfirmedError(Exception):
     """The writer did not confirm. The message says what to do next."""
 
 
+def _data(update: storage.Update) -> dict[str, object]:
+    if isinstance(update, models.Manifest):
+        return records.manifest_data(update)
+    return records.report_data(update)
+
+
 def _keep(
     store: storage.StateStore, update: storage.Update, path: str | None
 ) -> str:
-    data = (
-        records.manifest_data(update)
-        if isinstance(update, models.Manifest)
-        else records.report_data(update)
-    )
+    show = f"run show --run {update.run_id}"
     try:
         if path is None:
             # Only this user can read the file.
             with tempfile.NamedTemporaryFile(
                 "w", prefix="workflow-update-", suffix=".json", delete=False
             ) as kept:
-                json.dump(data, kept)
+                json.dump(_data(update), kept)
                 path = kept.name
     except OSError as error:
         return (
             f"The update could not be kept: {records.safe_text(str(error))}\n"
-            "Run show. If it fails too, restart the writer and run it again."
+            f"Next, {show}. If that fails too, restart the writer first."
         )
     # The script beside the interpreter runs even when it is not on PATH.
     program = pathlib.Path(sys.executable).with_name("workflow-monitor-report")
@@ -57,8 +58,8 @@ def _keep(
     return (
         "The update is kept. Start the writer if it is stopped, then send the "
         "update again before you record anything else in this run:\n  "
-        f"{shlex.join(again)}\nDelete the file after that command confirms or "
-        "refuses it."
+        f"{shlex.join(again)}\nIf that is refused, {show} and record only "
+        "what is still missing. Delete the file after either answer."
     )
 
 
@@ -130,15 +131,16 @@ def _record(store: storage.StateStore, args: argparse.Namespace) -> None:
 
 def _show(store: storage.StateStore, args: argparse.Namespace) -> None:
     run = named.saved_run(store, args.run)
-    names = [args.task] if args.task else []
-    names = names or [task.task_id for _, task in run.manifest.iter_tasks()]
+    every = [task.task_id for _, task in run.manifest.iter_tasks()]
+    names = [args.task] if args.task else every
     tasks = [named.find(run, name) for name in names]
     # Sending the saved task list unchanged proves that the writer runs.
     try:
         writer.publish(store, run.manifest)
-    except OSError as error:
+    except (OSError, models.InvalidRecordError) as error:
         raise models.InvalidRecordError(
-            f"The writer does not answer: {error}. Start it with serve."
+            f"The writer did not confirm the run: {error}. If it is stopped, "
+            "start it with serve. If not, resend the kept update or restart it."
         ) from error
     for task in tasks:
         print(_line(task))
@@ -147,19 +149,40 @@ def _show(store: storage.StateStore, args: argparse.Namespace) -> None:
 
 
 def _resend(store: storage.StateStore, args: argparse.Namespace) -> None:
-    data = storage.read_json(args.file, limit=models.MAX_MANIFEST_BYTES)
-    update: storage.Update = (
-        records.parse_manifest(data)
-        if isinstance(data, dict) and "parents" in data
-        else records.parse_report(data)
-    )
+    try:
+        data = storage.read_json(args.file, limit=models.MAX_MANIFEST_BYTES)
+        update: storage.Update = (
+            records.parse_manifest(data)
+            if isinstance(data, dict) and "parents" in data
+            else records.parse_report(data)
+        )
+        if json.loads(json.dumps(_data(update))) != data:
+            raise models.InvalidRecordError("It is not as the tool kept it")
+    except (OSError, models.InvalidRecordError) as error:
+        raise models.InvalidRecordError(
+            f"Nothing was sent: {error}. Give the file that an unconfirmed "
+            "save kept, unchanged."
+        ) from error
     send(store, update, str(args.file.absolute()))
-    print(f"Confirmed the kept update of run {update.run_id}.")
+    run = named.saved_run(store, update.run_id)
+    for _, task in run.manifest.iter_tasks():
+        if (
+            isinstance(update, models.Manifest)
+            or task.task_id == update.task_id
+        ):
+            print(f"Confirmed: {_line(named.find(run, task.task_id))}")
+
+
+def _name(value: str) -> str:
+    if not records.valid_id(value):
+        rule = "use letters, digits, '_' and '-'"
+        raise argparse.ArgumentTypeError(f"invalid name {value!r}: {rule}")
+    return value
 
 
 def _task_options(parser: argparse.ArgumentParser, *, new_run: bool) -> None:
     parser.add_argument(
-        "--parent", required=True, help="name of the deliverable"
+        "--parent", type=_name, required=True, help="name of the deliverable"
     )
     parser.add_argument(
         "--parent-title", required=new_run, help="needed for a new parent"
@@ -194,17 +217,15 @@ def _record_options(parser: argparse.ArgumentParser) -> None:
 
 def add_commands(subcommands: _Subcommands) -> None:
     """Add the commands that record a run by its names."""
-    for name, text in _HELP.items():
+    for name, text in HELP.items():
         parser = subcommands.add_parser(
             name, help=text, description=text, allow_abbrev=False
         )
         if name == "resend":
             parser.add_argument("file", metavar="FILE", type=pathlib.Path)
             continue
-        parser.add_argument(
-            "--run", required=True, help="names use letters, digits, - and _"
-        )
-        parser.add_argument("--task", required=name != "show")
+        parser.add_argument("--run", type=_name, required=True)
+        parser.add_argument("--task", type=_name, required=name != "show")
         if name in ("create", "add"):
             _task_options(parser, new_run=name == "create")
         elif name == "record":
