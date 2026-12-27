@@ -115,6 +115,36 @@ def empty_details() -> text.Text:
     )
 
 
+def navigation_hint() -> text.Text:
+    """List the keys that move around the monitor.
+
+    Returns:
+        Each key with what it does.
+    """
+    return text.Text.assemble(
+        ("↑↓", "bold cyan"),
+        " Move ",
+        ("←→", "bold cyan"),
+        " Pan ",
+        ("Enter", "bold cyan"),
+        " Select ",
+        ("G", "bold cyan"),
+        " View ",
+        ("E", "bold cyan"),
+        " Evidence ",
+        ("Home", "bold cyan"),
+        " Top ",
+        ("R", "bold cyan"),
+        " Resize ",
+        ("Tab/Shift+Tab", "bold cyan"),
+        " ",
+        ("PgUp/Dn", "bold cyan"),
+        " ",
+        ("Ctrl+Q", "bold cyan"),
+        " Quit",
+    )
+
+
 def title_label(title: str) -> str:
     """Put a title on a single line.
 

@@ -22,31 +22,6 @@ AGE_REFRESH_SECONDS = 1.0
 BULK_REMOVAL_THRESHOLD = 32
 
 
-def _navigation_hint() -> text.Text:
-    return text.Text.assemble(
-        ("↑↓", "bold cyan"),
-        " Move ",
-        ("←→", "bold cyan"),
-        " Pan ",
-        ("Enter", "bold cyan"),
-        " Select ",
-        ("G", "bold cyan"),
-        " View ",
-        ("E", "bold cyan"),
-        " Evidence ",
-        ("Home", "bold cyan"),
-        " Top ",
-        ("R", "bold cyan"),
-        " Resize ",
-        ("Tab/Shift+Tab", "bold cyan"),
-        " ",
-        ("PgUp/Dn", "bold cyan"),
-        " ",
-        ("Ctrl+Q", "bold cyan"),
-        " Quit",
-    )
-
-
 def _by_run(identities: tuple[tuple[str, str], ...]) -> dict[str, set[str]]:
     grouped: dict[str, set[str]] = {}
     for run_id, identity in identities:
@@ -198,7 +173,6 @@ class MonitorApp(app.App[None]):
             self,
             size_columns=self._size_columns,
             reflow_details=self._reflow_details,
-            navigation_hint=_navigation_hint,
         )
 
     def compose(self) -> app.ComposeResult:
@@ -217,7 +191,9 @@ class MonitorApp(app.App[None]):
                 yield widgets.Static(
                     content.empty_details(), id="details", markup=False
                 )
-        yield widgets.Static(_navigation_hint(), id="navigation", markup=False)
+        yield widgets.Static(
+            content.navigation_hint(), id="navigation", markup=False
+        )
 
     @property
     def run_table(self) -> _SelectionTable:
