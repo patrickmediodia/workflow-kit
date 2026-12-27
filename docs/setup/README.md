@@ -81,10 +81,10 @@ with `--apply`.**
    [import `AGENTS.md`](../../adapters/claude/README.md#load-agentsmd), so that
    Claude Code reads your own instructions there.
 6. [Customize the project entry](#customize-the-project-entry).
-7. Commit the installed files, including the manifest and any roles that Git
-   does not ignore.
-8. Prepare [required state publication](#required-state-publication), then
+7. Prepare [required state publication](#required-state-publication), and
    [review the adoption](#review-adoption).
+8. Commit the installed files, including the manifest and any roles that Git
+   does not ignore.
 
 Use literal paths with symlink-free ancestors. For a project other than the
 current directory, add `--project "/path/to/project"`.
