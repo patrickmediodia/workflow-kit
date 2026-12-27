@@ -186,6 +186,7 @@ def _assert_replay_is_exact(
     root: pathlib.Path, input_file: pathlib.Path, report: models.Report
 ) -> None:
     """The saved report replays, and a changed one at its sequence does not."""
+    input_file.write_text(json.dumps(records.report_data(report)))
     replay = support.run_report(root, "publish", str(input_file))
     assert replay.returncode == 0
     assert records.parse_report(json.loads(replay.stdout)) == report
@@ -197,14 +198,17 @@ def _assert_replay_is_exact(
     assert "sequence" in rejected.stderr
 
 
-def _assert_verify_follows_the_current_handoff(
+def _verify_then_publish_successors(
     root: pathlib.Path,
     input_file: pathlib.Path,
     manifest: models.Manifest,
     earlier: models.Report,
     handoff: models.Report,
 ) -> None:
-    """Verify only the newest handoff of an assignment that is still current."""
+    """Verify only the newest handoff of an assignment that is still current.
+
+    Publishes a newer handoff and then a retry of the task.
+    """
     wrong_handoff = dataclasses.replace(handoff, parent_id="parent2")
     assert support.verify_cli(root, wrong_handoff).returncode == 1
     assert support.verify_cli(root, earlier).returncode == 1
@@ -289,7 +293,7 @@ def test_host_proxy_cli(tmp_path: pathlib.Path) -> None:
             )
             previous = report
         _assert_replay_is_exact(root, input_file, reports[-1])
-        _assert_verify_follows_the_current_handoff(
+        _verify_then_publish_successors(
             root, input_file, manifest, reports[-2], reports[-1]
         )
 

@@ -13,6 +13,7 @@ import uuid
 import pytest
 
 from tests import monitor_support
+from tests.tracking.reporting import support
 from tests.tracking.state import fixtures
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import host
@@ -533,14 +534,6 @@ def test_manifest_transition_reconciles_pending_attempt_first(
         revision=2,
         parents=(dataclasses.replace(fixtures.PARENT, tasks=(retry,)),),
     )
-    publish = writer.publish
-
-    def lose_ack(
-        destination: storage.StateStore, update: writer.Update
-    ) -> dict[str, object]:
-        publish(destination, update)
-        raise TimeoutError("Lost acknowledgment")
-
     with monitor_support.server(store):
         manifest_record = host.publish_manifest(
             store,
@@ -552,10 +545,7 @@ def test_manifest_transition_reconciles_pending_attempt_first(
                 save_manifest=manifest_saves.append,
             ),
         )
-        with (
-            mock.patch.object(writer, "publish", lose_ack),
-            pytest.raises(TimeoutError),
-        ):
+        with support.lost_acknowledgment(), pytest.raises(TimeoutError):
             host.report_event(
                 store,
                 host.AttemptRecord(binding),

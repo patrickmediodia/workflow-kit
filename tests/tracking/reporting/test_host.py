@@ -1,7 +1,6 @@
 """Tests of delivering a host's observations and handoffs."""
 
-from collections.abc import Callable, Iterator
-import contextlib
+from collections.abc import Callable
 import dataclasses
 import datetime
 import inspect
@@ -35,21 +34,6 @@ def _bind_first_task(manifest: models.Manifest) -> host.Binding:
     )
 
 
-@contextlib.contextmanager
-def _lost_acknowledgment() -> Iterator[None]:
-    """Publish each update, then lose its confirmation."""
-    publish = writer.publish
-
-    def lose_ack(
-        destination: storage.StateStore, update: writer.Update
-    ) -> dict[str, object]:
-        publish(destination, update)
-        raise TimeoutError("Lost acknowledgment")
-
-    with mock.patch.object(writer, "publish", lose_ack):
-        yield
-
-
 def _assert_unproven_handoffs_are_refused(
     store: storage.StateStore,
     saved: host.AttemptRecord,
@@ -60,8 +44,8 @@ def _assert_unproven_handoffs_are_refused(
     """Refuse a handoff without original prose or without evidence."""
     loose = dataclasses.replace(
         observation,
-        event_id="handoff",
-        predecessor="start",
+        event_id=handoff.event_id,
+        predecessor=handoff.predecessor,
         event=models.Event.HANDOFF,
         summary="Finished checks",
         progress=models.Progress.DONE,
@@ -81,12 +65,15 @@ def _assert_unproven_handoffs_are_refused(
         host.report_event(store, saved, unproven, save_record=save)
 
 
-def _assert_verification_needs_current_evidence(
+def _verify_then_supersede_during_inspection(
     store: storage.StateStore,
     done: host.AttemptRecord,
     manifest: models.Manifest,
 ) -> None:
-    """Accept only inspected evidence of an attempt that stays current."""
+    """Accept only inspected evidence, then retry the task mid-inspection.
+
+    Publishes the retry, so the handoff is no longer current afterwards.
+    """
     with pytest.raises(models.InvalidRecordError):
         host.verify_saved_handoff(store, done, inspect_evidence=lambda _: False)
     assert (
@@ -187,7 +174,7 @@ def test_host_pending_replay_and_evidence(tmp_path: pathlib.Path) -> None:
         done = host.report_event(store, saved, handoff, save_record=save)
         with pytest.raises(models.InvalidRecordError):
             host.report_event(store, done, observation, save_record=save)
-        _assert_verification_needs_current_evidence(store, done, manifest)
+        _verify_then_supersede_during_inspection(store, done, manifest)
 
 
 @pytest.mark.parametrize(
@@ -428,16 +415,7 @@ def test_blocked_handoff_and_proxy_resume(tmp_path: pathlib.Path) -> None:
     """A blocked handoff preserves progress and resumes on demand."""
     store = storage.StateStore(tmp_path / "root")
     manifest = support.new_manifest()
-    task = manifest.parents[0].tasks[0]
-    binding = host.Binding(
-        "session",
-        manifest.run_id,
-        "parent",
-        task.task_id,
-        task.assignment_id,
-        1,
-        owner=task.owner,
-    )
+    binding = _bind_first_task(manifest)
     details = "- Waiting for input\n- Work is preserved"
     blocked = host.HandoffObservation(
         "session",
@@ -738,7 +716,7 @@ def test_raw_handoff_direct_proxy_restart(
 
     with monitor_support.server(proxy):
         writer.publish(proxy, fixtures.MANIFEST)
-        with _lost_acknowledgment(), pytest.raises(TimeoutError):
+        with support.lost_acknowledgment(), pytest.raises(TimeoutError):
             host.report_event(
                 proxy,
                 host.AttemptRecord(binding),
