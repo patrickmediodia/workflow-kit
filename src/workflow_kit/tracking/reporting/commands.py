@@ -144,8 +144,8 @@ def _show(store: storage.StateStore, args: argparse.Namespace) -> None:
         writer.publish(store, run.manifest)
     except (OSError, models.InvalidRecordError) as error:
         raise UnconfirmedError(
-            f"Writer did not confirm: {records.safe_text(str(error))}\nStart it "
-            f"if it is stopped:\n  {_command(store, 'serve')}\nIf it runs, "
+            f"Writer did not confirm: {records.safe_text(str(error))}\nStart "
+            f"it if it is stopped:\n  {_command(store, 'serve')}\nIf it runs, "
             "resend the updates kept for this run, or restart the writer."
         ) from error
     run = named.saved_run(store, args.run)
