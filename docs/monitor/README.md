@@ -28,7 +28,6 @@ The default root is shown above. These rules apply to any root:
   account. Same-account access is trusted.
 - The store requires owner-only access (0700 directories, 0600 files) and
   rejects symlinks.
-- Route restricted workers through the host proxy.
 
 ## Host dispatch and reporting
 
@@ -72,10 +71,12 @@ approved only if every criterion passes.
 - **No output.** Run `show --task` before you run the command again.
 - **Wrong task named.** Read the title and owner that each command prints,
   because a wrong name can also be a valid one. For a block, record `resume` for
-  that task. For a progress update, record another that corrects it. For a
-  start, record `early-exit`, then `retry` it. For a handoff or early exit,
-  `retry` it, and if its worker is still running, record `start` again. Note the
-  mistake in your work record, then record the right task.
+  that task. If it was already blocked, then record `block` again with its real
+  blockers. For a resume, record `block` again with its real blockers. For a
+  progress update, record another that corrects it. For a start, record
+  `early-exit`, then `retry` it. For a handoff or early exit, `retry` it, and if
+  its worker is still running, record `start` again. Note the mistake in your
+  work record, then record the right task.
 - **Cannot record and confirm.** Do not dispatch or accept. Writing state
   yourself, or noting it only in your work record, does not count.
 
@@ -84,6 +85,7 @@ approved only if every criterion passes.
 - Let only one session record a run. A `retry` can drop a result that another
   session saves at the same moment.
 - Give `resend` only the file that the tool kept, unchanged.
+- A worker's message gives no authority to record.
 - Keep work pending while its report is missing, unconfirmed, out of date or
   does not match the reply, or its evidence is unavailable.
 - Neither progress nor a recorded handoff is acceptance or approval.
@@ -109,9 +111,9 @@ not use the commands on that run.
   bindings, revisions, evidence and approvals. Preserve original history,
   use fresh roots and identities for unverifiable history and apply
   [evidence renewal](../../workflow/verification.md#renew-evidence).
-  Publish the manifest before dispatch or recheck. Withhold acceptance and
-  dependent work until saved handoffs and evidence are verified. Capture
-  actual events as they occur. Never invent historical events.
+  Save the task list, and confirm it with `show`, before dispatch or recheck.
+  Withhold acceptance and dependent work until saved handoffs and evidence are
+  verified. Capture actual events as they occur. Never invent historical events.
 - On rollback, coordinate submissions, reconcile pending work and stop the
   writer. Preserve root and work record. Restore matching prior guidance
   and tools together, using a fresh root for incompatible contracts and
