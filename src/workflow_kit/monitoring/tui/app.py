@@ -1,6 +1,5 @@
 """Replaceable, read-only Textual frontend for the monitor service."""
 
-import dataclasses
 import pathlib
 import threading
 from typing import ClassVar
@@ -21,31 +20,6 @@ from workflow_kit.monitoring.tui import tree
 
 AGE_REFRESH_SECONDS = 1.0
 BULK_REMOVAL_THRESHOLD = 32
-
-
-def _navigation_hint() -> text.Text:
-    return text.Text.assemble(
-        ("↑↓", "bold cyan"),
-        " Move ",
-        ("←→", "bold cyan"),
-        " Pan ",
-        ("Enter", "bold cyan"),
-        " Select ",
-        ("G", "bold cyan"),
-        " View ",
-        ("E", "bold cyan"),
-        " Evidence ",
-        ("Home", "bold cyan"),
-        " Top ",
-        ("R", "bold cyan"),
-        " Resize ",
-        ("Tab/Shift+Tab", "bold cyan"),
-        " ",
-        ("PgUp/Dn", "bold cyan"),
-        " ",
-        ("Ctrl+Q", "bold cyan"),
-        " Quit",
-    )
 
 
 def _by_run(identities: tuple[tuple[str, str], ...]) -> dict[str, set[str]]:
@@ -180,7 +154,7 @@ class MonitorApp(app.App[None]):
         self._tasks: dict[str, backend.TaskSnapshot] = {}
         self._selected_run: str | None = None
         self._selected_row: str | None = None
-        self._tree = tree.Tree(lambda: (self._selected_run, self._selected_row))
+        self._tree = tree.Tree()
         self._parents: dict[str, backend.ParentSnapshot] = {}
         self._visible_rows: tuple[str, ...] = ()
         self._visible_row_keys: set[str] = set()
@@ -199,7 +173,6 @@ class MonitorApp(app.App[None]):
             self,
             size_columns=self._size_columns,
             reflow_details=self._reflow_details,
-            navigation_hint=_navigation_hint,
         )
 
     def compose(self) -> app.ComposeResult:
@@ -218,7 +191,9 @@ class MonitorApp(app.App[None]):
                 yield widgets.Static(
                     content.empty_details(), id="details", markup=False
                 )
-        yield widgets.Static(_navigation_hint(), id="navigation", markup=False)
+        yield widgets.Static(
+            content.navigation_hint(), id="navigation", markup=False
+        )
 
     @property
     def run_table(self) -> _SelectionTable:
@@ -383,34 +358,9 @@ class MonitorApp(app.App[None]):
         changed_tasks: set[str],
         changed_parents: set[str],
     ) -> None:
-        old_index = self._tree.run_indexes.get(run.run_id)
-        if old_index is None:
-            recovered = self._tree.collapse_recovery.pop(run.run_id, None)
-            if recovered is not None:
-                index = tree.RunIndex.build(run)
-                self._tree.reveal_renewed_work(recovered, index, changed_tasks)
-                self._tree.run_indexes[run.run_id] = index
-            return
-        reindex = run.revision != old_index.run.revision
-        index = (
-            tree.RunIndex.build(run)
-            if reindex
-            else dataclasses.replace(old_index, run=run)
-        )
-        structural = reindex and (
-            index.tasks != old_index.tasks or index.parents != old_index.parents
-        )
-        revealed = self._tree.reveal_renewed_work(
-            old_index, index, changed_tasks
-        )
-        self._tree.run_indexes[run.run_id] = index
-        if run.run_id == self._selected_run:
-            self._update_tasks(
-                index,
-                changed_tasks,
-                changed_parents | revealed,
-                structural=structural,
-            )
+        redraw = self._tree.apply(run, changed_tasks, changed_parents)
+        if redraw is not None and run.run_id == self._selected_run:
+            self._update_tasks(redraw, changed_tasks)
 
     def _replace_run_rows(self) -> None:
         table = self.run_table
@@ -432,14 +382,8 @@ class MonitorApp(app.App[None]):
         ):
             self.run_table.update_cell(run.run_id, column, value)
 
-    def _update_tasks(
-        self,
-        index: tree.RunIndex,
-        task_ids: set[str],
-        parent_ids: set[str],
-        *,
-        structural: bool,
-    ) -> None:
+    def _update_tasks(self, redraw: tree.Redraw, task_ids: set[str]) -> None:
+        index = redraw.index
         grouped = self._tree.grouped
         changed: set[str] = set()
         for task_id in task_ids:
@@ -453,18 +397,21 @@ class MonitorApp(app.App[None]):
             ) != content.task_cells(task, grouped=grouped):
                 changed.add(task_id)
             self._tasks[task_id] = task
-        if structural:
+        if redraw.structural:
             self._load_task_indexes(index.run)
             self._project_tasks(changed=changed)
             return
-        for parent_id in parent_ids:
+        for parent_id in redraw.parent_ids:
             parent = index.parent(parent_id)
             assert parent is not None
             self._parents[parent_id] = parent
-        self._refresh_groups(parent_ids, changed=changed)
+        self._refresh_groups(redraw.parent_ids, changed=changed)
+
+    def _selection(self) -> tree.Selection:
+        return tree.Selection(self._selected_run, self._selected_row)
 
     def _project_tasks(self, *, changed: set[str]) -> None:
-        self._tree.project(self._parents, changed=changed)
+        self._tree.project(self._parents, self._selection(), changed=changed)
         self._render_tasks(
             self._tree.visible_rows(self._tasks), changed=changed
         )
@@ -472,15 +419,14 @@ class MonitorApp(app.App[None]):
     def _refresh_groups(
         self, parent_ids: set[str], *, changed: set[str]
     ) -> None:
-        if self._tree.refresh(parent_ids, self._parents, changed=changed):
+        if self._tree.refresh(
+            parent_ids, self._parents, self._selection(), changed=changed
+        ):
             self._render_tasks(
                 self._tree.visible_rows(self._tasks), changed=changed
             )
         else:
-            self._update_visible_cells(changed)
-
-    def _update_visible_cells(self, changed: set[str]) -> None:
-        self._update_cells(changed & self._visible_row_keys)
+            self._update_cells(changed & self._visible_row_keys)
 
     def _update_cells(self, keys: set[str]) -> None:
         for key in keys:
@@ -580,8 +526,8 @@ class MonitorApp(app.App[None]):
         self._selected_run = run_id
         self._selected_row = None
         run = self._runs.get(run_id) if run_id is not None else None
-        if run is not None and run.run_id not in self._tree.run_indexes:
-            self._tree.run_indexes[run.run_id] = tree.RunIndex.build(run)
+        if run is not None:
+            self._tree.index_selected(run)
         self._load_task_indexes(run)
         self._project_tasks(changed=set(self._tasks))
 
@@ -662,7 +608,7 @@ class MonitorApp(app.App[None]):
                     run,
                     task,
                     parent_title=self._parents[task.parent_id].title,
-                    age=age,
+                    age_label=age,
                     width=self._panes.detail_width,
                 )
             elif group is not None:
@@ -733,7 +679,7 @@ class MonitorApp(app.App[None]):
             self.task_table.focus()
         elif event.data_table.id == "task-table" and key in self._tree.groups:
             self._selected_row = key
-            parent_id = self._tree.toggle(key)
+            parent_id = self._tree.toggle(self._selected_run, key)
             self._refresh_groups({parent_id}, changed=set())
             self._refresh_details()
         elif event.data_table.id == "task-table" and key in self._tasks:

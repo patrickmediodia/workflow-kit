@@ -205,7 +205,6 @@ class Panes:
         *,
         size_columns: Callable[[tuple[int, ...], tuple[int, ...]], None],
         reflow_details: Callable[[], None],
-        navigation_hint: Callable[[], text.Text],
     ) -> None:
         """Start with automatic sizes.
 
@@ -213,12 +212,10 @@ class Panes:
             viewer: The app whose widgets are sized.
             size_columns: Sets the run and task column widths.
             reflow_details: Redraws the details at the new detail width.
-            navigation_hint: Text to restore after keyboard resizing.
         """
         self._viewer = viewer
         self._size_columns = size_columns
         self._reflow_details = reflow_details
-        self._navigation_hint = navigation_hint
         self.detail_width = 0
         self._table_width = 0
         self._workspace_size = geometry.Size(0, 0)
@@ -407,5 +404,5 @@ class Panes:
         for divider in self._viewer.query(Divider):
             divider.remove_class("resizing")
         self._viewer.query_one("#navigation", widgets.Static).update(
-            self._navigation_hint()
+            content.navigation_hint()
         )

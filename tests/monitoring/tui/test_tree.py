@@ -613,10 +613,12 @@ def _record_tree_work(monkeypatch: pytest.MonkeyPatch) -> _Spies:
     reveal = tree.Tree.reveal_renewed_work
 
     def track_group(
-        viewer: tree.Tree, parent: backend.ParentSnapshot
+        viewer: tree.Tree,
+        parent: backend.ParentSnapshot,
+        selection: tree.Selection,
     ) -> content.ParentRow:
         projected.append(parent.parent_id)
-        return group_row(viewer, parent)
+        return group_row(viewer, parent, selection)
 
     def track_reveal(
         viewer: tree.Tree,
@@ -1025,8 +1027,8 @@ async def _lose_and_recover_the_run(
     valid = path.read_bytes()
     path.write_bytes(b"invalid")
     await session.refresh()
-    assert "one" not in app._tree.run_indexes
-    assert app._tree.collapse_recovery["one"].tasks == {
+    assert "one" not in app._tree._run_indexes
+    assert app._tree._collapse_recovery["one"].tasks == {
         task.task_id: tree.AttemptState(
             parent.parent_id,
             task.assignment_id,
@@ -1091,7 +1093,7 @@ def test_unfinished_retry_reopens_collapsed_parent(
                 assert delta.changed_parents == ()
             app.post_message(ui.MonitorUpdate(delta))
             await pilot.pause()
-            assert "one" not in app._tree.collapse_recovery
+            assert "one" not in app._tree._collapse_recovery
             if case.inactive:
                 await pilot.press("up")
             assert support.task_labels(app) == [

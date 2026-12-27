@@ -1,4 +1,4 @@
-"""Text of the monitor's table rows and details."""
+"""Text of the monitor's table rows, details and key hints."""
 
 import dataclasses
 import datetime
@@ -37,21 +37,21 @@ def age(timestamp: str) -> str:
     Returns:
         A rounded age, or a note that the time is in the future.
     """
-    age = (
+    seconds = (
         datetime.datetime.now(datetime.UTC)
         - datetime.datetime.fromisoformat(timestamp)
     ).total_seconds()
-    if age < 0:
+    if seconds < 0:
         return "Unknown (future timestamp)"
-    if age < AGE_BUCKET_SECONDS:
+    if seconds < AGE_BUCKET_SECONDS:
         return f"<{AGE_BUCKET_SECONDS}s ago"
-    if age < 60:
-        lower = int(age // AGE_BUCKET_SECONDS) * AGE_BUCKET_SECONDS
+    if seconds < 60:
+        lower = int(seconds // AGE_BUCKET_SECONDS) * AGE_BUCKET_SECONDS
         upper = lower + AGE_BUCKET_SECONDS - 1
         return f"{lower}–{upper}s ago"
-    if age < 3600:
-        return f"{int(age // 60)}m ago"
-    return f"{int(age // 3600)}h ago"
+    if seconds < 3600:
+        return f"{int(seconds // 60)}m ago"
+    return f"{int(seconds // 3600)}h ago"
 
 
 def field(label: str, value: str, *, width: int, style: str = "") -> text.Text:
@@ -64,13 +64,13 @@ def field(label: str, value: str, *, width: int, style: str = "") -> text.Text:
     value_width = width - indent
     if value_width < MIN_FIELD_VALUE_WIDTH:
         return text.Text.assemble((f"{label}:\n", "dim"), (value, style))
-    field = text.Text.assemble((f"{label:>{DETAIL_LABEL_WIDTH}}: ", "dim"))
+    aligned = text.Text.assemble((f"{label:>{DETAIL_LABEL_WIDTH}}: ", "dim"))
     lines = cells.chop_cells(value, width=value_width) or [value]
-    field.append(lines[0], style=style)
+    aligned.append(lines[0], style=style)
     for line in lines[1:]:
-        field.append("\n" + " " * indent)
-        field.append(line, style=style)
-    return field
+        aligned.append("\n" + " " * indent)
+        aligned.append(line, style=style)
+    return aligned
 
 
 def section(label: str, items: tuple[str, ...], color: str) -> text.Text:
@@ -79,13 +79,13 @@ def section(label: str, items: tuple[str, ...], color: str) -> text.Text:
     Returns:
         The heading with its items, or that none were reported.
     """
-    section = text.Text.assemble((label, DETAIL_HEADING_STYLE))
+    listing = text.Text.assemble((label, DETAIL_HEADING_STYLE))
     if not items:
-        section.append("  None reported", style="dim")
+        listing.append("  None reported", style="dim")
     for item in items:
-        section.append("\n  • ", style=color)
-        section.append(item)
-    return section
+        listing.append("\n  • ", style=color)
+        listing.append(item)
+    return listing
 
 
 def prose_section(label: str, value: str, *, width: int) -> text.Text:
@@ -94,13 +94,13 @@ def prose_section(label: str, value: str, *, width: int) -> text.Text:
     Returns:
         The heading with its text, or that none was reported.
     """
-    section = text.Text.assemble((label, DETAIL_HEADING_STYLE))
+    prose = text.Text.assemble((label, DETAIL_HEADING_STYLE))
     if not value:
-        section.append("  None reported", style="dim")
-        return section
-    section.append("\n")
-    section.append_text(narrative.render(value, width=width))
-    return section
+        prose.append("  None reported", style="dim")
+        return prose
+    prose.append("\n")
+    prose.append_text(narrative.render(value, width=width))
+    return prose
 
 
 def empty_details() -> text.Text:
@@ -112,6 +112,36 @@ def empty_details() -> text.Text:
     return text.Text.assemble(
         ("No tasks available\n", "bold"),
         ("Waiting for tasks in a run manifest.", "dim"),
+    )
+
+
+def navigation_hint() -> text.Text:
+    """List the keys that move around the monitor.
+
+    Returns:
+        Each key with what it does.
+    """
+    return text.Text.assemble(
+        ("↑↓", "bold cyan"),
+        " Move ",
+        ("←→", "bold cyan"),
+        " Pan ",
+        ("Enter", "bold cyan"),
+        " Select ",
+        ("G", "bold cyan"),
+        " View ",
+        ("E", "bold cyan"),
+        " Evidence ",
+        ("Home", "bold cyan"),
+        " Top ",
+        ("R", "bold cyan"),
+        " Resize ",
+        ("Tab/Shift+Tab", "bold cyan"),
+        " ",
+        ("PgUp/Dn", "bold cyan"),
+        " ",
+        ("Ctrl+Q", "bold cyan"),
+        " Quit",
     )
 
 
@@ -155,7 +185,7 @@ def details(
     task: backend.TaskSnapshot,
     *,
     parent_title: str,
-    age: str,
+    age_label: str,
     width: int,
 ) -> text.Text:
     """Describe a task for the details pane.
@@ -165,15 +195,15 @@ def details(
         evidence.
     """
     report = task.report
-    updated = f"{age} ({report.updated_at})" if report else "Unknown"
+    updated = f"{age_label} ({report.updated_at})" if report else "Unknown"
     event = report.event.value if report else "Unknown"
     handoff = report.handoff if report else None
-    details = report.details if report else ""
+    notes = report.details if report else ""
     evidence = report.evidence if report else ()
     if handoff:
         # The pane already supplies a Details heading. Avoid repeating an
         # optional leading heading while retaining later subsections.
-        details = details.removeprefix("## Details\n\n")
+        notes = notes.removeprefix("## Details\n\n")
     progress = (
         RUNNING_LABEL
         if task.progress == models.Progress.RUNNING
@@ -227,7 +257,7 @@ def details(
                     section(
                         "Blockers", report.blockers if report else (), "yellow"
                     ),
-                    prose_section("Details", details, width=width),
+                    prose_section("Details", notes, width=width),
                     section("Evidence", evidence, "cyan"),
                 )
             ),
@@ -274,16 +304,6 @@ def task_cells(
             handoff_label(task),
         )
     )
-
-
-def parent_key(parent_id: str) -> str:
-    """Make the row key of a parent's header.
-
-    Returns:
-        A key no task ID can equal.
-    """
-    # Colons cannot occur in validated task IDs.
-    return f"parent:{parent_id}"
 
 
 @dataclasses.dataclass(frozen=True)

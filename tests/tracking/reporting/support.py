@@ -1,14 +1,18 @@
 """Help the reporting tests build runs, save records and run commands."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+import contextlib
 import json
 import os
 import pathlib
 import subprocess
 import sys
+from unittest import mock
 import uuid
 
+from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import host
+from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
 
 
@@ -51,6 +55,21 @@ def handoff_report(manifest: models.Manifest, index: int = 0) -> models.Report:
         handoff=models.Handoff.COMPLETED,
         evidence=("check output",),
     )
+
+
+@contextlib.contextmanager
+def lost_acknowledgment() -> Iterator[None]:
+    """Publish each update, then lose its confirmation."""
+    publish = writer.publish
+
+    def lose_ack(
+        destination: storage.StateStore, update: writer.Update
+    ) -> dict[str, object]:
+        publish(destination, update)
+        raise TimeoutError("Lost acknowledgment")
+
+    with mock.patch.object(writer, "publish", lose_ack):
+        yield
 
 
 def command(

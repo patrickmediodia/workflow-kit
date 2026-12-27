@@ -50,7 +50,11 @@ class _Pilot:
 
     @property
     def record_path(self) -> pathlib.Path:
-        return self.root / WORK_RECORD
+        return _record_path(self.root)
+
+
+def _record_path(root: pathlib.Path) -> pathlib.Path:
+    return root / WORK_RECORD
 
 
 def _object(value: object) -> dict[str, object]:
@@ -803,7 +807,7 @@ def main() -> None:
     """Perform one host action, reloading the durable record on every call."""
     args = _parser().parse_args()
     root = args.root.absolute()
-    record_path = root / WORK_RECORD
+    record_path = _record_path(root)
     store = storage.StateStore(root / "state")
     with _locked(root):
         if args.command == "init":
