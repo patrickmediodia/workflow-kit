@@ -1,4 +1,4 @@
-"""Text of the monitor's table rows and details."""
+"""Text of the monitor's table rows, details and key hints."""
 
 import dataclasses
 import datetime
