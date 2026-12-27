@@ -24,8 +24,6 @@ _POLL_SECONDS = 0.1
 _BATCH_SECONDS = 0.01
 _MAX_CLIENTS = 64
 _FRAME_HEADER = struct.Struct("!I")
-_AGGREGATE_SIZE_REJECTION = "aggregate-size"
-_MANIFEST_REJECTION = "manifest-precommit"
 
 
 type Update = models.Manifest | models.Report
@@ -97,7 +95,7 @@ def _send(
 ) -> None:
     raw = json.dumps(payload, ensure_ascii=True).encode("ascii")
     if not 0 < len(raw) <= _MAX_FRAME_BYTES:
-        raise models.InvalidRecordError("Writer frame exceeds bounds")
+        raise models.RefusedError("Writer frame exceeds bounds")
     connection.settimeout(_remaining(deadline))
     connection.sendall(_FRAME_HEADER.pack(len(raw)) + raw)
 
@@ -118,20 +116,14 @@ def _parse_request(payload: dict[str, object]) -> Update:
     raise models.InvalidRecordError("Unknown writer command")
 
 
-def publish(store: storage.StateStore, update: Update) -> dict[str, object]:
-    """Send an update to the exclusive writer and return its durable receipt.
+def publish(store: storage.StateStore, update: Update) -> None:
+    """Send an update to the exclusive writer and wait for its confirmation.
 
     A failed connection or missing acknowledgment is an uncertain save. The
     caller may reconcile against current state or retry the exact request.
 
-    Returns:
-        A dictionary containing the confirmed manifest or report.
-
     Raises:
-        AggregateSizeRejectedError: The writer rejected the report before
-            publication because it would exceed run capacity.
-        ManifestRejectedError: The writer refused the manifest before
-            publication for capacity or assignment ID reasons.
+        RefusedError: The update can never be saved, so do not send it again.
         InvalidRecordError: The writer reports another error or its receipt is
             malformed or mismatched.
         PermissionError: The socket is missing required privacy or ownership
@@ -158,19 +150,11 @@ def publish(store: storage.StateStore, update: Update) -> dict[str, object]:
         )
         response = _receive(connection, deadline)
     if (
-        set(response) == {"error", "rejected"}
-        and response["rejected"] == _AGGREGATE_SIZE_REJECTION
+        set(response) == {"error", "refused"}
+        and response["refused"] is True
         and isinstance(response["error"], str)
-        and isinstance(update, models.Report)
     ):
-        raise storage.AggregateSizeRejectedError(response["error"])
-    if (
-        set(response) == {"error", "rejected"}
-        and response["rejected"] == _MANIFEST_REJECTION
-        and isinstance(response["error"], str)
-        and isinstance(update, models.Manifest)
-    ):
-        raise models.ManifestRejectedError(response["error"])
+        raise models.RefusedError(response["error"])
     if set(response) == {"error"} and isinstance(response["error"], str):
         raise models.InvalidRecordError(response["error"])
     if set(response) != {"record"}:
@@ -183,7 +167,6 @@ def publish(store: storage.StateStore, update: Update) -> dict[str, object]:
         raise models.InvalidRecordError(
             "Writer confirmation does not match request"
         )
-    return _data(saved)
 
 
 def _handle(
@@ -197,22 +180,13 @@ def _handle(
             request = _Request(_parse_request(_receive(connection, deadline)))
             pending.put(request, timeout=_remaining(deadline))
             outcome = request.receipt.result(timeout=_remaining(deadline))
-            if isinstance(outcome, storage.AggregateSizeRejectedError):
-                response: dict[str, object] = {
-                    "error": records.safe_text(str(outcome)),
-                    "rejected": _AGGREGATE_SIZE_REJECTION,
-                }
-            elif isinstance(outcome, models.ManifestRejectedError):
-                response = {
-                    "error": records.safe_text(str(outcome)),
-                    "rejected": _MANIFEST_REJECTION,
-                }
-            elif isinstance(outcome, Exception):
-                raise models.InvalidRecordError(str(outcome))
-            else:
-                response = {"record": _data(outcome)}
+            if isinstance(outcome, Exception):
+                raise outcome
+            response: dict[str, object] = {"record": _data(outcome)}
         except (OSError, models.InvalidRecordError, queue.Full) as error:
             response = {"error": records.safe_text(str(error))}
+            if isinstance(error, models.RefusedError):
+                response["refused"] = True
         try:
             _send(connection, response, deadline)
         except OSError, models.InvalidRecordError:

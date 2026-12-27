@@ -1,8 +1,7 @@
-"""Help the reporting tests build runs, save records and run commands."""
+"""Help the reporting tests build runs and run commands."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 import contextlib
-import json
 import os
 import pathlib
 import subprocess
@@ -11,7 +10,6 @@ from unittest import mock
 import uuid
 
 from workflow_kit.tracking.persistence import storage
-from workflow_kit.tracking.reporting import host
 from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
 
@@ -64,7 +62,7 @@ def lost_acknowledgment() -> Iterator[None]:
 
     def lose_ack(
         destination: storage.StateStore, update: writer.Update
-    ) -> dict[str, object]:
+    ) -> None:
         publish(destination, update)
         raise TimeoutError("Lost acknowledgment")
 
@@ -111,24 +109,6 @@ def run_report(
     )
 
 
-def synced_save(
-    work: pathlib.Path,
-) -> Callable[[host.AttemptRecord], None]:
-    """Keep a host's attempt record durably in one file.
-
-    Returns:
-        The save callback, which replaces the file's record.
-    """
-
-    def save(record: host.AttemptRecord) -> None:
-        with work.open("w", encoding="utf-8") as destination:
-            json.dump(host.record_data(record), destination)
-            destination.flush()
-            os.fsync(destination.fileno())
-
-    return save
-
-
 def outside_environment() -> dict[str, str]:
     """Copy the environment without the import path.
 
@@ -138,29 +118,3 @@ def outside_environment() -> dict[str, str]:
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
     return env
-
-
-def verify_cli(
-    root: pathlib.Path, handoff: models.Report
-) -> subprocess.CompletedProcess[str]:
-    """Verify the handoff that a report identifies, through the command.
-
-    Returns:
-        The finished verify process.
-    """
-    return run_report(
-        root,
-        "verify",
-        "--run-id",
-        handoff.run_id,
-        "--parent-id",
-        handoff.parent_id,
-        "--task-id",
-        handoff.task_id,
-        "--assignment-id",
-        handoff.assignment_id,
-        "--revision",
-        str(handoff.revision),
-        "--sequence",
-        str(handoff.sequence),
-    )

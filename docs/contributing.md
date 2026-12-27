@@ -135,6 +135,7 @@ pull request and push to `main`. GitHub requires them on `main` and `feature/*`.
 | Python test files belong to a CI test job | [Static script](../scripts/ci/check-static.sh) | Local, CI `static` |
 | The lockfile matches the project | `uv lock --check` in [CI](../.github/workflows/checks.yml) | Local, every CI job |
 | Package layers import only what they may | [Boundary test](../tests/tooling/test_package_boundaries.py) | Local, CI `tooling-tests` |
+| Reporting commands take names, never IDs, and refuse an event that the task's progress does not allow | [Reporting tests](../tests/tracking/reporting) | Local, CI `monitor-tests` |
 | The monitor works without the UI extra | Headless steps in [CI](../.github/workflows/checks.yml) | Local, CI `monitor-tests` |
 | [Worker roles](#worker-roles) match the reading and role tables | [Role tests](../tests/tooling/test_manager_roles.py) | Local, CI `tooling-tests` |
 | Every workflow file is installed, by both installers | [Installer test](../tests/release/test_init.py), [manager test](../tests/tooling/test_manager_releases.py) | Local, CI `release-tests` and `tooling-tests` |
@@ -163,6 +164,9 @@ Nothing enforces these, and breaking one would be costly:
 - A listed command only reads, and an option the hook accepts cannot write,
   reach another host, read the environment or start a program. See
   [GitHub read permissions](#github-read-permissions).
+- An orchestrator accepts a review only with a verdict and a result for each
+  criterion ([recording a run](monitor/README.md#host-dispatch-and-reporting)).
+  The commands do not check this.
 
 ## Worker roles
 

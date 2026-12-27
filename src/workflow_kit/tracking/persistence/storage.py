@@ -29,14 +29,6 @@ type Update = models.Manifest | models.Report
 type CommitResult = Update | Exception
 
 
-class _SizeLimitError(models.InvalidRecordError):
-    """An encoded record exceeded its size limit."""
-
-
-class AggregateSizeRejectedError(models.InvalidRecordError):
-    """A report exceeded aggregate capacity before any publication."""
-
-
 def default_root() -> pathlib.Path:
     """Resolve the configured state directory.
 
@@ -50,10 +42,12 @@ def default_root() -> pathlib.Path:
     return pathlib.Path.home() / ".local" / "state" / "workflow-monitor"
 
 
-def _private_directory(fd: int) -> None:
+def _private_directory(fd: int, name: str) -> None:
     info = os.fstat(fd)
     if info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise PermissionError("State directories must be private and owned")
+        raise PermissionError(
+            f"State folder {name} must be yours, with mode 0700"
+        )
 
 
 def _open_directory(parent_fd: int, name: str, *, create: bool = False) -> int:
@@ -134,8 +128,23 @@ def _read_json(directory: int, name: str, limit: int) -> object | None:
 def _encode_json(value: dict[str, object], limit: int) -> bytes:
     raw = json.dumps(value, ensure_ascii=True).encode("ascii")
     if len(raw) > limit:
-        raise _SizeLimitError("Record exceeds the size limit")
+        raise models.InvalidRecordError(
+            f"Record exceeds the size limit: {len(raw)} bytes, limit {limit}"
+        )
     return raw
+
+
+@contextlib.contextmanager
+def _refusing() -> Iterator[None]:
+    """Turn a failed check of an update into a refusal for good.
+
+    Raises:
+        RefusedError: The block raised InvalidRecordError.
+    """
+    try:
+        yield
+    except models.InvalidRecordError as error:
+        raise models.RefusedError(str(error)) from error
 
 
 @contextlib.contextmanager
@@ -268,7 +277,7 @@ class StateStore:
                 child = _open_directory(fd, part, create=create)
                 os.close(fd)
                 fd = child
-            _private_directory(fd)
+            _private_directory(fd, str(self.root))
             yield fd
         finally:
             os.close(fd)
@@ -312,15 +321,6 @@ class StateStore:
         except models.InvalidRecordError, OSError:
             return None
 
-    def read_manifest(self, run_id: str) -> models.Manifest | None:
-        """Read the current validated manifest or return unavailable.
-
-        Returns:
-            The run's manifest or None if the run cannot be read or validated.
-        """
-        run = self.read_run(run_id)
-        return run.manifest if run is not None else None
-
     def read_manifest_checked(self, run_id: str) -> models.Manifest | None:
         """Distinguish an absent run from invalid or unreadable state.
 
@@ -341,27 +341,6 @@ class StateStore:
             with _open_run(root_fd, run_id) as fd:
                 return _read_run(fd, run_id).manifest
 
-    def read_current_report(
-        self, run_id: str, assignment_id: str
-    ) -> models.Report | None:
-        """Read the exact current attempt's report or return unavailable.
-
-        Returns:
-            The report for this assignment or None if no current match is
-            available.
-        """
-        run = self.read_run(run_id)
-        if run is not None:
-            return next(
-                (
-                    report
-                    for report in run.reports
-                    if report.assignment_id == assignment_id
-                ),
-                None,
-            )
-        return None
-
 
 def _run_ids(root_fd: int) -> set[str]:
     with os.scandir(root_fd) as entries:
@@ -377,7 +356,7 @@ def _run_ids(root_fd: int) -> set[str]:
 def _open_run(root_fd: int, run_id: str) -> Iterator[int]:
     fd = _open_directory(root_fd, run_id)
     try:
-        _private_directory(fd)
+        _private_directory(fd, run_id)
         yield fd
     finally:
         os.close(fd)
@@ -386,7 +365,10 @@ def _open_run(root_fd: int, run_id: str) -> Iterator[int]:
 def _normalize(update: Update) -> Update:
     if isinstance(update, models.Manifest):
         value = records.parse_manifest(records.manifest_data(update))
-        _encode_json(records.manifest_data(value), models.MAX_MANIFEST_BYTES)
+        with _refusing():
+            _encode_json(
+                records.manifest_data(value), models.MAX_MANIFEST_BYTES
+            )
         return value
     return records.parse_report(records.report_data(update))
 
@@ -445,13 +427,18 @@ class StateWriter:
         if not new_ids:
             return
         for run_id in self._known_runs - {candidate.manifest.run_id}:
-            with _open_run(self.root_fd, run_id) as fd:
-                other = _read_run(fd, run_id)
+            try:
+                with _open_run(self.root_fd, run_id) as fd:
+                    other = _read_run(fd, run_id)
+            except (OSError, models.InvalidRecordError) as error:
+                raise models.InvalidRecordError(
+                    f"Cannot check run {run_id}: {error}"
+                ) from error
             if new_ids & (
                 transitions.assignments(other.manifest).keys()
                 | other.retired_ids
             ):
-                raise models.ManifestRejectedError(
+                raise models.RefusedError(
                     "Assignment ID already allocated in another run"
                 )
 
@@ -461,19 +448,16 @@ class StateWriter:
             os.fsync(self.root_fd)
             with _open_run(self.root_fd, run_id) as fd:
                 previous = _read_run(fd, run_id)
-                staged = transitions.stage_manifest(previous, value)
+                with _refusing():
+                    staged = transitions.stage_manifest(previous, value)
                 self._check_new_ids(staged, previous)
-                try:
+                with _refusing():
                     self._save(fd, previous, staged, (value,))
-                except _SizeLimitError as error:
-                    raise models.ManifestRejectedError(str(error)) from error
         else:
             staged = transitions.stage_manifest(None, value)
             self._check_new_ids(staged, None)
-            try:
+            with _refusing():
                 raw = _encode_json(_state_data(staged), MAX_STATE_BYTES)
-            except _SizeLimitError as error:
-                raise models.ManifestRejectedError(str(error)) from error
             self._create_run(value, raw)
         return value
 
@@ -530,19 +514,24 @@ class StateWriter:
     ) -> models.RunState | Exception:
         try:
             self._check_pending(report)
-            candidate = transitions.stage_report(staged, report)
-            _encode_json(_state_data(candidate), MAX_STATE_BYTES)
-        except _SizeLimitError as error:
-            # An exact retry of an uncertain write must retain its intent even
-            # if it no longer fits the aggregate.
-            return (
-                error
-                if report in self._uncertain.get(report.run_id, ())
-                else AggregateSizeRejectedError(str(error))
-            )
+            with _refusing():
+                candidate = transitions.stage_report(staged, report)
+                _encode_json(_state_data(candidate), MAX_STATE_BYTES)
         except (OSError, models.InvalidRecordError) as error:
-            return error
+            return self._failure(report, error)
         return candidate
+
+    def _failure(self, update: Update, error: Exception) -> Exception:
+        """Keep an update that may be saved from being refused for good.
+
+        Returns:
+            The error to report for the update.
+        """
+        if isinstance(error, models.RefusedError) and (
+            update in self._uncertain.get(update.run_id, ())
+        ):
+            return models.InvalidRecordError(str(error))
+        return error
 
     def _commit_reports(
         self,
@@ -578,18 +567,9 @@ class StateWriter:
     def _commit_manifest(self, value: models.Manifest) -> CommitResult:
         try:
             self._check_pending(value)
-        except OSError as error:
-            return error
-        try:
             saved = self._manifest(value)
-        except models.ManifestRejectedError as error:
-            return (
-                models.InvalidRecordError(str(error))
-                if value in self._uncertain.get(value.run_id, ())
-                else error
-            )
         except (OSError, models.InvalidRecordError) as error:
-            return error
+            return self._failure(value, error)
         self._confirm(value)
         return saved
 
