@@ -1,7 +1,18 @@
 # Managed installation reference
 
-For normal installation, version changes and removal, see the
-[setup guide](README.md#manage-published-releases).
+Look up what the manager checks, owns and refuses, or repair a managed
+installation. To install, switch releases or remove it, use the
+[setup guide](README.md).
+
+- What it checks and owns:
+  [releases](#release-selection-and-provenance),
+  [hosts and templates](#hosts-and-templates), [local roles](#local-roles),
+  [local host files](#local-host-files), [GitHub reads](#github-reads) and
+  [version changes](#version-changes)
+- Repairs: [role conflicts](#role-conflicts), [edited files](#edited-files),
+  [interrupted changes](#recover-interrupted-changes),
+  [manual uninstall or eject](#manual-uninstall-or-eject) and
+  [migration](#migrate-an-existing-installation)
 
 ## Release selection and provenance
 
@@ -12,22 +23,27 @@ The manager installs only published stable `vMAJOR.MINOR.PATCH` releases from
 - the release notes (`Approved-Commit:`)
 - an independently approved release record (`--approved-commit`)
 
-A tag alone is insufficient. The manager verifies the tag resolves to that SHA
-and reads expected regular files from its Git tree without executing release
-code. It stops on conflicting pins, unavailable releases or an unsupported set
-of guides.
+A tag alone is insufficient. The manager verifies that the tag resolves to that
+SHA, and reads the expected regular files from its Git tree without executing
+release code. It stops on conflicting pins, unavailable releases or an
+unsupported set of guides.
 
-The manifest records the version, commit, components, owned paths and SHA-256
-checksums, marker ownership and the previous successful selection.
+The manifest records:
+
+- the version, commit and components
+- owned paths and their SHA-256 checksums
+- marker ownership
+- the previous successful selection
 
 ## Hosts and templates
 
 [Hosts](README.md#choose-your-hosts) and
-[templates](README.md#add-templates) you do not mention stay as they are when
-you change release. The manager adapts paths in templates and roles to
-`.workflow-kit/`. It never replaces a file that it did not install, even an
-identical one, or edits project settings, `CLAUDE.md`, CI or trust.
+[templates](README.md#add-templates) that you do not mention stay as they are
+when you change release. The manager adapts paths in templates and roles to
+`.workflow-kit/`.
 
+- It never replaces a file that it did not install, even an identical one.
+- It never edits project settings, `CLAUDE.md`, CI or trust.
 - Outside its own files, it changes only its marked blocks in `AGENTS.md` and,
   under [`--local`](#local-host-files), `.gitignore`.
 - It adds permissions only as the separate files of the
@@ -35,10 +51,10 @@ identical one, or edits project settings, `CLAUDE.md`, CI or trust.
 
 ## Local roles
 
-See [keep roles out of Git](README.md#keep-roles-out-of-git) to switch in
-either direction, and
-[set up a cloned project](README.md#set-up-a-cloned-project) to create or
-refresh roles. `init`, `use`, `upgrade` and `rollback` also refresh them.
+To turn local roles on or off, see
+[keep roles out of Git](README.md#keep-roles-out-of-git). To create or refresh
+them, see [set up a cloned project](README.md#set-up-a-cloned-project). `init`,
+`use`, `upgrade` and `rollback` also refresh them.
 
 - **Edits.** Do not edit local roles. Git can overwrite ignored files without
   warning when you switch to or merge a branch that tracks them.
@@ -56,14 +72,17 @@ refresh roles. `init`, `use`, `upgrade` and `rollback` also refresh them.
   needs Python 3.14 and Git access to the Workflow Kit repository. A
   [cached setup][cloud] can leave roles outdated.
 
-**After someone uninstalls or ejects,** Git leaves ignored files in other clones.
-Pull the change, then clean up in `.claude/agents/` and `.codex/agents/`, and
-under [`--local`](#local-host-files) also in `.claude/skills/` and
-`.agents/skills/`:
+### Clean up other clones
 
-1. Find the `.gitignore` that starts with `# Created by workflow-kit`.
-2. After an uninstall, save any edits, then delete the files it lists.
-3. Delete that `.gitignore`.
+After someone uninstalls or ejects, Git leaves ignored files in other clones.
+
+1. Pull the change.
+2. Look in `.claude/agents/` and `.codex/agents/`, and under
+   [`--local`](#local-host-files) also in `.claude/skills/` and
+   `.agents/skills/`, for a `.gitignore` that starts with
+   `# Created by workflow-kit`.
+3. After an uninstall, save any edits, then delete the files it lists.
+4. Delete that `.gitignore`.
 
 [cloud]: https://code.claude.com/docs/en/cloud-environments
 [worktrees]: https://code.claude.com/docs/en/worktrees
@@ -77,7 +96,7 @@ Under [`--local`](README.md#keep-host-files-out-of-git), the rules for
 
 `--local` needs a release newer than v0.4.0. `init`, `use`, `upgrade` and
 `rollback` refuse it for earlier ones. To go back to one, run
-`workflow-kit use '<tag>' --no-local`.
+`workflow-kit use '<tag>' --no-local`, preview and apply.
 
 ### Session start
 
@@ -129,8 +148,13 @@ also trust whoever can publish version tags there.
 
 `--github-reads` installs the
 [GitHub read permissions](../../scripts/permissions/github-reads.md) from the
-selected release, as managed files. The manager accepts only the GitHub reads it
-knows. A release that lists anything else needs a newer command.
+selected release, as managed files. That guide covers
+[turning it on](../../scripts/permissions/github-reads.md#turn-it-on) and
+[changing releases, turning it off or leaving](../../scripts/permissions/github-reads.md#change-releases-turn-it-off-or-leave),
+which includes rollback, uninstall, eject and older commands.
+
+The manager accepts only the GitHub reads it knows. A release that lists anything
+else needs a newer command.
 
 The command stops without changes if:
 
@@ -140,8 +164,27 @@ The command stops without changes if:
 - the selected release has no list of reads
 - the project uses [`--local`](#local-host-files)
 
-See [change releases, turn it off or leave](../../scripts/permissions/github-reads.md#change-releases-turn-it-off-or-leave)
-for rollback, uninstall, eject and older commands.
+## Version changes
+
+- Rollback fetches and verifies the previous recorded release pin, then makes
+  the former current selection the previous one. It needs a previous selection.
+- Reapplying an identical selection leaves files and history unchanged, except
+  that it refreshes [local roles](#local-roles) and, under `--local`, skills, and
+  adds back the kit's lines in `.gitignore` if you deleted them.
+
+To plan and review a change of release, follow the
+[Workflow Kit upgrade route](../../workflow/risk.md#workflow-kit-upgrades). With
+local roles, first run `workflow-kit roles --apply` in each clone or worktree
+used for its checks.
+
+When you change guidance that requires state publication:
+
+- Before switching, reconcile pending publication and follow the
+  [cutover procedure](../monitor/README.md#recovery-and-rollback). Use the
+  matching reporting tools, preserve state and history, and verify current state
+  before dispatch.
+- Reassess in-flight review requirements against the adopted risk rules,
+  retaining agreed minimum requirements and applicable prior evidence.
 
 ## Role conflicts
 
@@ -161,8 +204,8 @@ Each run reports the first problem it finds, so preview again after each fix.
 You can also choose hosts without that one.
 
 The check reads only this project's `.codex/` and `.claude/agents/`, and can
-miss unusual YAML spellings of a Claude Code role's `name`. Check for duplicates, and
-for personal, organization and parent-folder roles, yourself. See the
+miss unusual YAML spellings of a Claude Code role's `name`. Check for duplicates,
+and for personal, organization and parent-folder roles, yourself. See the
 [Codex](../../adapters/codex/README.md#name-conflicts) and
 [Claude Code](../../adapters/claude/README.md#name-conflicts) notes.
 
@@ -171,90 +214,71 @@ for personal, organization and parent-folder roles, yourself. See the
 Release and host changes stop if you edit or delete an installed file or the
 marked block in `AGENTS.md`.
 
-- Run `workflow-kit status` to list every edit, then restore the files, for
-  example from Git.
-- Under [`--local`](#local-host-files), changes also stop if the kit's lines in
-  `.gitignore` were edited. Restore the block or delete all of it.
+1. Run `workflow-kit status` to list every edit.
+2. Restore the files, for example from Git.
+
 - To keep a changed role,
   [make it your own](../../adapters/README.md#use-a-different-model-or-instructions).
+- Under [`--local`](#local-host-files), changes also stop if the kit's lines in
+  `.gitignore` were edited. Restore the block or delete all of it.
 - Missing or outdated [local roles](#local-roles) do not stop these changes.
-
-## Version changes
-
-- Rollback fetches and verifies the previous recorded release pin, then makes
-  the former current selection the previous one. It needs a previous selection.
-- Reapplying an identical selection leaves files and history unchanged, except
-  that it refreshes [local roles](#local-roles).
-
-To plan and review the change, follow the
-[Workflow Kit upgrade route](../../workflow/risk.md#workflow-kit-upgrades). With
-local roles, first run `workflow-kit roles --apply` in each clone or worktree
-used for its checks.
-
-When changing guidance that requires state publication:
-
-- Before switching, reconcile pending publication and follow the
-  [cutover procedure](../monitor/README.md#recovery-and-rollback). Use the matching
-  reporting tools, preserve state and history, and verify current state before
-  dispatch.
-- Reassess in-flight review requirements against the adopted risk rules,
-  retaining agreed minimum requirements and applicable prior evidence.
-
-## Manual uninstall or eject
-
-If [automatic exit](README.md#remove-or-eject-the-managed-installation) is
-blocked:
-
-1. Save a project snapshot.
-2. Reconcile the marker and local edits by hand.
-3. Check manifest paths against the
-   [installation layout](README.md#install-in-your-project) and verify
-   ownership, including external templates and roles, against recorded SHA-256
-   checksums. If the manifest is missing or unreliable, establish ownership from
-   a reviewed snapshot before deletion.
-
-Then uninstall or eject:
-
-- **Uninstall.** Remove only unchanged owned files and the exact marked root
-  block, including the added newline if marker `separator` is true. Remove
-  the root entry only if `root_created` is true and the entry becomes empty.
-  Keep modified and unknown files.
-- **Eject.** Keep the installed guidance, license and integrations. Remove
-  the marker delimiters and retain the ordinary link.
-
-Under [`--local`](#local-host-files), both also remove the lines in `.gitignore`
-from `# workflow-kit:start` to `# workflow-kit:end`.
-
-Remove the manifest after reconciling paths. Remove only empty kit directories.
-Verify that remaining guidance and integrations resolve, review the changes
-and record the exit.
 
 ## Recover interrupted changes
 
 This also applies to an interrupted `workflow-kit roles --apply`, in a project or
 a Workflow Kit checkout.
 
-Reserve `.workflow-kit.transaction/` in the project root for the temporary
-recovery journal. If interrupted, preserve it, confirm the original process
-has exited and stop other project writers. POSIX hosts enforce mutual
-exclusion with a directory lock. Prevent concurrent recovery yourself
-on other hosts.
+The manager keeps its temporary recovery journal in `.workflow-kit.transaction/`
+in the project root. Reserve that path for it.
 
-```sh
-workflow-kit recover
-```
+1. Preserve the journal.
+2. Confirm that the original process has exited, and stop other project writers.
+   POSIX hosts use a directory lock, so that an apply and a recovery cannot run
+   at once. On other hosts, prevent concurrent recovery yourself.
+3. From the project root, preview.
 
-Review the preview, then repeat with `--apply` and check status. If the
-interrupted change was not committed, recovery restores the earlier files. If it
-was, for example after a cleanup warning, the changes stay applied and recovery
-only finishes the cleanup.
+   ```sh
+   workflow-kit recover
+   ```
+
+4. Review the preview, repeat with `--apply` and run `workflow-kit status`.
+
+If the interrupted change was not committed, recovery restores the earlier files.
+If it was, for example after a cleanup warning, the changes stay applied and
+recovery only finishes the cleanup.
 
 If the preview reports `Local edits prevent recovery`:
 
 1. Preserve the journal and current files.
 2. Compare snapshots, expected results and current state, then reconcile local
-   edits before retrying. Use project history or your backup if needed.
-3. Review the restored files before resuming.
+   edits before you retry. Use project history or your backup if needed.
+3. Review the restored files before you resume.
+
+## Manual uninstall or eject
+
+Use this if [automatic exit](README.md#remove-or-eject-the-managed-installation)
+is blocked.
+
+1. Save a project snapshot.
+2. Reconcile the marker and local edits by hand.
+3. Check manifest paths against the
+   [installation layout](README.md#what-gets-installed). Verify ownership,
+   including external templates and roles, against the recorded SHA-256
+   checksums. If the manifest is missing or unreliable, establish ownership from
+   a reviewed snapshot before you delete anything.
+4. Uninstall or eject:
+   - **Uninstall.** Remove only unchanged owned files and the exact marked root
+     block, including the added newline if marker `separator` is true. Remove the
+     root entry only if `root_created` is true and the entry becomes empty. Keep
+     modified and unknown files.
+   - **Eject.** Keep the installed guidance, license and integrations. Remove the
+     marker delimiters and retain the ordinary link.
+5. Under [`--local`](#local-host-files), also remove the lines in `.gitignore`
+   from `# workflow-kit:start` to `# workflow-kit:end`.
+6. Remove the manifest after you reconcile the paths. Remove only empty kit
+   directories.
+7. Verify that the remaining guidance and integrations resolve, review the
+   changes and record the exit.
 
 ## Migrate an existing installation
 
@@ -266,25 +290,25 @@ of `workflow/README.md`. Confirm ownership using source content.
    adopted files with the [standalone file list](standalone.md#default-files)
    and optional components at the verified prior revision.
 2. Retire confirmed exact copies from the entry, guide, separate license and
-   selected integrations. Separate shared and local instructions in a
-   customized `AGENTS.md`. Keep local additions from modified files in
-   project-owned paths and update links. Preserve local rules, approvals,
-   license notices, settings and permissions. Resolve conflicting managed
-   destinations or leave those components unmanaged.
-3. [Preview and apply installation](README.md#install-in-your-project).
-   Inspect every destination and the entry block. Check status, update links
-   to the managed directory and [verify adoption](README.md#review-adoption).
-   Confirm matching reporting tools and reconcile existing work as described
-   under [version changes](#version-changes).
+   selected integrations. Separate shared and local instructions in a customized
+   `AGENTS.md`. Keep local additions from modified files in project-owned paths
+   and update links. Preserve local rules, approvals, license notices, settings
+   and permissions. Resolve conflicting managed destinations or leave those
+   components unmanaged.
+3. [Preview and apply installation](README.md#install-in-your-project). Inspect
+   every destination and the entry block. Check status, update links to the
+   managed directory and [verify adoption](README.md#review-adoption). Confirm
+   matching reporting tools and reconcile existing work as described under
+   [version changes](#version-changes).
 4. Review the diff against the snapshot with the maintainer. Record both
    revisions and reconciled paths.
 
-To reverse migration:
+To reverse a migration:
 
-1. Compare the snapshot with current files and preserve subsequent local edits.
+1. Compare the snapshot with current files and preserve later local edits.
 2. Restore the prior guidance, integrations, entry and references from the
    snapshot, removing only reviewed managed additions.
-3. Recheck local policy, license and workflow routes before recording the
+3. Recheck local policy, license and workflow routes before you record the
    reversal.
 
 The manager's `rollback` restores only a previous managed selection.
