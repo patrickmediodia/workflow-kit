@@ -55,7 +55,7 @@ def _keep(
         return (
             f"The update could not be kept: {records.safe_text(str(error))}\n"
             f"Check what is saved:\n  {show}\nIf that fails, restart the "
-            "writer. Then record what is missing."
+            "writer and check again. Then record what is missing."
         )
     return (
         "The update is kept. Do not delete its file yet.\n"

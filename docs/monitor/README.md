@@ -56,9 +56,10 @@ approved only if every criterion passes.
    continues. Silence is not an event. If you record an event late, say so in
    its summary.
 3. **Record the `handoff`** from your own reading of the reply. Give exact
-   evidence. Never record a secret. Replace an unsafe reference, such as a path
-   or link that holds one, with a safe copy or reference, and keep the original
-   in your private work record.
+   evidence. Never record a secret, in the run or in your work record. If a path
+   or link holds one, record a safe copy or reference, and leave the original
+   where it is. For a reference that is unsafe for another reason, record a safe
+   one, and keep the original in your private work record.
 4. **Before you accept**, run `show --task`. Check the saved facts against the
    original reply, and check the evidence, revision, dependencies and criteria
    yourself. Run it again: the attempt and update number must be the same. Do
@@ -75,19 +76,25 @@ approved only if every criterion passes.
   holds only the latest update, so compare its number with the last one that you
   saw.
 - **Wrong task named.** Read the title and owner that each command prints,
-  because a wrong name can also be a valid one. For a block, record `resume` for
-  that task. If it was already blocked, then record `block` again with its real
-  blockers. For a resume, record `block` again with its real blockers. A new
-  `block` replaces the task's blockers, so take the real ones from the worker's
-  messages. For a progress update, record another that corrects it. For a start,
-  record `early-exit`, then `retry` it. For a handoff or early exit, `retry` it,
-  and if its worker is still running, record `start` again. Note the mistake in
-  your work record, then record the right task.
+  because a wrong name can also be a valid one. Correct the wrong task by the
+  first case below that fits, note the mistake in your work record, then record
+  the right task.
+  - **Wrong `retry` of a task with a handoff or early exit:** record `start`
+    again, then that handoff or early exit from the original reply.
+  - **Task already blocked before the mistake:** record its real `block`,
+    `handoff` or `early-exit` again. Take its blockers from the worker's
+    messages, because the new record replaces the saved ones. After a wrong
+    Completed handoff, first `retry` it and record `start`.
+  - **Running task:** for a block, record `resume`. For a progress update,
+    record another that corrects it. For a handoff or early exit, `retry` it,
+    and if its worker is still running, record `start` again.
+  - **Planned task:** for a start, record `early-exit`, then `retry` it.
 - **Cannot record and confirm.** Do not dispatch or accept. Writing state
   yourself, or noting it only in your work record, does not count.
 
 **Always:**
 
+- Record one change to a run at a time.
 - Let only one session record a run. A `retry` can drop a result that another
   session saves at the same moment.
 - Give `resend` only the file that the tool kept, unchanged.
