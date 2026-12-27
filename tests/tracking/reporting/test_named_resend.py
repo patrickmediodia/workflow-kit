@@ -17,6 +17,7 @@ from tests import monitor_support
 from tests.tracking.reporting import named_support
 from tests.tracking.reporting import support
 from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
 
 
@@ -145,6 +146,21 @@ def test_stopped_writer_keeps_a_private_exact_update(
     assert "run show --run r and record only what is still" in refused.stderr
     assert named_support.saved(store).reports[0].sequence == 2
     assert list(kept_folder.iterdir()) == [kept]
+
+
+def test_confirmation_that_the_saved_run_does_not_show(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    kept_folder: pathlib.Path,
+) -> None:
+    """A writer's confirmation alone is not success."""
+    store = named_support.state_store(tmp_path)
+    with mock.patch.object(writer, "publish", return_value={}):
+        assert named_support.run(store, *named_support.new("create")) == 1
+    output = capsys.readouterr()
+    assert "the saved run does not show it" in output.err
+    assert not output.out
+    assert len(list(kept_folder.iterdir())) == 1
 
 
 def test_file_that_cannot_be_written(
