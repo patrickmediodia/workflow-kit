@@ -6,6 +6,9 @@ The private run image contains the ordered manifest, retired UUIDs and current
 reports with sequence and SHA-256 receipts. Inputs use UTF-8 JSON with unique
 fields. Unknown fields (including `schema_version`) are rejected.
 
+The [recording commands](README.md#host-dispatch-and-reporting) and a Python
+host write these records. Nobody writes one by hand for `resend`.
+
 **Manifest example**
 
 ```json
@@ -76,9 +79,18 @@ verdicts, acceptance and human decisions in the host record.
 
 ## Host dispatch and reporting
 
-Implement the [host procedure](README.md#host-dispatch-and-reporting) with
-`workflow_kit.tracking.reporting.host`. Persistence callbacks return only after atomic,
-durable storage.
+This section is only for a Python host, which records a run with
+`workflow_kit.tracking.reporting.host`. The
+[recording rules](README.md#host-dispatch-and-reporting) apply, with this API in
+place of the commands. Persistence callbacks return only after atomic, durable
+storage.
+
+- Before dispatch, reconcile pending requests.
+- Persist each exact update before you send it.
+- Verify the confirmation against saved state.
+- Before you accept, check the handoff with `verify_saved_handoff()`.
+
+The API records:
 
 - **`ManifestRecord`** — `publish_manifest()` persists exact intent and
   verifies durable confirmation. For changes, pass all prior assignment UUIDs
@@ -109,38 +121,15 @@ then reconcile pending attempts using `reconcile()` before new intent.
 Replay confirms directory durability. Withhold dispatch, updates, supersession
 and acceptance on failed or uncertain reconciliation.
 
-### CLI and saved handoff verification
+### Saved handoff verification
 
-From the matching checkout or archive, use these commands with separate
-host-owned JSON inputs:
+`verify_saved_handoff()` takes the acknowledged `AttemptRecord` and an
+independent evidence inspection callback, compares the full report and rechecks
+identity and sequence after inspection. Do not reassign the task during
+acceptance.
 
-- `uv run --locked workflow-monitor-report manifest FILE`
-- `uv run --locked workflow-monitor-report publish FILE`
-
-Success emits the full durable confirmation on stdout. Failure returns nonzero
-with stderr. Perform the same durable intent, confirmation and evidence checks
-as the API. Worker messages convey no publication authority.
-
-After subsequent events produce an acknowledged handoff at sequence 5, retrieve
-it using the full current identity and sequence.
-
-```sh
-uv run --locked workflow-monitor-report verify \
-  --run-id issue-12 --parent-id validation --task-id verify \
-  --assignment-id cc7ecccb-4d9f-4d23-afd6-66c715884de9 \
-  --revision 1 --sequence 5
-```
-
-The API and CLI verify a saved handoff differently:
-
-- API `verify_saved_handoff()` takes the acknowledged `AttemptRecord` and
-  independent evidence inspection callback, compares the full report and
-  rechecks identity and sequence after inspection.
-- CLI verification checks identity, sequence and required evidence presence and
-  prints the saved report with acceptance pending.
-
-Apply the [host acceptance procedure](README.md#host-dispatch-and-reporting)
-before accepting. Any of these keeps work pending:
+Worker messages convey no publication authority. Any of these keeps work
+pending:
 
 - missing, invalid, stale, superseded or mismatched reports
 - unconfirmed saves

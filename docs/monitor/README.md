@@ -32,37 +32,75 @@ The default root is shown above. These rules apply to any root:
 
 ## Host dispatch and reporting
 
-The host owns reporting and acceptance. Retain original handoffs, bindings,
-exact pending intent, acceptance and human decisions in a durable private work
-record. Serialize publication and manifest changes per run, and acceptance
-with reassignment.
+You, the orchestrator, record the run. Workers never do. Name the run and task,
+and the commands look up the IDs and numbers. From the Workflow Kit checkout or
+archive that matches your guidance, run
+`uv run --locked workflow-monitor-report COMMAND --help` for the options.
 
-1. **Before dispatch.** Reconcile pending requests. Verify writer readiness
-   and publish and verify the current ordered manifest, including initial
-   planning and manual assignments. Extend it as work becomes known.
-2. **Bind and observe.** Record the trusted session, role and settings before
-   delivering the brief. Capture actual lifecycle events. Silence establishes
-   no event.
-3. **Publish.** Derive reports from observations and interpreted handoff facts.
-   Persist exact intent, submit through the writer and verify the full
-   confirmation against saved state. Reconcile pending manifest and attempt
-   requests before further reporting or reassignment.
-4. **Accept.** Check the current saved handoff and independently inspect the
-   original reply, interpreted facts, evidence, revision, dependencies and
-   criteria. Recheck identity and sequence after inspection. Progress grants
-   neither acceptance nor approval.
+Keep in a durable private work record what the commands do not store: each
+worker's session, role, settings and assigned criteria, its original reply, the
+verdict, the result and evidence for each criterion, your acceptance and human
+decisions. A review needs a verdict even without assigned criteria, and is
+approved only if every criterion passes.
 
-For API methods, CLI equivalents, reconciliation and record formats, use the
-[reporting reference](reporting.md#host-dispatch-and-reporting)
-and [JSON contract](reporting.md#json-contract). Keep affected work
-pending on unavailable tools, failed or uncertain saves or failed verification.
-Direct writes and a work record alone cannot satisfy the publication gate.
+1. **Before every dispatch**, including planning and manual work, add every task
+   you know of, with `create` for a new run or `add`, and add more as work
+   becomes known. Give descriptive titles, because the monitor names the run
+   after its first parent. For another attempt or a new owner, run `retry`
+   first. Then run `show --task`, which must confirm that the writer is running
+   and the task is saved. Write the worker's session, as the host reports it,
+   its role, settings and criteria in your work record before you deliver the
+   brief.
+2. **Record what you observe**, when it happens, with `record`: `start`,
+   `progress`, `block`, `early-exit`, or `resume` when a blocked worker
+   continues. Silence is not an event. If you record an event late, say so in
+   its summary.
+3. **Record the `handoff`** from your own reading of the reply. Give exact
+   evidence. Replace an unsafe reference with a safe one, and keep the original.
+4. **Before you accept**, run `show --task`. Check the saved facts against the
+   original reply, and check the evidence, revision, dependencies and criteria
+   yourself. Run it again: the attempt and update number must be the same. Do
+   not retry the task meanwhile.
+
+**If something goes wrong:**
+
+- **Save not confirmed.** The command keeps the update in a file, which is your
+  pending request. Follow the printed steps before you record anything else in
+  that run. Delete the file only when they say so. Run your original command
+  again only if the event is still missing and still true. If you pause first,
+  copy the file to your work record, because the system may clear its folder.
+- **No output.** Run `show --task` before you run the command again.
+- **Wrong task named.** Read the title and owner that each command prints,
+  because a wrong name can also be a valid one. For a block, record `resume` for
+  that task. For a progress update, record another that corrects it. For a
+  start, record `early-exit`, then `retry` it. For a handoff or early exit,
+  `retry` it, and if its worker is still running, record `start` again. Note the
+  mistake in your work record, then record the right task.
+- **Cannot record and confirm.** Do not dispatch or accept. Writing state
+  yourself, or noting it only in your work record, does not count.
+
+**Always:**
+
+- Let only one session record a run. A `retry` can drop a result that another
+  session saves at the same moment.
+- Give `resend` only the file that the tool kept, unchanged.
+- Keep work pending while its report is missing, unconfirmed, out of date or
+  does not match the reply, or its evidence is unavailable.
+- Neither progress nor a recorded handoff is acceptance or approval.
+- Write summaries yourself. Pass long or copied text as
+  `--details="$(cat FILE)"`, and put other values in single quotes.
+
+If a Python host records the run, follow the
+[reporting reference](reporting.md#host-dispatch-and-reporting) as well, and do
+not use the commands on that run.
 
 ## Recovery and rollback
 
-- On failure, recover the writer and reconcile the exact pending request
-  before advancing. Do not discard intent or increment sequence to bypass
-  uncertainty. See [definitive rejection handling](reporting.md#correct-a-definitively-rejected-request).
+- On failure, recover the writer and reconcile the exact
+  [pending request](#host-dispatch-and-reporting) before advancing. Do not
+  discard intent or increment sequence to bypass uncertainty. A Python host also
+  follows
+  [definitive rejection handling](reporting.md#correct-a-definitively-rejected-request).
 - For missing, malformed, unsafe or incompatible saved state, withhold
   dispatch and acceptance. Preserve the root and recover from independently
   established history. Use a fresh root and UUIDs when complete history
