@@ -38,17 +38,18 @@ archive that matches your guidance, run
 `uv run --locked workflow-monitor-report COMMAND --help` for the options.
 
 Keep in a durable private work record what the commands do not store: each
-worker's session, role, settings and assigned criteria, its original reply, the
-verdict, the result and evidence for each criterion, your acceptance and human
-decisions. A review needs a verdict even without assigned criteria, and is
-approved only if every criterion passes.
+worker's session, role, settings and assigned criteria, its original reply with
+any secret removed, the verdict, the result and evidence for each criterion,
+your acceptance and human decisions. A review needs a verdict even without
+assigned criteria, and is approved only if every criterion passes.
 
 1. **Before every dispatch**, including planning and manual work, add every task
    you know of, with `create` for a new run or `add`, and add more as work
    becomes known. Give descriptive titles, because the monitor names the run
    after its first parent. For another attempt or a new owner, run `retry`
-   first. Then run `show --task`, which must confirm that the writer is running
-   and the task is saved. Write the worker's session, as the host reports it,
+   first. Before you `retry` a running task, record its handoff or early exit.
+   Then run `show --task`, which must confirm that the writer is running and the
+   task is saved. Write the worker's session, as the host reports it,
    its role, settings and criteria in your work record before you deliver the
    brief.
 2. **Record what you observe**, when it happens, with `record`: `start`,

@@ -80,9 +80,32 @@ verdicts, acceptance and human decisions in your work record.
 
 ## Python code
 
-Python code records by name, as the commands do. Build an update with
-`workflow_kit.tracking.reporting.named`. Send it with `send()` in
-`workflow_kit.tracking.reporting.commands`. For a new attempt, pass it the number
-that `next_attempt` returns, and `None` for other updates. If it raises
-`UnconfirmedError`, follow its message. The
-[rules for recording](README.md#host-dispatch-and-reporting) apply.
+Python code records by name, as the commands do. This example needs a running
+writer and a running task `verify` in the saved run `issue-12`. It records that
+the task's worker exited early, then starts a new attempt. Run it from the
+Workflow Kit checkout or archive with `uv run --locked python FILE`.
+
+```python
+from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.reporting import commands, named
+from workflow_kit.tracking.state import models
+
+# The same folder as the commands use: WORKFLOW_MONITOR_ROOT, if set.
+store = storage.StateStore(storage.default_root())
+
+run = named.saved_run(store, "issue-12")
+facts = named.Facts(summary="Worker stopped without a handoff")
+report = named.next_report(run, "verify", models.Event.EARLY_EXIT, facts)
+commands.send(store, report, None)
+
+run = named.saved_run(store, "issue-12")
+manifest, last = named.next_attempt(run, "verify", None)  # None: same owner
+commands.send(store, manifest, last)
+```
+
+- Load the run again before the next update.
+- Pass `send()` `None`, except for a new attempt, which takes the number that
+  `next_attempt` returns.
+- If `send()` raises `commands.UnconfirmedError`, follow its message.
+
+The [rules for recording](README.md#host-dispatch-and-reporting) apply.
