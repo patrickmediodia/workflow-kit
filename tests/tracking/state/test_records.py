@@ -18,7 +18,7 @@ _REFERENCE = pathlib.Path(__file__).parents[3] / "docs/monitor/reporting.md"
 def test_documented_examples_are_valid_records() -> None:
     """The reference's examples parse, and its report fits its manifest."""
     blocks = re.findall(
-        r"^```json\n(.*?)^```", _REFERENCE.read_text(), re.M | re.S
+        r"^```json\n(.*?)^```", _REFERENCE.read_text(), re.MULTILINE | re.DOTALL
     )
     manifest_example, report_example = (json.loads(block) for block in blocks)
     manifest = records.parse_manifest(manifest_example)
