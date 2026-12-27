@@ -23,10 +23,9 @@ Stage new files before checking. To run this check alone, use
 `uv run --locked --extra ui python scripts/ci/check_noqa.py` from the root.
 
 The script rejects unassigned tracked Python tests and runs Ruff formatting
-and lint. Its size step checks the size limits in `src/`, `scripts/` and
-`adapters/`. Its targeted preview checks cover nested blocks (`PLR1702`),
-missing `Returns:` sections (`DOC201`) and undocumented exceptions (`DOC501`).
-The script also runs strict mypy, Pylint's
+and lint, which includes the size limits. Its targeted preview checks cover
+nested blocks (`PLR1702`), missing `Returns:` sections (`DOC201`) and
+undocumented exceptions (`DOC501`). The script also runs strict mypy, Pylint's
 [C9001 import rule](../scripts/ci/pylint_imports.py) and shell lint and
 formatting checks.
 
@@ -43,8 +42,9 @@ For `Raises:` entries and lint violations:
   exception and returns a status instead, document that status.
 - Fix lint violations without adding ignores, in comments or settings. The
   general advice to suppress functions already over a limit does not apply here.
-- Keep every function within these limits: complexity 8, 30 statements, 12
-  branches, 6 returns and 5 arguments. Simplify a function that goes over.
+- Keep every function, tests included, within these limits: complexity 8, 30
+  statements, 12 branches, 6 returns and 5 arguments. Simplify a function that
+  goes over.
 
 Resolve failures before handoff.
 

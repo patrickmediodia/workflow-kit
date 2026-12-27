@@ -10,7 +10,7 @@ import sys
 import tomllib
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
-_FOLDERS = ("src", "scripts", "adapters")
+_FOLDERS = ("src", "scripts", "adapters", "tests")
 _RUFF = (sys.executable, "-m", "ruff", "check")
 _IF_NO_EXCEPTION = "If this makes no exception to the size limits, "
 

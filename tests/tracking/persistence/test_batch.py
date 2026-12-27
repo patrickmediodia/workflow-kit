@@ -132,6 +132,10 @@ def test_manifest_saves_the_receipts_before_it(
     [
         ((_C1, _A1, _A2), ["run2", "run1", "run1"]),
         ((_C1, dataclasses.replace(_BOTH, revision=3)), ["run2", "run1"]),
+        (
+            (_A1, _C1, dataclasses.replace(_OTHER_RUN, revision=2)),
+            ["run1", "run2", "run2"],
+        ),
     ],
 )
 def test_receipts_of_every_run_are_saved_together(
@@ -194,6 +198,35 @@ def test_invalid_update_does_not_stop_the_batch(
     assert saved == _A1
     store = storage.StateStore(tmp_path)
     assert store.read_current_report("run1", _A1.assignment_id) == _A1
+
+
+def test_invalid_update_neither_saves_nor_drops_the_queued_reports(
+    owner: storage.StateWriter,
+    tmp_path: pathlib.Path,
+    replace: mock.MagicMock,
+) -> None:
+    """Reports on both sides of an invalid update share one save."""
+    invalid = dataclasses.replace(_B1, sequence=0)
+    first, rejected, last = owner.commit_batch((_A1, invalid, _B1))
+    assert (first, last) == (_A1, _B1)
+    assert isinstance(rejected, models.InvalidRecordError)
+    assert replace.call_count == 1
+    store = storage.StateStore(tmp_path)
+    assert store.read_current_report("run1", _A1.assignment_id) == _A1
+    assert store.read_current_report("run1", _B1.assignment_id) == _B1
+
+
+def test_uncertain_run_refuses_an_invalid_report_before_staging_it(
+    owner: storage.StateWriter,
+) -> None:
+    """The unreconciled receipt is reported, not the new report's fault."""
+    with (
+        mock.patch.object(os, "replace", side_effect=OSError("uncertain")),
+        pytest.raises(OSError, match="uncertain"),
+    ):
+        owner.write_report(_A1)
+    with pytest.raises(OSError, match="reconcile pending updates"):
+        owner.write_report(_B2)
 
 
 def test_uncertain_report_blocks_the_next_manifest(
