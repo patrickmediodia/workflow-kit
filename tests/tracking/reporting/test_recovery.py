@@ -1,4 +1,4 @@
-"""Manifest publication through refusals, lost receipts and restarts."""
+"""Manifest recovery after refusals and restarts, and attempt boundaries."""
 
 from collections.abc import Iterator
 import contextlib
