@@ -72,7 +72,7 @@ Use descriptive titles for parents and tasks.
 | Reassignment (new attempt) | Use a fresh UUID4 and a higher assignment revision. This retires the old attempt and drops its report. Other work is kept. The new attempt starts as planned. |
 | Report identity | Must match the current run, parent, task, assignment and assignment revision. An exact replay reconfirms that it is saved. Stale, conflicting or superseded reports are rejected. |
 | Report contents | Each report replaces the last one in full. The time is ISO 8601 with a UTC offset. `summary`, `details`, `evidence`, `blockers` and `handoff` are optional, and default to empty text, empty arrays and null. |
-| Handoff | Needs an outcome (Completed, Blocked or Needs decision) and a summary that is not blank. Completed also needs evidence, and Blocked needs blockers. |
+| Handoff | Needs an outcome (Completed, Blocked or Needs decision) and a meaningful summary: say what was done or what blocks the task. Only a blank one is refused. Completed also needs evidence, and Blocked needs blockers. |
 | Size limits | Manifest input 4 MiB, normalized report 64 KiB (including JSON escaping), run image 128 MiB. |
 
 ### Events and progress
