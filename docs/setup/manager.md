@@ -169,8 +169,8 @@ used for its checks.
 
 When you change guidance that requires state publication:
 
-- Before switching, reconcile pending publication and follow the
-  [cutover procedure](../monitor/README.md#recovery-and-rollback). Use the
+- Before switching, reconcile pending publication and follow "Recovery and
+  rollback" in the [monitor guide](README.md#required-state-publication). Use the
   matching reporting tools, preserve state and history, and verify current state
   before dispatch.
 - Reassess in-flight review requirements against the adopted risk rules,

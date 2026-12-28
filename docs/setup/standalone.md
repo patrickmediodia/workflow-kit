@@ -4,13 +4,19 @@ Check a Workflow Kit source archive, install the kit from it without the
 manager, and later upgrade or roll back. Install with the
 [installer](#adopt-selected-files) or [by hand](#manual-adoption), then
 [finish the installation](#finish-the-installation). If you use the
-[manager](README.md) instead, run the same archive checks on its source.
+[manager](README.md) instead, run the same archive checks on its source. A
+[verified checkout](README.md#install-the-command), from steps 1 and 2 there,
+also works as source, without an archive.
 
 ## Download and check the archive
 
-Stop if you cannot establish the approved SHA or verify its archive.
+You need Git, `unzip`, `tar` and `diff`. Stop if you cannot establish the
+approved SHA or verify its archive.
 
-1. Record the maintainer-approved full 40-character commit SHA.
+1. Record the maintainer-approved full 40-character commit SHA. It is on the
+   `Approved-Commit:` line of the release notes on
+   [GitHub Releases](https://github.com/patrickmediodia/workflow-kit/releases),
+   or a maintainer gives it to you.
 2. Download the source ZIP from
    [GitHub Releases](https://github.com/patrickmediodia/workflow-kit/releases)
    or use this commit-pinned URL.
@@ -25,23 +31,36 @@ Stop if you cannot establish the approved SHA or verify its archive.
    `unzip -z archive.zip`. If the ZIP has a comment, it must equal the SHA. A
    [local candidate](../releasing.md#check-the-candidate) must have the SHA
    comment.
-4. Inspect names and types with `unzip -Z1 archive.zip` and
+4. Clone the kit and make a reference copy of the approved commit, in new
+   folders outside the project. If a command fails, stop.
+
+   ```sh
+   git clone https://github.com/patrickmediodia/workflow-kit.git "/path/to/clone" &&
+     mkdir "/path/to/reference" &&
+     git -C "/path/to/clone" archive '<SHA>' | tar -x -C "/path/to/reference"
+   ```
+
+5. Inspect names and types with `unzip -Z1 archive.zip` and
    `unzip -Z -l archive.zip`. Require one enclosing directory containing exactly
    the approved regular files. Reject duplicate paths, unexpected directories,
    symlinks, absolute paths and traversal components (`..`). See
    [expected source files](#expected-source-files).
-5. Extract into a new directory outside the project. Compare its root with a
-   reference copy verified against the approved commit, using `diff -r`. To make
-   one, run `git archive '<SHA>' | tar -x -C '<new empty directory>'` in a Git
-   clone of the kit. Stop on differences or if the reference is unavailable.
-6. For a tag ZIP, repeat steps 3 to 5 on the commit ZIP in a separate directory,
-   and compare both roots with `diff -r`. Root names and ZIP encoding may differ.
+6. Extract into a new directory outside the project. Compare its root with the
+   reference copy from step 4, using `diff -r`. Stop on differences or if the
+   reference is unavailable.
+7. For a tag ZIP, repeat steps 3, 5 and 6 on the commit ZIP in a separate
+   directory, and compare both roots with `diff -r`. Root names and ZIP encoding
+   may differ.
+
+The extracted root is your verified source. Then return to
+[Install the command](README.md#install-the-command), step 3, or
+[adopt selected files](#adopt-selected-files).
 
 ### Expected source files
 
-For step 4, list the approved revision's files, with hidden paths: run
-`git ls-tree -r --name-only <SHA>` in a clone, or `find . -type f | sort` in the
-reference copy. Source ZIPs have no Git history.
+For step 5, list the approved revision's files, with hidden paths: run
+`git -C "/path/to/clone" ls-tree -r --name-only <SHA>`, or
+`find . -type f | sort` in the reference copy. Source ZIPs have no Git history.
 
 ## Adopt selected files
 
@@ -102,7 +121,7 @@ manual decisions.
 2. Prepare [required state publication](README.md#required-state-publication)
    before you dispatch any worker. Keep the verified source for the reporting
    tools.
-3. [Review the adoption](README.md#review-adoption), and commit.
+3. [Review the adoption](README.md#review-adoption), which ends with the commit.
 
 ## Default files
 
@@ -138,9 +157,8 @@ To upgrade:
    against the adopted [risk rules](../../workflow/risk.md), retaining agreed
    minimum requirements and applicable prior evidence.
 5. Confirm the matching [state publisher](README.md#required-state-publication).
-   Reconcile existing work and pending publication using the
-   [cutover procedure](../monitor/README.md#recovery-and-rollback). Verify routes
-   and current state before dispatch.
+   Reconcile existing work and pending publication using "Recovery and rollback"
+   in its monitor guide. Verify routes and current state before dispatch.
 6. Record both revisions and changes, and
    [review adoption](README.md#review-adoption).
 
@@ -149,7 +167,8 @@ To roll back, preserve later edits, local content and licenses throughout:
 1. Compare the saved pre-upgrade files with the current state.
 2. Restore the prior entry, guide, reporting tools and references together after
    you reconcile pending publication. Preserve prior state and host history using
-   the [recovery and rollback procedure](../monitor/README.md#recovery-and-rollback).
+   "Recovery and rollback" in the
+   [monitor guide](README.md#required-state-publication).
 3. Remove only reviewed unchanged additions that the restored guidance does not
    require. Reconcile edited additions by hand.
 4. Verify the restored routes and record the rollback.

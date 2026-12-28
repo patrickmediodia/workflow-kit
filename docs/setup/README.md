@@ -19,16 +19,28 @@ it, you manage versions yourself.
 
 You need Git, uv, Python 3.14.x and GitHub access.
 
-1. Get a verified checkout or
-   [source archive](standalone.md#download-and-check-the-archive) of the kit,
-   and keep it outside your project.
-2. Install the command, once.
+1. Record the approved full commit SHA of the release that you want, usually the
+   latest. It is on the `Approved-Commit:` line of its notes on
+   [GitHub Releases](https://github.com/patrickmediodia/workflow-kit/releases),
+   or a maintainer gives it to you. If you have neither, stop.
+2. Make a verified checkout in a new folder outside your project.
+
+   ```sh
+   git clone https://github.com/patrickmediodia/workflow-kit.git "/path/to/verified/kit" &&
+     git -C "/path/to/verified/kit" checkout --detach '<approved full commit SHA>' &&
+     git -C "/path/to/verified/kit" rev-parse HEAD
+   ```
+
+   The last line must be the approved SHA. If it differs or a command fails,
+   stop. To use a ZIP instead,
+   [download and check it](standalone.md#download-and-check-the-archive).
+3. Install the command, once.
 
    ```sh
    uv tool install --python 3.14 "/path/to/verified/kit"
    ```
 
-3. Check it and list the releases.
+4. Check it and list the releases.
 
    ```sh
    workflow-kit --version
@@ -37,7 +49,8 @@ You need Git, uv, Python 3.14.x and GitHub access.
 
 ### Update the command
 
-Get the newer verified source, then reinstall from it.
+Get the newer release's verified source, as in steps 1 and 2, then reinstall
+from it.
 
 ```sh
 uv tool install --reinstall --python 3.14 "/path/to/verified/kit"
@@ -55,9 +68,10 @@ current directory, add `--project "/path/to/project"`.
    [migrate it](manager.md#migrate-an-existing-installation) first. A new install
    requires `.workflow-kit/` to be absent. If you have one that the manager did
    not create, even an empty one, move it elsewhere with its contents.
-2. From the project root, preview the latest stable release with worker roles
-   for the hosts you use. Leave out `--host` to install the guidance alone. To
-   add other options now, see [change hosts or options](#change-hosts-or-options).
+2. From the project root, preview the latest stable release with worker roles.
+   After `--host`, name only the hosts you use, or leave it out to install the
+   guidance alone. To add other options now, see
+   [change hosts or options](#change-hosts-or-options).
 
    ```sh
    workflow-kit init --host codex claude
@@ -75,11 +89,13 @@ current directory, add `--project "/path/to/project"`.
    or `CLAUDE.local.md`,
    [import `AGENTS.md`](../../adapters/claude/README.md#load-agentsmd), so that
    Claude Code reads it.
-6. [Customize the project entry](#customize-the-project-entry).
-7. Prepare [required state publication](#required-state-publication), and
-   [review the adoption](#review-adoption).
-8. Commit the installed files, including the manifest and any roles that Git
-   does not ignore, so that contributors can read the guidance offline.
+6. If you installed roles, check them for each host:
+   [Claude Code](../../adapters/claude/README.md#check-the-roles),
+   [Codex](../../adapters/codex/README.md#check-the-roles).
+7. [Customize the project entry](#customize-the-project-entry).
+8. [Review the adoption](#review-adoption), which ends with the commit.
+9. Before you dispatch a worker, prepare
+   [required state publication](#required-state-publication).
 
 ### Choose a release
 
@@ -132,16 +148,19 @@ project.
 Every run that dispatches a worker requires the Linux reporting writer. The
 terminal viewer is optional.
 
-- Before any dispatch, prepare the writer with the
-  [monitor guide](../monitor/README.md) and confirm that it is ready. Run it
-  from a verified checkout or extracted archive that is outside your project and
-  matches the approved guidance revision.
+- Before any dispatch, prepare the writer and confirm that it is ready. Follow
+  the monitor guide in a verified checkout or extracted archive that is outside
+  your project and matches the approved guidance revision, and run the writer
+  from there. The guide is `docs/monitor/README.md`, or `docs/monitor.md` in
+  v0.4.0 and earlier.
 - Keep orchestration pending if publication cannot be verified.
 - When you adopt publication or switch revisions, reconcile existing work and
-  follow the
-  [recovery and rollback procedure](../monitor/README.md#recovery-and-rollback).
+  follow "Recovery and rollback" in that guide.
 
 ## Review adoption
+
+Some checks need a real run, CI or GitHub. Record any that you cannot do yet as
+outstanding.
 
 Check that:
 
@@ -172,7 +191,10 @@ Then:
 1. Inspect the new files and, in Git projects, the status and diff.
 2. Record the revision, selections, adaptations, conflicts and outstanding
    checks in the work record.
-3. Review and commit through your project's process.
+3. Review and commit through your project's process. Commit the installed files,
+   including any manifest and any roles that Git does not ignore, so that
+   contributors can read the guidance offline. If the folder is not a Git
+   repository, run `git init` first.
 
 ## Set up a cloned project
 
@@ -414,8 +436,8 @@ If interrupted, follow [recovery](manager.md#recover-interrupted-changes).
 
 ## Install without the manager
 
-Follow [standalone installation](standalone.md) to copy the files from a
-verified source archive, and later to upgrade or roll back.
+Follow [standalone installation](standalone.md) to copy the files from verified
+source, and later to upgrade or roll back.
 
 ## Fix a version mismatch
 
