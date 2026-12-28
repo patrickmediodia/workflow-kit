@@ -15,9 +15,9 @@ issue as [below](#issue-body-and-comments) before implementation.
 ## Issue body and comments
 
 The body states what is true now. Comments log how it got there. The body and
-the comments that it links under Decisions always give the whole current plan,
-so nobody has to combine change comments. Without GitHub, split the work record
-the same way. Older tickets can keep their current layout.
+the comments that it links under Decisions always give the whole current plan.
+Without GitHub, split the work record the same way. Older tickets can keep their
+current layout.
 
 - Never put credentials in any record, posted or not. In anything public, never
   post local paths or private host or session data. If any of this happens,

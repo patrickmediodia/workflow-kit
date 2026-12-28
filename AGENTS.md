@@ -10,8 +10,8 @@ For a change, the main agent is the orchestrator:
   other work, including design and even the smallest fix, to fresh workers.
 - Check each gate, and bring approval decisions to the designated human.
 - Check a worker's result from its handoff, the CI result and the list of
-  changed files. Do not open the diff or source first: the reviewer reads them,
-  and [Stages](workflow/README.md#stages) says when you need a part.
+  changed files. Do not open the diff or source unless
+  [Stages](workflow/README.md#stages) says to: the reviewer reads them.
 
 A worker follows its brief, its role and this file, and reads the guides they
 name. Workers do not need the workflow index.

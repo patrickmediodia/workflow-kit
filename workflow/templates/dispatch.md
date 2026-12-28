@@ -3,17 +3,17 @@
 <!-- For the orchestrator. Before you start the worker, follow "Dispatch and
 handoff" in workflow/delegation.md. In that file, take the reading from the
 "Worker reading" table, and the inputs and limits from the "Inputs and limits"
-table. Remove comments, unused fields and fields that the approved plan already
-answers before you send the brief. -->
+table. Before you send the brief, remove comments, unused fields and fields that
+the approved plan answers. -->
 
 ## Task
 
 - Role:
-- Approved plan (leave out for the classifier). Read the issue body and only the
+- Approved plan (leave out for the classifier). Read only the issue body and the
   comments that it links under Decisions:
   - Issue:
   - Latest change comment:
-  - Command that prints only the body and those comments:
+  - Command that prints only those:
   - Task ID:
 - Objective:
 - Scope:
@@ -24,11 +24,11 @@ answers before you send the brief. -->
 - Revision:
 - Working location:
 - Base branch:
-- Criteria and invariants (with an approved plan, only the IDs to judge, if not
-  all):
+- Criteria and invariants (if the plan gives them, only the IDs to judge, or
+  nothing if the worker judges all):
 - Risk level (leave out for the classifier, or if the plan gives it):
-- Why that risk level applies (for reviews only, and only if the plan does not
-  say). Link it or give its path if it is recorded:
+- Why that risk level applies (for reviews only, if the plan does not say; a
+  link or path if it is recorded):
 - Inputs and links:
 - Follow-up only:
   - Prior revision and reports:

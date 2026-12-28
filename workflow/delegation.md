@@ -31,30 +31,29 @@ In every brief:
 - Give file paths from the project root, which start with `.workflow-kit/` in a
   managed installation.
 - Name sections in words, not `#section` links.
-- State the outcome, the known facts and the limits, never a solution of your
-  own. Leave the approach to the worker unless the approved plan fixes it.
+- State the outcome, known facts and limits, never your own solution. Leave the
+  approach to the worker unless the approved plan fixes it.
 
 Once a plan is approved:
 
-- Link it. The link gives the worker every field and input in this file that the
-  plan answers, such as scope, criteria, risk level and reasons, and checks. Do
-  not repeat or summarize them in the brief.
-- Add only what the plan does not say, such as the revision, the CI run, known
-  facts and, if the worker judges only some criteria, their IDs. If something is
-  recorded elsewhere, such as a newer risk rating, link it or give its path.
+- Link it, except for a worker that must not see it, such as the classifier.
+- The link replaces every field and input in this file that the plan answers,
+  such as scope, criteria, checks, and the risk level and its reasons. Do not
+  repeat or summarize them.
+- Add only what the plan does not say, such as the revision, the CI run and, if
+  the worker judges only some criteria, their IDs. Link anything recorded
+  elsewhere, such as a newer risk rating, or give its path.
 - Never put a requirement, check or safety rule only in a brief. If the plan
   lacks one, [change the plan](approvals.md#changes-after-approval) first.
-- Tell the worker to read the issue body and only the comments that it links
-  under Decisions. Other comments can be out of date, come from outsiders or
-  hold findings that a reviewer must not see. On GitHub, give the command that
-  prints only the body and those comments, with every value filled in:
+- Tell the worker to read only the issue body and the comments that it links
+  under Decisions. Others can be outdated, come from outsiders or hold findings
+  that a reviewer must not see. On GitHub, give this command, with every value
+  filled in:
 
   ```sh
   gh issue view <number> -R <owner>/<repo> --json body,comments --jq '.body, (.comments[] | select(.url | endswith("-<comment ID>", "-<comment ID>")) | .body)'
   ```
 
-- Do not link the plan for a worker that must not see it, such as the
-  classifier.
 - If the worker cannot open the plan, give it an unchanged copy of the body and
   those comments.
 
@@ -76,7 +75,7 @@ and the [worker handoff](handoff.md) rules.
 
 ## Inputs and limits
 
-A link to the approved plan gives every input that the plan answers. Put the
+A link to the approved plan replaces every input that the plan answers. Put the
 limits in the brief. No worker approves for a human or decides a gate, and no
 worker but a publisher publishes.
 
