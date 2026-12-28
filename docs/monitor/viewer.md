@@ -1,18 +1,39 @@
 # Workflow monitor viewer
 
-Readers use the matching checkout or archive and private state root from the
-[publication procedure](README.md).
+Watch runs, tasks and their evidence, in a terminal viewer or as JSON. Neither
+changes saved state. Use the same kit copy and state root as your writer
+([setup](README.md#setup-and-use)).
+
+**A missing run is not proof that there is none.** The viewer and the headless
+readers show no runs if the state root is wrong, missing, unreadable or open to
+other users, and they silently leave out a run whose saved state is damaged or
+unreadable. To check a run, make sure that the writer is running, and run
+`uv run --locked workflow-monitor-report show --run NAME`. `NAME` is the `--run`
+name that the run was created with, not its title in the viewer. If `show` cannot
+read the run, it prints the error.
 
 ## Terminal viewer (optional)
 
-Run in a separate terminal.
+In a separate terminal, run these commands. They keep `WORKFLOW_MONITOR_ROOT` if
+this terminal has it, and otherwise use the default. If your writer uses a
+different folder, set the variable to that folder first.
 
 ```sh
-export WORKFLOW_MONITOR_ROOT="$HOME/.local/state/workflow-monitor"
+export WORKFLOW_MONITOR_ROOT="${WORKFLOW_MONITOR_ROOT:-$HOME/.local/state/workflow-monitor}"
 uv run --locked --extra ui workflow-monitor
 ```
 
 ### Navigation and layout
+
+To read a task's report:
+
+1. Select a run with Up / Down, then press Enter to focus its task table.
+2. Select a task. Its report appears in Task details.
+3. Press E to jump to its evidence, and read the full list there.
+4. Press Home to return to the top of the report, or Shift-Tab to return to the
+   task table.
+
+Press Ctrl+Q to quit.
 
 | Key | Action |
 | --- | --- |
@@ -26,78 +47,73 @@ uv run --locked --extra ui workflow-monitor
 | Tab / Shift-Tab | Cycle focus |
 | R | Enter resize mode |
 | Ctrl+Q | Quit |
-| Ctrl+C | Display a quit hint |
+| Ctrl+C | Show a hint on how to quit |
 
-The task table has two modes:
+The task table has two views:
 
-- **Work.** The table starts in this mode, grouped by parent in manifest order.
-- **Workflow.** Displays a flat manifest order.
+- **Work**, the starting view, groups tasks by parent.
+- **Workflow** lists all tasks without groups.
 
-Groups and selection behave as follows:
+Both follow the order of the run's task list.
 
-- Completed groups collapse initially. New blockers or unfinished tasks reopen
-  them.
-- The viewer preserves selection and explicit collapse choices per run.
-- A selected task stays visible when changing views or completing its parent.
+Groups behave as follows:
 
-The layout depends on the terminal width:
+- Completed groups start collapsed. New blockers or unfinished tasks reopen them.
+- In each run, the groups that you collapsed stay collapsed until you quit.
+- Your selected task stays selected through updates and view changes, even when
+  its parent completes. If you switch runs, the task selection starts over.
 
-- Wide terminals (118+ columns) put details beside the runs and tasks.
-- Narrow terminals stack them vertically.
+Terminals of 118 columns or more put task details beside the runs and tasks.
+Narrower terminals put them below.
 
-To resize an area:
+To resize with the mouse, drag a divider and release it, or press Esc to cancel:
 
 - Drag the divider between Runs and Tasks up or down.
-- Drag the Task details divider horizontally in wide layouts or vertically in
-  stacked layouts.
+- Drag the Task details divider left or right in wide layouts, or up or down in
+  narrow ones.
 
-Release to finish, or press Esc to cancel.
-
-Resize mode starts with the Runs divider selected.
+To resize with the keyboard, press R. The Runs divider is selected first.
 
 | Key | Action in resize mode |
 | --- | --- |
-| Up / Down | Move the selected Runs divider or stacked Task details divider |
-| Left / Right | Move the selected Task details divider in wide layouts |
+| Up or Left | Move the selected divider up, or left if it is vertical |
+| Down or Right | Move the selected divider down, or right if it is vertical |
 | Tab / Shift-Tab | Switch between dividers |
 | 0 | Restore automatic sizes for the current layout |
-| Esc | Return to navigation |
+| R or Esc | Return to navigation |
 
-Sizes persist separately for wide and stacked layouts during the session.
+The Task details divider is vertical in wide layouts.
+
+Until you quit, the viewer keeps separate sizes for wide and narrow layouts.
 
 ### Reading reports
 
-Runs display the first parent's title, with "+ N more" for additional
-parents. Tasks display their titles in both views. Details retain the exact
-run, parent and task IDs to distinguish duplicate or clipped titles.
-
-Counts include all current tasks, including hidden and planned ones. A running
-task without a handoff displays "In progress". Actual handoff outcomes take
-precedence, and other missing outcomes display "Unknown".
-
-Task details show identity, owner, progress, event, update time, handoff,
-blockers and evidence. The evidence count appears below Handoff.
-
-In task details:
-
-- To read the full evidence list in the details pane, select a task and press E.
-- To return to the report, press Home.
-- To return to the task table, press Shift-Tab.
-
-Parent details show group counts and blocked tasks. Summaries and details
-support Markdown, JSON and YAML. Links are inert and images display as text.
-Elapsed time alone never changes worker status.
+- A run is named after its first parent's title, with "+ N more" for other
+  parents.
+- Counts include all current tasks, including planned ones and ones in collapsed
+  groups.
+- The handoff column shows the recorded outcome. Without one, a running task
+  shows "In progress" and any other task "Unknown".
+- Task details show identity, owner, progress, latest event, update time,
+  handoff, blockers and evidence. They give the exact run, parent and task IDs,
+  to tell apart titles that match or are cut off.
+- Acceptance, Review and Human approval always show "unknown", because the run
+  state does not record them.
+- Parent details show the group's counts and blocked tasks.
+- Summaries and details display Markdown, JSON and YAML. Links are inert, and
+  images display as text.
+- Elapsed time alone never changes a worker's status.
 
 ## Headless readers
 
-The base installation supports these commands without Textual.
+These commands need no UI extra.
 
-```sh
-uv run --locked workflow-monitor --once
-uv run --locked workflow-monitor --headless
-```
+| Command | Output |
+| --- | --- |
+| `uv run --locked workflow-monitor --once` | One JSON snapshot |
+| `uv run --locked workflow-monitor --headless` | A first snapshot, then one line for each change |
 
-`--once` emits a JSON snapshot. `--headless` emits an initial snapshot and
-one line per change. Applications can use
-`workflow_kit.monitoring.backend.Monitor` for immutable snapshots and deltas.
-SIGUSR1 requests immediate full reconciliation in both reader modes on Linux.
+On Linux, send SIGUSR1 to make the terminal viewer or `--headless` reread all
+state at once. Python applications can use
+`workflow_kit.monitoring.backend.Monitor`. Its `scan()` and `updates()` return
+immutable deltas: a snapshot of all runs, and the IDs of what changed.
