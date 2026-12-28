@@ -41,10 +41,6 @@ files and changes. Without Git, follow the project's process and work record.
 - Commit locally after each finished part and before every handoff. Do not push.
 - If the approved plan or its [reuse decision](planning.md#research) no longer
   works, stop and report why. Do not redesign it.
-- If neither the plan nor a review finding settles a decision about behavior, an
-  interface, stored data or a rule that agents or people follow, do not make it.
-  Finish what does not depend on it, then report Needs decision. The other
-  choices are yours.
 - If your brief asks for pull request text, include it, say whether the real
   app was run, and mark where links and later results go.
 

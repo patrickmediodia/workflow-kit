@@ -65,8 +65,8 @@ pushes to the issue branch and minor plan edits.
   makes the other choices that the plan leaves open.
 - If a planner's draft has wrong or missing content, such as a task, check, lens
   or exact wording, return it. You may fix only how it reads. If it comes back
-  with the same fault, report the blocker to the human. Do not write the content
-  yourself, or offer to.
+  with the same fault, report the blocker to the human instead of asking for
+  approval. Do not write the content yourself, or offer to.
 - When a change needs approval, show the human its finished design. "Fix it
   here" approves the goal, not a design that they have not seen.
 - A material change beyond the approved mandate goes back to
