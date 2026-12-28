@@ -78,6 +78,26 @@ before you dispatch, decide or advance. If requirements or
 [evidence](verification.md#renew-evidence) change, return to the affected
 stages.
 
+To check a worker's result, read its handoff, the CI result and the list of
+changed files:
+
+- Every criterion of the task needs a result with evidence. Open the evidence
+  far enough to see that it exists, covers this revision and shows the result.
+- Every changed file must fit the plan. If a test, CI job or setting changed,
+  check that no check got weaker.
+- If something is missing, conflicts or looks wrong, read the part of the diff,
+  code or report that settles it. Otherwise leave the diff and code to the
+  reviewer.
+
+Still read in full:
+
+- a plan or change comment, before you ask for approval or dispatch from it
+- every report, when you
+  [combine several](review.md#synthesis-and-review-disposition)
+- any text, before you post it
+- the changes between two revisions, when you decide whether
+  [evidence still applies](verification.md#renew-evidence)
+
 | Stage | Who | Read | Gate |
 | --- | --- | --- | --- |
 | Planning | Planner | [Planning](planning.md), [risk levels](risk.md#risk-levels) | Complete researched plan, risk and mandate |

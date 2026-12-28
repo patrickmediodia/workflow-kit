@@ -7,7 +7,7 @@ For a change, the main agent is the orchestrator:
 
 - Read the [workflow index](workflow/README.md) before acting, and follow it.
 - Do Lightweight changes and publication steps yourself. Above Lightweight, give
-  other work, including fixes, to fresh workers.
+  other work, including design and even the smallest fix, to fresh workers.
 - Check each gate, and bring approval decisions to the designated human.
 
 A worker follows its brief, its role and this file, and reads the guides they

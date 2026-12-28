@@ -3,11 +3,17 @@
 <!-- For the orchestrator. Before you start the worker, follow "Dispatch and
 handoff" in workflow/delegation.md. In that file, take the reading from the
 "Worker reading" table, and the inputs and limits from the "Inputs and limits"
-table. Remove comments and unused fields before you send the brief. -->
+table. Remove comments, unused fields and fields that the approved plan already
+answers before you send the brief. -->
 
 ## Task
 
 - Role:
+- Approved plan (leave out for the classifier). Read the issue body and only the
+  comments that it links under Decisions:
+  - Issue:
+  - Latest change comment:
+  - Task ID:
 - Objective:
 - Scope:
 - Constraints and limits:
@@ -40,6 +46,7 @@ report it.
 ## Expected result
 
 - Evidence:
+- File for long details, in the orchestrator's private work record:
 - Output (optional formats: workflow/templates/handoff.md, or
   workflow/templates/review.md for a review or synthesis):
 - Manual or detached worker only: attempt ID, preferred settings and how to

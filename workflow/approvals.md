@@ -59,6 +59,12 @@ pushes to the issue branch and minor plan edits.
 - Record plan changes as
   [issue body and comments](publication.md#issue-body-and-comments) says, and
   confirm the record before you proceed.
+- The worker makes the choices that the plan leaves open. If a change needs a
+  decision about behavior, an interface, stored data or a rule that agents or
+  people follow, and neither the plan nor a review finding settles it, send it
+  to a [planner](planning.md#draft-the-plan), even if it is small and in scope.
+- When a change needs approval, show the human its finished design. "Fix it
+  here" approves the goal, not a design that they have not seen.
 - A material change beyond the approved mandate goes back to
   [planning](planning.md), [risk assessment](risk.md) and initial approval.
 - If only the risk rating differs, follow
