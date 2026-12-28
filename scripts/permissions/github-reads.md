@@ -14,7 +14,7 @@ without asking. It is off until you turn it on. It covers these commands.
   `gh search repos`
 
 Git commands, arbitrary API calls and GitHub writes keep your usual approval
-rules. See the [GitHub CLI manual](https://cli.github.com/manual/).
+rules.
 
 - [Review the risks](#review-before-turning-it-on).
 - [Turn it on](#turn-it-on) in a managed project, or
@@ -24,7 +24,7 @@ rules. See the [GitHub CLI manual](https://cli.github.com/manual/).
 
 ## Review before turning it on
 
-The maintainer reviews and approves the read scope first.
+Your project's maintainer reviews and approves the read scope first.
 
 - Reads can reach any repository that your GitHub credentials can, including
   private ones. Searches and repository lists can span repositories.
@@ -34,14 +34,15 @@ The maintainer reviews and approves the read scope first.
   credentials and the process environment from changes by agents. The same
   applies to the pagers and browsers that `gh` can start. See the
   [environment variables](https://cli.github.com/manual/gh_help_environment).
-- **Codex allows any arguments after a listed command.** `--web` starts the
-  program that `GH_BROWSER` or `BROWSER` names. `--jq` can print environment
-  variables, including secrets. `--repo` and links can name another host, and
-  `gh` sends `GH_ENTERPRISE_TOKEN` or `GITHUB_ENTERPRISE_TOKEN` to it. Do not
-  turn the setting on for Codex if the agent's environment holds such a token
-  or other secrets. The setting covers every selected host and has no form for
-  one. So with both hosts selected, leave it off in that case, for Claude Code
-  too.
+- **Codex allows any arguments after a listed command, and an allowed command
+  runs outside the Codex sandbox.** `--web` starts the program that `GH_BROWSER`
+  or `BROWSER` names. `--jq` can print environment variables, including secrets.
+  `--repo` and links can name another GitHub server, and `gh` sends
+  `GH_ENTERPRISE_TOKEN` or `GITHUB_ENTERPRISE_TOKEN` to it. Do not turn the
+  setting on for Codex if the agent's environment holds such a token or other
+  secrets. The setting covers every selected host, so you cannot turn it on for
+  only one of them. If both are selected and the agent's environment holds such
+  a secret, leave it off for both.
 - **Claude Code runs a program from your project outside its sandbox.** An edit
   to the hook takes effect on the next `gh` command, and an edited hook can run
   any code, not only approve commands. Review changes to it and to the plugin
@@ -79,7 +80,9 @@ Before you start, check that you have:
    `workflow-kit init --host codex claude`. To move to a newer release at the
    same time, add it to `workflow-kit upgrade`.
 
-4. Repeat with `--apply`, commit the files and restart open sessions.
+4. Repeat with `--apply`, commit the [installed files](#installed-files), also
+   with [local roles](../../docs/setup/README.md#keep-roles-out-of-git), and
+   restart open sessions.
 
 The choice stays through later changes until you turn it off. It covers hosts
 you add later, and the preview names what each gains. Removing the last host
@@ -142,9 +145,9 @@ For yourself only:
   }
   ```
 
-- **Codex.** The strictest matching rule wins. Add `prefix_rule` entries with
-  `decision="prompt"` for the commands to your own rules in `~/.codex/rules/`,
-  and restart.
+- **Codex.** The strictest matching rule wins. In your own rules file under
+  `~/.codex/rules/`, add a `prefix_rule` with `decision="prompt"` for each
+  listed command, and restart.
 
 <a name="change-releases-turn-it-off-or-leave"></a>
 
@@ -222,9 +225,8 @@ times out or cannot find Python, you get the usual prompt. Deny and ask rules
 | `.claude/hooks/workflow-kit-github-reads.py` | Claude Code |
 | `.claude/skills/workflow-kit-github-reads/.claude-plugin/plugin.json` | Claude Code |
 
-Commit them all, also with
-[local roles](../../docs/setup/README.md#keep-roles-out-of-git). The manager does not
-edit Claude Code settings, `.codex/config.toml` or trust settings.
+The manager does not edit Claude Code settings, `.codex/config.toml` or trust
+settings.
 
 The manager accepts only the reads that it knows. A release that lists anything
 else needs a newer command.

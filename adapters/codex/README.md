@@ -30,8 +30,9 @@ roles load.
 
 Installation stops if another project role, or an entry in the project's
 `.codex/config.toml`, already uses a kit role name. See
-[conflicts and limits](../../docs/setup/manager.md#role-conflicts). Check
-personal roles yourself with this command. No output means that no names were found.
+[conflicts and limits](../../docs/setup/manager.md#role-conflicts). Installation
+does not check personal roles. This command lists their names, so compare them
+with the kit roles. No output means that no names were found.
 
 ```sh
 grep -rsE '^name *=' ~/.codex/agents
@@ -42,9 +43,9 @@ role uses a built-in name.
 
 ## Dispatch a role
 
-Start the role without your conversation history. If your version offers
-`fork_turns`, set it to `none`. Leaving it out can copy the whole conversation
-and reject the role's settings.
+Start the role without your conversation history. If Codex's spawn request
+offers `fork_turns`, set it to `none`. Leaving it out can copy the whole
+conversation, which makes Codex reject the role's settings.
 
 ## Models and effort
 

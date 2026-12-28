@@ -143,9 +143,6 @@ selected release, as managed files. For rollback, uninstall, eject and older
 commands, see
 [change releases, turn it off or leave](../../scripts/permissions/github-reads.md#change-releases-turn-it-off-or-leave).
 
-The manager accepts only the GitHub reads it knows. A release that lists anything
-else needs a newer command.
-
 The command stops without changes if:
 
 - the project already has its own file at one of the

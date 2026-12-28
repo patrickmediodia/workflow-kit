@@ -75,8 +75,8 @@ opt into [read permissions](github-reads.md) when their requirements are met.
 
    - the branch is not the issue number followed by hyphenated words of
      lowercase letters and digits, such as `12-document-cli-help`
-   - the worktree is the checkout or the Git common directory, is inside either
-     or contains either
+   - the worktree is the same folder as the checkout or the Git common
+     directory, holds one of them or is inside one
 
    For the binding and its grant:
 
@@ -130,11 +130,10 @@ as individual arguments.
 
 - Mutations require verification of the bound, open issue in the approved
   repository.
-- Issue creation follows ordinary approved publication because its one-time
-  authorization cannot be consumed by a fixed binding.
+- Issue creation follows ordinary approved publication.
 - History rewrites and branch deletions require separate approval and the
-  expected remote revision checked at action time. The lease check provides
-  neither execution nor authorization.
+  expected remote revision checked at action time. Passing the lease check
+  neither performs nor authorizes the operation.
 - Merges, repository settings and secrets, releases, workflow execution,
   arbitrary Git arguments and unrelated mutations remain outside this grant.
 
@@ -154,8 +153,8 @@ To verify:
 4. Verify that staging and committing preserve unrelated changes, that
    synchronization and pushes affect only the approved branch, and, with
    read-only checks, that live `main` protection remains effective.
-5. In a fresh trusted session, compare an authorized routine operation before
-   and after adoption.
+5. In a fresh trusted session, compare the permission prompts for an authorized
+   routine operation before and after adoption.
 6. Record host settings, policy, results and source revision.
 
 If reliable prompt reduction or scope enforcement is unverified, remove the
@@ -167,5 +166,3 @@ To update or roll back:
 2. Restore the prior binding and code, or remove only this installation.
    Preserve other rules and installations.
 3. Review replacement code and binding before granting execution again.
-
-Repository protection and workflow gates continue to apply.

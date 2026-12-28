@@ -31,7 +31,7 @@ Your personal `~/.claude/CLAUDE.md` does not count.
    ```
 
 2. Run `/memory` in a session to confirm that `AGENTS.md` is listed. If it is
-   missing, also add the import.
+   not, add the line from step 1, even if the project has none of those files.
 
 The manager never edits `CLAUDE.md`. It prints a note if the import seems to be
 missing, but checks only the files in the project root.
@@ -62,14 +62,17 @@ rest yourself:
 
 - Run `/doctor` to find [duplicates][scope] that the installer missed in the
   same folder.
-- Look in other places. A `.claude/agents/` folder nearer your working
-  directory, your organization's managed agents and the `--agents` flag
-  [override project roles][scope]. Project roles override personal ones, which
-  this command lists. No output means that no names were found.
+- Check your personal roles. A project role overrides a personal one with the
+  same name. This command lists their names, and prints nothing if it finds
+  none.
 
   ```sh
   grep -rsE --include='*.md' '^name:' ~/.claude/agents
   ```
+
+- Check for roles that [override project roles][scope]: a `.claude/agents/`
+  folder nearer your working directory, your organization's managed agents and
+  the `--agents` flag.
 
 ## Dispatch a role
 
@@ -80,8 +83,8 @@ Dispatch the role by name, which starts it without your conversation history.
 
 ## Models and effort
 
-Each role pins a full model ID and an effort level, so it does not change when
-an alias such as `opus` moves to a newer model. To use another:
+Each role pins a full model ID and an effort level. To use another model or
+effort:
 
 - **For one dispatch,** ask for it when you dispatch the role.
 - **For every dispatch,**
@@ -100,7 +103,7 @@ to record what was used.
 
 [Install a skill](../../docs/setup/integrations.md#install-and-invoke-skills)
 to use it. With `--local`,
-[sessions fetch them](../../docs/setup/manager.md#prompts-and-restarts).
+[sessions fetch the skills](../../docs/setup/manager.md#prompts-and-restarts).
 
 ## Optional permissions
 

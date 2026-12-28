@@ -11,11 +11,11 @@ guide to install and customize them in your project. The
 ## Install roles
 
 1. [Install the command](../docs/setup/README.md#manage-published-releases).
-2. Name your hosts with `--host`:
-   [install in your project](../docs/setup/README.md#install-in-your-project),
-   or, if it has a managed installation,
-   [choose your hosts](../docs/setup/README.md#choose-your-hosts) to add, change
-   or remove them.
+2. Install the roles with `--host`:
+   - Without a managed installation:
+     [install in your project](../docs/setup/README.md#install-in-your-project).
+   - With one: [choose your hosts](../docs/setup/README.md#choose-your-hosts) to
+     add, change or remove hosts.
 3. Check the roles for [Codex](codex/README.md#check-the-roles) or
    [Claude Code](claude/README.md#check-the-roles).
 
@@ -49,14 +49,15 @@ controls still apply.
 
 ## Use a different model or instructions
 
-Do not edit an installed role, because that blocks later release and host
-changes. Make your own role instead.
+Do not edit an installed role. While one is edited, the command refuses to
+change the release or the hosts. Make your own role instead.
 
 1. Copy the installed file, for example `.claude/agents/implementer.md` to
    `.claude/agents/my-implementer.md`.
 2. Change its `name` to one that is not in the table above, then change the
    model, effort or instructions.
-3. Name your role in your project's dispatch guidance.
+3. In your project's instructions, such as `AGENTS.md` outside the kit's marked
+   block, say which work goes to your role.
 
 The manager leaves your file alone. To take over every installed file instead,
 [eject](../docs/setup/README.md#remove-or-eject-the-managed-installation). The manager
@@ -64,9 +65,8 @@ then no longer updates them.
 
 ## Work on the roles
 
-This section is for changes to Workflow Kit itself. Each role is defined once,
-for all hosts. The repository holds no finished role files. `workflow-kit`
-creates them from these sources.
+`workflow-kit` creates each host's role files from these sources. Projects get a
+change when they select a release that has it.
 
 | File | Contents |
 | --- | --- |
@@ -87,9 +87,9 @@ From the root of a Workflow Kit checkout:
 
 2. Repeat after each change to the sources.
 
-This uses your working copy, including uncommitted edits. It adds or replaces
-the kit's role files in `.codex/agents/` and `.claude/agents/`, which Git
-ignores. It also refreshes any
+The roles come from your working copy, including uncommitted edits. The command
+adds or replaces the kit's role files in `.codex/agents/` and `.claude/agents/`,
+which Git ignores. It also refreshes any
 [GitHub read permission files](../scripts/permissions/github-reads.md#in-a-workflow-kit-checkout)
 that the checkout already has. If it is interrupted, use
 [`uv run workflow-kit recover`](../docs/setup/manager.md#recover-interrupted-changes).
@@ -110,8 +110,7 @@ that the checkout already has. If it is interrupted, use
 2. [Try the roles](#try-the-roles-in-a-checkout).
 
 Templates allow only `$name`, `$description`, `$model`, `$effort` and
-`$instructions`. They must not set permissions, tools or hooks. Projects receive
-the change with the next release they select.
+`$instructions`. They must not set permissions, tools or hooks.
 
 ### Add or remove a role
 
@@ -120,17 +119,17 @@ the change with the next release they select.
 2. Update the [role table](#roles) and the tables in
    [delegation](../workflow/delegation.md#worker-reading) to match. No code or
    test needs to change.
-3. [Try the roles](#try-the-roles-in-a-checkout). This does not delete the files
-   of a role that you removed or renamed, so delete them from `.codex/agents/`
-   and `.claude/agents/` yourself.
+3. [Try the roles](#try-the-roles-in-a-checkout). `workflow-kit roles` does not
+   delete the files of a role that you removed or renamed, so delete them from
+   `.codex/agents/` and `.claude/agents/` yourself.
 
 The tests require each role's instructions to cite `workflow/handoff.md` and to
 match its row in the reading table. Every cited guide and section must exist.
 
-Projects get the change when they select a release that has it. The preview
-lists the files it adds and removes, and rollback reverses them. The command
-stops without changes if a project already has its own role with a new name, or
-has edited a role that the release removes.
+In a project, the preview of the change of release lists the files it adds and
+removes, and rollback reverses them. The change of release stops without changes
+if the project has its own role with the same name as a new role, or has edited
+a role that the release removes.
 
 ### Add a host
 

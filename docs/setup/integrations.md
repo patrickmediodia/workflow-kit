@@ -1,8 +1,8 @@
 # Optional integrations
 
 Use this guide to install and start the kit's skills, and to find the
-[optional permissions](#optional-permissions). Everything here is optional, and
-the [workflow rules](../../workflow/README.md) apply with or without it.
+[optional permissions](#optional-permissions). The
+[workflow rules](../../workflow/README.md) apply with or without them.
 
 Whatever you add:
 
@@ -50,12 +50,10 @@ To stop that:
   of a copy that you installed by hand. Automatic use is untested in Codex. With
   `--local`, do not edit the installed file.
 
-Only you can start the other skills.
-
-- Codex reads `allow_implicit_invocation: false` in `agents/openai.yaml`.
-- Claude Code reads `disable-model-invocation: true` in `SKILL.md`. This also
-  [stops][skill-control] subagents from preloading the skill and
-  session-scoped scheduled tasks from running it.
+Only you can start the other skills. Claude Code reads
+`disable-model-invocation: true` in `SKILL.md`. This also
+[stops][skill-control] subagents from preloading the skill and session-scoped
+scheduled tasks from running it.
 
 `disable-model-invocation` is outside the
 [Agent Skills specification](https://agentskills.io/specification). Strict
@@ -82,7 +80,8 @@ permission.
 - **[review-overview](../../skills/review-overview/)** writes a short
   introduction for a reviewer. Invoke it with the agreed work record, plan,
   review scope, change and evidence. Ask for component detail or a walkthrough
-  as needed. Follow independent review confidentiality.
+  as needed. For an independent review, follow the skill's [confidentiality
+  rules](../../skills/review-overview/SKILL.md#for-an-independent-review).
 - **[review-artifact](../../skills/review-artifact/)** writes a decision brief
   for a person. Invoke it with the agreed work record, plan, revision,
   implementation handoff, check results and required reviews (including
@@ -95,6 +94,8 @@ The [drive-to-completion](../../skills/drive-to-completion/) skill asks for one
 agreement, then works through a milestone's tickets until only your decisions
 are left.
 
+**Tried in Claude Code only.**
+
 1. [Install the skill](#install-and-invoke-skills).
 2. Protect the branches: apply the
    [recommended GitHub settings](github-settings.md). Only a separate account for
@@ -103,7 +104,6 @@ are left.
 
 While it runs:
 
-- **Tried in Claude Code only.** The skill has not been run in Codex yet.
 - **Host permissions stay yours.** A permission prompt or refusal holds up the
   affected work until you act.
 - **Usage limits.** Claude Code v2.1.234 or later
@@ -113,8 +113,8 @@ While it runs:
 - **Turns that end early.** `/goal` in
   [Claude Code](https://code.claude.com/docs/en/goal) and
   [Codex](https://learn.chatgpt.com/docs/long-running-work) can keep a session
-  working. Include your limits in the goal, and say that it is also met when the
-  skill stops. It grants no approval.
+  working. Include your limits in the goal, and say that the goal is also met
+  when the skill stops. A goal grants no approval.
 
 ## Optional pause and resume skills
 
@@ -122,11 +122,12 @@ While it runs:
 
 - **To stop for now,** invoke [pause-work](../../skills/pause-work/). It stops
   this session's workers and saves the stage, next step, decisions and
-  approvals. After initial approval, it also commits and pushes unfinished code
-  to the ticket's branch, which makes that code public in a public repository.
-  It asks first if the pull request's head is already reviewed or approved.
-  After initial approval, it also updates a published issue's body, and posts a
-  comment with any results and reasons not yet recorded.
+  approvals. After [initial
+  approval](../../workflow/approvals.md#initial-approval), it also updates a
+  published issue's body, posts a comment with any results and reasons not yet
+  recorded, and commits and pushes unfinished code to the ticket's branch, which
+  makes that code public in a public repository. It asks before it commits or
+  pushes if the pull request's head is already reviewed or approved.
 - **To continue,** invoke [resume-work](../../skills/resume-work/) in a new
   session. Name a run, issue or pull request if you have several. It checks what
   was saved against the current state, then continues.
@@ -137,15 +138,12 @@ before it writes there, commits, pushes or posts.
 
 ## Optional permissions
 
-Choose approved options on compatible hosts.
-
 - [GitHub read permissions](../../scripts/permissions/github-reads.md) let
   Codex and Claude Code run listed reads without asking.
 - [Scoped Git and GitHub operations](../../scripts/permissions/README.md) use a
   separately protected helper.
 
-Follow each option's setup, verification and rollback guidance. The manager
-does not edit your permission settings.
+The manager does not edit your permission settings.
 
 [skill-overrides]: https://code.claude.com/docs/en/skills#override-skill-visibility-from-settings
 [skill-control]: https://code.claude.com/docs/en/skills#frontmatter-reference
