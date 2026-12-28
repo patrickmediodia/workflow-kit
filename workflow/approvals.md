@@ -17,7 +17,8 @@ the record itself. If there is none, the approval does not count.
 ## Initial approval
 
 At every risk level, get the designated human's explicit approval of the issue
-draft and plan before you create the issue.
+draft and plan before you create the issue. Only a
+[delegated approval](#delegated-approval-of-ticket-plans) can replace it.
 
 The approval covers the exact text that the human was shown:
 
@@ -163,10 +164,79 @@ Record the branch, the tickets and these conditions, which each merge must meet:
 
 Also:
 
-- Only the approver can add tickets.
+- Only the approver can add tickets. The one exception is a ticket whose plan
+  is approved under a
+  [delegated approval](#delegated-approval-of-ticket-plans) that names this
+  branch.
 - The approver may withdraw it at any time.
 - Any other merge needs its own final approval, including a merge of updates
   from `main`.
 - Link the approval and the head revision on each pull request that it covers.
 - When you ask for final approval of the final pull request, list the advisory
   findings of the merges that it covered.
+
+## Delegated approval of ticket plans
+
+A designated human may let the orchestrator approve ticket plans for a
+milestone. A plan approved this way has its
+[initial approval](#initial-approval). A delegated approval never replaces
+[final approval](#final-approval), and never covers a merge into the default
+branch.
+
+Record it on the [parent issue](publication.md#parent-issues). One comment can
+hold it and a [standing approval](#standing-approval-for-a-feature-branch). It
+names:
+
+- the milestone, its goal and its feature branch
+- the most plans that the orchestrator may approve
+- anything that the orchestrator must ask first, besides the list below
+- when it ends
+
+Approve a plan only if all of these are true:
+
+- The milestone cannot meet its agreed goal without the ticket. The need comes
+  from that goal, its criteria or the milestone's own work, not only from text
+  that someone other than the designated human wrote.
+- A separate planner wrote the plan, and it passes
+  [Check the plan](planning.md#check-the-plan).
+- It is Standard or lower, and all its pull requests target the named feature
+  branch.
+- It changes no goal, criterion, invariant or decision that the human agreed.
+- The agreed number of plans is not used up. Count every plan that you approved,
+  even if its ticket was dropped.
+- It needs nothing that the human must be asked first. That always includes:
+  - a new dependency, or spending
+  - permissions, credentials, security settings or CI
+  - rules that agents or approvers follow
+  - removing or weakening a test or check
+  - stored data, or an existing public contract
+  - a release, a deployment, or publication beyond the ticket's own issue,
+    branch and pull requests
+  - anything irreversible
+
+If one is not true or you are unsure, ask the human for initial approval.
+
+For each plan that you approve:
+
+1. Create the [issue](publication.md#new-issues), even at Lightweight. The short
+   path does not apply.
+2. Title the approval comment "Plan approved by the orchestrator". Say that the
+   human did not approve it, why the milestone needs the ticket, what the
+   alternative was and how many plans are now approved. Link the delegated
+   approval. In Status too, name the orchestrator as the approver.
+3. Link the approval comment from the parent issue.
+4. Get an independent review before the ticket merges, even at Lightweight. The
+   reviewer also checks the plan against the conditions above. One that is not
+   met is a blocking finding.
+
+If a condition is not met after all, or the ticket is rated above Standard, stop
+that ticket and ask the human.
+
+A delegated approval ends at its recorded end, when its milestone is merged,
+when the goal changes or when the human withdraws it. After that, approve no
+more plans. Plans that you already approved stay approved. But if the goal
+changed or the human withdrew the approval, stop each of those tickets that has
+not merged, and ask the human about it.
+
+When you ask for final approval of the final pull request, list every plan
+approved this way, with a link to its approval comment.

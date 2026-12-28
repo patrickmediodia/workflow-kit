@@ -62,9 +62,14 @@ evidence at each gate.
   a [parent issue](workflow/publication.md#parent-issues).
 - After initial approval, in-scope work continues without routine approvals
   until the final approval gate.
+- You can let the orchestrator
+  [approve small ticket plans](workflow/approvals.md#delegated-approval-of-ticket-plans)
+  for a milestone that you agreed. Merging into the default branch always needs
+  you.
 - Follow the same gates in the existing work record when GitHub is unavailable.
 
-The diagram leaves out Lightweight changes.
+The diagram leaves out Lightweight changes and plans that the orchestrator
+approves.
 
 ```mermaid
 flowchart LR

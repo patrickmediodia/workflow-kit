@@ -36,10 +36,10 @@ Name the project's repository in them, not `{owner}/{repo}`, as "GitHub
 commands" in `workflow/publication.md` says. A check that cannot run counts as
 missing protection.
 
-An agreement ends, with its standing approval, when its milestone is merged or
-its stopping point is reached. Plan approvals stay. If a recorded agreement
-still applies and the checks find nothing new, confirm again that no other
-session is working on these tickets, and go to section 2.
+An agreement ends, with its standing and delegated approvals, when its milestone
+is merged or its stopping point is reached. Plan approvals stay. If a recorded
+agreement still applies and the checks find nothing new, confirm again that no
+other session is working on these tickets, and go to section 2.
 
 Otherwise, ask the owner, in one request, to agree on what is still missing:
 
@@ -49,9 +49,13 @@ Otherwise, ask the owner, in one request, to agree on what is still missing:
 - whether the tickets land together on a feature branch. If so, ask for a
   standing approval, as `workflow/approvals.md` describes, that ends with this
   agreement. Otherwise, say that every merge will wait for them
+- whether you may approve ticket plans yourself. This needs a feature branch. If
+  so, ask for a delegated approval, as `workflow/approvals.md` describes, that
+  ends with this agreement, and for the most plans that you may approve (suggest
+  three). Otherwise, say that every plan will wait for them
 - what you may do alone, which is the work that the approved plans and any
-  standing approval cover. Ask which other steps they want you to check with
-  them before you take them
+  standing or delegated approval cover. Ask which other steps they want you to
+  check with them before you take them
 - the limits: workers at once (suggest two), failed attempts at the same problem
   (suggest three), and when to stop, such as a time with its time zone or a
   number of merged tickets
@@ -62,9 +66,9 @@ Record the request, the reply and when the agreement ends on the parent issue,
 and confirm the record. Treat anything unanswered as not agreed.
 
 Build nothing until the owner agrees on everything except the ticket plans, the
-standing approval and missing protection. After that, an unapproved plan holds
-up only its ticket. Without a standing approval, or with missing protection that
-the owner has not accepted, only the merges wait.
+standing approval, the delegated approval and missing protection. After that, an
+unapproved plan holds up only its ticket. Without a standing approval, or with
+missing protection that the owner has not accepted, only the merges wait.
 
 ## 2. Loop
 
@@ -86,16 +90,20 @@ Repeat these steps until section 3 applies:
 Finishing a ticket, or waiting for CI or a worker, is not a reason to stop or to
 ask whether to continue.
 
-- **Unplanned ticket.** Have it planned shortly before it is needed, and put the
-  plan on the waiting list for approval.
-- **New work.** Create no ticket without the owner's approval. Propose it on the
-  waiting list, for a later milestone unless this one cannot work without it.
+- **Unplanned ticket.** Have it planned shortly before it is needed. If a
+  delegated approval covers the plan, approve and record it as
+  `workflow/approvals.md` says. Otherwise, put the plan on the waiting list for
+  approval.
+- **New work.** If this milestone cannot work without it, treat it as an
+  unplanned ticket. Otherwise, propose it on the waiting list for a later
+  milestone. Create no ticket before its plan is approved.
 - **Order.** Change the agreed order only if there is a real risk, and record
   why you changed it.
 - **Same problem again.** Count each fix or rerun that leaves the same check or
   finding failing, and keep the count on the parent issue. At the agreed number,
   stop that ticket and those that depend on it, and put the cause on the waiting
-  list.
+  list. A new ticket for the same problem does not restart the count, and only
+  the owner can approve its plan.
 - **Message from the owner.** Answer it and record any change. Pause only the
   work that it affects: stop its worker and save the work. A new ticket or
   changed scope needs approval as usual. Get any approval that the change needs,
@@ -109,7 +117,8 @@ Keep two lists on the parent issue:
   only reversible choices that the approved plans leave open, and never one that
   a plan or the agreement keeps for the owner. If "Changes after approval" in
   `workflow/approvals.md` sends the choice to a planner, have one design it
-  first.
+  first. Also list each plan that you approved, with a link to its approval
+  comment and the number approved so far.
 
 ## 3. Stop
 
@@ -124,7 +133,7 @@ Update the parent issue. Then tell the owner, in this order:
 
 1. what needs them
 2. what now works
-3. what was decided for them
+3. what was decided for them, including each plan that you approved
 4. what failed, is unfinished or is not verified
 5. how to continue: invoke this skill with the parent issue
 

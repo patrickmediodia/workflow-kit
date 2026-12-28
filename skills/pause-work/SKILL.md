@@ -19,7 +19,8 @@ Guide paths start with `.workflow-kit/` in a managed installation.
   worker's result just to finish the pause.
 - Only an explicit answer approves something. Invoking this skill or saying
   "stop here" approves nothing and answers no open question.
-- Pausing does not end, renew or extend an agreement or standing approval.
+- Pausing does not end, renew or extend an agreement, a standing approval or a
+  delegated approval.
 - Leave unrelated changes, and other sessions' tickets, workers, worktrees,
   branches and issue text, alone. Name such a ticket in the record. If you are
   unsure whose a change is, treat it as someone else's.
@@ -81,6 +82,8 @@ Fill in every line, and write None where there is nothing:
 - Initial: <approver, what it covers and where it is recorded, or Not given>
 - Final: <the same, with the revision or, for a standing approval, the branch,
   tickets and when it ends, or Not given>
+- Delegated: <approver, milestone, most plans, plans approved so far, when it
+  ends and where it is recorded, or Not given>
 
 ## Open decisions
 

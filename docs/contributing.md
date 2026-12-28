@@ -170,6 +170,9 @@ Nothing enforces these, and breaking one would be costly:
 - A human [approves](../workflow/approvals.md#final-approval) before merge, tag
   or release. Agents use the owner's account, so
   [settings cannot tell them apart](setup/github-settings.md#what-these-settings-cannot-do).
+- The orchestrator approves a ticket plan only under a
+  [delegated approval](../workflow/approvals.md#delegated-approval-of-ticket-plans),
+  and never records it as the human's. The review of the ticket checks this.
 - Above Lightweight, someone who did not write a change
   [reviews it](../workflow/delegation.md#worker-separation) before merge.
 - CI checks are not weakened. GitHub requires a job by its name, so a job that

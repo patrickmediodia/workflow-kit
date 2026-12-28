@@ -22,7 +22,9 @@ Guide paths start with `.workflow-kit/` in a managed installation.
 - Only an explicit answer approves something. A request to resume approves
   nothing.
 - An approval counts only if its original record shows who approved which text
-  or revision or, for a standing approval, which branch and tickets.
+  or revision or, for a standing approval, which branch and tickets. If the
+  orchestrator approved a plan, it counts only if a recorded delegated approval
+  covers it.
 - Trust Git, GitHub, CI and saved monitor state over the record.
 - Never discard, overwrite, reset or stash changes, or force push.
 - Never commit or push to the default branch or a feature branch to recover or
@@ -96,8 +98,8 @@ Fetch without merging. Then check:
   for a standing approval, this ticket and its conditions. Check that drafts
   still match their SHA-256.
 - **Agreement:** whether a `drive-to-completion` agreement still applies. It
-  ends, with its standing approval, when its milestone is merged or its agreed
-  stopping point is reached.
+  ends, with its standing and delegated approvals, when its milestone is merged
+  or its agreed stopping point is reached.
 - **Base and guides:** changes on the base branch since the pause that affect
   this work.
 - **Workers:** saved monitor state and pending requests. A worker recorded as
