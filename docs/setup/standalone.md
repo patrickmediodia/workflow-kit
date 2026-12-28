@@ -4,7 +4,7 @@ Check a Workflow Kit source archive, install the kit from it without the
 manager, and later upgrade or roll back. Install with the
 [installer](#adopt-selected-files) or [by hand](#manual-adoption), then
 [finish the installation](#finish-the-installation). If you use the
-[manager](README.md) instead, run the same archive checks on its source. A
+[manager](README.md) with a ZIP, run the same archive checks on it. A
 [verified checkout](README.md#install-the-command), from steps 1 and 2 there,
 also works as source, without an archive.
 

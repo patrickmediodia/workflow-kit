@@ -49,7 +49,7 @@ You need Git, uv, Python 3.14.x and GitHub access.
 
 ### Update the command
 
-Get the newer release's verified source, as in steps 1 and 2, then reinstall
+Get your chosen release's verified source, as in steps 1 and 2, then reinstall
 from it.
 
 ```sh
@@ -89,13 +89,13 @@ current directory, add `--project "/path/to/project"`.
    or `CLAUDE.local.md`,
    [import `AGENTS.md`](../../adapters/claude/README.md#load-agentsmd), so that
    Claude Code reads it.
-6. If you installed roles, check them for each host:
+6. [Customize the project entry](#customize-the-project-entry).
+7. Before you dispatch any worker, prepare
+   [required state publication](#required-state-publication).
+8. If you installed roles, check them for each host:
    [Claude Code](../../adapters/claude/README.md#check-the-roles),
    [Codex](../../adapters/codex/README.md#check-the-roles).
-7. [Customize the project entry](#customize-the-project-entry).
-8. [Review the adoption](#review-adoption), which ends with the commit.
-9. Before you dispatch a worker, prepare
-   [required state publication](#required-state-publication).
+9. [Review the adoption](#review-adoption), which ends with the commit.
 
 ### Choose a release
 
