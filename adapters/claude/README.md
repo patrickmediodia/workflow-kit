@@ -57,8 +57,9 @@ missing, but checks only the files in the project root.
 Claude Code identifies a role only by the `name` in its file, whatever the
 filename or subfolder. Installation stops if another role in the project's
 `.claude/agents/` already uses a kit role name. See
-[conflicts and limits](../../docs/setup/manager.md#role-conflicts). Check the
-rest yourself:
+[conflicts and limits](../../docs/setup/manager.md#role-conflicts). Installation
+reads no roles outside that folder, and can miss unusual YAML spellings of
+`name` inside it. Check these yourself:
 
 - Run `/doctor` to find [duplicates][scope] that the installer missed in the
   same folder.

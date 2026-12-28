@@ -56,17 +56,19 @@ change the release or the hosts. Make your own role instead.
    `.claude/agents/my-implementer.md`.
 2. Change its `name` to one that is not in the table above, then change the
    model, effort or instructions.
-3. In your project's instructions, such as `AGENTS.md` outside the kit's marked
-   block, say which work goes to your role.
+3. In your project's instructions, such as `AGENTS.md`, say which work goes to
+   your role. In `AGENTS.md`, write it outside the kit's block, which runs from
+   `<!-- workflow-kit:start -->` to `<!-- workflow-kit:end -->`.
 
-The manager leaves your file alone. To take over every installed file instead,
-[eject](../docs/setup/README.md#remove-or-eject-the-managed-installation). The manager
-then no longer updates them.
+The manager leaves your file alone. To make every installed file your project's
+own instead, [eject](../docs/setup/README.md#remove-or-eject-the-managed-installation).
+The manager removes its records and no longer updates the files, so you manage
+versions yourself.
 
 ## Work on the roles
 
-`workflow-kit` creates each host's role files from these sources. Projects get a
-change when they select a release that has it.
+`workflow-kit` creates each host's role files from `roles.toml` and that host's
+`role.tmpl`. Projects get a change when they select a release that has it.
 
 | File | Contents |
 | --- | --- |
@@ -127,9 +129,9 @@ The tests require each role's instructions to cite `workflow/handoff.md` and to
 match its row in the reading table. Every cited guide and section must exist.
 
 In a project, the preview of the change of release lists the files it adds and
-removes, and rollback reverses them. The change of release stops without changes
-if the project has its own role with the same name as a new role, or has edited
-a role that the release removes.
+removes, and rollback reverses them. The command refuses the new release, and
+changes nothing, if the project has its own role with the same name as a new
+role, or has edited a role that the release removes.
 
 ### Add a host
 
