@@ -80,9 +80,10 @@ Before you start, check that you have:
    `workflow-kit init --host codex claude`. To move to a newer release at the
    same time, add it to `workflow-kit upgrade`.
 
-4. Repeat with `--apply`, commit the [installed files](#installed-files), also
-   with [local roles](../../docs/setup/README.md#keep-roles-out-of-git), and
-   restart open sessions.
+4. Repeat with `--apply`, commit every file that it changed, including
+   `.workflow-kit/manifest.json` and the [installed files](#installed-files),
+   also with [local roles](../../docs/setup/README.md#keep-roles-out-of-git),
+   and restart open sessions.
 
 The choice stays through later changes until you turn it off. It covers hosts
 you add later, and the preview names what each gains. Removing the last host
