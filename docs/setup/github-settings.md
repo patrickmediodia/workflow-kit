@@ -32,8 +32,8 @@ or app with write access but not admin, and require your approving review.
 
 **Do not require an approving review while you share an account.** You cannot
 approve a pull request that your account opened, so nothing could merge. If the
-owner asks for that rule anyway, stop and explain why: the choice is theirs, but
-the agent needs its own account first, or nothing can merge.
+owner asks for that rule anyway, do not turn it on. Explain why, and that the
+agent needs its own account first.
 
 ## Availability
 
