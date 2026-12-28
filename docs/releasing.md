@@ -1,75 +1,184 @@
 # Release Workflow Kit
 
-This guide is for Workflow Kit contributors and maintainers. Consumer projects
-use their own checks and release processes.
+Take a release from a candidate to an announcement. This guide is for Workflow
+Kit contributors and maintainers. Consumer projects use their own checks and
+release processes.
 
-Tagging and publishing each need explicit human approval. One request can cover
-merge, tag and publish under
+1. [Check the candidate](#check-the-candidate).
+2. [Write the release notes](#release-notes-for-the-manager).
+3. [Tag the release](#tag-the-release). **Needs human approval.**
+4. [Check the published downloads](#check-the-published-downloads).
+5. [Publish the release](#publish-the-release). **Needs human approval.**
+6. [Check the release, then announce it](#check-before-announcing).
+
+One request can cover merge, tag and publish, under
 [several steps at once](../workflow/approvals.md#approve-several-steps-at-once).
-Show the final notes, and list breaking changes and any merged change that
-lacked its required review.
+In the approval request, show the final notes, and list breaking changes and any
+merged change that lacked its required review.
 
-[Rate the edit](../workflow/risk.md#lightweight-limits) on its diff. Publishing
-risk is covered by the checks below, not by more reviewers.
-
-For each release:
-
-1. Before tagging, confirm that the merge added only the approved diff and that
-   hosted checks passed on the merged commit.
-2. Publish only after the hosted release workflow and download checks pass.
+For the release edit, such as a version change,
+[rate it](../workflow/risk.md#lightweight-limits) on its diff. The checks below
+cover the risk of publishing, so it needs no more reviewers.
 
 ## Check the candidate
 
-Run the [development checks](contributing.md#development-checks) first.
+You need Git, Bash and Python 3.14.x. The release tests include the release
+workflow's provenance gates.
 
-Use Git and Bash for the candidate checks, which include tests of the
-workflow's provenance gates. From the root of a clean checkout of the approved
-`main` commit, confirm `python3 --version` reports Python 3.14.x, then substitute
-the approved full SHA.
+1. Run the [development checks](contributing.md#development-checks).
+2. Start a new shell at the root of a clean checkout of the approved `main`
+   commit, and confirm that `python3 --version` reports Python 3.14.x.
+3. Test and package the commit, with its approved full SHA. `set -eu` closes the
+   shell at the first failure.
 
-```sh
-set -eu
-revision='<approved full commit SHA>'
-check_dir=$(mktemp -d)
-python3 -m unittest discover -s tests/release
-python3 scripts/release/package.py "$revision" "$check_dir/candidate.zip"
-```
+   ```sh
+   set -eu
+   revision='<approved full commit SHA>'
+   check_dir=$(mktemp -d)
+   python3 -m unittest discover -s tests/release
+   python3 scripts/release/package.py "$revision" "$check_dir/candidate.zip"
+   ```
 
-[Package](../scripts/release/package.py) verifies an archive of the exact commit,
-including hidden files, independently of dirty or untracked files:
+   Success prints the SHA and the path of the ZIP, your candidate. See
+   [what packaging checks](#what-packaging-checks), or
+   [build the candidate by hand](#build-the-candidate-by-hand).
+4. [Rehearse the candidate](#rehearse-the-candidate).
+5. Record the SHA and the results. Resolve failures before tagging.
+
+### Rehearse the candidate
+
+Use disposable projects only.
+
+1. Confirm that the [file list](setup/standalone.md#expected-source-files)
+   matches the approved commit.
+2. Check that ZIPs with missing hidden files or incorrect commit bytes are
+   rejected.
+3. Exercise [standalone setup](setup/standalone.md#adopt-selected-files) in new
+   and existing projects that have local guidance, licenses, settings and
+   conflicting paths. Check:
+   - the [default files](setup/standalone.md#default-files), guide links and
+     opt-in templates
+   - [upgrade and rollback](setup/standalone.md#upgrade-or-roll-back), retained
+     rules and restored paths
+4. Install the [manager](setup/README.md#install-the-command) as an isolated uv
+   tool from the verified candidate. Check `workflow-kit --version` and
+   `workflow-kit --help`, and run the
+   [locked tooling tests](contributing.md#development-checks).
+5. Rehearse install, version and host changes, rollback, migration, uninstall and
+   eject. **Pass `--project` to each rehearsal command that accepts it, so that
+   none acts on the kit checkout.**
+   - Repeat for Codex, Claude Code and both.
+   - Repeat with and without `--local-roles` and `--github-reads`.
+   - Repeat with `--local`, which includes `--local-roles` and cannot be used
+     with `--github-reads`.
+
+Use local fixture releases for the unpublished candidate. The installed command
+fetches releases only from GitHub. The
+[lifecycle tests](../tests/tooling/test_manager_lifecycle.py) show how to
+substitute a fixture.
+
+## Release notes for the manager
+
+Write the notes before you ask to tag or publish:
+
+- Include exactly one line with the approved 40-character lowercase commit SHA.
+
+  ```text
+  Approved-Commit: <approved full commit SHA>
+  ```
+
+- If a release needs a newer command, say so first in the notes, and link to the
+  migration steps.
+- If the release changes a skill, tell people who copied it to update it together
+  with the guides.
+- If the release changes the
+  [GitHub read list](../adapters/github-reads.toml) or the
+  [Claude Code hook](../adapters/claude/github_reads.py), say what becomes
+  allowed or stops being allowed.
+
+## Tag the release
+
+1. Confirm that the merge added only the approved diff, and that hosted checks
+   passed on the merged commit.
+2. Confirm that the commit to tag contains the intended
+   [release workflow](../.github/workflows/release.yml).
+3. Get explicit human approval to tag.
+4. Push a `vMAJOR.MINOR.PATCH` tag that resolves to the approved SHA.
+
+With the [recommended settings](setup/github-settings.md), a pushed release tag
+cannot be moved or deleted. For a wrong one, see
+[fix a bad release tag](setup/github-settings.md#fix-a-bad-release-tag).
+
+## Check the published downloads
+
+1. Require a successful hosted run of the
+   [release workflow](../.github/workflows/release.yml). It starts when you push
+   the tag. See [what it checks](#what-the-release-workflow-checks).
+2. From the reviewed checkout, with Python 3.14.x, Git and network access,
+   confirm that the tag resolves to the approved SHA.
+3. Run the live comparison, with your tag and SHA.
+
+   ```sh
+   revision='<approved full commit SHA>'
+   python3 scripts/release/verify_release.py patrickmediodia/workflow-kit '<tag>' "$revision"
+   ```
+
+   [`verify_release.py`](../scripts/release/verify_release.py) checks both the
+   tag and full-SHA ZIPs against Git, allowing variations in root names and
+   encoding. It reports each result and exits nonzero on any failure. You can
+   also [compare them by hand](#compare-the-downloads-by-hand).
+4. Record the hosted run and the comparison results against the approved SHA.
+   Resolve failures before you publish or announce the release.
+
+## Publish the release
+
+1. Confirm that the hosted release workflow and the download checks passed.
+2. Get explicit human approval to publish.
+3. Publish a stable `vMAJOR.MINOR.PATCH` release with the
+   [notes](#release-notes-for-the-manager).
+
+## Check before announcing
+
+Use a verified manager and a disposable project.
+
+1. Confirm that the release appears in `workflow-kit versions`.
+2. Preview an installation, check the selected SHA, hosts and files, then apply.
+
+   ```sh
+   workflow-kit init --project "/path/to/disposable/project" --host codex claude
+   workflow-kit init --project "/path/to/disposable/project" --host codex claude --apply
+   ```
+
+3. Check `status`, which works offline, then the root entry and the workflow
+   links.
+
+   ```sh
+   workflow-kit status --project "/path/to/disposable/project"
+   ```
+
+4. Uninstall or eject, previewing first and then repeating with `--apply`.
+5. Record the results, then announce the release.
+
+The [setup guide](setup/README.md#manage-published-releases) explains the
+manager's commands.
+
+## What the checks cover
+
+### What packaging checks
+
+[`package.py`](../scripts/release/package.py) verifies an archive of the exact
+commit, including hidden files. Dirty and untracked files do not affect it.
 
 - It checks regular file paths, bytes, readability and the required SHA comment
   against Git.
-- The output parent must exist and support hard links. Existing files and
-  dangling links block creation.
-- Success prints the SHA and output path. Failure exits nonzero and cleans
-  temporary files.
-- Keep the output directory stable and choose a new output path when retrying.
+- The output's parent folder must exist and support hard links. An existing file
+  or dangling link at the output path blocks creation.
+- A failure exits nonzero and cleans up temporary files.
+- To retry, keep the output folder stable and choose a new output path.
 
-Exercise the candidate in disposable projects.
+### Build the candidate by hand
 
-- Confirm the [file list](setup/standalone.md#expected-source-files) matches the
-  approved commit. Check rejection of ZIPs with missing hidden files or
-  incorrect commit bytes.
-- Exercise [standalone setup](setup/standalone.md#adopt-selected-files) in new and
-  existing projects with local guidance, licenses, settings and conflicting
-  paths. Check the [default files](setup/standalone.md#default-files), guide links,
-  opt-in templates, [upgrade and rollback](setup/standalone.md#upgrade-or-roll-back),
-  retained rules and restored paths.
-- Install the [manager](setup/README.md#manage-published-releases) as an isolated uv
-  tool from the verified candidate. Check `workflow-kit --version` and
-  `workflow-kit --help`, run the
-  [locked tooling tests](contributing.md#development-checks) and rehearse
-  install, version and host changes, rollback, migration, uninstall and eject.
-  Repeat for Codex, Claude Code and both, with and without `--local-roles` and
-  `--github-reads`. Use local fixture releases for the unpublished candidate.
-  Pass `--project` to each rehearsal command that accepts it, so none acts on
-  the kit checkout.
-
-Record the SHA and results and resolve failures before tagging.
-
-For a manual alternative using Git and ZIP tools, create the candidate in a
-new temporary directory.
+With Git and ZIP tools, create the candidate in a new temporary directory.
 
 ```sh
 revision='<approved full commit SHA>'
@@ -78,70 +187,34 @@ git archive --format=zip --prefix=workflow-kit/ \
   --output="$check_dir/candidate.zip" "$revision"
 ```
 
-Follow the [archive checks](setup/standalone.md#download-and-check-the-archive) before
-extraction and require the SHA comment. Compare its relative file list with
-`git ls-tree -r --name-only "$revision"` and each file with
-`git show "$revision:<path>"`. Use the verified candidate as the adoption
-and published-download reference. Delete unwanted candidates separately.
+1. Before extraction, follow the
+   [archive checks](setup/standalone.md#download-and-check-the-archive), and
+   require the SHA comment.
+2. Compare the ZIP's relative file list with
+   `git ls-tree -r --name-only "$revision"`, and each file with
+   `git show "$revision:<path>"`.
+3. Use this verified candidate as the reference for adoption and for the
+   published downloads.
 
-## Check the published downloads
+Delete unwanted candidates yourself.
 
-Before an approved tag push, confirm the target contains the intended
-[release workflow](../.github/workflows/release.yml). It runs on `v*` tag
-pushes and skips deletions. It requires `vMAJOR.MINOR.PATCH` (decimal
-components), checks lightweight or annotated tag provenance against the
-event and fetched `origin/main`, selects Python 3.14 and runs the release
-unittest suite before verifying the candidate and both GitHub ZIPs.
+### What the release workflow checks
 
-The workflow has read-only repository access, checks ZIPs as data, and
-does not create tags, upload assets or publish. It runs after tagging. Require
-a successful hosted run.
+The [release workflow](../.github/workflows/release.yml) runs on `v*` tag pushes
+and skips deletions. It:
 
-From the reviewed checkout with Python 3.14.x, Git and network access,
-confirm the intended tag resolves to the approved SHA and run the live
-comparison, substituting the tag and SHA.
+1. requires `vMAJOR.MINOR.PATCH`, with decimal numbers
+2. checks a lightweight or annotated tag against the push event and the fetched
+   `origin/main`
+3. selects Python 3.14 and runs the release unittest suite
+4. verifies the candidate and both GitHub ZIPs
 
-```sh
-revision='<approved full commit SHA>'
-python3 scripts/release/verify_release.py patrickmediodia/workflow-kit v0.1.0 "$revision"
-```
+It has read-only repository access and checks ZIPs as data. It does not create
+tags, upload assets or publish.
 
-[Verification](../scripts/release/verify_release.py) checks both the tag and full-SHA
-ZIPs against Git, allowing variations in root names and encoding. It reports
-each result and exits nonzero on any failure. Alternatively, repeat the
-[manual archive checks](setup/standalone.md#download-and-check-the-archive) for both URLs
-and compare each extracted root with the verified candidate using `diff -r`.
+### Compare the downloads by hand
 
-Record the hosted run and live comparison results against the approved SHA.
-Resolve failures before announcing the release.
-
-## Release notes for the manager
-
-If the release changes a skill, the notes must tell people who copied it to
-update it together with the guides.
-
-If the release changes the
-[GitHub read list](../adapters/github-reads.toml) or the
-[Claude Code hook](../adapters/claude/github_reads.py), the notes must say what
-becomes allowed or stops being allowed.
-
-With publication approval and passing checks, publish a stable
-`vMAJOR.MINOR.PATCH` release. Include exactly one line with its approved
-40-character lowercase commit SHA. The tag must resolve to that SHA.
-
-```text
-Approved-Commit: <approved full commit SHA>
-```
-
-If a release needs a newer command, say so first in the notes and link to the
-migration steps.
-
-Before announcing the release, use a verified manager to check it in a
-disposable project.
-
-- Confirm the release appears in `workflow-kit versions`.
-- Preview installation with `--host codex claude`, check the selected SHA, hosts
-  and files, then apply.
-- Check offline `status`, the root entry and workflow links. Uninstall or eject.
-
-Record the results. See the [manager setup guide](setup/README.md#manage-published-releases).
+1. Repeat the
+   [manual archive checks](setup/standalone.md#download-and-check-the-archive)
+   for both URLs, the tag ZIP and the full-SHA ZIP.
+2. Compare each extracted root with the verified candidate, using `diff -r`.

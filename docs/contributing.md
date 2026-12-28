@@ -1,81 +1,42 @@
 # Contribute to Workflow Kit
 
-This guide covers the checks for changes to Workflow Kit itself. Consumer
-projects use their own checks. For releases, see the
-[release guide](releasing.md).
+Check a change to Workflow Kit itself before you hand it off. Consumer projects
+use their own checks. For releases, see the [release guide](releasing.md).
+
+| I want to... | Go to |
+| --- | --- |
+| Set up and check my change | [Development checks](#development-checks) |
+| Change a rule that agents or people follow | [Changing rules](#changing-rules) |
+| Change a worker role | [Worker roles](#worker-roles) |
+| Change which GitHub commands run without asking | [GitHub read permissions](#github-read-permissions) |
+| Find what enforces a rule | [Rules and what enforces them](#rules-and-what-enforces-them) |
 
 ## Development checks
 
-Install [uv](https://docs.astral.sh/uv/) 0.13.6, Git and Bash. From the
-repository root, set up Python 3.14.x and run the locked checks.
+1. Install [uv](https://docs.astral.sh/uv/) 0.13.6, Git and Bash.
+2. Stage new files, because some static checks read only tracked files.
+3. From the repository root, set up Python 3.14.x and run the locked checks.
+
+   ```sh
+   uv lock --check
+   uv sync --locked --python 3.14
+   bash scripts/ci/check-static.sh
+   uv run --locked --extra ui python -m pytest
+   ```
+
+4. Check by hand [what the tools cannot](#check-by-hand).
+5. Resolve failures before handoff.
+
+For a small follow-up to a pull request, run the affected test files and the
+static script locally. Hosted CI runs the full suite on the pushed commit.
+
+### Run one check or test scope
+
+Run these from the repository root.
 
 ```sh
-uv lock --check
-uv sync --locked --python 3.14
-bash scripts/ci/check-static.sh
-uv run --locked --extra ui python -m pytest
-```
-
-The [static script](../scripts/ci/check-static.sh) first checks all tracked
-`.py` and `.pyi` files for
-[comments that turn off lint rules](../scripts/ci/check_noqa.py).
-Stage new files before checking. To run this check alone, use
-`uv run --locked --extra ui python scripts/ci/check_noqa.py` from the root.
-
-The script rejects unassigned tracked Python tests and runs Ruff formatting
-and lint, which includes the size limits. Its targeted preview checks cover
-nested blocks (`PLR1702`), missing `Returns:` sections (`DOC201`) and
-undocumented exceptions (`DOC501`). The script also runs strict mypy, Pylint's
-[C9001 import rule](../scripts/ci/pylint_imports.py) and shell lint and
-formatting checks.
-
-During review:
-
-- Check that docstrings explain what return values mean and when callers can
-  expect each exception.
-- Follow the [Python conventions](../workflow/implementation.md#python) for
-  manual import review.
-
-For `Raises:` entries and lint violations:
-
-- Trace error handlers before adding a `Raises:` entry. If a function catches an
-  exception and returns a status instead, document that status.
-- Fix lint violations without adding ignores, in comments or settings. The
-  general advice to suppress functions already over a limit does not apply here.
-- Keep every function, tests included, within these limits: complexity 8, 30
-  statements, 12 branches, 6 returns and 5 arguments. Simplify a function that
-  goes over. Arguments are counted as Ruff counts them. It leaves out `*args`,
-  `**kwargs` and parameters named like `_` or `_value`, though a name that also
-  ends with an underscore, such as `_value_`, still counts. It also takes one
-  off a method's count, for `self` or `cls`, unless the method is static. It
-  skips functions decorated with `typing.override` or `typing.overload`, and
-  stub files (`.pyi`).
-
-Resolve failures before handoff.
-
-The locked contributor dependencies include ShellCheck (`shellcheck-py`),
-shfmt (`shfmt-py`), PyYAML and its type stubs. The `uv sync` command above
-installs these tools with the Python development tools. Run the shell checks
-alone from the repository root with the following command.
-
-```sh
+uv run --locked --extra ui python scripts/ci/check_noqa.py
 uv run --locked python -m scripts.ci.check_shell
-```
-
-The shell gate runs ShellCheck and `shfmt -d -i 2 -ci -bn` against tracked
-shell scripts and inline Bash in the checks and release workflows, including
-single-line and multiline `run` steps and Bash shell aliases. It parses
-workflow YAML and reads scripts as data, reports missing tools, unreadable
-workflows and violations as failures, and leaves source files unchanged.
-Review the [Bash conventions](../workflow/implementation.md#bash) for
-manual checks.
-
-The [contributor workflow](../.github/workflows/checks.yml) runs the same
-static script and separate release, tooling (including the manager and package
-checks) and monitor test jobs. Monitor tests cover both headless and UI
-installations. Run any scope or file locally.
-
-```sh
 uv run --locked python -m pytest tests/release
 uv run --locked python -m pytest tests/tooling
 uv run --locked python -m pytest tests/tooling/test_manager_*.py
@@ -84,37 +45,99 @@ uv run --locked --extra ui python -m pytest \
 uv run --locked python -m pytest tests/release/test_init.py
 ```
 
-For a small follow-up to a pull request, run the affected test files and the
-static script locally. Hosted CI runs the full suite on the pushed commit.
+The first command checks for
+[comments that turn off lint rules](../scripts/ci/check_noqa.py), and the second
+runs the shell checks.
 
-Assign new tests to a covered scope or add CI coverage. Keep release tests flat
-or use package markers in nested directories for unittest discovery.
+### Fix lint violations
 
-Dependencies differ by use:
+- Fix them without adding ignores, in comments or settings. The
+  [coding conventions](../workflow/implementation.md#coding-conventions) let a
+  project suppress functions already over a new limit, but not here.
+- Keep every function, tests included, within these limits, and simplify one that
+  goes over: complexity 8, 30 statements, 12 branches, 6 returns and 5
+  arguments.
+- Before you add a `Raises:` entry, trace the error handlers. If a function
+  catches an exception and returns a status instead, document that status.
 
-- Development dependencies, including the shell checking tools, are
-  contributor-only.
-- The required reporting tools have their own runtime dependencies.
-- The terminal viewer uses the optional UI extra.
-- The adoption and release scripts run without Bash using the Python 3.14
-  standard library. Packaging and release verification also require Git.
+Arguments are counted as Ruff counts them:
 
+- `*args`, `**kwargs` and parameters named like `_` or `_value` do not count. A
+  name that also ends with an underscore, such as `_value_`, does.
+- A method's count is one lower, for `self` or `cls`, unless the method is
+  static.
+- Functions decorated with `typing.override` or `typing.overload`, and stub files
+  (`.pyi`), are skipped.
+
+### Check by hand
+
+During review, check that:
+
+- Docstrings explain what return values mean, and when callers can expect each
+  exception.
+- Imports follow the
+  [Python conventions](../workflow/implementation.md#python).
+- Shell code follows the
+  [Bash conventions](../workflow/implementation.md#bash).
+
+### What the static script checks
+
+The [static script](../scripts/ci/check-static.sh) runs, in this order:
+
+1. The check for comments that turn off lint rules, on all tracked `.py` and
+   `.pyi` files.
+2. A check that rejects tracked Python tests that no CI test job covers.
+3. The shell checks.
+4. Ruff formatting and lint, which includes the size limits.
+5. Format and lint checks of the generated
+   [GitHub read permission](#github-read-permissions) files.
+6. Ruff preview checks for nested blocks (`PLR1702`), missing `Returns:`
+   sections (`DOC201`) and undocumented exceptions (`DOC501`).
+7. Strict mypy.
+8. Pylint's [C9001 import rule](../scripts/ci/pylint_imports.py).
+
+The shell checks run ShellCheck and `shfmt -d -i 2 -ci -bn` on tracked shell
+scripts, and on inline Bash in the checks and release workflows, including
+single-line and multiline `run` steps and Bash shell aliases. They parse the
+workflow YAML and read scripts as data. Missing tools, unreadable workflows and
+violations are failures. Source files are not changed.
+
+### Tests in CI
+
+The [contributor workflow](../.github/workflows/checks.yml) runs the static
+script, and separate release, tooling (including the manager and package checks)
+and monitor test jobs. Monitor tests cover both headless and UI installations.
 The [monitor development reference](monitor/development.md) describes package
-boundaries and includes checks for the headless installation.
+boundaries and the headless checks.
+
+Put each new test in a covered scope, or add CI coverage for it. Keep release
+tests flat, or use package markers in nested directories, so that unittest finds
+them.
+
+### Dependencies
+
+- Development dependencies, including the shell tools ShellCheck
+  (`shellcheck-py`) and shfmt (`shfmt-py`), PyYAML and its type stubs, are for
+  contributors only. `uv sync` installs them.
+- The required reporting tools are part of the installed package, whose one
+  runtime dependency is watchfiles.
+- The terminal viewer uses the optional `ui` extra.
+- The adoption and release scripts run without Bash, using the Python 3.14
+  standard library. Packaging and release verification also need Git.
 
 ## Changing rules
 
-When a change alters rules that agents or people follow, have a fresh worker act
-out realistic scenarios using only the changed guides. Tests and CI cannot show
-whether the text is clear.
+These apply to rules that agents or people follow.
 
-Before you hand off shortened or reworded rules, compare old and new as
-[Writing](../workflow/artifacts.md#writing) says. Have the reviewer compare them
-too. Give the reviewer only the old text first, and the new text after they have
-listed its rules.
-
-Before proposing new wording for a rule, search the other guides for text about
-the same step, and include any edits they need.
+1. Before you propose new wording for a rule, search the other guides for text
+   about the same step, and include any edits they need.
+2. When your change alters rules, have a fresh worker act out realistic scenarios
+   using only the changed guides. Tests and CI cannot show whether the text is
+   clear.
+3. Before you hand off shortened or reworded rules, compare old and new as
+   [Writing](../workflow/artifacts.md#writing) says.
+4. Have the reviewer compare them too. Give the reviewer only the old text first,
+   and the new text after they have listed its rules.
 
 ## Rules and what enforces them
 
@@ -170,26 +193,25 @@ Nothing enforces these, and breaking one would be costly:
 
 ## Worker roles
 
-To change a role:
+1. Edit roles, models and effort in `adapters/roles.toml`. The repository holds
+   no finished role files.
+2. When a role's fixed reading changes, update the
+   [worker reading table](../workflow/delegation.md#worker-reading) too. The
+   tests compare them.
+3. Run the role tests.
 
-- Edit roles, models and effort in `adapters/roles.toml`. The repository holds
-  no finished role files.
-- When a role's fixed reading changes, update the
-  [worker reading table](../workflow/delegation.md#worker-reading) too. The
-  tests compare them.
+   ```sh
+   uv run --locked python -m pytest tests/tooling/test_manager_roles.py tests/tooling/test_manager_hosts.py
+   ```
 
 The [worker roles guide](../adapters/README.md#work-on-the-roles) explains each
-change, including adding a role or host. Run the role tests alone with this
-command.
-
-```sh
-uv run --locked python -m pytest tests/tooling/test_manager_roles.py tests/tooling/test_manager_hosts.py
-```
+kind of change, including adding a role or host.
 
 ## GitHub read permissions
 
-The [permissions guide](../scripts/permissions/github-reads.md) covers users.
-These are the sources:
+For using the permissions, see the
+[permissions guide](../scripts/permissions/github-reads.md). To change them, edit
+these sources:
 
 | File | Content |
 | --- | --- |
@@ -203,17 +225,18 @@ The repository holds no generated permission files. Create them with
 [in a checkout](../scripts/permissions/github-reads.md#in-a-workflow-kit-checkout).
 
 - **Commands.** Add only commands that read.
-- **Options.** Read each command's `gh <command> --help` before allowing an
+- **Options.** Read the command's `gh <command> --help` before you allow an
   option. When you move to another `gh` version, update the
   [recorded options](../tests/tooling/fixtures/gh-2.87.3-options.json) and the
   version named in the hook.
 - **Hook.** It runs the first `python3` in the system folders, without site
-  files, so the permission tests need one there too, 3.9 or later. Claude Code
-  treats exit code 2 as a denial, which is why the plugin ends with `|| true`.
-- **Codex rules.** They follow the
+  files, so the permission tests need a `python3` there too, 3.9 or later. Claude
+  Code treats exit code 2 as a denial, which is why the plugin command ends with
+  `|| true`.
+- **Codex rules.** Follow the
   [Bazel Starlark style guide](https://bazel.build/rules/bzl-style).
 
 Reviewers must assess what each command and option can do, and check the
-generated rules with `codex execpolicy check` (verified with Codex CLI
-0.179.0), as in
+generated rules with `codex execpolicy check` (verified with Codex CLI 0.179.0),
+as in
 [check that it works](../scripts/permissions/github-reads.md#check-that-it-works).

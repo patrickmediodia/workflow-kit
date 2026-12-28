@@ -1,16 +1,25 @@
 # Workflow state reporting reference
 
+Look up the records that a run saves, their limits, and how to record from
+Python. To record with commands, see
+[host dispatch and reporting](README.md#host-dispatch-and-reporting).
+
 ## JSON contract
 
-The private run image contains the ordered manifest, retired UUIDs and current
-reports with sequence and SHA-256 receipts. Inputs use UTF-8 JSON with unique
-fields. Unknown fields (including `schema_version`) are rejected.
+Each run is saved in one file, `state.json`, the run image. It holds:
+
+- the manifest: the run's ordered list of parents (deliverables) and tasks
+- the retired attempt IDs
+- the current reports, each with its sequence number and SHA-256 receipt
 
 The [recording commands](README.md#host-dispatch-and-reporting) and
-[Python code](#python-code) write these records. Nobody writes one by hand for
+[Python code](#python-code) write these records. Do not write one by hand for
 `resend`.
 
-**Manifest example**
+Records are UTF-8 JSON. Duplicate fields and unknown fields, including
+`schema_version`, are rejected.
+
+### Manifest example
 
 ```json
 {
@@ -32,7 +41,7 @@ The [recording commands](README.md#host-dispatch-and-reporting) and
 Use descriptive titles for parents and tasks. The viewer uses the first
 parent's title as the run's display name.
 
-**Report example**
+### Report example
 
 ```json
 {
@@ -53,37 +62,48 @@ parent's title as the run's display name.
 }
 ```
 
+### Limits and rules
+
 | Field or record | Constraint |
 | --- | --- |
-| Run, parent, task IDs | 1–64 ASCII letters, digits, underscores or hyphens. Start alphanumeric. `manifest` reserved. Parent and task IDs unique within run. |
-| Assignment IDs | Globally unique canonical UUID4s, including retired IDs. |
-| Revisions and sequences | Integers from 1 through 2^63−1. Increase manifest revision on change. Report sequences start at 1 and advance by one. |
-| Manifest | All fields required. Each parent has children. Add work in order without removing, retitling, reordering or reparenting existing work. |
-| Reassignment | Fresh UUID4 and increased assignment revision. Retire old attempt and report credit, preserve other work. Starts planned. |
-| Report identity | Exact current run, parent, task, assignment and assignment revision. Exact replay reconfirms durability. Reject stale, conflicting or superseded reports. |
-| Report contents | Full replacement snapshot. ISO 8601 observation time with UTC offset. Optional summary/details, evidence/blockers and handoff default to empty text, empty arrays and null respectively. |
-| Handoff | Outcome and meaningful summary. Completed requires evidence. Blocked requires blockers. |
+| Run, parent and task IDs | 1–64 ASCII letters, digits, underscores or hyphens. Start with a letter or digit. `manifest` is reserved. Parent and task IDs are unique within a run. |
+| Assignment (attempt) IDs | Canonical UUID4s, globally unique, retired ones included. |
+| Revisions and sequences | Integers from 1 through 2^63−1. Increase the manifest revision on every change. An attempt's report sequence starts at 1 and advances by one. |
+| Manifest | All fields are required. Each parent has at least one task. Add work without removing, retitling, reordering or reparenting existing work. |
+| Reassignment (new attempt) | Use a fresh UUID4 and a higher assignment revision. This retires the old attempt and drops its report. Other work is kept. The new attempt starts as planned. |
+| Report identity | Must match the current run, parent, task, assignment and assignment revision. An exact replay reconfirms that it is saved. Stale, conflicting or superseded reports are rejected. |
+| Report contents | Each report replaces the last one in full. The time is ISO 8601 with a UTC offset. `summary`, `details`, `evidence`, `blockers` and `handoff` are optional, and default to empty text, empty arrays and null. |
+| Handoff | Needs an outcome (Completed, Blocked or Needs decision) and a meaningful summary. Completed also needs evidence, and Blocked needs blockers. |
 | Size limits | Manifest input 4 MiB, normalized report 64 KiB (including JSON escaping), run image 128 MiB. |
 
-| Event | Progress |
-| --- | --- |
-| `start` | `running` |
-| `progress` | Previous progress, retaining unresolved blockers |
-| `block` | `blocked` |
-| `resume` | `running` |
-| `handoff` | Current progress (e.g. `done` or `blocked`) |
-| `early-exit` | `blocked` |
+### Events and progress
 
-Planned progress comes from the manifest. The initial report requires an actual
-event. Handoff outcomes are Completed, Blocked and Needs decision. Retain review
-verdicts, acceptance and human decisions in your work record.
+| Event | Progress afterwards | Commands accept it when the task is |
+| --- | --- | --- |
+| `start` | `running` | Planned |
+| `progress` | Unchanged, keeping unresolved blockers | Running or blocked |
+| `block` | `blocked` | Running or blocked |
+| `resume` | `running` | Blocked |
+| `handoff` | `done` for Completed, otherwise `blocked` | Running or blocked |
+| `early-exit` | `blocked` | Running or blocked |
+
+The manifest alone gives planned progress. An attempt's first report must record
+an actual event, not `progress`. A done task takes no event: `retry` reopens it.
+Your work record keeps review verdicts, acceptance and human decisions.
 
 ## Python code
 
-Python code records by name, as the commands do. This example needs a running
-writer and a running task `verify` in the saved run `issue-12`. It records that
-the task's worker exited early, then starts a new attempt. Run it from the
-Workflow Kit checkout or archive with `uv run --locked python FILE`.
+Python code records by name, as the commands do. The
+[rules for recording](README.md#host-dispatch-and-reporting) apply.
+
+The example below records that the worker of task `verify` exited early, then
+starts a new attempt. Before you run it, you need:
+
+- a running writer
+- a running task `verify` in the saved run `issue-12`
+
+Run it from the Workflow Kit checkout or archive with
+`uv run --locked python FILE`.
 
 ```python
 from workflow_kit.tracking.persistence import storage
@@ -107,5 +127,3 @@ commands.send(store, manifest, last)
 - Pass `send()` `None`, except for a new attempt, which takes the number that
   `next_attempt` returns.
 - If `send()` raises `commands.UnconfirmedError`, follow its message.
-
-The [rules for recording](README.md#host-dispatch-and-reporting) apply.
