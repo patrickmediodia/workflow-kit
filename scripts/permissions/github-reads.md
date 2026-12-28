@@ -14,7 +14,7 @@ without asking. It is off until you turn it on. It covers these commands.
   `gh search repos`
 
 Git commands, arbitrary API calls and GitHub writes keep your usual approval
-rules. See the [GitHub CLI manual](https://cli.github.com/manual/).
+rules.
 
 - [Review the risks](#review-before-turning-it-on).
 - [Turn it on](#turn-it-on) in a managed project, or
@@ -24,7 +24,7 @@ rules. See the [GitHub CLI manual](https://cli.github.com/manual/).
 
 ## Review before turning it on
 
-The maintainer reviews and approves the read scope first.
+Your project's maintainer reviews and approves the read scope first.
 
 - Reads can reach any repository that your GitHub credentials can, including
   private ones. Searches and repository lists can span repositories.
@@ -34,56 +34,36 @@ The maintainer reviews and approves the read scope first.
   credentials and the process environment from changes by agents. The same
   applies to the pagers and browsers that `gh` can start. See the
   [environment variables](https://cli.github.com/manual/gh_help_environment).
-- **Codex allows any arguments after a listed command.** `--web` starts the
-  program that `GH_BROWSER` or `BROWSER` names. `--jq` can print environment
-  variables, including secrets. `--repo` and links can name another host, and
-  `gh` sends `GH_ENTERPRISE_TOKEN` or `GITHUB_ENTERPRISE_TOKEN` to it. Do not
-  turn the setting on for Codex if the agent's environment holds such a token
-  or other secrets.
+- **Codex allows any arguments after a listed command, and an allowed command
+  runs outside the Codex sandbox.** `--web` starts the program that `GH_BROWSER`
+  or `BROWSER` names. `--jq` can print environment variables, including secrets.
+  `--repo` and links can name another GitHub server, and `gh` sends
+  `GH_ENTERPRISE_TOKEN` or `GITHUB_ENTERPRISE_TOKEN` to it. Do not turn the
+  setting on for Codex if the agent's environment holds such a token or other
+  secrets. The setting covers every selected host, so you cannot turn it on for
+  only one of them. If both are selected and the agent's environment holds such
+  a secret, leave it off for both.
+- **Claude Code runs a program from your project outside its sandbox.** An edit
+  to the hook takes effect on the next `gh` command, and an edited hook can run
+  any code, not only approve commands. Review changes to it and to the plugin
+  that registers it like any code. `workflow-kit status` reports an edited copy.
 
 If you cannot confirm these protections, leave the setting off.
 
-### How the hosts differ
-
-| | Codex | Claude Code |
-| --- | --- | --- |
-| Mechanism | A [rules file](https://developers.openai.com/codex/rules/) | A [project plugin](https://code.claude.com/docs/en/plugins/loading) that runs a Python hook |
-| Arguments | Any | Only reviewed options |
-| Pipes and `&&` chains | Applies when every part is allowed | Asks |
-| Redirections and substitutions | Rules do not apply | Asks |
-| Sandbox | A command that rules allow runs outside it | The command's sandboxing is unchanged; the hook itself runs outside it |
-| Loads in | Trusted projects | Trusted folders, in sessions started at the project or worktree root |
-
-Claude Code allows one plain command that starts with exactly `gh` and a listed
-command. Anything else gets your usual prompt, for example:
-
-- chains, pipes, redirections, substitutions, variables, wildcards, `~`,
-  backslashes, comments or more than one line
-- another spelling, such as `/usr/bin/gh`, `GH_HOST=x gh` or
-  `gh --repo o/r pr view`
-- unknown or combined options, including `--web` and `--template`
-- a `--repo` other than `owner/repo`, or a link outside `https://github.com/`
-- a `--jq` filter that contains `env`
-- a request to run outside the Claude Code sandbox
-
-The hook can only allow a command or stay silent. If it is missing, fails,
-times out or cannot find Python, you get the usual prompt. Deny and ask rules
-[still apply](https://code.claude.com/docs/en/permissions).
-
-The hook is a program in your project that runs outside the Claude Code
-sandbox. An edit to it takes effect on the next `gh` command, and an edited hook
-can run any code, not only approve commands. Review changes to it and to the
-plugin that registers it like any code. `workflow-kit status` reports an edited
-copy.
-
 ## Turn it on
 
-The setting needs a [managed installation](../../docs/setup/README.md#manage-published-releases),
-a selected host and a release that includes it. The Claude Code hook does not
-support Windows. It also needs `python3` 3.9 or later: it runs the first one in
-`/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` or `/bin`, in that order. It
-ignores a Python anywhere else, such as from pyenv, Nix or a virtual
-environment, and without one in these folders you get your usual prompt.
+Before you start, check that you have:
+
+- a [managed installation](../../docs/setup/README.md#manage-published-releases)
+  with a selected host, and without
+  [`--local`](../../docs/setup/README.md#keep-host-files-out-of-git), which
+  refuses the setting
+- a release newer than v0.4.0, as `workflow-kit versions` lists them
+- for Claude Code, a system other than Windows, and `python3` 3.9 or later in
+  `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` or `/bin`. The hook runs the
+  first one, in that order, and ignores a Python anywhere else, such as from
+  pyenv, Nix or a virtual environment. Without one there, you get your usual
+  prompt.
 
 1. Ask everyone who runs `workflow-kit` in the project to
    [update the command](../../docs/setup/README.md#update-the-command). An older
@@ -100,24 +80,14 @@ environment, and without one in these folders you get your usual prompt.
    `workflow-kit init --host codex claude`. To move to a newer release at the
    same time, add it to `workflow-kit upgrade`.
 
-4. Repeat with `--apply`, commit the files and restart open sessions.
+4. Repeat with `--apply`, commit every file that it changed, including
+   `.workflow-kit/manifest.json` and the [installed files](#installed-files),
+   also with [local roles](../../docs/setup/README.md#keep-roles-out-of-git),
+   and restart open sessions.
 
 The choice stays through later changes until you turn it off. It covers hosts
 you add later, and the preview names what each gains. Removing the last host
 turns it off. `workflow-kit status` shows `GitHub reads: yes`.
-
-### Installed files
-
-| File | Host |
-| --- | --- |
-| `.workflow-kit/adapters/github-reads.toml` | Any |
-| `.codex/rules/workflow-kit-github-reads.rules` | Codex |
-| `.claude/hooks/workflow-kit-github-reads.py` | Claude Code |
-| `.claude/skills/workflow-kit-github-reads/.claude-plugin/plugin.json` | Claude Code |
-
-Commit them all, also with
-[local roles](../../docs/setup/README.md#keep-roles-out-of-git). The manager does not
-edit Claude Code settings, `.codex/config.toml` or trust settings.
 
 ## Check that it works
 
@@ -154,18 +124,7 @@ codex execpolicy check --pretty --rules .codex/rules/workflow-kit-github-reads.r
 The first command matches an `allow` rule and the second matches none. Other
 rules and managed policy also apply, so then try a listed read in a session.
 
-## Change releases, turn it off or leave
-
-- **Upgrade or roll back.** The preview names the commands that become allowed.
-  It names those that stop being allowed only for a host that stays selected
-  while the setting stays on. Turning the setting off or removing a host lists
-  the files removed instead. A rollback restores the previous choice, so it can
-  turn the setting on again.
-- **A release without the setting.** The command stops without changes. Choose a
-  newer release, or add `--no-github-reads`.
-- **Edited files.** Changes stop until you restore an edited or deleted file.
-
-### Turn it off
+## Turn it off
 
 For the whole project, preview, repeat with `--apply`, commit and restart open
 sessions.
@@ -187,9 +146,24 @@ For yourself only:
   }
   ```
 
-- **Codex.** The strictest matching rule wins. Add `prefix_rule` entries with
-  `decision="prompt"` for the commands to your own rules in `~/.codex/rules/`,
-  and restart.
+- **Codex.** The strictest matching rule wins. In your own rules file under
+  `~/.codex/rules/`, add a `prefix_rule` with `decision="prompt"` for each
+  listed command, and restart.
+
+<a name="change-releases-turn-it-off-or-leave"></a>
+
+## Change releases or leave
+
+To switch the setting off, see [turn it off](#turn-it-off).
+
+- **Upgrade or roll back.** The preview names the commands that become allowed.
+  It names those that stop being allowed only for a host that stays selected
+  while the setting stays on. Turning the setting off or removing a host lists
+  the files removed instead. A rollback restores the previous choice, so it can
+  turn the setting on again.
+- **A release without the setting.** The command stops without changes. Choose a
+  newer release, or add `--no-github-reads`.
+- **Edited files.** Changes stop until you restore an edited or deleted file.
 
 ### Uninstall or eject
 
@@ -211,6 +185,52 @@ workflow-kit use --no-templates --apply
 ```
 
 Uninstalling and installing again also works.
+
+## How the hosts differ
+
+| | Codex | Claude Code |
+| --- | --- | --- |
+| Mechanism | A [rules file](https://developers.openai.com/codex/rules/) | A [project plugin](https://code.claude.com/docs/en/plugins/loading) that runs a Python hook |
+| Arguments | Any | Only reviewed options |
+| Pipes and `&&` chains | Applies when every part is allowed | Asks |
+| Redirections and substitutions | Rules do not apply | Asks |
+| Sandbox | A command that rules allow runs outside it | The command's sandboxing is unchanged; the hook itself runs outside it |
+| Loads in | Trusted projects | Trusted folders, in sessions started at the project or worktree root |
+
+Claude Code allows one plain command that starts with exactly `gh` and a listed
+command. Anything else gets your usual prompt, for example:
+
+- outside quotes: chains, pipes, redirections, substitutions, variables,
+  wildcards, `~`, backslashes or comments
+- inside double quotes: `$`, a backtick, `\` or `!` (single quotes keep every
+  character as written)
+- more than one line, or a tab or other non-printing character, even inside
+  quotes
+- another spelling, such as `/usr/bin/gh`, `GH_HOST=x gh` or
+  `gh --repo o/r pr view`
+- unknown or combined options, including `--web` and `--template`
+- a `--repo` other than `owner/repo`, or a link outside `https://github.com/`
+- a `--jq` filter that contains `env`
+- a request to run outside the Claude Code sandbox
+
+The hook can only allow a command or stay silent. If it is missing, fails,
+times out or cannot find Python, you get the usual prompt. Deny and ask rules
+[still apply](https://code.claude.com/docs/en/permissions).
+
+## Installed files
+
+| File | Host |
+| --- | --- |
+| `.workflow-kit/adapters/github-reads.toml` | Any |
+| `.codex/rules/workflow-kit-github-reads.rules` | Codex |
+| `.claude/hooks/workflow-kit-github-reads.py` | Claude Code |
+| `.claude/skills/workflow-kit-github-reads/.claude-plugin/plugin.json` | Claude Code |
+
+The manager does not edit Claude Code settings, `.codex/config.toml` or trust
+settings.
+
+The manager accepts only the reads that it knows. A release that lists anything
+else needs a newer command.
 
 ## In a Workflow Kit checkout
 
@@ -236,9 +256,10 @@ loaded and `git add -A` could commit it.
 
 ## Copies of the rules file
 
-A rules file that you copied into a project by hand, or with the standalone
-installer, keeps working and receives no updates. To get updates, move or remove
-the copy, then [turn the setting on](#turn-it-on) with the manager. The
+A rules file that you copied into a project by hand, or installed with the
+`--codex-github-reads` option of a standalone installer older than v0.5.0, keeps
+working and receives no updates. To get updates, move or remove the copy, then
+[turn the setting on](#turn-it-on) with the manager. Since v0.5.0, the
 standalone installer does not install permissions.
 
 ## Other hosts and policies

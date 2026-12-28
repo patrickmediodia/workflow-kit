@@ -1,5 +1,9 @@
 # Recommended GitHub settings
 
+Use this guide to [check](#check) your repository's protection,
+[apply](#apply) it, [change or undo](#change-or-undo) it, or get past a
+[rule that blocks you](#if-a-rule-blocks-every-merge).
+
 | Where | Setting | Reason |
 | --- | --- | --- |
 | Default branch | Pull requests only | Nothing lands without a visible diff and CI |
@@ -19,14 +23,17 @@
 
 ## What these settings cannot do
 
-GitHub cannot tell you from an agent that uses your account. The settings stop
-mistakes, but an agent with your admin rights can still merge or change them.
+GitHub cannot tell the difference between you and an agent that uses your
+account. The settings stop mistakes, but an agent with your admin rights can
+still merge or change them.
 
 To make GitHub enforce "ask me before merging", give the agent its own account
 or app with write access but not admin, and require your approving review.
 
 **Do not require an approving review while you share an account.** You cannot
-approve a pull request that your account opened, so nothing could merge.
+approve a pull request that your account opened, so nothing could merge. If the
+owner asks for that rule anyway, do not turn it on. Explain why, and that the
+agent needs its own account first.
 
 ## Availability
 
@@ -186,22 +193,26 @@ refuse direct pushes from release jobs and bots, so move those to pull requests.
 ### Change or undo
 
 Steps 2 to 4 fail with "Name must be unique" if a ruleset has that name. To
-change that ruleset, find its ID and save its current rules, replacing any
-older copy. Do not save again until you have finished:
+change that ruleset:
 
-```sh
-gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | [.id, .name] | @tsv'
-gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '{name, target, enforcement, bypass_actors, conditions, rules}' > ~/ruleset-<ruleset_id>-before.json
-```
+1. Find its ID and save its current rules, replacing any older copy. After you
+   send a change, do not run these commands again until you have finished, or
+   you overwrite the copy that you need to undo it.
 
-Copy the file to `~/ruleset-new.json` and edit the copy. **Keep every rule you
-want: the new `rules` list replaces the old one.** Then send it:
+   ```sh
+   gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | [.id, .name] | @tsv'
+   gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '{name, target, enforcement, bypass_actors, conditions, rules}' > ~/ruleset-<ruleset_id>-before.json
+   ```
 
-```sh
-gh api --method PUT 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --silent --input ~/ruleset-new.json
-```
+2. Copy the file to `~/ruleset-new.json` and edit the copy. **Keep every rule
+   you want: the new `rules` list replaces the old one.**
+3. Send it.
 
-Undo only what you changed. Your kept output shows what was off.
+   ```sh
+   gh api --method PUT 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --silent --input ~/ruleset-new.json
+   ```
+
+To undo, reverse only what you changed. Your kept output shows what was off.
 
 - Changed ruleset: send `~/ruleset-<ruleset_id>-before.json` with the same
   command.
@@ -221,11 +232,12 @@ Undo only what you changed. Your kept output shows what was off.
 Usually a required job was renamed or removed, or a path or branch filter skipped
 its workflow.
 
-1. If you can, fix the cause in the pull request.
-2. If a required check is wrong, the owner corrects or removes it, which keeps
-   the other protection on. Do this in each ruleset and branch protection rule
-   where the check does not report on every pull request into the branches that
-   rule covers.
+1. If you can, fix the cause in the blocked pull request, for example by
+   restoring the job's name.
+2. If a required check itself is wrong, the owner corrects or removes that
+   check, and the rest of the protection stays on. Do this in every ruleset and
+   branch protection rule where some pull requests into a covered branch do not
+   report it.
 3. If merges are still blocked, the owner opens **Settings > Rules > Rulesets**,
    sets the ruleset to **Disabled**, merges and sets it back to **Active**. For
    branch protection, the owner edits the rule and restores it afterwards.
@@ -236,17 +248,18 @@ its workflow.
 **Warning:** disabling the feature branch ruleset unprotects every `feature/*`
 branch until it is **Active** again.
 
-Disable the rule as in steps 3 and 4 of
-[the section above](#if-a-rule-blocks-every-merge), but delete the branch
-instead of merging.
+The owner sets the ruleset to **Disabled** under **Settings > Rules >
+Rulesets**, deletes the branch and sets it back to **Active**. For branch
+protection, the owner edits the rule and restores it afterwards. Then run the
+[check commands](#check), and record what was changed and why.
 
 ## Fix a bad release tag
 
 **Warning:** disabling the tag ruleset unprotects every release tag until it is
 **Active** again.
 
-If you can, publish a new version instead. Otherwise, disable the rule as in
-steps 3 and 4 of
-[If a rule blocks every merge](#if-a-rule-blocks-every-merge), but move or delete
-the tag instead of merging. Then correct its release and check the downloads
-again.
+If you can, publish a new version instead. Otherwise, the owner sets the tag
+ruleset to **Disabled** under **Settings > Rules > Rulesets**, moves or deletes
+the tag and sets it back to **Active**. Run the [check commands](#check), and
+record what was changed and why. Then correct its release and check the
+downloads again.

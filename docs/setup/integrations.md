@@ -1,61 +1,59 @@
 # Optional integrations
 
-Use files from the same verified revision as your guidance. Preserve existing
-host settings, approval requirements and trust decisions. Review each
-integration with the project maintainer.
+Use this guide to install and start the kit's skills, and to find the
+[optional permissions](#optional-permissions). The
+[workflow rules](../../workflow/README.md) apply with or without them.
 
-Install [worker roles](../../adapters/README.md) with the manager's
-[`--host` option](README.md#choose-your-hosts). Permissions are a separate
-[option](README.md#allow-github-reads). Skills are set up by hand, except under
-[`--local`](README.md#keep-host-files-out-of-git), where the manager installs
-them.
+Whatever you add:
 
-## Optional permissions
+- Use files from the same verified revision as your guidance.
+- Preserve existing host settings, approval requirements and trust decisions.
+- Review each integration with the project maintainer.
 
-Choose approved options on compatible hosts.
-
-- [GitHub read permissions](../../scripts/permissions/github-reads.md) let
-  Codex and Claude Code run listed reads without asking. The manager installs
-  them with `--github-reads`.
-- [Scoped Git and GitHub operations](../../scripts/permissions/README.md)
-  describe the separately protected helper.
-
-Follow each option's setup, verification and rollback guidance. The manager
-does not edit your permission settings.
+[Worker roles](../../adapters/README.md) are installed separately.
 
 ## Install and invoke skills
+
+Under [`--local`](README.md#keep-host-files-out-of-git), the manager installs
+the skills, so go to step 3. Otherwise, install each skill by hand.
 
 | Host | Copy each skill to | Invoke with |
 | --- | --- | --- |
 | [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/<name>/` | `$<name>` |
 | [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/<name>/` | `/<name>` |
 
-From your project root, copy the whole skill folder from the verified kit
-source. This example installs `review-overview` for both hosts. Keep only the
-lines for yours.
+For other hosts, follow their skill locations and invocation methods.
 
-```sh
-mkdir -p .agents/skills .claude/skills
-cp -R "/path/to/verified/kit/skills/review-overview" .agents/skills/
-cp -R "/path/to/verified/kit/skills/review-overview" .claude/skills/
-```
+1. If the project already has that skill, compare the files and merge by hand,
+   then skip step 2.
+2. From your project root, copy the whole skill folder from the verified kit
+   source. This example installs `review-overview` for both hosts. Keep only the
+   lines for yours.
 
-If the project already has that skill, compare the files and merge by hand
-instead. Restart the host if the skill does not appear. For other hosts, follow
-their skill locations and invocation methods.
+   ```sh
+   mkdir -p .agents/skills .claude/skills
+   cp -R "/path/to/verified/kit/skills/review-overview" .agents/skills/
+   cp -R "/path/to/verified/kit/skills/review-overview" .claude/skills/
+   ```
+
+3. Restart the host if the skill does not appear.
+4. Invoke the skill as the table shows.
+
+### Who starts each skill
 
 Agents start `write-docs-and-issues` themselves, before they write project text.
-To stop that in Claude Code, set it to `"user-invocable-only"` in
-[`skillOverrides`][skill-overrides]. In Codex, automatic use is untested. To stop
-it there, set `allow_implicit_invocation: false` in the `agents/openai.yaml` of a
-copy that you installed by hand. With `--local`, do not edit the installed file.
+To stop that:
 
-Only you can start the other skills.
+- **Claude Code.** Set it to `"user-invocable-only"` in
+  [`skillOverrides`][skill-overrides].
+- **Codex.** Set `allow_implicit_invocation: false` in the `agents/openai.yaml`
+  of a copy that you installed by hand. Automatic use is untested in Codex. With
+  `--local`, do not edit the installed file.
 
-- Codex reads `allow_implicit_invocation: false` in `agents/openai.yaml`.
-- Claude Code reads `disable-model-invocation: true` in `SKILL.md`. This also
-  [stops][skill-control] subagents from preloading the skill and
-  session-scoped scheduled tasks from running it.
+Only you can start the other skills. Claude Code reads
+`disable-model-invocation: true` in `SKILL.md`. This also
+[stops][skill-control] subagents from preloading the skill and session-scoped
+scheduled tasks from running it.
 
 `disable-model-invocation` is outside the
 [Agent Skills specification](https://agentskills.io/specification). Strict
@@ -63,14 +61,14 @@ validators and claude.ai uploads [reject it][skill-fields]. Remove the field
 only from a copy meant for those uses. That copy no longer blocks automatic
 use in Claude Code.
 
-To remove a skill, remove only its reviewed additions and restore prior
-settings or files. Preserve local guidance, other skills and recorded
-decisions. Custom roles are optional, and the
-[workflow rules](../../workflow/README.md) apply independently.
+### Remove a skill
+
+Remove only its reviewed additions, and restore prior settings or files.
+Preserve local guidance, other skills and recorded decisions.
 
 ## Optional writing skill
 
-[Install the skill](#install-and-invoke-skills) first. Agents then read
+[Install the skill](#install-and-invoke-skills). Agents then read
 [Writing](../../workflow/artifacts.md#writing) before they write the text it
 covers. The [skill](../../skills/write-docs-and-issues/) grants no approval or
 permission.
@@ -79,26 +77,33 @@ permission.
 
 [Install each skill](#install-and-invoke-skills) first.
 
-- Invoke [review-overview](../../skills/review-overview/) with the agreed work
-  record, plan, review scope, change and evidence for a short reviewer
-  introduction. Ask for component detail or a walkthrough as needed. Follow
-  independent review confidentiality.
-- Invoke [review-artifact](../../skills/review-artifact/) with the agreed work
-  record, plan, revision, implementation handoff, check results and required
-  reviews (including synthesis where required) for a human decision brief.
-  Include the prior brief and human decisions when refreshing it.
+- **[review-overview](../../skills/review-overview/)** writes a short
+  introduction for a reviewer. Invoke it with the agreed work record, plan,
+  review scope, change and evidence. Ask for component detail or a walkthrough
+  as needed. For an independent review, follow the skill's [confidentiality
+  rules](../../skills/review-overview/SKILL.md#for-an-independent-review).
+- **[review-artifact](../../skills/review-artifact/)** writes a decision brief
+  for a person. Invoke it with the agreed work record, plan, revision,
+  implementation handoff, check results and required reviews (including
+  synthesis where required). When refreshing a brief, include the prior one and
+  human decisions.
 
 ## Optional drive-to-completion skill
 
-[Install the skill](#install-and-invoke-skills) first. Then invoke
-[drive-to-completion](../../skills/drive-to-completion/) with a goal or a parent
-issue. It asks for one agreement, then works through the milestone's tickets
-until only your decisions are left.
+The [drive-to-completion](../../skills/drive-to-completion/) skill asks for one
+agreement, then works through a milestone's tickets until only your decisions
+are left.
 
-- **Protect the branches first.** Apply the
-  [recommended GitHub settings](github-settings.md). Only a separate account for
-  the agent lets GitHub itself enforce your approval.
-- **Tried in Claude Code only.** The skill has not been run in Codex yet.
+**Tried in Claude Code only.**
+
+1. [Install the skill](#install-and-invoke-skills).
+2. Protect the branches: apply the
+   [recommended GitHub settings](github-settings.md). Only a separate account for
+   the agent lets GitHub itself enforce your approval.
+3. Invoke it with a goal or a parent issue.
+
+While it runs:
+
 - **Host permissions stay yours.** A permission prompt or refusal holds up the
   affected work until you act.
 - **Usage limits.** Claude Code v2.1.234 or later
@@ -108,25 +113,37 @@ until only your decisions are left.
 - **Turns that end early.** `/goal` in
   [Claude Code](https://code.claude.com/docs/en/goal) and
   [Codex](https://learn.chatgpt.com/docs/long-running-work) can keep a session
-  working. Include your limits in the goal, and say that it is also met when the
-  skill stops. It grants no approval.
+  working. Include your limits in the goal, and say that the goal is also met
+  when the skill stops. A goal grants no approval.
 
 ## Optional pause and resume skills
 
 [Install both skills](#install-and-invoke-skills) first.
 
-- Invoke [pause-work](../../skills/pause-work/) to stop for now. It stops this
-  session's workers and saves the stage, next step, decisions and approvals.
-  After initial approval, it also commits and pushes unfinished code to the
-  ticket's branch, which makes that code public in a public repository. It asks
-  first if the pull request's head is already reviewed or approved.
-- Invoke [resume-work](../../skills/resume-work/) in a new session. Name a run,
-  issue or pull request if you have several. It checks what was saved against
-  the current state, then continues.
+- **To stop for now,** invoke [pause-work](../../skills/pause-work/). It stops
+  this session's workers and saves the stage, next step, decisions and
+  approvals. After [initial
+  approval](../../workflow/approvals.md#initial-approval), it also updates a
+  published issue's body, posts a comment with any results and reasons not yet
+  recorded, and commits and pushes unfinished code to the ticket's branch, which
+  makes that code public in a public repository. It asks before it commits or
+  pushes if the pull request's head is already reviewed or approved.
+- **To continue,** invoke [resume-work](../../skills/resume-work/) in a new
+  session. Name a run, issue or pull request if you have several. It checks what
+  was saved against the current state, then continues.
 
-Records stay on this computer, in
+The saved record stays on this computer, in
 `${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/`. The host may ask
-before it writes there, commits or pushes.
+before it writes there, commits, pushes or posts.
+
+## Optional permissions
+
+- [GitHub read permissions](../../scripts/permissions/github-reads.md) let
+  Codex and Claude Code run listed reads without asking.
+- [Scoped Git and GitHub operations](../../scripts/permissions/README.md) use a
+  separately protected helper.
+
+The manager does not edit your permission settings.
 
 [skill-overrides]: https://code.claude.com/docs/en/skills#override-skill-visibility-from-settings
 [skill-control]: https://code.claude.com/docs/en/skills#frontmatter-reference

@@ -1,12 +1,11 @@
 # Claude Code roles
 
-[Install the roles](../README.md#install-roles) with `--host claude`. They go in
-`.claude/agents/`. This page covers what is specific to Claude Code. See
-[worker roles](../README.md) for the role list, customization and dispatch.
+Set up, check and use the [worker roles](../README.md) in Claude Code. The roles
+go in `.claude/agents/`.
 
-Use Claude Code 2.1.354 or later, which the roles' pinned models
-[require][models]. Check with `claude --version` and upgrade with
-`claude update`.
+[Install the roles](../README.md#install-roles) with `--host claude`. Use Claude
+Code 2.1.354 or later, which the roles' pinned models [require][models]. Check
+with `claude --version` and upgrade with `claude update`.
 
 ## Load the workflow
 
@@ -24,24 +23,18 @@ Your own instructions are in `AGENTS.md`. By default, Claude Code
 `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or above.
 Your personal `~/.claude/CLAUDE.md` does not count.
 
-If the project has one of those files, add this line to the `CLAUDE.md` beside
-`AGENTS.md`. Create the file if needed.
+1. If the project has one of those files, add this line to the `CLAUDE.md`
+   beside `AGENTS.md`. Create the file if needed.
 
-```markdown
-@AGENTS.md
-```
+   ```markdown
+   @AGENTS.md
+   ```
+
+2. Run `/memory` in a session to confirm that `AGENTS.md` is listed. If it is
+   not, add the line from step 1, even if the project has none of those files.
 
 The manager never edits `CLAUDE.md`. It prints a note if the import seems to be
-missing, but checks only the files in the project root. Run `/memory` in a
-session to confirm that `AGENTS.md` is listed. If it is missing, also add the
-import.
-
-## Optional permissions
-
-Roles do not change permissions. The separate
-[GitHub read permissions](../../scripts/permissions/github-reads.md) setting adds
-a hook that allows listed reads, loaded by a plugin folder in `.claude/skills/`.
-It leaves your settings unchanged.
+missing, but checks only the files in the project root.
 
 ## Check the roles
 
@@ -57,45 +50,49 @@ It leaves your settings unchanged.
    [create them](../../docs/setup/README.md#set-up-a-cloned-project).
 3. Dispatch one small authorized task to a role by name. While it runs, use
    `/tasks` to see its model and effort.
-
-Record the Claude Code version, results and any gaps in the work record.
+4. Record the Claude Code version, results and any gaps in the work record.
 
 ## Name conflicts
 
 Claude Code identifies a role only by the `name` in its file, whatever the
 filename or subfolder. Installation stops if another role in the project's
 `.claude/agents/` already uses a kit role name. See
-[conflicts and limits](../../docs/setup/manager.md#role-conflicts).
+[conflicts and limits](../../docs/setup/manager.md#role-conflicts). Installation
+reads no roles outside that folder, and can miss unusual YAML spellings of
+`name` inside it. Check these yourself:
 
 - Run `/doctor` to find [duplicates][scope] that the installer missed in the
   same folder.
-- Check other locations yourself. A `.claude/agents/` folder nearer your working
-  directory, your organization's managed agents and the `--agents` flag
-  [override project roles][scope]. Project roles override personal ones.
+- Check your personal roles. A project role overrides a personal one with the
+  same name. This command lists their names, and prints nothing if it finds
+  none.
 
   ```sh
   grep -rsE --include='*.md' '^name:' ~/.claude/agents
   ```
 
-  No output means that no names were found.
+- Check for roles that [override project roles][scope]: a `.claude/agents/`
+  folder nearer your working directory, your organization's managed agents and
+  the `--agents` flag.
 
 ## Dispatch a role
 
 Dispatch the role by name, which starts it without your conversation history.
-Do not use a fork, which inherits it. Do not set `omitClaudeMd`, because it
-also removes the project's local rules.
+
+- Do not use a fork, which inherits it.
+- Do not set `omitClaudeMd`, because it also removes the project's local rules.
 
 ## Models and effort
 
-Each role pins a full model ID and an effort level, so it does not change when
-an alias such as `opus` moves to a newer model.
+Each role pins a full model ID and an effort level. To use another model or
+effort:
 
-- **One dispatch.** Ask for another model or effort when you dispatch the role.
-- **Every dispatch.**
-  [Make your own role](../README.md#use-a-different-model-or-instructions). Its
+- **For one dispatch,** ask for it when you dispatch the role.
+- **For every dispatch,**
+  [make your own role](../README.md#use-a-different-model-or-instructions). Its
   `model` can be a full ID, an alias or `inherit`.
-- **Cloud providers.** If your provider uses different IDs, map the pinned ones
-  with [`modelOverrides`][overrides] in your Claude Code settings.
+- **With a cloud provider that uses different IDs,** map the pinned ones with
+  [`modelOverrides`][overrides] in your Claude Code settings.
 
 The `CLAUDE_CODE_EFFORT_LEVEL` environment variable [overrides][effort] every
 role's effort. If your organization blocks a pinned model, Claude Code
@@ -105,10 +102,15 @@ to record what was used.
 
 ## Skills
 
-The kit's skills are separate from the roles and go in `.claude/skills/`.
 [Install a skill](../../docs/setup/integrations.md#install-and-invoke-skills)
 to use it. With `--local`,
-[sessions fetch them](../../docs/setup/manager.md#prompts-and-restarts).
+[sessions fetch the skills](../../docs/setup/manager.md#prompts-and-restarts).
+
+## Optional permissions
+
+Roles do not change permissions. To run listed GitHub reads without prompts,
+see the separate
+[GitHub read permissions](../../scripts/permissions/github-reads.md) setting.
 
 [agents-md]: https://code.claude.com/docs/en/memory#agents-md
 [blocked-model]: https://code.claude.com/docs/en/sub-agents#when-an-allowlist-blocks-a-subagent-model
