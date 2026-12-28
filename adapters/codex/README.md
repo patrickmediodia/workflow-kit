@@ -1,8 +1,9 @@
 # Codex roles
 
-[Install the roles](../README.md#install-roles) with `--host codex`. They go in
-`.codex/agents/`. This page covers what is specific to Codex. See
-[worker roles](../README.md) for the role list, customization and dispatch.
+Check and use the [worker roles](../README.md) in Codex. The roles go in
+`.codex/agents/`.
+
+[Install the roles](../README.md#install-roles) with `--host codex`.
 
 ## Check the roles
 
@@ -11,34 +12,33 @@ Follow your maintainer's trust decision. Do not trust a project only to make the
 roles load.
 
 1. From the project root, print what Codex would load. This does not start a
-   worker.
+   worker. Keep the output private, because it can contain project and personal
+   context.
 
    ```sh
    codex debug prompt-input 'List available worker roles'
    ```
 
-   Look for the [kit roles](../README.md#roles). If they are missing, check
+2. Look for the [kit roles](../README.md#roles). If they are missing, check
    whether the project is trusted and whether you need to
-   [create them](../../docs/setup/README.md#set-up-a-cloned-project). Keep the output
-   private, because it can contain project and personal context.
-2. In a new session, ask Codex to give one small authorized task to a role by
+   [create them](../../docs/setup/README.md#set-up-a-cloned-project).
+3. In a new session, ask Codex to give one small authorized task to a role by
    name. Use `/subagents` in the CLI to follow it.
-
-Record the Codex version, results and any gaps in the work record.
+4. Record the Codex version, results and any gaps in the work record.
 
 ## Name conflicts
 
 Installation stops if another project role, or an entry in the project's
 `.codex/config.toml`, already uses a kit role name. See
 [conflicts and limits](../../docs/setup/manager.md#role-conflicts). Check
-personal roles in `~/.codex/agents/` yourself.
+personal roles yourself with this command. No output means that no names were found.
 
 ```sh
 grep -rsE '^name *=' ~/.codex/agents
 ```
 
-No output means that no names were found. A custom role with the name of a
-[built-in agent][subagents] replaces it. No kit role uses a built-in name.
+A custom role with the name of a [built-in agent][subagents] replaces it. No kit
+role uses a built-in name.
 
 ## Dispatch a role
 
@@ -69,10 +69,11 @@ restart Codex ([why](../../docs/setup/manager.md#prompts-and-restarts)).
 
 ## Optional permissions
 
-Roles do not change permissions. The separate
-[GitHub read permissions](../../scripts/permissions/github-reads.md) setting adds
-a rules file under `.codex/rules/`. See also the
-[scoped Git and GitHub helper](../../scripts/permissions/README.md).
+Roles do not change permissions. For fewer permission prompts, see these
+separate options:
+
+- [GitHub read permissions](../../scripts/permissions/github-reads.md)
+- the [scoped Git and GitHub helper](../../scripts/permissions/README.md)
 
 [config]: https://learn.chatgpt.com/docs/config-file/config-basic
 [subagents]: https://learn.chatgpt.com/docs/agent-configuration/subagents

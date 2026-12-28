@@ -1,10 +1,13 @@
 # Optional scoped Git and GitHub operations
 
-This helper validates the current repository, issue, branch and worktree
-against an administrator-issued binding. It can reduce permission prompts on
-hosts that support protected, narrowly scoped execution grants.
-The executable `scoped_git.py` is the entry point and `scoped_github.py`
-implements its GitHub operations. Both files belong to one installation.
+This helper can reduce permission prompts on hosts that support protected,
+narrowly scoped execution grants. It validates the current repository, issue,
+branch and worktree against a binding that an administrator issues.
+
+1. [Check that your host qualifies](#host-requirements).
+2. [Prepare an installation](#prepare-an-installation).
+3. [Use the helper](#use-the-helper).
+4. [Verify it, and roll it back](#verify-and-roll-back).
 
 ## Host requirements
 
@@ -37,21 +40,23 @@ opt into [read permissions](github-reads.md) when their requirements are met.
 
 ## Prepare an installation
 
-1. Have the administrator obtain the approved source revision and prepare
-   a dedicated protected installation for one issue. Copy the three files
-   in `scripts/permissions/` listed below into a `permissions/` directory
-   under the installation root, with `scoped_git.py` executable. It uses
-   the system Python interpreter in isolated mode. Confirm Python
-   compatibility and trusted Git and GitHub CLI executables at
-   `/usr/bin/git` and `/usr/bin/gh`.
+1. Have the administrator obtain the approved source revision and prepare a
+   dedicated protected installation for one issue.
+2. Copy these three files from `scripts/permissions/` into a `permissions/`
+   directory under the installation root, with `scoped_git.py`, the entry point,
+   executable.
 
    - [scoped_git.py](scoped_git.py)
    - [scoped_github.py](scoped_github.py)
    - [__init__.py](__init__.py)
 
-2. Confirm issue publication and the authoritative remote's fetch and push
-   locations. Prepare `binding.json` at the installation root, using the
-   canonical absolute paths and approved scope. This example uses issue #12.
+3. The helper uses the system Python interpreter in isolated mode. Confirm
+   Python compatibility and trusted Git and GitHub CLI executables at
+   `/usr/bin/git` and `/usr/bin/gh`.
+4. Confirm issue publication and the authoritative remote's fetch and push
+   locations.
+5. Prepare `binding.json` at the installation root, using the canonical absolute
+   paths and approved scope. This example uses issue #12.
 
    ```json
    {
@@ -74,21 +79,32 @@ opt into [read permissions](github-reads.md) when their requirements are met.
      requires fresh authorization.
    - Revoke the grant when work ends, is cancelled or its mandate changes.
 
-3. Test in a disposable repository under ordinary approvals first, following
-   the checks below. Independently confirm the host protections. The
-   administrator can then approve only the protected executable's exact
-   absolute path, where supported:
-
-   - Preserve existing restrictions, approval settings and unrelated rules.
-   - Blanket grants for Git, GitHub CLI/API, shells or interpreters exceed this
-     scope.
+6. Test in a disposable repository under ordinary approvals, with the
+   [checks below](#verify-and-roll-back).
+7. Independently confirm the host protections.
+8. The administrator can then approve only the protected executable's exact
+   absolute path, where supported. Preserve existing restrictions, approval
+   settings and unrelated rules. Blanket grants for Git, GitHub CLI/API, shells
+   or interpreters exceed this scope.
 
 ## Use the helper
 
 Invoke the executable directly from the bound worktree root. For
 `worktree-create` only, start from the authoritative checkout before the
-worktree exists. Each capitalized word below is a positional argument.
-Quote values containing spaces as individual arguments.
+worktree exists. For example, with an authorized worktree, matching
+preconditions and an installation root of `/opt/workflow-kit-scoped-12`:
+
+```sh
+/opt/workflow-kit-scoped-12/permissions/scoped_git.py refs
+/opt/workflow-kit-scoped-12/permissions/scoped_git.py stage docs/guide.md
+/opt/workflow-kit-scoped-12/permissions/scoped_git.py commit "Update guide" docs/guide.md
+/opt/workflow-kit-scoped-12/permissions/scoped_git.py push
+```
+
+### Operations
+
+Each capitalized word is a positional argument. Quote values containing spaces
+as individual arguments.
 
 | Operation | Scope |
 | --- | --- |
@@ -103,17 +119,7 @@ Quote values containing spaces as individual arguments.
 | `issue-edit TITLE BODY`, `issue-comment BODY` | Update the bound approved issue or its work record. |
 | `pr-create TITLE BODY`, `pr-edit TITLE BODY`, `pr-comment BODY`, `pr-ready` | Publish or update the associated PR with its verified head and base. |
 
-For an authorized worktree with matching preconditions and an installation
-root of `/opt/workflow-kit-scoped-12`, use the executable as follows.
-
-```sh
-/opt/workflow-kit-scoped-12/permissions/scoped_git.py refs
-/opt/workflow-kit-scoped-12/permissions/scoped_git.py stage docs/guide.md
-/opt/workflow-kit-scoped-12/permissions/scoped_git.py commit "Update guide" docs/guide.md
-/opt/workflow-kit-scoped-12/permissions/scoped_git.py push
-```
-
-These limits apply:
+### Limits
 
 - Mutations require verification of the bound, open issue in the approved
   repository.
@@ -127,28 +133,32 @@ These limits apply:
 
 ## Verify and roll back
 
-Use the host's policy inspection tools to confirm that the only new grants
-are the approved executable and any separately approved read prefixes.
-Verify direct Git and GitHub API writes, merges into `main`, unapproved issue
-or PR updates and alternate executable paths retain ordinary approvals.
+To verify:
 
-In a disposable repository, verify refusal of the default branch, detached
-HEAD, other checkouts or repositories, changed branch or destination, invalid
-paths, unknown actions or arguments, missing/mismatched/closed issues, stale
-leases and unresolved auto-merge state. Verify staging and committing preserve
-unrelated changes, synchronization and pushes affect only the approved branch,
-and live `main` protection remains effective using read-only checks.
+1. Use the host's policy inspection tools to confirm that the only new grants
+   are the approved executable and any separately approved read prefixes.
+2. Verify that these retain ordinary approvals: direct Git and GitHub API
+   writes, merges into `main`, unapproved issue or PR updates and alternate
+   executable paths.
+3. In a disposable repository, verify that the helper refuses the default
+   branch, detached HEAD, other checkouts or repositories, a changed branch or
+   destination, invalid paths, unknown actions or arguments, missing, mismatched
+   or closed issues, stale leases and unresolved auto-merge state.
+4. Verify that staging and committing preserve unrelated changes, that
+   synchronization and pushes affect only the approved branch, and, with
+   read-only checks, that live `main` protection remains effective.
+5. In a fresh trusted session, compare an authorized routine operation before
+   and after adoption.
+6. Record host settings, policy, results and source revision.
 
-Record host settings, policy, results and source revision. Compare an
-authorized routine operation before and after adoption in a fresh trusted
-session. If reliable prompt reduction or scope enforcement is unverified,
-remove the grant and use ordinary approvals.
+If reliable prompt reduction or scope enforcement is unverified, remove the
+grant and use ordinary approvals.
 
-For an update or rollback:
+To update or roll back:
 
 1. Before starting, remove the scoped grant and confirm it is inactive.
-2. Restore prior binding and code or remove only this installation. Preserve
-   other rules and installations.
+2. Restore the prior binding and code, or remove only this installation.
+   Preserve other rules and installations.
 3. Review replacement code and binding before granting execution again.
 
 Repository protection and workflow gates continue to apply.

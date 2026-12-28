@@ -1,34 +1,28 @@
 # Worker roles
 
-Workflow Kit includes optional worker roles for Codex and Claude Code.
-The [workflow](../workflow/README.md) also works without them.
+Workflow Kit includes optional worker roles for Codex and Claude Code. Use this
+guide to install and customize them in your project. The
+[workflow](../workflow/README.md) also works without them.
 
-- [Install roles](#install-roles) in your project.
+- [Install roles](#install-roles).
 - [Use a different model or instructions](#use-a-different-model-or-instructions).
-- [Work on the roles](#work-on-the-roles) in a Workflow Kit checkout.
+- Contributors to Workflow Kit: [work on the roles](#work-on-the-roles).
 
 ## Install roles
 
-[Install the manager](../docs/setup/README.md#manage-published-releases), then name
-your hosts.
-
-```sh
-workflow-kit init --host codex claude
-workflow-kit init --host codex claude --apply
-```
-
-The first command previews the files and the second writes them. In a project
-that already has a managed installation, replace `init` with `use`. See
-[choose your hosts](../docs/setup/README.md#choose-your-hosts) to add, change or
-remove hosts later.
+1. [Install the command](../docs/setup/README.md#manage-published-releases).
+2. Name your hosts with `--host`:
+   [install in your project](../docs/setup/README.md#install-in-your-project),
+   or, if it has a managed installation,
+   [choose your hosts](../docs/setup/README.md#choose-your-hosts) to add, change
+   or remove them.
+3. Check the roles for [Codex](codex/README.md#check-the-roles) or
+   [Claude Code](claude/README.md#check-the-roles).
 
 To have each person create their own copies instead of committing the roles,
 [keep them out of Git](../docs/setup/README.md#keep-roles-out-of-git). To ignore
 the kit's skills and whole host folders too, use
 [`--local`](../docs/setup/README.md#keep-host-files-out-of-git).
-
-Then follow the check for [Codex](codex/README.md#check-the-roles) or
-[Claude Code](claude/README.md#check-the-roles).
 
 ## Roles
 
@@ -55,8 +49,8 @@ controls still apply.
 
 ## Use a different model or instructions
 
-Editing an installed role blocks later release and host changes. Make your own
-role instead.
+Do not edit an installed role, because that blocks later release and host
+changes. Make your own role instead.
 
 1. Copy the installed file, for example `.claude/agents/implementer.md` to
    `.claude/agents/my-implementer.md`.
@@ -70,8 +64,9 @@ then no longer updates them.
 
 ## Work on the roles
 
-Each role is defined once, for all hosts. The repository holds no finished role
-files. `workflow-kit` creates them from these sources.
+This section is for changes to Workflow Kit itself. Each role is defined once,
+for all hosts. The repository holds no finished role files. `workflow-kit`
+creates them from these sources.
 
 | File | Contents |
 | --- | --- |
@@ -81,33 +76,38 @@ files. `workflow-kit` creates them from these sources.
 
 ### Try the roles in a checkout
 
-From the root of a Workflow Kit checkout, preview and then write the roles for
-both hosts.
+From the root of a Workflow Kit checkout:
 
-```sh
-uv run workflow-kit roles
-uv run workflow-kit roles --apply
-```
+1. Preview, then write the roles for both hosts.
+
+   ```sh
+   uv run workflow-kit roles
+   uv run workflow-kit roles --apply
+   ```
+
+2. Repeat after each change to the sources.
 
 This uses your working copy, including uncommitted edits. It adds or replaces
-only the kit role files in `.codex/agents/` and `.claude/agents/`. Git ignores
-both folders. Run it again after each change to the sources. If it is
-interrupted, use
+the kit's role files in `.codex/agents/` and `.claude/agents/`, which Git
+ignores. It also refreshes any
+[GitHub read permission files](../scripts/permissions/github-reads.md#in-a-workflow-kit-checkout)
+that the checkout already has. If it is interrupted, use
 [`uv run workflow-kit recover`](../docs/setup/manager.md#recover-interrupted-changes).
 
 ### Change a role or model
 
-Edit [roles.toml](roles.toml), then
-[try the roles](#try-the-roles-in-a-checkout).
+1. Edit [roles.toml](roles.toml).
 
-- **Model.** Change `advanced` or `general` under `[models.<host>]`. This
-  affects every role in that tier.
-- **Tier.** Set `tier` to `advanced` or `general`.
-- **Effort.** Set `effort` to `low`, `medium`, `high`, `xhigh` or `max`. Both
-  hosts accept these levels, but a model may not support all of them.
-- **Instructions.** Leave out backslashes and triple double quotes. Refer to
-  guides by their full path, such as `workflow/risk.md`. Installation changes it
-  to `.workflow-kit/workflow/risk.md`.
+   - **Model.** Change `advanced` or `general` under `[models.<host>]`. This
+     affects every role in that tier.
+   - **Tier.** Set `tier` to `advanced` or `general`.
+   - **Effort.** Set `effort` to `low`, `medium`, `high`, `xhigh` or `max`. Both
+     hosts accept these levels, but a model may not support all of them.
+   - **Instructions.** Leave out backslashes and triple double quotes. Refer to
+     guides by their full path, such as `workflow/risk.md`. Installation changes
+     it to `.workflow-kit/workflow/risk.md`.
+
+2. [Try the roles](#try-the-roles-in-a-checkout).
 
 Templates allow only `$name`, `$description`, `$model`, `$effort` and
 `$instructions`. They must not set permissions, tools or hooks. Projects receive
@@ -115,11 +115,14 @@ the change with the next release they select.
 
 ### Add or remove a role
 
-Add, remove or rename the `[roles.<name>]` table in [roles.toml](roles.toml),
-then [try the roles](#try-the-roles-in-a-checkout). A name is lowercase words
-joined by hyphens, such as `artifact-writer`. Update the [role table](#roles)
-and the tables in [delegation](../workflow/delegation.md#worker-reading)
-to match. No code or test needs to change.
+1. Add, remove or rename the `[roles.<name>]` table in [roles.toml](roles.toml).
+   A name is lowercase words joined by hyphens, such as `artifact-writer`.
+2. Update the [role table](#roles) and the tables in
+   [delegation](../workflow/delegation.md#worker-reading) to match. No code or
+   test needs to change.
+3. [Try the roles](#try-the-roles-in-a-checkout). This does not delete the files
+   of a role that you removed or renamed, so delete them from `.codex/agents/`
+   and `.claude/agents/` yourself.
 
 The tests require each role's instructions to cite `workflow/handoff.md` and to
 match its row in the reading table. Every cited guide and section must exist.
@@ -128,10 +131,6 @@ Projects get the change when they select a release that has it. The preview
 lists the files it adds and removes, and rollback reverses them. The command
 stops without changes if a project already has its own role with a new name, or
 has edited a role that the release removes.
-
-In a checkout, `workflow-kit roles` does not delete the files of a role you
-removed or renamed. Delete them from `.codex/agents/` and `.claude/agents/`
-yourself.
 
 ### Add a host
 

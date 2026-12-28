@@ -1,5 +1,9 @@
 # Recommended GitHub settings
 
+Use this guide to [check](#check) your repository's protection,
+[apply](#apply) it, [change or undo](#change-or-undo) it, or get past a
+[rule that blocks you](#if-a-rule-blocks-every-merge).
+
 | Where | Setting | Reason |
 | --- | --- | --- |
 | Default branch | Pull requests only | Nothing lands without a visible diff and CI |
@@ -186,22 +190,25 @@ refuse direct pushes from release jobs and bots, so move those to pull requests.
 ### Change or undo
 
 Steps 2 to 4 fail with "Name must be unique" if a ruleset has that name. To
-change that ruleset, find its ID and save its current rules, replacing any
-older copy. Do not save again until you have finished:
+change that ruleset:
 
-```sh
-gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | [.id, .name] | @tsv'
-gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '{name, target, enforcement, bypass_actors, conditions, rules}' > ~/ruleset-<ruleset_id>-before.json
-```
+1. Find its ID and save its current rules, replacing any older copy. Do not save
+   again until you have finished.
 
-Copy the file to `~/ruleset-new.json` and edit the copy. **Keep every rule you
-want: the new `rules` list replaces the old one.** Then send it:
+   ```sh
+   gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | [.id, .name] | @tsv'
+   gh api 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --jq '{name, target, enforcement, bypass_actors, conditions, rules}' > ~/ruleset-<ruleset_id>-before.json
+   ```
 
-```sh
-gh api --method PUT 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --silent --input ~/ruleset-new.json
-```
+2. Copy the file to `~/ruleset-new.json` and edit the copy. **Keep every rule
+   you want: the new `rules` list replaces the old one.**
+3. Send it.
 
-Undo only what you changed. Your kept output shows what was off.
+   ```sh
+   gh api --method PUT 'repos/{owner}/{repo}/rulesets/<ruleset_id>' --silent --input ~/ruleset-new.json
+   ```
+
+To undo, reverse only what you changed. Your kept output shows what was off.
 
 - Changed ruleset: send `~/ruleset-<ruleset_id>-before.json` with the same
   command.
