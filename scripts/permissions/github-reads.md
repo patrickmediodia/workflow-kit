@@ -39,7 +39,9 @@ The maintainer reviews and approves the read scope first.
   variables, including secrets. `--repo` and links can name another host, and
   `gh` sends `GH_ENTERPRISE_TOKEN` or `GITHUB_ENTERPRISE_TOKEN` to it. Do not
   turn the setting on for Codex if the agent's environment holds such a token
-  or other secrets.
+  or other secrets. The setting covers every selected host and has no form for
+  one. So with both hosts selected, leave it off in that case, for Claude Code
+  too.
 - **Claude Code runs a program from your project outside its sandbox.** An edit
   to the hook takes effect on the next `gh` command, and an edited hook can run
   any code, not only approve commands. Review changes to it and to the plugin
@@ -194,8 +196,12 @@ Uninstalling and installing again also works.
 Claude Code allows one plain command that starts with exactly `gh` and a listed
 command. Anything else gets your usual prompt, for example:
 
-- chains, pipes, redirections, substitutions, variables, wildcards, `~`,
-  backslashes, comments or more than one line
+- outside quotes: chains, pipes, redirections, substitutions, variables,
+  wildcards, `~`, backslashes or comments
+- inside double quotes: `$`, a backtick, `\` or `!` (single quotes keep every
+  character as written)
+- more than one line, or a tab or other non-printing character, even inside
+  quotes
 - another spelling, such as `/usr/bin/gh`, `GH_HOST=x gh` or
   `gh --repo o/r pr view`
 - unknown or combined options, including `--web` and `--template`
@@ -247,9 +253,10 @@ loaded and `git add -A` could commit it.
 
 ## Copies of the rules file
 
-A rules file that you copied into a project by hand, or with the standalone
-installer, keeps working and receives no updates. To get updates, move or remove
-the copy, then [turn the setting on](#turn-it-on) with the manager. The
+A rules file that you copied into a project by hand, or installed with the
+`--codex-github-reads` option of a standalone installer older than v0.5.0, keeps
+working and receives no updates. To get updates, move or remove the copy, then
+[turn the setting on](#turn-it-on) with the manager. Since v0.5.0, the
 standalone installer does not install permissions.
 
 ## Other hosts and policies

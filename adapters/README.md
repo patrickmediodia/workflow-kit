@@ -138,12 +138,23 @@ has edited a role that the release removes.
    [roles.py](../src/workflow_kit/manager/roles.py), with its label, folder,
    file suffix and a function that reads a role's name. The suffix has one part,
    such as `.md`. Keep the order of the existing entries, because installations
-   store hosts in that order. `--host` then accepts the new host.
-2. Add `[models.<host>]` to [roles.toml](roles.toml) and create
-   `adapters/<host>/role.tmpl`.
-3. Add the host's agents folder to `.gitignore`, without a trailing slash.
-4. Add `adapters/<host>/README.md`, update the setup guides and extend the
+   store hosts in that order.
+2. Add the host to `DIRECTORIES` in
+   [skills.py](../src/workflow_kit/manager/skills.py), with its skills folder,
+   and to `_DESTINATIONS` in
+   [permissions.py](../src/workflow_kit/manager/permissions.py), with `()` if it
+   gets no GitHub read permissions. Commands fail with a `KeyError` without
+   these entries.
+3. Add `[models.<host>]` to [roles.toml](roles.toml) and create
+   `adapters/<host>/role.tmpl`. `--host` then accepts the new host.
+4. Add the host's agents folder to `.gitignore`, without a trailing slash.
+5. Add `adapters/<host>/README.md`, update the setup guides and extend the
    tests. Check that the host accepts the effort levels above.
+
+`--local` ignores only the whole folders listed in `FOLDERS` in
+[gitignore.py](../src/workflow_kit/manager/gitignore.py). If the new host uses
+another one, plan that change first. Adding a folder to the list makes existing
+`--local` projects report their `.gitignore` lines as edited.
 
 Older commands ignore the new host and can still install the others. They cannot
 read an installation that names it, so users must update the command first.

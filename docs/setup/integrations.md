@@ -125,13 +125,15 @@ While it runs:
   approvals. After initial approval, it also commits and pushes unfinished code
   to the ticket's branch, which makes that code public in a public repository.
   It asks first if the pull request's head is already reviewed or approved.
+  After initial approval, it also updates a published issue's body, and posts a
+  comment with any results and reasons not yet recorded.
 - **To continue,** invoke [resume-work](../../skills/resume-work/) in a new
   session. Name a run, issue or pull request if you have several. It checks what
   was saved against the current state, then continues.
 
-Records stay on this computer, in
+The saved record stays on this computer, in
 `${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/`. The host may ask
-before it writes there, commits or pushes.
+before it writes there, commits, pushes or posts.
 
 ## Optional permissions
 

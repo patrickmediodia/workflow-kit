@@ -71,6 +71,13 @@ opt into [read permissions](github-reads.md) when their requirements are met.
    }
    ```
 
+   The helper refuses the binding if:
+
+   - the branch is not the issue number followed by hyphenated words of
+     lowercase letters and digits, such as `12-document-cli-help`
+   - the worktree is the checkout or the Git common directory, is inside either
+     or contains either
+
    For the binding and its grant:
 
    - Keep the binding under administrator control.
@@ -117,7 +124,7 @@ as individual arguments.
 | `repo-read`, `branch-read` | Read the bound GitHub repository or branch. |
 | `protection-read`, `rulesets-read` | Read `main` protection or repository rulesets. |
 | `issue-edit TITLE BODY`, `issue-comment BODY` | Update the bound approved issue or its work record. |
-| `pr-create TITLE BODY`, `pr-edit TITLE BODY`, `pr-comment BODY`, `pr-ready` | Publish or update the associated PR with its verified head and base. |
+| `pr-create TITLE BODY`, `pr-edit TITLE BODY`, `pr-comment BODY`, `pr-ready` | Publish or update the associated PR with its verified head and base. `pr-create` opens a draft. |
 
 ### Limits
 
