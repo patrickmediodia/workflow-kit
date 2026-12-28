@@ -29,4 +29,3 @@ it, put the details in your reply. Never write a secret in the file or reply.
 
 The handoff itself still shows, in a line each, every result, the verdict of a
 review, and every finding, failure, gap, risk, deviation and decision needed.
-Never leave one of these only in the file.

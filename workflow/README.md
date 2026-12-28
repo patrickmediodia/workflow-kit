@@ -85,8 +85,9 @@ changed files (`git diff --name-status <base>...<revision>`):
   just far enough to see that it covers this revision and shows the result.
 - Every changed file must fit the plan. If a test, CI job or setting changed,
   read the diff of only those files, to see that no check got weaker.
-- Where a task needs a self-review, file jobs or proof that tests can fail,
-  check only that they are there. The reviewer judges them.
+- Where a task needs a self-review,
+  [the files' jobs](lenses/architecture.md#one-job-per-file) or proof that tests
+  can fail, check only that they are there. The reviewer judges them.
 - If something is missing, conflicts or looks wrong, read the part of the diff,
   code or report that settles it. Leave the rest to the reviewer.
 

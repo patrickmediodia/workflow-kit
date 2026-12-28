@@ -27,7 +27,7 @@ the approved plan answers. -->
 - Base branch:
 - Criteria and invariants (if the plan gives them, only the IDs to judge, or
   nothing if the worker judges all):
-- Risk level (leave out for the classifier, or if the plan gives it):
+- Risk level (leave out for the classifier, or if the plan's still applies):
 - Why that risk level applies (for reviews only, if the plan does not say; a
   link or path if it is recorded):
 - Inputs and links:
