@@ -107,7 +107,9 @@ Keep two lists on the parent issue:
   and what it holds up.
 - **Decided for the owner:** the choice, the reason and the alternative. Decide
   only reversible choices that the approved plans leave open, and never one that
-  a plan or the agreement keeps for the owner.
+  a plan or the agreement keeps for the owner. If "Changes after approval" in
+  `workflow/approvals.md` sends the choice to a planner, have one design it
+  first.
 
 ## 3. Stop
 

@@ -26,7 +26,8 @@ comments under Decisions.
 - Never fold away, or leave only in a comment, a decision, cost, risk or
   irreversible step that the approver is approving. State it in the visible body
   and link the detail.
-- Before you retry a post, check what was already posted.
+- Before you retry a post, check what was already posted, even if your brief
+  limits which comments you read.
 
 ### What goes where
 
