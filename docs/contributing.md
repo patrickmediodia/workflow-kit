@@ -24,7 +24,7 @@ use their own checks. For releases, see the [release guide](releasing.md).
    uv run --locked --extra ui python -m pytest
    ```
 
-4. Check by hand [what the tools cannot](#check-by-hand).
+4. Check by hand [the rules that no tool checks](#check-by-hand).
 5. Resolve failures before handoff.
 
 For a small follow-up to a pull request, run the affected test files and the
@@ -35,25 +35,29 @@ static script locally. Hosted CI runs the full suite on the pushed commit.
 Run these from the repository root.
 
 ```sh
+# Comments that turn off lint rules
 uv run --locked --extra ui python scripts/ci/check_noqa.py
+# Shell checks
 uv run --locked python -m scripts.ci.check_shell
+# Release tests
 uv run --locked python -m pytest tests/release
+# Tooling tests
 uv run --locked python -m pytest tests/tooling
+# Manager tests only
 uv run --locked python -m pytest tests/tooling/test_manager_*.py
+# Tracking and monitor tests
 uv run --locked --extra ui python -m pytest \
   tests/tracking tests/monitoring
+# Standalone installer tests
 uv run --locked python -m pytest tests/release/test_init.py
 ```
 
-The first command checks for
-[comments that turn off lint rules](../scripts/ci/check_noqa.py), and the second
-runs the shell checks.
-
 ### Fix lint violations
 
-- Fix them without adding ignores, in comments or settings. The
-  [coding conventions](../workflow/implementation.md#coding-conventions) let a
-  project suppress functions already over a new limit, but not here.
+- Fix them without adding ignores, in comments or settings. Elsewhere, the
+  [coding conventions](../workflow/implementation.md#coding-conventions) allow
+  suppressing a function that was already over a new limit. This repository does
+  not.
 - Keep every function, tests included, within these limits, and simplify one that
   goes over: complexity 8, 30 statements, 12 branches, 6 returns and 5
   arguments.
@@ -62,8 +66,8 @@ runs the shell checks.
 
 Arguments are counted as Ruff counts them:
 
-- `*args`, `**kwargs` and parameters named like `_` or `_value` do not count. A
-  name that also ends with an underscore, such as `_value_`, does.
+- `*args`, `**kwargs` and parameters named like `_` or `_value` do not count.
+  `_value_` does count, because it also ends with an underscore.
 - A method's count is one lower, for `self` or `cls`, unless the method is
   static.
 - Functions decorated with `typing.override` or `typing.overload`, and stub files
@@ -82,19 +86,10 @@ During review, check that:
 
 ### What the static script checks
 
-The [static script](../scripts/ci/check-static.sh) runs, in this order:
-
-1. The check for comments that turn off lint rules, on all tracked `.py` and
-   `.pyi` files.
-2. A check that rejects tracked Python tests that no CI test job covers.
-3. The shell checks.
-4. Ruff formatting and lint, which includes the size limits.
-5. Format and lint checks of the generated
-   [GitHub read permission](#github-read-permissions) files.
-6. Ruff preview checks for nested blocks (`PLR1702`), missing `Returns:`
-   sections (`DOC201`) and undocumented exceptions (`DOC501`).
-7. Strict mypy.
-8. Pylint's [C9001 import rule](../scripts/ci/pylint_imports.py).
+Besides what the [rules table](#rules-and-what-enforces-them) names, the
+[static script](../scripts/ci/check-static.sh) runs Ruff preview checks for
+nested blocks (`PLR1702`), missing `Returns:` sections (`DOC201`) and
+undocumented exceptions (`DOC501`).
 
 The shell checks run ShellCheck and `shfmt -d -i 2 -ci -bn` on tracked shell
 scripts, and on inline Bash in the checks and release workflows, including
@@ -106,19 +101,19 @@ violations are failures. Source files are not changed.
 
 The [contributor workflow](../.github/workflows/checks.yml) runs the static
 script, and separate release, tooling (including the manager and package checks)
-and monitor test jobs. Monitor tests cover both headless and UI installations.
-The [monitor development reference](monitor/development.md) describes package
+and monitor test jobs. The
+[monitor development reference](monitor/development.md) describes package
 boundaries and the headless checks.
 
-Put each new test in a covered scope, or add CI coverage for it. Keep release
-tests flat, or use package markers in nested directories, so that unittest finds
-them.
+Put each new test in a folder that a CI test job runs, or add CI coverage for
+it. Keep tests directly in `tests/release`, or add `__init__.py` to each
+subfolder, so that unittest finds them.
 
 ### Dependencies
 
 - Development dependencies, including the shell tools ShellCheck
   (`shellcheck-py`) and shfmt (`shfmt-py`), PyYAML and its type stubs, are for
-  contributors only. `uv sync` installs them.
+  contributors only.
 - The installed package's one runtime dependency is watchfiles.
 - The terminal viewer uses the optional `ui` extra.
 - The adoption and release scripts run without Bash, using the Python 3.14
@@ -126,17 +121,16 @@ them.
 
 ## Changing rules
 
-These apply to rules that agents or people follow.
+Follow these steps to change a rule that agents or people follow.
 
 1. Before you propose new wording for a rule, search the other guides for text
    about the same step, and include any edits they need.
-2. When your change alters rules, have a fresh worker act out realistic scenarios
-   using only the changed guides. Tests and CI cannot show whether the text is
-   clear.
+2. When your change alters rules, give a fresh worker, who has not seen the
+   change, only the changed guides, and ask what it would do in realistic cases.
 3. Before you hand off shortened or reworded rules, compare old and new as
    [Writing](../workflow/artifacts.md#writing) says.
-4. Have the reviewer compare them too. Give the reviewer only the old text first,
-   and the new text after they have listed its rules.
+4. Have the reviewer compare the old and new text too. Give them the old text
+   first, and the new text only after they have listed the old rules.
 
 ## Rules and what enforces them
 
@@ -192,8 +186,7 @@ Nothing enforces these, and breaking one would be costly:
 
 ## Worker roles
 
-1. Edit roles, models and effort in `adapters/roles.toml`. The repository holds
-   no finished role files.
+1. Edit roles, models and effort in `adapters/roles.toml`.
 2. When a role's fixed reading changes, update the
    [worker reading table](../workflow/delegation.md#worker-reading) too.
 3. Run the role tests.
@@ -227,10 +220,10 @@ The repository holds no generated permission files. Create them with
   option. When you move to another `gh` version, update the
   [recorded options](../tests/tooling/fixtures/gh-2.87.3-options.json) and the
   version named in the hook.
-- **Hook.** It runs the first `python3` in the system folders, without site
-  files, so the permission tests need a `python3` there too, 3.9 or later. Claude
-  Code treats exit code 2 as a denial, which is why the plugin command ends with
-  `|| true`.
+- **Hook.** It runs the first `python3` in the system folders and ignores
+  installed packages. The permission tests also need Python 3.9 or later there.
+  Claude Code treats exit code 2 as a denial, which is why the plugin command
+  ends with `|| true`.
 - **Codex rules.** Follow the
   [Bazel Starlark style guide](https://bazel.build/rules/bzl-style).
 
@@ -244,16 +237,18 @@ as in
 1. Add it to [`adapters/github-reads.toml`](../adapters/github-reads.toml).
 2. If its subject or verb is new, add it to `_ALLOWED` in
    [`permissions.py`](../src/workflow_kit/manager/permissions.py). `_ALLOWED`
-   pairs every subject with every verb, except under `gh search`, so check each
-   new pair that your addition admits.
+   gives each subject every verb, except under `gh search`. So a new subject
+   also allows `view`, `list`, `status`, `checks`, `diff` and `watch`, and a new
+   verb applies to every subject. Check that each command your addition allows
+   only reads.
 3. Add its reviewed options to `OPTIONS` in the
    [hook](../adapters/claude/github_reads.py).
-4. Add the options in its help to the
+4. Add every option that `gh <command> --help` lists, not only the ones that you
+   allow, to the
    [recorded options](../tests/tooling/fixtures/gh-2.87.3-options.json).
 5. Add it to the command list in the
    [permission tests](../tests/tooling/test_manager_permissions.py).
 6. Add it to the list at the top of the
    [permissions guide](../scripts/permissions/github-reads.md).
 7. In the release notes,
-   [say that a newer command is needed](releasing.md#release-notes-for-the-manager).
-   Older commands refuse a list with a read that they do not know.
+   [say that users must first update the `workflow-kit` command](releasing.md#release-notes-for-the-manager).

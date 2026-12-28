@@ -16,9 +16,9 @@ packages may import which.
 | `workflow_kit.monitoring.backend` | Read-only snapshots, deltas, watching and reconciliation. Reads state and persistence. |
 | `workflow_kit.monitoring.tui` | Read-only terminal presentation and interaction. |
 
-Entry points assemble dependencies.
+Each command's entry point creates what the packages need and passes it in.
 
-State is handled as follows:
+### State handling
 
 - **Writer.** Fsyncs a private temporary file beside the run image, atomically
   replaces the image and fsyncs its directory. For a run's first publication, it
@@ -48,8 +48,8 @@ uv run --locked python -m pytest tests/tracking \
 
 Run from the repository root on Linux, with a private, existing parent directory
 on local SSD storage, outside the checkout. `mktemp -d` below creates it under
-`$TMPDIR` or `/tmp`. Some systems keep `/tmp` in memory, so set `TMPDIR` to a
-folder on the SSD there.
+`$TMPDIR` or `/tmp`. If your `/tmp` is in memory, first set `TMPDIR` to a folder
+on the SSD.
 
 ```sh
 bench=$(mktemp -d) \

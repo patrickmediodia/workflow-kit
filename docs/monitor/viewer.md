@@ -1,20 +1,21 @@
 # Workflow monitor viewer
 
 Watch runs, tasks and their evidence, in a terminal viewer or as JSON. Both only
-read. Use the checkout or archive and the private state root from the
-[publication procedure](README.md), and run the commands from that copy.
+read. Use the same kit copy and state root as your writer
+([setup](README.md#setup-and-use)).
 
 **A missing run is not proof that there is none.** The viewer and the headless
-readers silently leave out a run whose saved state is damaged or unreadable, and
-show no runs if they cannot read the state root. To check a run, use
+readers show no runs if the state root is wrong, missing, unreadable or open to
+other users, and they silently leave out a run whose saved state is damaged or
+unreadable. To check a run, make sure that the writer is running, and use
 `uv run --locked workflow-monitor-report show --run NAME`, which reports the
 error.
 
 ## Terminal viewer (optional)
 
-In a separate terminal, run these commands. They keep a `WORKFLOW_MONITOR_ROOT`
-that is set there, and otherwise use the default. If your writer uses another
-state root, set that one first.
+In a separate terminal, run these commands. They keep `WORKFLOW_MONITOR_ROOT` if
+this terminal has it, and otherwise use the default. If your writer uses another
+state root, set the variable to it first.
 
 ```sh
 export WORKFLOW_MONITOR_ROOT="${WORKFLOW_MONITOR_ROOT:-$HOME/.local/state/workflow-monitor}"
@@ -59,7 +60,7 @@ Groups behave as follows:
 - Completed groups start collapsed. New blockers or unfinished tasks reopen them.
 - The viewer keeps the groups that you collapsed, for each run.
 - Your selected task stays selected through updates and view changes, even when
-  its parent completes. Switching runs resets it.
+  its parent completes. If you switch runs, the task selection starts over.
 
 Terminals of 118 columns or more put task details beside the runs and tasks.
 Narrower terminals put them below.
@@ -88,14 +89,13 @@ Until you quit, the viewer keeps separate sizes for wide and narrow layouts.
 
 - A run is named after its first parent's title, with "+ N more" for other
   parents.
-- Task details give the exact run, parent and task IDs, to tell apart titles
-  that match or are cut off.
 - Counts include all current tasks, including planned ones and ones in collapsed
   groups.
 - The handoff column shows the recorded outcome. Without one, a running task
   shows "In progress" and any other task "Unknown".
 - Task details show identity, owner, progress, latest event, update time,
-  handoff, blockers and evidence.
+  handoff, blockers and evidence. They give the exact run, parent and task IDs,
+  to tell apart titles that match or are cut off.
 - Acceptance, Review and Human approval always show "unknown", because the run
   state does not record them.
 - Parent details show the group's counts and blocked tasks.

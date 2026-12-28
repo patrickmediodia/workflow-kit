@@ -2,23 +2,26 @@
 
 [Start the writer](#setup-and-use) that saves a run's state,
 [record each worker](#host-dispatch-and-reporting), and
-[recover or roll back](#recovery-and-rollback) when something fails. Every run
-that dispatches a worker requires verified publication to
-`<root>/<run_id>/state.json`. The viewer is optional. Follow the
-[workflow coordination rules](../../workflow/delegation.md#live-reporting).
+[recover or roll back](#recovery-and-rollback) when something fails.
 
 **Publication** means saving a run's state through the **writer**, one running
 process. The **state root** (`<root>`) is the private folder that holds the saved
 runs.
+
+Before you dispatch a worker, the writer must confirm that the run is saved in
+`<root>/<run_id>/state.json`. The viewer is optional. Follow the
+[workflow coordination rules](../../workflow/delegation.md#live-reporting).
 
 ## Setup and use
 
 ### Start the writer
 
 1. On Linux, install uv.
-2. Get a Workflow Kit checkout or verified archive that matches the approved
-   revision, and keep it outside the adopting project. See
-   [how to make one](../setup/README.md#install-the-command), steps 1 and 2.
+2. Get a Workflow Kit checkout or verified archive of the revision that your
+   guidance comes from, and keep it outside the adopting project. With the
+   manager, `workflow-kit status` shows its commit. See
+   [how to make one](../setup/README.md#install-the-command), steps 1 and 2, and
+   use that revision's commit in them.
    To change revisions, first see
    [switch revisions](#adopt-publication-or-switch-revisions).
 3. From that copy, start the writer. `serve` keeps running, so start it in the
@@ -37,22 +40,23 @@ Run one writer per state root.
 
 ### Stop the writer
 
-1. Coordinate submissions, so that no session is still recording.
+1. Make sure that no session is still recording.
 2. Reconcile pending requests.
 3. Press Ctrl+C or send SIGTERM. The writer saves the requests that it accepted,
    then exits.
 
 ### State root
 
-The command above keeps a `WORKFLOW_MONITOR_ROOT` that you have set, and
-otherwise uses the default, `~/.local/state/workflow-monitor`. These rules apply
-to any state root:
+The [start command](#start-the-writer) keeps a `WORKFLOW_MONITOR_ROOT` that you
+have set, and otherwise uses the default, `~/.local/state/workflow-monitor`.
+These rules apply to any state root:
 
-- To use another one, set `WORKFLOW_MONITOR_ROOT`, or pass
-  `--root /absolute/private/path` before the subcommand. The writer, the
-  recording commands and the viewer all accept both.
-- Use private local storage outside Git checkouts, shared under one Unix
-  account. Anything that runs under that account is trusted.
+- To use another folder, set `WORKFLOW_MONITOR_ROOT`, or pass
+  `--root /absolute/private/path` before the subcommand, if the command has one.
+  The writer, the recording commands and the viewer all accept both.
+- Use private local storage outside Git checkouts. All processes that share it
+  must run as one Unix account. Anything that runs under that account is
+  trusted.
 - Only the owner may have access: mode 0700 for folders and 0600 for files.
   Symlinks are rejected.
 
@@ -137,9 +141,9 @@ assigned criteria, and is approved only if every criterion passes.
 
 ### When publication fails
 
-1. Recover the writer.
+1. Recover the writer. If it stopped, restart it.
 2. Reconcile the exact [pending request](#host-dispatch-and-reporting) before
-   you advance.
+   you dispatch, accept or record anything else in that run.
 
 Do not discard the pending request, or raise its sequence number, to get past an
 unconfirmed save. If the error is `Cannot check run ...`, the run that it names
@@ -150,8 +154,9 @@ has [bad saved state](#when-saved-state-is-missing-or-bad).
 This covers state that is missing, malformed, unsafe or incompatible.
 
 One bad run also blocks new tasks in every other run of the same state root,
-new runs included. There, `create`, `add` and `retry` fail with `Cannot check run ...` and keep a
-pending request, and `resend` fails too while the run stays bad.
+new runs included. There, `create`, `add` and `retry` fail with
+`Cannot check run ...` and keep the update in a file, your pending request.
+`resend` of that file also fails while the run stays bad.
 
 1. Withhold dispatch and acceptance.
 2. Preserve the state root.
@@ -165,13 +170,15 @@ Never edit saved state files to force acceptance.
 Follow these steps when you start publishing for existing work, or move to
 another Workflow Kit revision.
 
-1. When switching, reconcile pending publication with the current copy,
-   [stop the writer](#stop-the-writer), and
-   [start it](#start-the-writer) from a copy that matches the new revision.
+1. [Start the writer](#start-the-writer) from a copy that matches the revision
+   that you adopt or switch to. If you are switching revisions, first reconcile
+   pending publication with the current copy and
+   [stop its writer](#stop-the-writer).
 2. Reconcile prior records, worker bindings, revisions, evidence and approvals.
    Preserve the original history, and use a fresh state root and new IDs for
    history that you cannot verify.
-3. Apply [evidence renewal](../../workflow/verification.md#renew-evidence).
+3. Renew evidence as
+   [evidence renewal](../../workflow/verification.md#renew-evidence) says.
 4. Before you dispatch or recheck, save the task list and confirm it with `show`.
 5. Withhold acceptance and dependent work until the saved handoffs and evidence
    are verified.
@@ -186,9 +193,9 @@ With the manager, see also
 1. Coordinate submissions, reconcile pending work and stop the writer.
 2. Preserve the state root and your work record.
 3. Restore the matching prior guidance and tools together. Use a fresh state root
-   if their contracts are incompatible, and new IDs for work that you dispatch
-   again.
-4. Apply the restored publication and approval gates.
+   if the restored guidance or tools cannot use the saved state, and new IDs for
+   work that you dispatch again.
+4. Follow the publication and approval rules of the restored guidance.
 
 ## Further reading
 

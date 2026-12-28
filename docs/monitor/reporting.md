@@ -13,8 +13,8 @@ Each run is saved in one file, `state.json`, the run image. It holds:
 - the current reports, each with its sequence number and SHA-256 receipt
 
 The [recording commands](README.md#host-dispatch-and-reporting) and
-[Python code](#python-code) write these records. Do not write one by hand for
-`resend`.
+[Python code](#python-code) write these records. Do not write a file for
+`resend` by hand.
 
 Records are UTF-8 JSON. Duplicate fields and unknown fields, including
 `schema_version`, are rejected.
@@ -86,13 +86,13 @@ Use descriptive titles for parents and tasks.
 | `handoff` | `done` for Completed, otherwise `blocked` | Running or blocked |
 | `early-exit` | `blocked` | Running or blocked |
 
-The manifest alone gives planned progress. An attempt's first report must record
+A task with no report is planned. An attempt's first report must record
 an actual event, not `progress`. A done task takes no event: `retry` reopens it.
-Your work record keeps review verdicts, acceptance and human decisions.
+Keep review verdicts, acceptance and human decisions in your work record.
 
 ## Python code
 
-Python code records by name, as the commands do. The
+The
 [rules for recording](README.md#host-dispatch-and-reporting) apply.
 
 The example below records that the worker of task `verify` exited early, then
