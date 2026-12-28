@@ -46,12 +46,21 @@ def test_new_run_folder_is_synced_before_it_is_named(
     store = storage.StateStore(tmp_path / "root")
     fsync = os.fsync
 
+    def holds_image(fd: int) -> bool:
+        # Look up the name: on btrfs, a listing through a handle that was
+        # opened before the file was added can leave the file out.
+        try:
+            os.stat(models.STATE_NAME, dir_fd=fd, follow_symlinks=False)
+        except FileNotFoundError:
+            return False
+        return True
+
     def fail(fd: int) -> None:
         info = os.fstat(fd)
         if (
             stat.S_ISDIR(info.st_mode)
             and info.st_ino != store.root.stat().st_ino
-            and models.STATE_NAME in os.listdir(fd)
+            and holds_image(fd)
         ):
             raise OSError("folder sync interrupted")
         fsync(fd)
