@@ -1,21 +1,22 @@
 # Workflow monitor viewer
 
-Watch runs, tasks and their evidence, in a terminal viewer or as JSON. Both only
-read. Use the same kit copy and state root as your writer
+Watch runs, tasks and their evidence, in a terminal viewer or as JSON. Neither
+changes saved state. Use the same kit copy and state root as your writer
 ([setup](README.md#setup-and-use)).
 
 **A missing run is not proof that there is none.** The viewer and the headless
 readers show no runs if the state root is wrong, missing, unreadable or open to
 other users, and they silently leave out a run whose saved state is damaged or
-unreadable. To check a run, make sure that the writer is running, and use
-`uv run --locked workflow-monitor-report show --run NAME`, which reports the
-error.
+unreadable. To check a run, make sure that the writer is running, and run
+`uv run --locked workflow-monitor-report show --run NAME`. `NAME` is the `--run`
+name that the run was created with, not its title in the viewer. If `show` cannot
+read the run, it prints the error.
 
 ## Terminal viewer (optional)
 
 In a separate terminal, run these commands. They keep `WORKFLOW_MONITOR_ROOT` if
-this terminal has it, and otherwise use the default. If your writer uses another
-state root, set the variable to it first.
+this terminal has it, and otherwise use the default. If your writer uses a
+different folder, set the variable to that folder first.
 
 ```sh
 export WORKFLOW_MONITOR_ROOT="${WORKFLOW_MONITOR_ROOT:-$HOME/.local/state/workflow-monitor}"
@@ -58,7 +59,7 @@ Both follow the order of the run's task list.
 Groups behave as follows:
 
 - Completed groups start collapsed. New blockers or unfinished tasks reopen them.
-- The viewer keeps the groups that you collapsed, for each run.
+- In each run, the groups that you collapsed stay collapsed until you quit.
 - Your selected task stays selected through updates and view changes, even when
   its parent completes. If you switch runs, the task selection starts over.
 
@@ -114,4 +115,5 @@ These commands need no UI extra.
 
 On Linux, send SIGUSR1 to make the terminal viewer or `--headless` reread all
 state at once. Python applications can use
-`workflow_kit.monitoring.backend.Monitor` for immutable snapshots and deltas.
+`workflow_kit.monitoring.backend.Monitor`. Its `scan()` and `updates()` return
+immutable deltas: a snapshot of all runs, and the IDs of what changed.

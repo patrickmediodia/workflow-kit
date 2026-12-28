@@ -36,6 +36,12 @@ Write the notes before you ask for approval to merge, tag or publish:
   the merge, fill in the merge commit and change nothing else.
 - If a release needs a newer command, say so first in the notes, and link to the
   migration steps.
+  - A new command option needs a newer command. So can something that older
+    commands do not know, such as an added, renamed or removed guide under
+    `workflow/`, a new skill setting or a new GitHub read.
+  - Link to [update the command](setup/README.md#update-the-command) and to any
+    other steps that move a project to this release. If no guide has those
+    steps, write them in the notes.
 - If the release changes a skill, tell people who copied it to update it
   together with the guides.
 - If the release changes the
@@ -51,8 +57,8 @@ Write the notes before you ask for approval to merge, tag or publish:
    To cover merge, tag and publish in one request, follow
    [several steps at once](../workflow/approvals.md#approve-several-steps-at-once):
    name each step in order, its target, the checks that must pass before it and
-   the text to publish. At Critical, each irreversible action still needs its
-   own approval.
+   the text to publish. At Critical, each irreversible action, such as pushing
+   the tag, still needs its own approval.
 2. [Merge](../workflow/publication.md#merge-and-closure) the pull request into
    `main`.
 

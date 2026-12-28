@@ -19,7 +19,7 @@ Before you dispatch a worker, the writer must confirm that the run is saved in
 1. On Linux, install uv.
 2. Get a Workflow Kit checkout or verified archive of the revision that your
    guidance comes from, and keep it outside the adopting project. With the
-   manager, `workflow-kit status` shows its commit. See
+   manager, `workflow-kit status` shows that revision's commit. See
    [how to make one](../setup/README.md#install-the-command), steps 1 and 2, and
    use that revision's commit in them.
    To change revisions, first see
@@ -34,13 +34,14 @@ Before you dispatch a worker, the writer must confirm that the run is saved in
      && uv run --locked workflow-monitor-report serve
    ```
 
-4. Confirm `{"ready": true}` before you dispatch or resume work.
+4. Before you dispatch or resume work, confirm that `serve` has printed
+   `{"ready": true}` in its terminal or background output.
 
 Run one writer per state root.
 
 ### Stop the writer
 
-1. Make sure that no session is still recording.
+1. Stop recording in every session that uses this state root.
 2. Reconcile pending requests.
 3. Press Ctrl+C or send SIGTERM. The writer saves the requests that it accepted,
    then exits.
@@ -52,8 +53,9 @@ have set, and otherwise uses the default, `~/.local/state/workflow-monitor`.
 These rules apply to any state root:
 
 - To use another folder, set `WORKFLOW_MONITOR_ROOT`, or pass
-  `--root /absolute/private/path` before the subcommand, if the command has one.
-  The writer, the recording commands and the viewer all accept both.
+  `--root /absolute/private/path`. The writer, the recording commands and the
+  viewer all accept both. With `workflow-monitor-report`, put `--root` before
+  the subcommand.
 - Use private local storage outside Git checkouts. All processes that share it
   must run as one Unix account. Anything that runs under that account is
   trusted.
@@ -151,7 +153,9 @@ has [bad saved state](#when-saved-state-is-missing-or-bad).
 
 ### When saved state is missing or bad
 
-This covers state that is missing, malformed, unsafe or incompatible.
+This covers state that is missing, malformed, unsafe (for example, it breaks a
+[state root rule](#state-root)) or incompatible (your tools do not accept it).
+`show --run NAME` reports the error.
 
 One bad run also blocks new tasks in every other run of the same state root,
 new runs included. There, `create`, `add` and `retry` fail with
@@ -160,8 +164,9 @@ new runs included. There, `create`, `add` and `retry` fail with
 
 1. Withhold dispatch and acceptance.
 2. Preserve the state root.
-3. Recover from independently established history. If you cannot verify the
-   complete history, use a fresh state root and new IDs (UUIDs).
+3. Recover the history from sources other than the bad state, such as your work
+   record. If you cannot verify the complete history, use a fresh state root and
+   new IDs. `create` and `add` make a new ID (UUID) for each attempt.
 
 Never edit saved state files to force acceptance.
 

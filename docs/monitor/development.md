@@ -10,23 +10,27 @@ packages may import which.
 
 | Package | Responsibility |
 | --- | --- |
-| `workflow_kit.tracking.state` | Models, records and transitions, using the standard library only. Models are independent, records may import models, and transitions may import both. No I/O, clock or UI. |
+| `workflow_kit.tracking.state` | Models, records and transitions, using the standard library only. Its `models` module imports neither of the others, `records` may import `models`, and `transitions` may import both. No I/O, clock or UI. |
 | `workflow_kit.tracking.persistence` | Validation, durable commits, locking, batching and recovery. Depends on state. |
 | `workflow_kit.tracking.reporting` | Recording commands, named updates and writer protocol. Depends on state and persistence, without watchfiles or Textual. |
 | `workflow_kit.monitoring.backend` | Read-only snapshots, deltas, watching and reconciliation. Reads state and persistence. |
 | `workflow_kit.monitoring.tui` | Read-only terminal presentation and interaction. |
 
-Each command's entry point creates what the packages need and passes it in.
+Each command's `cli.py` reads the options, handles signals and passes the other
+modules what they need.
 
 ### State handling
 
 - **Writer.** Fsyncs a private temporary file beside the run image, atomically
-  replaces the image and fsyncs its directory. For a run's first publication, it
-  stages the run directory, then renames it and syncs the root.
-- **Writer batches.** Bounded FIFO batches combine compatible updates for each
-  run, commit runs independently and isolate invalid requests.
-- **Readers.** Validate entire images, coalesce events (50 ms step and
-  debounce), reconcile every five seconds and retry failed reads.
+  replaces the image and fsyncs its directory. For a run's first save, it builds
+  the run folder under a temporary name, renames it and fsyncs the state root.
+- **Writer batches.** The writer takes queued requests in arrival order, up to
+  64 at a time. It saves one run's reports together, but not two for the same
+  attempt, and saves a manifest alone. Each run is saved separately, and an
+  invalid request fails alone.
+- **Readers.** Validate entire images, group file events that arrive together
+  (watchfiles `step` and `debounce`, both 50 ms), reconcile every five seconds
+  and retry failed reads.
 - **Display.** Sanitizes terminal control characters.
 
 ## Verification and performance
@@ -58,9 +62,10 @@ bench=$(mktemp -d) \
     >"$bench/results.jsonl"
 ```
 
-Retain the environment, measurements, comparisons and results for the tested
-revision. Record unmet budgets, failed comparisons and unverified measurements.
-Budgets remain unverified until timed trials pass. A smoke run with
+Keep `results.jsonl`, which holds the environment, measurements and comparisons,
+with the revision that you tested. Record unmet budgets, failed comparisons and
+unverified measurements. Budgets remain unverified until the benchmark trials
+pass. A smoke run with
 `--tasks 100 --trials 1 --idle-seconds 1` cannot establish them.
 
 ### What the benchmarks measure
@@ -72,8 +77,9 @@ headless and terminal modes, with:
 - a 120×40 terminal (PTY)
 - 100 isolated updates, 60 seconds idle and 500 writes over two seconds
 
-The benchmark checks committed and displayed state, progress, and recovery from
-simulated lost notifications through SIGUSR1.
+The benchmark checks the saved state, the displayed state and progress. It also
+holds back file notifications, as if they were lost, and checks that a SIGUSR1
+reread catches up.
 
 | Proposed budget | 100 tasks | 1,000 tasks |
 | --- | ---: | ---: |

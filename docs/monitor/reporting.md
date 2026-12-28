@@ -13,8 +13,8 @@ Each run is saved in one file, `state.json`, the run image. It holds:
 - the current reports, each with its sequence number and SHA-256 receipt
 
 The [recording commands](README.md#host-dispatch-and-reporting) and
-[Python code](#python-code) write these records. Do not write a file for
-`resend` by hand.
+[Python code](#python-code) write these records, and the file that `resend`
+takes. Do not write that file by hand.
 
 Records are UTF-8 JSON. Duplicate fields and unknown fields, including
 `schema_version`, are rejected.
@@ -72,7 +72,7 @@ Use descriptive titles for parents and tasks.
 | Reassignment (new attempt) | Use a fresh UUID4 and a higher assignment revision. This retires the old attempt and drops its report. Other work is kept. The new attempt starts as planned. |
 | Report identity | Must match the current run, parent, task, assignment and assignment revision. An exact replay reconfirms that it is saved. Stale, conflicting or superseded reports are rejected. |
 | Report contents | Each report replaces the last one in full. The time is ISO 8601 with a UTC offset. `summary`, `details`, `evidence`, `blockers` and `handoff` are optional, and default to empty text, empty arrays and null. |
-| Handoff | Needs an outcome (Completed, Blocked or Needs decision) and a meaningful summary. Completed also needs evidence, and Blocked needs blockers. |
+| Handoff | Needs an outcome (Completed, Blocked or Needs decision) and a summary that is not blank. Completed also needs evidence, and Blocked needs blockers. |
 | Size limits | Manifest input 4 MiB, normalized report 64 KiB (including JSON escaping), run image 128 MiB. |
 
 ### Events and progress
@@ -123,6 +123,7 @@ commands.send(store, manifest, last)
 ```
 
 - Load the run again before the next update.
-- Pass `send()` `None`, except for a new attempt, which takes the number that
-  `next_attempt` returns.
-- If `send()` raises `commands.UnconfirmedError`, follow its message.
+- The third argument of `send()` is `None`. For a new attempt only, pass the
+  `last` that `next_attempt` returns.
+- If `send()` raises `commands.UnconfirmedError`, the error text gives the steps
+  to take. Follow them.

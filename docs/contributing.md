@@ -172,14 +172,15 @@ Nothing enforces these, and breaking one would be costly:
   [settings cannot tell them apart](setup/github-settings.md#what-these-settings-cannot-do).
 - Above Lightweight, someone who did not write a change
   [reviews it](../workflow/delegation.md#worker-separation) before merge.
-- CI checks are not weakened. GitHub matches required jobs by name only.
+- CI checks are not weakened. GitHub requires a job by its name, so a job that
+  does less under the same name still passes.
 - Public records hold
   [no local paths or private data](../workflow/publication.md#issue-body-and-comments).
 - GitHub settings stay on, and change only with the owner's approval
   ([recommended settings](setup/github-settings.md)).
-- A listed command only reads, and an option the hook accepts cannot write,
-  reach another host, read the environment or start a program. See
-  [GitHub read permissions](#github-read-permissions).
+- A command in the GitHub read list only reads, and an option that the hook
+  accepts cannot write, reach another host, read the environment or start a
+  program. See [GitHub read permissions](#github-read-permissions).
 - An orchestrator accepts a review only with a verdict and a result for each
   criterion ([recording a run](monitor/README.md#host-dispatch-and-reporting)).
   The commands do not check this.
@@ -187,7 +188,7 @@ Nothing enforces these, and breaking one would be costly:
 ## Worker roles
 
 1. Edit roles, models and effort in `adapters/roles.toml`.
-2. When a role's fixed reading changes, update the
+2. If you change what a role's `instructions` tell it to read, update the
    [worker reading table](../workflow/delegation.md#worker-reading) too.
 3. Run the role tests.
 
@@ -235,12 +236,13 @@ as in
 ### Add a read command
 
 1. Add it to [`adapters/github-reads.toml`](../adapters/github-reads.toml).
-2. If its subject or verb is new, add it to `_ALLOWED` in
-   [`permissions.py`](../src/workflow_kit/manager/permissions.py). `_ALLOWED`
-   gives each subject every verb, except under `gh search`. So a new subject
-   also allows `view`, `list`, `status`, `checks`, `diff` and `watch`, and a new
-   verb applies to every subject. Check that each command your addition allows
-   only reads.
+2. In `gh pr view`, `pr` is the subject and `view` the verb. If yours is new,
+   add it to `_ALLOWED` in
+   [`permissions.py`](../src/workflow_kit/manager/permissions.py), which holds
+   what the list may contain. `_ALLOWED` pairs every subject with every verb,
+   except under `gh search`. So a new subject also allows `view`, `list`,
+   `status`, `checks`, `diff` and `watch`, and a new verb applies to every
+   subject. Check that each command your addition allows only reads.
 3. Add its reviewed options to `OPTIONS` in the
    [hook](../adapters/claude/github_reads.py).
 4. Add every option that `gh <command> --help` lists, not only the ones that you
