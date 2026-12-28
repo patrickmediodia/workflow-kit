@@ -76,8 +76,7 @@ and the [worker handoff](handoff.md) rules.
 
 ## Inputs and limits
 
-A link to the approved plan replaces every input that the plan answers. Still
-put the worker's limits, such as "do not push", in the brief. No worker approves
+Put the worker's limits, such as "do not push", in the brief. No worker approves
 for a human or decides a gate, and no worker but a publisher publishes.
 
 | Role | Give | Limits |

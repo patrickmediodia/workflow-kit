@@ -32,8 +32,8 @@ Draft the issue and [Change 1](publication.md#new-issues). For the issue, use
   invariants (INV), with stable IDs
 - For each new rule, [what enforces it](implementation.md#enforce-rules), or why
   it stays an instruction
-- Steps, limits, safety rules, checks, reviews and human decisions, because a
-  brief only links to them
+- Steps, the ticket's limits, safety rules, checks, reviews and human decisions,
+  because a brief only links to them
 - Tasks, each with its objective, role, dependencies and expected evidence. Set
   outcomes, not steps
 - The [risk level](risk.md#risk-levels), why, and why the next level up does not
