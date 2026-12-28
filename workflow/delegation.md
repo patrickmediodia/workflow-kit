@@ -24,7 +24,8 @@ Start each worker without your conversation history. Use
 - criteria and invariants
 - risk level (not for the classifier)
 - [reading](#worker-reading), and [inputs and limits](#inputs-and-limits)
-- expected evidence, and a file in your private work record for long details
+- expected evidence, and a file in your private work record for long details,
+  with a new name for each worker and attempt
 
 In every brief:
 
@@ -45,10 +46,10 @@ Once a plan is approved:
   elsewhere, such as a newer risk rating, or give its path.
 - Never put a requirement, check or safety rule only in a brief. If the plan
   lacks one, [change the plan](approvals.md#changes-after-approval) first.
-- Tell the worker to read only the issue body and the comments that it links
-  under Decisions. Others can be outdated, come from outsiders or hold findings
-  that a reviewer must not see. On GitHub, give this command, with every value
-  filled in:
+- Tell the worker to read the issue body and, of its comments, only those that
+  the body links under Decisions and any that its brief links. Others can be
+  outdated, come from outsiders or hold findings that a reviewer must not see.
+  On GitHub, give this command, with every value filled in:
 
   ```sh
   gh issue view <number> -R <owner>/<repo> --json body,comments --jq '.body, (.comments[] | select(.url | endswith("-<comment ID>", "-<comment ID>")) | .body)'
@@ -76,8 +77,8 @@ and the [worker handoff](handoff.md) rules.
 ## Inputs and limits
 
 A link to the approved plan replaces every input that the plan answers. Put the
-limits in the brief. No worker approves for a human or decides a gate, and no
-worker but a publisher publishes.
+limits on that worker, such as "do not push", in the brief. No worker approves
+for a human or decides a gate, and no worker but a publisher publishes.
 
 | Role | Give | Limits |
 | --- | --- | --- |

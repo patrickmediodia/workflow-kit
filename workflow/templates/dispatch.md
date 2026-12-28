@@ -9,8 +9,9 @@ the approved plan answers. -->
 ## Task
 
 - Role:
-- Approved plan (leave out for the classifier). Read only the issue body and the
-  comments that it links under Decisions:
+- Approved plan (leave out for the classifier). Read the issue body and, of its
+  comments, only those that the body links under Decisions and any that this
+  brief links:
   - Issue:
   - Latest change comment:
   - Command that prints only those:

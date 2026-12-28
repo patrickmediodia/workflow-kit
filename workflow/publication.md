@@ -17,7 +17,8 @@ issue as [below](#issue-body-and-comments) before implementation.
 The body states what is true now. Comments log how it got there. The body and
 the comments that it links under Decisions always give the whole current plan.
 Without GitHub, split the work record the same way. Older tickets can keep their
-current layout.
+current layout, but before you dispatch from one, link its current change
+comments under Decisions.
 
 - Never put credentials in any record, posted or not. In anything public, never
   post local paths or private host or session data. If any of this happens,
@@ -51,9 +52,9 @@ criteria and invariants need no comment. For any other change, get any required
 
 1. Post a comment titled "Change N: what changed", with the before, after,
    reason, approval and anything superseded, quoting criteria and invariants
-   exactly. If any design or exact wording changed, add the full current version
-   of that part, not only the difference. Fold long detail and any fully
-   replaced plan.
+   exactly. If any design or exact wording changed, add, for each decision that
+   changed, its full current design, not only the difference. Fold long detail
+   and any fully replaced plan.
 2. Reread the live body. If the "before" text changed, post a corrected change
    first. A publisher worker stops and reports instead.
 3. Update the body, keeping earlier approvals. Link the comment in Status and
