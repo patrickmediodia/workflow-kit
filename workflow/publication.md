@@ -51,8 +51,8 @@ criteria and invariants need no comment. For any other change, get any required
 
 1. Post a comment titled "Change N: what changed", with the before, after,
    reason, approval and anything superseded, quoting criteria and invariants
-   exactly. If the design or exact wording of a decision changed, add its full
-   current version, not only the difference. Fold long detail and any fully
+   exactly. If any design or exact wording changed, add the full current version
+   of that part, not only the difference. Fold long detail and any fully
    replaced plan.
 2. Reread the live body. If the "before" text changed, post a corrected change
    first. A publisher worker stops and reports instead.

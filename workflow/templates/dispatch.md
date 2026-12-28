@@ -13,6 +13,7 @@ answers before you send the brief. -->
   comments that it links under Decisions:
   - Issue:
   - Latest change comment:
+  - Command that prints only the body and those comments:
   - Task ID:
 - Objective:
 - Scope:
@@ -23,9 +24,11 @@ answers before you send the brief. -->
 - Revision:
 - Working location:
 - Base branch:
-- Criteria and invariants:
-- Risk level (leave out for the classifier):
-- Why that risk level applies (for reviews only):
+- Criteria and invariants (with an approved plan, only the IDs to judge, if not
+  all):
+- Risk level (leave out for the classifier, or if the plan gives it):
+- Why that risk level applies (for reviews only, and only if the plan does not
+  say). Link it or give its path if it is recorded:
 - Inputs and links:
 - Follow-up only:
   - Prior revision and reports:

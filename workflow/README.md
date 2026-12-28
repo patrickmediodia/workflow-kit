@@ -79,12 +79,14 @@ before you dispatch, decide or advance. If requirements or
 stages.
 
 To check a worker's result, read its handoff, the CI result and the list of
-changed files:
+changed files, such as from `git diff --name-status <base>...<revision>`:
 
 - Every criterion of the task needs a result with evidence. Open the evidence
   far enough to see that it exists, covers this revision and shows the result.
 - Every changed file must fit the plan. If a test, CI job or setting changed,
-  check that no check got weaker.
+  read only those files in the diff, and check that no check got weaker.
+- The self-review, file jobs and proof that new tests can fail must be there if
+  the task needs them. The reviewer judges them against the code.
 - If something is missing, conflicts or looks wrong, read the part of the diff,
   code or report that settles it. Otherwise leave the diff and code to the
   reviewer.

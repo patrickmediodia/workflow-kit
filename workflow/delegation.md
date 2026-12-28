@@ -36,13 +36,23 @@ In every brief:
 
 Once a plan is approved:
 
-- Link it, and leave out of the brief what it already gives, such as scope,
-  criteria, risk level and checks.
+- Link it. The link gives the worker every field and input in this file that the
+  plan answers, such as scope, criteria, risk level and reasons, and checks. Do
+  not repeat or summarize them in the brief.
+- Add only what the plan does not say, such as the revision, the CI run, known
+  facts and, if the worker judges only some criteria, their IDs. If something is
+  recorded elsewhere, such as a newer risk rating, link it or give its path.
 - Never put a requirement, check or safety rule only in a brief. If the plan
   lacks one, [change the plan](approvals.md#changes-after-approval) first.
 - Tell the worker to read the issue body and only the comments that it links
   under Decisions. Other comments can be out of date, come from outsiders or
-  hold findings that a reviewer must not see.
+  hold findings that a reviewer must not see. On GitHub, give the command that
+  prints only the body and those comments, with every value filled in:
+
+  ```sh
+  gh issue view <number> -R <owner>/<repo> --json body,comments --jq '.body, (.comments[] | select(.url | endswith("-<comment ID>", "-<comment ID>")) | .body)'
+  ```
+
 - Do not link the plan for a worker that must not see it, such as the
   classifier.
 - If the worker cannot open the plan, give it an unchanged copy of the body and
@@ -66,8 +76,9 @@ and the [worker handoff](handoff.md) rules.
 
 ## Inputs and limits
 
-Put the limits in the brief. No worker approves for a human or decides a gate,
-and no worker but a publisher publishes.
+A link to the approved plan gives every input that the plan answers. Put the
+limits in the brief. No worker approves for a human or decides a gate, and no
+worker but a publisher publishes.
 
 | Role | Give | Limits |
 | --- | --- | --- |
