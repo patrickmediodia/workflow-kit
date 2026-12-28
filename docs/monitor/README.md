@@ -27,7 +27,7 @@ runs.
    ```sh
    uv python install 3.14 \
      && uv sync --locked \
-     && export WORKFLOW_MONITOR_ROOT="$HOME/.local/state/workflow-monitor" \
+     && export WORKFLOW_MONITOR_ROOT="${WORKFLOW_MONITOR_ROOT:-$HOME/.local/state/workflow-monitor}" \
      && uv run --locked workflow-monitor-report serve
    ```
 
@@ -44,8 +44,9 @@ Run one writer per state root.
 
 ### State root
 
-The command above uses the default, `~/.local/state/workflow-monitor`. These
-rules apply to any state root:
+The command above keeps a `WORKFLOW_MONITOR_ROOT` that you have set, and
+otherwise uses the default, `~/.local/state/workflow-monitor`. These rules apply
+to any state root:
 
 - To use another one, set `WORKFLOW_MONITOR_ROOT`, or pass
   `--root /absolute/private/path` before the subcommand. The writer, the
@@ -141,11 +142,16 @@ assigned criteria, and is approved only if every criterion passes.
    you advance.
 
 Do not discard the pending request, or raise its sequence number, to get past an
-unconfirmed save.
+unconfirmed save. If the error is `Cannot check run ...`, the run that it names
+has [bad saved state](#when-saved-state-is-missing-or-bad).
 
 ### When saved state is missing or bad
 
 This covers state that is missing, malformed, unsafe or incompatible.
+
+One bad run also blocks new tasks in every other run of the same state root,
+new runs included. There, `create`, `add` and `retry` fail with `Cannot check run ...` and keep a
+pending request, and `resend` fails too while the run stays bad.
 
 1. Withhold dispatch and acceptance.
 2. Preserve the state root.

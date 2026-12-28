@@ -38,8 +38,7 @@ Records are UTF-8 JSON. Duplicate fields and unknown fields, including
 }
 ```
 
-Use descriptive titles for parents and tasks. The viewer uses the first
-parent's title as the run's display name.
+Use descriptive titles for parents and tasks.
 
 ### Report example
 

@@ -119,8 +119,7 @@ them.
 - Development dependencies, including the shell tools ShellCheck
   (`shellcheck-py`) and shfmt (`shfmt-py`), PyYAML and its type stubs, are for
   contributors only. `uv sync` installs them.
-- The required reporting tools are part of the installed package, whose one
-  runtime dependency is watchfiles.
+- The installed package's one runtime dependency is watchfiles.
 - The terminal viewer uses the optional `ui` extra.
 - The adoption and release scripts run without Bash, using the Python 3.14
   standard library. Packaging and release verification also need Git.
@@ -196,8 +195,7 @@ Nothing enforces these, and breaking one would be costly:
 1. Edit roles, models and effort in `adapters/roles.toml`. The repository holds
    no finished role files.
 2. When a role's fixed reading changes, update the
-   [worker reading table](../workflow/delegation.md#worker-reading) too. The
-   tests compare them.
+   [worker reading table](../workflow/delegation.md#worker-reading) too.
 3. Run the role tests.
 
    ```sh
@@ -240,3 +238,22 @@ Reviewers must assess what each command and option can do, and check the
 generated rules with `codex execpolicy check` (verified with Codex CLI 0.179.0),
 as in
 [check that it works](../scripts/permissions/github-reads.md#check-that-it-works).
+
+### Add a read command
+
+1. Add it to [`adapters/github-reads.toml`](../adapters/github-reads.toml).
+2. If its subject or verb is new, add it to `_ALLOWED` in
+   [`permissions.py`](../src/workflow_kit/manager/permissions.py). `_ALLOWED`
+   pairs every subject with every verb, except under `gh search`, so check each
+   new pair that your addition admits.
+3. Add its reviewed options to `OPTIONS` in the
+   [hook](../adapters/claude/github_reads.py).
+4. Add the options in its help to the
+   [recorded options](../tests/tooling/fixtures/gh-2.87.3-options.json).
+5. Add it to the command list in the
+   [permission tests](../tests/tooling/test_manager_permissions.py).
+6. Add it to the list at the top of the
+   [permissions guide](../scripts/permissions/github-reads.md).
+7. In the release notes,
+   [say that a newer command is needed](releasing.md#release-notes-for-the-manager).
+   Older commands refuse a list with a read that they do not know.

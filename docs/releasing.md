@@ -1,29 +1,37 @@
 # Release Workflow Kit
 
-Take a release from a candidate to an announcement. This guide is for Workflow
-Kit contributors and maintainers. Consumer projects use their own checks and
-release processes.
+Take a release from a version change to an announcement. Consumer projects use
+their own checks and release processes.
 
-1. [Check the candidate](#check-the-candidate).
-2. [Write the release notes](#release-notes-for-the-manager).
-3. [Tag the release](#tag-the-release). **Needs human approval.**
-4. [Check the published downloads](#check-the-published-downloads).
-5. [Publish the release](#publish-the-release). **Needs human approval.**
-6. [Check the release, then announce it](#check-before-announcing).
+1. [Set the version](#set-the-version). **Needs human approval.**
+2. [Check the candidate](#check-the-candidate).
+3. [Write the release notes](#release-notes-for-the-manager).
+4. [Tag the release](#tag-the-release). **Needs human approval.**
+5. [Check the published downloads](#check-the-published-downloads).
+6. [Publish the release](#publish-the-release). **Needs human approval.**
+7. [Check the release, then announce it](#check-before-announcing).
 
 One request can cover merge, tag and publish, under
 [several steps at once](../workflow/approvals.md#approve-several-steps-at-once).
 In the approval request, show the final notes, and list breaking changes and any
 merged change that lacked its required review.
 
-For the release edit, such as a version change,
-[rate it](../workflow/risk.md#lightweight-limits) on its diff. The checks below
-cover the risk of publishing, so it needs no more reviewers.
+[Rate](../workflow/risk.md#lightweight-limits) the release edit, which is the
+[version change](#set-the-version) and anything else edited for the release, on
+its diff. The checks below cover the risk of publishing, so it needs no more
+reviewers.
+
+## Set the version
+
+1. In `pyproject.toml`, set `version` to the release's `MAJOR.MINOR.PATCH`,
+   without the `v`. `workflow-kit --version` reports it.
+2. Run `uv lock`, which records the version in `uv.lock`.
+3. Open a pull request with both files.
+4. Get explicit human approval to merge, then merge it into `main`.
 
 ## Check the candidate
 
-You need Git, Bash and Python 3.14.x. The release tests include the release
-workflow's provenance gates.
+You need Git, Bash and Python 3.14.x.
 
 1. Run the [development checks](contributing.md#development-checks).
 2. Start a new shell at the root of a clean checkout of the approved `main`
@@ -101,7 +109,8 @@ Write the notes before you ask to tag or publish:
 1. Confirm that the merge added only the approved diff, and that hosted checks
    passed on the merged commit.
 2. Confirm that the commit to tag contains the intended
-   [release workflow](../.github/workflows/release.yml).
+   [release workflow](../.github/workflows/release.yml), and that its
+   `pyproject.toml` version matches the tag. No check compares them.
 3. Get explicit human approval to tag.
 4. Push a `vMAJOR.MINOR.PATCH` tag that resolves to the approved SHA.
 
@@ -149,8 +158,7 @@ Use a verified manager and a disposable project.
    workflow-kit init --project "/path/to/disposable/project" --host codex claude --apply
    ```
 
-3. Check `status`, which works offline, then the root entry and the workflow
-   links.
+3. Check `status`, then the root entry and the workflow links.
 
    ```sh
    workflow-kit status --project "/path/to/disposable/project"

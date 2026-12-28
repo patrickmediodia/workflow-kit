@@ -4,13 +4,20 @@ Watch runs, tasks and their evidence, in a terminal viewer or as JSON. Both only
 read. Use the checkout or archive and the private state root from the
 [publication procedure](README.md), and run the commands from that copy.
 
+**A missing run is not proof that there is none.** The viewer and the headless
+readers silently leave out a run whose saved state is damaged or unreadable, and
+show no runs if they cannot read the state root. To check a run, use
+`uv run --locked workflow-monitor-report show --run NAME`, which reports the
+error.
+
 ## Terminal viewer (optional)
 
-In a separate terminal, run these commands. If your writer uses another state
-root, set that one.
+In a separate terminal, run these commands. They keep a `WORKFLOW_MONITOR_ROOT`
+that is set there, and otherwise use the default. If your writer uses another
+state root, set that one first.
 
 ```sh
-export WORKFLOW_MONITOR_ROOT="$HOME/.local/state/workflow-monitor"
+export WORKFLOW_MONITOR_ROOT="${WORKFLOW_MONITOR_ROOT:-$HOME/.local/state/workflow-monitor}"
 uv run --locked --extra ui workflow-monitor
 ```
 
@@ -42,16 +49,17 @@ Press Ctrl+Q to quit.
 
 The task table has two views:
 
-- **Work**, the starting view, groups tasks by parent, in the order of the run's
-  task list (its manifest).
-- **Workflow** lists all tasks in manifest order, without groups.
+- **Work**, the starting view, groups tasks by parent.
+- **Workflow** lists all tasks without groups.
+
+Both follow the order of the run's task list.
 
 Groups behave as follows:
 
 - Completed groups start collapsed. New blockers or unfinished tasks reopen them.
-- The viewer keeps your selection, and the groups that you collapsed, for each
-  run.
-- A selected task stays visible when you change views or its parent completes.
+- The viewer keeps the groups that you collapsed, for each run.
+- Your selected task stays selected through updates and view changes, even when
+  its parent completes. Switching runs resets it.
 
 Terminals of 118 columns or more put task details beside the runs and tasks.
 Narrower terminals put them below.
@@ -66,11 +74,13 @@ To resize with the keyboard, press R. The Runs divider is selected first.
 
 | Key | Action in resize mode |
 | --- | --- |
-| Up / Down | Move the Runs divider, or the Task details divider in narrow layouts |
-| Left / Right | Move the Task details divider in wide layouts |
+| Up or Left | Move the selected divider up, or left if it is vertical |
+| Down or Right | Move the selected divider down, or right if it is vertical |
 | Tab / Shift-Tab | Switch between dividers |
 | 0 | Restore automatic sizes for the current layout |
-| Esc | Return to navigation |
+| R or Esc | Return to navigation |
+
+The Task details divider is vertical in wide layouts.
 
 Until you quit, the viewer keeps separate sizes for wide and narrow layouts.
 
@@ -78,14 +88,14 @@ Until you quit, the viewer keeps separate sizes for wide and narrow layouts.
 
 - A run is named after its first parent's title, with "+ N more" for other
   parents.
-- Tasks show their titles. Task details give the exact run, parent and task IDs,
-  to tell apart titles that match or are cut off.
+- Task details give the exact run, parent and task IDs, to tell apart titles
+  that match or are cut off.
 - Counts include all current tasks, including planned ones and ones in collapsed
   groups.
 - The handoff column shows the recorded outcome. Without one, a running task
   shows "In progress" and any other task "Unknown".
 - Task details show identity, owner, progress, latest event, update time,
-  handoff, blockers and evidence. The evidence count is below Handoff.
+  handoff, blockers and evidence.
 - Acceptance, Review and Human approval always show "unknown", because the run
   state does not record them.
 - Parent details show the group's counts and blocked tasks.
@@ -95,7 +105,7 @@ Until you quit, the viewer keeps separate sizes for wide and narrow layouts.
 
 ## Headless readers
 
-Get runs as JSON. These commands need no UI extra (Textual).
+These commands need no UI extra.
 
 | Command | Output |
 | --- | --- |

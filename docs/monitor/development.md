@@ -16,8 +16,7 @@ packages may import which.
 | `workflow_kit.monitoring.backend` | Read-only snapshots, deltas, watching and reconciliation. Reads state and persistence. |
 | `workflow_kit.monitoring.tui` | Read-only terminal presentation and interaction. |
 
-The base installation includes watchfiles. The `ui` extra adds Textual for
-interactive use. Entry points assemble dependencies.
+Entry points assemble dependencies.
 
 State is handled as follows:
 
