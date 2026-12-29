@@ -72,11 +72,13 @@ If they stop:
 
 ## Check the plan
 
-Before asking for approval, the orchestrator checks the research and decisions,
-and returns an incomplete plan to the planner. Keep the work pending while
-required evidence or decisions are open.
+Before asking for approval, or giving it under a
+[delegated approval](approvals.md#delegated-approval-of-ticket-plans), the
+orchestrator checks the research and decisions, and returns an incomplete plan
+to the planner. Keep the work pending while required evidence or decisions are
+open.
 
 Then read the visible part of the issue as the approver. Can they understand and
 approve the change from it alone, and does everything there help them? Fix the
-text before you ask, without dropping a
+text before you ask or approve, without dropping a
 [decision, cost, risk or irreversible step](publication.md#what-goes-where).

@@ -92,9 +92,11 @@ permission.
 
 The [drive-to-completion](../../skills/drive-to-completion/) skill asks for one
 agreement, then works through a milestone's tickets until only your decisions
-are left.
+are left. In that agreement, you can also let it approve small ticket plans
+itself, up to a number that you set
+([what this covers](../../workflow/approvals.md#delegated-approval-of-ticket-plans)).
 
-**Tried in Claude Code only.**
+**Tried in Claude Code and Codex.**
 
 1. [Install the skill](#install-and-invoke-skills).
 2. Protect the branches: apply the
@@ -105,7 +107,10 @@ are left.
 While it runs:
 
 - **Host permissions stay yours.** A permission prompt or refusal holds up the
-  affected work until you act.
+  affected work until you act. For example, by default Claude Code's auto mode
+  [blocks merging](https://code.claude.com/docs/en/permission-modes) a pull
+  request that no human has approved. That can hold up merges into the
+  feature branch, even under a standing approval.
 - **Usage limits.** Claude Code v2.1.234 or later
   [can continue by itself](https://code.claude.com/docs/en/interactive-mode) in
   an open interactive session signed in with a claude.ai subscription. In other
