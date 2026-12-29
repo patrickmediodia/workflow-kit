@@ -23,6 +23,8 @@ A finding is blocking if any of these is true:
 - The change introduces a defect, a false statement or a security or data risk.
 - The change gives a code file
   [several jobs](lenses/architecture.md#one-job-per-file).
+- The change adds a comment that a code change would make
+  [unnecessary](lenses/architecture.md#comments-in-code).
 - Text hides a decision, cost, risk or irreversible step from the approver.
 
 Every other finding is advisory.
