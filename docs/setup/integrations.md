@@ -96,7 +96,7 @@ are left. In that agreement, you can also let it approve small ticket plans
 itself, up to a number that you set
 ([what this covers](../../workflow/approvals.md#delegated-approval-of-ticket-plans)).
 
-**Tried in Claude Code only.**
+**Tried in Claude Code and Codex.**
 
 1. [Install the skill](#install-and-invoke-skills).
 2. Protect the branches: apply the
