@@ -98,8 +98,9 @@ Fetch without merging. Then check:
   for a standing approval, this ticket and its conditions. Check that drafts
   still match their SHA-256.
 - **Agreement:** whether a `drive-to-completion` agreement still applies. It
-  ends, with its standing and delegated approvals, when its milestone is merged
-  or its agreed stopping point is reached.
+  ends, with its standing and delegated approvals, when its last milestone is
+  merged or its agreed stopping point is reached. The approvals for one
+  milestone end when it is merged.
 - **Base and guides:** changes on the base branch since the pause that affect
   this work.
 - **Workers:** saved monitor state and pending requests. A worker recorded as
@@ -164,7 +165,7 @@ Continue only when, and as far as, the reply to the section 4 report allows it.
      attempt and which `WIP:` commits are unchecked, and tell the user. Then
      stop, and tell the user to invoke `drive-to-completion` with the parent
      issue. Name any ticket that another session holds, because that skill works
-     on every ticket in the milestone.
+     on every ticket in the agreed milestones.
    - **It has ended:** say so. Ask whether to make a new one by invoking that
      skill, or to continue one named ticket without it, and wait. Continue a
      named ticket as under "There is none".

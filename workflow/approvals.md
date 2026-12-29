@@ -147,8 +147,8 @@ changed head or as more than the approved diff. A check that failed before those
 commits does not count once it passes on the new head. Every other reason to
 stop still applies.
 
-If a step or check fails after the merge, ask whether to revert or fix forward.
-An early approval does not cover that fix or the steps after it.
+If a step, check or review fails after the first merge, ask whether to revert or
+fix forward. An early approval does not cover that fix or the steps after it.
 
 The approved merge creates a commit. Filling that commit into approved text does
 not count as changing the text. At Critical, the designated human approves each
@@ -176,6 +176,11 @@ Also:
   branch. When you ask the human to approve the plan of a ticket for this branch
   that the standing approval does not list, also ask whether to add it.
 - The approver may withdraw it at any time.
+- If it says so, it also covers updates from the branch of an
+  [earlier milestone](publication.md#build-on-a-waiting-milestone) while that
+  one waits, and from its merged head once it has merged. Of the conditions
+  above, an update must meet those on checks and effects and, if conflicts were
+  resolved, the one on review.
 - Any other merge needs its own final approval, including a merge of updates
   from `main`.
 - Link the approval and the head revision on each pull request that it covers.
@@ -198,6 +203,8 @@ names:
 - the most plans that the orchestrator may approve
 - anything that the orchestrator must ask first, besides the list below
 - when it ends
+
+Each milestone needs its own delegated approval, plan limit and count.
 
 Approve a plan only if all of these are true:
 

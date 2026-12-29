@@ -95,6 +95,8 @@ agreement, then works through a milestone's tickets until only your decisions
 are left. In that agreement, you can also let it approve small ticket plans
 itself, up to a number that you set
 ([what this covers](../../workflow/approvals.md#delegated-approval-of-ticket-plans)).
+You can also let it start the next milestone while earlier ones wait for your
+merge ([how this works](../../workflow/publication.md#build-on-a-waiting-milestone)).
 
 **Tried in Claude Code and Codex.**
 

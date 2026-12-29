@@ -1,6 +1,6 @@
 ---
 name: drive-to-completion
-description: Drive the tickets of one Workflow Kit milestone, one after another, until only the owner's decisions are left. Invoke explicitly with a goal or a parent issue.
+description: Drive the tickets of the agreed Workflow Kit milestones, one after another, until only the owner's decisions are left. Invoke explicitly with a goal or a parent issue.
 disable-model-invocation: true
 ---
 
@@ -36,10 +36,11 @@ Name the project's repository in them, not `{owner}/{repo}`, as "GitHub
 commands" in `workflow/publication.md` says. A check that cannot run counts as
 missing protection.
 
-An agreement ends, with its standing and delegated approvals, when its milestone
-is merged or its stopping point is reached. Plan approvals stay. If a recorded
-agreement still applies and the checks find nothing new, confirm again that no
-other session is working on these tickets, and go to section 2.
+An agreement ends, with its standing and delegated approvals, when its last
+milestone is merged or its stopping point is reached. The approvals for one
+milestone end when it is merged. Plan approvals stay. If a recorded agreement
+still applies and the checks find nothing new, confirm again that no other
+session is working on these tickets, and go to section 2.
 
 Otherwise, ask the owner, in one request, to agree on what is still missing:
 
@@ -53,6 +54,13 @@ Otherwise, ask the owner, in one request, to agree on what is still missing:
   so, ask for a delegated approval, as `workflow/approvals.md` describes, that
   ends with this agreement, and for the most plans that you may approve (suggest
   three). Otherwise, say that every plan will wait for them
+- whether to go on to later milestones while earlier ones wait for their merge,
+  as "Build on a waiting milestone" in `workflow/publication.md` describes. If
+  so, ask which ones, and how many may wait at once (suggest two; with one, each
+  starts only after the merge before it). For each, ask for its own standing
+  approval, which also covers updates from the earlier milestone, and its own
+  delegated approval. Otherwise, say that the next milestone will wait until
+  they have approved this one's merge and chosen to continue
 - what you may do alone, which is the work that the approved plans and any
   standing or delegated approval cover. Ask which other steps they want you to
   check with them before you take them
@@ -66,9 +74,10 @@ Record the request, the reply and when the agreement ends on the parent issue,
 and confirm the record. Treat anything unanswered as not agreed.
 
 Build nothing until the owner agrees on everything except the ticket plans, the
-standing approval, the delegated approval and missing protection. After that, an
-unapproved plan holds up only its ticket. Without a standing approval, or with
-missing protection that the owner has not accepted, only the merges wait.
+standing approval, the delegated approval, later milestones and missing
+protection. After that, an unapproved plan holds up only its ticket. Without a
+standing approval, or with missing protection that the owner has not accepted,
+only the merges wait.
 
 ## 2. Loop
 
@@ -77,9 +86,9 @@ Repeat these steps until section 3 applies:
 1. Reread the parent issue, new messages from the owner, finished handoffs and
    CI results.
 2. Choose the ready tickets. A ticket is ready when its plan is approved, its
-   dependencies are merged and no other started ticket changes the same files.
-   A started ticket counts until it is merged or dropped. Work on several at
-   once only within the agreed limit.
+   dependencies are merged and no other started ticket for the same branch
+   changes the same files. A started ticket counts until it is merged, dropped
+   or held. Work on several at once only within the agreed limit.
 3. Take each one to its next gate. Do the same for the feature branch's final
    pull request.
 4. If a ticket needs the owner, add it to the waiting list and continue with the
@@ -103,6 +112,14 @@ ask whether to continue.
   finding failing, and keep the count on the parent issue. At the agreed number,
   stop that ticket and those that depend on it, and put the cause on the waiting
   list. A new ticket for the same problem does not restart the count.
+- **Held ticket.** A ticket is held when it is stopped, or when its work cannot
+  go on until the owner answers. One that only waits for its merge is not held.
+  Continue a held ticket only when it is ready again. First merge its base
+  branch into its branch, and renew the affected checks and reviews.
+- **Milestone ready.** Ask for final approval of its merges, as section 3 says,
+  and continue. If the agreement covers the next milestone, start it when "Build
+  on a waiting milestone" in `workflow/publication.md` allows. Follow that
+  section too when an earlier milestone changes, merges or is rejected.
 - **Message from the owner.** Answer it and record any change. Pause only the
   work that it affects: stop its worker and save the work. A new ticket or
   changed scope needs approval as usual. Get any approval that the change needs,
@@ -121,9 +138,10 @@ Keep two lists on the parent issue:
 
 ## 3. Stop
 
-Stop when the milestone is ready, everything left waits for the owner, the
-agreed stopping point is reached or the owner says so. Ready means that CI and
-review have passed and only merges into the default branch are left.
+Stop when every milestone that you may start is ready, everything left waits for
+the owner, the agreed stopping point is reached or the owner says so. A milestone
+is ready when it waits as defined in "Build on a waiting milestone" in
+`workflow/publication.md`.
 
 Start no new work, dispatch no workers and merge nothing. Let running workers
 hand off, and save their work as the guides require.
@@ -136,7 +154,8 @@ Update the parent issue. Then tell the owner, in this order:
 4. what failed, is unfinished or is not verified
 5. how to continue: invoke this skill with the parent issue
 
-If the milestone is ready, ask for final approval of its remaining merges. Once
-the owner approves, merge them as the guides require. Then follow "Split large
-work into milestones" in `workflow/planning.md`, and do not start the next
-milestone until the owner chooses.
+For each ready milestone, in order, ask for final approval of its remaining
+merges. Once the owner approves, merge them as the guides require. Then follow
+"Split large work into milestones" in `workflow/planning.md`. If the agreement
+still applies, go back to section 2. Otherwise, do not start the next milestone
+until the owner chooses.

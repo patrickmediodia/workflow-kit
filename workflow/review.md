@@ -52,8 +52,9 @@ Return:
 The first review covers the whole change across the required assignments.
 
 For a [feature branch](publication.md#feature-branches)'s final pull request,
-review how the parts work together, updates from `main`, conflict resolutions
-and unreviewed changes. Reuse ticket reviews that still apply.
+review how the parts work together, updates from `main` or an earlier milestone,
+conflict resolutions and unreviewed changes. Reuse ticket reviews that still
+apply.
 
 A follow-up review covers, in context:
 

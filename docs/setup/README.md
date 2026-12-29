@@ -185,6 +185,9 @@ Check that:
     that the branch can be created.
   - CI runs on pull requests to them, so any `branches` filter includes
     `feature/**`.
+  - To
+    [build on a waiting milestone](../../workflow/publication.md#build-on-a-waiting-milestone),
+    the default branch must also allow merge commits.
 
 Then:
 
