@@ -139,9 +139,9 @@ Keep two lists on the parent issue:
 ## 3. Stop
 
 Stop when every milestone that you may start is ready, everything left waits for
-the owner, the agreed stopping point is reached or the owner says so. Ready
-means that CI and review have passed and only merges into the default branch are
-left.
+the owner, the agreed stopping point is reached or the owner says so. A milestone
+is ready when it waits as defined in "Build on a waiting milestone" in
+`workflow/publication.md`.
 
 Start no new work, dispatch no workers and merge nothing. Let running workers
 hand off, and save their work as the guides require.

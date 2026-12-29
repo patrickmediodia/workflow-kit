@@ -140,8 +140,8 @@ After the first ticket merges, open a draft pull request from the feature branch
 to the default branch, so that CI tests the combined code. It lists `Closes` for
 each completed ticket and `Refs` for the parent issue, and needs
 [review](review.md#review-scope). If the milestone
-[builds on a waiting one](#build-on-a-waiting-milestone), its pull request starts
-with another base.
+[builds on a waiting one](#build-on-a-waiting-milestone), follow that section
+for the base and closing keywords.
 
 Before it merges:
 
@@ -157,9 +157,12 @@ issues.
 
 ### Build on a waiting milestone
 
-A milestone waits when its checks and reviews have passed and only its merge
-into the default branch is left. Start the next milestone before that merge only
-if all of these are true:
+A milestone waits when its work is complete and all required checks and reviews
+have passed on its current head and base. Only final approval and merge into
+the default branch may remain, plus the steps below that must wait until the
+earlier milestone merges.
+
+Start the next milestone before that merge only if all of these are true:
 
 - The designated human
   [agreed to it in advance](planning.md#split-large-work-into-milestones), and
@@ -172,9 +175,11 @@ if all of these are true:
 To start it:
 
 1. Create its branch from the latest remote branch of the milestone before it.
-2. After its first ticket merges, open its final pull request as a draft that
-   targets that earlier branch, so that the diff shows only its own work. Use
-   `Refs`, with no closing keywords. Never merge it into that branch.
+2. After its first ticket merges, check whether the earlier milestone has merged.
+   If so, follow the steps below for a merged milestone. Otherwise, open the
+   later final pull request as a draft against the earlier branch, so the diff
+   shows only the later work. Use `Refs`, with no closing keywords. Never merge
+   it into that branch.
 
 Do not link the pull requests as a GitHub stack, because GitHub rebases stacked
 branches.
@@ -184,21 +189,46 @@ as an [update from `main`](#update-from-main), and
 [renew affected evidence](verification.md#renew-evidence). Bring updates from
 `main` into the earliest unmerged milestone first, then into each later one.
 
-**When the earlier milestone is approved:**
+**When the earlier milestone is approved,** merge it with a merge commit.
+Keep its branch until you have checked ancestry and moved any later draft.
 
-1. Merge it with a merge commit. Keep its branch until step 3 is done.
-2. Check that the later branch contains the merged head:
-   `git merge-base --is-ancestor <merged-head> <later-branch>`. If it does not,
-   merge the earlier branch into it as above.
-3. Change the base of the later pull request to the default branch, and replace
-   `Refs` with `Closes` for each completed ticket.
-4. Compare its diff with the reviewed one. Close and reopen the pull request to
-   get new CI, and renew affected reviews.
+**Once the earlier milestone has merged,** resume from the
+[parent issue](#parent-issues). Confirm what is already done.
 
-Then ask for final approval of the later milestone when it is ready. To ask for
-both merges at once, name these steps in the request, as
-[approve several steps at once](approvals.md#approve-several-steps-at-once)
-says.
+1. Check that the later branch contains the approved tip of the earlier pull
+   request. Use that commit, not the new merge commit on the default branch.
+   Run `git merge-base --is-ancestor <approved-tip> <later-branch>` on current
+   revisions. On exit 1, take in the earlier branch as above and check again.
+   Proceed only on exit 0. On any other error, stop.
+2. Record the default branch as the later milestone's target on the parent.
+   Keep the original branch it started from.
+3. If there is no later pull request, open the usual
+   [final pull request](#final-pull-request) directly against the default branch
+   once the first ticket has merged. Use the normal closing keywords, CI,
+   review and final approval. Skip the change of base below.
+
+**For an existing draft,** finish these steps even if the base has already
+changed:
+
+1. Change its base to the default branch. Replace `Refs` with `Closes` for each
+   completed ticket. Keep `Refs` for the parent.
+2. Close and reopen the draft for new CI. Renew affected reviews.
+3. Compare the new diff with the one reviewed before the change of base.
+   If no review had taken place, get the full review on the new base instead.
+   A missing record of a prior review counts as an unconfirmed comparison.
+
+If the diff changed, even if it shrank on the same head, or you cannot confirm
+a required match, stop. Report the difference or gap. After checks and review
+pass on the new base, get fresh final approval. Allow only fixes covered by
+[early approval](approvals.md#early-approval) when comparing. A difference
+caused by the new base is never such a fix.
+
+Ask for [final approval](approvals.md#final-approval) of the later milestone
+when ready. To request both merges together, follow
+[approve several steps at once](approvals.md#approve-several-steps-at-once).
+Name the intervening steps and require a matching reviewed diff before the
+later merge. Apply every stop condition there, including asking whether to
+revert or fix forward if a step or check fails after the merge.
 
 **When an earlier milestone is rejected or reverted,** stop every later one.
 Start nothing, approve no plans and merge nothing until the designated human
@@ -223,8 +253,8 @@ approval status, evidence and reviews instead of copying them:
 - the order of work, with dependencies and unplanned steps
 - what each [milestone](planning.md#split-large-work-into-milestones) makes
   possible, and its status
-- each feature branch, the branch that it started from and its final pull
-  request
+- each feature branch, the branch it started from, its current target and its
+  final pull request once open
 - "Where to resume": each active ticket's stage, branch, last pushed revision,
   next step and what is waiting on people
 
