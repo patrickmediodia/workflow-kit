@@ -102,8 +102,7 @@ ask whether to continue.
 - **Same problem again.** Count each fix or rerun that leaves the same check or
   finding failing, and keep the count on the parent issue. At the agreed number,
   stop that ticket and those that depend on it, and put the cause on the waiting
-  list. A new ticket for the same problem does not restart the count, and only
-  the owner can approve its plan.
+  list. A new ticket for the same problem does not restart the count.
 - **Message from the owner.** Answer it and record any change. Pause only the
   work that it affects: stop its worker and save the work. A new ticket or
   changed scope needs approval as usual. Get any approval that the change needs,

@@ -167,7 +167,8 @@ Also:
 - Only the approver can add tickets. The one exception is a ticket whose plan
   is approved under a
   [delegated approval](#delegated-approval-of-ticket-plans) that names this
-  branch.
+  branch. When you ask the human to approve the plan of any other ticket that
+  the standing approval does not list, also ask whether to add the ticket.
 - The approver may withdraw it at any time.
 - Any other merge needs its own final approval, including a merge of updates
   from `main`.
@@ -203,7 +204,11 @@ Approve a plan only if all of these are true:
   branch.
 - It changes no goal, criterion, invariant or decision that the human agreed.
 - The agreed number of plans is not used up. Count every plan that you approved,
-  even if its ticket was dropped.
+  even if its ticket was dropped. The count starts again only with a new
+  delegated approval after this one has ended, not when the human raises the
+  number.
+- It is not another try, in the same ticket or a new one, at a problem that
+  stopped a ticket at the agreed number of failed attempts.
 - It needs nothing that the human must be asked first. That always includes:
   - a new dependency, or spending
   - permissions, credentials, security settings or CI
@@ -214,16 +219,18 @@ Approve a plan only if all of these are true:
     branch and pull requests
   - anything irreversible
 
-If one is not true or you are unsure, ask the human for initial approval.
+If one is not true or you are unsure, ask the human for initial approval. Only
+the human can approve a [material change](#changes-after-approval) to a plan
+that is already approved, even if you approved it.
 
 For each plan that you approve:
 
 1. Create the [issue](publication.md#new-issues), even at Lightweight. The short
-   path does not apply.
+   path does not apply, but you still make a Lightweight change yourself.
 2. Title the approval comment "Plan approved by the orchestrator". Say that the
    human did not approve it, why the milestone needs the ticket, what the
-   alternative was and how many plans are now approved. Link the delegated
-   approval. In Status too, name the orchestrator as the approver.
+   alternative to the ticket was and how many plans are now approved. Link the
+   delegated approval. In Status too, name the orchestrator as the approver.
 3. Link the approval comment from the parent issue.
 4. Get an independent review before the ticket merges, even at Lightweight. The
    reviewer also checks the plan against the conditions above. One that is not
@@ -236,7 +243,11 @@ A delegated approval ends at its recorded end, when its milestone is merged,
 when the goal changes or when the human withdraws it. After that, approve no
 more plans. Plans that you already approved stay approved. But if the goal
 changed or the human withdrew the approval, stop each of those tickets that has
-not merged, and ask the human about it.
+not merged, and ask the human about it. If the goal changed, also merge none of
+the milestone's other tickets until the human says which still fit.
+
+A changed criterion does not end the delegated approval. Check the plans that
+you approved for unmerged tickets against the conditions again.
 
 When you ask for final approval of the final pull request, list every plan
 approved this way, with a link to its approval comment.
