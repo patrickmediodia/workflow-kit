@@ -91,6 +91,10 @@ approval of the current reviewed revision. Initial approval, passing checks and
 review verdicts do not substitute for it. Only a
 [standing approval](#standing-approval-for-a-feature-branch) does.
 
+- Post the full request as a comment on the pull request, and link it in your
+  message to the human. If it covers several pull requests, post it on the first
+  one to merge, and link it on the others. Without GitHub, put it in the work
+  record.
 - Before you merge or accept the change, record the approver and the covered
   revision in the pull request or work record, and confirm the
   [record](#recorded-approvals).
