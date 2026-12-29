@@ -178,7 +178,7 @@ Also:
 - The approver may withdraw it at any time.
 - If it says so, it also covers updates from the branch of an
   [earlier milestone](publication.md#build-on-a-waiting-milestone) while that
-  one waits, and from its approved head once it has merged. Of the conditions
+  one waits, and from its merged head once it has merged. Of the conditions
   above, an update must meet those on checks and effects and, if conflicts were
   resolved, the one on review.
 - Any other merge needs its own final approval, including a merge of updates

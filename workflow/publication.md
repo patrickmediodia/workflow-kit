@@ -196,9 +196,9 @@ base.
 **Once it has merged,** start from the [parent issue](#parent-issues), confirm
 what is already done and finish the rest:
 
-1. Check that the later branch contains the approved head of the earlier pull
+1. Check that the later branch contains the merged head of the earlier pull
    request, not the new merge commit. On current revisions, run
-   `git merge-base --is-ancestor <approved-head> <later-branch>`. On exit 1,
+   `git merge-base --is-ancestor <merged-head> <later-branch>`. On exit 1,
    merge that head into the later branch in the same way as an update from
    `main`, and check again. Continue only on exit 0. On any other error, stop.
 2. On the parent issue, record the default branch as the later milestone's
@@ -210,7 +210,8 @@ what is already done and finish the rest:
 4. Even if the base had already changed, close and reopen the draft to get new
    CI, and renew affected reviews.
 5. Compare its diff with the one reviewed before the change of base. If you find
-   no record of that review, get a full review instead.
+   no record of that review, get a full review instead. Without that record,
+   you cannot confirm a match.
 
 After those checks and reviews pass, a final approval that the later milestone
 already has still counts if its head and diff are unchanged, apart from fixes
