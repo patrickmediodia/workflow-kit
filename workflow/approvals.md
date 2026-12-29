@@ -176,6 +176,10 @@ Also:
   branch. When you ask the human to approve the plan of a ticket for this branch
   that the standing approval does not list, also ask whether to add it.
 - The approver may withdraw it at any time.
+- If it says so, it also covers updates from the branch of an
+  [earlier waiting milestone](publication.md#build-on-a-waiting-milestone).
+  Before each one merges, required checks must pass on its head. If conflicts
+  were resolved, a review must also approve that head.
 - Any other merge needs its own final approval, including a merge of updates
   from `main`.
 - Link the approval and the head revision on each pull request that it covers.
@@ -199,6 +203,8 @@ names:
 - anything that the orchestrator must ask first, besides the list below
 - when it ends
 
+Each milestone needs its own delegated approval, with its own number of plans.
+
 Approve a plan only if all of these are true:
 
 - The milestone cannot meet its agreed goal without the ticket. The need comes
@@ -210,9 +216,9 @@ Approve a plan only if all of these are true:
   branch.
 - It changes no goal, criterion, invariant or decision that the human agreed.
 - The agreed number of plans is not used up. Count every plan that you approved,
-  even if its ticket was dropped. The count starts again only with a new
-  delegated approval after this one has ended, not when the human raises the
-  number.
+  even if its ticket was dropped. For the same milestone, the count starts again
+  only with a new delegated approval after this one has ended, not when the
+  human raises the number.
 - It is not another try, in the same ticket or a new one, at a problem that a
   ticket was stopped for failing to solve.
 - It needs nothing that the human must be asked first. That always includes:
