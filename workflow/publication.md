@@ -182,10 +182,12 @@ To start it:
 Do not link the pull requests as a GitHub stack, because GitHub rebases stacked
 branches.
 
-**When the earlier branch changes,** merge it into the later one in the same way
-as an [update from `main`](#update-from-main), and
+**When the earlier branch changes,** first get that milestone waiting again.
+Then merge its branch into the later one in the same way as an
+[update from `main`](#update-from-main), and
 [renew affected evidence](verification.md#renew-evidence). Bring updates from
-`main` into the earliest unmerged milestone first, then into each later one.
+`main` into the earliest unmerged milestone first, then from its branch into the
+next one, and so on.
 
 **When the earlier milestone is approved,** merge it with a merge commit. Keep
 its branch until the later branch contains it and any later draft has its new
@@ -197,8 +199,8 @@ what is already done and finish the rest:
 1. Check that the later branch contains the approved head of the earlier pull
    request, not the new merge commit. On current revisions, run
    `git merge-base --is-ancestor <approved-head> <later-branch>`. On exit 1,
-   merge the earlier branch into the later one as above and check again.
-   Continue only on exit 0. On any other error, stop.
+   merge that head into the later branch in the same way as an update from
+   `main`, and check again. Continue only on exit 0. On any other error, stop.
 2. On the parent issue, record the default branch as the later milestone's
    target. Keep the branch it started from.
 3. Change the base of the later draft to the default branch, with `Closes` and
@@ -207,19 +209,21 @@ what is already done and finish the rest:
    and 5.
 4. Even if the base had already changed, close and reopen the draft to get new
    CI, and renew affected reviews.
-5. Compare its diff with the one reviewed before the change of base. If it was
-   never reviewed, get a full review instead.
+5. Compare its diff with the one reviewed before the change of base. If you find
+   no record of that review, get a full review instead.
 
-If the diff changed, even if it only shrank on the same head, or you cannot
-confirm that it matches, stop and report why. A missing review record means that
-you cannot confirm it. After checks and review pass on the new base, get fresh
-final approval. The only differences to allow are fixes that an
-[early approval](approvals.md#early-approval) covers.
+After those checks and reviews pass, a final approval that the later milestone
+already has still counts if its head and diff are unchanged, apart from fixes
+that an [early approval](approvals.md#early-approval) covers. Otherwise, even if
+the diff only shrank on the same head, or if you cannot confirm that it matches,
+do not merge. Report why and get fresh final approval.
 
 The later milestone needs its own [final approval](approvals.md#final-approval).
 To ask for both merges at once, follow
-[approve several steps at once](approvals.md#approve-several-steps-at-once), and
-make a matching reviewed diff a condition of the later merge.
+[approve several steps at once](approvals.md#approve-several-steps-at-once).
+Name the default branch as the target of both, and make a matching reviewed diff
+a condition of the later merge. Step 3 then does not count as a changed target
+or text.
 
 **When an earlier milestone is rejected or reverted,** stop every later one.
 Start nothing, approve no plans and merge nothing until the designated human
