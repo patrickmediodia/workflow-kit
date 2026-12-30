@@ -19,10 +19,11 @@ Before you set the version, you can use
 changes and propose a version and notes. Mark any candidate checks that
 must wait for the approved merge as pending. They block GO.
 
-If you use the skill, after the merge, [check the candidate](#check-the-candidate) and request a
-fresh assessment of the approved commit before tagging. Keep the approved
-notes unchanged except for the SHA. If the assessment calls for other edits,
-return to review and approval. A recommendation never authorizes a step.
+If you use the skill, request a fresh assessment of the approved commit
+after the [candidate checks](#check-the-candidate) and before tagging.
+Keep the approved notes unchanged except for the SHA. If the assessment
+calls for other edits, return to review and approval. A recommendation
+never authorizes a step.
 
 ## Set the version
 
