@@ -97,9 +97,10 @@ permission.
 3. Check the recommendation against the current main SHA. If main moved,
    request a new assessment. For NO-GO, resolve the listed blockers first.
 
-The skill returns a proposed version, draft notes and evidence for your
-decision. Even a GO leaves every edit and release step subject to your
-project's approvals.
+The skill reports its evidence, a proposed version and draft notes. If the
+evidence cannot support the version or notes, the skill marks that item
+**undetermined** and names the missing evidence. Even a GO leaves every
+edit and release step subject to your project's approvals.
 
 ## Optional drive-to-completion skill
 

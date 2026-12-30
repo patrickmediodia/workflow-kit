@@ -1,6 +1,6 @@
 ---
 name: prepare-release
-description: Assess upstream main against the last published release. Return a GO or NO-GO recommendation for one commit, a proposed version and draft release notes.
+description: Assess upstream main against the last published release. Return a GO or NO-GO recommendation for one commit. Propose a version and draft release notes when evidence permits.
 disable-model-invocation: true
 ---
 
@@ -95,7 +95,9 @@ and authority for each exception. Never count a skipped check as passing.
    recommending. If either changed, give NO-GO and restart from the new range.
 3. Lead with GO or NO-GO and the candidate SHA. Include the baseline, net
    changes, evidence summary, risks, review results and remaining human
-   decisions. Deliver the proposed version and draft notes separately.
+   decisions. Report the proposed version and draft notes separately.
+   If evidence is insufficient for either, mark that item **undetermined**
+   and name the missing evidence.
 
 Give **GO** only for unambiguous history, a justified version, current passing
 evidence for all required checks, no unresolved blockers and complete
