@@ -88,6 +88,19 @@ permission.
   synthesis where required). When refreshing a brief, include the prior one and
   human decisions.
 
+## Optional release skill
+
+1. [Install the skill](#install-and-invoke-skills).
+2. Invoke [prepare-release](../../skills/prepare-release/) with
+   `$prepare-release` in Codex or `/prepare-release` in Claude Code. Identify
+   the upstream repository, release channel and your project's release guide.
+3. Check the recommendation against the current main SHA. If main moved,
+   request a new assessment. For NO-GO, resolve the listed blockers first.
+
+The skill returns a proposed version, draft notes and evidence for your
+decision. Even a GO leaves every edit and release step subject to your
+project's approvals.
+
 ## Optional drive-to-completion skill
 
 The [drive-to-completion](../../skills/drive-to-completion/) skill asks for one

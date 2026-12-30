@@ -177,6 +177,9 @@ Nothing enforces these, and breaking one would be costly:
   [reviews it](../workflow/delegation.md#worker-separation) before merge.
 - CI checks are not weakened. GitHub requires a job by its name, so a job that
   does less under the same name still passes.
+- For a [release assessment](releasing.md#request-a-release-assessment),
+  independent reviewers check the history, test coverage, findings and notes
+  against the current main SHA. Host settings control invocation only.
 - Public records hold
   [no local paths or private data](../workflow/publication.md#issue-body-and-comments).
 - GitHub settings stay on, and change only with the owner's approval

@@ -12,6 +12,18 @@ their own checks and release processes.
 7. [Publish the release](#publish-the-release). **Needs human approval.**
 8. [Check the release, then announce it](#check-before-announcing).
 
+## Request a release assessment
+
+Before you set the version, you can use
+[prepare-release](setup/integrations.md#optional-release-skill) to identify
+changes and propose a version and notes. Mark any candidate checks that
+must wait for the approved merge as pending. They block GO.
+
+If you use the skill, after the merge, [check the candidate](#check-the-candidate) and request a
+fresh assessment of the approved commit before tagging. Keep the approved
+notes unchanged except for the SHA. If the assessment calls for other edits,
+return to review and approval. A recommendation never authorizes a step.
+
 ## Set the version
 
 1. In `pyproject.toml`, set `version` to the release's `MAJOR.MINOR.PATCH`,

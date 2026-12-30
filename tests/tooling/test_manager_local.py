@@ -354,6 +354,14 @@ def test_install_ignores_roles_and_skills(owner: pathlib.Path) -> None:
         assert installed.checksums[path] == digest
 
 
+@pytest.mark.parametrize("host", [".agents", ".claude"])
+def test_prepare_release_install(owner: pathlib.Path, host: str) -> None:
+    """Local setup preserves the release procedure and invocation policy."""
+    for file in ("SKILL.md", "agents/openai.yaml"):
+        path = f"skills/prepare-release/{file}"
+        assert (owner / host / path).read_bytes() == _kit(path)
+
+
 def test_installed_skills_name_installed_guides(owner: pathlib.Path) -> None:
     """Guide paths lead to the kit's folder, and other guides to the web."""
     pin = json.loads((owner / manifest.MANIFEST).read_bytes())["commit"]
