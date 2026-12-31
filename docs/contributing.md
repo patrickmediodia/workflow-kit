@@ -67,15 +67,15 @@ copies the files that it lists, and the browser runs them as they are.
 - Follow Google's
   [JavaScript](https://google.github.io/styleguide/jsguide.html) and
   [HTML/CSS](https://google.github.io/styleguide/htmlcssguide.html) style guides.
-  [Biome](../src/workflow_kit/monitoring/web/biome.json) formats and lints JavaScript and CSS, with functions
-  limited to cognitive complexity 8, 30 lines and 5 parameters. Fix findings
-  without ignore comments.
+  [Biome](../src/workflow_kit/monitoring/web/biome.json) formats and lints
+  JavaScript and CSS, with functions limited to cognitive complexity 8, 30 lines
+  and 5 parameters. Fix findings without ignore comments.
 - Biome does not check HTML, or HTML and SVG inside templates. Keep
   `index.html` a short shell.
 - List a new file in the [export](../src/workflow_kit/monitoring/export.py), the
   [export test](../tests/monitoring/test_export.py) and the
-  [package test](../tests/tracking/reporting/test_installed.py). Keep the folder
-  flat, because the export makes no subfolders.
+  [package test](../tests/tracking/reporting/test_installed.py). Keep it out of
+  subfolders, because the export makes none.
 - To update lit-html, change its version in `package.json` in the page folder,
   run `npm install` there, and copy `lit-html.js` and `LICENSE` from
   `node_modules/lit-html` over the shipped copies.
