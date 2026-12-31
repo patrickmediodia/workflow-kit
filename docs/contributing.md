@@ -70,12 +70,20 @@ copies the files that it lists, and the browser runs them as they are.
   [Biome](../src/workflow_kit/monitoring/web/biome.json) formats and lints
   JavaScript and CSS, with functions limited to cognitive complexity 8, 30 lines
   and 5 parameters. Fix findings without ignore comments.
+- Run Biome with the `check` script above. In an editor that uses Biome, open
+  the page folder itself: from the project root, it does not use the page
+  settings and can reformat page files. In either case, the editor does not use
+  them for `tests/monitoring/web/probes.js`, so do not format that file there.
 - Biome does not check HTML, or HTML and SVG inside templates. Keep
   `index.html` a short shell.
 - List a new file in the [export](../src/workflow_kit/monitoring/export.py), the
   [export test](../tests/monitoring/test_export.py) and the
   [package test](../tests/tracking/reporting/test_installed.py). Keep it out of
-  subfolders, because the export makes none.
+  subfolders, because the export makes none. List a new tool file instead in
+  `source-exclude` in `pyproject.toml`, the export test and the
+  [package contents test](../tests/tooling/test_package_contents.py).
+- Before you check out a revision that has the tools in the project root, delete
+  `node_modules` in the page folder. Otherwise, that revision packages it.
 - To update lit-html, change its version in `package.json` in the page folder,
   run `npm install` there, and copy `lit-html.js` and `LICENSE` from
   `node_modules/lit-html` over the shipped copies.
@@ -187,6 +195,7 @@ pull request and push to `main`. GitHub requires them on `main` and `feature/*`.
 | The Claude Code hook only allows or stays silent, accepts only the recorded options, imports only the standard library, parses as Python 3.9 and starts only from system folders without site files | [Permission tests](../tests/tooling/test_manager_permissions.py), [static script](../scripts/ci/check-static.sh) | Local, CI `tooling-tests` and `static` |
 | Python test files belong to a CI test job | [Static script](../scripts/ci/check-static.sh) | Local, CI `static` |
 | The lockfile matches the project | `uv lock --check` in [CI](../.github/workflows/checks.yml) | Local, every CI job |
+| The package leaves out the page tools | [Package contents test](../tests/tooling/test_package_contents.py) | Local, CI `tooling-tests` |
 | Package layers import only what they may | [Boundary test](../tests/tooling/test_package_boundaries.py) | Local, CI `tooling-tests` |
 | The progress page's JavaScript and CSS pass lint, formatting and size limits, with no ignore comments ([details](#change-the-progress-page)) | [Static script](../scripts/ci/check-static.sh), with [settings](../src/workflow_kit/monitoring/web/biome.json) | Local, CI `static` |
 | Report text never becomes HTML or code in the page | [Biome rule](../scripts/ci/no-raw-html.grit), [hostile text test](../tests/monitoring/web/test_hostile.py) | Local, CI `static` and `monitor-tests` |
