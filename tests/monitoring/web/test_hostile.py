@@ -20,6 +20,14 @@ _HOSTILE = (
 )
 
 
+def _check_inert(page: sync_api.Page) -> None:
+    assert not page.locator("main :is(script, img, iframe)").count()
+    links = page.locator("a").evaluate_all(
+        "links => links.map(link => link.getAttribute('href'))"
+    )
+    assert all(str(link).startswith("#") for link in links)
+
+
 @pytest.mark.parametrize("text", _HOSTILE)
 def test_hostile_text_shows_as_written(
     new_page: conftest.NewPage,
@@ -50,14 +58,11 @@ def test_hostile_text_shows_as_written(
         f"{text}\n  second line"
     )
     page.locator(".report .body").click()
+    _check_inert(page)
     page.goto(done)
     sync_api.expect(page.locator(".report .blocker")).to_have_count(2)
     assert page.locator(".report .blocker").all_inner_texts() == [text, text]
-    assert not page.locator("main :is(script, img, iframe)").count()
-    links = page.locator("a").evaluate_all(
-        "links => links.map(link => link.getAttribute('href'))"
-    )
-    assert all(str(link).startswith("#") for link in links)
+    _check_inert(page)
 
 
 def test_exported_hostile_text(

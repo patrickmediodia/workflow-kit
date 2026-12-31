@@ -160,6 +160,20 @@ def test_unknown_address_shows_the_overview(
     sync_api.expect(page.locator("h1")).to_have_text(_OVERVIEW)
 
 
+@pytest.mark.parametrize("width", [390, 768, 1280])
+def test_title_names_only_the_addressed_task(
+    site: conftest.Site, new_page: conftest.NewPage, width: int
+) -> None:
+    """A task that opens by itself does not name the tab."""
+    page = new_page(conftest.Viewer(width=width))
+    page.goto(site.address(_TASK))
+    sync_api.expect(page).to_have_title(f"{_TASK}, Progress")
+
+    page.goto(f"{site.address(samples.BACKUPS)}-task-000000000000")
+
+    sync_api.expect(page).to_have_title(f"{_OVERVIEW}, Progress")
+
+
 def test_addresses_outlast_an_update(
     tmp_path: pathlib.Path, new_page: conftest.NewPage, site: conftest.Site
 ) -> None:

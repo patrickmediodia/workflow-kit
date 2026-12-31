@@ -19,13 +19,15 @@ const calm = matchMedia('(prefers-reduced-motion: no-preference)');
 let progress = {problem: 'loading'};
 let listKey;
 
+const opensTask = (hash) =>
+  Boolean(progress.data && placeAt(hash, progress.data).task);
+
 const navigation = followAddresses({
   app,
   update,
   two,
   calm,
-  opensTask: (hash) =>
-    Boolean(progress.data && placeAt(hash, progress.data).task),
+  opensTask,
   listed: () => listKey,
 });
 
@@ -72,7 +74,7 @@ function screen() {
 
 function update() {
   render(screen(), app);
-  const opened = location.hash.includes('-task-')
+  const opened = opensTask(location.hash)
     ? app.querySelector('h2.title')
     : null;
   const heading = opened ?? app.querySelector('h1');
