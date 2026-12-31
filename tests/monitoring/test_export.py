@@ -37,6 +37,12 @@ _PAGE = (
     "tasks.js",
     "words.js",
 )
+_PAGE_TOOLS = (
+    "biome.json",
+    "node_modules",
+    "package-lock.json",
+    "package.json",
+)
 
 
 def _assignment(task_id: str, title: str) -> models.Assignment:
@@ -239,7 +245,8 @@ def test_named_runs_follow_the_contract(
 
 def test_page_folder_holds_only_the_page() -> None:
     """A new page file is added to the export."""
-    assert sorted(path.name for path in _WEB.iterdir()) == sorted(_PAGE)
+    found = {path.name for path in _WEB.iterdir()}
+    assert sorted(found - set(_PAGE_TOOLS)) == sorted(_PAGE)
 
 
 def test_stray_page_files_are_not_exported(
@@ -249,7 +256,9 @@ def test_stray_page_files_are_not_exported(
 ) -> None:
     """Other files in the page folder never leave, nor replace the data."""
     page = tmp_path / "web"
-    shutil.copytree(_WEB, page)
+    shutil.copytree(_WEB, page, ignore=shutil.ignore_patterns("node_modules"))
+    (page / "node_modules").mkdir()
+    (page / "node_modules" / "tool.js").write_text("tool")
     (page / "data.json").write_text('{"runs": "another run"}')
     (page / ".notes.swp").write_text("private")
     monkeypatch.setattr(export, "_PAGE", page)

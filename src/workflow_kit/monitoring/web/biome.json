@@ -2,9 +2,10 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
     "includes": [
-      "src/workflow_kit/monitoring/web/**",
-      "!src/workflow_kit/monitoring/web/lit-html.js",
-      "tests/monitoring/web/**/*.js"
+      "**",
+      "!lit-html.js",
+      "!package.json",
+      "!**/tests/**/*.{css,html,json}"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 80 },
@@ -12,7 +13,7 @@
     "formatter": { "quoteStyle": "single", "bracketSpacing": false }
   },
   "html": { "formatter": { "enabled": false }, "linter": { "enabled": false } },
-  "plugins": ["./scripts/ci/no-raw-html.grit"],
+  "plugins": ["../../../../scripts/ci/no-raw-html.grit"],
   "linter": {
     "rules": {
       "preset": "recommended",
