@@ -14,6 +14,9 @@ packages may import which.
 | `workflow_kit.tracking.persistence` | Validation, durable commits, locking, batching and recovery. Depends on state. |
 | `workflow_kit.tracking.reporting` | Recording commands, named updates and writer protocol. Depends on state and persistence, without watchfiles or Textual. |
 | `workflow_kit.monitoring.backend` | Read-only snapshots, deltas, watching and reconciliation. Reads state and persistence. |
+| `workflow_kit.monitoring.export` | Builds the shared page's data from the named runs, through backend. |
+| `workflow_kit.monitoring.export_folder` | Writes an export into a private folder outside Git checkouts. |
+| `workflow_kit.monitoring.names` | Names of runs and tasks, shared by the terminal viewer and the export. |
 | `workflow_kit.monitoring.tui` | Read-only terminal presentation and interaction. |
 | `workflow_kit.monitoring.web` | The files of the shared progress page, which reads only the exported `data.json`. No Python. |
 

@@ -108,6 +108,8 @@ Optional skills:
   to work through a milestone's tickets
 - [Pause and resume](docs/setup/integrations.md#optional-pause-and-resume-skills),
   to stop work and continue it in a new session
+- [Share progress](docs/setup/integrations.md#optional-progress-sharing-skill),
+  to follow chosen runs on a private web page
 
 Workflow reference:
 

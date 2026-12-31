@@ -190,6 +190,7 @@ pull request and push to `main`. GitHub requires them on `main` and `feature/*`.
 | The progress page's JavaScript and CSS pass lint, formatting and size limits, with no ignore comments ([details](#change-the-progress-page)) | [Static script](../scripts/ci/check-static.sh), with [settings](../biome.json) | Local, CI `static` |
 | Report text never becomes HTML or code in the page | [Biome rule](../scripts/ci/no-raw-html.grit), [hostile text test](../tests/monitoring/web/test_hostile.py) | Local, CI `static` and `monitor-tests` |
 | The shipped lit-html is the published copy of the locked version | [Static script](../scripts/ci/check-static.sh) | Local, CI `static` |
+| An export holds only the named runs and the listed fields, keeps each task's address, and goes only to a private folder outside Git checkouts | [Export tests](../tests/monitoring/test_export.py) | Local, CI `monitor-tests` |
 | The page loads only its own files, follows the data contract, fits each screen and has no violation that axe detects | [Browser tests](../tests/monitoring/web) | Local, CI `monitor-tests` |
 | Reporting commands take names, never IDs, and refuse an event that the task's progress does not allow | [Reporting tests](../tests/tracking/reporting) | Local, CI `monitor-tests` |
 | The monitor works without the UI extra | Headless steps in [CI](../.github/workflows/checks.yml) | Local, CI `monitor-tests` |
@@ -220,6 +221,9 @@ Nothing enforces these, and breaking one would be costly:
 - For a [release assessment](releasing.md#request-a-release-assessment),
   independent reviewers check the history, test coverage, findings and notes
   against the current main SHA. Host settings control invocation only.
+- The [`share-progress` skill](../skills/share-progress/SKILL.md) publishes only
+  to a page private to the user, after the session reads the data for secrets.
+  The export command cannot see who can open a hosted page.
 - Public records hold
   [no local paths or private data](../workflow/publication.md#issue-body-and-comments).
 - GitHub settings stay on, and change only with the owner's approval
