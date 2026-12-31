@@ -169,20 +169,25 @@ noticed: `retry` the task that made it, or see [common cases](#common-cases).
 
 - **A review asks for changes:** `accept` it with `--verdict 'changes
   requested'`. Then `retry` the reviewed task, or add a fix that depends on the
-  work that it changes, not on the review. Add a fix to the review's
-  dependencies too, with `set-dependencies`. When the retried task or the fix is
-  accepted, `retry` the review. Later work waits until a review with the verdict
+  work that it changes, not on the review. Also make the review depend on the
+  fix, with `set-dependencies`. When the retried task or the fix is accepted,
+  `retry` the review. Later work waits until a review with the verdict
   `approved` is accepted.
+- **A new fix task makes a commit after an approval:** add it in the same way. If
+  no review covers it, make the approval depend on it. When the fix and any
+  review of it count, `request` the approval again, unless an early approval
+  covers the change.
 - **The user approves before the checks finish:** `request --early`, then
   `answer approved --by human --record REF`, which saves it as approved early.
   When everything that it depends on counts, check that the
   [early approval](../../workflow/approvals.md#early-approval) still holds, then
-  `answer approved --by human --covers TEXT --record REF`. If you had posted no
-  request, both `--record` options link the approval's record.
+  `answer approved --by human --covers TEXT --record REF`. `request` links your
+  posted request, or the approval's record if you had posted none. Each `answer`
+  links the approval's record.
 - **An early approval covers a later commit:** do not ask the user again. If you
   have not confirmed it yet, confirm it as above. If you have, `request` with the
   new `--covers` once everything that it depends on counts, then `answer approved
-  --by human`. Both link the early approval's record.
+  --by human`. Give both the early approval's record.
 - **A commit or text that no worker made changes:**
   [renew the evidence](../../workflow/verification.md#renew-evidence). `retry`
   each task whose evidence no longer applies, and dispatch a worker. Keep the
@@ -196,10 +201,8 @@ noticed: `retry` the task that made it, or see [common cases](#common-cases).
 
 ### Saved format
 
-The manifest holds two optional objects, keyed by task ID:
-
-- `dependencies`: an array of task IDs for each task that depends on others.
-- `decisions`: the saved step of each task that has one.
+The manifest's optional `dependencies` and `decisions` objects are keyed by task
+ID. They hold each task's array of dependencies and its saved step.
 
 | Field of a saved step | Content |
 | --- | --- |

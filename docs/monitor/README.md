@@ -154,8 +154,8 @@ Steps 1 to 7 can be undone without any loss.
 **Before step 8,** nobody runs `turn-on-states`, and no project is told that it
 can use states. **After it,** never start an older writer on this folder. If it
 happens, no run is damaged, but new tasks are refused: stop that writer and
-start the new one. A forgotten project can still record its own runs while the
-new writer runs.
+start the new one. While the new writer runs, a forgotten project can still
+record its own runs, but cannot read or change a run that uses the new fields.
 
 **The way back**
 
@@ -176,7 +176,7 @@ new writer runs.
    `uv run --locked workflow-monitor-report serve`.
 
    *Confirm:* it prints `{"ready": true}`, and step 7's count, run in the old
-   copy, is the number from step 3.
+   copy, is the number from step 3, or higher before step 8.
 
 After step 8, runs recorded since then stay in `workflow-monitor-new`, which only
 the new version opens. Add work under way again with `create` and `add`. Keep
@@ -199,10 +199,10 @@ without assigned criteria, and is approved only if every criterion passes.
 1. **Before every dispatch**, including planning and manual work, add every task
    you know of, with `create` for a new run or `add`, and add more as work
    becomes known. Add each review with `--kind review`, and each approval that a
-   human must give with `--kind approval`. Give each task the dependencies that
-   the plan lists, with one `--depends-on` for each. If the plan changes them,
-   run `set-dependencies` with the full new list. Save only what the plan says.
-   Give descriptive titles, because the monitor names the run after its first
+   human must give with `--kind approval --owner human`. Give each task the
+   dependencies that the plan lists, with one `--depends-on` for each. If the
+   plan changes them, run `set-dependencies` with the full new list. Save only
+   what the plan says. Give descriptive titles, because the monitor names the run after its first
    parent. For another attempt or a new owner, run `retry` first. Before you
    `retry` a started task, record its handoff or early exit, if you have not.
    Then run `show --task`, which must confirm that the writer is running and the
@@ -228,8 +228,8 @@ without assigned criteria, and is approved only if every criterion passes.
    [approvals](../../workflow/approvals.md#recorded-approvals) says, and link
    that record. If a commit or text that was accepted or approved changes,
    `retry` the task that made it. Then check or ask again for everything that
-   shows as out of date. For a change that no worker made, or that an early
-   approval covers, see [common cases](reporting.md#common-cases).
+   shows as out of date. For a change that a new fix or no worker made, or that
+   an early approval covers, see [common cases](reporting.md#common-cases).
 
 The [saved steps reference](reporting.md#saved-steps-and-dependencies) lists
 what each command needs, and what to do for a review that asks for changes, an
@@ -247,9 +247,10 @@ early approval, a dropped task or work that is out of date.
   saw.
 - **Wrong task named.** Read the title and owner that each command prints,
   because a wrong name can also be a valid one. Correct the wrong task by the
-  first case that fits the command, or the task's state before the mistake. Note
-  it in your work record, then record the right task.
-  - **Wrong `accept`, `request`, `answer` or `cancel`:** run `withdraw`.
+  first case below that fits the wrong command, or the task's state before it.
+  Note it in your work record, then record the right task.
+  - **Wrong `accept`, `request`, `answer` or `cancel`:** run `withdraw`. It
+    leaves no saved step, so save again any earlier one that was right.
   - **Wrong `retry`:** if it changed the owner, `retry` with the old `--owner`.
     If the task had a handoff or early exit, record `start` and that event from
     the original reply. If it had a saved step, save that again.
@@ -294,7 +295,10 @@ early approval, a dropped task or work that is out of date.
 
 Do not discard the pending request, or raise its sequence number, to get past an
 unconfirmed save. If the error is `Cannot check run ...`, the run that it names
-has [bad saved state](#when-saved-state-is-missing-or-bad).
+has [bad saved state](#when-saved-state-is-missing-or-bad). But if `show` on that
+run says `Writer did not confirm: Unexpected or missing record fields`, the run
+is good and the running writer is older than your tools. Ask the user to stop it
+and start the new one.
 
 ### When saved state is missing or bad
 
@@ -342,8 +346,8 @@ With the manager, see also
 
 ### Roll back
 
-To leave a revision that has `turn-on-states`, follow
-[the way back](#upgrade-a-shared-state-root) instead of steps 2 and 3.
+To return to a revision without `turn-on-states`, follow
+[the way back](#upgrade-a-shared-state-root) instead of steps 2 and 3 below.
 
 1. Coordinate submissions, reconcile pending work and stop the writer.
 2. Preserve the state root and your work record.
