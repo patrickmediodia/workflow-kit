@@ -177,6 +177,22 @@ def test_done_is_explained_wherever_it_shows(
         sync_api.expect(page.locator(".done-note")).to_be_visible()
 
 
+@pytest.mark.parametrize("width", [720, 900, 1119])
+def test_done_stays_explained_beside_an_open_task(
+    site: conftest.Site, new_page: conftest.NewPage, width: int
+) -> None:
+    """The run's list explains "Done" when a report hides the side column."""
+    page = new_page(conftest.Viewer(width=width))
+    page.goto(site.address(samples.CHECKOUT))
+
+    page.get_by_role("link", name="Build the payment step").click()
+
+    sync_api.expect(page.locator(".report .state")).to_have_text("Running")
+    sync_api.expect(page.locator(".side")).to_have_count(0)
+    sync_api.expect(page.locator(".list .group h2").last).to_have_text("Done2")
+    sync_api.expect(page.locator(".list .done-note")).to_have_count(1)
+
+
 def test_each_state_is_worded(
     site: conftest.Site, new_page: conftest.NewPage
 ) -> None:
