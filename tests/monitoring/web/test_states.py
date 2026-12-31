@@ -251,7 +251,7 @@ def test_damaged_values_show_the_message(
 
 
 @pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
-@pytest.mark.parametrize("width", [320, 390, 768, 1280])
+@pytest.mark.parametrize("width", [320, 390, 768, 1280, 1600, 2560])
 def test_states_fit_and_pass_axe(
     site: conftest.Site,
     new_page: conftest.NewPage,
@@ -269,6 +269,21 @@ def test_states_fit_and_pass_axe(
         _open(page, site.address(title))
         assert measure.violations(page) == []
         assert measure.probe(page, "sideways()") == []
+
+
+@pytest.mark.parametrize("width", [320, 1280])
+def test_states_at_200_percent(
+    site: conftest.Site, new_page: conftest.NewPage, width: int
+) -> None:
+    """Larger text in a new view means no sideways scrolling."""
+    page = new_page(conftest.Viewer(width=width, calm=True))
+    session = page.context.new_cdp_session(page)
+    session.send("Page.enable")
+    session.send("Page.setFontSizes", {"fontSizes": {"standard": 32}})
+    for title in (step_samples.CHECKOUT, "Approve the release to one store"):
+        _open(page, site.address(title))
+        assert measure.probe(page, "sideways()") == []
+        assert measure.violations(page) == []
 
 
 @pytest.mark.parametrize("touch", [False, True])
