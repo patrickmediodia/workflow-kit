@@ -12,6 +12,11 @@ export const NO_REASON = 'No reason was recorded.';
 export const plural = (count, one, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
+export function runningCount(count, old) {
+  const verb = count === 1 ? 'was ' : 'were ';
+  return `${count} ${old ? verb : ''}running`;
+}
+
 export const statusLabel = (progress, old) => LABELS[progress][Number(old)];
 
 export const stoppedEarly = (task) =>

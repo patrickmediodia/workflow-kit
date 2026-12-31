@@ -1,12 +1,15 @@
 """Test how the page shows the age of its data."""
 
 import datetime
+import pathlib
 
 from playwright import sync_api
 import pytest
 
 from tests.monitoring.web import conftest
 from tests.monitoring.web import samples
+from tests.monitoring.web import support
+from workflow_kit.tracking.state import models
 
 _SECOND = datetime.timedelta(seconds=1)
 _HALF_HOUR = datetime.timedelta(minutes=30)
@@ -128,3 +131,40 @@ def test_passing_minutes_are_not_announced(
     sync_api.expect(page.locator(".age")).to_contain_text("33 minutes old")
     assert announced == "Work may have moved on since."
     sync_api.expect(status).to_have_text(announced)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        (1, datetime.timedelta(0), "1 running"),
+        (2, datetime.timedelta(0), "2 running"),
+        (1, datetime.timedelta(hours=1), "1 was running"),
+        (2, datetime.timedelta(hours=1), "2 were running"),
+    ],
+    ids=["one", "several", "one-old", "several-old"],
+)
+def test_running_count_in_words(
+    tmp_path: pathlib.Path,
+    site: conftest.Site,
+    new_page: conftest.NewPage,
+    case: tuple[int, datetime.timedelta, str],
+) -> None:
+    """The overview and each run word one task and several correctly."""
+    running, passed, words = case
+    root = tmp_path / "calm"
+    tasks = [
+        support.Task(f"Task {number}", models.Event.START)
+        for number in range(running)
+    ]
+    support.save_run(root, "calm", "Calm run", tasks)
+    support.export(root, site.folder, "calm")
+    page = new_page()
+    page.clock.set_fixed_time(site.saved_at + passed)
+    page.goto(site.url)
+
+    sync_api.expect(page.locator(".list .head p")).to_contain_text(
+        f"{words}, last report"
+    )
+    sync_api.expect(page.locator(".side .runs .sub")).to_have_text(
+        f"0 of {running} done, {words}"
+    )

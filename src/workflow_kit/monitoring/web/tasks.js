@@ -11,6 +11,7 @@ import {
   countOf,
   NO_REASON,
   plural,
+  runningCount,
   statusLabel,
   stoppedEarly,
 } from './words.js';
@@ -100,7 +101,7 @@ function overviewHeading({data, old, now}) {
   const tasks = tasksOf(data.runs).map(({task}) => task);
   const running = countOf(tasks, 'running');
   const moving = running
-    ? `${running} ${old ? 'were ' : ''}running`
+    ? runningCount(running, old)
     : `Nothing ${old ? 'was ' : ''}running`;
   const last = lastReport(tasks);
   return [
