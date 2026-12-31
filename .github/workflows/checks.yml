@@ -39,7 +39,7 @@ jobs:
 
       - &page-tools
         name: Install page tools from the lockfile
-        run: npm ci
+        run: npm ci --prefix src/workflow_kit/monitoring/web
 
       - name: Run static checks
         run: bash scripts/ci/check-static.sh
