@@ -24,18 +24,6 @@ _OLD_NOTE = (
 )
 
 
-@pytest.fixture(scope="module")
-def states_root(tmp_path_factory: pytest.TempPathFactory) -> pathlib.Path:
-    """Save the made-up runs once.
-
-    Returns:
-        The state root that holds them.
-    """
-    root = tmp_path_factory.mktemp("states") / "state"
-    step_samples.save(root)
-    return root
-
-
 @pytest.fixture
 def site(
     states_root: pathlib.Path, tmp_path: pathlib.Path
@@ -96,7 +84,10 @@ _CHECKOUT = {
         "Approve the plan": "Approved",
         "Approve the ticket plan": "Approved by the orchestrator",
     },
-    "Cancelled": {"Sell gift cards to guests": ""},
+    "Cancelled": {
+        "Approve a loyalty card": "",
+        "Sell gift cards to guests": "",
+    },
 }
 _SEARCH = {
     "Running": {
@@ -116,7 +107,7 @@ _SEARCH = {
 @pytest.mark.parametrize(
     ("run", "groups", "summary"),
     [
-        (step_samples.CHECKOUT, _CHECKOUT, "6 of 12 done"),
+        (step_samples.CHECKOUT, _CHECKOUT, "6 of 13 done"),
         (step_samples.SEARCH, _SEARCH, "5 of 7 done"),
     ],
 )
@@ -148,7 +139,7 @@ def test_overview_counts_a_requested_approval(
     sync_api.expect(page.locator(".list h1")).to_have_text("2 tasks need you")
     sync_api.expect(page.locator(".list .head p")).to_contain_text("3 running")
     sync_api.expect(page.locator(".side .runs .sub").first).to_contain_text(
-        "2 need you, 6 of 12 done"
+        "2 need you, 6 of 13 done"
     )
 
 
@@ -165,6 +156,7 @@ def test_overview_counts_a_requested_approval(
         ("Plan guest checkout", "Accepted", ["Result"]),
         ("Write the release note", "Ready", ["Latest report"]),
         ("Sell gift cards to guests", "Cancelled", ["Latest report"]),
+        ("Approve a loyalty card", "Cancelled", []),
         ("Approve the new results page", "Out of date", ["Covers"]),
     ],
 )
@@ -207,6 +199,53 @@ def test_old_copy_says_was_waiting(
 
     sync_api.expect(page.locator(".report .state")).to_have_text(
         "Was waiting for your approval"
+    )
+    _open(page, site.address(step_samples.CHECKOUT))
+    ready = page.locator(".list h2").filter(has_text="Was ready")
+    sync_api.expect(ready).to_have_count(1)
+
+
+def test_waiting_approval_opens_beside_the_overview(
+    site: conftest.Site, new_page: conftest.NewPage
+) -> None:
+    """What needs the reader opens without leaving the overview."""
+    page = new_page(conftest.Viewer(width=900))
+    _open(page, site.address("Approve the release to one store"))
+
+    sync_api.expect(page.locator(".list h1")).to_have_text("2 tasks need you")
+
+
+def test_note_shows_once_beside_an_approved_report(
+    site: conftest.Site, new_page: conftest.NewPage
+) -> None:
+    """The report explains its state, so the list does not repeat it."""
+    page = new_page(conftest.Viewer(width=900))
+    _open(page, site.address("Approve the plan"))
+
+    sync_api.expect(page.locator(".done-note")).to_have_text([_NEW_NOTE])
+
+
+@pytest.mark.parametrize("state", ["cancelled", "out of date"])
+def test_one_saved_step_is_enough_for_the_new_note(
+    states_root: pathlib.Path,
+    site: conftest.Site,
+    new_page: conftest.NewPage,
+    state: str,
+) -> None:
+    """Such a run is explained, and does not read as if nothing happened."""
+    support.export(states_root, site.folder, "help")
+    data = json.loads((site.folder / "data.json").read_bytes())
+    tasks = data["runs"][0]["tasks"]
+    for task in tasks:
+        task.update(state="planned", progress="planned")
+    tasks[0]["state"] = state
+    (site.folder / "data.json").write_text(json.dumps(data))
+    page = new_page(conftest.Viewer(width=900))
+    _open(page, site.address(step_samples.HELP))
+
+    sync_api.expect(page.locator(".side .done-note")).to_have_text(_NEW_NOTE)
+    sync_api.expect(page.locator(".side .runs .sub")).to_have_text(
+        "0 of 3 done"
     )
 
 

@@ -142,10 +142,7 @@ def line(run: models.RunState, task_id: str) -> str:
         else task.progress
     )
     attempt = task.assignment.assignment_id
-    shown = (
-        decisions.words(state) if isinstance(state, decisions.State) else state
-    )
-    return f"{task}, {shown}{saved}, attempt ID {attempt}"
+    return f"{task}, {decisions.words(state)}{saved}, attempt ID {attempt}"
 
 
 def print_out_of_date(

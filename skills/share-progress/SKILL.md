@@ -65,8 +65,9 @@ If this first publish fails, say why and stop.
 ## 3. Update
 
 For the rest of the session, update the page without another request. Update it
-after you record a dispatch, block, handoff or early exit, and before you ask the
-user for a decision. Send one update for events that happen together.
+after you record a dispatch, block, handoff or early exit, or save or withdraw a
+step, and before you ask the user for a decision. Send one update for events or
+steps that happen together.
 
 1. [Export](#1-export) again, with the same runs, and read `data.json`.
 2. [Check who can open the page](#check-who-can-open-the-page).

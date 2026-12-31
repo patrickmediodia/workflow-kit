@@ -93,30 +93,6 @@ class TaskSnapshot:
             return models.Progress.DONE
         return models.Progress.PLANNED
 
-    @classmethod
-    def from_assignment(
-        cls,
-        parent: models.Parent,
-        assignment: models.Assignment,
-        report: models.Report | None,
-    ) -> TaskSnapshot:
-        """Build a task view, with planned as the initial progress.
-
-        Returns:
-            A snapshot of the assignment with its report and current progress.
-        """
-        return cls(
-            parent_id=parent.parent_id,
-            task_id=assignment.task_id,
-            title=assignment.title,
-            assignment_id=assignment.assignment_id,
-            revision=assignment.revision,
-            owner=assignment.owner,
-            progress=report.progress if report else models.Progress.PLANNED,
-            report=report,
-            kind=assignment.kind,
-        )
-
 
 @dataclasses.dataclass(frozen=True)
 class ParentSnapshot:
@@ -220,6 +196,30 @@ class _RunState:
         self.high_water[key] = report
         self.reports[key] = report
 
+    def _task(
+        self,
+        parent: models.Parent,
+        assignment: models.Assignment,
+        states: dict[str, decisions.State],
+        dependencies: dict[str, tuple[str, ...]],
+        saved_steps: dict[str, models.Decision],
+    ) -> TaskSnapshot:
+        report = self.reports.get(assignment.assignment_id)
+        return TaskSnapshot(
+            parent_id=parent.parent_id,
+            task_id=assignment.task_id,
+            title=assignment.title,
+            assignment_id=assignment.assignment_id,
+            revision=assignment.revision,
+            owner=assignment.owner,
+            progress=report.progress if report else models.Progress.PLANNED,
+            report=report,
+            kind=assignment.kind,
+            state=states.get(assignment.task_id),
+            depends_on=dependencies.get(assignment.task_id, ()),
+            decision=saved_steps.get(assignment.task_id),
+        )
+
     def snapshot(self) -> RunSnapshot:
         """Build a run snapshot and derive its counts from current tasks.
 
@@ -240,15 +240,8 @@ class _RunState:
         parents: list[ParentSnapshot] = []
         for parent in self.manifest.parents:
             children = tuple(
-                dataclasses.replace(
-                    TaskSnapshot.from_assignment(
-                        parent,
-                        assignment,
-                        self.reports.get(assignment.assignment_id),
-                    ),
-                    state=states.get(assignment.task_id),
-                    depends_on=dependencies.get(assignment.task_id, ()),
-                    decision=saved_steps.get(assignment.task_id),
+                self._task(
+                    parent, assignment, states, dependencies, saved_steps
                 )
                 for assignment in parent.tasks
             )

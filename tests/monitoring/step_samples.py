@@ -106,6 +106,9 @@ def _approvals(run: _Run) -> None:
     run.add("wallet", "Approve paying with a wallet", "--kind=approval")
     run.ask("wallet", "The wallet option.")
     run.answer("wallet", "declined", "--by=human")
+    run.add("card", "Approve a loyalty card", "--kind=approval")
+    run.ask("card", "The loyalty card.")
+    run.run("cancel", "card", f"--record={RECORD}")
     run.add("release", "Approve the release to one store", "--kind=approval")
     run.ask(
         "release",

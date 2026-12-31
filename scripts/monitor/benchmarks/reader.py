@@ -55,8 +55,7 @@ def _counts(reports: list[models.Report]) -> tuple[int, ...]:
     return tuple(count[progress] for progress in PROGRESSES)
 
 
-def _headless_counts(reports: list[models.Report]) -> dict[str, int]:
-    # The workload cancels nothing.
+def _uncancelled_counts(reports: list[models.Report]) -> dict[str, int]:
     return dict(zip(PROGRESSES, _counts(reports), strict=True)) | {
         "cancelled": 0
     }
@@ -125,7 +124,7 @@ def _expected_parents(reports: list[models.Report]) -> list[dict[str, object]]:
                 "parent_id": parent_id,
                 "title": PARENT_TITLES[parent_id],
                 "task_ids": [report.task_id for report in children],
-                "counts": _headless_counts(children),
+                "counts": _uncancelled_counts(children),
                 "total": len(children),
                 "blocked_task_ids": [
                     report.task_id
@@ -288,7 +287,7 @@ class Observation:
             run, {"run_id": RUN_ID, "revision": MANIFEST_REVISION}
         ):
             return None
-        if not _json_equals(run.get("counts"), _headless_counts(reports)):
+        if not _json_equals(run.get("counts"), _uncancelled_counts(reports)):
             return None
         tasks = _objects(run.get("tasks"))
         if len(tasks) != len(reports) or not all(

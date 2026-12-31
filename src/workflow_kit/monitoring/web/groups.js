@@ -25,4 +25,8 @@ export const isFinished = (task) =>
 export const finishedCount = (tasks) => tasks.filter(isFinished).length;
 
 export const notStarted = (tasks) =>
-  tasks.every((task) => ['planned', 'ready'].includes(groupOf(task)));
+  tasks.every(
+    (task) =>
+      ['planned', 'ready'].includes(groupOf(task)) &&
+      task.state !== 'out of date',
+  );

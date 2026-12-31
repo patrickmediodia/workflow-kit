@@ -303,8 +303,7 @@ early approval, a dropped task or work that is out of date.
 - A saved approval is only a pointer to its record. Never save one that the
   human did not give.
 - Run `cancel` only when the user told you to drop the task.
-- `withdraw` an acceptance only to correct a wrong save. To change a review's
-  verdict, `retry` the review.
+- To change a review's verdict, `retry` the review. Do not `withdraw` it.
 - If a command says that states are off, record without the new options and
   steps, and keep acceptance and approvals in your work record. Before you
   accept there, run `show --task` again: the attempt and update number must be

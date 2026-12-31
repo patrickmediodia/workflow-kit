@@ -50,18 +50,13 @@ _RESULT_STATES = {
 }
 
 
-def words(state: State) -> str:
-    """Name a state, saying that an approval is only what was recorded.
+def words(said: str) -> str:
+    """Name a state or step, saying that an approval is only what was recorded.
 
     Returns:
-        The words to show for the state.
+        The words to show.
     """
-    approved = (
-        State.APPROVED,
-        State.APPROVED_BY_ORCHESTRATOR,
-        State.APPROVED_EARLY,
-    )
-    return f"{state} (as recorded)" if state in approved else state
+    return f"{said} (as recorded)" if said.startswith("approved") else said
 
 
 def _reports(run: models.RunState) -> dict[str, models.Report]:

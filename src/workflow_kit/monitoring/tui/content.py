@@ -185,9 +185,7 @@ def _decision(step: models.Decision | None) -> str:
         said.append(f"verdict {step.verdict}")
     if step.by:
         said.append(f"by {step.by}")
-    approvals = (models.Result.APPROVED, models.Result.APPROVED_EARLY)
-    mark = " (as recorded)" if step.result in approvals else ""
-    return ", ".join(said) + mark
+    return decisions.words(", ".join(said))
 
 
 def _step_fields(
