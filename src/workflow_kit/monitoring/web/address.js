@@ -1,5 +1,7 @@
 /** @fileoverview Which run, task and list an address stands for. */
 
+import {groupOf} from './groups.js';
+
 const ADDRESS = /^#run-([0-9a-f]{12})(?:-task-([0-9a-f]{12}))?$/;
 
 export const OVERVIEW = '#all';
@@ -33,6 +35,6 @@ export function listFor(shown, {run, task}) {
   if (!task) {
     return run ?? null;
   }
-  const inOverview = ['blocked', 'running'].includes(task.progress);
+  const inOverview = ['blocked', 'running'].includes(groupOf(task));
   return shown?.key === run.key || (!shown && inOverview) ? shown : run;
 }

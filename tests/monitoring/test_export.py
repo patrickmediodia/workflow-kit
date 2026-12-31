@@ -24,6 +24,7 @@ _PAGE = (
     "app.js",
     "data.js",
     "frame.js",
+    "groups.js",
     "index.html",
     "lit-html-license.txt",
     "lit-html.js",
@@ -197,6 +198,12 @@ def test_named_runs_follow_the_contract(
         "summary": "",
         "blockers": [],
     }
+    stateless: dict[str, object] = {
+        "state": None,
+        "approval": False,
+        "covers": "",
+    }
+    planned |= stateless
     assert data == {
         "format": "workflow-kit-progress",
         "version": 1,
@@ -221,6 +228,7 @@ def test_named_runs_follow_the_contract(
                         "updated_at": _TIME,
                         "summary": "Planned it",
                         "blockers": [],
+                        **stateless,
                     },
                     {
                         "key": keys["one build"],
@@ -231,6 +239,7 @@ def test_named_runs_follow_the_contract(
                         "updated_at": _TIME,
                         "summary": "",
                         "blockers": ["A", "B"],
+                        **stateless,
                     },
                     {
                         "key": keys["one check"],

@@ -45,6 +45,19 @@ async def deliver_scan(
     await pilot.pause()
 
 
+def width(app: ui.MonitorApp, column: str) -> int:
+    """Read the width of a task table column.
+
+    Returns:
+        Its width in cells.
+    """
+    return next(
+        found.width
+        for found in app.task_table.ordered_columns
+        if found.key == column
+    )
+
+
 def attempt(label: str) -> str:
     """Build repeatable UUID4 fixtures for named attempts.
 

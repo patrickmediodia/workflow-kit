@@ -147,7 +147,8 @@ Steps 1 to 7 can be undone without any loss.
    uv run --locked workflow-monitor --once | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["runs"]))'
    ```
 
-   *Confirm:* the number from step 3. If it is lower, stop and go back.
+   *Confirm:* the number from step 3, or higher. If it is lower, stop and go
+   back.
 8. **Turn states on** in step 7's terminal, only when step 5 is done for every
    project.
 
@@ -172,6 +173,8 @@ that uses the new fields.
 2. In each project that you upgraded, run `workflow-kit rollback --apply`, or
    [roll back by hand](../setup/standalone.md#upgrade-or-roll-back). Then review
    and commit it as in step 5.
+
+   *Confirm:* `workflow-kit status` shows the old release.
 3. If you updated the command in step 4,
    [install the old one](../setup/README.md#update-the-command) again.
 4. If states were ever on in this folder, swap the folders. That is after step
@@ -191,7 +194,8 @@ that uses the new fields.
    is 0.
 
 After a swap, runs recorded since the copy stay in `workflow-monitor-new`, which
-only the new version opens. Add work under way again with `create` and `add`.
+only the new version opens. Each session adds its work under way again with
+`create` and `add`.
 Keep `workflow-monitor-before` until you are sure. It holds private text, like
 the original.
 
@@ -241,14 +245,14 @@ without assigned criteria, and is approved only if every criterion passes.
    retry the task meanwhile.
 5. **For an approval:**
    1. When you ask, save `request` with what it covers.
-   2. Record the approval where
+   2. When the human answers, record the approval where
       [approvals](../../workflow/approvals.md#recorded-approvals) says.
    3. Save `answer`, and link that record.
 
 If a commit or text that was accepted or approved changes, `retry` the task that
-made it. Then check or ask again for everything that shows as out of date.
-[Common cases](reporting.md#common-cases) covers a commit from a new fix task, a
-change that no worker made, and a commit that an early approval covers.
+made it. Then check or ask again for everything that shows as out of date. For a
+commit from a new fix task, a change that no worker made, or a commit that an
+early approval covers, follow [common cases](reporting.md#common-cases) instead.
 
 The [saved steps reference](reporting.md#saved-steps-and-dependencies) lists
 what each command needs, and what to do for a review that asks for changes, an
@@ -299,6 +303,8 @@ early approval, a dropped task or work that is out of date.
 - A saved approval is only a pointer to its record. Never save one that the
   human did not give.
 - Run `cancel` only when the user told you to drop the task.
+- `withdraw` an acceptance only to correct a wrong save. To change a review's
+  verdict, `retry` the review.
 - If a command says that states are off, record without the new options and
   steps, and keep acceptance and approvals in your work record. Before you
   accept there, run `show --task` again: the attempt and update number must be

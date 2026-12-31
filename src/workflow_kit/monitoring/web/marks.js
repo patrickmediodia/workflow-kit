@@ -13,9 +13,14 @@ const SHAPES = {
     stroke="currentColor" stroke-width="1.2"/>`,
 };
 
-export const mark = (progress) =>
-  html`<svg class="mark ${progress}" viewBox="0 0 10 10"
-    aria-hidden="true">${SHAPES[progress]}</svg>`;
+// The groups that share the sign of another one.
+const SIGNS = {ready: 'planned', accepted: 'done', cancelled: 'planned'};
+
+export function mark(group) {
+  const sign = SIGNS[group] ?? group;
+  return html`<svg class="mark ${sign}" viewBox="0 0 10 10"
+    aria-hidden="true">${SHAPES[sign]}</svg>`;
+}
 
 const icon = (path) =>
   html`<svg width="16" height="16" viewBox="0 0 16 16" fill="none"

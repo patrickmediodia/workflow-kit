@@ -3,25 +3,31 @@
 import {addressOf} from './address.js';
 import {ago} from './age.js';
 import {doneNote} from './frame.js';
+import {countOf, finishedCount, groupOf, isFinished} from './groups.js';
 import {html, nothing} from './lit-html.js';
 import {mark} from './marks.js';
-import {tasksOf, withProgress} from './order.js';
+import {inGroup, tasksOf} from './order.js';
 import {runList} from './runs.js';
 import {
-  countOf,
   NO_REASON,
   needYou,
   plural,
   runningCount,
+  stateWords,
   statusLabel,
   stoppedEarly,
 } from './words.js';
+
+const reasonOf = (task) =>
+  task.state === 'waiting for approval'
+    ? html`<b>Your approval:</b> ${task.covers}`
+    : task.blockers[0] || task.summary || NO_REASON;
 
 function needNote(task) {
   const more = task.blockers.length - 1;
   return html`<span class="note">${
     stoppedEarly(task) ? html`<b>Stopped early.</b> ` : nothing
-  }${task.blockers[0] || task.summary || NO_REASON}</span>${
+  }${reasonOf(task)}</span>${
     more > 0
       ? html`<span class="more">and ${plural(more, 'more blocker')}</span>`
       : nothing
@@ -29,16 +35,20 @@ function needNote(task) {
 }
 
 function noteOf(view, task) {
-  if (task.progress === 'blocked') {
+  if (groupOf(task) === 'blocked') {
     return needNote(task);
   }
+  const words = stateWords(task, view.old);
+  if (words) {
+    return html`<span class="note">${words}</span>`;
+  }
   const summarized =
-    task.progress === 'running' && !view.shown && view.list && task.summary;
+    groupOf(task) === 'running' && !view.shown && view.list && task.summary;
   return summarized ? html`<span class="note">${task.summary}</span>` : nothing;
 }
 
 function taskRow(view, {run, task}) {
-  const need = task.progress === 'blocked';
+  const need = groupOf(task) === 'blocked';
   const named = need && !view.list;
   const current = view.shown?.task === task;
   return html`<li><a class="row ${need ? 'need' : 'line'}"
@@ -68,18 +78,18 @@ const rowsByRun = (view, items) =>
     </div>`,
   );
 
-function group(view, progress) {
-  const items = withProgress(
+function group(view, name) {
+  const items = inGroup(
     tasksOf(view.list ? [view.list] : view.data.runs),
-    progress,
+    name,
   );
   if (!items.length) {
     return nothing;
   }
-  const bare = !view.list && progress === 'blocked';
-  const byRun = !view.list && progress === 'running';
+  const bare = !view.list && name === 'blocked';
+  const byRun = !view.list && name === 'running';
   return html`<section class="group ${bare ? 'first' : ''}">
-    <h2 class=${bare ? 'hidden-label' : nothing}>${mark(progress)}${statusLabel(progress, view.old)}<span class="n">${items.length}</span></h2>
+    <h2 class=${bare ? 'hidden-label' : nothing}>${mark(name)}${statusLabel(name, view.old)}<span class="n">${items.length}</span></h2>
     ${byRun ? rowsByRun(view, items) : rows(view, items)}
   </section>`;
 }
@@ -116,7 +126,7 @@ function runHeading({list, old, now}) {
   return [
     title,
     last
-      ? `${countOf(tasks, 'done')} of ${tasks.length} done, last report ${ago(last, now)}`
+      ? `${finishedCount(tasks)} of ${tasks.length} done, last report ${ago(last, now)}`
       : `${old ? 'Had not' : 'Not'} started, ${plural(tasks.length, 'task')}`,
   ];
 }
@@ -128,17 +138,25 @@ function overviewGroups(view) {
   return [group(view, 'blocked'), rest];
 }
 
-const runGroups = (view) =>
-  ['blocked', 'running', 'planned', 'done'].map((progress) =>
-    group(view, progress),
-  );
+const RUN_GROUPS = [
+  'blocked',
+  'running',
+  'ready',
+  'planned',
+  'done',
+  'accepted',
+  'cancelled',
+];
+
+const runGroups = (view) => RUN_GROUPS.map((name) => group(view, name));
 
 export function taskList(view) {
   const [title, sub] = view.list ? runHeading(view) : overviewHeading(view);
-  const noted = !view.aside && view.shown?.task.progress !== 'done';
+  const task = view.shown?.task;
+  const noted = !view.aside && !(task && isFinished(task));
   return html`<div class="pane list">
     <header class="head"><h1 tabindex="-1">${title}</h1><p>${sub}</p></header>
     ${view.list ? runGroups(view) : overviewGroups(view)}
-    ${noted ? doneNote() : nothing}
+    ${noted ? doneNote(view.data) : nothing}
   </div>`;
 }

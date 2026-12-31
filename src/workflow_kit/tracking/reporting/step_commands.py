@@ -77,7 +77,10 @@ def _answer_options(parser: argparse.ArgumentParser) -> None:
     _required(parser, "--record")
     parser.add_argument(
         "--covers",
-        help="needed after an early approval, and with --by orchestrator",
+        help=(
+            "needed after an early approval, and with --by orchestrator; "
+            "else the request's"
+        ),
     )
 
 

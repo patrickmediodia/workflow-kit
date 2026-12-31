@@ -55,9 +55,10 @@ _FIELD_LABELS = (
     "Attempt",
     "Revision",
     "Sequence",
-    "Acceptance",
-    "Review",
-    "Human approval",
+    "Decision",
+    "Covers",
+    "Record",
+    "Depends on",
 )
 
 
@@ -192,9 +193,10 @@ def _assert_field_values(
     assert fields["Owner"] == owner
     assert fields["Handoff"] == "In progress"
     assert fields["Evidence"] == "2 reported"
-    assert fields["Acceptance"] == "unknown"
-    assert fields["Review"] == "unknown"
-    assert fields["Human approval"] == "unknown"
+    assert fields["Decision"] == "Not recorded"
+    assert fields["Covers"] == "None"
+    assert fields["Record"] == "None"
+    assert fields["Depends on"] == "Nothing saved"
 
 
 def _assert_narrative_is_whole(shown: text.Text, report: models.Report) -> None:
@@ -495,7 +497,7 @@ async def _assert_completion_is_shown(
     assert "\nDetails\nCompleted\n\nFindings" in support.detail_text(app)
     assert "• Review passed" in support.detail_text(app)
     assert "pytest passed" in support.detail_text(app)
-    assert "Acceptance: unknown" in support.detail_text(app)
+    assert "Decision: Not recorded" in support.detail_text(app)
     assert app.visible_snapshot == backend.Monitor(root).scan().snapshot
 
 

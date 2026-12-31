@@ -128,15 +128,6 @@ def send(
     )
 
 
-def _words(state: str) -> str:
-    approved = (
-        decisions.State.APPROVED,
-        decisions.State.APPROVED_BY_ORCHESTRATOR,
-        decisions.State.APPROVED_EARLY,
-    )
-    return f"{state} (as recorded)" if state in approved else state
-
-
 def line(run: models.RunState, task_id: str) -> str:
     """Describe a saved task, with its state if the run uses states.
 
@@ -151,7 +142,10 @@ def line(run: models.RunState, task_id: str) -> str:
         else task.progress
     )
     attempt = task.assignment.assignment_id
-    return f"{task}, {_words(state)}{saved}, attempt ID {attempt}"
+    shown = (
+        decisions.words(state) if isinstance(state, decisions.State) else state
+    )
+    return f"{task}, {shown}{saved}, attempt ID {attempt}"
 
 
 def print_out_of_date(
@@ -162,7 +156,7 @@ def print_out_of_date(
         print(
             f"Out of date: {', '.join(old)}. Check each again, then accept "
             "with --note (a review with the same verdict), or retry. Ask again "
-            "for each approval."
+            "for each approval, unless it is approved early."
         )
 
 
@@ -262,7 +256,9 @@ def _print_states(run: models.RunState, task_id: str) -> None:
         print(f"  Record: {step.record}")
     states = decisions.states(run)
     needed = dict(run.manifest.dependencies).get(task_id, ())
-    listed = ", ".join(f"{name} ({_words(states[name])})" for name in needed)
+    listed = ", ".join(
+        f"{name} ({decisions.words(states[name])})" for name in needed
+    )
     print(f"  Depends on: {listed or 'nothing saved'}")
     if states[task_id] is decisions.State.PLANNED and needed:
         print(f"  Waits for: {', '.join(decisions.waits_for(run, task_id))}")
@@ -393,7 +389,7 @@ def add_commands(subcommands: Subcommands) -> None:
                 "--kind",
                 type=models.Kind,
                 choices=list(models.Kind),
-                help="for work that never started: review or approval",
+                help="for work on its first attempt, before it starts",
             )
 
 

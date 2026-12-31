@@ -4,6 +4,7 @@ import pathlib
 import threading
 from typing import ClassVar
 
+from rich import cells
 from rich import text
 from textual import app
 from textual import binding
@@ -159,6 +160,7 @@ class MonitorApp(app.App[None]):
         self._parents: dict[str, backend.ParentSnapshot] = {}
         self._visible_rows: tuple[str, ...] = ()
         self._visible_row_keys: set[str] = set()
+        self._task_widths: tuple[int, ...] = ()
         self._detail_selection: (
             tuple[
                 str | None,
@@ -292,7 +294,22 @@ class MonitorApp(app.App[None]):
         self, run_widths: tuple[int, ...], task_widths: tuple[int, ...]
     ) -> None:
         self.run_table.size_columns(content.RUN_COLUMNS, run_widths)
-        self.task_table.size_columns(content.TASK_COLUMNS, task_widths)
+        self._task_widths = task_widths
+        self._fit_progress()
+
+    def _fit_progress(self) -> None:
+        """Widen the progress column for the longest state on screen."""
+        title, progress, *others = self._task_widths
+        widest = max(
+            (
+                cells.cell_len(content.progress_label(task))
+                for task in self._tasks.values()
+            ),
+            default=progress,
+        )
+        self.task_table.size_columns(
+            content.TASK_COLUMNS, (title, max(progress, widest), *others)
+        )
 
     def _reflow_details(self) -> None:
         pane = self.query_one("#detail-pane", containers.VerticalScroll)
@@ -351,6 +368,7 @@ class MonitorApp(app.App[None]):
             selected_run = next(iter(self._runs), None)
             self._select_run(selected_run)
         self.visible_snapshot = delta.snapshot
+        self._fit_progress()
         self._refresh_details()
 
     def _update_run(
@@ -469,6 +487,7 @@ class MonitorApp(app.App[None]):
                 table.call_after_refresh(
                     table.scroll_to, x=pan_x, animate=False
                 )
+        self._fit_progress()
         self._refresh_details()
 
     def _replace_rows(

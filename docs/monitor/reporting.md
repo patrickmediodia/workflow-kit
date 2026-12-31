@@ -166,7 +166,8 @@ noticed: `retry` the task that made it, or see [common cases](#common-cases).
 - **Work or review:** `accept` again with `--note`, if the evidence
   [still applies](../../workflow/verification.md#renew-evidence), or `retry`. A
   review keeps its verdict: for another one, `retry` it.
-- **Approval:** `request` it again.
+- **Approval:** `request` it again. For one that is approved early, confirm it
+  instead, as in [common cases](#common-cases).
 
 ### Common cases
 

@@ -80,7 +80,7 @@ class AttemptState:
     parent_id: str
     assignment_id: str
     revision: int
-    progress: models.Progress
+    counted_as: models.Progress | None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -232,7 +232,7 @@ class Tree:
                     task.parent_id,
                     task.assignment_id,
                     task.revision,
-                    task.progress,
+                    task.counted_as,
                 )
                 for task in index.run.tasks
                 if choices.get(parent_key(task.parent_id))
@@ -267,16 +267,16 @@ class Tree:
             if (
                 task is not None
                 and choices.get(parent_key(task.parent_id))
-                and task.progress != models.Progress.DONE
+                and task.counted_as != models.Progress.DONE
                 and (
                     previous_task is None
-                    or previous_task.progress == models.Progress.DONE
+                    or previous_task.counted_as == models.Progress.DONE
                     or previous_task.parent_id != task.parent_id
                     or previous_task.assignment_id != task.assignment_id
                     or previous_task.revision != task.revision
                     or (
-                        task.progress == models.Progress.BLOCKED
-                        and previous_task.progress != models.Progress.BLOCKED
+                        task.counted_as == models.Progress.BLOCKED
+                        and previous_task.counted_as != models.Progress.BLOCKED
                     )
                 )
             ):
