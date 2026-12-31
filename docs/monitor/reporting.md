@@ -133,7 +133,7 @@ root that already had runs, all of this is off until the user
 | `answer approved --by orchestrator --covers TEXT --record REF` | Only under a [delegated approval](../../workflow/approvals.md#delegated-approval-of-ticket-plans). No request is saved, and everything that the task depends on counts. |
 | `cancel --record REF` | The user told you to drop a task that is not accepted or approved. |
 | `withdraw` | A saved step is wrong, or the human takes an approval back. The task returns to what its worker last reported. |
-| `record start --early REASON` | The worker started before its dependencies counted. The reason is saved in the summary. |
+| `record start --early REASON` | The worker has already started, and its dependencies do not count. It never allows a dispatch. The reason is saved in the summary. |
 
 `REF` links the record, and `TEXT` says what was checked or approved. Each
 command takes `--run` and `--task`.
@@ -157,8 +157,9 @@ An acceptance, request or approval is **out of date** when something that it
 relied on changed: a new attempt, a withdrawn or repeated step, a new report or
 a changed list of dependencies. This reaches every later step, at any distance. `retry`,
 `withdraw`, `set-dependencies` and the other step commands list what they made
-out of date. A commit or edited text is not noticed: `retry` the task that made
-it.
+out of date. One exception: if only a dependency list changed, and it is put back
+exactly as it was, the earlier steps count again. A commit or edited text is not
+noticed: `retry` the task that made it, or see [common cases](#common-cases).
 
 - **Work or review:** `accept` again with `--note`, if the evidence
   [still applies](../../workflow/verification.md#renew-evidence), or `retry`.
@@ -168,16 +169,30 @@ it.
 
 - **A review asks for changes:** `accept` it with `--verdict 'changes
   requested'`. Then `retry` the reviewed task, or add a fix that depends on the
-  work that it changes, not on the review. When that is accepted, `retry` the
-  review. Later work waits until a review with the verdict `approved` is
-  accepted.
+  work that it changes, not on the review. Add a fix to the review's
+  dependencies too, with `set-dependencies`. When the retried task or the fix is
+  accepted, `retry` the review. Later work waits until a review with the verdict
+  `approved` is accepted.
 - **The user approves before the checks finish:** `request --early`, then
-  `answer approved`, which saves it as approved early. When everything that it
-  depends on counts, check that the
+  `answer approved --by human --record REF`, which saves it as approved early.
+  When everything that it depends on counts, check that the
   [early approval](../../workflow/approvals.md#early-approval) still holds, then
-  `answer approved --by human --covers TEXT --record REF`.
-- **The user drops a task:** `cancel` it. If other tasks depend on it, set their
-  dependencies as the changed plan says.
+  `answer approved --by human --covers TEXT --record REF`. If you had posted no
+  request, both `--record` options link the approval's record.
+- **An early approval covers a later commit:** do not ask the user again. If you
+  have not confirmed it yet, confirm it as above. If you have, `request` with the
+  new `--covers` once everything that it depends on counts, then `answer approved
+  --by human`. Both link the early approval's record.
+- **A commit or text that no worker made changes:**
+  [renew the evidence](../../workflow/verification.md#renew-evidence). `retry`
+  each task whose evidence no longer applies, and dispatch a worker. Keep the
+  others, and record why in your work record. Then `request` any approval that
+  covered the old revision or text, unless an early approval covers the change.
+- **The user drops a task:** first, stop its worker if one runs, and record its
+  `early-exit`. If the task is accepted or approved, or a review with a verdict,
+  `withdraw`. Then `cancel` it, with `--record` linking where you noted the
+  instruction. If other tasks depend on it, set their dependencies as the changed
+  plan says.
 
 ### Saved format
 

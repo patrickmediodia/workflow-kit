@@ -64,11 +64,13 @@ These rules apply to any state root:
 
 ### Upgrade a shared state root
 
-A run that uses a task kind, dependencies or a saved step cannot be read by a
-version without `turn-on-states`. Such a writer then refuses new tasks in every
-run of the same state root. So in a state root that already has runs, these
-stay off until you, the user, turn them on. No agent does that. A state root
-without runs starts with them on.
+The user does everything in this section, and "you" here means the user.
+
+An older version, one without the `turn-on-states` command, cannot read a run
+that uses a task kind, dependencies or a saved step. Its writer then refuses new
+tasks in every run of the same state root. So in a state root that already has
+runs, these new fields stay off until you turn them on. No agent does that. A
+state root without runs starts with them on.
 
 Follow these steps once. Replace `TAG` and `SHA` with those of the release.
 Steps 1 to 7 can be undone without any loss.
@@ -77,12 +79,13 @@ Steps 1 to 7 can be undone without any loss.
    update, finish it first with the command that it printed.
 
    *Confirm:* each session says that nothing is pending.
-2. **Stop the old writer** with Ctrl+C in its terminal.
+2. **Stop the old writer** with Ctrl+C in its terminal. Note which copy of
+   Workflow Kit it ran from, for the way back.
 
-   *Confirm:* this prints nothing.
+   *Confirm:* this prints `stopped`. A writer of another folder does not matter.
 
    ```sh
-   pgrep -af "workflow-monitor-report serve"
+   flock -n "${WORKFLOW_MONITOR_ROOT:-$HOME/.local/state/workflow-monitor}" true && echo stopped
    ```
 
 3. **Copy the state folder.** If you set `WORKFLOW_MONITOR_ROOT`, use that
@@ -121,7 +124,8 @@ Steps 1 to 7 can be undone without any loss.
 
    *Confirm:* the first `status` shows no local edits, the preview shows only
    what you expect, and the last `status` shows `TAG`. Then review and commit it
-   as that project requires.
+   as that project requires. Without the manager,
+   [upgrade by hand](../setup/standalone.md#upgrade-or-roll-back).
 6. **Start the new writer** and leave it running.
 
    ```sh
@@ -137,7 +141,8 @@ Steps 1 to 7 can be undone without any loss.
    ```
 
    *Confirm:* the number from step 3. If it is lower, stop and go back.
-8. **Turn states on**, only when step 5 is done for every project.
+8. **Turn states on** in step 7's terminal, only when step 5 is done for every
+   project.
 
    ```sh
    uv run --locked workflow-monitor-report turn-on-states
@@ -154,21 +159,29 @@ new writer runs.
 
 **The way back**
 
-- **Before step 8:** stop the new writer, run `workflow-kit rollback --apply` in
-  each project that you upgraded, and start the old writer on the same folder.
-- **After step 8:** stop the new writer and run
-  `workflow-kit rollback --apply` in each project. Then swap the folders, and
-  start the old writer:
+1. Stop the new writer.
+2. In each project that you upgraded, run `workflow-kit rollback --apply`, or
+   [roll back by hand](../setup/standalone.md#upgrade-or-roll-back). Then review
+   and commit it as in step 5.
+3. If you updated the command in step 4,
+   [install the old one](../setup/README.md#update-the-command) again.
+4. Only after step 8, swap the folders. Without a copy, run only the `mv`, and
+   the old writer starts an empty folder.
 
-  ```sh
-  cd ~/.local/state && mv workflow-monitor workflow-monitor-new && cp -a workflow-monitor-before workflow-monitor
-  ```
+   ```sh
+   cd ~/.local/state && mv workflow-monitor workflow-monitor-new && cp -a workflow-monitor-before workflow-monitor
+   ```
 
-  *Confirm:* the number of runs from step 3. Runs recorded since then stay in
-  `workflow-monitor-new`, which only the new version opens. Add work under way
-  again with `create` and `add`.
-- Keep `workflow-monitor-before` until you are sure. It holds private text, like
-  the original.
+5. Start the old writer: in the old copy, run
+   `uv run --locked workflow-monitor-report serve`.
+
+   *Confirm:* it prints `{"ready": true}`, and step 7's count, run in the old
+   copy, is the number from step 3.
+
+After step 8, runs recorded since then stay in `workflow-monitor-new`, which only
+the new version opens. Add work under way again with `create` and `add`. Keep
+`workflow-monitor-before` until you are sure. It holds private text, like the
+original.
 
 ## Host dispatch and reporting
 
@@ -215,7 +228,8 @@ without assigned criteria, and is approved only if every criterion passes.
    [approvals](../../workflow/approvals.md#recorded-approvals) says, and link
    that record. If a commit or text that was accepted or approved changes,
    `retry` the task that made it. Then check or ask again for everything that
-   shows as out of date.
+   shows as out of date. For a change that no worker made, or that an early
+   approval covers, see [common cases](reporting.md#common-cases).
 
 The [saved steps reference](reporting.md#saved-steps-and-dependencies) lists
 what each command needs, and what to do for a review that asks for changes, an
@@ -233,8 +247,8 @@ early approval, a dropped task or work that is out of date.
   saw.
 - **Wrong task named.** Read the title and owner that each command prints,
   because a wrong name can also be a valid one. Correct the wrong task by the
-  first case that fits its state before the mistake, note it in your work
-  record, then record the right task.
+  first case that fits the command, or the task's state before the mistake. Note
+  it in your work record, then record the right task.
   - **Wrong `accept`, `request`, `answer` or `cancel`:** run `withdraw`.
   - **Wrong `retry`:** if it changed the owner, `retry` with the old `--owner`.
     If the task had a handoff or early exit, record `start` and that event from
