@@ -7,6 +7,7 @@ from rich import cells
 from rich import text
 
 from workflow_kit.monitoring import backend
+from workflow_kit.monitoring import names
 from workflow_kit.monitoring.tui import narrative
 from workflow_kit.tracking.state import models
 
@@ -145,28 +146,6 @@ def navigation_hint() -> text.Text:
     )
 
 
-def title_label(title: str) -> str:
-    """Put a title on a single line.
-
-    Returns:
-        The title with each run of whitespace as one space.
-    """
-    # Titles may contain Unicode whitespace, including line separators.
-    # Keep table rows and aligned detail fields on a single logical line.
-    return " ".join(title.split())
-
-
-def run_name(run: backend.RunSnapshot) -> str:
-    """Name a run after its parents.
-
-    Returns:
-        The first parent's title and how many more there are.
-    """
-    name = title_label(run.parents[0].title)
-    additional = len(run.parents) - 1
-    return f"{name} + {additional} more" if additional else name
-
-
 def handoff_label(task: backend.TaskSnapshot) -> str:
     """Describe a task's handoff.
 
@@ -210,7 +189,7 @@ def details(
         else task.progress.value
     )
     fields = (
-        ("Task", title_label(task.title), "bold"),
+        ("Task", names.title_label(task.title), "bold"),
         ("Progress", progress, PROGRESS_STYLES[task.progress]),
         (
             "Handoff",
@@ -222,8 +201,8 @@ def details(
             f"{len(evidence)} reported" if evidence else "None reported",
             "" if evidence else "dim",
         ),
-        ("Run", run_name(run), ""),
-        ("Parent", title_label(parent_title), ""),
+        ("Run", names.run_name(run), ""),
+        ("Parent", names.title_label(parent_title), ""),
         ("Owner", task.owner or "Unknown", ""),
         ("Latest event", event, ""),
         ("Last update", updated, ""),
@@ -274,7 +253,7 @@ def run_cells(run: backend.RunSnapshot) -> tuple[text.Text, ...]:
     return tuple(
         text.Text(str(value), overflow="ellipsis")
         for value in (
-            run_name(run),
+            names.run_name(run),
             run.counts.planned,
             run.counts.running,
             run.counts.blocked,
@@ -292,7 +271,7 @@ def task_cells(
     Returns:
         Title, progress, owner and handoff, one cell for each column.
     """
-    title = title_label(task.title)
+    title = names.title_label(task.title)
     return tuple(
         text.Text(str(value), overflow="ellipsis")
         for value in (
@@ -325,7 +304,7 @@ class ParentRow:
         return (
             text.Text(
                 f"{marker} {counts.done}/{self.summary.total} "
-                f"{title_label(self.summary.title)}",
+                f"{names.title_label(self.summary.title)}",
                 style="bold",
                 overflow="ellipsis",
             ),
@@ -353,8 +332,8 @@ def parent_details(
     """
     summary = row.summary
     fields = (
-        ("Parent", title_label(summary.title), "bold"),
-        ("Run", run_name(run), ""),
+        ("Parent", names.title_label(summary.title), "bold"),
+        ("Run", names.run_name(run), ""),
         ("Parent ID", summary.parent_id, ""),
         ("Run ID", run.run_id, ""),
         ("Done/total", f"{summary.counts.done}/{summary.total}", ""),
