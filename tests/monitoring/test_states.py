@@ -2,6 +2,7 @@
 
 import asyncio
 import collections
+import dataclasses
 import json
 import pathlib
 
@@ -12,6 +13,7 @@ from tests.monitoring.tui import support
 from workflow_kit.monitoring import backend
 from workflow_kit.monitoring import cli
 from workflow_kit.monitoring.tui import app as ui
+from workflow_kit.monitoring.tui import tree
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import decisions
 from workflow_kit.tracking.state import models
@@ -71,6 +73,34 @@ def test_counts_follow_the_answer_to_an_approval(root: pathlib.Path) -> None:
         planned=2, running=1, blocked=2, done=6, cancelled=1
     )
     assert checkout.parents[0].blocked_task_ids == ("release", "copy")
+
+
+def test_asking_again_reopens_a_closed_group(root: pathlib.Path) -> None:
+    """An approval has no progress, so its state says that it needs you."""
+    asked = _runs(root)["checkout"]
+    answered = dataclasses.replace(
+        asked,
+        tasks=tuple(
+            dataclasses.replace(task, state=decisions.State.APPROVED)
+            if task.task_id == "release"
+            else task
+            for task in asked.tasks
+        ),
+    )
+    groups = tree.Tree()
+    parents = {parent.parent_id: parent for parent in answered.parents}
+    groups.project(
+        parents, tree.Selection(answered.run_id, None), changed=set()
+    )
+    groups.toggle(answered.run_id, tree.parent_key("work"))
+
+    reopened = groups.reveal_renewed_work(
+        tree.RunIndex.build(answered),
+        tree.RunIndex.build(asked),
+        {"release"},
+    )
+
+    assert reopened == {"work"}
 
 
 def _exported(root: pathlib.Path, folder: pathlib.Path) -> str:
