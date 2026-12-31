@@ -9,6 +9,8 @@ import stat
 from workflow_kit.tracking.persistence import folders
 from workflow_kit.tracking.state import records
 
+_LINK_ERRORS = (errno.ENOTDIR, errno.ELOOP)
+
 
 class RefusedError(Exception):
     """Nothing is exported. The message says why and what to do."""
@@ -96,10 +98,9 @@ def write(
         finally:
             os.close(directory)
     except OSError as error:
-        # Opening a link as a folder without following it fails in these ways.
         advice = (
             "Give a new folder, by a path without links."
-            if error.errno in (errno.ENOTDIR, errno.ELOOP)
+            if error.errno in _LINK_ERRORS
             else "Fix that, or give a new folder."
         )
         raise RefusedError(

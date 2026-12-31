@@ -20,8 +20,7 @@ _FORMAT = "workflow-kit-progress"
 _VERSION = 1
 _DATA_NAME = "data.json"
 _PAGE = pathlib.Path(__file__).with_name("web")
-# Only these files are published, whatever else is in the page folder.
-_PAGE_NAMES = (
+_PUBLISHED_PAGE_NAMES = (
     "address.js",
     "age.js",
     "app.js",
@@ -41,6 +40,7 @@ _PAGE_NAMES = (
     "words.js",
 )
 _KEY_LENGTH = 12
+_READABLE_INDENT = 2
 
 
 # These classes list everything that leaves the computer. Never export a
@@ -148,7 +148,7 @@ def _is_export(raw: bytes) -> bool:
 
 
 def _page_files() -> dict[str, bytes]:
-    return {name: (_PAGE / name).read_bytes() for name in _PAGE_NAMES}
+    return {name: (_PAGE / name).read_bytes() for name in _PUBLISHED_PAGE_NAMES}
 
 
 def export(
@@ -198,8 +198,11 @@ def export(
             f"Cannot export to {records.safe_text(str(target))}: it is inside "
             "the state root. Give a folder outside it."
         )
-    # The session reads the data before it publishes, so keep the lines short.
-    data = json.dumps(dataclasses.asdict(document), ensure_ascii=True, indent=2)
+    data = json.dumps(
+        dataclasses.asdict(document),
+        ensure_ascii=True,
+        indent=_READABLE_INDENT,
+    )
     return export_folder.write(
         target,
         {_DATA_NAME: data.encode("ascii"), **_page_files()},
