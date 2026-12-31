@@ -44,7 +44,7 @@ def test_overview_lists_every_blocked_task_first(
     )
     sync_api.expect(page.locator(".side .runs .sub")).to_have_text(
         [
-            "1 needs you, 1 of 4 done",
+            "1 needs you, 2 of 5 done",
             "3 need you, 0 of 3 done",
             "Not started",
         ]
@@ -53,7 +53,7 @@ def test_overview_lists_every_blocked_task_first(
         line.get_attribute("width")
         for line in page.locator(".side .track rect").all()
     ]
-    assert widths == ["25%", "0%", "0%"]
+    assert widths == ["40%", "0%", "0%"]
     sync_api.expect(page.locator(".done-note")).to_contain_text(
         "does not mean that the work was reviewed or approved"
     )
@@ -69,10 +69,10 @@ def test_run_shows_all_its_tasks_by_status(
 
     sync_api.expect(page.locator(".list h1")).to_have_text(samples.CHECKOUT)
     sync_api.expect(page.locator(".head p")).to_have_text(
-        "1 of 4 done, last report 8 min ago"
+        "2 of 5 done, last report 8 min ago"
     )
     sync_api.expect(page.locator(".group h2")).to_have_text(
-        ["Needs you1", "Running1", "Planned1", "Done1"]
+        ["Needs you1", "Running1", "Planned1", "Done2"]
     )
     sync_api.expect(page.locator(".list .row .name")).to_have_text(
         [
@@ -80,6 +80,7 @@ def test_run_shows_all_its_tasks_by_status(
             "Build the payment step",
             "Write the release note",
             "Remove the sign-in wall",
+            "Store the basket",
         ]
     )
 
@@ -163,6 +164,9 @@ def test_nothing_needs_you(
             "Nothing needs you"
         )
         sync_api.expect(page.locator(".group h2")).to_have_text(["Running1"])
+        sync_api.expect(page.locator(".side .runs .sub")).to_have_text(
+            ["0 of 1 done, 1 running"]
+        )
         sync_api.expect(page.locator(".report .title")).to_have_text(
             "Keep going"
         )

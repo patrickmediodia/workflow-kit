@@ -19,6 +19,9 @@ _RUNS = {
                 "Remove the sign-in wall", _HANDOFF, _DONE, 70, "The wall went."
             ),
             support.Task(
+                "Store the basket", _HANDOFF, _DONE, 120, "Baskets last."
+            ),
+            support.Task(
                 "Build the payment step",
                 models.Event.START,
                 minutes_ago=8,
