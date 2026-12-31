@@ -50,17 +50,6 @@ def _refusal(
     )
 
 
-def _data(update: storage.Update) -> dict[str, object]:
-    if isinstance(update, models.Manifest):
-        return records.manifest_data(update)
-    return records.report_data(update)
-
-
-def report_unconfirmed(error: UnconfirmedError) -> None:
-    """Print what to do about an unconfirmed save."""
-    print(error, file=sys.stderr)
-
-
 def require_states(store: storage.StateStore) -> None:
     """Refuse a new option or step in a folder with states off.
 
@@ -84,7 +73,7 @@ def _keep(
             with tempfile.NamedTemporaryFile(
                 "w", prefix="workflow-update-", suffix=".json", delete=False
             ) as kept:
-                json.dump(_data(update) | {"last": last}, kept)
+                json.dump(writer.update_data(update) | {"last": last}, kept)
                 path = kept.name
     except OSError as error:
         return (
@@ -139,6 +128,15 @@ def send(
     )
 
 
+def _words(state: str) -> str:
+    approved = (
+        decisions.State.APPROVED,
+        decisions.State.APPROVED_BY_ORCHESTRATOR,
+        decisions.State.APPROVED_EARLY,
+    )
+    return f"{state} (as recorded)" if state in approved else state
+
+
 def line(run: models.RunState, task_id: str) -> str:
     """Describe a saved task, with its state if the run uses states.
 
@@ -152,15 +150,19 @@ def line(run: models.RunState, task_id: str) -> str:
         if run.manifest.uses_states
         else task.progress
     )
-    return f"{task}, {state}{saved}, attempt ID {task.assignment.assignment_id}"
+    attempt = task.assignment.assignment_id
+    return f"{task}, {_words(state)}{saved}, attempt ID {attempt}"
 
 
-def print_out_of_date(before: models.RunState, after: models.RunState) -> None:
-    """List what a saved change made out of date."""
+def print_out_of_date(
+    before: models.RunState | None, after: models.RunState
+) -> None:
+    """List what a change made out of date, or all of it without before."""
     if old := decisions.newly_out_of_date(before, after):
         print(
             f"Out of date: {', '.join(old)}. Check each again, then accept "
-            "with --note, or retry. Ask again for each approval."
+            "with --note (a review with the same verdict), or retry. Ask again "
+            "for each approval."
         )
 
 
@@ -243,19 +245,24 @@ def _show(store: storage.StateStore, args: argparse.Namespace) -> None:
     for _, task in run.manifest.iter_tasks():
         if args.task in (None, task.task_id):
             print(line(run, task.task_id))
-            _print_dependencies(run, task.task_id)
+            _print_states(run, task.task_id)
     if args.task and (report := named.find(run, args.task).report):
         print(json.dumps(records.report_data(report), indent=2))
     if step := dict(run.manifest.decisions).get(args.task):
+        print("Saved step:")
         print(json.dumps(records.decision_data(step), indent=2))
 
 
-def _print_dependencies(run: models.RunState, task_id: str) -> None:
+def _print_states(run: models.RunState, task_id: str) -> None:
     if not run.manifest.uses_states:
         return
+    approvals = (models.Result.APPROVED, models.Result.APPROVED_EARLY)
+    step = dict(run.manifest.decisions).get(task_id)
+    if step and step.result in approvals:
+        print(f"  Record: {step.record}")
     states = decisions.states(run)
     needed = dict(run.manifest.dependencies).get(task_id, ())
-    listed = ", ".join(f"{name} ({states[name]})" for name in needed)
+    listed = ", ".join(f"{name} ({_words(states[name])})" for name in needed)
     print(f"  Depends on: {listed or 'nothing saved'}")
     if states[task_id] is decisions.State.PLANNED and needed:
         print(f"  Waits for: {', '.join(decisions.waits_for(run, task_id))}")
@@ -270,7 +277,7 @@ def _resend(store: storage.StateStore, args: argparse.Namespace) -> None:
             if isinstance(data, dict) and "parents" in data
             else records.parse_report(data)
         )
-        same = json.loads(json.dumps(_data(update))) == data
+        same = json.loads(json.dumps(writer.update_data(update))) == data
         if not same or not isinstance(last, int | None):
             raise models.InvalidRecordError("It is not as the tool kept it")
     except (OSError, models.InvalidRecordError) as error:
@@ -291,6 +298,7 @@ def _resend(store: storage.StateStore, args: argparse.Namespace) -> None:
     for _, task in run.manifest.iter_tasks():
         if getattr(update, "task_id", task.task_id) == task.task_id:
             print(f"Confirmed: {line(run, task.task_id)}")
+    print_out_of_date(None, run)
     print("You may delete the file.")
 
 
@@ -399,6 +407,6 @@ def run(store: storage.StateStore, args: argparse.Namespace) -> int:
     try:
         handlers.get(args.command, _save_tasks)(store, args)
     except UnconfirmedError as error:
-        report_unconfirmed(error)
+        print(error, file=sys.stderr)
         return 1
     return 0

@@ -18,7 +18,7 @@ OFF_MESSAGE = (
 )
 
 
-def holds_runs(root_fd: int) -> bool:
+def _holds_runs(root_fd: int) -> bool:
     """Return whether an open state folder has any run."""
     return any(map(records.valid_id, os.listdir(root_fd)))
 
@@ -28,7 +28,7 @@ def is_on(root_fd: int) -> bool:
     try:
         os.stat(_MARKER, dir_fd=root_fd, follow_symlinks=False)
     except FileNotFoundError:
-        return not holds_runs(root_fd)
+        return not _holds_runs(root_fd)
     return True
 
 
@@ -37,3 +37,9 @@ def turn_on(root_fd: int) -> None:
     flags = os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW
     os.close(os.open(_MARKER, flags, 0o600, dir_fd=root_fd))
     os.fsync(root_fd)
+
+
+def turn_on_if_new(root_fd: int) -> None:
+    """Turn states on for good in a folder that has no run yet."""
+    if not _holds_runs(root_fd):
+        turn_on(root_fd)

@@ -73,19 +73,22 @@ def accept(run: models.RunState, task_id: str, said: Said) -> models.Manifest:
 
 
 def request(run: models.RunState, task_id: str, said: Said) -> models.Manifest:
-    """Return the task list that asks for approval, early only if it is."""
-    early = said.early and decisions.waits_for(run, task_id)
-    result = models.Result.REQUESTED_EARLY if early else models.Result.REQUESTED
+    """Return the task list that asks for approval."""
+    result = (
+        models.Result.REQUESTED_EARLY if said.early else models.Result.REQUESTED
+    )
     return _step(run, task_id, result, said)
 
 
 def answer(run: models.RunState, task_id: str, said: Said) -> models.Manifest:
     """Return the task list that saves an answer to a request.
 
-    The answer covers what the request covers, unless the caller says more.
+    The answer to a pending request covers what the request covers, unless the
+    caller says more.
     """
     old = _saved(run, task_id)
-    if said.covers is None and old is not None:
+    asked = (models.Result.REQUESTED, models.Result.REQUESTED_EARLY)
+    if said.covers is None and old is not None and old.result in asked:
         said = dataclasses.replace(said, covers=old.covers)
     result = models.Result.APPROVED
     if said.declined:

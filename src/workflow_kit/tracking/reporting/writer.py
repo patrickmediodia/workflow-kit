@@ -101,7 +101,8 @@ def _send(
     connection.sendall(_FRAME_HEADER.pack(len(raw)) + raw)
 
 
-def _data(update: Update) -> dict[str, object]:
+def update_data(update: Update) -> dict[str, object]:
+    """Return the record that an update is sent and kept as."""
     if isinstance(update, models.Manifest):
         return records.manifest_data(update)
     return records.report_data(update)
@@ -147,7 +148,9 @@ def publish(store: storage.StateStore, update: Update) -> None:
         connection.settimeout(_remaining(deadline))
         connection.connect(_socket_path(root_fd))
         _send(
-            connection, {"command": command, "record": _data(update)}, deadline
+            connection,
+            {"command": command, "record": update_data(update)},
+            deadline,
         )
         response = _receive(connection, deadline)
     if (
@@ -183,7 +186,7 @@ def _handle(
             outcome = request.receipt.result(timeout=_remaining(deadline))
             if isinstance(outcome, Exception):
                 raise outcome
-            response: dict[str, object] = {"record": _data(outcome)}
+            response: dict[str, object] = {"record": update_data(outcome)}
         except (OSError, models.InvalidRecordError, queue.Full) as error:
             response = {"error": records.safe_text(str(error))}
             if isinstance(error, models.RefusedError):
@@ -295,9 +298,7 @@ def serve(
     """Acquire ownership, serve requests and drain before releasing the lock."""
     with store.writer() as owner, socket.socket(socket.AF_UNIX) as listener:
         root_fd = owner.root_fd
-        # A folder that starts without runs keeps states on once it has some.
-        if not switch.holds_runs(root_fd):
-            switch.turn_on(root_fd)
+        switch.turn_on_if_new(root_fd)
         _remove_socket(root_fd)
         listener.bind(_socket_path(root_fd))
         try:

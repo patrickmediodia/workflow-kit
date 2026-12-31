@@ -2,6 +2,7 @@
 
 import argparse
 import dataclasses
+import sys
 
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import commands
@@ -76,7 +77,7 @@ def _answer_options(parser: argparse.ArgumentParser) -> None:
     _required(parser, "--record")
     parser.add_argument(
         "--covers",
-        help="only after an early approval, or with --by orchestrator",
+        help="needed after an early approval, and with --by orchestrator",
     )
 
 
@@ -145,15 +146,17 @@ def _next(run: models.RunState, args: argparse.Namespace) -> models.Manifest:
     return _BUILDERS[args.command](run, args.task, _said(args))
 
 
+def _explain_refusal(run: models.RunState, manifest: models.Manifest) -> None:
+    """Raise why the writer would refuse the task list, before it is sent."""
+    decisions.check_changes(run, dataclasses.replace(run, manifest=manifest))
+
+
 def _save_step(store: storage.StateStore, args: argparse.Namespace) -> None:
     commands.require_states(store)
     run = named.saved_run(store, args.run)
     try:
         manifest = _next(run, args)
-        # The writer checks the same rules. This says why before it sends.
-        decisions.check_changes(
-            run, dataclasses.replace(run, manifest=manifest)
-        )
+        _explain_refusal(run, manifest)
         manifest = records.parse_manifest(records.manifest_data(manifest))
     except models.InvalidRecordError as error:
         raise models.InvalidRecordError(f"Not saved: {error}") from error
@@ -177,6 +180,6 @@ def run(store: storage.StateStore, args: argparse.Namespace) -> int | None:
         else:
             _save_step(store, args)
     except commands.UnconfirmedError as error:
-        commands.report_unconfirmed(error)
+        print(error, file=sys.stderr)
         return 1
     return 0

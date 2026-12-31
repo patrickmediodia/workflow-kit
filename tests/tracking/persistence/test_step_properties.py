@@ -183,13 +183,14 @@ def _accept(
     model: _Model, name: str, verdict: models.Verdict
 ) -> Callable[[], None] | None:
     task = model.tasks[name]
+    word = verdict.value if task.kind is models.Kind.REVIEW else ""
+    again = task.step is not None and model.state(name) == "out of date"
     allowed = (
         task.kind is not models.Kind.APPROVAL
         and task.outcome is models.Handoff.COMPLETED
-        and (task.step is None or model.state(name) == "out of date")
+        and (task.step is None or (again and task.step.verdict == word))
         and model.ready(name)
     )
-    word = verdict.value if task.kind is models.Kind.REVIEW else ""
     return (
         (lambda: model.save(name, "accepted", verdict=word))
         if allowed
@@ -201,24 +202,23 @@ def _request(
     model: _Model, name: str, early: bool
 ) -> Callable[[], None] | None:
     task = model.tasks[name]
-    ready = model.ready(name)
     allowed = (
         task.kind is models.Kind.APPROVAL
         and model.state(name) != "cancelled"
-        and (early or ready)
+        and (early or model.ready(name))
     )
-    result = "requested" if ready else "requested-early"
+    result = "requested-early" if early else "requested"
     return (lambda: model.save(name, result)) if allowed else None
 
 
 def _answer(
-    model: _Model, name: str, declined: bool
+    model: _Model, name: str, declined: bool, covers: bool
 ) -> Callable[[], None] | None:
     step = model.tasks[name].step
     if step is None:
         return None
     if step.result == "approved-early":
-        if declined or not model.ready(name):
+        if declined or not covers or not model.ready(name):
             return None
         return lambda: model.save(name, "approved", by="human")
     if step.result not in _ASKED or not model.current(name):
@@ -228,11 +228,14 @@ def _answer(
     return lambda: model.save(name, result, by="human")
 
 
-def _orchestrate(model: _Model, name: str) -> Callable[[], None] | None:
+def _orchestrate(
+    model: _Model, name: str, covers: bool
+) -> Callable[[], None] | None:
     task = model.tasks[name]
     step = task.step
     allowed = (
-        task.kind is models.Kind.APPROVAL
+        covers
+        and task.kind is models.Kind.APPROVAL
         and (
             step is None
             or (step.by == "orchestrator" and not model.current(name))
@@ -354,30 +357,39 @@ class _StepHistory(stateful.RuleBasedStateMachine):
         then = _request(self.model, name, early)
         self._try(lambda run: steps.request(run, name, said), then)
 
-    @stateful.rule(name=_ASK_NAMES, declined=strategies.booleans())
-    def answer(self, name: str, declined: bool) -> None:
+    @stateful.rule(
+        name=_ASK_NAMES,
+        declined=strategies.booleans(),
+        covers=strategies.booleans(),
+    )
+    def answer(self, name: str, declined: bool, covers: bool) -> None:
         said = steps.Said(
-            record="r", by=models.Approver.HUMAN, declined=declined
+            covers="c" if covers else None,
+            record="r",
+            by=models.Approver.HUMAN,
+            declined=declined,
         )
-        then = _answer(self.model, name, declined)
+        then = _answer(self.model, name, declined, covers)
         self._try(lambda run: steps.answer(run, name, said), then)
 
-    @stateful.rule(declined=strategies.booleans())
-    def reply(self, declined: bool) -> None:
-        self.answer("approve", declined)
+    @stateful.rule(declined=strategies.booleans(), covers=strategies.booleans())
+    def reply(self, declined: bool, covers: bool) -> None:
+        self.answer("approve", declined, covers)
 
     @stateful.rule()
     def ask_early(self) -> None:
         """Get an early answer, which a later rule can confirm."""
         self.request("approve", True)
-        self.answer("approve", False)
+        self.answer("approve", False, False)
 
-    @stateful.rule(name=_ASK_NAMES)
-    def orchestrate(self, name: str) -> None:
+    @stateful.rule(name=_ASK_NAMES, covers=strategies.booleans())
+    def orchestrate(self, name: str, covers: bool) -> None:
         said = steps.Said(
-            covers="c", record="r", by=models.Approver.ORCHESTRATOR
+            covers="c" if covers else None,
+            record="r",
+            by=models.Approver.ORCHESTRATOR,
         )
-        then = _orchestrate(self.model, name)
+        then = _orchestrate(self.model, name, covers)
         self._try(lambda run: steps.answer(run, name, said), then)
 
     @stateful.rule(name=_NAMES)
@@ -509,7 +521,7 @@ class _StepHistory(stateful.RuleBasedStateMachine):
         if task.step:
             self.withdraw(name)
         if task.kind is models.Kind.APPROVAL:
-            self.orchestrate(name)
+            self.orchestrate(name, True)
         else:
             if task.outcome is models.Handoff.BLOCKED:
                 self.retry(name)

@@ -72,6 +72,13 @@ tasks in every run of the same state root. So in a state root that already has
 runs, these new fields stay off until you turn them on. No agent does that. A
 state root without runs starts with them on.
 
+To see whether states are on, start the new writer, then run this. They are on
+if it lists the file.
+
+```sh
+ls "${WORKFLOW_MONITOR_ROOT:-$HOME/.local/state/workflow-monitor}/.states-on"
+```
+
 Follow these steps once. Replace `TAG` and `SHA` with those of the release.
 Steps 1 to 7 can be undone without any loss.
 
@@ -152,21 +159,25 @@ Steps 1 to 7 can be undone without any loss.
    each from the new version.
 
 **Before step 8,** nobody runs `turn-on-states`, and no project is told that it
-can use states. **After it,** never start an older writer on this folder. If it
-happens, no run is damaged, but new tasks are refused: stop that writer and
-start the new one. While the new writer runs, a forgotten project can still
-record its own runs, but cannot read or change a run that uses the new fields.
+can use states. During steps 6 to 8, a project that still has the older version
+may record, because states are still off. **After step 8,** never start an older
+writer on this folder. If it happens, no run is damaged, but new tasks are
+refused: stop that writer and start the new one. While the new writer runs, a
+forgotten project can still record its own runs, but cannot read or change a run
+that uses the new fields.
 
 **The way back**
 
-1. Stop the new writer.
+1. Pause every session, as in step 1 above, and stop the new writer.
 2. In each project that you upgraded, run `workflow-kit rollback --apply`, or
    [roll back by hand](../setup/standalone.md#upgrade-or-roll-back). Then review
    and commit it as in step 5.
 3. If you updated the command in step 4,
    [install the old one](../setup/README.md#update-the-command) again.
-4. Only after step 8, swap the folders. Without a copy, run only the `mv`, and
-   the old writer starts an empty folder.
+4. If states were ever on in this folder, swap the folders. That is after step
+   8, or in a folder that started with states on. If `workflow-monitor-new`
+   exists already, use another name for it. Without a copy, run only the `mv`,
+   and the old writer starts an empty folder.
 
    ```sh
    cd ~/.local/state && mv workflow-monitor workflow-monitor-new && cp -a workflow-monitor-before workflow-monitor
@@ -176,12 +187,13 @@ record its own runs, but cannot read or change a run that uses the new fields.
    `uv run --locked workflow-monitor-report serve`.
 
    *Confirm:* it prints `{"ready": true}`, and step 7's count, run in the old
-   copy, is the number from step 3, or higher before step 8.
+   copy, is the number from step 3, or higher before step 8. Without a copy, it
+   is 0.
 
-After step 8, runs recorded since then stay in `workflow-monitor-new`, which only
-the new version opens. Add work under way again with `create` and `add`. Keep
-`workflow-monitor-before` until you are sure. It holds private text, like the
-original.
+After a swap, runs recorded since the copy stay in `workflow-monitor-new`, which
+only the new version opens. Add work under way again with `create` and `add`.
+Keep `workflow-monitor-before` until you are sure. It holds private text, like
+the original.
 
 ## Host dispatch and reporting
 
@@ -196,20 +208,24 @@ result and evidence for each criterion, your acceptance and human decisions. A
 saved step is only a pointer to that record. A review needs a verdict even
 without assigned criteria, and is approved only if every criterion passes.
 
-1. **Before every dispatch**, including planning and manual work, add every task
-   you know of, with `create` for a new run or `add`, and add more as work
-   becomes known. Add each review with `--kind review`, and each approval that a
-   human must give with `--kind approval --owner human`. Give each task the
-   dependencies that the plan lists, with one `--depends-on` for each. If the
-   plan changes them, run `set-dependencies` with the full new list. Save only
-   what the plan says. Give descriptive titles, because the monitor names the run after its first
-   parent. For another attempt or a new owner, run `retry` first. Before you
-   `retry` a started task, record its handoff or early exit, if you have not.
-   Then run `show --task`, which must confirm that the writer is running and the
-   task is saved. If the task has dependencies, it must also say that it is
-   ready. Otherwise, do not dispatch. Write the worker's session, as the host
-   reports it, its role, settings and criteria in your work record before you
-   deliver the brief.
+1. **Before every dispatch**, including planning and manual work, save and
+   confirm the task:
+   1. Add every task you know of, with `create` for a new run or `add`, and add
+      more as work becomes known. Give descriptive titles, because the monitor
+      names the run after its first parent. Save only what the plan says:
+      - Add each review with `--kind review`.
+      - Add each approval that a human must give with
+        `--kind approval --owner human`.
+      - Give each task the dependencies that the plan lists, with one
+        `--depends-on` for each. If the plan changes them, run
+        `set-dependencies` with the full new list.
+   2. For another attempt or a new owner, run `retry`. Before you `retry` a
+      started task, record its handoff or early exit, if you have not.
+   3. Run `show --task`. It must confirm that the writer is running and the task
+      is saved. If the task has dependencies, it must also say that it is ready.
+      Otherwise, do not dispatch.
+   4. Write the worker's session, as the host reports it, its role, settings and
+      criteria in your work record. Then deliver the brief.
 2. **Record what you observe**, when it happens, with `record`: `start`,
    `progress`, `block`, `early-exit`, or `resume` when a blocked worker
    continues. Silence is not an event. If you record an event late, say so in
@@ -223,13 +239,16 @@ without assigned criteria, and is approved only if every criterion passes.
    original reply, and check the evidence, revision, dependencies and criteria
    yourself. Then run `accept` with the update number that you checked. Do not
    retry the task meanwhile.
-5. **For an approval**, save `request` when you ask, with what it covers. Save
-   `answer` only after the approval is recorded where
-   [approvals](../../workflow/approvals.md#recorded-approvals) says, and link
-   that record. If a commit or text that was accepted or approved changes,
-   `retry` the task that made it. Then check or ask again for everything that
-   shows as out of date. For a change that a new fix or no worker made, or that
-   an early approval covers, see [common cases](reporting.md#common-cases).
+5. **For an approval:**
+   1. When you ask, save `request` with what it covers.
+   2. Record the approval where
+      [approvals](../../workflow/approvals.md#recorded-approvals) says.
+   3. Save `answer`, and link that record.
+
+If a commit or text that was accepted or approved changes, `retry` the task that
+made it. Then check or ask again for everything that shows as out of date.
+[Common cases](reporting.md#common-cases) covers a commit from a new fix task, a
+change that no worker made, and a commit that an early approval covers.
 
 The [saved steps reference](reporting.md#saved-steps-and-dependencies) lists
 what each command needs, and what to do for a review that asks for changes, an
@@ -246,9 +265,10 @@ early approval, a dropped task or work that is out of date.
   holds only the latest update, so compare its number with the last one that you
   saw.
 - **Wrong task named.** Read the title and owner that each command prints,
-  because a wrong name can also be a valid one. Correct the wrong task by the
-  first case below that fits the wrong command, or the task's state before it.
-  Note it in your work record, then record the right task.
+  because a wrong name can also be a valid one. To correct the wrong task, use
+  the first case below that fits. A case names the wrong command, or the state
+  that the task had before it. Note the correction in your work record, then
+  record the right task.
   - **Wrong `accept`, `request`, `answer` or `cancel`:** run `withdraw`. It
     leaves no saved step, so save again any earlier one that was right.
   - **Wrong `retry`:** if it changed the owner, `retry` with the old `--owner`.

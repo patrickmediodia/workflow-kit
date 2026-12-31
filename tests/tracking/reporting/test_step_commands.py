@@ -141,9 +141,11 @@ def test_a_ticket_from_build_to_approval(
             "--by=human",
             "--record=https://example.test/2",
         )
+        record = "  Record: https://example.test/2\n"
+        assert record in _show(store, capsys)
         output = _show(store, capsys, "--task=approve")
-        assert "attempt 1, approved, attempt ID" in output
-        step = json.loads(output[output.index("{") :])
+        assert "attempt 1, approved (as recorded), attempt ID" in output
+        step = json.loads(output.partition("Saved step:\n")[2])
         assert step["covers"] == "Commit 1"
         assert step["by"] == "human"
         assert step["record"] == "https://example.test/2"
@@ -190,6 +192,60 @@ def test_the_command_lists_what_it_made_out_of_date(
         capsys.readouterr()
         _run(store, *command)
         assert f"Out of date: {listed}. " in capsys.readouterr().out
+
+
+def test_show_marks_every_approval_as_only_recorded(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Also an early one, and where another task depends on it."""
+    store = named_support.state_store(tmp_path)
+    answer = named_support.on("answer", "approve")
+    with monitor_support.server(store):
+        _approved(store)
+        _run(
+            store,
+            *named_support.new("add", "publish"),
+            "--depends-on=approve",
+        )
+        _run(
+            store,
+            *named_support.on("request", "approve"),
+            "--covers=c",
+            "--record=r",
+            "--early",
+        )
+        _run(store, *answer, "approved", "--by=human", "--record=early")
+        output = _show(store, capsys)
+        assert "approved early (as recorded)," in output
+        assert "  Record: early\n" in output
+        assert "approve (approved early (as recorded))" in output
+        _refused(
+            store,
+            capsys,
+            [*answer, "approved", "--by=human", "--record=early"],
+            "needs --covers",
+        )
+
+
+def test_resend_lists_what_is_out_of_date(
+    tmp_path: pathlib.Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A step that was not confirmed still names every later step."""
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    store = named_support.state_store(tmp_path)
+    with monitor_support.server(store):
+        _approved(store)
+        with support.lost_acknowledgment():
+            assert (
+                named_support.run(store, *named_support.on("withdraw", "build"))
+                == 1
+            )
+        line = named_support.printed_command(capsys.readouterr().err)
+        result = named_support.paste(line)
+        assert result.returncode == 0, result.stderr
+        assert "Out of date: review, approve. " in result.stdout
 
 
 def test_dependencies_are_replaced_and_cleared(
@@ -267,6 +323,51 @@ def test_raw_requests_cannot_skip_a_rule(tmp_path: pathlib.Path) -> None:
             assert _image(store) == before
         writer.publish(store, forged[3])
         assert named_support.saved(store).manifest == forged[3]
+
+
+def test_raw_requests_cannot_turn_an_early_or_old_step_into_more(
+    tmp_path: pathlib.Path,
+) -> None:
+    """The writer refuses a new verdict and a full answer to an early one."""
+    store = named_support.state_store(tmp_path)
+    with monitor_support.server(store):
+        _approved(store)
+        _run(
+            store,
+            *named_support.on("request", "approve"),
+            "--covers=c",
+            "--record=r",
+            "--early",
+        )
+        said = steps.Said(record="r", by=models.Approver.HUMAN)
+        early = steps.answer(named_support.saved(store), "approve", said)
+        saved_steps = dict(early.decisions)
+        saved_steps["approve"] = dataclasses.replace(
+            saved_steps["approve"], result=models.Result.APPROVED
+        )
+        full = dataclasses.replace(
+            early, decisions=tuple(sorted(saved_steps.items()))
+        )
+        _refused_raw(store, full, "saved as early")
+        _run(store, *named_support.on("withdraw", "build"))
+        _run(store, *named_support.on("accept", "build"), *_ACCEPT)
+        said = steps.Said(
+            covers="c", note="n", update=2, verdict=models.Verdict.PENDING
+        )
+        _refused_raw(
+            store,
+            steps.accept(named_support.saved(store), "review", said),
+            "run retry",
+        )
+
+
+def _refused_raw(
+    store: storage.StateStore, manifest: models.Manifest, reason: str
+) -> None:
+    before = _image(store)
+    with pytest.raises(models.RefusedError, match=reason):
+        writer.publish(store, manifest)
+    assert _image(store) == before
 
 
 def test_a_lost_confirmation_saves_a_step_once(

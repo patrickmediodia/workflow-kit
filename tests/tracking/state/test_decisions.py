@@ -117,7 +117,7 @@ _APPROVAL_STATES: list[tuple[str, _Setup, str, set[str]]] = [
         "approved early, then checked",
         _then(_EARLY, _APPROVE, _checked),
         "approved early",
-        {*_ASK, "approve", "approve more", "cancel"},
+        {*_ASK, "approve more", "cancel"},
     ),
     (
         "early approval out of date",
@@ -362,6 +362,56 @@ def test_an_answer_covers_what_was_asked() -> None:
     book.request(_TASK)
     with pytest.raises(models.InvalidRecordError, match="Run request again"):
         book.answer(_TASK, covers="Commit 2")
+
+
+@pytest.mark.parametrize(
+    "change", [_nothing, _changed], ids=["current", "out of date"]
+)
+def test_a_full_approval_after_an_early_one_needs_covers(
+    change: _Setup,
+) -> None:
+    """A repeated answer never turns the early approval into a full one."""
+    book = _book(models.Kind.APPROVAL)
+    _checked(book)
+    book.request(_TASK, early=True)
+    book.answer(_TASK)
+    change(book)
+    before = book.run
+    with pytest.raises(models.InvalidRecordError, match="needs --covers"):
+        book.answer(_TASK)
+    assert book.run == before
+
+
+def test_an_approval_by_the_orchestrator_needs_covers() -> None:
+    """The message names the option that is missing."""
+    book = _book(models.Kind.APPROVAL)
+    _checked(book)
+    with pytest.raises(models.InvalidRecordError, match="needs --covers"):
+        book.answer(_TASK, by=models.Approver.ORCHESTRATOR)
+
+
+def test_an_early_request_stays_early_when_nothing_waits() -> None:
+    """Its answer is early too, whatever the run shows as waiting."""
+    book = _book(models.Kind.APPROVAL)
+    _checked(book)
+    book.request(_TASK, early=True)
+    book.answer(_TASK)
+    assert book.state(_TASK) == "approved early"
+
+
+def test_an_out_of_date_review_keeps_its_verdict() -> None:
+    """Another verdict needs a new attempt."""
+    book = _book(models.Kind.REVIEW)
+    _checked(book)
+    book.finish(_TASK)
+    book.accept(_TASK, models.Verdict.CHANGES_REQUESTED)
+    _changed(book)
+    before = book.run
+    with pytest.raises(models.InvalidRecordError, match="run retry"):
+        book.accept(_TASK, models.Verdict.APPROVED)
+    assert book.run == before
+    book.accept(_TASK, models.Verdict.CHANGES_REQUESTED)
+    assert book.state(_TASK) == "changes requested"
 
 
 def test_orchestrator_cannot_answer_a_human_request() -> None:

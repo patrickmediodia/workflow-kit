@@ -182,10 +182,13 @@ def relied_on(
 
 
 def newly_out_of_date(
-    before: models.RunState, after: models.RunState
+    before: models.RunState | None, after: models.RunState
 ) -> tuple[str, ...]:
-    """Return the tasks that a change made out of date, in list order."""
-    _, old = _evaluate(before)
+    """Return the tasks that a change made out of date, in list order.
+
+    Without a run from before the change, return every task that is out of date.
+    """
+    old = _evaluate(before)[1] if before else frozenset()
     return tuple(
         task_id
         for task_id, state in states(after).items()
@@ -242,6 +245,12 @@ def _check_accept(step: _Step) -> None:
         == (step.task.kind is models.Kind.REVIEW),
         "accept needs --verdict for a review, and takes none for work.",
     )
+    kept = step.old.verdict if step.old else None
+    _require(
+        step.old is None or step.new.verdict is kept,
+        f"it is out of date and its verdict was {kept}. Accept it with that "
+        "verdict, or run retry to review again.",
+    )
     _require(
         step.old is None or step.new.note is not None,
         "it is out of date. Accept it with --note that says why the evidence "
@@ -283,6 +292,10 @@ def _check_orchestrator(step: _Step) -> None:
         "human: run request.",
     )
     _require_counting(step)
+    _require(
+        step.new.covers is not None,
+        "an approval by the orchestrator needs --covers with what it approves.",
+    )
 
 
 def _check_confirmation(step: _Step) -> None:
@@ -291,6 +304,11 @@ def _check_confirmation(step: _Step) -> None:
         "it is approved early. To take that back, run withdraw.",
     )
     _require_counting(step)
+    _require(
+        step.new.covers is not None,
+        "it is approved early. The full approval needs --covers with what it "
+        "covers now.",
+    )
 
 
 def _check_answer(step: _Step) -> None:

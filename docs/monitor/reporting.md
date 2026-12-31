@@ -126,8 +126,8 @@ root that already had runs, all of this is off until the user
 | `add --depends-on NAME` | Once for each known task that must count first. |
 | `set-dependencies --depends-on NAME` | Any time, without a circle. It replaces the whole list. Without `--depends-on`, it clears the list. |
 | `retry --kind` | The task has not started and has no saved step. |
-| `accept --update N --covers TEXT` | A work or review task that is done with a Completed handoff, or out of date. `N` is its saved update number, and everything that it depends on counts. A review also needs `--verdict`: `approved`, `changes requested`, `blocked` or `pending`. Out of date also needs `--note` with why the evidence still applies. |
-| `request --covers TEXT --record REF` | An approval, and everything that it depends on counts. `--early` asks sooner. Also asks again after any answer. |
+| `accept --update N --covers TEXT` | A work or review task that is done with a Completed handoff, or out of date. `N` is its saved update number, and everything that it depends on counts. A review also needs `--verdict`: `approved`, `changes requested`, `blocked` or `pending`. Out of date also needs `--note` with why the evidence still applies, and a review keeps its verdict. |
+| `request --covers TEXT --record REF` | An approval, and everything that it depends on counts. `--early` saves an early request, even if nothing waits. Also asks again after any answer. |
 | `answer approved` or `declined`, `--by human --record REF` | A request is saved and is not out of date. |
 | `answer approved --by human --covers TEXT --record REF` | The task is approved early, and everything that it depends on now counts. |
 | `answer approved --by orchestrator --covers TEXT --record REF` | Only under a [delegated approval](../../workflow/approvals.md#delegated-approval-of-ticket-plans). No request is saved, and everything that the task depends on counts. |
@@ -147,7 +147,9 @@ A task counts when later work that depends on it can go ahead:
 - **Approval:** approved, by the human or the orchestrator. Approved early does
   not count.
 
-`show` prints each task's state and what it depends on. A planned task is
+`show` prints each task's state and what it depends on. It marks an approval "as
+recorded", with its record's link, because a saved answer is not proof. A planned
+task is
 `ready` when everything that it depends on counts. A task without saved
 dependencies is never `ready`.
 
@@ -162,7 +164,8 @@ exactly as it was, the earlier steps count again. A commit or edited text is not
 noticed: `retry` the task that made it, or see [common cases](#common-cases).
 
 - **Work or review:** `accept` again with `--note`, if the evidence
-  [still applies](../../workflow/verification.md#renew-evidence), or `retry`.
+  [still applies](../../workflow/verification.md#renew-evidence), or `retry`. A
+  review keeps its verdict: for another one, `retry` it.
 - **Approval:** `request` it again.
 
 ### Common cases
@@ -184,10 +187,12 @@ noticed: `retry` the task that made it, or see [common cases](#common-cases).
   `answer approved --by human --covers TEXT --record REF`. `request` links your
   posted request, or the approval's record if you had posted none. Each `answer`
   links the approval's record.
-- **An early approval covers a later commit:** do not ask the user again. If you
-  have not confirmed it yet, confirm it as above. If you have, `request` with the
-  new `--covers` once everything that it depends on counts, then `answer approved
-  --by human`. Give both the early approval's record.
+- **An early approval covers a later commit:** do not ask the user again. Once
+  everything that it depends on counts, check that the
+  [early approval](../../workflow/approvals.md#early-approval) still holds. If
+  you have not confirmed it yet, confirm it as above. If you have, save `request`
+  with the new `--covers`, then `answer approved --by human`. Nobody is asked:
+  the two commands only record the change. Give both the early approval's record.
 - **A commit or text that no worker made changes:**
   [renew the evidence](../../workflow/verification.md#renew-evidence). `retry`
   each task whose evidence no longer applies, and dispatch a worker. Keep the
