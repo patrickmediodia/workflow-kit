@@ -264,7 +264,11 @@ def _cancel(model: _Model, name: str) -> Callable[[], None] | None:
 def _raw_attempt(
     run: models.RunState, name: str, kind: models.Kind
 ) -> models.Manifest:
-    """Build a new attempt as a raw request, with no check of the rules."""
+    """Build a new attempt as a raw request, with no check of the rules.
+
+    Returns:
+        The task list with the new attempt and without its saved step.
+    """
     task = named.find(run, name)
     new = dataclasses.replace(
         task.assignment,
