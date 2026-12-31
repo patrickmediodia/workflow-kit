@@ -15,7 +15,6 @@ from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import steps
 from workflow_kit.tracking.state import models
 
-# Every call of the writer that reaches the disk while it saves.
 _OPERATIONS = (
     "open",
     "fdopen",

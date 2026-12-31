@@ -15,7 +15,6 @@ from workflow_kit.tracking.state import models
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 
-# The fields that each saved step needs and may have, besides the common ones.
 _COMMON_FIELDS = {"result", "assignment_id", "decided_at", "relied_on"}
 _REQUEST_FIELDS = {"covers", "record"}
 _ANSWER_FIELDS = {"covers", "record", "by"}

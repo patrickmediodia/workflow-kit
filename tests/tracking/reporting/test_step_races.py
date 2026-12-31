@@ -17,7 +17,6 @@ from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import decisions
 from workflow_kit.tracking.state import records
 
-# Holds a command after it has read the run and built its update.
 _HELD = """
 import pathlib, sys, time
 from workflow_kit.tracking.reporting import cli, writer

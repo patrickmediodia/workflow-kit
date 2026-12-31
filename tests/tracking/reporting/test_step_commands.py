@@ -404,7 +404,6 @@ def test_states_off_the_writer_saves_nothing_older_versions_cannot_read(
                 writer.publish(store, manifest)
         assert _image(store) == before
         assert not (store.root / "new").exists()
-        # Reports and task lists without states are saved as before.
         _finish(store, "build")
         _run(store, *named_support.new("add", "plain"))
         capsys.readouterr()

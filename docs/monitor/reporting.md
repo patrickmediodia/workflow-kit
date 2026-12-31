@@ -153,9 +153,9 @@ dependencies is never `ready`.
 
 ### When earlier work changes
 
-A step is **out of date** when something that it relied on changed: a new
-attempt, a withdrawn or repeated step, a new report or a changed list of
-dependencies. This reaches every later step, at any distance. `retry`,
+An acceptance, request or approval is **out of date** when something that it
+relied on changed: a new attempt, a withdrawn or repeated step, a new report or
+a changed list of dependencies. This reaches every later step, at any distance. `retry`,
 `withdraw`, `set-dependencies` and the other step commands list what they made
 out of date. A commit or edited text is not noticed: `retry` the task that made
 it.
@@ -196,7 +196,8 @@ The manifest holds two optional objects, keyed by task ID:
 | `covers` | What the step covers. Not for `cancelled` |
 | `verdict` | Only for a review |
 | `by` | Only for an answer: `human` or `orchestrator` |
-| `record`, `note` | When given |
+| `record` | The record's link. Needed for a request, an answer and a cancellation |
+| `note` | Only for `accepted`, when given |
 
 ## Python code
 

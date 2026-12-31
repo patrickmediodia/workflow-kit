@@ -377,6 +377,65 @@ def test_orchestrator_cannot_answer_a_human_request() -> None:
         )
 
 
+def test_an_approval_is_not_accepted_even_with_a_report() -> None:
+    """A raw report does not turn an approval into work."""
+    book = books.Book(books.Plan(_TASK, models.Kind.APPROVAL))
+    ((parent, task),) = book.run.manifest.iter_tasks()
+    report = models.Report(
+        "run",
+        parent.parent_id,
+        _TASK,
+        task.assignment_id,
+        1,
+        1,
+        models.Progress.DONE,
+        models.Event.HANDOFF,
+        "2026-12-31T00:00:00+00:00",
+        summary="Done",
+        evidence=("x",),
+        handoff=models.Handoff.COMPLETED,
+    )
+    book.run = transitions.stage_report(book.run, report)
+    with pytest.raises(models.InvalidRecordError, match="Use request"):
+        book.accept(_TASK)
+
+
+@pytest.mark.parametrize(
+    ("early", "forged"),
+    [
+        (True, models.Result.APPROVED),
+        (False, models.Result.APPROVED_EARLY),
+    ],
+)
+def test_an_answer_is_early_as_its_request_is(
+    *, early: bool, forged: models.Result
+) -> None:
+    """A raw task list cannot make an early answer count, or the reverse."""
+    book = _book(models.Kind.APPROVAL)
+    if not early:
+        _checked(book)
+    book.request(_TASK, early=early)
+    asked = book.run
+    book.answer(_TASK)
+    steps_now = dict(book.run.manifest.decisions)
+    steps_now[_TASK] = dataclasses.replace(steps_now[_TASK], result=forged)
+    manifest = dataclasses.replace(
+        book.run.manifest, decisions=tuple(sorted(steps_now.items()))
+    )
+    book.run = asked
+    with pytest.raises(models.InvalidRecordError, match="saved as early"):
+        book.save(manifest)
+
+
+def test_a_first_task_list_cannot_hold_a_step() -> None:
+    """A new run follows the same rules."""
+    book = books.Book(books.Plan(_TASK))
+    said = steps.Said(covers="c", update=1)
+    manifest = steps.accept(book.run, _TASK, said)
+    with pytest.raises(models.InvalidRecordError, match="Completed handoff"):
+        transitions.stage_manifest(None, manifest)
+
+
 def test_a_task_without_dependencies_is_never_ready() -> None:
     """Ready needs saved dependencies that all count."""
     book = books.Book(books.Plan(_TASK))

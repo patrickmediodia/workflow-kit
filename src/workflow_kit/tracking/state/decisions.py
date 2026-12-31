@@ -100,7 +100,6 @@ def _evaluate(
     counting: dict[str, models.Decision] = {}
     old: set[str] = set()
     graph = {task_id: dependencies.get(task_id, ()) for task_id in tasks}
-    # Each task comes after what it depends on, so a change reaches any depth.
     for task_id in graphlib.TopologicalSorter(graph).static_order():
         if (saved := saved_steps.get(task_id)) is None:
             continue
