@@ -1,6 +1,5 @@
 /** @fileoverview Which group a task belongs to, and counts by group. */
 
-// Any other state, and a task without one, goes by its progress.
 const GROUPS = {
   ready: 'ready',
   accepted: 'accepted',

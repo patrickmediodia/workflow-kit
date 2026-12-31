@@ -13,7 +13,6 @@ const SHAPES = {
     stroke="currentColor" stroke-width="1.2"/>`,
 };
 
-// The groups that share the sign of another one.
 const SIGNS = {ready: 'planned', accepted: 'done', cancelled: 'planned'};
 
 export function mark(group) {

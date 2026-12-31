@@ -8,11 +8,19 @@ import {ageSentence, ago, clockTime} from './age.js';
 import {html, nothing} from './lit-html.js';
 import {backIcon} from './marks.js';
 
-// A task in any other state has a saved step.
-const UNSAVED = [null, 'planned', 'ready', 'running', 'blocked', 'done'];
+const STATES_WITHOUT_STEP = [
+  null,
+  'planned',
+  'ready',
+  'running',
+  'blocked',
+  'done',
+];
 
 const hasSavedSteps = ({runs}) =>
-  runs.some((run) => run.tasks.some((task) => !UNSAVED.includes(task.state)));
+  runs.some((run) =>
+    run.tasks.some((task) => !STATES_WITHOUT_STEP.includes(task.state)),
+  );
 
 export const doneNote = (data) =>
   html`<p class="done-note">${

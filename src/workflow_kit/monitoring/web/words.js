@@ -12,8 +12,7 @@ const LABELS = {
   cancelled: ['Cancelled', 'Cancelled'],
 };
 
-// The states that the name of a group does not say.
-const STATES = {
+const STATE_WORDS = {
   'changes requested': ['Changes requested', 'Changes requested'],
   'review blocked': ['Review blocked', 'Review blocked'],
   'review pending': ['Review pending', 'Review pending'],
@@ -48,7 +47,7 @@ export function needYou(count, old) {
 
 export const statusLabel = (group, old) => LABELS[group][Number(old)];
 
-export const stateWords = (task, old) => STATES[task.state]?.[Number(old)];
+export const stateWords = (task, old) => STATE_WORDS[task.state]?.[Number(old)];
 
 export const stoppedEarly = (task) =>
   task.progress === 'blocked' && task.event === 'early-exit';
