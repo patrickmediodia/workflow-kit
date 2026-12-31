@@ -14,6 +14,7 @@ SKILLS = ROOT / "skills"
 SKILL_NAMES = (
     "drive-to-completion",
     "pause-work",
+    "prepare-release",
     "resume-work",
     "review-artifact",
     "review-overview",

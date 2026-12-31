@@ -102,6 +102,8 @@ Optional skills:
   start before they write project text
 - [Review](docs/setup/integrations.md#optional-review-skills), for reviewer
   introductions and human decision briefs
+- [Prepare a release](docs/setup/integrations.md#optional-release-skill),
+  for a recommendation and draft notes for one commit
 - [Drive-to-completion](docs/setup/integrations.md#optional-drive-to-completion-skill),
   to work through a milestone's tickets
 - [Pause and resume](docs/setup/integrations.md#optional-pause-and-resume-skills),
