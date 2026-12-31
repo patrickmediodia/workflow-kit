@@ -21,7 +21,7 @@ use their own checks. For releases, see the [release guide](releasing.md).
    ```sh
    uv lock --check
    uv sync --locked --python 3.14
-   npm ci
+   npm ci --prefix src/workflow_kit/monitoring/web
    uv run --locked playwright install --only-shell chromium
    bash scripts/ci/check-static.sh
    uv run --locked --extra ui python -m pytest
@@ -54,7 +54,7 @@ uv run --locked --extra ui python -m pytest \
 # Standalone installer tests
 uv run --locked python -m pytest tests/release/test_init.py
 # Lint and format check of the progress page
-npm exec --no -- biome ci --error-on-warnings
+npm run --prefix src/workflow_kit/monitoring/web check
 # Browser tests of the progress page
 uv run --locked python -m pytest tests/monitoring/web
 ```
@@ -67,18 +67,26 @@ copies the files that it lists, and the browser runs them as they are.
 - Follow Google's
   [JavaScript](https://google.github.io/styleguide/jsguide.html) and
   [HTML/CSS](https://google.github.io/styleguide/htmlcssguide.html) style guides.
-  [Biome](../biome.json) formats and lints JavaScript and CSS, with functions
-  limited to cognitive complexity 8, 30 lines and 5 parameters. Fix findings
-  without ignore comments.
+  [Biome](../src/workflow_kit/monitoring/web/biome.json) formats and lints
+  JavaScript and CSS, with functions limited to cognitive complexity 8, 30 lines
+  and 5 parameters. Fix findings without ignore comments.
+- Run Biome with the `check` script above. In an editor that uses Biome, open
+  the page folder itself: from the project root, it does not use the page
+  settings and can reformat page files. In either case, the editor does not use
+  them for `tests/monitoring/web/probes.js`, so do not format that file there.
 - Biome does not check HTML, or HTML and SVG inside templates. Keep
   `index.html` a short shell.
 - List a new file in the [export](../src/workflow_kit/monitoring/export.py), the
   [export test](../tests/monitoring/test_export.py) and the
-  [package test](../tests/tracking/reporting/test_installed.py). Keep the folder
-  flat, because the export makes no subfolders.
-- To update lit-html, change its version in `package.json`, run `npm install`,
-  and copy `lit-html.js` and `LICENSE` from `node_modules/lit-html` over the
-  shipped copies.
+  [package test](../tests/tracking/reporting/test_installed.py). Keep it out of
+  subfolders, because the export makes none. List a new tool file instead in
+  `source-exclude` in `pyproject.toml`, the export test and the
+  [package contents test](../tests/tooling/test_package_contents.py).
+- Before you check out a revision that has the tools in the project root, delete
+  `node_modules` in the page folder. Otherwise, that revision packages it.
+- To update lit-html, change its version in `package.json` in the page folder,
+  run `npm install` there, and copy `lit-html.js` and `LICENSE` from
+  `node_modules/lit-html` over the shipped copies.
 - The browser tests use Chromium only. Try other browsers, screen readers and a
   real phone by hand.
 
@@ -145,9 +153,9 @@ subfolder, so that unittest finds them.
 
 ### Dependencies
 
-- `package.json` and its lockfile hold Biome, axe-core and lit-html for
-  contributors. Installed users need no Node.js, because the package ships a copy
-  of lit-html.
+- The page folder's `package.json` and its lockfile hold Biome, axe-core and
+  lit-html for contributors. The package leaves these tools out. Installed users
+  need no Node.js, because it ships a copy of lit-html.
 - Development dependencies, including Playwright, the shell tools ShellCheck
   (`shellcheck-py`) and shfmt (`shfmt-py`), PyYAML and its type stubs, are for
   contributors only.
@@ -189,8 +197,9 @@ pull request and push to `main`. GitHub requires them on `main` and `feature/*`.
 | A run saves only the steps and new attempts that the [saved steps table](monitor/reporting.md#saved-steps-and-dependencies) allows, whoever sends them | [Rule](../src/workflow_kit/tracking/state/decisions.py), [rule tests](../tests/tracking/state/test_decisions.py) | Local, CI `monitor-tests` |
 | A state root that already had runs gets no kind, dependency or saved step before `turn-on-states` | [Command tests](../tests/tracking/reporting/test_step_commands.py) | Local, CI `monitor-tests` |
 | The lockfile matches the project | `uv lock --check` in [CI](../.github/workflows/checks.yml) | Local, every CI job |
+| The package leaves out the page tools | [Package contents test](../tests/tooling/test_package_contents.py) | Local, CI `tooling-tests` |
 | Package layers import only what they may | [Boundary test](../tests/tooling/test_package_boundaries.py) | Local, CI `tooling-tests` |
-| The progress page's JavaScript and CSS pass lint, formatting and size limits, with no ignore comments ([details](#change-the-progress-page)) | [Static script](../scripts/ci/check-static.sh), with [settings](../biome.json) | Local, CI `static` |
+| The progress page's JavaScript and CSS pass lint, formatting and size limits, with no ignore comments ([details](#change-the-progress-page)) | [Static script](../scripts/ci/check-static.sh), with [settings](../src/workflow_kit/monitoring/web/biome.json) | Local, CI `static` |
 | Report text never becomes HTML or code in the page | [Biome rule](../scripts/ci/no-raw-html.grit), [hostile text test](../tests/monitoring/web/test_hostile.py) | Local, CI `static` and `monitor-tests` |
 | The shipped lit-html is the published copy of the locked version | [Static script](../scripts/ci/check-static.sh) | Local, CI `static` |
 | An export holds only the named runs and the listed fields, keeps each task's address, and goes only to a private folder outside Git checkouts | [Export tests](../tests/monitoring/test_export.py) | Local, CI `monitor-tests` |

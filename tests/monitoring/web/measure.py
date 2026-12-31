@@ -6,7 +6,8 @@ from playwright import sync_api
 
 _HERE = pathlib.Path(__file__).parent
 _PROBES = _HERE / "probes.js"
-_AXE = _HERE.parents[2] / "node_modules/axe-core/axe.min.js"
+_WEB = "src/workflow_kit/monitoring/web"
+_AXE = _HERE.parents[2] / _WEB / "node_modules/axe-core/axe.min.js"
 
 
 def probe(page: sync_api.Page, call: str) -> object:
@@ -26,6 +27,6 @@ def violations(page: sync_api.Page) -> object:
     Returns:
         One entry for each violated rule.
     """
-    assert _AXE.is_file(), "axe-core is missing. Run: npm ci"
+    assert _AXE.is_file(), f"axe-core is missing. Run: npm ci --prefix {_WEB}"
     page.evaluate(_AXE.read_text())
     return probe(page, "violations()")

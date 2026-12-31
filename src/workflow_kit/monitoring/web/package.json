@@ -2,6 +2,9 @@
   "name": "workflow-kit-page-tools",
   "private": true,
   "description": "Tools to check the progress page. Installed users need none.",
+  "scripts": {
+    "check": "biome ci --error-on-warnings . ../../../../tests/monitoring/web"
+  },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "axe-core": "4.14.1",
