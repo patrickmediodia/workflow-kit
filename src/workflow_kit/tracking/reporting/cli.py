@@ -10,6 +10,7 @@ import threading
 
 from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.reporting import commands as named_commands
+from workflow_kit.tracking.reporting import step_commands
 from workflow_kit.tracking.reporting import writer
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
@@ -25,6 +26,7 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("serve", help="Run the exclusive publishing writer")
     named_commands.add_commands(commands)
+    step_commands.add_commands(commands)
     return parser
 
 
@@ -61,6 +63,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         store = storage.StateStore(args.root)
         if args.command == "serve":
             _serve(store)
+        elif (status := step_commands.run(store, args)) is not None:
+            return status
         else:
             return named_commands.run(store, args)
     except (OSError, models.InvalidRecordError) as error:

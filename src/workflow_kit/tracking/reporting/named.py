@@ -1,11 +1,12 @@
 """Look up saved runs and tasks by name and build their next updates."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 import dataclasses
 import datetime
 import uuid
 
 from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.state import decisions
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
 
@@ -32,6 +33,7 @@ class Facts:
     evidence: tuple[str, ...] = ()
     blockers: tuple[str, ...] = ()
     outcome: models.Handoff | None = None
+    early: str = ""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -102,19 +104,17 @@ def find(run: models.RunState, task_id: str) -> Task:
     )
 
 
-def _manifest(
-    run_id: str, revision: int, parents: Iterable[models.Parent]
-) -> models.Manifest:
+def _parsed(manifest: models.Manifest) -> models.Manifest:
     # The writer confirms the parsed form, so send exactly that.
-    manifest = models.Manifest(run_id, revision, tuple(parents))
     return records.parse_manifest(records.manifest_data(manifest))
 
 
-def _revised(run: models.RunState, parent: models.Parent) -> models.Manifest:
-    old = run.manifest
-    parents = {saved.parent_id: saved for saved in old.parents}
-    parents[parent.parent_id] = parent
-    return _manifest(old.run_id, old.revision + 1, parents.values())
+def _with_parent(
+    parents: Iterable[models.Parent], parent: models.Parent
+) -> tuple[models.Parent, ...]:
+    by_id = {saved.parent_id: saved for saved in parents}
+    by_id[parent.parent_id] = parent
+    return tuple(by_id.values())
 
 
 def new_task(
@@ -139,10 +139,14 @@ def new_run(
     """
     if run_id in store.list_runs():
         raise models.InvalidRecordError(f"Run {run_id} exists. Use add.")
-    return _manifest(run_id, 1, (parent,))
+    return _parsed(models.Manifest(run_id, 1, (parent,)))
 
 
-def added_task(run: models.RunState, new: models.Parent) -> models.Manifest:
+def added_task(
+    run: models.RunState,
+    new: models.Parent,
+    depends_on: Sequence[str] = (),
+) -> models.Manifest:
     """Return the task list with one more task, at the end of its parent.
 
     Raises:
@@ -170,11 +174,24 @@ def added_task(run: models.RunState, new: models.Parent) -> models.Manifest:
         new = dataclasses.replace(
             new, title=old.title, tasks=old.tasks + new.tasks
         )
-    return _revised(run, new)
+    dependencies = dict(run.manifest.dependencies)
+    if depends_on:
+        dependencies[task_id] = tuple(depends_on)
+    return _parsed(
+        dataclasses.replace(
+            run.manifest,
+            revision=run.manifest.revision + 1,
+            parents=_with_parent(run.manifest.parents, new),
+            dependencies=tuple(sorted(dependencies.items())),
+        )
+    )
 
 
 def next_attempt(
-    run: models.RunState, task_id: str, owner: str | None
+    run: models.RunState,
+    task_id: str,
+    owner: str | None,
+    kind: models.Kind | None = None,
 ) -> tuple[models.Manifest, int]:
     """Return the task list for a new attempt, and the old one's last sequence.
 
@@ -183,8 +200,19 @@ def next_attempt(
     """
     task = find(run, task_id)
     old = task.assignment
+    new = dataclasses.replace(
+        old,
+        assignment_id=str(uuid.uuid4()),
+        revision=old.revision + 1,
+        owner=old.owner if owner is None else owner,
+        kind=old.kind if kind is None else kind,
+    )
+    saved_steps = dict(run.manifest.decisions)
+    decisions.check_new_attempt(
+        old, new, saved_steps.pop(task_id, None), task.report is not None
+    )
     if task.report is None:
-        allowed = owner not in (None, old.owner)
+        allowed = (new.owner, new.kind) != (old.owner, old.kind)
     else:
         allowed = task.progress is models.Progress.DONE or (
             task.report.event in (models.Event.HANDOFF, models.Event.EARLY_EXIT)
@@ -193,17 +221,18 @@ def next_attempt(
         raise models.InvalidRecordError(
             f"No new attempt for {task}: it is {task.progress}. Record its "
             "handoff or early-exit first. Before a task starts, retry only "
-            "changes its --owner."
+            "changes its --owner or --kind."
         )
-    new = dataclasses.replace(
-        old,
-        assignment_id=str(uuid.uuid4()),
-        revision=old.revision + 1,
-        owner=old.owner if owner is None else owner,
-    )
     changed = tuple(new if item == old else item for item in task.parent.tasks)
+    parent = dataclasses.replace(task.parent, tasks=changed)
+    manifest = dataclasses.replace(
+        run.manifest,
+        revision=run.manifest.revision + 1,
+        parents=_with_parent(run.manifest.parents, parent),
+        decisions=tuple(saved_steps.items()),
+    )
     last = task.report.sequence if task.report else 0
-    return _revised(run, dataclasses.replace(task.parent, tasks=changed)), last
+    return _parsed(manifest), last
 
 
 def drops(store: storage.StateStore, new: storage.Update, last: int) -> bool:
@@ -221,6 +250,32 @@ def drops(store: storage.StateStore, new: storage.Update, last: int) -> bool:
     )
 
 
+def _check_worker(
+    run: models.RunState, task: Task, event: models.Event, early: str
+) -> None:
+    task_id = task.assignment.task_id
+    if task.assignment.kind is models.Kind.APPROVAL:
+        raise models.InvalidRecordError(
+            f"{task} is an approval, which has no worker. Use request, then "
+            "answer."
+        )
+    if event is not models.Event.START:
+        if early:
+            raise models.InvalidRecordError("Give --early only with start.")
+        return
+    saved = dict(run.manifest.decisions).get(task_id)
+    if saved and saved.result is models.Result.CANCELLED:
+        raise models.InvalidRecordError(
+            f"{task} is cancelled. Run withdraw first."
+        )
+    if not early and (waits := decisions.waits_for(run, task_id)):
+        raise models.InvalidRecordError(
+            f"{task} waits for {', '.join(waits)}. Accept or approve what it "
+            "waits for first. If the worker already started, give --early with "
+            "the reason."
+        )
+
+
 def next_report(
     run: models.RunState, task_id: str, event: models.Event, facts: Facts
 ) -> models.Report:
@@ -230,6 +285,8 @@ def next_report(
         InvalidRecordError: The task, event or a value is not allowed.
     """
     task = find(run, task_id)
+    early = facts.early.strip()
+    _check_worker(run, task, event, early)
     allowed = _ALLOWED[task.progress]
     if event not in allowed:
         takes = ", ".join(allowed) or "no event, and retry reopens it"
@@ -243,6 +300,11 @@ def next_report(
         )
     progress = models.PROGRESS_AFTER.get(facts.outcome or event, task.progress)
     blockers = facts.blockers
+    summary = facts.summary
+    if early:
+        summary = f"Started early: {early}" + (
+            f". {summary}" if summary else ""
+        )
     # A progress report replaces the last one, so it repeats open blockers.
     if (
         event is models.Event.PROGRESS
@@ -261,7 +323,7 @@ def next_report(
         event=event,
         updated_at=datetime.datetime.now(datetime.UTC).isoformat(),
         evidence=facts.evidence,
-        summary=facts.summary,
+        summary=summary,
         details=facts.details,
         blockers=blockers,
         handoff=facts.outcome,

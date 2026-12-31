@@ -84,7 +84,11 @@ def test_one_wins_and_the_other_is_told(
     assert "record only what is still missing" in output.err
     assert not list(tmp_path.glob("workflow-update-*"))
     after = named_support.saved(store)
-    (success,) = output.out.splitlines()
+    (success,) = [
+        line
+        for line in output.out.splitlines()
+        if line != "Depends on: nothing saved"
+    ]
     saved_numbers = sum(report.sequence for report in after.reports)
     before_numbers = sum(r.sequence for r in earlier.reports) if earlier else 0
     before_revision = earlier.manifest.revision if earlier else 0

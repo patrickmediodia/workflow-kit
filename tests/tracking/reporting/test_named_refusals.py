@@ -121,7 +121,7 @@ _WRONG = (
     (named_support.on("record handoff"), "takes start"),
     (
         named_support.on("retry"),
-        "Before a task starts, retry only changes its --owner.",
+        "Before a task starts, retry only changes its --owner or --kind.",
     ),
 )
 

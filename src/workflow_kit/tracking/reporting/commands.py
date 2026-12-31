@@ -9,18 +9,20 @@ import sys
 import tempfile
 
 from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.persistence import switch
 from workflow_kit.tracking.reporting import named
 from workflow_kit.tracking.reporting import writer
+from workflow_kit.tracking.state import decisions
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
 
-type _Subcommands = argparse._SubParsersAction[argparse.ArgumentParser]
+type Subcommands = argparse._SubParsersAction[argparse.ArgumentParser]
 
 _HELP = {
     "create": "Create a run with its first task.",
     "add": "Add a planned task to a saved run.",
     "record": "Record what happens to a task now.",
-    "retry": "Start a new attempt, or change a planned task's owner.",
+    "retry": "Start a new attempt, or change a planned task's owner or kind.",
     "show": "Confirm that the writer runs and print what is saved.",
     "resend": "Send again an update that this tool kept. No other file.",
 }
@@ -48,6 +50,16 @@ def _refusal(
     )
 
 
+def require_states(store: storage.StateStore) -> None:
+    """Refuse a new option or step in a folder with states off.
+
+    Raises:
+        InvalidRecordError: States are off.
+    """
+    if not store.states_on():
+        raise models.InvalidRecordError(f"Not saved: {switch.OFF_MESSAGE}")
+
+
 def _keep(
     store: storage.StateStore,
     update: storage.Update,
@@ -61,7 +73,7 @@ def _keep(
             with tempfile.NamedTemporaryFile(
                 "w", prefix="workflow-update-", suffix=".json", delete=False
             ) as kept:
-                json.dump(dataclasses.asdict(update) | {"last": last}, kept)
+                json.dump(writer.update_data(update) | {"last": last}, kept)
                 path = kept.name
     except OSError as error:
         return (
@@ -116,34 +128,87 @@ def send(
     )
 
 
-def _line(task: named.Task) -> str:
-    saved = f", update {task.report.sequence}" if task.report else ""
-    return (
-        f"{task}, {task.progress}{saved}, attempt ID "
-        f"{task.assignment.assignment_id}"
+def _words(state: str) -> str:
+    approved = (
+        decisions.State.APPROVED,
+        decisions.State.APPROVED_BY_ORCHESTRATOR,
+        decisions.State.APPROVED_EARLY,
     )
+    return f"{state} (as recorded)" if state in approved else state
+
+
+def line(run: models.RunState, task_id: str) -> str:
+    """Describe a saved task, with its state if the run uses states.
+
+    Returns:
+        One line that names the task and its attempt.
+    """
+    task = named.find(run, task_id)
+    saved = f", update {task.report.sequence}" if task.report else ""
+    state = (
+        decisions.states(run)[task_id]
+        if run.manifest.uses_states
+        else task.progress
+    )
+    attempt = task.assignment.assignment_id
+    return f"{task}, {_words(state)}{saved}, attempt ID {attempt}"
+
+
+def print_out_of_date(
+    before: models.RunState | None, after: models.RunState
+) -> None:
+    """List what a change made out of date, or all of it without before."""
+    if old := decisions.newly_out_of_date(before, after):
+        print(
+            f"Out of date: {', '.join(old)}. Check each again, then accept "
+            "with --note (a review with the same verdict), or retry. Ask again "
+            "for each approval."
+        )
+
+
+def _new_task_list(
+    store: storage.StateStore, args: argparse.Namespace
+) -> models.Manifest:
+    new = named.new_task(
+        args.parent, args.parent_title, args.task, args.title, args.owner
+    )
+    kind = args.kind or models.Kind.WORK
+    task = dataclasses.replace(new.tasks[0], kind=kind)
+    new = dataclasses.replace(new, tasks=(task,))
+    if args.command == "create":
+        return named.new_run(store, args.run, new)
+    run = named.saved_run(store, args.run)
+    return named.added_task(run, new, args.depends_on)
+
+
+def _uses_new_options(args: argparse.Namespace) -> bool:
+    given = vars(args)
+    return any(given.get(option) for option in ("kind", "depends_on", "early"))
 
 
 def _save_tasks(store: storage.StateStore, args: argparse.Namespace) -> None:
-    last = None
+    if _uses_new_options(args):
+        require_states(store)
+    before, last = None, None
     if args.command == "retry":
-        run = named.saved_run(store, args.run)
-        manifest, last = named.next_attempt(run, args.task, args.owner)
+        before = named.saved_run(store, args.run)
+        manifest, last = named.next_attempt(
+            before, args.task, args.owner, args.kind
+        )
     else:
-        new = named.new_task(
-            args.parent, args.parent_title, args.task, args.title, args.owner
-        )
-        manifest = (
-            named.new_run(store, args.run, new)
-            if args.command == "create"
-            else named.added_task(named.saved_run(store, args.run), new)
-        )
+        manifest = _new_task_list(store, args)
     send(store, manifest, last)
-    task = named.find(models.RunState(manifest), args.task)
-    print(f"Saved: {_line(task)}")
+    after = named.saved_run(store, args.run)
+    print(f"Saved: {line(after, args.task)}")
+    if args.command == "add" and not args.depends_on:
+        print("Depends on: nothing saved")
+    if before:
+        print_out_of_date(before, after)
 
 
 def _record(store: storage.StateStore, args: argparse.Namespace) -> None:
+    if _uses_new_options(args):
+        require_states(store)
     run = named.saved_run(store, args.run)
     facts = named.Facts(
         summary=args.summary,
@@ -151,6 +216,7 @@ def _record(store: storage.StateStore, args: argparse.Namespace) -> None:
         evidence=tuple(args.evidence),
         blockers=tuple(args.blocker),
         outcome=args.outcome,
+        early=args.early,
     )
     try:
         report = named.next_report(run, args.task, args.event, facts)
@@ -178,9 +244,28 @@ def _show(store: storage.StateStore, args: argparse.Namespace) -> None:
     run = named.saved_run(store, args.run)
     for _, task in run.manifest.iter_tasks():
         if args.task in (None, task.task_id):
-            print(_line(named.find(run, task.task_id)))
+            print(line(run, task.task_id))
+            _print_states(run, task.task_id)
     if args.task and (report := named.find(run, args.task).report):
         print(json.dumps(records.report_data(report), indent=2))
+    if step := dict(run.manifest.decisions).get(args.task):
+        print("Saved step:")
+        print(json.dumps(records.decision_data(step), indent=2))
+
+
+def _print_states(run: models.RunState, task_id: str) -> None:
+    if not run.manifest.uses_states:
+        return
+    approvals = (models.Result.APPROVED, models.Result.APPROVED_EARLY)
+    step = dict(run.manifest.decisions).get(task_id)
+    if step and step.result in approvals:
+        print(f"  Record: {step.record}")
+    states = decisions.states(run)
+    needed = dict(run.manifest.dependencies).get(task_id, ())
+    listed = ", ".join(f"{name} ({_words(states[name])})" for name in needed)
+    print(f"  Depends on: {listed or 'nothing saved'}")
+    if states[task_id] is decisions.State.PLANNED and needed:
+        print(f"  Waits for: {', '.join(decisions.waits_for(run, task_id))}")
 
 
 def _resend(store: storage.StateStore, args: argparse.Namespace) -> None:
@@ -192,7 +277,7 @@ def _resend(store: storage.StateStore, args: argparse.Namespace) -> None:
             if isinstance(data, dict) and "parents" in data
             else records.parse_report(data)
         )
-        same = json.loads(json.dumps(dataclasses.asdict(update))) == data
+        same = json.loads(json.dumps(writer.update_data(update))) == data
         if not same or not isinstance(last, int | None):
             raise models.InvalidRecordError("It is not as the tool kept it")
     except (OSError, models.InvalidRecordError) as error:
@@ -212,11 +297,20 @@ def _resend(store: storage.StateStore, args: argparse.Namespace) -> None:
     run = named.saved_run(store, update.run_id)
     for _, task in run.manifest.iter_tasks():
         if getattr(update, "task_id", task.task_id) == task.task_id:
-            print(f"Confirmed: {_line(named.find(run, task.task_id))}")
+            print(f"Confirmed: {line(run, task.task_id)}")
+    print_out_of_date(None, run)
     print("You may delete the file.")
 
 
-def _name(value: str) -> str:
+def name(value: str) -> str:
+    """Parse a run, parent or task name.
+
+    Returns:
+        The name.
+
+    Raises:
+        argparse.ArgumentTypeError: The name is not a valid ID.
+    """
     if not records.valid_id(value):
         rule = "use letters, digits, '_' and '-'"
         raise argparse.ArgumentTypeError(f"invalid name {value!r}: {rule}")
@@ -225,13 +319,19 @@ def _name(value: str) -> str:
 
 def _task_options(parser: argparse.ArgumentParser, *, new_run: bool) -> None:
     parser.add_argument(
-        "--parent", type=_name, required=True, help="name of the deliverable"
+        "--parent", type=name, required=True, help="name of the deliverable"
     )
     parser.add_argument(
         "--parent-title", required=new_run, help="needed for a new parent"
     )
     parser.add_argument("--title", required=True)
     parser.add_argument("--owner", required=True, help="such as a role")
+    parser.add_argument(
+        "--kind",
+        type=models.Kind,
+        choices=list(models.Kind),
+        help="work if left out",
+    )
 
 
 def _record_options(parser: argparse.ArgumentParser) -> None:
@@ -242,6 +342,12 @@ def _record_options(parser: argparse.ArgumentParser) -> None:
         choices=list(models.Event),
         help="start (planned task), resume (blocked task), or progress, block, "
         "handoff or early-exit (running or blocked task)",
+    )
+    parser.add_argument(
+        "--early",
+        default="",
+        metavar="REASON",
+        help="save a start that came before its dependencies counted",
     )
     parser.add_argument("--summary", default="")
     parser.add_argument("--details", default="")
@@ -258,23 +364,37 @@ def _record_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def add_commands(subcommands: _Subcommands) -> None:
+def add_commands(subcommands: Subcommands) -> None:
     """Add the commands that record a run by its names."""
-    for name, text in _HELP.items():
+    for command, text in _HELP.items():
         parser = subcommands.add_parser(
-            name, help=text, description=text, allow_abbrev=False
+            command, help=text, description=text, allow_abbrev=False
         )
-        if name == "resend":
+        if command == "resend":
             parser.add_argument("file", metavar="FILE", type=pathlib.Path)
             continue
-        parser.add_argument("--run", type=_name, required=True)
-        parser.add_argument("--task", type=_name, required=name != "show")
-        if name in ("create", "add"):
-            _task_options(parser, new_run=name == "create")
-        elif name == "record":
+        parser.add_argument("--run", type=name, required=True)
+        parser.add_argument("--task", type=name, required=command != "show")
+        if command in ("create", "add"):
+            _task_options(parser, new_run=command == "create")
+        if command == "add":
+            parser.add_argument(
+                "--depends-on",
+                action="append",
+                default=[],
+                type=name,
+                help="a task that must count first. Repeat for each",
+            )
+        elif command == "record":
             _record_options(parser)
-        elif name == "retry":
+        elif command == "retry":
             parser.add_argument("--owner", help="new owner, if it changes")
+            parser.add_argument(
+                "--kind",
+                type=models.Kind,
+                choices=list(models.Kind),
+                help="for work that never started: review or approval",
+            )
 
 
 def run(store: storage.StateStore, args: argparse.Namespace) -> int:

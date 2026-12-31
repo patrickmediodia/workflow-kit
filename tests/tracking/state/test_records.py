@@ -214,3 +214,119 @@ def test_report_normalizes_narrative_fields() -> None:
     assert report.details == "one\ntwo"
     assert report.evidence == ("a\ufffdb",)
     assert report.blockers == ("c\ufffdd",)
+
+
+def _steps_data() -> dict[str, object]:
+    data = records.manifest_data(fixtures.MANIFEST)
+    data["decisions"] = {
+        "task1": {
+            "result": "accepted",
+            "assignment_id": fixtures.ATTEMPT1,
+            "sequence": 1,
+            "decided_at": "2026-12-31T12:00:00+00:00",
+            "covers": "Commit 1",
+            "relied_on": {},
+        }
+    }
+    return data
+
+
+def test_a_saved_step_keeps_its_form() -> None:
+    """Unused fields are left out, and the form parses to the same value."""
+    manifest = records.parse_manifest(_steps_data())
+    again = records.manifest_data(manifest)
+    assert again["decisions"] == _steps_data()["decisions"]
+    assert records.parse_manifest(again) == manifest
+    assert manifest.uses_states
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        {},
+        {"dependencies": {}},
+        {"dependencies": {"task1": []}},
+        {"decisions": {}},
+    ],
+)
+def test_unused_parts_are_left_out(parts: dict[str, object]) -> None:
+    """A run that uses no states is written as before."""
+    data = records.manifest_data(fixtures.MANIFEST)
+    manifest = records.parse_manifest(data | parts)
+    assert manifest == fixtures.MANIFEST
+    assert not manifest.uses_states
+    assert records.manifest_data(manifest) == data
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"result": "done"},
+        {"assignment_id": fixtures.ATTEMPT2},
+        {"decided_at": "today"},
+        {"covers": "  "},
+        {"covers": 1},
+        {"covers": "x" * models.MAX_REPORT_BYTES},
+        {"relied_on": []},
+        {"relied_on": {"task1": "abc"}},
+        {"sequence": 0},
+        {"verdict": "fine"},
+        {"by": "human"},
+        {"record": ""},
+        {"extra": "x"},
+    ],
+)
+def test_reject_invalid_saved_steps(change: dict[str, object]) -> None:
+    """Damaged or misplaced values are refused."""
+    data = _steps_data()
+    decisions = data["decisions"]
+    assert isinstance(decisions, dict)
+    decisions["task1"] |= change
+    with pytest.raises(models.InvalidRecordError):
+        records.parse_manifest(data)
+
+
+@pytest.mark.parametrize("missing", ["covers", "sequence", "relied_on"])
+def test_reject_a_saved_step_without_a_field(missing: str) -> None:
+    """Each result has the fields that it needs."""
+    data = _steps_data()
+    decisions = data["decisions"]
+    assert isinstance(decisions, dict)
+    del decisions["task1"][missing]
+    with pytest.raises(models.InvalidRecordError, match="fields"):
+        records.parse_manifest(data)
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        {"dependencies": {"other": ["task1"]}},
+        {"dependencies": {"task1": "task1"}},
+        {"decisions": {"other": {}}},
+        {"decisions": []},
+    ],
+)
+def test_reject_parts_of_unknown_tasks(parts: dict[str, object]) -> None:
+    """Dependencies and steps belong to tasks of the list."""
+    data = records.manifest_data(fixtures.MANIFEST) | parts
+    with pytest.raises(models.InvalidRecordError):
+        records.parse_manifest(data)
+
+
+def test_reject_an_unknown_task_kind() -> None:
+    """Only the three kinds are read."""
+    data = records.manifest_data(fixtures.MANIFEST)
+    task = dataclasses.asdict(fixtures.ASSIGNMENT) | {"kind": "milestone"}
+    data["parents"] = [{"parent_id": "p", "title": "P", "tasks": [task]}]
+    with pytest.raises(models.InvalidRecordError, match="kind"):
+        records.parse_manifest(data)
+
+
+def test_step_texts_are_cleaned_like_a_report() -> None:
+    """Terminal controls are replaced and line breaks removed."""
+    data = _steps_data()
+    decisions = data["decisions"]
+    assert isinstance(decisions, dict)
+    decisions["task1"]["covers"] = "a\x1b[31m\nb"
+    ((_, step),) = records.parse_manifest(data).decisions
+    assert step.covers == "a\ufffd[31m\ufffdb"

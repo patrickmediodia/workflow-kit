@@ -11,7 +11,8 @@ covers: the text, the revision, the branch and tickets, or the milestone.
   request: its description, a comment or an approving review
 - Without GitHub, an entry in the work record
 
-A Status line is only a pointer to a record, even if it names the approver. Open
+A Status line or a saved run is only a pointer to a record, even if it names the
+approver. Open
 the record itself. If there is none, the approval does not count.
 
 ## Initial approval

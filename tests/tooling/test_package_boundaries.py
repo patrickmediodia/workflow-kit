@@ -79,7 +79,12 @@ _INTERNAL = {
     "manager.transaction": ("manager.manifest",),
     "tracking.state.models": (),
     "tracking.state.records": ("tracking.state.models",),
+    "tracking.state.decisions": (
+        "tracking.state.models",
+        "tracking.state.records",
+    ),
     "tracking.state.transitions": (
+        "tracking.state.decisions",
         "tracking.state.models",
         "tracking.state.records",
     ),

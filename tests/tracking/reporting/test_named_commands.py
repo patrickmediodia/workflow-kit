@@ -190,8 +190,8 @@ _TASK = ("--run", "--task")
 _NEW_TASK = (*_TASK, "--parent", "--parent-title", "--title", "--owner")
 _ARGUMENTS = {
     "serve": (),
-    "create": _NEW_TASK,
-    "add": _NEW_TASK,
+    "create": (*_NEW_TASK, "--kind"),
+    "add": (*_NEW_TASK, "--kind", "--depends-on"),
     "record": (
         *_TASK,
         "event",
@@ -200,10 +200,18 @@ _ARGUMENTS = {
         "--evidence",
         "--blocker",
         "--outcome",
+        "--early",
     ),
-    "retry": (*_TASK, "--owner"),
+    "retry": (*_TASK, "--owner", "--kind"),
     "show": _TASK,
     "resend": ("file",),
+    "accept": (*_TASK, "--update", "--covers", "--verdict", "--note"),
+    "request": (*_TASK, "--covers", "--record", "--early"),
+    "answer": (*_TASK, "answer", "--by", "--record", "--covers"),
+    "cancel": (*_TASK, "--record"),
+    "withdraw": _TASK,
+    "set-dependencies": (*_TASK, "--depends-on"),
+    "turn-on-states": (),
 }
 
 

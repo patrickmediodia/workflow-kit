@@ -194,6 +194,8 @@ pull request and push to `main`. GitHub requires them on `main` and `feature/*`.
 | Generated Codex rules: format, lint, literal syntax and approved prefixes | [Static script](../scripts/ci/check-static.sh), [permission tests](../tests/tooling/test_manager_permissions.py) | Local, CI `static` and `tooling-tests` |
 | The Claude Code hook only allows or stays silent, accepts only the recorded options, imports only the standard library, parses as Python 3.9 and starts only from system folders without site files | [Permission tests](../tests/tooling/test_manager_permissions.py), [static script](../scripts/ci/check-static.sh) | Local, CI `tooling-tests` and `static` |
 | Python test files belong to a CI test job | [Static script](../scripts/ci/check-static.sh) | Local, CI `static` |
+| A run saves only the steps and new attempts that the [saved steps table](monitor/reporting.md#saved-steps-and-dependencies) allows, whoever sends them | [Rule](../src/workflow_kit/tracking/state/decisions.py), [rule tests](../tests/tracking/state/test_decisions.py) | Local, CI `monitor-tests` |
+| A state root that already had runs gets no kind, dependency or saved step before `turn-on-states` | [Command tests](../tests/tracking/reporting/test_step_commands.py) | Local, CI `monitor-tests` |
 | The lockfile matches the project | `uv lock --check` in [CI](../.github/workflows/checks.yml) | Local, every CI job |
 | The package leaves out the page tools | [Package contents test](../tests/tooling/test_package_contents.py) | Local, CI `tooling-tests` |
 | Package layers import only what they may | [Boundary test](../tests/tooling/test_package_boundaries.py) | Local, CI `tooling-tests` |

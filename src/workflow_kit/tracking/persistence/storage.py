@@ -14,6 +14,7 @@ from typing import cast
 import uuid
 
 from workflow_kit.tracking.persistence import folders
+from workflow_kit.tracking.persistence import switch
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
 from workflow_kit.tracking.state import transitions
@@ -265,6 +266,26 @@ class StateStore:
         except OSError:
             return ()
 
+    def states_on(self) -> bool:
+        """Return whether the writer saves states in this folder.
+
+        Returns:
+            True for a folder that does not exist yet, or as the switch says.
+
+        Raises:
+            OSError: The folder cannot be checked.
+        """
+        try:
+            with self.open_root() as fd:
+                return switch.is_on(fd)
+        except FileNotFoundError:
+            return True
+
+    def turn_on_states(self) -> None:
+        """Let the writer save states in this folder from now on."""
+        with self.open_root(create=True) as fd:
+            switch.turn_on(fd)
+
     def read_run(self, run_id: str) -> models.RunState | None:
         """Read one validated image without any writer lock.
 
@@ -402,6 +423,8 @@ class StateWriter:
 
     def _manifest(self, value: models.Manifest) -> models.Manifest:
         run_id = value.run_id
+        if value.uses_states and not switch.is_on(self.root_fd):
+            raise models.RefusedError(switch.OFF_MESSAGE)
         if run_id in self._known_runs:
             os.fsync(self.root_fd)
             with _open_run(self.root_fd, run_id) as fd:
@@ -412,7 +435,8 @@ class StateWriter:
                 with _refusing():
                     self._save(fd, previous, staged, (value,))
         else:
-            staged = transitions.stage_manifest(None, value)
+            with _refusing():
+                staged = transitions.stage_manifest(None, value)
             self._check_new_ids(staged, None)
             with _refusing():
                 raw = _encode_json(_state_data(staged), MAX_STATE_BYTES)
