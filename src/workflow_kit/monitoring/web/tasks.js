@@ -10,6 +10,7 @@ import {runList} from './runs.js';
 import {
   countOf,
   NO_REASON,
+  needYou,
   plural,
   runningCount,
   statusLabel,
@@ -87,8 +88,7 @@ function overviewTitle(need, old) {
   if (!need) {
     return old ? 'Nothing needed you' : 'Nothing needs you';
   }
-  const verb = need === 1 ? 'needs' : 'need';
-  return `${plural(need, 'task')} ${old ? 'needed' : verb} you`;
+  return `${plural(need, 'task')} ${needYou(need, old)}`;
 }
 
 const lastReport = (tasks) =>

@@ -7,7 +7,6 @@ from playwright import sync_api
 import pytest
 
 from tests.monitoring.web import conftest
-from tests.monitoring.web import server
 from tests.monitoring.web import support
 from workflow_kit.tracking.state import models
 
@@ -23,13 +22,12 @@ _HOSTILE = (
 
 @pytest.mark.parametrize("text", _HOSTILE)
 def test_hostile_text_shows_as_written(
-    tmp_path: pathlib.Path,
-    browser: sync_api.Browser,
     new_page: conftest.NewPage,
     site: conftest.Site,
     text: str,
 ) -> None:
     """Markup, script and links in every text field do nothing."""
+    done = site.address("Remove the sign-in wall")
     data = site.data
     runs = data["runs"]
     assert isinstance(runs, list)
@@ -52,6 +50,9 @@ def test_hostile_text_shows_as_written(
         f"{text}\n  second line"
     )
     page.locator(".report .body").click()
+    page.goto(done)
+    sync_api.expect(page.locator(".report .blocker")).to_have_count(2)
+    assert page.locator(".report .blocker").all_inner_texts() == [text, text]
     assert not page.locator("main :is(script, img, iframe)").count()
     links = page.locator("a").evaluate_all(
         "links => links.map(link => link.getAttribute('href'))"
@@ -61,12 +62,12 @@ def test_hostile_text_shows_as_written(
 
 def test_exported_hostile_text(
     tmp_path: pathlib.Path,
-    browser: sync_api.Browser,
-    watch: conftest.Watch,
+    site: conftest.Site,
+    new_page: conftest.NewPage,
 ) -> None:
     """The real export carries the text to the page unchanged."""
     text = "<b onclick=alert(1)>bold</b> & javascript:alert(2)"
-    root = tmp_path / "state"
+    root = tmp_path / "hostile"
     support.save_run(
         root,
         "hostile",
@@ -80,15 +81,11 @@ def test_exported_hostile_text(
             )
         ],
     )
-    support.export(root, tmp_path / "out", "hostile")
-    with server.served(tmp_path / "out") as url:
-        page = browser.new_page(viewport={"width": 1280, "height": 800})
-        page.on("dialog", lambda dialog: watch.errors.append(dialog.message))
-        page.goto(url)
+    support.export(root, site.folder, "hostile")
+    page = new_page()
+    page.goto(site.url)
 
-        for locator in (".side .runs .name", ".row .name", ".report .ask"):
-            sync_api.expect(page.locator(locator)).to_have_text(text)
-        sync_api.expect(page.locator(".report .body")).to_have_text(text)
-        assert not page.locator("main b").count()
-        page.close()
-    assert not watch.errors
+    for locator in (".side .runs .name", ".row .name", ".report .ask"):
+        sync_api.expect(page.locator(locator)).to_have_text(text)
+    sync_api.expect(page.locator(".report .body")).to_have_text(text)
+    assert not page.locator("main b").count()

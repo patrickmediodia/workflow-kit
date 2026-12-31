@@ -7,7 +7,6 @@ import pytest
 
 from tests.monitoring.web import conftest
 from tests.monitoring.web import samples
-from tests.monitoring.web import server
 from tests.monitoring.web import support
 from workflow_kit.tracking.state import models
 
@@ -111,13 +110,13 @@ def test_task_shows_its_report(
 )
 def test_task_that_is_not_blocked_shows_its_blockers(
     tmp_path: pathlib.Path,
-    watch: conftest.Watch,
-    browser: sync_api.Browser,
+    site: conftest.Site,
+    new_page: conftest.NewPage,
     event: models.Event,
     state: str,
 ) -> None:
     """A recorded blocker shows in any state, without asking for a reply."""
-    root = tmp_path / "state"
+    root = tmp_path / "calm"
     done = event is models.Event.HANDOFF
     task = support.Task(
         "Ship it",
@@ -127,24 +126,19 @@ def test_task_that_is_not_blocked_shows_its_blockers(
         blockers=("No signing key", "No window"),
     )
     support.save_run(root, "calm", "Calm run", [task])
-    support.export(root, tmp_path / "out", "calm")
-    with server.served(tmp_path / "out") as url:
-        page = browser.new_page(viewport={"width": 1280, "height": 800})
-        page.goto(conftest.Site(url, tmp_path / "out").address("Ship it"))
-        report = page.locator(".report")
+    support.export(root, site.folder, "calm")
+    page = new_page()
+    page.goto(site.address("Ship it"))
+    report = page.locator(".report")
 
-        sync_api.expect(report.locator(".state")).to_have_text(state)
-        sync_api.expect(report.locator(".label")).to_contain_text(["Blockers"])
-        sync_api.expect(report.locator(".blocker")).to_have_text(
-            ["No signing key", "No window"]
-        )
-        sync_api.expect(report.locator(".ask, .hint")).to_have_count(0)
-        page.goto(url)
-        sync_api.expect(page.locator(".list h1")).to_have_text(
-            "Nothing needs you"
-        )
-        page.close()
-    assert not watch.errors
+    sync_api.expect(report.locator(".state")).to_have_text(state)
+    sync_api.expect(report.locator(".label")).to_contain_text(["Blockers"])
+    sync_api.expect(report.locator(".blocker")).to_have_text(
+        ["No signing key", "No window"]
+    )
+    sync_api.expect(report.locator(".ask, .hint")).to_have_count(0)
+    page.goto(site.url)
+    sync_api.expect(page.locator(".list h1")).to_have_text("Nothing needs you")
 
 
 @pytest.mark.parametrize("width", [390, 900, 1280])
@@ -165,15 +159,13 @@ def test_done_is_explained_wherever_it_shows(
     width: int,
     title: str | None,
 ) -> None:
-    """One note says what "Done" means, unless nothing shown says "Done"."""
+    """Wherever "Done" shows, one note says what it means."""
     page = new_page(conftest.Viewer(width=width))
     page.goto(site.address(title) if title else site.url)
     sync_api.expect(page.locator(".pane").first).to_be_visible()
 
-    says_done = "done" in page.inner_text("main").lower()
-
-    sync_api.expect(page.locator(".done-note")).to_have_count(int(says_done))
-    if says_done:
+    if "done" in page.inner_text("main").lower():
+        sync_api.expect(page.locator(".done-note")).to_have_count(1)
         sync_api.expect(page.locator(".done-note")).to_be_visible()
 
 
@@ -233,31 +225,24 @@ def test_blocked_task_without_a_blocker_shows_its_summary(
 
 def test_nothing_needs_you(
     tmp_path: pathlib.Path,
-    watch: conftest.Watch,
-    browser: sync_api.Browser,
+    site: conftest.Site,
+    new_page: conftest.NewPage,
 ) -> None:
     """Without a blocked task the overview says so and opens running work."""
-    root = tmp_path / "state"
+    root = tmp_path / "calm"
     support.save_run(
         root,
         "calm",
         "Calm run",
         [support.Task("Keep going", models.Event.START)],
     )
-    support.export(root, tmp_path / "out", "calm")
-    with server.served(tmp_path / "out") as url:
-        page = browser.new_page(viewport={"width": 1280, "height": 800})
-        page.goto(url)
+    support.export(root, site.folder, "calm")
+    page = new_page()
+    page.goto(site.url)
 
-        sync_api.expect(page.locator(".list h1")).to_have_text(
-            "Nothing needs you"
-        )
-        sync_api.expect(page.locator(".group h2")).to_have_text(["Running1"])
-        sync_api.expect(page.locator(".side .runs .sub")).to_have_text(
-            ["0 of 1 done, 1 running"]
-        )
-        sync_api.expect(page.locator(".report .title")).to_have_text(
-            "Keep going"
-        )
-        page.close()
-    assert not watch.errors
+    sync_api.expect(page.locator(".list h1")).to_have_text("Nothing needs you")
+    sync_api.expect(page.locator(".group h2")).to_have_text(["Running1"])
+    sync_api.expect(page.locator(".side .runs .sub")).to_have_text(
+        ["0 of 1 done, 1 running"]
+    )
+    sync_api.expect(page.locator(".report .title")).to_have_text("Keep going")

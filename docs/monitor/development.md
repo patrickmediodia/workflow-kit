@@ -43,8 +43,8 @@ modules what they need.
 
 Run the [development checks](../contributing.md#development-checks), then the
 headless build and tests. The browser tests are part of the full checks, so the
-headless run leaves them out. [CI](../../.github/workflows/checks.yml) runs the tests
-with and without the `ui` extra, but not `uv build`.
+headless run leaves them out. [CI](../../.github/workflows/checks.yml) runs the
+tests with and without the `ui` extra, but not `uv build`.
 
 ```sh
 uv build --python 3.14

@@ -4,12 +4,7 @@ import {addressOf, OVERVIEW} from './address.js';
 import {doneNote} from './frame.js';
 import {html, nothing} from './lit-html.js';
 import {mark} from './marks.js';
-import {countOf, runningCount} from './words.js';
-
-function needsYou(count, old) {
-  const verb = count === 1 ? 'needs' : 'need';
-  return `${count} ${old ? 'needed' : verb} you,`;
-}
+import {countOf, needYou, runningCount} from './words.js';
 
 function summaryOf({tasks}, old) {
   if (countOf(tasks, 'planned') === tasks.length) {
@@ -19,7 +14,7 @@ function summaryOf({tasks}, old) {
   const running = countOf(tasks, 'running');
   const done = `${countOf(tasks, 'done')} of ${tasks.length} done`;
   if (blocked) {
-    return html`${mark('blocked')}<i>${needsYou(blocked, old)}</i> ${done}`;
+    return html`${mark('blocked')}<i>${blocked} ${needYou(blocked, old)},</i> ${done}`;
   }
   return running ? `${done}, ${runningCount(running, old)}` : done;
 }

@@ -55,10 +55,15 @@ uv run --locked workflow-monitor --export FOLDER --run NAME
 runs, in the order to show them. The command writes the page files and
 `data.json` to `FOLDER` and prints each path. It never changes saved runs.
 
-`FOLDER` must be new, empty or an earlier export, open only to you, outside Git
-checkouts and the state root, and given by a path without links. If an upgrade
-removed a page file, use a new folder. The command fails and writes nothing if a
-run is unknown or unreadable.
+`FOLDER` must be:
+
+- new, empty or an earlier export
+- open only to you
+- outside Git checkouts and the state root
+- given by a path without links
+
+If an upgrade removed a page file, use a new folder. The command fails and writes
+nothing if a run is unknown or unreadable.
 
 The page loads its data over HTTP, so opening `index.html` as a file shows no
 runs.

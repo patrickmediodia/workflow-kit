@@ -21,6 +21,9 @@ const closeLink = (view) =>
 const hint = (asks) =>
   html`<p class="hint">${asks ? 'Reply' : 'Continue'} in your coding session, not here.</p>`;
 
+const unexplained = (task) =>
+  task.progress === 'blocked' && !task.blockers.length;
+
 function question(view, task) {
   if (task.progress !== 'blocked' || !task.blockers.length) {
     return nothing;
@@ -34,8 +37,7 @@ function missingSummary(task) {
   if (task.progress === 'planned') {
     return 'None yet. This task had not started when this copy was saved.';
   }
-  const unexplained = task.progress === 'blocked' && !task.blockers.length;
-  return unexplained ? NO_REASON : 'No summary was recorded.';
+  return unexplained(task) ? NO_REASON : 'No summary was recorded.';
 }
 
 function otherBlockers(view, task) {
@@ -48,10 +50,9 @@ function otherBlockers(view, task) {
 }
 
 function latest(view, task) {
-  const unexplained = task.progress === 'blocked' && !task.blockers.length;
   return html`${label(view, task.progress === 'done' ? 'Result' : 'Latest report')}
     <p class="body">${task.summary || missingSummary(task)}</p>
-    ${unexplained ? hint(false) : nothing}`;
+    ${unexplained(task) ? hint(false) : nothing}`;
 }
 
 const facts = (view, {run, task}) =>

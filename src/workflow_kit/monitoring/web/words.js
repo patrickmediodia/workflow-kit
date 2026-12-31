@@ -17,6 +17,11 @@ export function runningCount(count, old) {
   return `${count} ${old ? verb : ''}running`;
 }
 
+export function needYou(count, old) {
+  const verb = count === 1 ? 'needs' : 'need';
+  return `${old ? 'needed' : verb} you`;
+}
+
 export const statusLabel = (progress, old) => LABELS[progress][Number(old)];
 
 export const stoppedEarly = (task) =>
