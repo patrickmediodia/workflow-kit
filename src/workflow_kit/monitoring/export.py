@@ -19,6 +19,7 @@ from workflow_kit.tracking.state import records
 _FORMAT = "workflow-kit-progress"
 _VERSION = 1
 _DATA_NAME = "data.json"
+_PAGE = pathlib.Path(__file__).with_name("web")
 _KEY_LENGTH = 12
 
 
@@ -126,6 +127,10 @@ def _is_export(raw: bytes) -> bool:
     return isinstance(value, dict) and value.get("format") == _FORMAT
 
 
+def _page_files() -> dict[str, bytes]:
+    return {path.name: path.read_bytes() for path in sorted(_PAGE.iterdir())}
+
+
 def export(
     root: pathlib.Path,
     run_names: Sequence[str],
@@ -133,9 +138,10 @@ def export(
     *,
     saved_at: datetime.datetime,
 ) -> tuple[pathlib.Path, ...]:
-    """Write the progress of the named runs, and of no other run, to a folder.
+    """Write the page and the progress of the named runs to a folder.
 
-    Everything is read and checked before anything is written.
+    The data holds no other run. Everything is read and checked before
+    anything is written.
 
     Args:
         root: The state root that holds the saved runs.
@@ -175,7 +181,7 @@ def export(
     data = json.dumps(dataclasses.asdict(document), ensure_ascii=True)
     return export_folder.write(
         target,
-        {_DATA_NAME: data.encode("ascii")},
+        {_DATA_NAME: data.encode("ascii"), **_page_files()},
         marker=_DATA_NAME,
         is_earlier=_is_export,
     )

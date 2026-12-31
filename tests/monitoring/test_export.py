@@ -16,6 +16,26 @@ from workflow_kit.tracking.persistence import storage
 from workflow_kit.tracking.state import models
 
 _TIME = "2026-01-02T03:04:05+00:00"
+_WEB = pathlib.Path(export.__file__).with_name("web")
+_PAGE = (
+    "address.js",
+    "age.js",
+    "app.js",
+    "data.js",
+    "frame.js",
+    "index.html",
+    "lit-html-license.txt",
+    "lit-html.js",
+    "marks.js",
+    "navigation.js",
+    "order.js",
+    "problem.js",
+    "report.js",
+    "runs.js",
+    "style.css",
+    "tasks.js",
+    "words.js",
+)
 
 
 def _assignment(task_id: str, title: str) -> models.Assignment:
@@ -152,8 +172,12 @@ def test_named_runs_follow_the_contract(
     _export(root, folder, "two", "one", "two")
 
     assert _contents(root) == saved
-    assert capsys.readouterr().out == f"{folder / 'data.json'}\n"
-    assert [path.name for path in folder.iterdir()] == ["data.json"]
+    published = [pathlib.Path(line) for line in capsys.readouterr().out.split()]
+    assert published[0] == folder / "data.json"
+    assert sorted(published) == sorted(folder.iterdir())
+    assert {path.name for path in published} == {"data.json", *_PAGE}
+    for name in _PAGE:
+        assert (folder / name).read_bytes() == (_WEB / name).read_bytes()
     data = _exported(folder)
     saved_at = datetime.datetime.fromisoformat(str(data.pop("saved_at")))
     assert before <= saved_at <= datetime.datetime.now(datetime.UTC)

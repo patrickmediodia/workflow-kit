@@ -1,0 +1,18 @@
+language js
+
+or {
+  `$object.$property` as $sink where { $property <: r"innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|setHTMLUnsafe|parseHTMLUnsafe|srcdoc" },
+  `$object.$property = $value` as $sink where { $property <: r"innerHTML|outerHTML|srcdoc" },
+  `$object.$property += $value` as $sink where { $property <: r"innerHTML|outerHTML|srcdoc" },
+  `$object[$property]` as $sink where { $property <: r".(?:innerHTML|outerHTML|insertAdjacentHTML|srcdoc)." },
+  `$object[$property] = $value` as $sink where { $property <: r".(?:innerHTML|outerHTML|srcdoc)." },
+  `document.write($html)` as $sink,
+  `document.writeln($html)` as $sink,
+  `new Function($code)` as $sink,
+  `Function($code)` as $sink
+} where {
+  register_diagnostic(
+    span = $sink,
+    message = "Report text must never become HTML or code. Bind it as text in a lit-html template."
+  )
+}

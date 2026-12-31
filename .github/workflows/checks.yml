@@ -37,6 +37,10 @@ jobs:
           uv lock --check
           uv sync --locked --python 3.14
 
+      - &page-tools
+        name: Install page tools from the lockfile
+        run: npm ci
+
       - name: Run static checks
         run: bash scripts/ci/check-static.sh
 
@@ -76,6 +80,9 @@ jobs:
       - *checkout
       - *setup-uv
       - *install
+      - *page-tools
+      - name: Install the browser for the page tests
+        run: uv run --locked playwright install --with-deps --only-shell chromium
       - name: Run monitor tests with the optional UI
         run: >-
           uv run --locked --extra ui python -m pytest
@@ -84,7 +91,8 @@ jobs:
         run: |
           uv sync --locked --python 3.14
           uv run --locked python -m pytest tests/tracking \
-            tests/monitoring --ignore=tests/monitoring/tui
+            tests/monitoring --ignore=tests/monitoring/tui \
+            --ignore=tests/monitoring/web
       - name: Verify headless imports do not require Textual
         run: >-
           uv run --locked python -c 'import importlib.util;

@@ -13,13 +13,16 @@ use their own checks. For releases, see the [release guide](releasing.md).
 
 ## Development checks
 
-1. Install [uv](https://docs.astral.sh/uv/) 0.13.6, Git and Bash.
+1. Install [uv](https://docs.astral.sh/uv/) 0.13.6, Git, Bash and
+   [Node.js](https://nodejs.org/) with npm.
 2. Stage new files, because some static checks read only tracked files.
 3. From the repository root, set up Python 3.14.x and run the locked checks.
 
    ```sh
    uv lock --check
    uv sync --locked --python 3.14
+   npm ci
+   uv run --locked playwright install --only-shell chromium
    bash scripts/ci/check-static.sh
    uv run --locked --extra ui python -m pytest
    ```
@@ -50,7 +53,33 @@ uv run --locked --extra ui python -m pytest \
   tests/tracking tests/monitoring
 # Standalone installer tests
 uv run --locked python -m pytest tests/release/test_init.py
+# Lint and format check of the progress page
+npm exec --no -- biome ci --error-on-warnings
+# Browser tests of the progress page
+uv run --locked python -m pytest tests/monitoring/web
 ```
+
+### Change the progress page
+
+The [page](../src/workflow_kit/monitoring/web) has no build step. The export
+copies every file in that folder, and the browser runs them as they are.
+
+- Follow Google's
+  [JavaScript](https://google.github.io/styleguide/jsguide.html) and
+  [HTML/CSS](https://google.github.io/styleguide/htmlcssguide.html) style guides.
+  [Biome](../biome.json) formats and lints JavaScript and CSS, with functions
+  limited to cognitive complexity 8, 30 lines and 5 parameters. Fix findings
+  without ignore comments.
+- Biome does not check HTML, or HTML and SVG inside templates. Keep
+  `index.html` a short shell.
+- List a new file in the [export test](../tests/monitoring/test_export.py) and
+  the [package test](../tests/tracking/reporting/test_installed.py). Keep the
+  folder flat, because the export makes no subfolders.
+- To update lit-html, change its version in `package.json`, run `npm install`,
+  and copy `lit-html.js` and `LICENSE` from `node_modules/lit-html` over the
+  shipped copies.
+- The browser tests use Chromium only. Try other browsers, screen readers and a
+  real phone by hand.
 
 ### Fix lint violations
 
@@ -83,6 +112,10 @@ During review, check that:
   [Python conventions](../workflow/implementation.md#python).
 - Shell code follows the
   [Bash conventions](../workflow/implementation.md#bash).
+- The progress page follows the
+  [style guides](#change-the-progress-page) where Biome does not check them.
+  With the keyboard and by eye, its focus order, zoom and labels still work, and
+  it still looks as approved.
 
 ### What the static script checks
 
@@ -111,7 +144,10 @@ subfolder, so that unittest finds them.
 
 ### Dependencies
 
-- Development dependencies, including the shell tools ShellCheck
+- `package.json` and its lockfile hold Biome, axe-core and lit-html for
+  contributors. Installed users need no Node.js, because the package ships a copy
+  of lit-html.
+- Development dependencies, including Playwright, the shell tools ShellCheck
   (`shellcheck-py`) and shfmt (`shfmt-py`), PyYAML and its type stubs, are for
   contributors only.
 - The installed package's one runtime dependency is watchfiles.
@@ -151,6 +187,10 @@ pull request and push to `main`. GitHub requires them on `main` and `feature/*`.
 | Python test files belong to a CI test job | [Static script](../scripts/ci/check-static.sh) | Local, CI `static` |
 | The lockfile matches the project | `uv lock --check` in [CI](../.github/workflows/checks.yml) | Local, every CI job |
 | Package layers import only what they may | [Boundary test](../tests/tooling/test_package_boundaries.py) | Local, CI `tooling-tests` |
+| The progress page's JavaScript and CSS pass lint, formatting and size limits, with no ignore comments ([details](#change-the-progress-page)) | [Static script](../scripts/ci/check-static.sh), with [settings](../biome.json) | Local, CI `static` |
+| Report text never becomes HTML or code in the page | [Biome rule](../scripts/ci/no-raw-html.grit), [hostile text test](../tests/monitoring/web/test_hostile.py) | Local, CI `static` and `monitor-tests` |
+| The shipped lit-html is the published copy of the locked version | [Static script](../scripts/ci/check-static.sh) | Local, CI `static` |
+| The page loads only its own files, follows the data contract, fits each screen and has no violation that axe detects | [Browser tests](../tests/monitoring/web) | Local, CI `monitor-tests` |
 | Reporting commands take names, never IDs, and refuse an event that the task's progress does not allow | [Reporting tests](../tests/tracking/reporting) | Local, CI `monitor-tests` |
 | The monitor works without the UI extra | Headless steps in [CI](../.github/workflows/checks.yml) | Local, CI `monitor-tests` |
 | [Worker roles](#worker-roles) match the reading and role tables | [Role tests](../tests/tooling/test_manager_roles.py) | Local, CI `tooling-tests` |

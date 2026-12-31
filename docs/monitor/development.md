@@ -15,6 +15,7 @@ packages may import which.
 | `workflow_kit.tracking.reporting` | Recording commands, named updates and writer protocol. Depends on state and persistence, without watchfiles or Textual. |
 | `workflow_kit.monitoring.backend` | Read-only snapshots, deltas, watching and reconciliation. Reads state and persistence. |
 | `workflow_kit.monitoring.tui` | Read-only terminal presentation and interaction. |
+| `workflow_kit.monitoring.web` | The files of the shared progress page, which reads only the exported `data.json`. No Python. |
 
 Each command's `cli.py` reads the options, handles signals and passes the other
 modules what they need.
@@ -38,14 +39,16 @@ modules what they need.
 ### Test the headless installation
 
 Run the [development checks](../contributing.md#development-checks), then the
-headless build and tests. [CI](../../.github/workflows/checks.yml) runs the tests
+headless build and tests. The browser tests are part of the full checks, so the
+headless run leaves them out. [CI](../../.github/workflows/checks.yml) runs the tests
 with and without the `ui` extra, but not `uv build`.
 
 ```sh
 uv build --python 3.14
 uv sync --locked --python 3.14
 uv run --locked python -m pytest tests/tracking \
-  tests/monitoring --ignore=tests/monitoring/tui
+  tests/monitoring --ignore=tests/monitoring/tui \
+  --ignore=tests/monitoring/web
 ```
 
 ### Run the benchmarks

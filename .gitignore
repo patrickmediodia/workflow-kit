@@ -10,3 +10,4 @@ dist/
 /.codex/rules/workflow-kit-github-reads.rules
 /.claude/hooks/workflow-kit-github-reads.py
 /.claude/skills/workflow-kit-github-reads
+/node_modules/

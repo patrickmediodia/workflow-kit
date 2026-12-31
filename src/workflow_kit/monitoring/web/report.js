@@ -1,0 +1,72 @@
+/** @fileoverview Draws the report of one task. */
+
+import {addressOf, OVERVIEW} from './address.js';
+import {ago, clockTime} from './age.js';
+import {doneNote} from './frame.js';
+import {html, nothing} from './lit-html.js';
+import {closeIcon, mark} from './marks.js';
+import {NO_REASON, stateName} from './words.js';
+
+const label = (view, text) =>
+  view.two
+    ? html`<h3 class="label">${text}</h3>`
+    : html`<h2 class="label">${text}</h2>`;
+
+const closeLink = (view) =>
+  view.two
+    ? html`<a class="close" href=${view.list ? addressOf(view.list) : OVERVIEW}
+        @click=${view.close} aria-label="Close report">${closeIcon()}</a>`
+    : nothing;
+
+const hint = (asks) =>
+  html`<p class="hint">${asks ? 'Reply' : 'Continue'} in your coding session, not here.</p>`;
+
+function question(view, task) {
+  if (task.progress !== 'blocked' || !task.blockers.length) {
+    return nothing;
+  }
+  return html`${label(view, view.old ? 'Was waiting for' : 'Waiting for')}${task.blockers.map(
+    (blocker) => html`<p class="ask">${blocker}</p>`,
+  )}${hint(true)}`;
+}
+
+function missingSummary(task) {
+  if (task.progress === 'planned') {
+    return 'None yet. This task had not started when this copy was saved.';
+  }
+  const unexplained = task.progress === 'blocked' && !task.blockers.length;
+  return unexplained ? NO_REASON : 'No summary was recorded.';
+}
+
+function latest(view, task) {
+  const unexplained = task.progress === 'blocked' && !task.blockers.length;
+  return html`${label(view, task.progress === 'done' ? 'Result' : 'Latest report')}
+    <p class="body">${task.summary || missingSummary(task)}</p>
+    ${unexplained ? hint(false) : nothing}`;
+}
+
+const facts = (view, {run, task}) =>
+  html`<dl class="facts">
+    <div><dt>Run</dt><dd><a href=${addressOf(run)}>${run.title}</a></dd></div>
+    ${
+      task.updated_at
+        ? html`<div><dt>Reported</dt><dd>${clockTime(task.updated_at)}, ${ago(task.updated_at, view.now)}</dd></div>`
+        : nothing
+    }
+  </dl>`;
+
+export function report(view) {
+  const {task} = view.shown;
+  return html`<article class="pane report" aria-label="Report">
+    <p class="state">${mark(task.progress)}${stateName(task, view.old)}${closeLink(view)}</p>
+    ${
+      view.two
+        ? html`<h2 class="title" tabindex="-1">${task.title}</h2>`
+        : html`<h1 tabindex="-1">${task.title}</h1>`
+    }
+    ${question(view, task)}
+    ${latest(view, task)}
+    ${facts(view, view.shown)}
+    ${task.progress === 'done' && !view.three ? doneNote() : nothing}
+  </article>`;
+}
