@@ -370,6 +370,34 @@ def _refused_raw(
     assert _image(store) == before
 
 
+def test_raw_requests_cannot_turn_a_review_into_work(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Neither the command nor the writer changes its kind."""
+    store = named_support.state_store(tmp_path)
+    with monitor_support.server(store):
+        _ticket(store)
+        args = [*named_support.on("retry", "review"), "--kind=work"]
+        _refused(store, capsys, args, "then add another")
+        run = named_support.saved(store)
+        parent = run.manifest.parents[0]
+        build, review, approve = parent.tasks
+        changed = dataclasses.replace(
+            review,
+            assignment_id="f617b3d3-61ef-41a2-a7c9-6ef81fa5b956",
+            revision=2,
+            kind=models.Kind.WORK,
+        )
+        raw = dataclasses.replace(
+            run.manifest,
+            revision=run.manifest.revision + 1,
+            parents=(
+                dataclasses.replace(parent, tasks=(build, changed, approve)),
+            ),
+        )
+        _refused_raw(store, raw, "then add another")
+
+
 def test_a_lost_confirmation_saves_a_step_once(
     tmp_path: pathlib.Path,
     capsys: pytest.CaptureFixture[str],

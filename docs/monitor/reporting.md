@@ -125,12 +125,12 @@ root that already had runs, all of this is off until the user
 | `create --kind`, `add --kind` | `work` (default), `review` or `approval`. |
 | `add --depends-on NAME` | Once for each known task that must count first. |
 | `set-dependencies --depends-on NAME` | Any time, without a circle. It replaces the whole list. Without `--depends-on`, it clears the list. |
-| `retry --kind` | The task has not started and has no saved step. |
+| `retry --kind` | Work on its first attempt, before it starts, can become a `review` or an `approval`, which then keeps its kind. For any other change, ask the user to drop the task, then add another. |
 | `accept --update N --covers TEXT` | A work or review task that is done with a Completed handoff, or out of date. `N` is its saved update number, and everything that it depends on counts. A review also needs `--verdict`: `approved`, `changes requested`, `blocked` or `pending`. Out of date also needs `--note` with why the evidence still applies, and a review keeps its verdict. |
 | `request --covers TEXT --record REF` | An approval, and everything that it depends on counts. `--early` saves an early request, even if nothing waits. Also asks again after any answer. |
 | `answer approved` or `declined`, `--by human --record REF` | A request is saved and is not out of date. |
 | `answer approved --by human --covers TEXT --record REF` | The task is approved early, and everything that it depends on now counts. |
-| `answer approved --by orchestrator --covers TEXT --record REF` | Only under a [delegated approval](../../workflow/approvals.md#delegated-approval-of-ticket-plans). No request is saved, and everything that the task depends on counts. |
+| `answer approved --by orchestrator --covers TEXT --record REF` | Only under a [delegated approval](../../workflow/approvals.md#delegated-approval-of-ticket-plans). Once a human was asked, only the human answers, also after a `withdraw`. No request is saved, and everything that the task depends on counts. |
 | `cancel --record REF` | The user told you to drop a task that is not accepted or approved. |
 | `withdraw` | A saved step is wrong, or the human takes an approval back. The task returns to what its worker last reported. |
 | `record start --early REASON` | The worker has already started, and its dependencies do not count. It never allows a dispatch. The reason is saved in the summary. |

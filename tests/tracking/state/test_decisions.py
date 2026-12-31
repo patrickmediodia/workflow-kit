@@ -519,8 +519,8 @@ def test_a_new_attempt_drops_only_its_own_step() -> None:
     ("setup", "kind", "reason"),
     [
         (_then(_checked, _DONE, _CANCEL), models.Kind.WORK, "cancelled"),
-        (_then(_checked, _DONE, _ACCEPT), models.Kind.REVIEW, "kind can"),
-        (_then(_checked, _BLOCK), models.Kind.REVIEW, "kind can"),
+        (_then(_checked, _DONE, _ACCEPT), models.Kind.REVIEW, "add another"),
+        (_then(_checked, _BLOCK), models.Kind.REVIEW, "add another"),
     ],
 )
 def test_new_attempts_that_are_refused(
@@ -538,6 +538,56 @@ def test_an_asked_approval_gets_no_new_attempt() -> None:
     _checked(book)
     book.request(_TASK)
     _refuses_attempt(book, models.Kind.APPROVAL, "Use request")
+
+
+def _retried(book: books.Book) -> None:
+    book.retry(_TASK)
+
+
+@pytest.mark.parametrize(
+    ("kind", "setup", "new"),
+    [
+        (models.Kind.REVIEW, _nothing, models.Kind.WORK),
+        (models.Kind.REVIEW, _nothing, models.Kind.APPROVAL),
+        (
+            models.Kind.REVIEW,
+            _then(_checked, _DONE, _retried),
+            models.Kind.WORK,
+        ),
+        (models.Kind.APPROVAL, _nothing, models.Kind.WORK),
+        (
+            models.Kind.APPROVAL,
+            _then(_checked, _REQUEST, _DECLINE, lambda b: b.withdraw(_TASK)),
+            models.Kind.WORK,
+        ),
+    ],
+    ids=[
+        "planned review",
+        "review to approval",
+        "review after a retry",
+        "planned approval",
+        "declined, then withdrawn",
+    ],
+)
+def test_a_review_or_an_approval_keeps_its_kind(
+    kind: models.Kind, setup: _Setup, new: models.Kind
+) -> None:
+    """No attempt turns it into another kind."""
+    book = _book(kind)
+    setup(book)
+    _refuses_attempt(book, new, "keep their kind")
+
+
+@pytest.mark.parametrize(
+    "setup",
+    [_then(_checked, _DONE, _retried), _then(_checked, _BLOCK, _retried)],
+    ids=["done", "blocked"],
+)
+def test_work_that_ever_started_keeps_its_kind(setup: _Setup) -> None:
+    """A plain retry does not make it new."""
+    book = _book()
+    setup(book)
+    _refuses_attempt(book, models.Kind.REVIEW, "add another")
 
 
 def _refuses_attempt(book: books.Book, kind: models.Kind, reason: str) -> None:

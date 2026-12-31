@@ -393,7 +393,7 @@ def add_commands(subcommands: Subcommands) -> None:
                 "--kind",
                 type=models.Kind,
                 choices=list(models.Kind),
-                help="new kind, before the task starts",
+                help="for work that never started: review or approval",
             )
 
 

@@ -271,9 +271,10 @@ early approval, a dropped task or work that is out of date.
   record the right task.
   - **Wrong `accept`, `request`, `answer` or `cancel`:** run `withdraw`. It
     leaves no saved step, so save again any earlier one that was right.
-  - **Wrong `retry`:** if it changed the owner, `retry` with the old `--owner`.
-    If the task had a handoff or early exit, record `start` and that event from
-    the original reply. If it had a saved step, save that again.
+  - **Wrong `retry`:** if it changed the kind, ask the user to drop the task,
+    then add another. Otherwise, if it changed the owner, `retry` with the old
+    `--owner`. If the task had a handoff or early exit, record `start` and that
+    event from the original reply. If it had a saved step, save that again.
   - **Blocked task:** record its real `block`, `handoff` or `early-exit` again,
     with all its blockers, evidence and details from the worker's messages,
     because the new record replaces the saved ones. After a wrong Completed

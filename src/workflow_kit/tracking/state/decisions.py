@@ -411,11 +411,25 @@ def check_new_attempt(
 ) -> None:
     """Refuse a new attempt that would lose a saved step or change history.
 
+    A run keeps no report of an earlier attempt, so only a first attempt shows
+    that a task never started.
+
     Raises:
         InvalidRecordError: The task is cancelled, is an approval with a saved
-            step, or changes its kind after it started.
+            step, or changes its kind and is not work that never started.
     """
     name = before.task_id
+    _require(
+        before.kind is after.kind
+        or (
+            before.kind is models.Kind.WORK
+            and before.revision == 1
+            and not started
+        ),
+        f"{name}: only work on its first attempt, before it starts, can become "
+        "a review or an approval, and those keep their kind. Ask the user to "
+        "drop the task, then add another.",
+    )
     _require(
         saved is None or saved.result is not models.Result.CANCELLED,
         f"{name}: it is cancelled. Run withdraw first.",
@@ -424,11 +438,6 @@ def check_new_attempt(
         saved is None or before.kind is not models.Kind.APPROVAL,
         f"{name}: it is an approval with a saved step. Use request to ask "
         "again.",
-    )
-    _require(
-        before.kind is after.kind or not (started or saved),
-        f"{name}: its kind can change only before it starts and has a saved "
-        "step. Leave out --kind, or add another task.",
     )
 
 

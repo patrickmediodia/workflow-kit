@@ -56,6 +56,7 @@ class _Task:
     update: int = 0
     outcome: models.Handoff | None = None
     step: _Step | None = None
+    attempts: int = 1
 
 
 class _Model:
@@ -260,6 +261,30 @@ def _cancel(model: _Model, name: str) -> Callable[[], None] | None:
     return lambda: model.save(name, "cancelled")
 
 
+def _raw_attempt(
+    run: models.RunState, name: str, kind: models.Kind
+) -> models.Manifest:
+    """Build a new attempt as a raw request, with no check of the rules."""
+    task = named.find(run, name)
+    new = dataclasses.replace(
+        task.assignment,
+        assignment_id=str(uuid.uuid4()),
+        revision=task.assignment.revision + 1,
+        kind=kind,
+    )
+    tasks = tuple(
+        new if item == task.assignment else item for item in task.parent.tasks
+    )
+    return dataclasses.replace(
+        run.manifest,
+        revision=run.manifest.revision + 1,
+        parents=(dataclasses.replace(task.parent, tasks=tasks),),
+        decisions=tuple(
+            item for item in run.manifest.decisions if item[0] != name
+        ),
+    )
+
+
 class _StepHistory(stateful.RuleBasedStateMachine):
     """Save steps through the writer, with restarts and lost confirmations."""
 
@@ -338,7 +363,7 @@ class _StepHistory(stateful.RuleBasedStateMachine):
         name=_ACCEPT_NAMES, verdict=strategies.sampled_from(models.Verdict)
     )
     def accept(self, name: str, verdict: models.Verdict) -> None:
-        review = _KINDS[name] is models.Kind.REVIEW
+        review = self.model.tasks[name].kind is models.Kind.REVIEW
         report = named.find(self._run(), name).report
         said = steps.Said(
             covers="c",
@@ -418,19 +443,30 @@ class _StepHistory(stateful.RuleBasedStateMachine):
 
         self._try(lambda run: steps.set_dependencies(run, name, ordered), then)
 
-    @stateful.rule(name=_NAMES)
-    def retry(self, name: str) -> None:
+    @stateful.rule(
+        name=_NAMES,
+        kind=strategies.none() | strategies.sampled_from(models.Kind),
+    )
+    def retry(self, name: str, kind: models.Kind | None = None) -> None:
         task = self.model.tasks[name]
         if task.update and not task.outcome:
             return
-        if task.step and (
+        new = kind or task.kind
+        first = task.attempts == 1 and not task.update
+        fixed = new is not task.kind and not (
+            task.kind is models.Kind.WORK and first
+        )
+        dropped = task.step and (
             task.step.result == "cancelled" or task.kind is models.Kind.APPROVAL
-        ):
-            with pytest.raises(models.InvalidRecordError):
-                named.next_attempt(self._run(), name, uuid.uuid4().hex)
-            return
+        )
         run = self._run()
-        self._save(named.next_attempt(run, name, uuid.uuid4().hex)[0])
+        if fixed or dropped:
+            with pytest.raises(models.InvalidRecordError):
+                self._write(_raw_attempt(run, name, new))
+            assert self._run() == run
+            return
+        self._save(named.next_attempt(run, name, uuid.uuid4().hex, new)[0])
+        task.kind, task.attempts = new, task.attempts + 1
         task.step, task.update, task.outcome = None, 0, None
 
     def _report(
