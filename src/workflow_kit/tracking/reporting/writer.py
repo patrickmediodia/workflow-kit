@@ -14,6 +14,7 @@ import time
 from typing import cast
 
 from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.persistence import switch
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
 
@@ -294,6 +295,9 @@ def serve(
     """Acquire ownership, serve requests and drain before releasing the lock."""
     with store.writer() as owner, socket.socket(socket.AF_UNIX) as listener:
         root_fd = owner.root_fd
+        # A folder that starts without runs keeps states on once it has some.
+        if not switch.holds_runs(root_fd):
+            switch.turn_on(root_fd)
         _remove_socket(root_fd)
         listener.bind(_socket_path(root_fd))
         try:

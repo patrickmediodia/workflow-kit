@@ -2,6 +2,7 @@
 
 import dataclasses
 import datetime
+import graphlib
 import hashlib
 import json
 import re
@@ -12,6 +13,24 @@ import uuid
 from workflow_kit.tracking.state import models
 
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
+_DIGEST = re.compile(r"[0-9a-f]{64}")
+
+# The fields that each saved step needs and may have, besides the common ones.
+_COMMON_FIELDS = {"result", "assignment_id", "decided_at", "relied_on"}
+_REQUEST_FIELDS = {"covers", "record"}
+_ANSWER_FIELDS = {"covers", "record", "by"}
+_DECISION_FIELDS: dict[models.Result, tuple[set[str], frozenset[str]]] = {
+    models.Result.ACCEPTED: (
+        {"covers", "sequence"},
+        frozenset({"verdict", "record", "note"}),
+    ),
+    models.Result.REQUESTED: (_REQUEST_FIELDS, frozenset()),
+    models.Result.REQUESTED_EARLY: (_REQUEST_FIELDS, frozenset()),
+    models.Result.APPROVED: (_ANSWER_FIELDS, frozenset()),
+    models.Result.APPROVED_EARLY: (_ANSWER_FIELDS, frozenset()),
+    models.Result.DECLINED: (_ANSWER_FIELDS, frozenset()),
+    models.Result.CANCELLED: ({"record"}, frozenset()),
+}
 
 
 def valid_id(value: str) -> bool:
@@ -125,7 +144,15 @@ def _strings(value: object) -> tuple[str, ...]:
 
 def _assignment(value: object) -> models.Assignment:
     record = _object(value)
-    _keys(record, {"task_id", "title", "assignment_id", "revision", "owner"})
+    _keys(
+        record,
+        {"task_id", "title", "assignment_id", "revision", "owner"},
+        frozenset({"kind"}),
+    )
+    try:
+        kind = models.Kind(_string(record.get("kind", models.Kind.WORK)))
+    except ValueError as error:
+        raise models.InvalidRecordError("Unknown task kind") from error
     owner = safe_text(_string(record["owner"]))
     if not owner.strip():
         raise models.InvalidRecordError("Assignment must have an owner")
@@ -135,6 +162,7 @@ def _assignment(value: object) -> models.Assignment:
         assignment_id=_attempt_id(record["assignment_id"]),
         revision=_number(record["revision"]),
         owner=owner,
+        kind=kind,
     )
 
 
@@ -162,7 +190,11 @@ def parse_manifest(value: object) -> models.Manifest:
             or an identifier is duplicated within its kind.
     """
     record = _object(value)
-    _keys(record, {"run_id", "revision", "parents"})
+    _keys(
+        record,
+        {"run_id", "revision", "parents"},
+        frozenset({"dependencies", "decisions"}),
+    )
     raw_parents = record["parents"]
     if not isinstance(raw_parents, (list, tuple)) or not raw_parents:
         raise models.InvalidRecordError("Expected a nonempty parents array")
@@ -184,7 +216,129 @@ def parse_manifest(value: object) -> models.Manifest:
             raise models.InvalidRecordError("Duplicate assignment ID")
         task_ids.add(task.task_id)
         assignment_ids.add(task.assignment_id)
-    return manifest
+    return dataclasses.replace(
+        manifest,
+        dependencies=_dependencies(record.get("dependencies", {}), task_ids),
+        decisions=_decisions(record.get("decisions", {}), manifest),
+    )
+
+
+def _depends_on(
+    task_id: str, value: object, task_ids: set[str]
+) -> tuple[str, ...]:
+    if not isinstance(value, (list, tuple)):
+        raise models.InvalidRecordError("Expected an array of task IDs")
+    names = tuple(_identifier(item) for item in value)
+    for name in names:
+        if name not in task_ids:
+            raise models.InvalidRecordError(
+                f"{task_id} depends on unknown task {name}. Add it first."
+            )
+    if task_id in names:
+        raise models.InvalidRecordError(
+            f"{task_id} cannot depend on itself. Leave it out."
+        )
+    if len(set(names)) != len(names):
+        raise models.InvalidRecordError(
+            f"{task_id} names a dependency twice. Name each task once."
+        )
+    return names
+
+
+def _dependencies(
+    value: object, task_ids: set[str]
+) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    record = _object(value)
+    if not record.keys() <= task_ids:
+        raise models.InvalidRecordError("Dependencies of an unknown task")
+    result = {
+        task_id: names
+        for task_id, item in sorted(record.items())
+        if (names := _depends_on(task_id, item, task_ids))
+    }
+    try:
+        graphlib.TopologicalSorter(result).prepare()
+    except graphlib.CycleError as error:
+        circle = " and ".join(sorted(set(error.args[1])))
+        raise models.InvalidRecordError(
+            f"Circle of dependencies between {circle}. Leave one of them out."
+        ) from error
+    return tuple(result.items())
+
+
+def _text(value: object) -> str:
+    text = safe_narrative(_string(value), multiline=False)
+    if not text.strip():
+        raise models.InvalidRecordError("A saved step has a blank text")
+    return text
+
+
+def _relied_on(value: object) -> tuple[tuple[str, str], ...]:
+    record = _object(value)
+    result = []
+    for task_id, item in sorted(record.items()):
+        digest = _string(item)
+        if _DIGEST.fullmatch(digest) is None:
+            raise models.InvalidRecordError("Expected a SHA-256 digest")
+        result.append((_identifier(task_id), digest))
+    return tuple(result)
+
+
+def _decision(value: object) -> models.Decision:
+    record = _object(value)
+    try:
+        result = models.Result(_string(record.get("result")))
+        verdict = (
+            models.Verdict(_string(record["verdict"]))
+            if "verdict" in record
+            else None
+        )
+        by = models.Approver(_string(record["by"])) if "by" in record else None
+    except ValueError as error:
+        raise models.InvalidRecordError("Unknown saved step value") from error
+    required, optional = _DECISION_FIELDS[result]
+    _keys(record, _COMMON_FIELDS | required, optional)
+    decision = models.Decision(
+        result=result,
+        assignment_id=_attempt_id(record["assignment_id"]),
+        decided_at=_timestamp(record["decided_at"]),
+        relied_on=_relied_on(record["relied_on"]),
+        sequence=_number(record["sequence"]) if "sequence" in record else None,
+        covers=_text(record["covers"]) if "covers" in record else None,
+        verdict=verdict,
+        by=by,
+        record=_text(record["record"]) if "record" in record else None,
+        note=_text(record["note"]) if "note" in record else None,
+    )
+    _check_size(decision_data(decision))
+    return decision
+
+
+def _decisions(
+    value: object, manifest: models.Manifest
+) -> tuple[tuple[str, models.Decision], ...]:
+    record = _object(value)
+    attempts = {
+        task.task_id: task.assignment_id for _, task in manifest.iter_tasks()
+    }
+    result = []
+    for task_id, item in sorted(record.items()):
+        decision = _decision(item)
+        if attempts.get(task_id) != decision.assignment_id:
+            raise models.InvalidRecordError(
+                "A saved step must name its task's current attempt"
+            )
+        result.append((task_id, decision))
+    return tuple(result)
+
+
+def _check_size(data: dict[str, object]) -> None:
+    raw = json.dumps(data, ensure_ascii=True).encode("ascii")
+    if len(raw) > models.MAX_REPORT_BYTES:
+        raise models.InvalidRecordError(
+            f"Record exceeds the size limit: {len(raw)} bytes, limit "
+            f"{models.MAX_REPORT_BYTES}. Shorten its text."
+        )
 
 
 def _timestamp(value: object) -> str:
@@ -289,22 +443,58 @@ def parse_report(value: object) -> models.Report:
     )
     if report.sequence == 1:
         models.check_report_progress(None, report)
-    raw = json.dumps(report_data(report), ensure_ascii=True).encode("ascii")
-    if len(raw) > models.MAX_REPORT_BYTES:
-        raise models.InvalidRecordError(
-            f"Record exceeds the size limit: {len(raw)} bytes, limit "
-            f"{models.MAX_REPORT_BYTES}. Shorten its text."
-        )
+    _check_size(report_data(report))
     return report
+
+
+def _assignment_data(task: models.Assignment) -> dict[str, object]:
+    data = dataclasses.asdict(task)
+    if task.kind is models.Kind.WORK:
+        del data["kind"]
+    return data
+
+
+def decision_data(decision: models.Decision) -> dict[str, object]:
+    """Produce the JSON representation of a saved step.
+
+    Returns:
+        A dictionary of the fields that the step uses.
+    """
+    data = {
+        key: value
+        for key, value in dataclasses.asdict(decision).items()
+        if value is not None
+    }
+    return data | {"relied_on": dict(decision.relied_on)}
 
 
 def manifest_data(manifest: models.Manifest) -> dict[str, object]:
     """Produce the JSON manifest representation.
 
     Returns:
-        A dictionary of the run ID, revision and ordered parent records.
+        A dictionary of the run ID, revision and ordered parent records, with
+        the dependencies and saved steps if there are any.
     """
-    return dataclasses.asdict(manifest)
+    data: dict[str, object] = {
+        "run_id": manifest.run_id,
+        "revision": manifest.revision,
+        "parents": tuple(
+            {
+                "parent_id": parent.parent_id,
+                "title": parent.title,
+                "tasks": tuple(map(_assignment_data, parent.tasks)),
+            }
+            for parent in manifest.parents
+        ),
+    }
+    if manifest.dependencies:
+        data["dependencies"] = dict(manifest.dependencies)
+    if manifest.decisions:
+        data["decisions"] = {
+            task_id: decision_data(decision)
+            for task_id, decision in manifest.decisions
+        }
+    return data
 
 
 def report_data(report: models.Report) -> dict[str, object]:
@@ -318,8 +508,17 @@ def report_data(report: models.Report) -> dict[str, object]:
 
 def report_digest(report: models.Report) -> str:
     """Return the SHA-256 digest of the canonical normalized report."""
+    return _digest(report_data(report))
+
+
+def decision_digest(decision: models.Decision) -> str:
+    """Return the SHA-256 digest of the canonical saved step."""
+    return _digest(decision_data(decision))
+
+
+def _digest(data: dict[str, object]) -> str:
     raw = json.dumps(
-        report_data(report),
+        data,
         ensure_ascii=True,
         sort_keys=True,
         separators=(",", ":"),

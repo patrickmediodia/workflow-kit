@@ -62,6 +62,114 @@ These rules apply to any state root:
 - Only the owner may have access: mode 0700 for folders and 0600 for files.
   Symlinks are rejected.
 
+### Upgrade a shared state root
+
+A run that uses a task kind, dependencies or a saved step cannot be read by a
+version without `turn-on-states`. Such a writer then refuses new tasks in every
+run of the same state root. So in a state root that already has runs, these
+stay off until you, the user, turn them on. No agent does that. A state root
+without runs starts with them on.
+
+Follow these steps once. Replace `TAG` and `SHA` with those of the release.
+Steps 1 to 7 can be undone without any loss.
+
+1. **Pause.** Let no session in any project record. If a session kept an unsaved
+   update, finish it first with the command that it printed.
+
+   *Confirm:* each session says that nothing is pending.
+2. **Stop the old writer** with Ctrl+C in its terminal.
+
+   *Confirm:* this prints nothing.
+
+   ```sh
+   pgrep -af "workflow-monitor-report serve"
+   ```
+
+3. **Copy the state folder.** If you set `WORKFLOW_MONITOR_ROOT`, use that
+   folder instead, here and in the way back.
+
+   ```sh
+   cd ~/.local/state && cp -a workflow-monitor workflow-monitor-before
+   ls workflow-monitor/*/state.json | wc -l
+   ls workflow-monitor-before/*/state.json | wc -l
+   ```
+
+   If `workflow-monitor-before` exists already, use another name here and in the
+   way back.
+
+   *Confirm:* the two numbers are the same. Write the number down.
+4. **Get the new version** in a new folder, and update the command.
+
+   ```sh
+   git clone https://github.com/patrickmediodia/workflow-kit.git ~/workflow-kit-TAG
+   cd ~/workflow-kit-TAG && git checkout --detach SHA && git rev-parse HEAD
+   uv python install 3.14 && uv sync --locked
+   uv tool install --reinstall --python 3.14 ~/workflow-kit-TAG
+   workflow-kit --version
+   ```
+
+   *Confirm:* the full `SHA`, then the new version.
+5. **Upgrade each project** that shares the folder, on every branch and worktree
+   where you still start sessions. From its root:
+
+   ```sh
+   workflow-kit status
+   workflow-kit use TAG --approved-commit SHA
+   workflow-kit use TAG --approved-commit SHA --apply
+   workflow-kit status
+   ```
+
+   *Confirm:* the first `status` shows no local edits, the preview shows only
+   what you expect, and the last `status` shows `TAG`. Then review and commit it
+   as that project requires.
+6. **Start the new writer** and leave it running.
+
+   ```sh
+   cd ~/workflow-kit-TAG && uv run --locked workflow-monitor-report serve
+   ```
+
+   *Confirm:* it prints `{"ready": true}`.
+7. **Check your runs** in another terminal.
+
+   ```sh
+   cd ~/workflow-kit-TAG
+   uv run --locked workflow-monitor --once | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["runs"]))'
+   ```
+
+   *Confirm:* the number from step 3. If it is lower, stop and go back.
+8. **Turn states on**, only when step 5 is done for every project.
+
+   ```sh
+   uv run --locked workflow-monitor-report turn-on-states
+   ```
+
+   *Confirm:* it prints "States are on" and your folder. Start sessions again,
+   each from the new version.
+
+**Before step 8,** nobody runs `turn-on-states`, and no project is told that it
+can use states. **After it,** never start an older writer on this folder. If it
+happens, no run is damaged, but new tasks are refused: stop that writer and
+start the new one. A forgotten project can still record its own runs while the
+new writer runs.
+
+**The way back**
+
+- **Before step 8:** stop the new writer, run `workflow-kit rollback --apply` in
+  each project that you upgraded, and start the old writer on the same folder.
+- **After step 8:** stop the new writer and run
+  `workflow-kit rollback --apply` in each project. Then swap the folders, and
+  start the old writer:
+
+  ```sh
+  cd ~/.local/state && mv workflow-monitor workflow-monitor-new && cp -a workflow-monitor-before workflow-monitor
+  ```
+
+  *Confirm:* the number of runs from step 3. Runs recorded since then stay in
+  `workflow-monitor-new`, which only the new version opens. Add work under way
+  again with `create` and `add`.
+- Keep `workflow-monitor-before` until you are sure. It holds private text, like
+  the original.
+
 ## Host dispatch and reporting
 
 You, the orchestrator, record the run. Workers never do. Name the run and task,
@@ -69,21 +177,26 @@ and the commands look up the IDs and numbers. From the Workflow Kit checkout or
 archive that matches your guidance, run
 `uv run --locked workflow-monitor-report COMMAND --help` for the options.
 
-Keep in a durable private work record what the commands do not store: each
-worker's session, role, settings and assigned criteria, its original reply with
-any secret removed, the verdict, the result and evidence for each criterion,
-your acceptance and human decisions. A review needs a verdict even without
-assigned criteria, and is approved only if every criterion passes.
+Keep in a durable private work record each worker's session, role, settings and
+assigned criteria, its original reply with any secret removed, the verdict, the
+result and evidence for each criterion, your acceptance and human decisions. A
+saved step is only a pointer to that record. A review needs a verdict even
+without assigned criteria, and is approved only if every criterion passes.
 
 1. **Before every dispatch**, including planning and manual work, add every task
    you know of, with `create` for a new run or `add`, and add more as work
-   becomes known. Give descriptive titles, because the monitor names the run
-   after its first parent. For another attempt or a new owner, run `retry`
-   first. Before you `retry` a started task, record its handoff or early exit,
-   if you have not. Then run `show --task`, which must confirm that the writer is
-   running and the task is saved. Write the worker's session, as the host reports
-   it, its role, settings and criteria in your work record before you deliver
-   the brief.
+   becomes known. Add each review with `--kind review`, and each approval that a
+   human must give with `--kind approval`. Give each task the dependencies that
+   the plan lists, with one `--depends-on` for each. If the plan changes them,
+   run `set-dependencies` with the full new list. Save only what the plan says.
+   Give descriptive titles, because the monitor names the run after its first
+   parent. For another attempt or a new owner, run `retry` first. Before you
+   `retry` a started task, record its handoff or early exit, if you have not.
+   Then run `show --task`, which must confirm that the writer is running and the
+   task is saved. If the task has dependencies, it must also say that it is
+   ready. Otherwise, do not dispatch. Write the worker's session, as the host
+   reports it, its role, settings and criteria in your work record before you
+   deliver the brief.
 2. **Record what you observe**, when it happens, with `record`: `start`,
    `progress`, `block`, `early-exit`, or `resume` when a blocked worker
    continues. Silence is not an event. If you record an event late, say so in
@@ -95,8 +208,18 @@ assigned criteria, and is approved only if every criterion passes.
    one, and keep the original in your private work record.
 4. **Before you accept**, run `show --task`. Check the saved facts against the
    original reply, and check the evidence, revision, dependencies and criteria
-   yourself. Run it again: the attempt and update number must be the same. Do
-   not retry the task meanwhile.
+   yourself. Then run `accept` with the update number that you checked. Do not
+   retry the task meanwhile.
+5. **For an approval**, save `request` when you ask, with what it covers. Save
+   `answer` only after the approval is recorded where
+   [approvals](../../workflow/approvals.md#recorded-approvals) says, and link
+   that record. If a commit or text that was accepted or approved changes,
+   `retry` the task that made it. Then check or ask again for everything that
+   shows as out of date.
+
+The [saved steps reference](reporting.md#saved-steps-and-dependencies) lists
+what each command needs, and what to do for a review that asks for changes, an
+early approval, a dropped task or work that is out of date.
 
 **If something goes wrong:**
 
@@ -112,9 +235,10 @@ assigned criteria, and is approved only if every criterion passes.
   because a wrong name can also be a valid one. Correct the wrong task by the
   first case that fits its state before the mistake, note it in your work
   record, then record the right task.
+  - **Wrong `accept`, `request`, `answer` or `cancel`:** run `withdraw`.
   - **Wrong `retry`:** if it changed the owner, `retry` with the old `--owner`.
     If the task had a handoff or early exit, record `start` and that event from
-    the original reply.
+    the original reply. If it had a saved step, save that again.
   - **Blocked task:** record its real `block`, `handoff` or `early-exit` again,
     with all its blockers, evidence and details from the worker's messages,
     because the new record replaces the saved ones. After a wrong Completed
@@ -136,6 +260,13 @@ assigned criteria, and is approved only if every criterion passes.
 - Keep work pending while its report is missing, unconfirmed, out of date or
   does not match the reply, or its evidence is unavailable.
 - Neither progress nor a recorded handoff is acceptance or approval.
+- A saved approval is only a pointer to its record. Never save one that the
+  human did not give.
+- Run `cancel` only when the user told you to drop the task.
+- If a command says that states are off, record without the new options and
+  steps, and keep acceptance and approvals in your work record. Before you
+  accept there, run `show --task` again: the attempt and update number must be
+  the same. Only the user runs `turn-on-states`.
 - Write summaries yourself. Pass long or copied text as
   `--details="$(cat FILE)"`, and put other values in single quotes.
 
@@ -175,17 +306,19 @@ Never edit saved state files to force acceptance.
 Follow these steps when you start publishing for existing work, or move to
 another Workflow Kit revision.
 
-1. [Start the writer](#start-the-writer) from a copy that matches the revision
+1. If the new revision has `turn-on-states` and the old one does not, the user
+   follows [upgrade a shared state root](#upgrade-a-shared-state-root).
+2. [Start the writer](#start-the-writer) from a copy that matches the revision
    that you adopt or switch to. If you are switching revisions, first reconcile
    pending publication with the current copy and
    [stop its writer](#stop-the-writer).
-2. Reconcile prior records, worker bindings, revisions, evidence and approvals.
+3. Reconcile prior records, worker bindings, revisions, evidence and approvals.
    Preserve the original history, and use a fresh state root and new IDs for
    history that you cannot verify.
-3. Renew evidence as
+4. Renew evidence as
    [evidence renewal](../../workflow/verification.md#renew-evidence) says.
-4. Before you dispatch or recheck, save the task list and confirm it with `show`.
-5. Withhold acceptance and dependent work until the saved handoffs and evidence
+5. Before you dispatch or recheck, save the task list and confirm it with `show`.
+6. Withhold acceptance and dependent work until the saved handoffs and evidence
    are verified.
 
 Record actual events as they occur. Never invent historical events.
@@ -194,6 +327,9 @@ With the manager, see also
 [version changes](../setup/manager.md#version-changes).
 
 ### Roll back
+
+To leave a revision that has `turn-on-states`, follow
+[the way back](#upgrade-a-shared-state-root) instead of steps 2 and 3.
 
 1. Coordinate submissions, reconcile pending work and stop the writer.
 2. Preserve the state root and your work record.

@@ -59,6 +59,62 @@ PROGRESS_AFTER: dict[Event | Handoff, Progress] = {
 }
 
 
+class Kind(enum.StrEnum):
+    """What a task is, which decides what lets later work go ahead."""
+
+    WORK = "work"
+    REVIEW = "review"
+    APPROVAL = "approval"
+
+
+class Result(enum.StrEnum):
+    """The step that the session saved for a task."""
+
+    ACCEPTED = "accepted"
+    REQUESTED = "requested"
+    REQUESTED_EARLY = "requested-early"
+    APPROVED = "approved"
+    APPROVED_EARLY = "approved-early"
+    DECLINED = "declined"
+    CANCELLED = "cancelled"
+
+
+class Verdict(enum.StrEnum):
+    """Existing workflow review verdicts."""
+
+    APPROVED = "approved"
+    CHANGES_REQUESTED = "changes requested"
+    BLOCKED = "blocked"
+    PENDING = "pending"
+
+
+class Approver(enum.StrEnum):
+    """Who the session says answered a request for approval."""
+
+    HUMAN = "human"
+    ORCHESTRATOR = "orchestrator"
+
+
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class Decision:
+    """A saved step of a task's current attempt.
+
+    relied_on holds, for each task that counted as this step was saved, the
+    digest of that task's saved step.
+    """
+
+    result: Result
+    assignment_id: str
+    decided_at: str
+    relied_on: tuple[tuple[str, str], ...] = ()
+    sequence: int | None = None
+    covers: str | None = None
+    verdict: Verdict | None = None
+    by: Approver | None = None
+    record: str | None = None
+    note: str | None = None
+
+
 @dataclasses.dataclass(frozen=True, slots=True)
 class Assignment:
     """A planned task and its current attempt."""
@@ -68,6 +124,7 @@ class Assignment:
     assignment_id: str
     revision: int
     owner: str
+    kind: Kind = Kind.WORK
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -86,6 +143,16 @@ class Manifest:
     run_id: str
     revision: int
     parents: tuple[Parent, ...]
+    # Sorted by task ID, so that equal task lists compare as equal.
+    dependencies: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    decisions: tuple[tuple[str, Decision], ...] = ()
+
+    @property
+    def uses_states(self) -> bool:
+        """Return whether any task has a kind, dependency or saved step."""
+        return bool(self.dependencies or self.decisions) or any(
+            task.kind is not Kind.WORK for _, task in self.iter_tasks()
+        )
 
     def iter_tasks(self) -> Iterator[tuple[Parent, Assignment]]:
         """Traverse all assignments with their parent in declared order."""

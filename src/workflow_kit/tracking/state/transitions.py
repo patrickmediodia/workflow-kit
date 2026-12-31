@@ -2,6 +2,7 @@
 
 import dataclasses
 
+from workflow_kit.tracking.state import decisions
 from workflow_kit.tracking.state import models
 
 
@@ -134,11 +135,13 @@ def stage_manifest(
         attempt IDs retired. An exact retry returns the previous state.
 
     Raises:
-        InvalidRecordError: The manifest violates the update rules or reuses
-            a retired attempt ID.
+        InvalidRecordError: The manifest violates the update rules, saves a
+            step that is not allowed or reuses a retired attempt ID.
     """
     if previous is None:
-        return models.RunState(value)
+        staged = models.RunState(value)
+        decisions.check_changes(None, staged)
+        return staged
     if previous.manifest == value:
         return previous
     check_manifest_update(previous.manifest, value)
@@ -146,7 +149,7 @@ def stage_manifest(
     old = assignments(previous.manifest).keys()
     if current & previous.retired_ids:
         raise models.InvalidRecordError("Assignment ID already retired")
-    return models.RunState(
+    staged = models.RunState(
         value,
         tuple(
             report
@@ -155,6 +158,8 @@ def stage_manifest(
         ),
         previous.retired_ids | (old - current),
     )
+    decisions.check_changes(previous, staged)
+    return staged
 
 
 def stage_report(
