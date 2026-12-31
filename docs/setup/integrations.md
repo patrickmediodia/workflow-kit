@@ -157,6 +157,20 @@ The saved record stays on this computer, in
 `${XDG_STATE_HOME:-$HOME/.local/state}/workflow-kit-records/`. The host may ask
 before it writes there, commits, pushes or posts.
 
+## Optional progress sharing skill
+
+The [share-progress](../../skills/share-progress/) skill publishes the runs that
+you name as a private web page, and updates it while the session works. Read
+[what the page shows and what leaves your computer](../monitor/sharing.md)
+first.
+
+1. [Install the skill](#install-and-invoke-skills).
+2. Invoke it, and name the runs to share.
+
+It needs a host that can publish a private page from the session's temporary
+folder. Otherwise, it says so and stops. The publishing that it relies on was
+tried in Claude Code, and not in Codex.
+
 ## Optional permissions
 
 - [GitHub read permissions](../../scripts/permissions/github-reads.md) let

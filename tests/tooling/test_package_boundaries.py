@@ -94,10 +94,21 @@ _INTERNAL = {
         "tracking.state",
         "tracking.persistence",
         "monitoring.backend",
+        "monitoring.export",
+        "monitoring.export_folder",
     ),
+    "monitoring.export": (
+        "tracking.state",
+        "monitoring.backend",
+        "monitoring.export_folder",
+        "monitoring.names",
+    ),
+    "monitoring.export_folder": ("tracking.state", "tracking.persistence"),
+    "monitoring.names": ("monitoring.backend",),
     "monitoring.tui": (
         "tracking.state",
         "monitoring.backend",
+        "monitoring.names",
         "monitoring.tui",
     ),
 }

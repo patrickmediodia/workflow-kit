@@ -18,6 +18,7 @@ SKILL_NAMES = (
     "resume-work",
     "review-artifact",
     "review-overview",
+    "share-progress",
     "write-docs-and-issues",
 )
 SELF_STARTING = "write-docs-and-issues"

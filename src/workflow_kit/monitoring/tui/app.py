@@ -14,6 +14,7 @@ from textual import message
 from textual import widgets
 
 from workflow_kit.monitoring import backend
+from workflow_kit.monitoring import names
 from workflow_kit.monitoring.tui import content
 from workflow_kit.monitoring.tui import panes
 from workflow_kit.monitoring.tui import tree
@@ -342,7 +343,7 @@ class MonitorApp(app.App[None]):
                 if (
                     run.counts != old_run.counts
                     or len(run.tasks) != len(old_run.tasks)
-                    or content.run_name(run) != content.run_name(old_run)
+                    or names.run_name(run) != names.run_name(old_run)
                 ):
                     self._update_run_row(run)
         selected_run = self._selected_run
@@ -595,7 +596,7 @@ class MonitorApp(app.App[None]):
             task or group,
             age,
             self._panes.detail_width,
-            content.run_name(run) if run is not None else "",
+            names.run_name(run) if run is not None else "",
         )
         previous = self._detail_selection
         if previous == selection:
@@ -616,7 +617,7 @@ class MonitorApp(app.App[None]):
                     run,
                     group,
                     blocked_tasks=tuple(
-                        f"{content.title_label(self._tasks[task_id].title)}"
+                        f"{names.title_label(self._tasks[task_id].title)}"
                         f" ({task_id})"
                         for task_id in group.summary.blocked_task_ids
                     ),

@@ -27,6 +27,25 @@ fi
 echo 'Check shell scripts and workflow Bash'
 uv run --locked --extra ui python -m scripts.ci.check_shell
 
+echo 'Check the progress page'
+if [[ ! -x node_modules/.bin/biome ]]; then
+  echo 'The page tools are missing. Run: npm ci' >&2
+  exit 1
+fi
+status=0
+git grep -n 'biome-ignore' -- ':(top)src' ':(top)tests' || status=$?
+if [[ "$status" != 1 ]]; then
+  echo 'Fix the finding instead of turning off a page lint rule.' >&2
+  exit 1
+fi
+npm exec --no -- biome ci --error-on-warnings
+web=src/workflow_kit/monitoring/web
+if ! cmp -- node_modules/lit-html/lit-html.js "$web/lit-html.js" \
+  || ! cmp -- node_modules/lit-html/LICENSE "$web/lit-html-license.txt"; then
+  echo "Run npm ci, then copy lit-html.js and LICENSE into $web unchanged." >&2
+  exit 1
+fi
+
 echo 'Check formatting'
 uv run --locked --extra ui ruff format --check .
 

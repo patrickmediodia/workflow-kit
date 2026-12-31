@@ -205,4 +205,5 @@ With the manager, see also
 ## Further reading
 
 - [Optional viewer and headless readers](viewer.md)
+- [Share progress as a private web page](sharing.md)
 - [Contributor reference](development.md)

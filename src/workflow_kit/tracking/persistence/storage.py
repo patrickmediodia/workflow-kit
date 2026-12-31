@@ -13,14 +13,12 @@ import stat
 from typing import cast
 import uuid
 
+from workflow_kit.tracking.persistence import folders
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
 from workflow_kit.tracking.state import transitions
 
 ROOT_ENV = "WORKFLOW_MONITOR_ROOT"
-_PRIVATE_MODE = 0o700
-_FILE_MODE = 0o600
-_DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 _READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 MAX_STATE_BYTES = 128 * 1024 * 1024
 MAX_BATCH_SIZE = 64
@@ -43,22 +41,10 @@ def default_root() -> pathlib.Path:
 
 
 def _private_directory(fd: int, name: str) -> None:
-    info = os.fstat(fd)
-    if info.st_uid != os.getuid() or info.st_mode & 0o077:
+    if not folders.is_private(fd):
         raise PermissionError(
             f"State folder {name} must be yours, with mode 0700"
         )
-
-
-def _open_directory(parent_fd: int, name: str, *, create: bool = False) -> int:
-    if create:
-        try:
-            os.mkdir(name, mode=_PRIVATE_MODE, dir_fd=parent_fd)
-        except FileExistsError:
-            pass
-        # A previous mkdir may have succeeded before the parent was synced.
-        os.fsync(parent_fd)
-    return os.open(name, _DIRECTORY_FLAGS, dir_fd=parent_fd)
 
 
 def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -145,28 +131,6 @@ def _refusing() -> Iterator[None]:
         yield
     except models.InvalidRecordError as error:
         raise models.RefusedError(str(error)) from error
-
-
-@contextlib.contextmanager
-def _staged_json(directory: int, raw: bytes) -> Iterator[str]:
-    temporary = f".{uuid.uuid4().hex}.tmp"
-    fd = os.open(
-        temporary,
-        os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-        _FILE_MODE,
-        dir_fd=directory,
-    )
-    try:
-        with os.fdopen(fd, "wb") as destination:
-            destination.write(raw)
-            destination.flush()
-            os.fsync(destination.fileno())
-        yield temporary
-    finally:
-        try:
-            os.unlink(temporary, dir_fd=directory)
-        except FileNotFoundError:
-            pass
 
 
 def _publish_json(directory: int, temporary: str) -> None:
@@ -261,22 +225,16 @@ class StateStore:
             InvalidRecordError: The state root is inside a Git checkout.
         """
         self.root = pathlib.Path(os.path.abspath(root.expanduser()))
-        for candidate in (self.root, *self.root.parents):
-            git = candidate / ".git"
-            if git.is_file() or (git / "HEAD").is_file():
-                raise models.InvalidRecordError(
-                    "State root must be outside the checkout"
-                )
+        if folders.in_checkout(self.root):
+            raise models.InvalidRecordError(
+                "State root must be outside the checkout"
+            )
 
     @contextlib.contextmanager
     def open_root(self, *, create: bool = False) -> Iterator[int]:
         """Pin the private root without following directory symlinks."""
-        fd = os.open(self.root.anchor, _DIRECTORY_FLAGS)
+        fd = folders.open_path(self.root, create=create)
         try:
-            for part in self.root.parts[1:]:
-                child = _open_directory(fd, part, create=create)
-                os.close(fd)
-                fd = child
             _private_directory(fd, str(self.root))
             yield fd
         finally:
@@ -354,7 +312,7 @@ def _run_ids(root_fd: int) -> set[str]:
 
 @contextlib.contextmanager
 def _open_run(root_fd: int, run_id: str) -> Iterator[int]:
-    fd = _open_directory(root_fd, run_id)
+    fd = folders.open_child(root_fd, run_id)
     try:
         _private_directory(fd, run_id)
         yield fd
@@ -466,11 +424,11 @@ class StateWriter:
         # Publish the directory entry only after its complete image is synced.
         # Abandoned staging directories cannot be mistaken for run IDs.
         temporary = f".{uuid.uuid4().hex}.run"
-        os.mkdir(temporary, _PRIVATE_MODE, dir_fd=self.root_fd)
+        os.mkdir(temporary, folders.PRIVATE_MODE, dir_fd=self.root_fd)
         try:
             with (
                 _open_run(self.root_fd, temporary) as fd,
-                _staged_json(fd, raw) as image,
+                folders.staged(fd, raw) as image,
             ):
                 _publish_json(fd, image)
             # Never replace an existing run directory, even if it is empty.
@@ -505,7 +463,7 @@ class StateWriter:
             os.fsync(fd)
             return
         raw = _encode_json(_state_data(staged), MAX_STATE_BYTES)
-        with _staged_json(fd, raw) as image:
+        with folders.staged(fd, raw) as image:
             self._mark_pending(staged.manifest.run_id, updates)
             _publish_json(fd, image)
 
