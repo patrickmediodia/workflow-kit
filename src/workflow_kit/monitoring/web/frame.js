@@ -34,9 +34,11 @@ export function topBar(view) {
   </header>`;
 }
 
+// A screen reader announces each change in the status, so the age, which
+// changes each minute, stays outside it.
 export const ageNotice = ({data, old, now}) =>
-  html`<div class="age" role="status">${
-    old
-      ? html`<p class="notice"><b>${ageSentence(data.saved_at, now)}</b> <span class="mute">Work may have moved on since.</span></p>`
-      : nothing
-  }</div>`;
+  html`<div class=${old ? 'age notice' : 'age'}>${
+    old ? html`<b>${ageSentence(data.saved_at, now)}</b> ` : nothing
+  }<span class="mute" role="status">${
+    old ? 'Work may have moved on since.' : nothing
+  }</span></div>`;

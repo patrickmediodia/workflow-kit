@@ -134,8 +134,7 @@ const runGroups = (view) =>
 
 export function taskList(view) {
   const [title, sub] = view.list ? runHeading(view) : overviewHeading(view);
-  const noted =
-    !view.two && (!view.list || countOf(view.list.tasks, 'done') > 0);
+  const noted = !view.aside && view.shown?.task.progress !== 'done';
   return html`<div class="pane list">
     <header class="head"><h1 tabindex="-1">${title}</h1><p>${sub}</p></header>
     ${view.list ? runGroups(view) : overviewGroups(view)}

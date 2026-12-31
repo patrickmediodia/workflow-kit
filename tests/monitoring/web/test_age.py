@@ -36,7 +36,7 @@ def test_age_of_the_data(
     page.goto(site.url)
 
     sync_api.expect(page.locator(".saved")).to_contain_text(saved)
-    age = page.get_by_role("status")
+    age = page.locator(".age")
     if notice:
         sync_api.expect(age).to_have_text(
             f"{notice} Work may have moved on since."
@@ -109,4 +109,22 @@ def test_returning_to_the_page_redraws_it(
 
     page.clock.set_system_time(site.saved_at + datetime.timedelta(hours=2))
     page.evaluate("dispatchEvent(new Event('visibilitychange'))")
-    sync_api.expect(page.get_by_role("status")).to_contain_text("2 hours old")
+    sync_api.expect(page.locator(".age")).to_contain_text("2 hours old")
+
+
+def test_passing_minutes_are_not_announced(
+    site: conftest.Site, new_page: conftest.NewPage
+) -> None:
+    """The notice is announced once, though the age in it keeps changing."""
+    page = new_page()
+    page.clock.install(time=site.saved_at + datetime.timedelta(minutes=31))
+    page.goto(site.url)
+    status = page.get_by_role("status")
+    sync_api.expect(page.locator(".age")).to_contain_text("31 minutes old")
+    announced = status.inner_text()
+
+    page.clock.run_for("02:00")
+
+    sync_api.expect(page.locator(".age")).to_contain_text("33 minutes old")
+    assert announced == "Work may have moved on since."
+    sync_api.expect(status).to_have_text(announced)

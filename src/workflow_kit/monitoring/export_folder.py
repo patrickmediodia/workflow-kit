@@ -1,6 +1,7 @@
 """Write an export into a folder that holds only the user's own files."""
 
 from collections.abc import Callable, Mapping
+import errno
 import os
 import pathlib
 import stat
@@ -81,8 +82,8 @@ def write(
             if foreign := _foreign(directory, files, marker, is_earlier):
                 names = records.safe_text(", ".join(foreign))
                 raise RefusedError(
-                    f"Cannot export to {shown}: it holds files that the export "
-                    f"did not write: {names}. Give a new folder."
+                    f"Cannot export to {shown}: it holds files that do not "
+                    f"belong to this export: {names}. Give a new folder."
                 )
             for name, raw in files.items():
                 with folders.staged(directory, raw) as temporary:
@@ -95,8 +96,14 @@ def write(
         finally:
             os.close(directory)
     except OSError as error:
+        # Opening a link as a folder without following it fails in these ways.
+        advice = (
+            "Give a new folder, by a path without links."
+            if error.errno in (errno.ENOTDIR, errno.ELOOP)
+            else "Fix that, or give a new folder."
+        )
         raise RefusedError(
-            f"Cannot export to {shown}: {records.safe_text(str(error))}. Give "
-            "a new folder, by a path without links."
+            f"Cannot export to {shown}: {records.safe_text(str(error))}. "
+            f"{advice}"
         ) from error
     return tuple(folder / name for name in files)

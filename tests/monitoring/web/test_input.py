@@ -7,6 +7,7 @@ from playwright import sync_api
 import pytest
 
 from tests.monitoring.web import conftest
+from workflow_kit.tracking.state import models
 
 _DAMAGED = (
     "This progress data is damaged.",
@@ -90,6 +91,30 @@ def test_data_that_is_not_an_export(
     page.goto(site.url)
 
     _shows_only(page, *_DAMAGED)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        *(("progress", value) for value in models.Progress),
+        *(("event", value) for value in models.Event),
+        *(("handoff", value) for value in models.Handoff),
+    ],
+)
+def test_every_saved_value_is_accepted(
+    site: conftest.Site,
+    new_page: conftest.NewPage,
+    field: str,
+    value: str,
+) -> None:
+    """The page takes each value that an export can hold."""
+    data = site.data
+    _first_task(data)[field] = value
+    (site.folder / "data.json").write_text(json.dumps(data))
+    page = new_page()
+    page.goto(site.url)
+
+    sync_api.expect(page.locator(".list h1")).to_contain_text("you")
 
 
 def test_added_fields_are_ignored(

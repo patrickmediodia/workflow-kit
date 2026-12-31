@@ -62,7 +62,7 @@ uv run --locked python -m pytest tests/monitoring/web
 ### Change the progress page
 
 The [page](../src/workflow_kit/monitoring/web) has no build step. The export
-copies every file in that folder, and the browser runs them as they are.
+copies the files that it lists, and the browser runs them as they are.
 
 - Follow Google's
   [JavaScript](https://google.github.io/styleguide/jsguide.html) and
@@ -72,9 +72,10 @@ copies every file in that folder, and the browser runs them as they are.
   without ignore comments.
 - Biome does not check HTML, or HTML and SVG inside templates. Keep
   `index.html` a short shell.
-- List a new file in the [export test](../tests/monitoring/test_export.py) and
-  the [package test](../tests/tracking/reporting/test_installed.py). Keep the
-  folder flat, because the export makes no subfolders.
+- List a new file in the [export](../src/workflow_kit/monitoring/export.py), the
+  [export test](../tests/monitoring/test_export.py) and the
+  [package test](../tests/tracking/reporting/test_installed.py). Keep the folder
+  flat, because the export makes no subfolders.
 - To update lit-html, change its version in `package.json`, run `npm install`,
   and copy `lit-html.js` and `LICENSE` from `node_modules/lit-html` over the
   shipped copies.

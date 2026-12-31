@@ -37,6 +37,7 @@ function currentView() {
   const list = listFor(shownList, place);
   listKey = list?.key;
   const automatic = three.matches && !history.state?.closed;
+  const aside = two.matches && (!place.task || three.matches);
   return {
     data,
     now,
@@ -44,6 +45,7 @@ function currentView() {
     place,
     list,
     shown: place.task ? place : automatic ? topTask(data, list) : undefined,
+    aside,
     two: two.matches,
     three: three.matches,
     close: navigation.close,
@@ -52,8 +54,7 @@ function currentView() {
 }
 
 function panes(view) {
-  const {place, shown, two: split, three: wide} = view;
-  const aside = split && (!place.task || wide);
+  const {aside, place, shown, two: split} = view;
   const listed = split || !place.task;
   return html`<main class="panes ${shown ? 'open' : ''}">${
     aside ? sideColumn(view) : nothing

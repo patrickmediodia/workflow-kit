@@ -51,11 +51,13 @@ The command prints the path of each file to publish.
    [check who can open it](#check-who-can-open-the-page), and publish to it.
    Otherwise, create a new page.
 2. Publish every file that the command printed, each under its file name, with
-   `index.html` as the page.
+   `index.html` as the page. Note the Workflow Kit checkout's revision
+   (`git rev-parse HEAD`) in your private work record.
 3. [Check who can open the page](#check-who-can-open-the-page).
-4. Give the user the link, and keep it in your private work record. Tell them
-   that the page shows the runs as of the last update, and that you will update
-   it until the session ends or they say to stop.
+4. Keep the link in your private work record.
+5. Give the user the link.
+6. Tell them that the page shows the runs as of the last update, and that you
+   will update it until the session ends or they say to stop.
 
 If this first publish fails, say why and stop.
 
@@ -69,9 +71,10 @@ user for a decision. Send one update for events that happen together.
 2. [Check who can open the page](#check-who-can-open-the-page).
 3. Publish `data.json` alone to the same link. Publish every file instead if the
    Workflow Kit checkout has moved to another revision since you last sent them
-   all.
+   all, and then note the new revision.
 
-If an update fails, say so in one line and continue the run's work.
+If an update fails, say so in one line and continue the run's work. The next of
+the events above brings the next update.
 
 ## Check who can open the page
 

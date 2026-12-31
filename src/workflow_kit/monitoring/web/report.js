@@ -38,6 +38,15 @@ function missingSummary(task) {
   return unexplained ? NO_REASON : 'No summary was recorded.';
 }
 
+function otherBlockers(view, task) {
+  if (task.progress === 'blocked' || !task.blockers.length) {
+    return nothing;
+  }
+  return html`${label(view, 'Blockers')}${task.blockers.map(
+    (blocker) => html`<p class="blocker">${blocker}</p>`,
+  )}`;
+}
+
 function latest(view, task) {
   const unexplained = task.progress === 'blocked' && !task.blockers.length;
   return html`${label(view, task.progress === 'done' ? 'Result' : 'Latest report')}
@@ -66,6 +75,7 @@ export function report(view) {
     }
     ${question(view, task)}
     ${latest(view, task)}
+    ${otherBlockers(view, task)}
     ${facts(view, view.shown)}
     ${task.progress === 'done' && !view.three ? doneNote() : nothing}
   </article>`;

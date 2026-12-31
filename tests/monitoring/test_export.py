@@ -6,6 +6,7 @@ import datetime
 import json
 import os
 import pathlib
+import shutil
 import uuid
 
 import pytest
@@ -236,6 +237,43 @@ def test_named_runs_follow_the_contract(
     }
 
 
+def test_page_folder_holds_only_the_page() -> None:
+    """A new page file is added to the export."""
+    assert sorted(path.name for path in _WEB.iterdir()) == sorted(_PAGE)
+
+
+def test_stray_page_files_are_not_exported(
+    tmp_path: pathlib.Path,
+    root: pathlib.Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Other files in the page folder never leave, nor replace the data."""
+    page = tmp_path / "web"
+    shutil.copytree(_WEB, page)
+    (page / "data.json").write_text('{"runs": "another run"}')
+    (page / ".notes.swp").write_text("private")
+    monkeypatch.setattr(export, "_PAGE", page)
+    folder = tmp_path / "out"
+
+    _export(root, folder, "one")
+
+    assert {path.name for path in folder.iterdir()} == {"data.json", *_PAGE}
+    assert set(_keys(folder)) >= {"Title of one", "one plan"}
+    assert "another run" not in (folder / "data.json").read_text()
+
+
+def test_data_has_one_field_on_each_line(
+    tmp_path: pathlib.Path, root: pathlib.Path
+) -> None:
+    """A large export can be read in full before it is published."""
+    _export(root, tmp_path / "out", "one")
+
+    text = (tmp_path / "out" / "data.json").read_text()
+    lines = [line.strip() for line in text.splitlines()]
+    assert '"title": "one plan",' in lines
+    assert '"summary": "Planned it",' in lines
+
+
 def test_only_listed_fields_leave(tmp_path: pathlib.Path) -> None:
     """No other saved value appears in any exported file."""
     assignment = models.Assignment(
@@ -385,12 +423,12 @@ def _checkout(folder: pathlib.Path) -> None:
 @pytest.mark.parametrize(
     ("prepare", "reason"),
     [
-        (_other_file, "did not write: notes.txt"),
-        (_other_data, "did not write: data.json"),
-        (_broken_data, "did not write: data.json"),
-        (_export_and_file, "did not write: notes.txt"),
-        (_linked_data, "did not write: data.json"),
-        (_folder_as_data, "did not write: data.json"),
+        (_other_file, "do not belong to this export: notes.txt"),
+        (_other_data, "do not belong to this export: data.json"),
+        (_broken_data, "do not belong to this export: data.json"),
+        (_export_and_file, "do not belong to this export: notes.txt"),
+        (_linked_data, "do not belong to this export: data.json"),
+        (_folder_as_data, "do not belong to this export: data.json"),
         (_open_to_others, "mode 0700"),
         (_checkout, "inside a Git checkout"),
     ],
@@ -461,7 +499,10 @@ def test_failed_write_leaves_no_partial_file(
     folder = tmp_path / "out"
     monkeypatch.setattr(os, "replace", fail)
 
-    assert "disk is full" in _refusal(capsys, root, folder, "one")
+    error = _refusal(capsys, root, folder, "one")
+
+    assert "disk is full" in error
+    assert "links" not in error
     assert not list(folder.iterdir())
 
 
@@ -493,10 +534,18 @@ def test_keys_stay_with_their_run_and_task(tmp_path: pathlib.Path) -> None:
     second = _keys(tmp_path / "out")
     assert {title: second[title] for title in first} == first
     assert len(set(second.values())) == len(second) == 6
-    # Addresses in published pages depend on this exact derivation.
-    assert second["Title of one"] == "7692c3ad3540"
-    assert second["one plan"] == "a02c4f12f29c"
     assert all(len(key) == 12 for key in second.values())
+
+
+def test_published_addresses_keep_their_key_derivation(
+    tmp_path: pathlib.Path, root: pathlib.Path
+) -> None:
+    """A changed derivation would break the addresses in published pages."""
+    _export(root, tmp_path / "out", "one")
+
+    keys = _keys(tmp_path / "out")
+    assert keys["Title of one"] == "7692c3ad3540"
+    assert keys["one plan"] == "a02c4f12f29c"
 
 
 def test_matching_keys_fail(
@@ -506,8 +555,9 @@ def test_matching_keys_fail(
 ) -> None:
     """One address never stands for two tasks."""
     root = tmp_path / "state"
-    _save(root, _manifest("one", *(f"task{number}" for number in range(16))))
-    # One hex digit has only 16 values, so 17 keys must clash.
+    one_hex_digit_values = 16
+    tasks = (f"task{number}" for number in range(one_hex_digit_values))
+    _save(root, _manifest("one", *tasks))
     monkeypatch.setattr(export, "_KEY_LENGTH", 1)
 
     error = _refusal(capsys, root, tmp_path / "out", "one")

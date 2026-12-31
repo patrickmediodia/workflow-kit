@@ -272,7 +272,8 @@ svg {
   font-weight: 400;
 }
 
-.report .body {
+.report .body,
+.report .blocker {
   font-size: var(--lead);
   line-height: 1.6;
   text-wrap: pretty;
@@ -286,7 +287,8 @@ svg {
   white-space: pre-wrap;
 }
 
-.report .ask + .ask {
+.report .ask + .ask,
+.report .blocker + .blocker {
   margin-top: 8px;
 }
 

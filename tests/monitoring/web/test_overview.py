@@ -3,6 +3,7 @@
 import pathlib
 
 from playwright import sync_api
+import pytest
 
 from tests.monitoring.web import conftest
 from tests.monitoring.web import samples
@@ -102,6 +103,78 @@ def test_task_shows_its_report(
     )
     sync_api.expect(report.locator("dd a")).to_have_text(samples.BACKUPS)
     sync_api.expect(report.locator("dd").nth(1)).to_contain_text("34 min ago")
+
+
+@pytest.mark.parametrize(
+    ("event", "state"),
+    [(models.Event.HANDOFF, "Done"), (models.Event.START, "Running")],
+)
+def test_task_that_is_not_blocked_shows_its_blockers(
+    tmp_path: pathlib.Path,
+    watch: conftest.Watch,
+    browser: sync_api.Browser,
+    event: models.Event,
+    state: str,
+) -> None:
+    """A recorded blocker shows in any state, without asking for a reply."""
+    root = tmp_path / "state"
+    done = event is models.Event.HANDOFF
+    task = support.Task(
+        "Ship it",
+        event,
+        models.Handoff.COMPLETED if done else None,
+        summary="Shipped.",
+        blockers=("No signing key", "No window"),
+    )
+    support.save_run(root, "calm", "Calm run", [task])
+    support.export(root, tmp_path / "out", "calm")
+    with server.served(tmp_path / "out") as url:
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page.goto(conftest.Site(url, tmp_path / "out").address("Ship it"))
+        report = page.locator(".report")
+
+        sync_api.expect(report.locator(".state")).to_have_text(state)
+        sync_api.expect(report.locator(".label")).to_contain_text(["Blockers"])
+        sync_api.expect(report.locator(".blocker")).to_have_text(
+            ["No signing key", "No window"]
+        )
+        sync_api.expect(report.locator(".ask, .hint")).to_have_count(0)
+        page.goto(url)
+        sync_api.expect(page.locator(".list h1")).to_have_text(
+            "Nothing needs you"
+        )
+        page.close()
+    assert not watch.errors
+
+
+@pytest.mark.parametrize("width", [390, 900, 1280])
+@pytest.mark.parametrize(
+    "title",
+    [
+        None,
+        samples.CHECKOUT,
+        samples.BACKUPS,
+        "Design the address form",
+        "Build the payment step",
+        "Remove the sign-in wall",
+    ],
+)
+def test_done_is_explained_wherever_it_shows(
+    site: conftest.Site,
+    new_page: conftest.NewPage,
+    width: int,
+    title: str | None,
+) -> None:
+    """One note says what "Done" means, unless nothing shown says "Done"."""
+    page = new_page(conftest.Viewer(width=width))
+    page.goto(site.address(title) if title else site.url)
+    sync_api.expect(page.locator(".pane").first).to_be_visible()
+
+    says_done = "done" in page.inner_text("main").lower()
+
+    sync_api.expect(page.locator(".done-note")).to_have_count(int(says_done))
+    if says_done:
+        sync_api.expect(page.locator(".done-note")).to_be_visible()
 
 
 def test_each_state_is_worded(
