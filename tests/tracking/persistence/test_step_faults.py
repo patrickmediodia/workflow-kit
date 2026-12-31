@@ -5,7 +5,7 @@ import contextlib
 import os
 import pathlib
 import shutil
-from typing import cast, Protocol
+from typing import Protocol, cast
 from unittest import mock
 
 import pytest
