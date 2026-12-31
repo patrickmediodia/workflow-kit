@@ -14,7 +14,8 @@ function summaryOf({tasks}, old) {
   const running = countOf(tasks, 'running');
   const done = `${countOf(tasks, 'done')} of ${tasks.length} done`;
   if (blocked) {
-    return html`${mark('blocked')}<i>${blocked} ${needYou(blocked, old)},</i> ${done}`;
+    const need = `${blocked} ${needYou(blocked, old)},`;
+    return html`${mark('blocked')}<i>${need}</i> ${done}`;
   }
   return running ? `${done}, ${runningCount(running, old)}` : done;
 }
