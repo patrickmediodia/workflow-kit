@@ -106,8 +106,9 @@ Attaching needs `gh` 2.99.0 or later, write access, and a sign-in from
 
 1. Open every file. Leave out any that shows private data. Anyone can open an
    upload to a public repository.
-2. Save the live pull request body as `body.md` beside the files. Name each file
-   in it, such as `![What the image shows](status.png)`.
+2. Save the live pull request body as `body.md` beside the files. Add each file
+   to it as a Markdown image: `![What the image shows]`, directly followed by
+   the file name in parentheses, such as `(status.png)`.
 3. From that folder, attach every file in one command. It replaces the names
    with links.
 
@@ -139,9 +140,10 @@ is. Report the evidence as pending until the files are attached.
    files as above, with the program's full path in place of `gh`.
 7. Check the media, then delete the folder.
 
-If the user says no, a check stops you or the copy cannot attach, ask the user to
-drag the files into the pull request in a browser. Do not use another host, a
-branch that holds media or an unofficial upload tool.
+If the user says no, a check stops you or the copy cannot attach, delete the
+folder if you made it. Then ask the user to drag the files into the pull request
+in a browser. Do not use another host, a branch that holds media or an
+unofficial upload tool.
 
 ### Check the media
 
