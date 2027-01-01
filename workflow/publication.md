@@ -86,12 +86,57 @@ before other work:
   decisions, and a summary: what changed, final risk, main risk, irreversible
   steps, deviations and what the approver decides. Fold the rest
   [as in an issue](#issue-body-and-comments).
+- Do not name the user's operating system, its version or installed tool
+  versions, unless the change depends on them.
+- To show images or video, follow [Attach media](#attach-media).
 - Use closing keywords only in pull requests to the default branch. Elsewhere,
   use `Refs`, and keep closing keywords out of commit and merge messages.
 - Never close partial, deferred or unrelated work. An issue is partial while one
   of its criteria still needs a later pull request or a check after deployment.
   Use `Refs` for it and keep it open. The orchestrator gets a check after
   deployment run, records the result and, if it passes, closes the issue.
+
+## Attach media
+
+Follow the project's own media guide, if any. If `gh` is too old, first offer a
+[temporary copy](#when-gh-is-too-old).
+
+1. Attach only files that you have opened and that show no private data.
+2. Save the live pull request body as `body.md` beside the files. Add each file
+   in its own paragraph: `![What it shows]`, directly followed by
+   `(status.png)`.
+3. From that folder, attach them with `gh` 2.99.0 or later.
+
+   ```sh
+   gh pr edit <number> -R <owner>/<repo> --body-file body.md \
+     --attach status.png --attach error.png
+   ```
+
+4. If it fails, save the live body again, name each file that has no link, and
+   retry once with only those.
+5. If you still cannot attach, say why, and ask the user to drag the missing
+   files into the pull request in a browser. Use no other host, media branch or
+   unofficial tool.
+6. Report the evidence as pending until:
+   - The live body names no local file.
+   - In a public repository, every attached image loads from its address in the
+     pull request page, both fetched without signing in. Read `&amp;` as `&`.
+     Ignore the links in the body, which can fail at first.
+   - For video or a private repository, the user confirms that it shows.
+
+### When `gh` is too old
+
+Use a temporary copy. Do not change the installed `gh`.
+
+1. Ask the user for a yes to download the official `gh` and run it with their
+   GitHub sign-in. Without one, go to step 5 above.
+2. Into a new folder outside the repository, download the archive for this
+   computer and the checksums file from the latest `cli/cli` release.
+3. Compare the archive's SHA-256 with its line in the checksums file, and run
+   `gh attestation verify <archive> -R cli/cli`. Unless both pass, delete the
+   folder without running the copy, and go to step 5 above.
+4. Extract `gh`, and use its full path in the steps above.
+5. Delete the download folder when you finish or give up.
 
 ## Feature branches
 

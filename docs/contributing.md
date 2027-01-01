@@ -238,6 +238,8 @@ Nothing enforces these, and breaking one would be costly:
   The export command cannot see who can open a hosted page.
 - Public records hold
   [no local paths or private data](../workflow/publication.md#issue-body-and-comments).
+- A temporary copy of `gh` runs only after the user agrees and
+  [both checks of the download pass](../workflow/publication.md#when-gh-is-too-old).
 - GitHub settings stay on, and change only with the owner's approval
   ([recommended settings](setup/github-settings.md)).
 - A command in the GitHub read list only reads, and an option that the hook
