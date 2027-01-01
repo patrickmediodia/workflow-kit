@@ -98,62 +98,45 @@ before other work:
 
 ## Attach media
 
-If the project has its own media guide, follow it. If `gh` is too old, still
-offer the [temporary copy](#when-gh-is-too-old) before the guide's other ways.
+Follow the project's own media guide, if any. If `gh` is too old, first offer a
+[temporary copy](#when-gh-is-too-old).
 
-Attaching needs `gh` 2.99.0 or later, write access, and a sign-in from
-`gh auth login` or a classic personal access token.
-
-1. Open every file. Leave out any that shows private data. Anyone can open an
-   upload to a public repository.
+1. Attach only files that you have opened and that show no private data.
 2. Save the live pull request body as `body.md` beside the files. Add each file
-   to it as a Markdown image: `![What the image shows]`, directly followed by
-   the file name in parentheses, such as `(status.png)`.
-3. From that folder, attach every file in one command. It replaces the names
-   with links.
+   in its own paragraph: `![What it shows]`, directly followed by
+   `(status.png)`.
+3. From that folder, attach them with `gh` 2.99.0 or later.
 
    ```sh
    gh pr edit <number> -R <owner>/<repo> --body-file body.md \
      --attach status.png --attach error.png
    ```
 
-4. If the command fails, some files may have uploaded. Save the live body again
-   before you retry, and attach only the files that have no link in it.
-5. [Check the media](#check-the-media).
+4. If it fails, save the live body again, name each file that has no link, and
+   retry once with only those.
+5. If you still cannot attach, say why, and ask the user to drag the missing
+   files into the pull request in a browser. Use no other host, media branch or
+   unofficial tool.
+6. Report the evidence as pending until:
+   - The live body names no local file.
+   - In a public repository, every attached image loads from its address in the
+     pull request page, both fetched without signing in. Read `&amp;` as `&`.
+     Ignore the links in the body, which can fail at first.
+   - For video or a private repository, the user confirms that it shows.
 
 ### When `gh` is too old
 
-Use a temporary copy of the official release, and leave the installed `gh` as it
-is. Report the evidence as pending until the files are attached.
+Use a temporary copy. Do not change the installed `gh`.
 
-1. Ask the user to agree to the download and to running the copy with their
-   GitHub sign-in. Do neither without a yes.
-2. Make a new, empty folder outside the repository. Download into it the archive
-   for this computer and the checksums file from the latest `cli/cli` release.
-3. Compare the archive's SHA-256 with its own line in the checksums file. A
-   check of the whole file fails, because it lists archives that you did not
-   download.
-4. With the installed `gh`, run `gh attestation verify <archive> -R cli/cli`.
-5. If either check fails or cannot run, delete the folder and do not run the
-   copy.
-6. Extract only the `gh` program from the archive's `bin` folder. Attach the
-   files as above, with the program's full path in place of `gh`.
-7. Check the media, then delete the folder.
-
-If the user says no, a check stops you or the copy cannot attach, delete the
-folder if you made it. Then ask the user to drag the files into the pull request
-in a browser. Do not use another host, a branch that holds media or an
-unofficial upload tool.
-
-### Check the media
-
-- No local file name is left in the live body.
-- In a public repository, every image loads without signing in. Fetch the pull
-  request page, then each image address in it, reading `&amp;` as `&`. Each must
-  return `200` and an image type. Do not test the links in the body instead:
-  they can return `404` right after an upload.
-- For video, or in a private repository, ask the user to confirm that the media
-  shows.
+1. Ask the user for a yes to download the official `gh` and run it with their
+   GitHub sign-in. Without one, go to step 5 above.
+2. Into a new folder outside the repository, download the archive for this
+   computer and the checksums file from the latest `cli/cli` release.
+3. Compare the archive's SHA-256 with its line in the checksums file, and run
+   `gh attestation verify <archive> -R cli/cli`. Unless both pass, delete the
+   folder without running the copy, and go to step 5 above.
+4. Extract `gh`, and use its full path in the steps above.
+5. Delete the download folder when you finish or give up.
 
 ## Feature branches
 
