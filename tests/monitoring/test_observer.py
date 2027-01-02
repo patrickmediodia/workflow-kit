@@ -387,7 +387,13 @@ def test_headless_parent_projection(
         "parent_id": "deliverable",
         "title": "Deliverable",
         "task_ids": ["second", "first"],
-        "counts": {"planned": 1, "running": 0, "blocked": 1, "done": 0},
+        "counts": {
+            "planned": 1,
+            "running": 0,
+            "blocked": 1,
+            "done": 0,
+            "cancelled": 0,
+        },
         "total": 2,
         "blocked_task_ids": ["first"],
     }

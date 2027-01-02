@@ -508,7 +508,17 @@ def _delta_without_the_first_task(
 ) -> backend.Delta:
     """Return an update that leaves only the second task in the run."""
     parent = models.Parent("deliverable", "Deliverable", (tasks[1],))
-    remaining = backend.TaskSnapshot.from_assignment(parent, tasks[1], None)
+    remaining = backend.TaskSnapshot(
+        parent_id=parent.parent_id,
+        task_id=tasks[1].task_id,
+        title=tasks[1].title,
+        assignment_id=tasks[1].assignment_id,
+        revision=tasks[1].revision,
+        owner=tasks[1].owner,
+        progress=models.Progress.PLANNED,
+        report=None,
+        kind=tasks[1].kind,
+    )
     counts = backend.Counts(planned=1)
     run = backend.RunSnapshot(
         run_id="run",

@@ -91,14 +91,19 @@ Until you quit, the viewer keeps separate sizes for wide and narrow layouts.
 - A run is named after its first parent's title, with "+ N more" for other
   parents.
 - Counts include all current tasks, including planned ones and ones in collapsed
-  groups.
+  groups. A requested approval counts as blocked, an answered one as done, and a
+  cancelled task only in the total.
 - The handoff column shows the recorded outcome. Without one, a running task
   shows "In progress" and any other task "Unknown".
 - Task details show identity, owner, progress, latest event, update time,
   handoff, blockers and evidence. They give the exact run, parent and task IDs,
   to tell apart titles that match or are cut off.
-- Acceptance, Review and Human approval always show "unknown", because the run
-  state does not record them.
+- In a run that uses kinds, dependencies or saved steps, Progress shows the
+  [state](reporting.md#saved-steps-and-dependencies).
+- Task details show Decision, Covers, Record and Depends on. Without a saved
+  step, Decision says "Not recorded". Done means only that the worker finished,
+  Accepted is the session's own check, and approvals are as the session recorded
+  them.
 - Parent details show the group's counts and blocked tasks.
 - Summaries and details display Markdown, JSON and YAML. Links are inert, and
   images display as text.
@@ -112,6 +117,9 @@ These commands need no UI extra.
 | --- | --- |
 | `uv run --locked workflow-monitor --once` | One JSON snapshot |
 | `uv run --locked workflow-monitor --headless` | A first snapshot, then one line for each change |
+
+Each task has `kind`, `state`, `depends_on` and `decision`. `state` is `null` in
+a run without states.
 
 On Linux, send SIGUSR1 to make the terminal viewer or `--headless` reread all
 state at once. Python applications can use

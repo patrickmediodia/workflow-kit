@@ -2,17 +2,18 @@
 
 import {addressOf, OVERVIEW} from './address.js';
 import {doneNote} from './frame.js';
+import {countOf, finishedCount, notStarted} from './groups.js';
 import {html, nothing} from './lit-html.js';
 import {mark} from './marks.js';
-import {countOf, needYou, runningCount} from './words.js';
+import {needYou, runningCount} from './words.js';
 
 function summaryOf({tasks}, old) {
-  if (countOf(tasks, 'planned') === tasks.length) {
+  if (notStarted(tasks)) {
     return old ? 'Had not started' : 'Not started';
   }
   const blocked = countOf(tasks, 'blocked');
   const running = countOf(tasks, 'running');
-  const done = `${countOf(tasks, 'done')} of ${tasks.length} done`;
+  const done = `${finishedCount(tasks)} of ${tasks.length} done`;
   if (blocked) {
     const need = `${blocked} ${needYou(blocked, old)},`;
     return html`${mark('blocked')}<i>${need}</i> ${done}`;
@@ -25,7 +26,7 @@ const runItem = (run, current, old) =>
     <span class="name">${run.title}</span>
     <span class="sub">${summaryOf(run, old)}</span>
     <svg class="track" height="2" aria-hidden="true">
-      <rect height="2" width="${(100 * countOf(run.tasks, 'done')) / run.tasks.length}%"></rect>
+      <rect height="2" width="${(100 * finishedCount(run.tasks)) / run.tasks.length}%"></rect>
     </svg>
   </a></li>`;
 
@@ -42,5 +43,5 @@ export const sideColumn = (view) =>
       <h2>Runs</h2>
       ${runList(view)}
     </nav>
-    ${doneNote()}
+    ${doneNote(view.data)}
   </div>`;

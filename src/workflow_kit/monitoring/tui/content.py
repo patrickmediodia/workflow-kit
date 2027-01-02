@@ -9,14 +9,20 @@ from rich import text
 from workflow_kit.monitoring import backend
 from workflow_kit.monitoring import names
 from workflow_kit.monitoring.tui import narrative
+from workflow_kit.tracking.state import decisions
 from workflow_kit.tracking.state import models
 
 AGE_BUCKET_SECONDS = 5
-DETAIL_LABEL_WIDTH = 14  # Longest label: Human approval.
+DETAIL_LABEL_WIDTH = 14
 MIN_FIELD_VALUE_WIDTH = 10
 # Use the text-presentation gear for terminals that count VS16 as zero width.
 RUNNING_LABEL = "⚙ running"
 DETAIL_HEADING_STYLE = "bold reverse"
+STEPS_NOTE = (
+    "Done means that the worker finished. Accepted means that the session "
+    "says it checked the result. Approvals show what the session recorded, "
+    "not proof of who answered."
+)
 RUN_COLUMNS = ("Run", "Planned", "Running", "Blocked", "Done", "Total")
 TASK_COLUMNS = ("Task", "Progress", "Owner", "Handoff")
 PROGRESS_STYLES = {
@@ -159,6 +165,43 @@ def handoff_label(task: backend.TaskSnapshot) -> str:
     return "Unknown"
 
 
+def progress_label(task: backend.TaskSnapshot) -> str:
+    """Name a task's state, or its progress in a run without states.
+
+    Returns:
+        The words of the Progress column.
+    """
+    word = (
+        decisions.words(task.state) if task.state else str(task.progress.value)
+    )
+    return RUNNING_LABEL if word == models.Progress.RUNNING else word
+
+
+def _decision(step: models.Decision | None) -> str:
+    if step is None:
+        return "Not recorded"
+    said = [step.result.value.replace("-", " ")]
+    if step.verdict:
+        said.append(f"verdict {step.verdict}")
+    if step.by:
+        said.append(f"by {step.by}")
+    return decisions.words(", ".join(said))
+
+
+def _step_fields(
+    run: backend.RunSnapshot, task: backend.TaskSnapshot
+) -> tuple[tuple[str, str, str], ...]:
+    step = task.decision
+    labels = {other.task_id: progress_label(other) for other in run.tasks}
+    needed = ", ".join(f"{name} ({labels[name]})" for name in task.depends_on)
+    return (
+        ("Decision", _decision(step), "" if step else "dim"),
+        ("Covers", (step and step.covers) or "None", ""),
+        ("Record", (step and step.record) or "None", ""),
+        ("Depends on", needed or "Nothing saved", ""),
+    )
+
+
 def details(
     run: backend.RunSnapshot,
     task: backend.TaskSnapshot,
@@ -183,14 +226,14 @@ def details(
         # The pane already supplies a Details heading. Avoid repeating an
         # optional leading heading while retaining later subsections.
         notes = notes.removeprefix("## Details\n\n")
-    progress = (
-        RUNNING_LABEL
-        if task.progress == models.Progress.RUNNING
-        else task.progress.value
-    )
+    counted = task.counted_as
     fields = (
         ("Task", names.title_label(task.title), "bold"),
-        ("Progress", progress, PROGRESS_STYLES[task.progress]),
+        (
+            "Progress",
+            progress_label(task),
+            PROGRESS_STYLES[counted] if counted else "dim",
+        ),
         (
             "Handoff",
             handoff_label(task),
@@ -212,10 +255,10 @@ def details(
         ("Attempt", task.assignment_id, ""),
         ("Revision", str(task.revision), ""),
         ("Sequence", str(report.sequence) if report else "Unknown", ""),
-        ("Acceptance", "unknown", "dim"),
-        ("Review", "unknown", "dim"),
-        ("Human approval", "unknown", "dim"),
+        *_step_fields(run, task),
     )
+    decided = any(other.decision for other in run.tasks)
+    note = (text.Text(STEPS_NOTE, style="dim"),) if decided else ()
     return text.Text("\n").join(
         (
             *(
@@ -227,6 +270,7 @@ def details(
                 )
                 for label, value, style in fields
             ),
+            *note,
             text.Text(),
             text.Text("\n\n").join(
                 (
@@ -276,9 +320,7 @@ def task_cells(
         text.Text(str(value), overflow="ellipsis")
         for value in (
             f"  {title}" if grouped else title,
-            RUNNING_LABEL
-            if task.progress == models.Progress.RUNNING
-            else task.progress.value,
+            progress_label(task),
             task.owner or "Unknown",
             handoff_label(task),
         )

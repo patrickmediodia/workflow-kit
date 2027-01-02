@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import collections
 from collections.abc import Generator, Iterable, Iterator
 import dataclasses
 import pathlib
@@ -11,6 +12,7 @@ import time
 import watchfiles
 
 from workflow_kit.tracking.persistence import storage
+from workflow_kit.tracking.state import decisions
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
 from workflow_kit.tracking.state import transitions
@@ -19,6 +21,12 @@ RECONCILE_SECONDS = 5.0
 WATCH_TIMEOUT_MS = 500
 WATCH_DEBOUNCE_MS = 50
 WATCH_STEP_MS = 50
+_ANSWERED = (
+    decisions.State.APPROVED,
+    decisions.State.APPROVED_BY_ORCHESTRATOR,
+    decisions.State.APPROVED_EARLY,
+    decisions.State.DECLINED,
+)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -29,28 +37,32 @@ class Counts:
     running: int = 0
     blocked: int = 0
     done: int = 0
+    cancelled: int = 0
 
     @classmethod
     def from_tasks(cls, tasks: Iterable[TaskSnapshot]) -> Counts:
-        """Count each current task once according to its progress.
+        """Count each current task once.
 
         Returns:
-            Separate totals for planned, running, blocked and done tasks.
+            Separate totals for planned, running, blocked, done and cancelled
+            tasks.
         """
-        counts = dict.fromkeys(models.Progress, 0)
-        for task in tasks:
-            counts[task.progress] += 1
+        counts = collections.Counter(task.counted_as for task in tasks)
         return cls(
             planned=counts[models.Progress.PLANNED],
             running=counts[models.Progress.RUNNING],
             blocked=counts[models.Progress.BLOCKED],
             done=counts[models.Progress.DONE],
+            cancelled=counts[None],
         )
 
 
 @dataclasses.dataclass(frozen=True)
 class TaskSnapshot:
-    """Current assignment and its latest matching, available report."""
+    """Current assignment, its latest report and what the session saved.
+
+    A run that uses no kinds, dependencies or saved steps has no states.
+    """
 
     parent_id: str
     task_id: str
@@ -60,29 +72,26 @@ class TaskSnapshot:
     owner: str
     progress: models.Progress
     report: models.Report | None
+    kind: models.Kind
+    state: decisions.State | None = None
+    depends_on: tuple[str, ...] = ()
+    decision: models.Decision | None = None
 
-    @classmethod
-    def from_assignment(
-        cls,
-        parent: models.Parent,
-        assignment: models.Assignment,
-        report: models.Report | None,
-    ) -> TaskSnapshot:
-        """Build a task view, with planned as the initial progress.
+    @property
+    def counted_as(self) -> models.Progress | None:
+        """The total that the task counts in, or None if it is cancelled.
 
-        Returns:
-            A snapshot of the assignment with its report and current progress.
+        An approval has no worker, so its answer decides its total.
         """
-        return cls(
-            parent_id=parent.parent_id,
-            task_id=assignment.task_id,
-            title=assignment.title,
-            assignment_id=assignment.assignment_id,
-            revision=assignment.revision,
-            owner=assignment.owner,
-            progress=report.progress if report else models.Progress.PLANNED,
-            report=report,
-        )
+        if self.state is decisions.State.CANCELLED:
+            return None
+        if self.kind is not models.Kind.APPROVAL:
+            return self.progress
+        if self.state is decisions.State.WAITING:
+            return models.Progress.BLOCKED
+        if self.state in _ANSWERED:
+            return models.Progress.DONE
+        return models.Progress.PLANNED
 
 
 @dataclasses.dataclass(frozen=True)
@@ -187,6 +196,30 @@ class _RunState:
         self.high_water[key] = report
         self.reports[key] = report
 
+    def _task(
+        self,
+        parent: models.Parent,
+        assignment: models.Assignment,
+        states: dict[str, decisions.State],
+        dependencies: dict[str, tuple[str, ...]],
+        saved_steps: dict[str, models.Decision],
+    ) -> TaskSnapshot:
+        report = self.reports.get(assignment.assignment_id)
+        return TaskSnapshot(
+            parent_id=parent.parent_id,
+            task_id=assignment.task_id,
+            title=assignment.title,
+            assignment_id=assignment.assignment_id,
+            revision=assignment.revision,
+            owner=assignment.owner,
+            progress=report.progress if report else models.Progress.PLANNED,
+            report=report,
+            kind=assignment.kind,
+            state=states.get(assignment.task_id),
+            depends_on=dependencies.get(assignment.task_id, ()),
+            decision=saved_steps.get(assignment.task_id),
+        )
+
     def snapshot(self) -> RunSnapshot:
         """Build a run snapshot and derive its counts from current tasks.
 
@@ -194,14 +227,21 @@ class _RunState:
             The run revision, tasks and parent summaries in manifest order, with
             totals by progress.
         """
+        states = (
+            decisions.states(
+                models.RunState(self.manifest, tuple(self.reports.values()))
+            )
+            if self.manifest.uses_states
+            else {}
+        )
+        dependencies = dict(self.manifest.dependencies)
+        saved_steps = dict(self.manifest.decisions)
         tasks: list[TaskSnapshot] = []
         parents: list[ParentSnapshot] = []
         for parent in self.manifest.parents:
             children = tuple(
-                TaskSnapshot.from_assignment(
-                    parent,
-                    assignment,
-                    self.reports.get(assignment.assignment_id),
+                self._task(
+                    parent, assignment, states, dependencies, saved_steps
                 )
                 for assignment in parent.tasks
             )
@@ -216,7 +256,7 @@ class _RunState:
                     blocked_task_ids=tuple(
                         child.task_id
                         for child in children
-                        if child.progress == models.Progress.BLOCKED
+                        if child.counted_as == models.Progress.BLOCKED
                     ),
                 )
             )

@@ -4,6 +4,24 @@ const FORMAT = 'workflow-kit-progress';
 const VERSION = 1;
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/;
 const KEY = /^[0-9a-f]{12}$/;
+const STATES = [
+  'planned',
+  'ready',
+  'running',
+  'blocked',
+  'done',
+  'accepted',
+  'changes requested',
+  'review blocked',
+  'review pending',
+  'waiting for approval',
+  'approved',
+  'approved by the orchestrator',
+  'approved early',
+  'declined',
+  'out of date',
+  'cancelled',
+];
 
 const isText = (value) => typeof value === 'string';
 const isTime = (value) =>
@@ -33,6 +51,9 @@ const isTask = shape({
   updated_at: orNull(isTime),
   summary: isText,
   blockers: listOf(isText),
+  state: orNull(oneOf(...STATES)),
+  approval: oneOf(true, false),
+  covers: isText,
 });
 const isDocument = shape({
   saved_at: isTime,

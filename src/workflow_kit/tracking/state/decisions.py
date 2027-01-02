@@ -50,6 +50,15 @@ _RESULT_STATES = {
 }
 
 
+def words(said: str) -> str:
+    """Name a state or step, saying that an approval is only what was recorded.
+
+    Returns:
+        The words to show.
+    """
+    return f"{said} (as recorded)" if said.startswith("approved") else said
+
+
 def _reports(run: models.RunState) -> dict[str, models.Report]:
     return {report.assignment_id: report for report in run.reports}
 
@@ -416,7 +425,8 @@ def check_new_attempt(
 
     Raises:
         InvalidRecordError: The task is cancelled, is an approval with a saved
-            step, or changes its kind and is not work that never started.
+            step, or changes its kind and is not work on its first attempt
+            that has not started.
     """
     name = before.task_id
     _require(

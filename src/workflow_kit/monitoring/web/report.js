@@ -3,6 +3,7 @@
 import {addressOf, OVERVIEW} from './address.js';
 import {ago, clockTime} from './age.js';
 import {doneNote} from './frame.js';
+import {groupOf, isFinished} from './groups.js';
 import {html, nothing} from './lit-html.js';
 import {closeIcon, mark} from './marks.js';
 import {NO_REASON, stateName} from './words.js';
@@ -21,11 +22,16 @@ const closeLink = (view) =>
 const hint = (asks) =>
   html`<p class="hint">${asks ? 'Reply' : 'Continue'} in your coding session, not here.</p>`;
 
+const isWaiting = (task) => task.state === 'waiting for approval';
+
 const unexplained = (task) =>
-  task.progress === 'blocked' && !task.blockers.length;
+  groupOf(task) === 'blocked' && !isWaiting(task) && !task.blockers.length;
 
 function question(view, task) {
-  if (task.progress !== 'blocked' || !task.blockers.length) {
+  if (isWaiting(task)) {
+    return html`${label(view, 'Your approval is asked for')}<p class="ask">${task.covers}</p>${hint(true)}`;
+  }
+  if (groupOf(task) !== 'blocked' || !task.blockers.length) {
     return nothing;
   }
   return html`${label(view, view.old ? 'Was waiting for' : 'Waiting for')}${task.blockers.map(
@@ -41,7 +47,7 @@ function missingSummary(task) {
 }
 
 function otherBlockers(view, task) {
-  if (task.progress === 'blocked' || !task.blockers.length) {
+  if (groupOf(task) === 'blocked' || !task.blockers.length) {
     return nothing;
   }
   return html`${label(view, 'Blockers')}${task.blockers.map(
@@ -49,7 +55,17 @@ function otherBlockers(view, task) {
   )}`;
 }
 
+function coverage(view, task) {
+  if (isWaiting(task) || !task.covers) {
+    return nothing;
+  }
+  return html`${label(view, 'Covers')}<p class="body">${task.covers}</p>`;
+}
+
 function latest(view, task) {
+  if (task.approval) {
+    return coverage(view, task);
+  }
   return html`${label(view, task.progress === 'done' ? 'Result' : 'Latest report')}
     <p class="body">${task.summary || missingSummary(task)}</p>
     ${unexplained(task) ? hint(false) : nothing}`;
@@ -60,15 +76,16 @@ const facts = (view, {run, task}) =>
     <div><dt>Run</dt><dd><a href=${addressOf(run)}>${run.title}</a></dd></div>
     ${
       task.updated_at
-        ? html`<div><dt>Reported</dt><dd>${clockTime(task.updated_at)}, ${ago(task.updated_at, view.now)}</dd></div>`
+        ? html`<div><dt>${task.approval ? 'Recorded' : 'Reported'}</dt><dd>${clockTime(task.updated_at)}, ${ago(task.updated_at, view.now)}</dd></div>`
         : nothing
     }
   </dl>`;
 
 export function report(view) {
   const {task} = view.shown;
+  const noted = !view.three && isFinished(task);
   return html`<article class="pane report" aria-label="Report">
-    <p class="state">${mark(task.progress)}${stateName(task, view.old)}${closeLink(view)}</p>
+    <p class="state">${mark(groupOf(task))}${stateName(task, view.old)}${closeLink(view)}</p>
     ${
       view.two
         ? html`<h2 class="title" tabindex="-1">${task.title}</h2>`
@@ -78,6 +95,6 @@ export function report(view) {
     ${latest(view, task)}
     ${otherBlockers(view, task)}
     ${facts(view, view.shown)}
-    ${task.progress === 'done' && !view.three ? doneNote() : nothing}
+    ${noted ? doneNote(view.data) : nothing}
   </article>`;
 }

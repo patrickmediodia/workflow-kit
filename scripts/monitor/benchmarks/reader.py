@@ -55,6 +55,12 @@ def _counts(reports: list[models.Report]) -> tuple[int, ...]:
     return tuple(count[progress] for progress in PROGRESSES)
 
 
+def _uncancelled_counts(reports: list[models.Report]) -> dict[str, int]:
+    return dict(zip(PROGRESSES, _counts(reports), strict=True)) | {
+        "cancelled": 0
+    }
+
+
 def _json_equals(actual: object, expected: object) -> bool:
     # JSON comparison distinguishes numbers from booleans and normalizes
     # tuples in the expected dataclasses to arrays.
@@ -118,7 +124,7 @@ def _expected_parents(reports: list[models.Report]) -> list[dict[str, object]]:
                 "parent_id": parent_id,
                 "title": PARENT_TITLES[parent_id],
                 "task_ids": [report.task_id for report in children],
-                "counts": dict(zip(PROGRESSES, _counts(children), strict=True)),
+                "counts": _uncancelled_counts(children),
                 "total": len(children),
                 "blocked_task_ids": [
                     report.task_id
@@ -281,8 +287,7 @@ class Observation:
             run, {"run_id": RUN_ID, "revision": MANIFEST_REVISION}
         ):
             return None
-        expected_counts = dict(zip(PROGRESSES, _counts(reports), strict=True))
-        if not _json_equals(run.get("counts"), expected_counts):
+        if not _json_equals(run.get("counts"), _uncancelled_counts(reports)):
             return None
         tasks = _objects(run.get("tasks"))
         if len(tasks) != len(reports) or not all(

@@ -296,6 +296,7 @@ expected = (
     'monitoring/web/app.js',
     'monitoring/web/data.js',
     'monitoring/web/frame.js',
+    'monitoring/web/groups.js',
     'monitoring/web/index.html',
     'monitoring/web/lit-html-license.txt',
     'monitoring/web/lit-html.js',
@@ -377,6 +378,7 @@ assert storage.default_root() == (
             "running": 1,
             "blocked": 0,
             "done": 0,
+            "cancelled": 0,
         }
         empty = invoke(command, "--once", "--root", str(tmp_path / "missing"))
         assert (empty.returncode, empty.stdout, empty.stderr) == (

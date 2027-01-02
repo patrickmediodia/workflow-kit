@@ -304,9 +304,8 @@ async def _assert_completed_handoff(
     assert "Evidence\n  • checks passed [bold]" in detail
     assert "Details\nReview independently" in detail
     assert "Blockers\n  • Waiting for approval" in detail
-    assert "Acceptance: unknown" in detail
-    assert "Review: unknown" in detail
-    assert "Human approval: unknown" in detail
+    assert "Decision: Not recorded" in detail
+    assert "Depends on: Nothing saved" in detail
     assert "\x1b" not in detail
 
 

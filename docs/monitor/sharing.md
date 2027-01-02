@@ -21,26 +21,31 @@ publishes, so an update can wait for you.
 Only the runs that you name, and of those:
 
 - titles of runs and tasks
-- each task's status and last report time
+- each task's status and state, and its last report time
 - summaries and blockers
+- for an approval, that it is one, when it was saved and what it covers
 - a short key for each run and task, used in its address
 
-Task details, evidence, owners and saved IDs stay on your computer. The session
+Task details, evidence, owners, saved IDs, notes and links to records stay on
+your computer. The session
 reads the data before each publish, but no check can find every secret written
-in a title, summary or blocker. To remove a page, delete it from your Claude
+in a title, summary, blocker or approval. To remove a page, delete it from your Claude
 artifacts list. You cannot prove that no copy remains.
 
 ## What the page shows
 
-- Every blocked task in the shared runs under "Needs you", including workers
-  that stopped early and tasks that you cancelled.
+- Under "Needs you", every blocked task in the shared runs, including workers
+  that stopped early, and every requested approval with what it covers.
 - Each run's done count and tasks by status. "Done" means only that the worker
-  finished. Nothing on the page is acceptance or approval.
+  finished. "Accepted" is the session's own check, and approvals are as the
+  session recorded them, not proof of who answered.
+- Cancelled tasks, in their own group. A task that you drop without `cancel`
+  stays under "Needs you" or "Planned".
 - How old its data is. It is not live: it changes only when the session
   publishes again. After 30 minutes, it says that work may have moved on.
 
-It does not show that the session is waiting for your approval, unless a task is
-blocked on it.
+It shows that the session waits for your approval only if the session saved the
+request, or a task is blocked on it.
 
 ## Export without publishing
 

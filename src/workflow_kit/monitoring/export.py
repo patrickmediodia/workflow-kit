@@ -13,6 +13,7 @@ import sys
 from workflow_kit.monitoring import backend
 from workflow_kit.monitoring import export_folder
 from workflow_kit.monitoring import names
+from workflow_kit.tracking.state import decisions
 from workflow_kit.tracking.state import models
 from workflow_kit.tracking.state import records
 
@@ -26,6 +27,7 @@ _PUBLISHED_PAGE_NAMES = (
     "app.js",
     "data.js",
     "frame.js",
+    "groups.js",
     "index.html",
     "lit-html-license.txt",
     "lit-html.js",
@@ -55,6 +57,9 @@ class _Task:
     updated_at: str | None
     summary: str
     blockers: tuple[str, ...]
+    state: decisions.State | None
+    approval: bool
+    covers: str
 
 
 @dataclasses.dataclass(frozen=True)
@@ -80,15 +85,22 @@ def _key(*saved_ids: str) -> str:
 
 def _task(run_id: str, task: backend.TaskSnapshot) -> _Task:
     report = task.report
+    approval = task.kind is models.Kind.APPROVAL
+    # An approval has no worker, so its saved step is all that happened to it.
+    step = task.decision if approval else None
+    updated_at = report.updated_at if report else None
     return _Task(
         key=_key(run_id, task.task_id),
         title=names.title_label(task.title),
         progress=task.progress,
         event=report.event if report else None,
         handoff=report.handoff if report else None,
-        updated_at=report.updated_at if report else None,
+        updated_at=step.decided_at if step else updated_at,
         summary=report.summary if report else "",
         blockers=report.blockers if report else (),
+        state=task.state,
+        approval=approval,
+        covers=(step.covers or "") if step else "",
     )
 
 

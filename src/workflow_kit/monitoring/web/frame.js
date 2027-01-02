@@ -8,8 +8,26 @@ import {ageSentence, ago, clockTime} from './age.js';
 import {html, nothing} from './lit-html.js';
 import {backIcon} from './marks.js';
 
-export const doneNote = () =>
-  html`<p class="done-note">Done means that the worker finished. It does not mean that the work was reviewed or approved.</p>`;
+const STATES_WITHOUT_STEP = [
+  null,
+  'planned',
+  'ready',
+  'running',
+  'blocked',
+  'done',
+];
+
+const hasSavedSteps = ({runs}) =>
+  runs.some((run) =>
+    run.tasks.some((task) => !STATES_WITHOUT_STEP.includes(task.state)),
+  );
+
+export const doneNote = (data) =>
+  html`<p class="done-note">${
+    hasSavedSteps(data)
+      ? 'Done means that the worker finished. Accepted means that the session says it checked the result. Approvals show what the session recorded, not proof of who answered.'
+      : 'Done means that the worker finished. It does not mean that the work was reviewed or approved.'
+  }</p>`;
 
 function backTarget({place, list, two, three}) {
   const {run, task} = place;
